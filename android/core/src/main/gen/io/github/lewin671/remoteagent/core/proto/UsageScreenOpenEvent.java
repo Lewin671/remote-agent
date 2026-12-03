@@ -165,6 +165,11 @@ public  final class UsageScreenOpenEvent extends
   public static final int TIMEZONE_FIELD_NUMBER = 5;
   private java.lang.String timezone_;
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    * @return The timezone.
    */
@@ -173,6 +178,11 @@ public  final class UsageScreenOpenEvent extends
     return timezone_;
   }
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    * @return The bytes for timezone.
    */
@@ -182,6 +192,11 @@ public  final class UsageScreenOpenEvent extends
     return com.google.protobuf.ByteString.copyFromUtf8(timezone_);
   }
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    * @param value The timezone to set.
    */
@@ -193,6 +208,11 @@ public  final class UsageScreenOpenEvent extends
     timezone_ = value;
   }
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    */
   private void clearTimezone() {
@@ -200,6 +220,11 @@ public  final class UsageScreenOpenEvent extends
     timezone_ = getDefaultInstance().getTimezone();
   }
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    * @param value The bytes for timezone to set.
    */
@@ -698,6 +723,11 @@ public  final class UsageScreenOpenEvent extends
     }
 
     /**
+     * <pre>
+     * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+     * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+     * </pre>
+     *
      * <code>string timezone = 5 [json_name = "timezone"];</code>
      * @return The timezone.
      */
@@ -706,6 +736,11 @@ public  final class UsageScreenOpenEvent extends
       return instance.getTimezone();
     }
     /**
+     * <pre>
+     * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+     * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+     * </pre>
+     *
      * <code>string timezone = 5 [json_name = "timezone"];</code>
      * @return The bytes for timezone.
      */
@@ -715,6 +750,11 @@ public  final class UsageScreenOpenEvent extends
       return instance.getTimezoneBytes();
     }
     /**
+     * <pre>
+     * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+     * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+     * </pre>
+     *
      * <code>string timezone = 5 [json_name = "timezone"];</code>
      * @param value The timezone to set.
      * @return This builder for chaining.
@@ -726,6 +766,11 @@ public  final class UsageScreenOpenEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+     * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+     * </pre>
+     *
      * <code>string timezone = 5 [json_name = "timezone"];</code>
      * @return This builder for chaining.
      */
@@ -735,6 +780,11 @@ public  final class UsageScreenOpenEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+     * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+     * </pre>
+     *
      * <code>string timezone = 5 [json_name = "timezone"];</code>
      * @param value The bytes for timezone to set.
      * @return This builder for chaining.

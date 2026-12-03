@@ -57,6 +57,10 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 			Text:      text.Msg(text.KeyProjectsLoadFailed),
 		}
 	}
+	effectiveEnded := endedLimit
+	if effectiveEnded == 0 {
+		effectiveEnded = lists.EndedPage
+	}
 	vm := &corev1.HomeViewModel{
 		ScopeSelectable:     len(projRes.Listed) > 1,
 		ScopeKey:            scope.Key,
@@ -78,6 +82,7 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		ClockSkewBannerText: clockSkewBanner,
 		PrefsBanner:         prefsBanner,
 		HasMoreSessions:     st.World.HasMoreSessions,
+		EndedLimit:          int32(effectiveEnded),
 	}
 
 	if st.HomeFilterQuery != "" {

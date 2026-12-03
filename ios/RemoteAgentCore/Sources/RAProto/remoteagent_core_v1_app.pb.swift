@@ -454,6 +454,8 @@ public struct PBCoreHomeScreenRequest: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+  /// incremented by HomeLoadMoreEndedAction); < 0 returns all held ended items.
   public var endedLimit: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -470,6 +472,8 @@ public struct PBCoreProjectScreenRequest: Sendable {
 
   public var manage: Bool = false
 
+  /// 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+  /// incremented by ProjectLoadMoreEnded); < 0 returns all held ended items.
   public var endedLimit: Int32 = 0
 
   public var machineID: String = String()
@@ -1008,6 +1012,19 @@ public struct PBCoreLocalCalendar: Sendable {
 
   public var months: [PBCoreMonthStart] = []
 
+  /// IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+  public var timezone: String = String()
+
+  /// Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+  public var tzOffsetMinutes: Int32 = 0
+
+  public var hasTzOffset_p: Bool = false
+
+  /// DST-exact local midnight timestamps (ms), sorted ascending, covering
+  /// [today - (calendar_day_history - 1), today + 1] as declared in
+  /// AppRootViewModel.shell_requirements.
+  public var dayStartsMs: [Int64] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1353,6 +1370,7 @@ public struct PBCoreHomeLoadMoreEndedAction: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
+  /// 0 uses Core's unified page step (lists.EndedPage = 30).
   public var step: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -6497,7 +6515,7 @@ extension PBCoreMonthStart: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBCoreLocalCalendar: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".LocalCalendar"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}now_ms\0\u{3}today_start_ms\0\u{3}yesterday_start_ms\0\u{3}week_start_ms\0\u{3}now_year\0\u{1}months\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}now_ms\0\u{3}today_start_ms\0\u{3}yesterday_start_ms\0\u{3}week_start_ms\0\u{3}now_year\0\u{1}months\0\u{1}timezone\0\u{3}tz_offset_minutes\0\u{3}has_tz_offset\0\u{3}day_starts_ms\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6511,6 +6529,10 @@ extension PBCoreLocalCalendar: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       case 4: try { try decoder.decodeSingularInt64Field(value: &self.weekStartMs) }()
       case 5: try { try decoder.decodeSingularInt32Field(value: &self.nowYear) }()
       case 6: try { try decoder.decodeRepeatedMessageField(value: &self.months) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.timezone) }()
+      case 8: try { try decoder.decodeSingularInt32Field(value: &self.tzOffsetMinutes) }()
+      case 9: try { try decoder.decodeSingularBoolField(value: &self.hasTzOffset_p) }()
+      case 10: try { try decoder.decodeRepeatedInt64Field(value: &self.dayStartsMs) }()
       default: break
       }
     }
@@ -6535,6 +6557,18 @@ extension PBCoreLocalCalendar: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if !self.months.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.months, fieldNumber: 6)
     }
+    if !self.timezone.isEmpty {
+      try visitor.visitSingularStringField(value: self.timezone, fieldNumber: 7)
+    }
+    if self.tzOffsetMinutes != 0 {
+      try visitor.visitSingularInt32Field(value: self.tzOffsetMinutes, fieldNumber: 8)
+    }
+    if self.hasTzOffset_p != false {
+      try visitor.visitSingularBoolField(value: self.hasTzOffset_p, fieldNumber: 9)
+    }
+    if !self.dayStartsMs.isEmpty {
+      try visitor.visitPackedInt64Field(value: self.dayStartsMs, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -6545,6 +6579,10 @@ extension PBCoreLocalCalendar: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     if lhs.weekStartMs != rhs.weekStartMs {return false}
     if lhs.nowYear != rhs.nowYear {return false}
     if lhs.months != rhs.months {return false}
+    if lhs.timezone != rhs.timezone {return false}
+    if lhs.tzOffsetMinutes != rhs.tzOffsetMinutes {return false}
+    if lhs.hasTzOffset_p != rhs.hasTzOffset_p {return false}
+    if lhs.dayStartsMs != rhs.dayStartsMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

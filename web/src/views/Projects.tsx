@@ -160,7 +160,7 @@ const MANAGE_PICKER_KEY = "manage";
 /** 项目管理: connected to CoreHost. */
 export function ManagePage({ remote, machineId = "", go, onBack }: { remote: Remote; machineId?: string; go: Go; onBack: () => void }) {
   const host = useCoreHost(remote, go);
-  const manage = useProjectView(host, "", true, 30, machineId, MANAGE_PICKER_KEY).manage;
+  const manage = useProjectView(host, "", true, 0, machineId, MANAGE_PICKER_KEY).manage;
   if (!manage) return null;
   return (
     <ManageProjectsScreen

@@ -209,6 +209,8 @@ public struct PBCoreUsageScreenRequest: Sendable {
 
   public var focusModel: String = String()
 
+  /// When UNSPECIFIED, Core uses its active usage range selection for machine_id
+  /// (defaulting to 7 days and resetting to 7 days on machine switch).
   public var preset: PBUsageRangePreset = .unspecified
 
   public var customStartMs: Int64 = 0
@@ -998,6 +1000,28 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
   /// Clears the value of `chartsA11YLabel`. Subsequent reads from it will return its default value.
   public mutating func clearChartsA11YLabel() {_uniqueStorage()._chartsA11YLabel = nil}
 
+  /// Core-clamped inclusive local midnight boundaries for custom range selection
+  /// and the allowed 90-day retention window [min_day_ms, max_day_ms].
+  public var customStartMs: Int64 {
+    get {return _storage._customStartMs}
+    set {_uniqueStorage()._customStartMs = newValue}
+  }
+
+  public var customEndMs: Int64 {
+    get {return _storage._customEndMs}
+    set {_uniqueStorage()._customEndMs = newValue}
+  }
+
+  public var minDayMs: Int64 {
+    get {return _storage._minDayMs}
+    set {_uniqueStorage()._minDayMs = newValue}
+  }
+
+  public var maxDayMs: Int64 {
+    get {return _storage._maxDayMs}
+    set {_uniqueStorage()._maxDayMs = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1018,6 +1042,8 @@ public struct PBCoreUsageScreenOpenEvent: Sendable {
 
   public var customEndMs: Int64 = 0
 
+  /// Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+  /// once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
   public var timezone: String = String()
 
   public var tzOffsetMinutes: Int32 = 0
@@ -2216,7 +2242,7 @@ extension PBCoreUsageAgentSourceView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{1}loading\0\u{3}error_text\0\u{3}cached_offline\0\u{3}cached_at_ms\0\u{1}backfilling\0\u{3}backfill_scanned_days\0\u{3}backfill_total_days\0\u{3}previous_period_backfilling\0\u{1}preset\0\u{1}granularity\0\u{3}start_ms\0\u{3}end_ms\0\u{3}range_days\0\u{3}sort_by\0\u{1}sources\0\u{3}has_any_usage\0\u{1}hero\0\u{3}bar_chart\0\u{3}cache_hit_strip\0\u{3}output_speed_strip\0\u{3}ttft_strip\0\u{1}rows\0\u{3}unsupported_footnote\0\u{1}subtitle\0\u{3}empty_kind\0\u{3}empty_title\0\u{3}empty_body\0\u{3}empty_can_retry\0\u{1}banners\0\u{3}charts_a11y_label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{1}loading\0\u{3}error_text\0\u{3}cached_offline\0\u{3}cached_at_ms\0\u{1}backfilling\0\u{3}backfill_scanned_days\0\u{3}backfill_total_days\0\u{3}previous_period_backfilling\0\u{1}preset\0\u{1}granularity\0\u{3}start_ms\0\u{3}end_ms\0\u{3}range_days\0\u{3}sort_by\0\u{1}sources\0\u{3}has_any_usage\0\u{1}hero\0\u{3}bar_chart\0\u{3}cache_hit_strip\0\u{3}output_speed_strip\0\u{3}ttft_strip\0\u{1}rows\0\u{3}unsupported_footnote\0\u{1}subtitle\0\u{3}empty_kind\0\u{3}empty_title\0\u{3}empty_body\0\u{3}empty_can_retry\0\u{1}banners\0\u{3}charts_a11y_label\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{3}min_day_ms\0\u{3}max_day_ms\0")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -2254,6 +2280,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _emptyCanRetry: Bool = false
     var _banners: [PBCoreUsageBannerView] = []
     var _chartsA11YLabel: PBCoreText? = nil
+    var _customStartMs: Int64 = 0
+    var _customEndMs: Int64 = 0
+    var _minDayMs: Int64 = 0
+    var _maxDayMs: Int64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2299,6 +2329,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _emptyCanRetry = source._emptyCanRetry
       _banners = source._banners
       _chartsA11YLabel = source._chartsA11YLabel
+      _customStartMs = source._customStartMs
+      _customEndMs = source._customEndMs
+      _minDayMs = source._minDayMs
+      _maxDayMs = source._maxDayMs
     }
   }
 
@@ -2352,6 +2386,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 33: try { try decoder.decodeSingularBoolField(value: &_storage._emptyCanRetry) }()
         case 34: try { try decoder.decodeRepeatedMessageField(value: &_storage._banners) }()
         case 35: try { try decoder.decodeSingularMessageField(value: &_storage._chartsA11YLabel) }()
+        case 36: try { try decoder.decodeSingularInt64Field(value: &_storage._customStartMs) }()
+        case 37: try { try decoder.decodeSingularInt64Field(value: &_storage._customEndMs) }()
+        case 38: try { try decoder.decodeSingularInt64Field(value: &_storage._minDayMs) }()
+        case 39: try { try decoder.decodeSingularInt64Field(value: &_storage._maxDayMs) }()
         default: break
         }
       }
@@ -2469,6 +2507,18 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._chartsA11YLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 35)
       } }()
+      if _storage._customStartMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._customStartMs, fieldNumber: 36)
+      }
+      if _storage._customEndMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._customEndMs, fieldNumber: 37)
+      }
+      if _storage._minDayMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._minDayMs, fieldNumber: 38)
+      }
+      if _storage._maxDayMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxDayMs, fieldNumber: 39)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2513,6 +2563,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._emptyCanRetry != rhs_storage._emptyCanRetry {return false}
         if _storage._banners != rhs_storage._banners {return false}
         if _storage._chartsA11YLabel != rhs_storage._chartsA11YLabel {return false}
+        if _storage._customStartMs != rhs_storage._customStartMs {return false}
+        if _storage._customEndMs != rhs_storage._customEndMs {return false}
+        if _storage._minDayMs != rhs_storage._minDayMs {return false}
+        if _storage._maxDayMs != rhs_storage._maxDayMs {return false}
         return true
       }
       if !storagesAreEqual {return false}

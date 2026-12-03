@@ -1038,6 +1038,24 @@ public struct PBRemovedDeviceView: Sendable {
   fileprivate var _verifyResultText: PBCoreText? = nil
 }
 
+/// Core-declared shell defaults and calendar spans so shells never hardcode
+/// LocalCalendar history lengths or ended-session page steps.
+public struct PBCoreShellRequirements: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var calendarMonthHistory: Int32 = 0
+
+  public var calendarDayHistory: Int32 = 0
+
+  public var endedPageStep: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBAppRootViewModel: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1094,6 +1112,15 @@ public struct PBAppRootViewModel: @unchecked Sendable {
   public var hasRemoved: Bool {return _storage._removed != nil}
   /// Clears the value of `removed`. Subsequent reads from it will return its default value.
   public mutating func clearRemoved() {_uniqueStorage()._removed = nil}
+
+  public var shellRequirements: PBCoreShellRequirements {
+    get {return _storage._shellRequirements ?? PBCoreShellRequirements()}
+    set {_uniqueStorage()._shellRequirements = newValue}
+  }
+  /// Returns true if `shellRequirements` has been explicitly set.
+  public var hasShellRequirements: Bool {return _storage._shellRequirements != nil}
+  /// Clears the value of `shellRequirements`. Subsequent reads from it will return its default value.
+  public mutating func clearShellRequirements() {_uniqueStorage()._shellRequirements = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2804,9 +2831,49 @@ extension PBRemovedDeviceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
   }
 }
 
+extension PBCoreShellRequirements: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CoreShellRequirements"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}calendar_month_history\0\u{3}calendar_day_history\0\u{3}ended_page_step\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.calendarMonthHistory) }()
+      case 2: try { try decoder.decodeSingularInt32Field(value: &self.calendarDayHistory) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.endedPageStep) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.calendarMonthHistory != 0 {
+      try visitor.visitSingularInt32Field(value: self.calendarMonthHistory, fieldNumber: 1)
+    }
+    if self.calendarDayHistory != 0 {
+      try visitor.visitSingularInt32Field(value: self.calendarDayHistory, fieldNumber: 2)
+    }
+    if self.endedPageStep != 0 {
+      try visitor.visitSingularInt32Field(value: self.endedPageStep, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreShellRequirements, rhs: PBCoreShellRequirements) -> Bool {
+    if lhs.calendarMonthHistory != rhs.calendarMonthHistory {return false}
+    if lhs.calendarDayHistory != rhs.calendarDayHistory {return false}
+    if lhs.endedPageStep != rhs.endedPageStep {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AppRootViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stage\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}is_manager\0\u{3}bootstrap_error\0\u{3}retained_denied\0\u{1}removed\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}stage\0\u{1}server\0\u{3}device_id\0\u{3}account_id\0\u{3}is_manager\0\u{3}bootstrap_error\0\u{3}retained_denied\0\u{1}removed\0\u{3}shell_requirements\0")
 
   fileprivate class _StorageClass {
     var _stage: PBAppRootStage = .unspecified
@@ -2817,6 +2884,7 @@ extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _bootstrapError: PBBootstrapErrorView? = nil
     var _retainedDenied: PBRetainedDeniedView? = nil
     var _removed: PBRemovedDeviceView? = nil
+    var _shellRequirements: PBCoreShellRequirements? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2835,6 +2903,7 @@ extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _bootstrapError = source._bootstrapError
       _retainedDenied = source._retainedDenied
       _removed = source._removed
+      _shellRequirements = source._shellRequirements
     }
   }
 
@@ -2861,6 +2930,7 @@ extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._bootstrapError) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._retainedDenied) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._removed) }()
+        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._shellRequirements) }()
         default: break
         }
       }
@@ -2897,6 +2967,9 @@ extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._removed {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
+      try { if let v = _storage._shellRequirements {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2914,6 +2987,7 @@ extension PBAppRootViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._bootstrapError != rhs_storage._bootstrapError {return false}
         if _storage._retainedDenied != rhs_storage._retainedDenied {return false}
         if _storage._removed != rhs_storage._removed {return false}
+        if _storage._shellRequirements != rhs_storage._shellRequirements {return false}
         return true
       }
       if !storagesAreEqual {return false}

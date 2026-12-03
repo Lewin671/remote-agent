@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"slices"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -13,7 +14,217 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-const usageStaleMs int64 = 60_000
+const (
+	usageStaleMs       int64 = 60_000
+	usageRetentionDays int   = 90
+	usageDayMs         int64 = 86_400_000
+	usageHourMs        int64 = 3_600_000
+)
+
+type resolvedUsageWindow struct {
+	preset          v1.UsageRangePreset
+	customStartMs   int64
+	customEndMs     int64
+	minDayMs        int64
+	maxDayMs        int64
+	timezone        string
+	tzOffsetMinutes int32
+	bucketBoundsMs  []int64
+	prevStartMs     int64
+}
+
+func hasUsageCalendar(cal lists.Calendar) bool {
+	return len(cal.DayStartsMs) > 0 || cal.TodayStartMs > 0 || cal.NowMs > 0
+}
+
+func effectiveTodayStartMs(cal lists.Calendar) int64 {
+	if cal.TodayStartMs > 0 {
+		return cal.TodayStartMs
+	}
+	if cal.NowMs > 0 {
+		return (cal.NowMs / usageDayMs) * usageDayMs
+	}
+	return 0
+}
+
+func calendarTodayIndex(cal lists.Calendar) int {
+	n := len(cal.DayStartsMs)
+	if n == 0 {
+		return -1
+	}
+	anchor := cal.TodayStartMs
+	if anchor <= 0 {
+		anchor = cal.NowMs
+	}
+	if anchor <= 0 {
+		if n >= 2 {
+			return n - 2
+		}
+		return 0
+	}
+	if anchor < cal.DayStartsMs[0] {
+		return 0
+	}
+	lo, hi := 0, n-1
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if cal.DayStartsMs[mid] <= anchor {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	return lo
+}
+
+func calendarDayStart(cal lists.Calendar, todayIdx int, offset int) int64 {
+	n := len(cal.DayStartsMs)
+	if todayIdx >= 0 && n > 0 {
+		idx := todayIdx + offset
+		if idx >= 0 && idx < n {
+			return cal.DayStartsMs[idx]
+		}
+		if idx < 0 {
+			return cal.DayStartsMs[0] + int64(idx)*usageDayMs
+		}
+		return cal.DayStartsMs[n-1] + int64(idx-(n-1))*usageDayMs
+	}
+	today := effectiveTodayStartMs(cal)
+	if today <= 0 {
+		return 0
+	}
+	return today + int64(offset)*usageDayMs
+}
+
+func floorDivDay(diff int64) int {
+	if diff >= 0 {
+		return int(diff / usageDayMs)
+	}
+	return int((diff - (usageDayMs - 1)) / usageDayMs)
+}
+
+func snapToLocalDayOffset(cal lists.Calendar, todayIdx int, tsMs int64) int {
+	n := len(cal.DayStartsMs)
+	if todayIdx >= 0 && n > 0 {
+		if tsMs < cal.DayStartsMs[0] {
+			return floorDivDay(tsMs-cal.DayStartsMs[0]) - todayIdx
+		}
+		if tsMs >= cal.DayStartsMs[n-1] {
+			return (n - 1 - todayIdx) + floorDivDay(tsMs-cal.DayStartsMs[n-1])
+		}
+		lo, hi := 0, n-1
+		for lo < hi {
+			mid := (lo + hi + 1) / 2
+			if cal.DayStartsMs[mid] <= tsMs {
+				lo = mid
+			} else {
+				hi = mid - 1
+			}
+		}
+		return lo - todayIdx
+	}
+	today := effectiveTodayStartMs(cal)
+	return floorDivDay(tsMs - today)
+}
+
+func clampUsageCustomOffsets(cal lists.Calendar, todayIdx int, rawStartMs, rawEndMs int64) (startOff, endOff int) {
+	minOff := -(usageRetentionDays - 1)
+	startOff = -6
+	if rawStartMs > 0 {
+		startOff = snapToLocalDayOffset(cal, todayIdx, rawStartMs)
+	}
+	endOff = 0
+	if rawEndMs > 0 {
+		endOff = snapToLocalDayOffset(cal, todayIdx, rawEndMs)
+	}
+	if endOff < startOff {
+		endOff = startOff
+	}
+	if startOff < minOff {
+		startOff = minOff
+	}
+	if endOff > 0 {
+		endOff = 0
+	}
+	if endOff < startOff {
+		startOff = endOff
+	}
+	return startOff, endOff
+}
+
+func resolveUsageWindow(cal lists.Calendar, preset v1.UsageRangePreset, rawCustomStartMs, rawCustomEndMs int64) resolvedUsageWindow {
+	effectivePreset := preset
+	if effectivePreset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+		effectivePreset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
+	}
+	tz := cal.Timezone
+	if tz == "" {
+		tz = "UTC"
+	}
+	out := resolvedUsageWindow{
+		preset:          effectivePreset,
+		timezone:        tz,
+		tzOffsetMinutes: cal.UTCOffsetMinutes,
+	}
+	if !hasUsageCalendar(cal) {
+		if effectivePreset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+			out.customStartMs = rawCustomStartMs
+			out.customEndMs = rawCustomEndMs
+		}
+		return out
+	}
+
+	todayIdx := calendarTodayIndex(cal)
+	out.minDayMs = calendarDayStart(cal, todayIdx, -(usageRetentionDays - 1))
+	out.maxDayMs = calendarDayStart(cal, todayIdx, 0)
+
+	var startOff, endOff int
+	switch effectivePreset {
+	case v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY:
+		startOff, endOff = 0, 0
+	case v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS:
+		startOff, endOff = -29, 0
+	case v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM:
+		startOff, endOff = clampUsageCustomOffsets(cal, todayIdx, rawCustomStartMs, rawCustomEndMs)
+	default:
+		startOff, endOff = -6, 0
+	}
+
+	numDays := endOff - startOff + 1
+	if numDays < 1 {
+		numDays = 1
+	}
+	out.customStartMs = calendarDayStart(cal, todayIdx, startOff)
+	out.customEndMs = calendarDayStart(cal, todayIdx, endOff)
+	endExclMs := calendarDayStart(cal, todayIdx, endOff+1)
+
+	var bounds []int64
+	switch {
+	case numDays <= 1:
+		for cur := out.customStartMs; cur < endExclMs; cur += usageHourMs {
+			bounds = append(bounds, cur)
+		}
+		bounds = append(bounds, endExclMs)
+	case numDays <= 7:
+		for d := startOff; d <= endOff; d++ {
+			dayMs := calendarDayStart(cal, todayIdx, d)
+			nextMs := calendarDayStart(cal, todayIdx, d+1)
+			span := nextMs - dayMs
+			for q := 0; q < 4; q++ {
+				bounds = append(bounds, dayMs+int64(math.Round(float64(span*int64(q))/4.0)))
+			}
+		}
+		bounds = append(bounds, endExclMs)
+	default:
+		for d := startOff; d <= endOff; d++ {
+			bounds = append(bounds, calendarDayStart(cal, todayIdx, d))
+		}
+		bounds = append(bounds, endExclMs)
+	}
+	out.bucketBoundsMs = bounds
+	out.prevStartMs = calendarDayStart(cal, todayIdx, startOff-numDays)
+	return out
+}
 
 func usageCacheKey(machineID string, preset v1.UsageRangePreset, cStart, cEnd int64) screens.UsageCacheKey {
 	if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
@@ -57,7 +268,38 @@ func (m *Model) ensureUsageUI(machineID string) *screens.UsageUIState {
 }
 
 func (c *Core) viewUsage(req *corev1.UsageScreenRequest) (*corev1.ViewModel, error) {
-	vm := screens.BuildUsageView(c.m.state, req)
+	effReq := &corev1.UsageScreenRequest{}
+	if req != nil {
+		effReq = proto.CloneOf(req)
+	}
+	cal := c.m.sync.Calendar()
+	if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+		if effReq.MachineId != "" && effReq.MachineId == c.m.activeUsageMachineID && c.m.state.UsageUI != nil {
+			if ui := c.m.state.UsageUI[effReq.MachineId]; ui != nil && ui.ActivePreset != v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+				effReq.Preset = ui.ActivePreset
+				if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+					effReq.CustomStartMs = ui.CustomStartMs
+					effReq.CustomEndMs = ui.CustomEndMs
+				}
+			}
+		}
+		if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+			effReq.Preset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
+		}
+	} else if effReq.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM && len(cal.DayStartsMs) > 0 {
+		win := resolveUsageWindow(cal, effReq.Preset, effReq.CustomStartMs, effReq.CustomEndMs)
+		effReq.CustomStartMs = win.customStartMs
+		effReq.CustomEndMs = win.customEndMs
+	}
+
+	vm := screens.BuildUsageView(c.m.state, effReq)
+	if hasUsageCalendar(cal) {
+		win := resolveUsageWindow(cal, vm.Preset, effReq.CustomStartMs, effReq.CustomEndMs)
+		vm.MinDayMs = win.minDayMs
+		vm.MaxDayMs = win.maxDayMs
+		vm.CustomStartMs = win.customStartMs
+		vm.CustomEndMs = win.customEndMs
+	}
 	return &corev1.ViewModel{
 		View: &corev1.ViewModel_Usage{
 			Usage: vm,
@@ -97,27 +339,55 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 			return nil
 		}
 		src := k.UsageScreenOpen
-		u := &corev1.UsageScreenOpenEvent{
-			MachineId:       src.MachineId,
-			Preset:          src.Preset,
-			CustomStartMs:   src.CustomStartMs,
-			CustomEndMs:     src.CustomEndMs,
-			Timezone:        src.Timezone,
-			TzOffsetMinutes: src.TzOffsetMinutes,
-			BucketBoundsMs:  slices.Clone(src.BucketBoundsMs),
-			PrevStartMs:     src.PrevStartMs,
-			ApplyFocus:      src.ApplyFocus,
-			FocusAgent:      src.FocusAgent,
-			FocusModel:      src.FocusModel,
+		switched := c.m.activeUsageMachineID != "" && c.m.activeUsageMachineID != src.MachineId
+		if switched && c.m.state.UsageUI != nil {
+			if prevUI := c.m.state.UsageUI[c.m.activeUsageMachineID]; prevUI != nil {
+				prevUI.ActivePreset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
+				prevUI.CustomStartMs = 0
+				prevUI.CustomEndMs = 0
+			}
 		}
-		if u.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
-			u.Preset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
+		preset := src.Preset
+		if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+			preset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
+		}
+		cal := c.m.sync.Calendar()
+		win := resolveUsageWindow(cal, preset, src.CustomStartMs, src.CustomEndMs)
+		useLegacyShellBounds := len(cal.DayStartsMs) == 0 && len(src.BucketBoundsMs) > 0
+
+		u := &corev1.UsageScreenOpenEvent{
+			MachineId:  src.MachineId,
+			Preset:     win.preset,
+			ApplyFocus: src.ApplyFocus,
+			FocusAgent: src.FocusAgent,
+			FocusModel: src.FocusModel,
+		}
+		if useLegacyShellBounds {
+			u.CustomStartMs = src.CustomStartMs
+			u.CustomEndMs = src.CustomEndMs
+			u.Timezone = src.Timezone
+			u.TzOffsetMinutes = src.TzOffsetMinutes
+			u.BucketBoundsMs = slices.Clone(src.BucketBoundsMs)
+			u.PrevStartMs = src.PrevStartMs
+		} else {
+			if win.preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+				u.CustomStartMs = win.customStartMs
+				u.CustomEndMs = win.customEndMs
+			}
+			u.Timezone = win.timezone
+			u.TzOffsetMinutes = win.tzOffsetMinutes
+			u.BucketBoundsMs = win.bucketBoundsMs
+			u.PrevStartMs = win.prevStartMs
 		}
 		if c.m.lastUsageParams == nil {
 			c.m.lastUsageParams = make(map[string]*corev1.UsageScreenOpenEvent)
 		}
 		c.m.lastUsageParams[u.MachineId] = u
+		c.m.activeUsageMachineID = u.MachineId
 		ui := c.m.ensureUsageUI(u.MachineId)
+		ui.ActivePreset = u.Preset
+		ui.CustomStartMs = u.CustomStartMs
+		ui.CustomEndMs = u.CustomEndMs
 		ui.HasScrub = false
 		if u.ApplyFocus {
 			ui.SortBy = corev1.UsageSortColumn_USAGE_SORT_COLUMN_TOKENS
@@ -147,6 +417,20 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		c.m.usageActive = true
 		params := c.m.lastUsageParams[id]
 		if params != nil {
+			if cal := c.m.sync.Calendar(); len(cal.DayStartsMs) > 0 {
+				win := resolveUsageWindow(cal, params.Preset, params.CustomStartMs, params.CustomEndMs)
+				refreshed := proto.CloneOf(params)
+				if win.preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+					refreshed.CustomStartMs = win.customStartMs
+					refreshed.CustomEndMs = win.customEndMs
+				}
+				refreshed.Timezone = win.timezone
+				refreshed.TzOffsetMinutes = win.tzOffsetMinutes
+				refreshed.BucketBoundsMs = win.bucketBoundsMs
+				refreshed.PrevStartMs = win.prevStartMs
+				params = refreshed
+				c.m.lastUsageParams[id] = params
+			}
 			c.fetchUsage(ctx, id, params.Preset, params.CustomStartMs, params.CustomEndMs, params)
 		} else {
 			c.fetchUsage(ctx, id, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0, nil)
@@ -344,6 +628,14 @@ func (c *Core) fetchUsage(ctx *sync.StepContext, machineID string, preset v1.Usa
 			req.BucketBoundsMs = slices.Clone(openEv.BucketBoundsMs)
 		}
 		req.PrevStartMs = openEv.PrevStartMs
+	} else if cal := c.m.sync.Calendar(); hasUsageCalendar(cal) {
+		win := resolveUsageWindow(cal, preset, key.CustomStartMs, key.CustomEndMs)
+		req.Timezone = win.timezone
+		req.TzOffsetMinutes = win.tzOffsetMinutes
+		if len(win.bucketBoundsMs) > 0 {
+			req.BucketBoundsMs = slices.Clone(win.bucketBoundsMs)
+		}
+		req.PrevStartMs = win.prevStartMs
 	}
 
 	reqID, ok := c.m.sync.SubmitCommand(ctx, sync.SubmitCommandParams{

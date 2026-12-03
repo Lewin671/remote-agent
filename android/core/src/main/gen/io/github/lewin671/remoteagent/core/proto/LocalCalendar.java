@@ -16,6 +16,8 @@ public  final class LocalCalendar extends
     LocalCalendarOrBuilder {
   private LocalCalendar() {
     months_ = emptyProtobufList();
+    timezone_ = "";
+    dayStartsMs_ = emptyLongList();
   }
   public static final int NOW_MS_FIELD_NUMBER = 1;
   private long nowMs_;
@@ -242,6 +244,251 @@ public  final class LocalCalendar extends
   private void removeMonths(int index) {
     ensureMonthsIsMutable();
     months_.remove(index);
+  }
+
+  public static final int TIMEZONE_FIELD_NUMBER = 7;
+  private java.lang.String timezone_;
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   * @return The timezone.
+   */
+  @java.lang.Override
+  public java.lang.String getTimezone() {
+    return timezone_;
+  }
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   * @return The bytes for timezone.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getTimezoneBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(timezone_);
+  }
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   * @param value The timezone to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTimezone(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    timezone_ = value;
+  }
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   */
+  private void clearTimezone() {
+
+    timezone_ = getDefaultInstance().getTimezone();
+  }
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   * @param value The bytes for timezone to set.
+   */
+  private void setTimezoneBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    timezone_ = value.toStringUtf8();
+
+  }
+
+  public static final int TZ_OFFSET_MINUTES_FIELD_NUMBER = 8;
+  private int tzOffsetMinutes_;
+  /**
+   * <pre>
+   * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+   * </pre>
+   *
+   * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+   * @return The tzOffsetMinutes.
+   */
+  @java.lang.Override
+  public int getTzOffsetMinutes() {
+    return tzOffsetMinutes_;
+  }
+  /**
+   * <pre>
+   * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+   * </pre>
+   *
+   * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+   * @param value The tzOffsetMinutes to set.
+   */
+  private void setTzOffsetMinutes(int value) {
+    
+    tzOffsetMinutes_ = value;
+  }
+  /**
+   * <pre>
+   * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+   * </pre>
+   *
+   * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+   */
+  private void clearTzOffsetMinutes() {
+
+    tzOffsetMinutes_ = 0;
+  }
+
+  public static final int HAS_TZ_OFFSET_FIELD_NUMBER = 9;
+  private boolean hasTzOffset_;
+  /**
+   * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+   * @return The hasTzOffset.
+   */
+  @java.lang.Override
+  public boolean getHasTzOffset() {
+    return hasTzOffset_;
+  }
+  /**
+   * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+   * @param value The hasTzOffset to set.
+   */
+  private void setHasTzOffset(boolean value) {
+    
+    hasTzOffset_ = value;
+  }
+  /**
+   * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+   */
+  private void clearHasTzOffset() {
+
+    hasTzOffset_ = false;
+  }
+
+  public static final int DAY_STARTS_MS_FIELD_NUMBER = 10;
+  private com.google.protobuf.Internal.LongList dayStartsMs_;
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @return A list containing the dayStartsMs.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Long>
+      getDayStartsMsList() {
+    return dayStartsMs_;
+  }
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @return The count of dayStartsMs.
+   */
+  @java.lang.Override
+  public int getDayStartsMsCount() {
+    return dayStartsMs_.size();
+  }
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @param index The index of the element to return.
+   * @return The dayStartsMs at the given index.
+   */
+  @java.lang.Override
+  public long getDayStartsMs(int index) {
+    return dayStartsMs_.getLong(index);
+  }
+  private int dayStartsMsMemoizedSerializedSize = -1;
+  private void ensureDayStartsMsIsMutable() {
+    com.google.protobuf.Internal.LongList tmp = dayStartsMs_;
+    if (!tmp.isModifiable()) {
+      dayStartsMs_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @param index The index to set the value at.
+   * @param value The dayStartsMs to set.
+   */
+  private void setDayStartsMs(
+      int index, long value) {
+    ensureDayStartsMsIsMutable();
+    dayStartsMs_.setLong(index, value);
+  }
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @param value The dayStartsMs to add.
+   */
+  private void addDayStartsMs(long value) {
+    ensureDayStartsMsIsMutable();
+    dayStartsMs_.addLong(value);
+  }
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @param values The dayStartsMs to add.
+   */
+  private void addAllDayStartsMs(
+      java.lang.Iterable<? extends java.lang.Long> values) {
+    ensureDayStartsMsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, dayStartsMs_);
+  }
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   */
+  private void clearDayStartsMs() {
+    dayStartsMs_ = emptyLongList();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.LocalCalendar parseFrom(
@@ -583,6 +830,254 @@ public  final class LocalCalendar extends
       return this;
     }
 
+    /**
+     * <pre>
+     * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+     * </pre>
+     *
+     * <code>string timezone = 7 [json_name = "timezone"];</code>
+     * @return The timezone.
+     */
+    @java.lang.Override
+    public java.lang.String getTimezone() {
+      return instance.getTimezone();
+    }
+    /**
+     * <pre>
+     * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+     * </pre>
+     *
+     * <code>string timezone = 7 [json_name = "timezone"];</code>
+     * @return The bytes for timezone.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getTimezoneBytes() {
+      return instance.getTimezoneBytes();
+    }
+    /**
+     * <pre>
+     * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+     * </pre>
+     *
+     * <code>string timezone = 7 [json_name = "timezone"];</code>
+     * @param value The timezone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTimezone(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setTimezone(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+     * </pre>
+     *
+     * <code>string timezone = 7 [json_name = "timezone"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTimezone() {
+      copyOnWrite();
+      instance.clearTimezone();
+      return this;
+    }
+    /**
+     * <pre>
+     * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+     * </pre>
+     *
+     * <code>string timezone = 7 [json_name = "timezone"];</code>
+     * @param value The bytes for timezone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTimezoneBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setTimezoneBytes(value);
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+     * </pre>
+     *
+     * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+     * @return The tzOffsetMinutes.
+     */
+    @java.lang.Override
+    public int getTzOffsetMinutes() {
+      return instance.getTzOffsetMinutes();
+    }
+    /**
+     * <pre>
+     * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+     * </pre>
+     *
+     * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+     * @param value The tzOffsetMinutes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTzOffsetMinutes(int value) {
+      copyOnWrite();
+      instance.setTzOffsetMinutes(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+     * </pre>
+     *
+     * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTzOffsetMinutes() {
+      copyOnWrite();
+      instance.clearTzOffsetMinutes();
+      return this;
+    }
+
+    /**
+     * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+     * @return The hasTzOffset.
+     */
+    @java.lang.Override
+    public boolean getHasTzOffset() {
+      return instance.getHasTzOffset();
+    }
+    /**
+     * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+     * @param value The hasTzOffset to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasTzOffset(boolean value) {
+      copyOnWrite();
+      instance.setHasTzOffset(value);
+      return this;
+    }
+    /**
+     * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasTzOffset() {
+      copyOnWrite();
+      instance.clearHasTzOffset();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @return A list containing the dayStartsMs.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.Long>
+        getDayStartsMsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getDayStartsMsList());
+    }
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @return The count of dayStartsMs.
+     */
+    @java.lang.Override
+    public int getDayStartsMsCount() {
+      return instance.getDayStartsMsCount();
+    }
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @param index The index of the element to return.
+     * @return The dayStartsMs at the given index.
+     */
+    @java.lang.Override
+    public long getDayStartsMs(int index) {
+      return instance.getDayStartsMs(index);
+    }
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @param value The dayStartsMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDayStartsMs(
+        int index, long value) {
+      copyOnWrite();
+      instance.setDayStartsMs(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @param value The dayStartsMs to add.
+     * @return This builder for chaining.
+     */
+    public Builder addDayStartsMs(long value) {
+      copyOnWrite();
+      instance.addDayStartsMs(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @param values The dayStartsMs to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllDayStartsMs(
+        java.lang.Iterable<? extends java.lang.Long> values) {
+      copyOnWrite();
+      instance.addAllDayStartsMs(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * DST-exact local midnight timestamps (ms), sorted ascending, covering
+     * [today - (calendar_day_history - 1), today + 1] as declared in
+     * AppRootViewModel.shell_requirements.
+     * </pre>
+     *
+     * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDayStartsMs() {
+      copyOnWrite();
+      instance.clearDayStartsMs();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.LocalCalendar)
   }
   @java.lang.Override
@@ -606,10 +1101,14 @@ public  final class LocalCalendar extends
             "nowYear_",
             "months_",
             io.github.lewin671.remoteagent.core.proto.MonthStart.class,
+            "timezone_",
+            "tzOffsetMinutes_",
+            "hasTzOffset_",
+            "dayStartsMs_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u0002\u0002\u0002" +
-              "\u0003\u0002\u0004\u0002\u0005\u0004\u0006\u001b";
+              "\u0000\n\u0000\u0000\u0001\n\n\u0000\u0002\u0000\u0001\u0002\u0002\u0002\u0003\u0002" +
+              "\u0004\u0002\u0005\u0004\u0006\u001b\u0007\u0208\b\u0004\t\u0007\n%";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

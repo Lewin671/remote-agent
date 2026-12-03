@@ -23,12 +23,16 @@ import "remoteagent/core/v1/usage_view.proto";
 import "remoteagent/v1/event.proto";
 
 message HomeScreenRequest {
+  // 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+  // incremented by HomeLoadMoreEndedAction); < 0 returns all held ended items.
   int32 ended_limit = 1;
 }
 
 message ProjectScreenRequest {
   string project_key = 1;
   bool manage = 2;
+  // 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+  // incremented by ProjectLoadMoreEnded); < 0 returns all held ended items.
   int32 ended_limit = 3;
   string machine_id = 4;
   string picker_key = 5;
@@ -115,6 +119,15 @@ message LocalCalendar {
   int64 week_start_ms = 4;
   int32 now_year = 5;
   repeated MonthStart months = 6;
+  // IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+  string timezone = 7;
+  // Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+  int32 tz_offset_minutes = 8;
+  bool has_tz_offset = 9;
+  // DST-exact local midnight timestamps (ms), sorted ascending, covering
+  // [today - (calendar_day_history - 1), today + 1] as declared in
+  // AppRootViewModel.shell_requirements.
+  repeated int64 day_starts_ms = 10;
 }
 
 message EntropyProvided {
@@ -278,6 +291,7 @@ message HomeSetFilterAction {
 }
 
 message HomeLoadMoreEndedAction {
+  // 0 uses Core's unified page step (lists.EndedPage = 30).
   int32 step = 1;
 }
 

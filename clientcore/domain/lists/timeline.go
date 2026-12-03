@@ -18,6 +18,14 @@ const (
 	RunningMax = 5
 	// EndedPage is the default page step for revealing ended sessions.
 	EndedPage = 30
+	// CalendarMonthHistory is the number of local month starts (including the
+	// current month) Core expects from shells in LocalCalendar.months.
+	CalendarMonthHistory = 36
+	// CalendarDayHistory is the number of local past/current day midnights Core
+	// expects from shells in LocalCalendar.day_starts_ms (plus tomorrow's boundary,
+	// i.e. CalendarDayHistory+1 entries) to cover 90-day usage retention and up to
+	// 90-day previous-period comparison with DST-exact local midnights.
+	CalendarDayHistory = 180
 	// FilterOver shows the title filter input when total scoped sessions exceed this threshold.
 	FilterOver = 8
 )

@@ -3,6 +3,7 @@ package screens
 import (
 	"strings"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/security"
@@ -302,16 +303,31 @@ func BuildJoinBannerState(
 	return makeBanner(errTone, msg, corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RESTART)
 }
 
+// CoreShellRequirements returns Core's unified calendar history and pagination defaults.
+func CoreShellRequirements() *corev1.CoreShellRequirements {
+	return &corev1.CoreShellRequirements{
+		CalendarMonthHistory: lists.CalendarMonthHistory,
+		CalendarDayHistory:   lists.CalendarDayHistory,
+		EndedPageStep:        lists.EndedPage,
+	}
+}
+
 // BuildAppRoot builds Screen 50 (AppRootViewModel).
 func BuildAppRoot(ui *SecurityUIState) *corev1.AppRootViewModel {
 	if ui == nil {
-		return &corev1.AppRootViewModel{Stage: corev1.AppRootStage_APP_ROOT_STAGE_LOADING}
+		return &corev1.AppRootViewModel{
+			Stage:             corev1.AppRootStage_APP_ROOT_STAGE_LOADING,
+			ShellRequirements: CoreShellRequirements(),
+		}
 	}
 	stage := ui.Stage
 	if stage == corev1.AppRootStage_APP_ROOT_STAGE_UNSPECIFIED {
 		stage = corev1.AppRootStage_APP_ROOT_STAGE_LOADING
 	}
-	vm := &corev1.AppRootViewModel{Stage: stage}
+	vm := &corev1.AppRootViewModel{
+		Stage:             stage,
+		ShellRequirements: CoreShellRequirements(),
+	}
 	if ui.Status != nil {
 		vm.Server, vm.DeviceId, vm.AccountId, vm.IsManager = ui.Status.Server, ui.Status.DeviceId, ui.Status.AccountId, ui.Status.IsAuthority
 	}

@@ -6,7 +6,7 @@ import * as l10n from "../i18n";
 import type { Remote } from "../remote";
 import type { SharedFileStore } from "../shared-file-store";
 import {
-  clampUsageCustomRange, CLOCK_TICK_MS, defaultRaceTimeout, INITIAL_ENTROPY_COUNT,
+  CLOCK_TICK_MS, defaultRaceTimeout, INITIAL_ENTROPY_COUNT,
   localCalendar, navigateToCoreRoute, randomFloats, randomIds, scheduleLocalContext, timerKey, type Go,
 } from "./host-routes";
 import { draftScopeKey, HostMediaBridge, type DraftCandidateEntry } from "./host-media";
@@ -176,9 +176,14 @@ export class CoreHost {
   private dirtyTargets = new Set<ScreenTarget>();
   private pendingStart = false;
   private lastProjectPrefEvent?: Event;
+  private calendarMonthHistory = 0;
+  private calendarDayHistory = 0;
 
   constructor(remote?: Remote, opts: CoreHostOptions = {}) {
     this.core = getCore().newAppCore();
+    const shellReqs = this.viewAppRoot().shellRequirements;
+    this.calendarMonthHistory = shellReqs?.calendarMonthHistory ?? 0;
+    this.calendarDayHistory = shellReqs?.calendarDayHistory ?? 0;
     this._remote = remote;
     this.explicitExecutor = opts.executor;
     this._executor = opts.executor ?? remote;
@@ -272,7 +277,7 @@ export class CoreHost {
     if (this._remote) this.transport.bindRemoteBridge(this._remote);
 
     this.dispatch(create(EventSchema, {
-      domain: { case: "lifecycle", value: { event: { case: "clockUpdated", value: localCalendar() } } },
+      domain: { case: "lifecycle", value: { event: { case: "clockUpdated", value: localCalendar(Date.now(), this.calendarMonthHistory, this.calendarDayHistory) } } },
       randomIds: randomIds(INITIAL_ENTROPY_COUNT),
       unitFloats: randomFloats(INITIAL_ENTROPY_COUNT),
     }));
@@ -321,7 +326,7 @@ export class CoreHost {
 
   private emitClock(): void {
     const now = Date.now();
-    this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar(now) });
+    this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar(now, this.calendarMonthHistory, this.calendarDayHistory) });
     this.dispatchSchedules({ case: "scheduleLocalContext", value: scheduleLocalContext(now) });
   }
 
@@ -435,7 +440,7 @@ export class CoreHost {
   }
 
   loadMoreSessions(): Promise<boolean> {
-    this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step: 50 }) });
+    this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
     return Promise.resolve(true);
   }
 
@@ -450,13 +455,13 @@ export class CoreHost {
   }
 
   retrySession(sessionId: string): void { this.media.retrySession(sessionId); }
-  tickClock(): void { if (!this.closed) this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar() }); }
+  tickClock(): void { if (!this.closed) this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar(Date.now(), this.calendarMonthHistory, this.calendarDayHistory) }); }
 
   // --- Home, Project & NewSession Intents ---
 
   homeSetScope = (scopeKey: string) => this.dispatchNavigation({ case: "homeSetScope", value: create(HomeSetScopeActionSchema, { scopeKey }) });
   homeSetFilter = (query: string) => this.dispatchNavigation({ case: "homeSetFilter", value: create(HomeSetFilterActionSchema, { query }) });
-  homeLoadMoreEnded = (step = 30) => this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step }) });
+  homeLoadMoreEnded = (step = 0) => this.dispatchNavigation({ case: "homeLoadMoreEnded", value: create(HomeLoadMoreEndedActionSchema, { step }) });
   homeRetryLoad = () => this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
   homeSelectSession = (sessionId: string) => this.dispatchNavigation({ case: "homeSelectSession", value: create(HomeSelectSessionActionSchema, { sessionId }) });
   homeResolveApproval = (sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = "") =>
@@ -567,7 +572,7 @@ export class CoreHost {
   updateClientName(deviceId: string, name: string, restoreDefault = false): void { this.storage.updateClientName(deviceId, name, restoreDefault); }
   reportClientUpdateState(ev: Omit<Partial<ClientUpdateStateEvent>, "$typeName">): void { this.storage.reportClientUpdateState(ev); }
   checkForUpdates(): void { this.storage.checkForUpdates(); }
-  openUsageScreen(machineId: string, preset: UsageRangePreset, customStartMs = 0n, customEndMs = 0n, opts?: { applyFocus?: boolean; focusAgent?: Agent; focusModel?: string }): void {
+  openUsageScreen(machineId: string, preset = UsageRangePreset.UNSPECIFIED, customStartMs = 0n, customEndMs = 0n, opts?: { applyFocus?: boolean; focusAgent?: Agent; focusModel?: string }): void {
     this.storage.openUsageScreen(machineId, preset, customStartMs, customEndMs, opts);
   }
   retryUsageScreen(machineId: string): void { this.storage.retryUsageScreen(machineId); }
@@ -732,8 +737,8 @@ export class CoreHost {
   viewAccountSecurity(): AccountSecurityViewModel { return this.cachedSingle(ScreenTarget.ACCOUNT_SECURITY, "", "accountSecurity", () => ({ case: "accountSecurity", value: create(AccountSecurityScreenRequestSchema, {}) })); }
   viewHandoff(): HandoffViewModel { return this.cachedSingle(ScreenTarget.HANDOFF, "", "handoff", () => ({ case: "handoff", value: create(HandoffScreenRequestSchema, {}) })); }
   viewExitConfirm(): ExitConfirmView { return this.cachedSingle(ScreenTarget.EXIT_CONFIRM, "", "exitConfirm", () => ({ case: "exitConfirm", value: create(ExitConfirmScreenRequestSchema, {}) })); }
-  viewHome(endedLimit = 30): HomeViewModel { return this.cachedMap(ScreenTarget.HOME, String(endedLimit), "home", () => ({ case: "home", value: create(HomeScreenRequestSchema, { endedLimit }) })); }
-  viewProject(projectKey: string, manage: boolean, endedLimit = 30, machineId = "", pickerKey = ""): ProjectViewModel {
+  viewHome(endedLimit = 0): HomeViewModel { return this.cachedMap(ScreenTarget.HOME, String(endedLimit), "home", () => ({ case: "home", value: create(HomeScreenRequestSchema, { endedLimit }) })); }
+  viewProject(projectKey: string, manage: boolean, endedLimit = 0, machineId = "", pickerKey = ""): ProjectViewModel {
     const k = `${projectKey}\0${manage ? 1 : 0}\0${endedLimit}\0${machineId}\0${pickerKey}`;
     return this.cachedMap(ScreenTarget.PROJECT, k, "project", () => ({ case: "project", value: create(ProjectScreenRequestSchema, { projectKey, manage, endedLimit, machineId, pickerKey }) }));
   }
@@ -778,7 +783,7 @@ export class CoreHost {
     return this.viewSession(sessionId).header;
   }
 
-  viewSchedules(endedLimit = 30): SchedulesViewModel { return this.cachedSingle(ScreenTarget.SCHEDULES, String(endedLimit), "schedules", () => ({ case: "schedules", value: create(SchedulesScreenRequestSchema, { endedLimit }) })); }
+  viewSchedules(endedLimit = 0): SchedulesViewModel { return this.cachedSingle(ScreenTarget.SCHEDULES, String(endedLimit), "schedules", () => ({ case: "schedules", value: create(SchedulesScreenRequestSchema, { endedLimit }) })); }
   viewScheduleDetail(machineId: string, taskId: string, earlierRunsLimit = 10): ScheduleDetailViewModel {
     return this.cachedSingle(ScreenTarget.SCHEDULE_DETAIL, `${machineId}\0${taskId}\0${earlierRunsLimit}`, "scheduleDetail", () => ({
       case: "scheduleDetail",
@@ -807,14 +812,15 @@ export class CoreHost {
     machineId: string; focusAgent?: Agent; focusModel?: string;
     preset?: UsageRangePreset; customStartMs?: bigint; customEndMs?: bigint;
   }): UsageViewModel {
-    const preset = !req.preset ? UsageRangePreset.SEVEN_DAYS : req.preset;
-    const clamped = preset === UsageRangePreset.CUSTOM ? clampUsageCustomRange(req.customStartMs ?? 0n, req.customEndMs ?? 0n) : { startMs: 0n, endMs: 0n };
+    const preset = req.preset ?? UsageRangePreset.UNSPECIFIED;
+    const customStartMs = preset === UsageRangePreset.CUSTOM ? (req.customStartMs ?? 0n) : 0n;
+    const customEndMs = preset === UsageRangePreset.CUSTOM ? (req.customEndMs ?? 0n) : 0n;
     const focusAgent = req.focusAgent ?? (0 as Agent);
     const focusModel = req.focusModel ?? "";
-    const cacheKey = `${req.machineId}:${focusAgent}:${focusModel}:${preset}:${clamped.startMs}:${clamped.endMs}`;
+    const cacheKey = `${req.machineId}:${focusAgent}:${focusModel}:${preset}:${customStartMs}:${customEndMs}`;
     return this.cachedMap(ScreenTarget.USAGE, cacheKey, "usage", () => ({
       case: "usage",
-      value: create(UsageScreenRequestSchema, { machineId: req.machineId, focusAgent, focusModel, preset, customStartMs: clamped.startMs, customEndMs: clamped.endMs }),
+      value: create(UsageScreenRequestSchema, { machineId: req.machineId, focusAgent, focusModel, preset, customStartMs, customEndMs }),
     }));
   }
 
@@ -1070,12 +1076,12 @@ function useExtraVersion(host: CoreHost): number {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-export function useHomeView(host: CoreHost, endedLimit = 30): HomeViewModel {
+export function useHomeView(host: CoreHost, endedLimit = 0): HomeViewModel {
   const version = useScreenVersion(host, ScreenTarget.HOME);
   return useMemo(() => host.viewHome(endedLimit), [host, version, endedLimit]);
 }
 
-export function useProjectView(host: CoreHost, projectKey: string, manage: boolean, endedLimit = 30, machineId = "", pickerKey = ""): ProjectViewModel {
+export function useProjectView(host: CoreHost, projectKey: string, manage: boolean, endedLimit = 0, machineId = "", pickerKey = ""): ProjectViewModel {
   const version = useScreenVersion(host, ScreenTarget.PROJECT);
   return useMemo(() => host.viewProject(projectKey, manage, endedLimit, machineId, pickerKey), [host, version, projectKey, manage, endedLimit, machineId, pickerKey]);
 }
@@ -1121,7 +1127,7 @@ export function useSessionView(
   );
 }
 
-export function useSchedulesView(host: CoreHost, endedLimit = 30): SchedulesViewModel {
+export function useSchedulesView(host: CoreHost, endedLimit = 0): SchedulesViewModel {
   const version = useScreenVersion(host, ScreenTarget.SCHEDULES);
   return useMemo(() => host.viewSchedules(endedLimit), [host, version, endedLimit]);
 }
@@ -1177,7 +1183,7 @@ export function useUsageView(
   host: CoreHost,
   req: { machineId: string; focusAgent?: Agent; focusModel?: string; preset?: UsageRangePreset; customStartMs?: bigint; customEndMs?: bigint },
 ): UsageViewModel {
-  const preset = !req.preset ? UsageRangePreset.SEVEN_DAYS : req.preset;
+  const preset = req.preset ?? UsageRangePreset.UNSPECIFIED;
   const customStartMs = req.customStartMs ?? 0n;
   const customEndMs = req.customEndMs ?? 0n;
   const appliedFocusRef = useRef("");

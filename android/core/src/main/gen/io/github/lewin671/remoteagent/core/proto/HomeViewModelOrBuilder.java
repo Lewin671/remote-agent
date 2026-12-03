@@ -323,4 +323,14 @@ public interface HomeViewModelOrBuilder extends
    * @return The hasMoreSessions.
    */
   boolean getHasMoreSessions();
+
+  /**
+   * <pre>
+   * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+   * </pre>
+   *
+   * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+   * @return The endedLimit.
+   */
+  int getEndedLimit();
 }

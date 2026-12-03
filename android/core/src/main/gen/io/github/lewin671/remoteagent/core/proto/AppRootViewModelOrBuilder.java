@@ -95,4 +95,15 @@ public interface AppRootViewModelOrBuilder extends
    * @return The removed.
    */
   io.github.lewin671.remoteagent.core.proto.RemovedDeviceView getRemoved();
+
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   * @return Whether the shellRequirements field is set.
+   */
+  boolean hasShellRequirements();
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   * @return The shellRequirements.
+   */
+  io.github.lewin671.remoteagent.core.proto.CoreShellRequirements getShellRequirements();
 }

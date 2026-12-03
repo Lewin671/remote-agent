@@ -265,13 +265,15 @@ func (x *UsageBannerView) GetText() *Text {
 }
 
 type UsageScreenRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	FocusAgent    v1.Agent               `protobuf:"varint,2,opt,name=focus_agent,json=focusAgent,proto3,enum=remoteagent.v1.Agent" json:"focus_agent,omitempty"`
-	FocusModel    string                 `protobuf:"bytes,3,opt,name=focus_model,json=focusModel,proto3" json:"focus_model,omitempty"`
-	Preset        v1.UsageRangePreset    `protobuf:"varint,4,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
-	CustomStartMs int64                  `protobuf:"varint,5,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
-	CustomEndMs   int64                  `protobuf:"varint,6,opt,name=custom_end_ms,json=customEndMs,proto3" json:"custom_end_ms,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	MachineId  string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	FocusAgent v1.Agent               `protobuf:"varint,2,opt,name=focus_agent,json=focusAgent,proto3,enum=remoteagent.v1.Agent" json:"focus_agent,omitempty"`
+	FocusModel string                 `protobuf:"bytes,3,opt,name=focus_model,json=focusModel,proto3" json:"focus_model,omitempty"`
+	// When UNSPECIFIED, Core uses its active usage range selection for machine_id
+	// (defaulting to 7 days and resetting to 7 days on machine switch).
+	Preset        v1.UsageRangePreset `protobuf:"varint,4,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
+	CustomStartMs int64               `protobuf:"varint,5,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
+	CustomEndMs   int64               `protobuf:"varint,6,opt,name=custom_end_ms,json=customEndMs,proto3" json:"custom_end_ms,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1337,8 +1339,14 @@ type UsageViewModel struct {
 	EmptyCanRetry             bool                      `protobuf:"varint,33,opt,name=empty_can_retry,json=emptyCanRetry,proto3" json:"empty_can_retry,omitempty"`
 	Banners                   []*UsageBannerView        `protobuf:"bytes,34,rep,name=banners,proto3" json:"banners,omitempty"`
 	ChartsA11YLabel           *Text                     `protobuf:"bytes,35,opt,name=charts_a11y_label,json=chartsA11yLabel,proto3" json:"charts_a11y_label,omitempty"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	// Core-clamped inclusive local midnight boundaries for custom range selection
+	// and the allowed 90-day retention window [min_day_ms, max_day_ms].
+	CustomStartMs int64 `protobuf:"varint,36,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
+	CustomEndMs   int64 `protobuf:"varint,37,opt,name=custom_end_ms,json=customEndMs,proto3" json:"custom_end_ms,omitempty"`
+	MinDayMs      int64 `protobuf:"varint,38,opt,name=min_day_ms,json=minDayMs,proto3" json:"min_day_ms,omitempty"`
+	MaxDayMs      int64 `protobuf:"varint,39,opt,name=max_day_ms,json=maxDayMs,proto3" json:"max_day_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UsageViewModel) Reset() {
@@ -1616,19 +1624,49 @@ func (x *UsageViewModel) GetChartsA11YLabel() *Text {
 	return nil
 }
 
+func (x *UsageViewModel) GetCustomStartMs() int64 {
+	if x != nil {
+		return x.CustomStartMs
+	}
+	return 0
+}
+
+func (x *UsageViewModel) GetCustomEndMs() int64 {
+	if x != nil {
+		return x.CustomEndMs
+	}
+	return 0
+}
+
+func (x *UsageViewModel) GetMinDayMs() int64 {
+	if x != nil {
+		return x.MinDayMs
+	}
+	return 0
+}
+
+func (x *UsageViewModel) GetMaxDayMs() int64 {
+	if x != nil {
+		return x.MaxDayMs
+	}
+	return 0
+}
+
 type UsageScreenOpenEvent struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	MachineId       string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	Preset          v1.UsageRangePreset    `protobuf:"varint,2,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
-	CustomStartMs   int64                  `protobuf:"varint,3,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
-	CustomEndMs     int64                  `protobuf:"varint,4,opt,name=custom_end_ms,json=customEndMs,proto3" json:"custom_end_ms,omitempty"`
-	Timezone        string                 `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
-	TzOffsetMinutes int32                  `protobuf:"varint,6,opt,name=tz_offset_minutes,json=tzOffsetMinutes,proto3" json:"tz_offset_minutes,omitempty"`
-	BucketBoundsMs  []int64                `protobuf:"varint,7,rep,packed,name=bucket_bounds_ms,json=bucketBoundsMs,proto3" json:"bucket_bounds_ms,omitempty"`
-	PrevStartMs     int64                  `protobuf:"varint,8,opt,name=prev_start_ms,json=prevStartMs,proto3" json:"prev_start_ms,omitempty"`
-	ApplyFocus      bool                   `protobuf:"varint,9,opt,name=apply_focus,json=applyFocus,proto3" json:"apply_focus,omitempty"`
-	FocusAgent      v1.Agent               `protobuf:"varint,10,opt,name=focus_agent,json=focusAgent,proto3,enum=remoteagent.v1.Agent" json:"focus_agent,omitempty"`
-	FocusModel      string                 `protobuf:"bytes,11,opt,name=focus_model,json=focusModel,proto3" json:"focus_model,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Preset        v1.UsageRangePreset    `protobuf:"varint,2,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
+	CustomStartMs int64                  `protobuf:"varint,3,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
+	CustomEndMs   int64                  `protobuf:"varint,4,opt,name=custom_end_ms,json=customEndMs,proto3" json:"custom_end_ms,omitempty"`
+	// Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+	// once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+	Timezone        string   `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	TzOffsetMinutes int32    `protobuf:"varint,6,opt,name=tz_offset_minutes,json=tzOffsetMinutes,proto3" json:"tz_offset_minutes,omitempty"`
+	BucketBoundsMs  []int64  `protobuf:"varint,7,rep,packed,name=bucket_bounds_ms,json=bucketBoundsMs,proto3" json:"bucket_bounds_ms,omitempty"`
+	PrevStartMs     int64    `protobuf:"varint,8,opt,name=prev_start_ms,json=prevStartMs,proto3" json:"prev_start_ms,omitempty"`
+	ApplyFocus      bool     `protobuf:"varint,9,opt,name=apply_focus,json=applyFocus,proto3" json:"apply_focus,omitempty"`
+	FocusAgent      v1.Agent `protobuf:"varint,10,opt,name=focus_agent,json=focusAgent,proto3,enum=remoteagent.v1.Agent" json:"focus_agent,omitempty"`
+	FocusModel      string   `protobuf:"bytes,11,opt,name=focus_model,json=focusModel,proto3" json:"focus_model,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -2250,7 +2288,7 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"delta_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\tdeltaText\"{\n" +
 	"\x14UsageAgentSourceView\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x126\n" +
-	"\x05state\x18\x02 \x01(\x0e2 .remoteagent.v1.UsageSourceStateR\x05state\"\x9b\x0e\n" +
+	"\x05state\x18\x02 \x01(\x0e2 .remoteagent.v1.UsageSourceStateR\x05state\"\xa3\x0f\n" +
 	"\x0eUsageViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
@@ -2295,7 +2333,13 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"empty_body\x18  \x01(\v2\x19.remoteagent.core.v1.TextR\temptyBody\x12&\n" +
 	"\x0fempty_can_retry\x18! \x01(\bR\remptyCanRetry\x12>\n" +
 	"\abanners\x18\" \x03(\v2$.remoteagent.core.v1.UsageBannerViewR\abanners\x12E\n" +
-	"\x11charts_a11y_label\x18# \x01(\v2\x19.remoteagent.core.v1.TextR\x0fchartsA11yLabel\"\xcb\x03\n" +
+	"\x11charts_a11y_label\x18# \x01(\v2\x19.remoteagent.core.v1.TextR\x0fchartsA11yLabel\x12&\n" +
+	"\x0fcustom_start_ms\x18$ \x01(\x03R\rcustomStartMs\x12\"\n" +
+	"\rcustom_end_ms\x18% \x01(\x03R\vcustomEndMs\x12\x1c\n" +
+	"\n" +
+	"min_day_ms\x18& \x01(\x03R\bminDayMs\x12\x1c\n" +
+	"\n" +
+	"max_day_ms\x18' \x01(\x03R\bmaxDayMs\"\xcb\x03\n" +
 	"\x14UsageScreenOpenEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x128\n" +

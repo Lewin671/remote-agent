@@ -2254,8 +2254,10 @@ type HomeViewModel struct {
 	ClockSkewBannerText    *Text                  `protobuf:"bytes,31,opt,name=clock_skew_banner_text,json=clockSkewBannerText,proto3" json:"clock_skew_banner_text,omitempty"`
 	PrefsBanner            *HomePrefsBannerView   `protobuf:"bytes,32,opt,name=prefs_banner,json=prefsBanner,proto3" json:"prefs_banner,omitempty"`
 	HasMoreSessions        bool                   `protobuf:"varint,33,opt,name=has_more_sessions,json=hasMoreSessions,proto3" json:"has_more_sessions,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+	EndedLimit    int32 `protobuf:"varint,34,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *HomeViewModel) Reset() {
@@ -2510,6 +2512,13 @@ func (x *HomeViewModel) GetHasMoreSessions() bool {
 		return x.HasMoreSessions
 	}
 	return false
+}
+
+func (x *HomeViewModel) GetEndedLimit() int32 {
+	if x != nil {
+		return x.EndedLimit
+	}
+	return 0
 }
 
 type HomeQuestionOptionView struct {
@@ -3241,7 +3250,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\n" +
 	"error_tone\x18\x03 \x01(\bR\terrorTone\x12-\n" +
 	"\x04text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12\x1b\n" +
-	"\tcan_retry\x18\x05 \x01(\bR\bcanRetry\"\x80\x0e\n" +
+	"\tcan_retry\x18\x05 \x01(\bR\bcanRetry\"\xa1\x0e\n" +
 	"\rHomeViewModel\x12)\n" +
 	"\x10scope_selectable\x18\x02 \x01(\bR\x0fscopeSelectable\x12\x1b\n" +
 	"\tscope_key\x18\x03 \x01(\tR\bscopeKey\x12:\n" +
@@ -3284,7 +3293,9 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\x0flist_error_text\x18\x1e \x01(\v2\x19.remoteagent.core.v1.TextR\rlistErrorText\x12N\n" +
 	"\x16clock_skew_banner_text\x18\x1f \x01(\v2\x19.remoteagent.core.v1.TextR\x13clockSkewBannerText\x12K\n" +
 	"\fprefs_banner\x18  \x01(\v2(.remoteagent.core.v1.HomePrefsBannerViewR\vprefsBanner\x12*\n" +
-	"\x11has_more_sessions\x18! \x01(\bR\x0fhasMoreSessions\"\x91\x01\n" +
+	"\x11has_more_sessions\x18! \x01(\bR\x0fhasMoreSessions\x12\x1f\n" +
+	"\vended_limit\x18\" \x01(\x05R\n" +
+	"endedLimit\"\x91\x01\n" +
 	"\x16HomeQuestionOptionView\x12\x1d\n" +
 	"\n" +
 	"option_num\x18\x01 \x01(\x05R\toptionNum\x12\x14\n" +

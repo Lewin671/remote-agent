@@ -376,6 +376,54 @@ public  final class AppRootViewModel extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int SHELL_REQUIREMENTS_FIELD_NUMBER = 9;
+  private io.github.lewin671.remoteagent.core.proto.CoreShellRequirements shellRequirements_;
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   */
+  @java.lang.Override
+  public boolean hasShellRequirements() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.CoreShellRequirements getShellRequirements() {
+    return shellRequirements_ == null ? io.github.lewin671.remoteagent.core.proto.CoreShellRequirements.getDefaultInstance() : shellRequirements_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setShellRequirements(io.github.lewin671.remoteagent.core.proto.CoreShellRequirements value) {
+    value.getClass();  // minimal bytecode null check
+    shellRequirements_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeShellRequirements(io.github.lewin671.remoteagent.core.proto.CoreShellRequirements value) {
+    value.getClass();  // minimal bytecode null check
+    if (shellRequirements_ != null &&
+        shellRequirements_ != io.github.lewin671.remoteagent.core.proto.CoreShellRequirements.getDefaultInstance()) {
+      shellRequirements_ =
+        io.github.lewin671.remoteagent.core.proto.CoreShellRequirements.newBuilder(shellRequirements_).mergeFrom(value).buildPartial();
+    } else {
+      shellRequirements_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+   */
+  private void clearShellRequirements() {
+    shellRequirements_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AppRootViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -835,6 +883,53 @@ public  final class AppRootViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+     */
+    @java.lang.Override
+    public boolean hasShellRequirements() {
+      return instance.hasShellRequirements();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.CoreShellRequirements getShellRequirements() {
+      return instance.getShellRequirements();
+    }
+    /**
+     * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+     */
+    public Builder setShellRequirements(io.github.lewin671.remoteagent.core.proto.CoreShellRequirements value) {
+      copyOnWrite();
+      instance.setShellRequirements(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+     */
+    public Builder setShellRequirements(
+        io.github.lewin671.remoteagent.core.proto.CoreShellRequirements.Builder builderForValue) {
+      copyOnWrite();
+      instance.setShellRequirements(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+     */
+    public Builder mergeShellRequirements(io.github.lewin671.remoteagent.core.proto.CoreShellRequirements value) {
+      copyOnWrite();
+      instance.mergeShellRequirements(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.CoreShellRequirements shell_requirements = 9 [json_name = "shellRequirements"];</code>
+     */
+    public Builder clearShellRequirements() {  copyOnWrite();
+      instance.clearShellRequirements();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AppRootViewModel)
   }
   @java.lang.Override
@@ -860,10 +955,12 @@ public  final class AppRootViewModel extends
             "bootstrapError_",
             "retainedDenied_",
             "removed_",
+            "shellRequirements_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003\u0208" +
-              "\u0004\u0208\u0005\u0007\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003\u0208" +
+              "\u0004\u0208\u0005\u0007\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\t\u1009" +
+              "\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

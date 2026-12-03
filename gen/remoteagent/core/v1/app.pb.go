@@ -467,8 +467,10 @@ func (NavigateRoute) EnumDescriptor() ([]byte, []int) {
 }
 
 type HomeScreenRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	EndedLimit    int32                  `protobuf:"varint,1,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+	// incremented by HomeLoadMoreEndedAction); < 0 returns all held ended items.
+	EndedLimit    int32 `protobuf:"varint,1,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -511,12 +513,14 @@ func (x *HomeScreenRequest) GetEndedLimit() int32 {
 }
 
 type ProjectScreenRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProjectKey    string                 `protobuf:"bytes,1,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
-	Manage        bool                   `protobuf:"varint,2,opt,name=manage,proto3" json:"manage,omitempty"`
-	EndedLimit    int32                  `protobuf:"varint,3,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
-	MachineId     string                 `protobuf:"bytes,4,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	PickerKey     string                 `protobuf:"bytes,5,opt,name=picker_key,json=pickerKey,proto3" json:"picker_key,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	ProjectKey string                 `protobuf:"bytes,1,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
+	Manage     bool                   `protobuf:"varint,2,opt,name=manage,proto3" json:"manage,omitempty"`
+	// 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+	// incremented by ProjectLoadMoreEnded); < 0 returns all held ended items.
+	EndedLimit    int32  `protobuf:"varint,3,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
+	MachineId     string `protobuf:"bytes,4,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	PickerKey     string `protobuf:"bytes,5,opt,name=picker_key,json=pickerKey,proto3" json:"picker_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1598,8 +1602,17 @@ type LocalCalendar struct {
 	WeekStartMs      int64                  `protobuf:"varint,4,opt,name=week_start_ms,json=weekStartMs,proto3" json:"week_start_ms,omitempty"`
 	NowYear          int32                  `protobuf:"varint,5,opt,name=now_year,json=nowYear,proto3" json:"now_year,omitempty"`
 	Months           []*MonthStart          `protobuf:"bytes,6,rep,name=months,proto3" json:"months,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+	Timezone string `protobuf:"bytes,7,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	// Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+	TzOffsetMinutes int32 `protobuf:"varint,8,opt,name=tz_offset_minutes,json=tzOffsetMinutes,proto3" json:"tz_offset_minutes,omitempty"`
+	HasTzOffset     bool  `protobuf:"varint,9,opt,name=has_tz_offset,json=hasTzOffset,proto3" json:"has_tz_offset,omitempty"`
+	// DST-exact local midnight timestamps (ms), sorted ascending, covering
+	// [today - (calendar_day_history - 1), today + 1] as declared in
+	// AppRootViewModel.shell_requirements.
+	DayStartsMs   []int64 `protobuf:"varint,10,rep,packed,name=day_starts_ms,json=dayStartsMs,proto3" json:"day_starts_ms,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LocalCalendar) Reset() {
@@ -1670,6 +1683,34 @@ func (x *LocalCalendar) GetNowYear() int32 {
 func (x *LocalCalendar) GetMonths() []*MonthStart {
 	if x != nil {
 		return x.Months
+	}
+	return nil
+}
+
+func (x *LocalCalendar) GetTimezone() string {
+	if x != nil {
+		return x.Timezone
+	}
+	return ""
+}
+
+func (x *LocalCalendar) GetTzOffsetMinutes() int32 {
+	if x != nil {
+		return x.TzOffsetMinutes
+	}
+	return 0
+}
+
+func (x *LocalCalendar) GetHasTzOffset() bool {
+	if x != nil {
+		return x.HasTzOffset
+	}
+	return false
+}
+
+func (x *LocalCalendar) GetDayStartsMs() []int64 {
+	if x != nil {
+		return x.DayStartsMs
 	}
 	return nil
 }
@@ -2713,8 +2754,9 @@ func (x *HomeSetFilterAction) GetQuery() string {
 }
 
 type HomeLoadMoreEndedAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Step          int32                  `protobuf:"varint,1,opt,name=step,proto3" json:"step,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 0 uses Core's unified page step (lists.EndedPage = 30).
+	Step          int32 `protobuf:"varint,1,opt,name=step,proto3" json:"step,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -11168,14 +11210,19 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"MonthStart\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x19\n" +
-	"\bstart_ms\x18\x03 \x01(\x03R\astartMs\"\xf2\x01\n" +
+	"\bstart_ms\x18\x03 \x01(\x03R\astartMs\"\x82\x03\n" +
 	"\rLocalCalendar\x12\x15\n" +
 	"\x06now_ms\x18\x01 \x01(\x03R\x05nowMs\x12$\n" +
 	"\x0etoday_start_ms\x18\x02 \x01(\x03R\ftodayStartMs\x12,\n" +
 	"\x12yesterday_start_ms\x18\x03 \x01(\x03R\x10yesterdayStartMs\x12\"\n" +
 	"\rweek_start_ms\x18\x04 \x01(\x03R\vweekStartMs\x12\x19\n" +
 	"\bnow_year\x18\x05 \x01(\x05R\anowYear\x127\n" +
-	"\x06months\x18\x06 \x03(\v2\x1f.remoteagent.core.v1.MonthStartR\x06months\"t\n" +
+	"\x06months\x18\x06 \x03(\v2\x1f.remoteagent.core.v1.MonthStartR\x06months\x12\x1a\n" +
+	"\btimezone\x18\a \x01(\tR\btimezone\x12*\n" +
+	"\x11tz_offset_minutes\x18\b \x01(\x05R\x0ftzOffsetMinutes\x12\"\n" +
+	"\rhas_tz_offset\x18\t \x01(\bR\vhasTzOffset\x12\"\n" +
+	"\rday_starts_ms\x18\n" +
+	" \x03(\x03R\vdayStartsMs\"t\n" +
 	"\x0fEntropyProvided\x12\x1d\n" +
 	"\n" +
 	"random_ids\x18\x01 \x03(\tR\trandomIds\x12\x1f\n" +

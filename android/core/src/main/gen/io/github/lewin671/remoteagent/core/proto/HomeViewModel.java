@@ -1516,6 +1516,44 @@ public  final class HomeViewModel extends
     hasMoreSessions_ = false;
   }
 
+  public static final int ENDED_LIMIT_FIELD_NUMBER = 34;
+  private int endedLimit_;
+  /**
+   * <pre>
+   * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+   * </pre>
+   *
+   * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+   * @return The endedLimit.
+   */
+  @java.lang.Override
+  public int getEndedLimit() {
+    return endedLimit_;
+  }
+  /**
+   * <pre>
+   * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+   * </pre>
+   *
+   * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+   * @param value The endedLimit to set.
+   */
+  private void setEndedLimit(int value) {
+    
+    endedLimit_ = value;
+  }
+  /**
+   * <pre>
+   * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+   * </pre>
+   *
+   * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+   */
+  private void clearEndedLimit() {
+
+    endedLimit_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3138,6 +3176,46 @@ public  final class HomeViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+     * </pre>
+     *
+     * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+     * @return The endedLimit.
+     */
+    @java.lang.Override
+    public int getEndedLimit() {
+      return instance.getEndedLimit();
+    }
+    /**
+     * <pre>
+     * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+     * </pre>
+     *
+     * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+     * @param value The endedLimit to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEndedLimit(int value) {
+      copyOnWrite();
+      instance.setEndedLimit(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+     * </pre>
+     *
+     * <code>int32 ended_limit = 34 [json_name = "endedLimit"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEndedLimit() {
+      copyOnWrite();
+      instance.clearEndedLimit();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeViewModel)
   }
   @java.lang.Override
@@ -3191,14 +3269,15 @@ public  final class HomeViewModel extends
             "clockSkewBannerText_",
             "prefsBanner_",
             "hasMoreSessions_",
+            "endedLimit_",
           };
           java.lang.String info =
-              "\u0000 \u0000\u0001\u0002! \u0000\u0004\u0000\u0002\u0007\u0003\u0208\u0004\u1009" +
+              "\u0000!\u0000\u0001\u0002\"!\u0000\u0004\u0000\u0002\u0007\u0003\u0208\u0004\u1009" +
               "\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007\n\u0208" +
               "\u000b\u1009\u0004\f\u0007\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0208" +
               "\u0012\u0007\u0013\u1009\u0005\u0014\u001b\u0015\u001b\u0016\u001b\u0017\u1009\u0006" +
               "\u0018\u001b\u0019\u1009\u0007\u001a\u0007\u001b\u0208\u001c\u0007\u001d\u1009\b" +
-              "\u001e\u1009\t\u001f\u1009\n \u1009\u000b!\u0007";
+              "\u001e\u1009\t\u001f\u1009\n \u1009\u000b!\u0007\"\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

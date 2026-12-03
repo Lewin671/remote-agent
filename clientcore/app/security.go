@@ -1771,6 +1771,10 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 
 	c.initModel()
 	if nowMs > 0 || monoMs > 0 {
+		months := make([]*corev1.MonthStart, 0, len(cal.Months))
+		for _, m := range cal.Months {
+			months = append(months, &corev1.MonthStart{Year: m.Year, Month: m.Month, StartMs: m.StartMs})
+		}
 		c.m.sync.HandleEvent(&corev1.Event{
 			NowMs:  nowMs,
 			MonoMs: monoMs,
@@ -1781,6 +1785,11 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 					YesterdayStartMs: cal.YesterdayStartMs,
 					WeekStartMs:      cal.WeekStartMs,
 					NowYear:          int32(cal.NowYear),
+					Months:           months,
+					Timezone:         cal.Timezone,
+					TzOffsetMinutes:  cal.UTCOffsetMinutes,
+					HasTzOffset:      cal.HasUTCOffset,
+					DayStartsMs:      slices.Clone(cal.DayStartsMs),
 				},
 			}}},
 		})
@@ -1934,11 +1943,12 @@ func (c *Core) buildDemoAppRoot() *corev1.AppRootViewModel {
 	removed := c.m.sync.SyncRemoved()
 	server := "https://ra.example.com"
 	vm := &corev1.AppRootViewModel{
-		Stage:     corev1.AppRootStage_APP_ROOT_STAGE_READY,
-		Server:    server,
-		DeviceId:  snap.SelfDeviceID,
-		AccountId: snap.SelfDeviceID,
-		IsManager: snap.IsManager,
+		Stage:             corev1.AppRootStage_APP_ROOT_STAGE_READY,
+		Server:            server,
+		DeviceId:          snap.SelfDeviceID,
+		AccountId:         snap.SelfDeviceID,
+		IsManager:         snap.IsManager,
+		ShellRequirements: screens.CoreShellRequirements(),
 	}
 	if removed {
 		vm.Stage = corev1.AppRootStage_APP_ROOT_STAGE_REMOVED

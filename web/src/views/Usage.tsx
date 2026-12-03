@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { AgentMark } from "../agent-mark";
 import {
-  clampUsageCustomRange,
   routeForUsage,
   UsageSortColumn,
   useCoreHost,
@@ -699,8 +698,7 @@ function CustomRangePicker({
             onChange={(e) => {
               const nextStart = fromLocalDateInputValue(e.target.value);
               if (nextStart === undefined) return;
-              const next = clampUsageCustomRange(nextStart, endMs < nextStart ? nextStart : endMs);
-              onSelectCustomRange(next.startMs, next.endMs);
+              onSelectCustomRange(nextStart, endMs < nextStart ? nextStart : endMs);
             }}
           />
         </label>
@@ -714,8 +712,7 @@ function CustomRangePicker({
             onChange={(e) => {
               const nextEnd = fromLocalDateInputValue(e.target.value);
               if (nextEnd === undefined) return;
-              const next = clampUsageCustomRange(nextEnd < startMs ? nextEnd : startMs, nextEnd);
-              onSelectCustomRange(next.startMs, next.endMs);
+              onSelectCustomRange(nextEnd < startMs ? nextEnd : startMs, nextEnd);
             }}
           />
         </label>
@@ -780,9 +777,10 @@ export function UsageScreenView({
 
   const preset = !vm.preset ? UsageRangePreset.SEVEN_DAYS : vm.preset;
   const clampedRange = useMemo(() => {
-    const endInc = vm.startMs < vm.endMs && 0n < vm.endMs ? vm.endMs - 1n : vm.endMs;
-    return clampUsageCustomRange(vm.startMs, endInc);
-  }, [vm.startMs, vm.endMs]);
+    const startMs = vm.customStartMs > 0n ? vm.customStartMs : vm.startMs;
+    const endMs = vm.customEndMs > 0n ? vm.customEndMs : (vm.startMs < vm.endMs && 0n < vm.endMs ? vm.endMs - 1n : vm.endMs);
+    return { startMs, endMs };
+  }, [vm.customStartMs, vm.customEndMs, vm.startMs, vm.endMs]);
 
   const subtitle = renderText(vm.subtitle, locale) || vm.machineName || vm.machineId;
   const isEmptyCard =
@@ -792,8 +790,8 @@ export function UsageScreenView({
     vm.emptyKind === UsageEmptyKind.LOAD_ERROR ||
     vm.emptyKind === UsageEmptyKind.ALL_SOURCES_UNAVAILABLE;
 
-  const minDateStr = useMemo(() => toLocalDateInputValue(clampUsageCustomRange(1n, 1n).startMs), []);
-  const todayDateStr = useMemo(() => toLocalDateInputValue(Date.now()), []);
+  const minDateStr = useMemo(() => (vm.minDayMs > 0n ? toLocalDateInputValue(vm.minDayMs) : ""), [vm.minDayMs]);
+  const todayDateStr = useMemo(() => toLocalDateInputValue(vm.maxDayMs > 0n ? vm.maxDayMs : Date.now()), [vm.maxDayMs]);
 
   const rangeOptions = RANGE_OPTIONS.map((o) => ({ value: o.value, label: o.label(locale) }));
 
@@ -985,15 +983,10 @@ export function UsagePage({
   onBack: () => void;
 }) {
   const host = useCoreHost(remote, go);
-  const [preset, setPreset] = useState(UsageRangePreset.SEVEN_DAYS as UsageRangePreset);
-  const [customRange, setCustomRange] = useState(() => clampUsageCustomRange(0n, 0n));
   const vm = useUsageView(host, {
     machineId,
     focusAgent,
     focusModel,
-    preset,
-    customStartMs: preset === UsageRangePreset.CUSTOM ? customRange.startMs : 0n,
-    customEndMs: preset === UsageRangePreset.CUSTOM ? customRange.endMs : 0n,
   });
 
   return (
@@ -1001,11 +994,8 @@ export function UsagePage({
       vm={vm}
       wide={wide}
       onBack={onBack}
-      onSelectPreset={setPreset}
-      onSelectCustomRange={(startMs, endMs) => {
-        setCustomRange({ startMs, endMs });
-        setPreset(UsageRangePreset.CUSTOM);
-      }}
+      onSelectPreset={(preset) => host.openUsageScreen(machineId, preset)}
+      onSelectCustomRange={(startMs, endMs) => host.openUsageScreen(machineId, UsageRangePreset.CUSTOM, startMs, endMs)}
       onSelectSort={(col) => host.selectUsageSort(machineId, col)}
       onSelectSeries={(seriesKey, toggle) => host.selectUsageSeries(machineId, seriesKey, toggle)}
       onScrub={(idx, clear) => host.scrubUsage(machineId, idx, clear)}

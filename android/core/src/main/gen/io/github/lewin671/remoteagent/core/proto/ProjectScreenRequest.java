@@ -96,6 +96,11 @@ public  final class ProjectScreenRequest extends
   public static final int ENDED_LIMIT_FIELD_NUMBER = 3;
   private int endedLimit_;
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
    * @return The endedLimit.
    */
@@ -104,6 +109,11 @@ public  final class ProjectScreenRequest extends
     return endedLimit_;
   }
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
    * @param value The endedLimit to set.
    */
@@ -112,6 +122,11 @@ public  final class ProjectScreenRequest extends
     endedLimit_ = value;
   }
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
    */
   private void clearEndedLimit() {
@@ -390,6 +405,11 @@ public  final class ProjectScreenRequest extends
     }
 
     /**
+     * <pre>
+     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+     * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
+     * </pre>
+     *
      * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
      * @return The endedLimit.
      */
@@ -398,6 +418,11 @@ public  final class ProjectScreenRequest extends
       return instance.getEndedLimit();
     }
     /**
+     * <pre>
+     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+     * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
+     * </pre>
+     *
      * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
      * @param value The endedLimit to set.
      * @return This builder for chaining.
@@ -408,6 +433,11 @@ public  final class ProjectScreenRequest extends
       return this;
     }
     /**
+     * <pre>
+     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+     * incremented by ProjectLoadMoreEnded); &lt; 0 returns all held ended items.
+     * </pre>
+     *
      * <code>int32 ended_limit = 3 [json_name = "endedLimit"];</code>
      * @return This builder for chaining.
      */

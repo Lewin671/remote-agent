@@ -19,6 +19,10 @@ public  final class HomeLoadMoreEndedAction extends
   public static final int STEP_FIELD_NUMBER = 1;
   private int step_;
   /**
+   * <pre>
+   * 0 uses Core's unified page step (lists.EndedPage = 30).
+   * </pre>
+   *
    * <code>int32 step = 1 [json_name = "step"];</code>
    * @return The step.
    */
@@ -27,6 +31,10 @@ public  final class HomeLoadMoreEndedAction extends
     return step_;
   }
   /**
+   * <pre>
+   * 0 uses Core's unified page step (lists.EndedPage = 30).
+   * </pre>
+   *
    * <code>int32 step = 1 [json_name = "step"];</code>
    * @param value The step to set.
    */
@@ -35,6 +43,10 @@ public  final class HomeLoadMoreEndedAction extends
     step_ = value;
   }
   /**
+   * <pre>
+   * 0 uses Core's unified page step (lists.EndedPage = 30).
+   * </pre>
+   *
    * <code>int32 step = 1 [json_name = "step"];</code>
    */
   private void clearStep() {
@@ -140,6 +152,10 @@ public  final class HomeLoadMoreEndedAction extends
 
 
     /**
+     * <pre>
+     * 0 uses Core's unified page step (lists.EndedPage = 30).
+     * </pre>
+     *
      * <code>int32 step = 1 [json_name = "step"];</code>
      * @return The step.
      */
@@ -148,6 +164,10 @@ public  final class HomeLoadMoreEndedAction extends
       return instance.getStep();
     }
     /**
+     * <pre>
+     * 0 uses Core's unified page step (lists.EndedPage = 30).
+     * </pre>
+     *
      * <code>int32 step = 1 [json_name = "step"];</code>
      * @param value The step to set.
      * @return This builder for chaining.
@@ -158,6 +178,10 @@ public  final class HomeLoadMoreEndedAction extends
       return this;
     }
     /**
+     * <pre>
+     * 0 uses Core's unified page step (lists.EndedPage = 30).
+     * </pre>
+     *
      * <code>int32 step = 1 [json_name = "step"];</code>
      * @return This builder for chaining.
      */

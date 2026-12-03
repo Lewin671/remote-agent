@@ -46,11 +46,21 @@ public interface UsageScreenOpenEventOrBuilder extends
   long getCustomEndMs();
 
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    * @return The timezone.
    */
   java.lang.String getTimezone();
   /**
+   * <pre>
+   * Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+   * once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
+   * </pre>
+   *
    * <code>string timezone = 5 [json_name = "timezone"];</code>
    * @return The bytes for timezone.
    */

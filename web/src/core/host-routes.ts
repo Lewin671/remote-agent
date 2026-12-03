@@ -18,9 +18,7 @@ import type { Agent } from "../gen/remoteagent/v1/event_pb";
 import { UsageRangePreset } from "../gen/remoteagent/v1/local_pb";
 
 export const CLOCK_TICK_MS = 60_000;
-export const CALENDAR_MONTH_HISTORY = 36;
 export const INITIAL_ENTROPY_COUNT = 32;
-export const USAGE_RETENTION_DAYS = 90;
 
 export const USAGE_CACHE_PRESETS: UsageRangePreset[] = [
   UsageRangePreset.TODAY,
@@ -51,15 +49,18 @@ export function scheduleLocalContext(nowMs = Date.now()) {
   });
 }
 
-/** Computes local-timezone calendar boundaries + 36 month starts for Core's ClockUpdated event. */
-export function localCalendar(nowMs = Date.now()): LocalCalendar {
+/** Computes local-timezone calendar boundaries (months + DST-exact day midnights) sized by Core's shell_requirements. */
+export function localCalendar(nowMs = Date.now(), monthHistory = 0, dayHistory = 0): LocalCalendar {
   const d = new Date(nowMs);
-  const todayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const yesterdayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1).getTime();
-  const weekStart = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 6).getTime();
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  const day = d.getDate();
+  const todayStart = new Date(y, m, day).getTime();
+  const yesterdayStart = new Date(y, m, day - 1).getTime();
+  const weekStart = new Date(y, m, day - 6).getTime();
   const months: MonthStart[] = [];
-  for (let i = CALENDAR_MONTH_HISTORY - 1; i >= 0; i--) {
-    const md = new Date(d.getFullYear(), d.getMonth() - i, 1);
+  for (let i = monthHistory - 1; i >= 0; i--) {
+    const md = new Date(y, m - i, 1);
     months.push(
       create(MonthStartSchema, {
         year: md.getFullYear(),
@@ -68,13 +69,23 @@ export function localCalendar(nowMs = Date.now()): LocalCalendar {
       }),
     );
   }
+  const dayStartsMs: bigint[] = [];
+  if (dayHistory > 0) {
+    for (let off = -(dayHistory - 1); off <= 1; off++) {
+      dayStartsMs.push(BigInt(new Date(y, m, day + off).getTime()));
+    }
+  }
   return create(LocalCalendarSchema, {
     nowMs: BigInt(nowMs),
     todayStartMs: BigInt(todayStart),
     yesterdayStartMs: BigInt(yesterdayStart),
     weekStartMs: BigInt(weekStart),
-    nowYear: d.getFullYear(),
+    nowYear: y,
     months,
+    timezone: localTimeZoneId(),
+    tzOffsetMinutes: localTzOffsetMinutes(nowMs),
+    hasTzOffset: true,
+    dayStartsMs,
   });
 }
 
@@ -253,126 +264,8 @@ export function dispatchScheduleNavigate(nav: ScheduleNavigateEffect, ctx: Sched
   }
 }
 
-// --- Local timezone & usage range bucket builders ---
-
-export interface UsageOpenParams {
-  preset: UsageRangePreset;
-  customStartMs: bigint;
-  customEndMs: bigint;
-  timezone: string;
-  tzOffsetMinutes: number;
-  bucketBoundsMs: bigint[];
-  prevStartMs: bigint;
-}
+// --- Local timezone offset ---
 
 export function localTzOffsetMinutes(nowMs = Date.now()): number {
   return -new Date(nowMs).getTimezoneOffset();
-}
-
-export function clampUsageCustomRange(
-  customStartMs: bigint,
-  customEndMs: bigint,
-  nowMs = Date.now(),
-): { startMs: bigint; endMs: bigint } {
-  const now = new Date(nowMs);
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const minDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (USAGE_RETENTION_DAYS - 1)).getTime();
-  const sDate =
-    customStartMs > 0n
-      ? new Date(Number(customStartMs))
-      : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
-  const eDate = customEndMs > 0n ? new Date(Number(customEndMs)) : new Date(todayStart);
-  let sDay = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate()).getTime();
-  let eDay = new Date(eDate.getFullYear(), eDate.getMonth(), eDate.getDate()).getTime();
-  if (eDay < sDay) eDay = sDay;
-  if (sDay < minDay) sDay = minDay;
-  if (eDay > todayStart) eDay = todayStart;
-  if (eDay < sDay) sDay = eDay;
-  return { startMs: BigInt(sDay), endMs: BigInt(eDay) };
-}
-
-export function buildUsageOpenParams(
-  preset: UsageRangePreset,
-  customStartMs = 0n,
-  customEndMs = 0n,
-  nowMs = Date.now(),
-): UsageOpenParams {
-  const effectivePreset = preset === UsageRangePreset.UNSPECIFIED ? UsageRangePreset.SEVEN_DAYS : preset;
-  const now = new Date(nowMs);
-  const todayStartDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const tomorrowStartDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-
-  let startDayDate: Date;
-  let endExclDate: Date;
-  let normCustomStart = 0n;
-  let normCustomEnd = 0n;
-
-  if (effectivePreset === UsageRangePreset.TODAY) {
-    startDayDate = todayStartDate;
-    endExclDate = tomorrowStartDate;
-  } else if (effectivePreset === UsageRangePreset.THIRTY_DAYS) {
-    startDayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
-    endExclDate = tomorrowStartDate;
-  } else if (effectivePreset === UsageRangePreset.CUSTOM) {
-    const clamped = clampUsageCustomRange(customStartMs, customEndMs, nowMs);
-    normCustomStart = clamped.startMs;
-    normCustomEnd = clamped.endMs;
-    startDayDate = new Date(Number(clamped.startMs));
-    const endIncDate = new Date(Number(clamped.endMs));
-    endExclDate = new Date(endIncDate.getFullYear(), endIncDate.getMonth(), endIncDate.getDate() + 1);
-  } else {
-    startDayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
-    endExclDate = tomorrowStartDate;
-  }
-
-  let numDays = 0;
-  for (
-    let d = new Date(startDayDate.getFullYear(), startDayDate.getMonth(), startDayDate.getDate());
-    d.getTime() < endExclDate.getTime() && numDays <= USAGE_RETENTION_DAYS + 2;
-    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)
-  ) {
-    numDays++;
-  }
-
-  const bounds: bigint[] = [];
-  if (numDays <= 1) {
-    const endMs = endExclDate.getTime();
-    for (let cur = startDayDate.getTime(); cur < endMs; cur += 3600_000) {
-      bounds.push(BigInt(cur));
-    }
-    bounds.push(BigInt(endMs));
-  } else if (numDays <= 7) {
-    let day = new Date(startDayDate.getFullYear(), startDayDate.getMonth(), startDayDate.getDate());
-    while (day.getTime() < endExclDate.getTime()) {
-      const nextDay = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
-      const span = nextDay.getTime() - day.getTime();
-      for (let q = 0; q < 4; q++) {
-        bounds.push(BigInt(Math.round(day.getTime() + (span * q) / 4)));
-      }
-      day = nextDay;
-    }
-    bounds.push(BigInt(endExclDate.getTime()));
-  } else {
-    let cur = new Date(startDayDate.getFullYear(), startDayDate.getMonth(), startDayDate.getDate());
-    while (cur.getTime() < endExclDate.getTime()) {
-      bounds.push(BigInt(cur.getTime()));
-      cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + 1);
-    }
-    bounds.push(BigInt(endExclDate.getTime()));
-  }
-
-  const prevStartDate = new Date(
-    startDayDate.getFullYear(),
-    startDayDate.getMonth(),
-    startDayDate.getDate() - numDays,
-  );
-  return {
-    preset: effectivePreset,
-    customStartMs: normCustomStart,
-    customEndMs: normCustomEnd,
-    timezone: localTimeZoneId(),
-    tzOffsetMinutes: localTzOffsetMinutes(nowMs),
-    bucketBoundsMs: bounds,
-    prevStartMs: BigInt(prevStartDate.getTime()),
-  };
 }

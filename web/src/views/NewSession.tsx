@@ -482,7 +482,7 @@ const NEW_SESSION_PICKER_KEY = "new-session";
 /** The ＋ flow: pick a project, or add a folder via Core's DirPickerView; then open its new-session box. */
 export function NewFlow({ remote, go, onClose, onPicked, start }: { remote: Remote; go: Go; onClose: () => void; onPicked?: (key: string) => void; start?: "new" }) {
   const host = useCoreHost(remote, go);
-  const manage = useProjectView(host, "", true, 30, "", NEW_SESSION_PICKER_KEY).manage;
+  const manage = useProjectView(host, "", true, 0, "", NEW_SESSION_PICKER_KEY).manage;
   const pick = (manage?.projectCount ?? 0) > 0 && !start;
   const [step, setStep] = useState<"project" | "new">(pick ? "project" : "new");
 

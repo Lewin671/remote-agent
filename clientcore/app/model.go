@@ -76,9 +76,12 @@ type Model struct {
 	frozenSchedOps          map[string]frozenSchedOp
 	usageDirty              bool
 	usageActive             bool
+	activeUsageMachineID    string
 	lastUsageFetchedMs      map[screens.UsageCacheKey]int64
 	activeUsageReq          *corev1.UsageScreenRequest
 	lastUsageParams         map[string]*corev1.UsageScreenOpenEvent
+	homeEndedLimit          int
+	projectEndedLimit       map[string]int
 	homeFocusDigest         uint64
 	homeFocusDigestValid    bool
 	homeFocusReconcileCount int

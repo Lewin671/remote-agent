@@ -980,3 +980,182 @@ func TestUsageScreenSortSeriesToggleAndScrubEvents(t *testing.T) {
 		t.Fatalf("expected toggle off back to all models, got %+v", vm4.GetUsage().GetHero())
 	}
 }
+
+func makeTestDayStarts(todayStartMs int64, dayHistory int, dstAdjust map[int]int64) []int64 {
+	// Builds ascending local midnights for offsets [-(dayHistory-1) .. +1]
+	// where dstAdjust[offset] adds deltaMs to day `offset`'s length (e.g. -3600_000 for 23h spring-forward).
+	starts := make([]int64, dayHistory+1)
+	todayIdx := dayHistory - 1
+	starts[todayIdx] = todayStartMs
+	for off := -1; off >= -(dayHistory - 1); off-- {
+		dayLen := usageDayMs + dstAdjust[off]
+		starts[todayIdx+off] = starts[todayIdx+off+1] - dayLen
+	}
+	todayLen := usageDayMs + dstAdjust[0]
+	starts[todayIdx+1] = todayStartMs + todayLen
+	return starts
+}
+
+func TestCoreUsageWindowRulesAndShellDefaults(t *testing.T) {
+	c := New()
+	defer c.Close()
+
+	// Core declares unified calendar and pagination defaults on AppRootViewModel.
+	rootVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_AppRoot{AppRoot: &corev1.AppRootScreenRequest{}}})
+	if err != nil {
+		t.Fatalf("View(AppRoot): %v", err)
+	}
+	reqs := rootVM.GetAppRoot().GetShellRequirements()
+	if reqs.GetCalendarMonthHistory() != 36 || reqs.GetCalendarDayHistory() != 180 || reqs.GetEndedPageStep() != 30 {
+		t.Fatalf("unexpected shell requirements: %+v", reqs)
+	}
+
+	// Home ended_limit defaults to 30 and increments by 30 on step=0.
+	h0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+	if h0.GetHome().GetEndedLimit() != 30 {
+		t.Fatalf("default HomeViewModel.EndedLimit = %d, want 30", h0.GetHome().GetEndedLimit())
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_600_000,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeLoadMoreEnded{
+			HomeLoadMoreEnded: &corev1.HomeLoadMoreEndedAction{},
+		}}},
+	})
+	h1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+	if h1.GetHome().GetEndedLimit() != 60 {
+		t.Fatalf("HomeViewModel.EndedLimit after step=0 = %d, want 60", h1.GetHome().GetEndedLimit())
+	}
+
+	// Seed two usage-capable machines and a DST-exact LocalCalendar (today is a 23h spring-forward day,
+	// day -3 is a 25h fall-back day).
+	seedDualCLIMachine(t, c)
+	todayMs := int64(1_791_590_400_000)
+	dayStarts := makeTestDayStarts(todayMs, int(reqs.GetCalendarDayHistory()), map[int]int64{
+		0:  -usageHourMs, // 23h DST spring-forward today
+		-3: +usageHourMs, // 25h DST fall-back 3 days ago
+	})
+	todayIdx := int(reqs.GetCalendarDayHistory()) - 1
+	c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 10*usageHourMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{
+				NowMs:           todayMs + 10*usageHourMs,
+				TodayStartMs:    todayMs,
+				Timezone:        "America/Los_Angeles",
+				TzOffsetMinutes: -420,
+				HasTzOffset:     true,
+				DayStartsMs:     dayStarts,
+			},
+		}}},
+	})
+
+	extractUsageReq := func(t *testing.T, batch *corev1.EffectBatch) *v1.GetUsageStatsRequest {
+		t.Helper()
+		for _, ef := range batch.GetEffects() {
+			if dc := ef.GetTransport().GetDispatchCommand(); dc != nil {
+				var cmd v1.Command
+				if err := proto.Unmarshal(dc.CommandBytes, &cmd); err == nil && cmd.GetGetUsageStats() != nil {
+					return cmd.GetGetUsageStats()
+				}
+			}
+		}
+		t.Fatalf("expected GetUsageStats command dispatch, got %+v", batch.GetEffects())
+		return nil
+	}
+
+	// 1. Default open (preset UNSPECIFIED) -> 7 days, 28 quarter-day buckets (29 bounds), prevStart = today - 13.
+	b7 := c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 10*usageHourMs + 10,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-1"},
+		}}},
+	})
+	req7 := extractUsageReq(t, b7)
+	if req7.Preset != v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS ||
+		len(req7.BucketBoundsMs) != 29 ||
+		req7.PrevStartMs != dayStarts[todayIdx-13] ||
+		req7.Timezone != "America/Los_Angeles" ||
+		req7.TzOffsetMinutes != -420 {
+		t.Fatalf("unexpected default 7d usage req: preset=%v bounds=%d prev=%d tz=%q off=%d",
+			req7.Preset, len(req7.BucketBoundsMs), req7.PrevStartMs, req7.Timezone, req7.TzOffsetMinutes)
+	}
+
+	// 2. TODAY on 23h DST day -> 23 hourly buckets (24 bounds), prevStart = yesterday.
+	b1 := c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 10*usageHourMs + 20,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
+				MachineId: "m-1",
+				Preset:    v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY,
+			},
+		}}},
+	})
+	req1 := extractUsageReq(t, b1)
+	if len(req1.BucketBoundsMs) != 24 || req1.PrevStartMs != dayStarts[todayIdx-1] {
+		t.Fatalf("unexpected 23h DST TODAY req: bounds=%d (want 24) prev=%d (want %d)",
+			len(req1.BucketBoundsMs), req1.PrevStartMs, dayStarts[todayIdx-1])
+	}
+
+	// 3. CUSTOM 1 day on 25h DST day (-3) -> 25 hourly buckets (26 bounds).
+	bDst25 := c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 10*usageHourMs + 30,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
+				MachineId:     "m-1",
+				Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM,
+				CustomStartMs: dayStarts[todayIdx-3] + 5*usageHourMs,
+				CustomEndMs:   dayStarts[todayIdx-3] + 12*usageHourMs,
+			},
+		}}},
+	})
+	reqDst25 := extractUsageReq(t, bDst25)
+	if len(reqDst25.BucketBoundsMs) != 26 || reqDst25.CustomStartMs != dayStarts[todayIdx-3] || reqDst25.CustomEndMs != dayStarts[todayIdx-3] {
+		t.Fatalf("unexpected 25h DST 1d custom req: bounds=%d start=%d end=%d",
+			len(reqDst25.BucketBoundsMs), reqDst25.CustomStartMs, reqDst25.CustomEndMs)
+	}
+
+	// 4. CUSTOM clamped to 90 days (very old start + future end) -> 90 daily buckets (91 bounds), prevStart = today - 179.
+	bClamp := c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 10*usageHourMs + 40,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{
+				MachineId:     "m-1",
+				Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM,
+				CustomStartMs: todayMs - 300*usageDayMs,
+				CustomEndMs:   todayMs + 10*usageDayMs,
+			},
+		}}},
+	})
+	reqClamp := extractUsageReq(t, bClamp)
+	if reqClamp.CustomStartMs != dayStarts[todayIdx-89] ||
+		reqClamp.CustomEndMs != dayStarts[todayIdx] ||
+		len(reqClamp.BucketBoundsMs) != 91 ||
+		reqClamp.PrevStartMs != dayStarts[todayIdx-179] {
+		t.Fatalf("unexpected 90d clamped custom req: start=%d end=%d bounds=%d prev=%d",
+			reqClamp.CustomStartMs, reqClamp.CustomEndMs, len(reqClamp.BucketBoundsMs), reqClamp.PrevStartMs)
+	}
+	uvm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if uvm.GetUsage().GetPreset() != v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM ||
+		uvm.GetUsage().GetCustomStartMs() != dayStarts[todayIdx-89] ||
+		uvm.GetUsage().GetCustomEndMs() != dayStarts[todayIdx] ||
+		uvm.GetUsage().GetMinDayMs() != dayStarts[todayIdx-89] ||
+		uvm.GetUsage().GetMaxDayMs() != dayStarts[todayIdx] {
+		t.Fatalf("unexpected UsageViewModel bounds: %+v", uvm.GetUsage())
+	}
+
+	// 5. Switching to another machine resets range to 7 days, and switching back to m-1 also resets to 7 days.
+	c.Dispatch(&corev1.Event{
+		NowMs: todayMs + 10*usageHourMs + 50,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-2"},
+		}}},
+	})
+	uvmM2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-2"}}})
+	if uvmM2.GetUsage().GetPreset() != v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS {
+		t.Fatalf("switching to m-2 must reset preset to SEVEN_DAYS, got %v", uvmM2.GetUsage().GetPreset())
+	}
+	uvmM1AfterSwitch, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if uvmM1AfterSwitch.GetUsage().GetPreset() != v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS {
+		t.Fatalf("switching away from m-1 must reset m-1 preset to SEVEN_DAYS, got %v", uvmM1AfterSwitch.GetUsage().GetPreset())
+	}
+}

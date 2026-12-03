@@ -40,13 +40,16 @@ type UsageCacheKey struct {
 	CustomEndMs   int64
 }
 
-// UsageUIState tracks per-machine Usage & Speed sort, single-model selection, and scrub state.
+// UsageUIState tracks per-machine Usage & Speed sort, range selection, single-model selection, and scrub state.
 type UsageUIState struct {
 	SortBy               corev1.UsageSortColumn
 	SelectedSeriesKey    string
 	HasSelectionOverride bool
 	HasScrub             bool
 	ScrubBucketIndex     int32
+	ActivePreset         v1.UsageRangePreset
+	CustomStartMs        int64
+	CustomEndMs          int64
 }
 
 // UsageSnapshotEntry holds live and offline-cached usage telemetry for one machine+range.

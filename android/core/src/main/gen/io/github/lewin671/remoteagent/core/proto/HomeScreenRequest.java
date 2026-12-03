@@ -19,6 +19,11 @@ public  final class HomeScreenRequest extends
   public static final int ENDED_LIMIT_FIELD_NUMBER = 1;
   private int endedLimit_;
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
    * @return The endedLimit.
    */
@@ -27,6 +32,11 @@ public  final class HomeScreenRequest extends
     return endedLimit_;
   }
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
    * @param value The endedLimit to set.
    */
@@ -35,6 +45,11 @@ public  final class HomeScreenRequest extends
     endedLimit_ = value;
   }
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
    */
   private void clearEndedLimit() {
@@ -140,6 +155,11 @@ public  final class HomeScreenRequest extends
 
 
     /**
+     * <pre>
+     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+     * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+     * </pre>
+     *
      * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
      * @return The endedLimit.
      */
@@ -148,6 +168,11 @@ public  final class HomeScreenRequest extends
       return instance.getEndedLimit();
     }
     /**
+     * <pre>
+     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+     * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+     * </pre>
+     *
      * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
      * @param value The endedLimit to set.
      * @return This builder for chaining.
@@ -158,6 +183,11 @@ public  final class HomeScreenRequest extends
       return this;
     }
     /**
+     * <pre>
+     * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+     * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+     * </pre>
+     *
      * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
      * @return This builder for chaining.
      */

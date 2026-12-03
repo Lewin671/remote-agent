@@ -46,11 +46,21 @@ public interface UsageScreenRequestOrBuilder extends
       getFocusModelBytes();
 
   /**
+   * <pre>
+   * When UNSPECIFIED, Core uses its active usage range selection for machine_id
+   * (defaulting to 7 days and resetting to 7 days on machine switch).
+   * </pre>
+   *
    * <code>.remoteagent.v1.UsageRangePreset preset = 4 [json_name = "preset"];</code>
    * @return The enum numeric value on the wire for preset.
    */
   int getPresetValue();
   /**
+   * <pre>
+   * When UNSPECIFIED, Core uses its active usage range selection for machine_id
+   * (defaulting to 7 days and resetting to 7 days on machine switch).
+   * </pre>
+   *
    * <code>.remoteagent.v1.UsageRangePreset preset = 4 [json_name = "preset"];</code>
    * @return The preset.
    */

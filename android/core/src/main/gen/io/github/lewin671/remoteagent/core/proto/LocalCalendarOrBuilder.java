@@ -53,4 +53,75 @@ public interface LocalCalendarOrBuilder extends
    * <code>repeated .remoteagent.core.v1.MonthStart months = 6 [json_name = "months"];</code>
    */
   int getMonthsCount();
+
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   * @return The timezone.
+   */
+  java.lang.String getTimezone();
+  /**
+   * <pre>
+   * IANA timezone ID (e.g. "America/Los_Angeles", "UTC").
+   * </pre>
+   *
+   * <code>string timezone = 7 [json_name = "timezone"];</code>
+   * @return The bytes for timezone.
+   */
+  com.google.protobuf.ByteString
+      getTimezoneBytes();
+
+  /**
+   * <pre>
+   * Local UTC offset in minutes at now_ms (positive east of UTC, matching JS -getTimezoneOffset()).
+   * </pre>
+   *
+   * <code>int32 tz_offset_minutes = 8 [json_name = "tzOffsetMinutes"];</code>
+   * @return The tzOffsetMinutes.
+   */
+  int getTzOffsetMinutes();
+
+  /**
+   * <code>bool has_tz_offset = 9 [json_name = "hasTzOffset"];</code>
+   * @return The hasTzOffset.
+   */
+  boolean getHasTzOffset();
+
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @return A list containing the dayStartsMs.
+   */
+  java.util.List<java.lang.Long> getDayStartsMsList();
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @return The count of dayStartsMs.
+   */
+  int getDayStartsMsCount();
+  /**
+   * <pre>
+   * DST-exact local midnight timestamps (ms), sorted ascending, covering
+   * [today - (calendar_day_history - 1), today + 1] as declared in
+   * AppRootViewModel.shell_requirements.
+   * </pre>
+   *
+   * <code>repeated int64 day_starts_ms = 10 [json_name = "dayStartsMs"];</code>
+   * @param index The index of the element to return.
+   * @return The dayStartsMs at the given index.
+   */
+  long getDayStartsMs(int index);
 }

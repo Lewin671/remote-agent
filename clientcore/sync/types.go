@@ -5,6 +5,7 @@
 package sync
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
@@ -776,13 +777,22 @@ func (e *Engine) advanceClocks(nowMs, monoMs int64, cal *corev1.LocalCalendar) {
 				})
 			}
 		}
+		var dayStarts []int64
+		if len(cal.DayStartsMs) > 0 {
+			dayStarts = slices.Clone(cal.DayStartsMs)
+			slices.Sort(dayStarts)
+		}
 		e.w.Cal = lists.Calendar{
 			NowMs:            e.nowMs,
 			TodayStartMs:     cal.TodayStartMs,
 			YesterdayStartMs: cal.YesterdayStartMs,
 			WeekStartMs:      cal.WeekStartMs,
 			NowYear:          cal.NowYear,
+			Timezone:         cal.Timezone,
+			UTCOffsetMinutes: cal.TzOffsetMinutes,
+			HasUTCOffset:     cal.HasTzOffset,
 			Months:           months,
+			DayStartsMs:      dayStarts,
 		}
 	}
 }

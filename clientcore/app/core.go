@@ -78,8 +78,8 @@ func (c *Core) View(screen *corev1.Screen) (*corev1.ViewModel, error) {
 
 	switch s := screen.Screen.(type) {
 	case *corev1.Screen_Home:
-		var endedLimit int
-		if s.Home != nil {
+		endedLimit := c.m.homeEndedLimit
+		if s.Home != nil && s.Home.EndedLimit != 0 {
 			endedLimit = int(s.Home.EndedLimit)
 		}
 		return &corev1.ViewModel{
@@ -100,6 +100,9 @@ func (c *Core) View(screen *corev1.Screen) (*corev1.ViewModel, error) {
 			endedLimit = int(s.Project.EndedLimit)
 			machineID = s.Project.MachineId
 			pickerKey = s.Project.PickerKey
+		}
+		if endedLimit == 0 && c.m.projectEndedLimit != nil {
+			endedLimit = c.m.projectEndedLimit[key]
 		}
 		return &corev1.ViewModel{
 			View: &corev1.ViewModel_Project{
@@ -808,7 +811,16 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeLoadMoreEnded:
+		step := lists.EndedPage
+		if k.HomeLoadMoreEnded != nil && k.HomeLoadMoreEnded.Step > 0 {
+			step = int(k.HomeLoadMoreEnded.Step)
+		}
+		if c.m.homeEndedLimit <= 0 {
+			c.m.homeEndedLimit = lists.EndedPage
+		}
+		c.m.homeEndedLimit += step
 		c.m.sync.RequestMoreSessions(ctx)
+		ctx.Dirty.Add(true, false, false)
 
 	case *corev1.NavigationEvent_HomeRetryLoad:
 		c.m.sync.RequestMoreSessions(ctx)
@@ -927,7 +939,18 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		}
 
 	case *corev1.NavigationEvent_ProjectLoadMoreEnded:
+		if k.ProjectLoadMoreEnded != nil && k.ProjectLoadMoreEnded.ProjectKey != "" {
+			pk := k.ProjectLoadMoreEnded.ProjectKey
+			if c.m.projectEndedLimit == nil {
+				c.m.projectEndedLimit = make(map[string]int)
+			}
+			if c.m.projectEndedLimit[pk] <= 0 {
+				c.m.projectEndedLimit[pk] = lists.EndedPage
+			}
+			c.m.projectEndedLimit[pk] += lists.EndedPage
+		}
 		c.m.sync.RequestMoreSessions(ctx)
+		ctx.Dirty.Add(false, true, false)
 
 	case *corev1.NavigationEvent_ProjectOpenDirPicker:
 		if k.ProjectOpenDirPicker != nil && k.ProjectOpenDirPicker.PickerKey != "" {

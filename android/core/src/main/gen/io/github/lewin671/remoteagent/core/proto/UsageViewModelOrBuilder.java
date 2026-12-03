@@ -330,4 +330,33 @@ public interface UsageViewModelOrBuilder extends
    * @return The chartsA11yLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getChartsA11YLabel();
+
+  /**
+   * <pre>
+   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+   * </pre>
+   *
+   * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+   * @return The customStartMs.
+   */
+  long getCustomStartMs();
+
+  /**
+   * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+   * @return The customEndMs.
+   */
+  long getCustomEndMs();
+
+  /**
+   * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+   * @return The minDayMs.
+   */
+  long getMinDayMs();
+
+  /**
+   * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+   * @return The maxDayMs.
+   */
+  long getMaxDayMs();
 }

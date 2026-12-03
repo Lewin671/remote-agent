@@ -6,14 +6,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  buildUsageOpenParams,
-  clampUsageCustomRange,
   getCoreHost,
   localTzOffsetMinutes,
   routeForUsage,
   UsageRangePreset,
   UsageSortColumn,
 } from "../core/host";
+import { localCalendar } from "../core/host-routes";
 import { DemoRemote } from "../dev/demo";
 import { NewSessionNoticeViewSchema, NoticeActionKind, NoticeKind, NoticeSeverity, NewSessionViewModelSchema } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { ScheduleDetailViewModelSchema } from "../gen/remoteagent/core/v1/schedules_view_pb";
@@ -79,20 +78,30 @@ async function mountAsync(node: React.ReactElement) {
 }
 
 describe("Phase 2 bounds", () => {
-  it("clamps custom date ranges to 90 days, uses 28 6-hour buckets for 7d, and reports east-of-UTC offset sign", () => {
+  it("delegates 90-day clamping and calendar history sizing to clientcore via LocalCalendar", () => {
+    const r = createDemo();
+    const host = getCoreHost(r);
+    const reqs = host.viewAppRoot().shellRequirements!;
+    expect(reqs.calendarMonthHistory).toBe(36);
+    expect(reqs.calendarDayHistory).toBe(180);
+    expect(reqs.endedPageStep).toBe(30);
+
     const now = new Date(2026, 10, 18, 12, 0, 0).getTime();
-    const veryOld = new Date(2026, 0, 1).getTime();
-    const clamped = clampUsageCustomRange(BigInt(veryOld), BigInt(now + 10 * 86_400_000), now);
-    const minDay = new Date(2026, 10, 18 - 89).getTime();
-    const todayStart = new Date(2026, 10, 18).getTime();
-    expect(Number(clamped.startMs)).toBe(minDay);
-    expect(Number(clamped.endMs)).toBe(todayStart);
+    const cal = localCalendar(now, reqs.calendarMonthHistory, reqs.calendarDayHistory);
+    expect(cal.months).toHaveLength(36);
+    expect(cal.dayStartsMs).toHaveLength(181);
     expect(localTzOffsetMinutes(now)).toBe(-new Date(now).getTimezoneOffset());
 
-    const open7d = buildUsageOpenParams(UsageRangePreset.SEVEN_DAYS, 0n, 0n, now);
-    expect(open7d.bucketBoundsMs).toHaveLength(29);
-    const open30d = buildUsageOpenParams(UsageRangePreset.THIRTY_DAYS, 0n, 0n, now);
-    expect(open30d.bucketBoundsMs).toHaveLength(31);
+    host.dispatchLifecycle({ case: "clockUpdated", value: cal });
+    const veryOld = BigInt(new Date(2026, 0, 1).getTime());
+    host.openUsageScreen("mac", UsageRangePreset.CUSTOM, veryOld, BigInt(now + 10 * 86_400_000));
+    const vm = host.viewUsage({ machineId: "mac" });
+    const minDay = new Date(2026, 10, 18 - 89).getTime();
+    const todayStart = new Date(2026, 10, 18).getTime();
+    expect(Number(vm.customStartMs)).toBe(minDay);
+    expect(Number(vm.customEndMs)).toBe(todayStart);
+    expect(Number(vm.minDayMs)).toBe(minDay);
+    expect(Number(vm.maxDayMs)).toBe(todayStart);
   });
 });
 

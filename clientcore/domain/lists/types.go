@@ -179,8 +179,11 @@ type Calendar struct {
 	YesterdayStartMs int64
 	WeekStartMs      int64
 	NowYear          int32
+	Timezone         string
 	UTCOffsetMinutes int32
+	HasUTCOffset     bool
 	Months           []MonthStart
+	DayStartsMs      []int64
 }
 
 // World holds the domain inputs used to derive home, project, and new-session state.

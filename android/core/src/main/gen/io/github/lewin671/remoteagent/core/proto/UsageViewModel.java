@@ -1495,6 +1495,125 @@ public  final class UsageViewModel extends
     bitField0_ = (bitField0_ & ~0x00000400);
   }
 
+  public static final int CUSTOM_START_MS_FIELD_NUMBER = 36;
+  private long customStartMs_;
+  /**
+   * <pre>
+   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+   * </pre>
+   *
+   * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+   * @return The customStartMs.
+   */
+  @java.lang.Override
+  public long getCustomStartMs() {
+    return customStartMs_;
+  }
+  /**
+   * <pre>
+   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+   * </pre>
+   *
+   * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+   * @param value The customStartMs to set.
+   */
+  private void setCustomStartMs(long value) {
+    
+    customStartMs_ = value;
+  }
+  /**
+   * <pre>
+   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+   * </pre>
+   *
+   * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+   */
+  private void clearCustomStartMs() {
+
+    customStartMs_ = 0L;
+  }
+
+  public static final int CUSTOM_END_MS_FIELD_NUMBER = 37;
+  private long customEndMs_;
+  /**
+   * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+   * @return The customEndMs.
+   */
+  @java.lang.Override
+  public long getCustomEndMs() {
+    return customEndMs_;
+  }
+  /**
+   * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+   * @param value The customEndMs to set.
+   */
+  private void setCustomEndMs(long value) {
+    
+    customEndMs_ = value;
+  }
+  /**
+   * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+   */
+  private void clearCustomEndMs() {
+
+    customEndMs_ = 0L;
+  }
+
+  public static final int MIN_DAY_MS_FIELD_NUMBER = 38;
+  private long minDayMs_;
+  /**
+   * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+   * @return The minDayMs.
+   */
+  @java.lang.Override
+  public long getMinDayMs() {
+    return minDayMs_;
+  }
+  /**
+   * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+   * @param value The minDayMs to set.
+   */
+  private void setMinDayMs(long value) {
+    
+    minDayMs_ = value;
+  }
+  /**
+   * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+   */
+  private void clearMinDayMs() {
+
+    minDayMs_ = 0L;
+  }
+
+  public static final int MAX_DAY_MS_FIELD_NUMBER = 39;
+  private long maxDayMs_;
+  /**
+   * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+   * @return The maxDayMs.
+   */
+  @java.lang.Override
+  public long getMaxDayMs() {
+    return maxDayMs_;
+  }
+  /**
+   * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+   * @param value The maxDayMs to set.
+   */
+  private void setMaxDayMs(long value) {
+    
+    maxDayMs_ = value;
+  }
+  /**
+   * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+   */
+  private void clearMaxDayMs() {
+
+    maxDayMs_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.UsageViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3117,6 +3236,133 @@ public  final class UsageViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Core-clamped inclusive local midnight boundaries for custom range selection
+     * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+     * </pre>
+     *
+     * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+     * @return The customStartMs.
+     */
+    @java.lang.Override
+    public long getCustomStartMs() {
+      return instance.getCustomStartMs();
+    }
+    /**
+     * <pre>
+     * Core-clamped inclusive local midnight boundaries for custom range selection
+     * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+     * </pre>
+     *
+     * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+     * @param value The customStartMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCustomStartMs(long value) {
+      copyOnWrite();
+      instance.setCustomStartMs(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Core-clamped inclusive local midnight boundaries for custom range selection
+     * and the allowed 90-day retention window [min_day_ms, max_day_ms].
+     * </pre>
+     *
+     * <code>int64 custom_start_ms = 36 [json_name = "customStartMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCustomStartMs() {
+      copyOnWrite();
+      instance.clearCustomStartMs();
+      return this;
+    }
+
+    /**
+     * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+     * @return The customEndMs.
+     */
+    @java.lang.Override
+    public long getCustomEndMs() {
+      return instance.getCustomEndMs();
+    }
+    /**
+     * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+     * @param value The customEndMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCustomEndMs(long value) {
+      copyOnWrite();
+      instance.setCustomEndMs(value);
+      return this;
+    }
+    /**
+     * <code>int64 custom_end_ms = 37 [json_name = "customEndMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCustomEndMs() {
+      copyOnWrite();
+      instance.clearCustomEndMs();
+      return this;
+    }
+
+    /**
+     * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+     * @return The minDayMs.
+     */
+    @java.lang.Override
+    public long getMinDayMs() {
+      return instance.getMinDayMs();
+    }
+    /**
+     * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+     * @param value The minDayMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMinDayMs(long value) {
+      copyOnWrite();
+      instance.setMinDayMs(value);
+      return this;
+    }
+    /**
+     * <code>int64 min_day_ms = 38 [json_name = "minDayMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMinDayMs() {
+      copyOnWrite();
+      instance.clearMinDayMs();
+      return this;
+    }
+
+    /**
+     * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+     * @return The maxDayMs.
+     */
+    @java.lang.Override
+    public long getMaxDayMs() {
+      return instance.getMaxDayMs();
+    }
+    /**
+     * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+     * @param value The maxDayMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxDayMs(long value) {
+      copyOnWrite();
+      instance.setMaxDayMs(value);
+      return this;
+    }
+    /**
+     * <code>int64 max_day_ms = 39 [json_name = "maxDayMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxDayMs() {
+      copyOnWrite();
+      instance.clearMaxDayMs();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UsageViewModel)
   }
   @java.lang.Override
@@ -3172,14 +3418,19 @@ public  final class UsageViewModel extends
             "banners_",
             io.github.lewin671.remoteagent.core.proto.UsageBannerView.class,
             "chartsA11YLabel_",
+            "customStartMs_",
+            "customEndMs_",
+            "minDayMs_",
+            "maxDayMs_",
           };
           java.lang.String info =
-              "\u0000#\u0000\u0001\u0001##\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0000\'\u0000\u0001\u0001\'\'\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
               "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u1009\u0000\b\u0007\t\u0002\n\u0007\u000b" +
               "\u0004\f\u0004\r\u0007\u000e\f\u000f\f\u0010\u0002\u0011\u0002\u0012\u0004\u0013" +
               "\f\u0014\u001b\u0015\u0007\u0016\u1009\u0001\u0017\u1009\u0002\u0018\u1009\u0003" +
               "\u0019\u1009\u0004\u001a\u1009\u0005\u001b\u001b\u001c\u1009\u0006\u001d\u1009\u0007" +
-              "\u001e\f\u001f\u1009\b \u1009\t!\u0007\"\u001b#\u1009\n";
+              "\u001e\f\u001f\u1009\b \u1009\t!\u0007\"\u001b#\u1009\n$\u0002%\u0002&\u0002\'\u0002" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

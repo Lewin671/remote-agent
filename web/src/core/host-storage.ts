@@ -13,7 +13,7 @@ import { requestAuthorityPersistence, SecurityClient } from "./security-client";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./security-executor";
 import { securityStoreV4, type SecurityStoreV4 } from "./security-store-v4";
 import {
-  buildUsageOpenParams, decodeBytesBase64, defaultRaceTimeout, dispatchScheduleNavigate,
+  decodeBytesBase64, defaultRaceTimeout, dispatchScheduleNavigate,
   encodeBytesBase64, errorMessage, localTimeZoneId, parseWarmTaskRoute, USAGE_CACHE_PRESETS, type Go,
 } from "./host-routes";
 import type { CoreExecutor } from "./host-transport";
@@ -688,17 +688,15 @@ export class HostStorageBridge {
   }
 
   openUsageScreen(
-    machineId: string, preset: UsageRangePreset, customStartMs = 0n, customEndMs = 0n,
+    machineId: string, preset = UsageRangePreset.UNSPECIFIED, customStartMs = 0n, customEndMs = 0n,
     opts?: { applyFocus?: boolean; focusAgent?: Agent; focusModel?: string },
   ): void {
     if (!machineId || this.ctx.isClosed()) return;
-    const params = buildUsageOpenParams(preset, customStartMs, customEndMs);
     this.ctx.dispatchSettings({
       case: "usageScreenOpen",
       value: create(UsageScreenOpenEventSchema, {
-        machineId, preset: params.preset, customStartMs: params.customStartMs, customEndMs: params.customEndMs,
-        timezone: params.timezone, tzOffsetMinutes: params.tzOffsetMinutes, bucketBoundsMs: params.bucketBoundsMs,
-        prevStartMs: params.prevStartMs, applyFocus: opts?.applyFocus ?? false,
+        machineId, preset, customStartMs, customEndMs,
+        applyFocus: opts?.applyFocus ?? false,
         focusAgent: opts?.focusAgent ?? (0 as Agent), focusModel: opts?.focusModel ?? "",
       }),
     });

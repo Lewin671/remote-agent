@@ -44,6 +44,8 @@ message UsageScreenRequest {
   string machine_id = 1;
   remoteagent.v1.Agent focus_agent = 2;
   string focus_model = 3;
+  // When UNSPECIFIED, Core uses its active usage range selection for machine_id
+  // (defaulting to 7 days and resetting to 7 days on machine switch).
   remoteagent.v1.UsageRangePreset preset = 4;
   int64 custom_start_ms = 5;
   int64 custom_end_ms = 6;
@@ -192,6 +194,12 @@ message UsageViewModel {
   bool empty_can_retry = 33;
   repeated UsageBannerView banners = 34;
   Text charts_a11y_label = 35;
+  // Core-clamped inclusive local midnight boundaries for custom range selection
+  // and the allowed 90-day retention window [min_day_ms, max_day_ms].
+  int64 custom_start_ms = 36;
+  int64 custom_end_ms = 37;
+  int64 min_day_ms = 38;
+  int64 max_day_ms = 39;
 }
 
 // ---- Events & Effects (Usage & Speed) ----
@@ -201,6 +209,8 @@ message UsageScreenOpenEvent {
   remoteagent.v1.UsageRangePreset preset = 2;
   int64 custom_start_ms = 3;
   int64 custom_end_ms = 4;
+  // Transition compatibility (fields 5-8): Android/iOS migration pending; remove
+  // once all three shells supply LocalCalendar.day_starts_ms and pass only user intent.
   string timezone = 5;
   int32 tz_offset_minutes = 6;
   repeated int64 bucket_bounds_ms = 7;

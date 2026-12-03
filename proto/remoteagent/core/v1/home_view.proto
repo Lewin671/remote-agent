@@ -320,6 +320,8 @@ message HomeViewModel {
   Text clock_skew_banner_text = 31;
   HomePrefsBannerView prefs_banner = 32;
   bool has_more_sessions = 33;
+  // Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
+  int32 ended_limit = 34;
 }
 
 message HomeQuestionOptionView {

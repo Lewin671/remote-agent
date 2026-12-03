@@ -75,6 +75,14 @@ message RemovedDeviceView {
   bool can_retry_login = 10;
 }
 
+// Core-declared shell defaults and calendar spans so shells never hardcode
+// LocalCalendar history lengths or ended-session page steps.
+message CoreShellRequirements {
+  int32 calendar_month_history = 1;
+  int32 calendar_day_history = 2;
+  int32 ended_page_step = 3;
+}
+
 message AppRootViewModel {
   AppRootStage stage = 1;
   string server = 2;
@@ -84,6 +92,7 @@ message AppRootViewModel {
   BootstrapErrorView bootstrap_error = 6;
   RetainedDeniedView retained_denied = 7;
   RemovedDeviceView removed = 8;
+  CoreShellRequirements shell_requirements = 9;
 }
 
 // ---- OnboardingViewModel (Screen 51) ----

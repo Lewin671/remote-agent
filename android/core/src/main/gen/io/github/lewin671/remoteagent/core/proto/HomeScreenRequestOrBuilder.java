@@ -11,6 +11,11 @@ public interface HomeScreenRequestOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
+   * <pre>
+   * 0 uses Core's active ended-session limit (default lists.EndedPage = 30,
+   * incremented by HomeLoadMoreEndedAction); &lt; 0 returns all held ended items.
+   * </pre>
+   *
    * <code>int32 ended_limit = 1 [json_name = "endedLimit"];</code>
    * @return The endedLimit.
    */

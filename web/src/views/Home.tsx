@@ -541,17 +541,16 @@ export function HomeView(p: {
 /** Connected phone Home screen wired to CoreHost. */
 export function Home({ remote, go }: { remote: Remote; go: Go }) {
   const host = useCoreHost(remote, go);
-  const [endedLimit, setEndedLimit] = useState(30);
-  const vm = useHomeView(host, endedLimit);
+  const vm = useHomeView(host);
   const [connOpen, setConnOpen] = useState(false);
   const [picking, setPicking] = useState(false);
 
   const heldEnded = vm.endedGroups.reduce((n, g) => n + g.items.length, 0);
   useEffect(() => {
-    if (!vm.filterQuery && vm.hasMoreSessions && (vm.endedTail?.kind === TailKind.MORE_ENDED || vm.endedTail?.kind === TailKind.MORE_ON_SERVER) && heldEnded < endedLimit) {
+    if (!vm.filterQuery && vm.hasMoreSessions && (vm.endedTail?.kind === TailKind.MORE_ENDED || vm.endedTail?.kind === TailKind.MORE_ON_SERVER) && heldEnded < vm.endedLimit) {
       void remote.loadMoreSessions();
     }
-  }, [vm.filterQuery, vm.endedTail?.kind, remote, vm.hasMoreSessions, heldEnded, endedLimit]);
+  }, [vm.filterQuery, vm.endedTail?.kind, remote, vm.hasMoreSessions, heldEnded, vm.endedLimit]);
 
   const startTask = () => {
     if (vm.scopeKey) { remote.focusProject = vm.scopeKey; go("p/" + encodeURIComponent(vm.scopeKey)); }
@@ -574,7 +573,7 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
         onManageProjects={() => go("projects")}
         onAddDevice={() => go("devices")}
         onStart={startTask}
-        onLoadMoreEnded={() => { setEndedLimit((n) => n + 30); host.homeLoadMoreEnded(30); }}
+        onLoadMoreEnded={() => host.homeLoadMoreEnded()}
         onRetryLoad={() => host.homeRetryLoad()}
         onOpenDetails={() => setConnOpen(true)}
         connBar={<ConnBar remote={remote} />}
@@ -678,8 +677,7 @@ export function SidebarView(p: {
 export function Sidebar({ remote, selected, project, active = "sessions", tasks, selectedTask, go, settingsActive }: { remote: Remote; selected?: string; project?: string; active?: "sessions" | "tasks" | "settings"; tasks?: boolean; selectedTask?: string; go: Go; settingsActive?: boolean }) {
   useRemote(remote);
   const host = useCoreHost(remote, go);
-  const [endedLimit, setEndedLimit] = useState(30);
-  const vm = useHomeView(host, endedLimit);
+  const vm = useHomeView(host);
   const schedVm = useSchedulesView(host, 1);
   const [connOpen, setConnOpen] = useState(false);
   const showTasks = tasks ?? active === "tasks";
@@ -708,7 +706,7 @@ export function Sidebar({ remote, selected, project, active = "sessions", tasks,
         onOpenSettings={() => go("settings")}
         onManageProjects={() => go("projects")}
         onOpenConnCheck={() => setConnOpen(true)}
-        onLoadMoreEnded={() => { setEndedLimit((n) => n + 30); host.homeLoadMoreEnded(30); }}
+        onLoadMoreEnded={() => host.homeLoadMoreEnded()}
         onRetryLoad={() => host.homeRetryLoad()}
         banners={<HomeBanners remote={remote} go={go} quiet />}
       />
