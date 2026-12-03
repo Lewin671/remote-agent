@@ -723,14 +723,6 @@ message SetAppearancePrefEvent {
   ThemePreference theme = 1;
 }
 
-// Transition compatibility: Android/iOS migration pending; remove once all three
-// shells rely on Core's /healthz probing started by ConnCheckStartEvent.
-message ConnCheckStatusEvent {
-  ConnProbeState server_state = 1;
-  int32 latency_ms = 2;
-  string last_failure = 3;
-}
-
 message ConnCheckStartEvent {}
 
 message ConnCheckStopEvent {}

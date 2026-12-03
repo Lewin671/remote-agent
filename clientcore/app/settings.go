@@ -893,12 +893,6 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		c.m.settingsDirty.Settings = true
 		effects = append(effects, c.emitPersistPrefs())
 
-	case *corev1.SettingsEvent_ConnCheckStatus:
-		if a.ConnCheckStatus == nil {
-			return nil, true
-		}
-		c.applyLegacyConnCheckStatus(ctx, a.ConnCheckStatus)
-
 	case *corev1.SettingsEvent_ConnCheckStart:
 		c.onConnCheckStart(ctx)
 

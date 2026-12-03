@@ -1854,16 +1854,10 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	}
 
 	// 4. ConnCheckStart + ConnCheckStop emits RelayRpcCancelEffect for the in-flight FORWARD opId.
-	c.Dispatch(&corev1.Event{NowMs: baseMs + 85, Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}}})
-	probeBatch := c.Dispatch(&corev1.Event{
-		NowMs: baseMs + 86,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-			ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
-			LatencyMs:   10,
-		}}}},
-	})
+	ccStart := c.Dispatch(&corev1.Event{NowMs: baseMs + 85, MonoMs: baseMs + 85, Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}}})
+	probeBatch := completeHealthzProbes(t, c, ccStart, baseMs+85, baseMs+85, 1)
 	var probeOpID uint64
-	for _, eff := range pump(baseMs+86, probeBatch.GetEffects()) {
+	for _, eff := range pump(baseMs+88, probeBatch.GetEffects()) {
 		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			probeOpID = rpc.OpId
 		}
@@ -1871,7 +1865,7 @@ func TestWireLifecycleHomeScopePinNewSessionCancelAndReconnectCatchUp(t *testing
 	if probeOpID == 0 {
 		t.Fatal("expected in-flight probe_latency FORWARD RelayRpcEffect")
 	}
-	stopBatch := c.Dispatch(&corev1.Event{NowMs: baseMs + 87, Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}}})
+	stopBatch := c.Dispatch(&corev1.Event{NowMs: baseMs + 89, MonoMs: baseMs + 89, Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStop{ConnCheckStop: &corev1.ConnCheckStopEvent{}}}}})
 	sawCancel := false
 	for _, eff := range stopBatch.GetEffects() {
 		if rc := eff.GetTransport().GetRelayRpcCancel(); rc != nil && rc.OpId == probeOpID {

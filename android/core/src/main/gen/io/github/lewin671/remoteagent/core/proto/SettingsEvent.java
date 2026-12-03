@@ -40,7 +40,6 @@ public  final class SettingsEvent extends
     USAGE_CACHE_WRITTEN(19),
     CONN_CHECK_START(20),
     CONN_CHECK_STOP(21),
-    CONN_CHECK_STATUS(22),
     UPDATE_CLIENT_NAME(23),
     SET_NOTIFICATION_PREF(24),
     SET_APPEARANCE_PREF(25),
@@ -82,7 +81,6 @@ public  final class SettingsEvent extends
         case 19: return USAGE_CACHE_WRITTEN;
         case 20: return CONN_CHECK_START;
         case 21: return CONN_CHECK_STOP;
-        case 22: return CONN_CHECK_STATUS;
         case 23: return UPDATE_CLIENT_NAME;
         case 24: return SET_NOTIFICATION_PREF;
         case 25: return SET_APPEARANCE_PREF;
@@ -1196,78 +1194,6 @@ public  final class SettingsEvent extends
    */
   private void clearConnCheckStop() {
     if (eventCase_ == 21) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int CONN_CHECK_STATUS_FIELD_NUMBER = 22;
-  /**
-   * <pre>
-   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-   */
-  @java.lang.Override
-  public boolean hasConnCheckStatus() {
-    return eventCase_ == 22;
-  }
-  /**
-   * <pre>
-   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent getConnCheckStatus() {
-    if (eventCase_ == 22) {
-       return (io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setConnCheckStatus(io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 22;
-  }
-  /**
-   * <pre>
-   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeConnCheckStatus(io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 22 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 22;
-  }
-  /**
-   * <pre>
-   * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-   */
-  private void clearConnCheckStatus() {
-    if (eventCase_ == 22) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2651,78 +2577,6 @@ public  final class SettingsEvent extends
     }
 
     /**
-     * <pre>
-     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-     */
-    @java.lang.Override
-    public boolean hasConnCheckStatus() {
-      return instance.hasConnCheckStatus();
-    }
-    /**
-     * <pre>
-     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent getConnCheckStatus() {
-      return instance.getConnCheckStatus();
-    }
-    /**
-     * <pre>
-     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-     */
-    public Builder setConnCheckStatus(io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent value) {
-      copyOnWrite();
-      instance.setConnCheckStatus(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-     */
-    public Builder setConnCheckStatus(
-        io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent.Builder builderForValue) {
-      copyOnWrite();
-      instance.setConnCheckStatus(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-     */
-    public Builder mergeConnCheckStatus(io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent value) {
-      copyOnWrite();
-      instance.mergeConnCheckStatus(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ConnCheckStatusEvent conn_check_status = 22 [json_name = "connCheckStatus"];</code>
-     */
-    public Builder clearConnCheckStatus() {
-      copyOnWrite();
-      instance.clearConnCheckStatus();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.UpdateClientNameEvent update_client_name = 23 [json_name = "updateClientName"];</code>
      */
     @java.lang.Override
@@ -3001,7 +2855,6 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.UsageCacheWrittenEvent.class,
             io.github.lewin671.remoteagent.core.proto.ConnCheckStartEvent.class,
             io.github.lewin671.remoteagent.core.proto.ConnCheckStopEvent.class,
-            io.github.lewin671.remoteagent.core.proto.ConnCheckStatusEvent.class,
             io.github.lewin671.remoteagent.core.proto.UpdateClientNameEvent.class,
             io.github.lewin671.remoteagent.core.proto.SetNotificationPrefEvent.class,
             io.github.lewin671.remoteagent.core.proto.SetAppearancePrefEvent.class,
@@ -3009,11 +2862,11 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.CheckForUpdatesEvent.class,
           };
           java.lang.String info =
-              "\u0000\u001b\u0001\u0000\u0001\u001b\u001b\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001a\u0001\u0000\u0001\u001b\u001a\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
-              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
-              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000";
+              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000" +
+              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

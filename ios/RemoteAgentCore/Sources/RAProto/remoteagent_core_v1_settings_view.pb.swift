@@ -3846,24 +3846,6 @@ public struct PBSetAppearancePrefEvent: Sendable {
   public init() {}
 }
 
-/// Transition compatibility: Android/iOS migration pending; remove once all three
-/// shells rely on Core's /healthz probing started by ConnCheckStartEvent.
-public struct PBConnCheckStatusEvent: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var serverState: PBConnProbeState = .unspecified
-
-  public var latencyMs: Int32 = 0
-
-  public var lastFailure: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBConnCheckStartEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -8979,46 +8961,6 @@ extension PBSetAppearancePrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
   public static func ==(lhs: PBSetAppearancePrefEvent, rhs: PBSetAppearancePrefEvent) -> Bool {
     if lhs.theme != rhs.theme {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBConnCheckStatusEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ConnCheckStatusEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{3}latency_ms\0\u{3}last_failure\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.serverState) }()
-      case 2: try { try decoder.decodeSingularInt32Field(value: &self.latencyMs) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.lastFailure) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.serverState != .unspecified {
-      try visitor.visitSingularEnumField(value: self.serverState, fieldNumber: 1)
-    }
-    if self.latencyMs != 0 {
-      try visitor.visitSingularInt32Field(value: self.latencyMs, fieldNumber: 2)
-    }
-    if !self.lastFailure.isEmpty {
-      try visitor.visitSingularStringField(value: self.lastFailure, fieldNumber: 3)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBConnCheckStatusEvent, rhs: PBConnCheckStatusEvent) -> Bool {
-    if lhs.serverState != rhs.serverState {return false}
-    if lhs.latencyMs != rhs.latencyMs {return false}
-    if lhs.lastFailure != rhs.lastFailure {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -539,6 +539,8 @@ message ScheduleEvent {
 }
 
 message SettingsEvent {
+  reserved 22;
+  reserved "conn_check_status";
   oneof event {
     MachineStatusWatchEvent machine_status_watch = 1;
     MachineStatusRetryEvent machine_status_retry = 2;
@@ -561,8 +563,6 @@ message SettingsEvent {
     UsageCacheWrittenEvent usage_cache_written = 19;
     ConnCheckStartEvent conn_check_start = 20;
     ConnCheckStopEvent conn_check_stop = 21;
-    // Transition compatibility: Android/iOS migration pending; remove once all three shells migrate.
-    ConnCheckStatusEvent conn_check_status = 22;
     UpdateClientNameEvent update_client_name = 23;
     SetNotificationPrefEvent set_notification_pref = 24;
     SetAppearancePrefEvent set_appearance_pref = 25;

@@ -179,12 +179,55 @@
     },
     {
       "event": {
+        "monoMs": "1100",
         "nowMs": "1791078060070",
         "settings": {
-          "connCheckStatus": {
-            "latencyMs": 38,
-            "serverState": "CONN_PROBE_STATE_WORKING"
+          "connCheckStart": {}
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "1138",
+        "nowMs": "1791078060071",
+        "transport": {
+          "relayRpcResult": {
+            "httpStatus": 200,
+            "opId": "281474976710657"
           }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "1176",
+        "nowMs": "1791078060072",
+        "transport": {
+          "relayRpcResult": {
+            "httpStatus": 200,
+            "opId": "281474976710658"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "1214",
+        "nowMs": "1791078060073",
+        "transport": {
+          "relayRpcResult": {
+            "httpStatus": 200,
+            "opId": "281474976710659"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "1215",
+        "nowMs": "1791078060074",
+        "settings": {
+          "connCheckStop": {}
         }
       }
     },
@@ -269,11 +312,23 @@
     },
     {
       "event": {
-        "nowMs": "1791078060110",
+        "monoMs": "1300",
+        "nowMs": "1791078060105",
         "settings": {
-          "connCheckStatus": {
-            "lastFailure": "dial tcp: timeout",
-            "serverState": "CONN_PROBE_STATE_UNAVAILABLE"
+          "connCheckStart": {}
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "1350",
+        "nowMs": "1791078060110",
+        "transport": {
+          "relayRpcResult": {
+            "connectCode": 14,
+            "diagnosticMessage": "dial tcp: timeout",
+            "networkError": true,
+            "opId": "281474976710660"
           }
         }
       },
@@ -379,7 +434,7 @@
     },
     {
       "event": {
-        "monoMs": "2000",
+        "monoMs": "1752",
         "nowMs": "1791078061020",
         "randomIds": [
           "cc-r4",
@@ -423,12 +478,36 @@
     },
     {
       "event": {
+        "monoMs": "1838",
+        "nowMs": "1791078061022",
+        "transport": {
+          "relayRpcResult": {
+            "httpStatus": 200,
+            "opId": "281474976710661"
+          }
+        }
+      }
+    },
+    {
+      "event": {
+        "monoMs": "1924",
+        "nowMs": "1791078061026",
+        "transport": {
+          "relayRpcResult": {
+            "httpStatus": 200,
+            "opId": "281474976710662"
+          }
+        }
+      }
+    },
+    {
+      "event": {
         "monoMs": "2010",
         "nowMs": "1791078061030",
-        "settings": {
-          "connCheckStatus": {
-            "latencyMs": 86,
-            "serverState": "CONN_PROBE_STATE_WORKING"
+        "transport": {
+          "relayRpcResult": {
+            "httpStatus": 200,
+            "opId": "281474976710663"
           }
         }
       }
@@ -525,20 +604,7 @@
       "event": {
         "lifecycle": {
           "timerFired": {
-            "key": "conncheck:sample:1:m-cc-1-ok",
-            "kind": "TIMER_KIND_UI_TRANSIENT",
-            "timerId": "2"
-          }
-        },
-        "monoMs": "5000",
-        "nowMs": "1791078064020"
-      }
-    },
-    {
-      "event": {
-        "lifecycle": {
-          "timerFired": {
-            "key": "conncheck:sample:1:m-cc-2-slow",
+            "key": "conncheck:sample:3:m-cc-1-ok",
             "kind": "TIMER_KIND_UI_TRANSIENT",
             "timerId": "3"
           }
@@ -551,9 +617,22 @@
       "event": {
         "lifecycle": {
           "timerFired": {
-            "key": "conncheck:sample:1:m-cc-3-reroute",
+            "key": "conncheck:sample:3:m-cc-2-slow",
             "kind": "TIMER_KIND_UI_TRANSIENT",
             "timerId": "4"
+          }
+        },
+        "monoMs": "5000",
+        "nowMs": "1791078064020"
+      }
+    },
+    {
+      "event": {
+        "lifecycle": {
+          "timerFired": {
+            "key": "conncheck:sample:3:m-cc-3-reroute",
+            "kind": "TIMER_KIND_UI_TRANSIENT",
+            "timerId": "5"
           }
         },
         "monoMs": "5000",
@@ -822,9 +901,9 @@
       "event": {
         "lifecycle": {
           "timerFired": {
-            "key": "conncheck:work:1:m-cc-5-timeout",
+            "key": "conncheck:work:3:m-cc-5-timeout",
             "kind": "TIMER_KIND_UI_TRANSIENT",
-            "timerId": "9"
+            "timerId": "10"
           }
         },
         "monoMs": "17940",

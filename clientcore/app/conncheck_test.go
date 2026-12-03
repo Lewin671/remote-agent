@@ -171,27 +171,59 @@ func directPathChangedOutcome(dc *corev1.DispatchCommandEffect) *corev1.CommandO
 	}
 }
 
+func completeHealthzProbes(t *testing.T, c *Core, startBatch *corev1.EffectBatch, now, mono, rttMs int64) *corev1.EffectBatch {
+	t.Helper()
+	rpcs := findHealthzRpcs(startBatch)
+	if len(rpcs) != 1 {
+		t.Fatalf("expected 1 initial HEALTHZ RPC, got %+v", rpcs)
+	}
+	opID := rpcs[0].OpId
+	var last *corev1.EffectBatch
+	for i := range latency.ServerHealthzSamples {
+		now += rttMs
+		if mono > 0 {
+			mono += rttMs
+		}
+		last = c.Dispatch(&corev1.Event{
+			NowMs:  now,
+			MonoMs: mono,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: opID, HttpStatus: 200},
+			}}},
+		})
+		if i < latency.ServerHealthzSamples-1 {
+			next := findHealthzRpcs(last)
+			if len(next) != 1 {
+				t.Fatalf("probe #%d: expected next HEALTHZ RPC, got %+v", i+1, next)
+			}
+			opID = next[0].OpId
+		}
+	}
+	return last
+}
+
 func TestConnCheckStartResetsServerStateAndWaitsForFreshVerdict(t *testing.T) {
 	c := bootstrapReadyApp(t, []*corev1.DemoMachine{
 		testrelay.DemoMachine("m-relay", true, 0, &v1.MachineMeta{Hostname: "VPS-dev", ProtocolVersion: sync.PeerVersion}),
 	}, nil)
 	now := int64(1_791_078_061_000)
+	mono := int64(1_000)
 
 	// Previous round ended with ServerState=WORKING.
-	c.Dispatch(&corev1.Event{
-		NowMs: now,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
-				LatencyMs:   86,
-			},
-		}}},
+	r1Start := c.Dispatch(&corev1.Event{
+		NowMs:  now,
+		MonoMs: mono,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
+	completeHealthzProbes(t, c, r1Start, now, mono, 86)
+	now += 3 * 86
+	mono += 3 * 86
 
 	// New round starts: must reset ServerState to CHECKING and hold relay machines
-	// until THIS round's shell-reported server verdict arrives.
+	// until THIS round's 3x /healthz probes finish.
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 10,
+		MonoMs: mono + 10,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
 	if dcs := collectDispatchedCommands(startBatch); len(dcs) != 0 {
@@ -205,27 +237,31 @@ func TestConnCheckStartResetsServerStateAndWaitsForFreshVerdict(t *testing.T) {
 		t.Fatalf("expected MEASURING while waiting for server verdict, got %v", got)
 	}
 
-	// Shell reports CHECKING for this round -> still waits, no echo yet.
-	checkingBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 20,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING,
-			},
-		}}},
-	})
-	if dcs := collectDispatchedCommands(checkingBatch); len(dcs) != 0 {
-		t.Fatalf("expected relay machine to keep waiting on CHECKING, got %+v", dcs)
+	// First two /healthz probes complete -> still waits, no echo yet.
+	opID := findHealthzRpcs(startBatch)[0].OpId
+	curNow, curMono := now+10, mono+10
+	for i := range 2 {
+		curNow += 62
+		curMono += 62
+		b := c.Dispatch(&corev1.Event{
+			NowMs:  curNow,
+			MonoMs: curMono,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: opID, HttpStatus: 200},
+			}}},
+		})
+		if dcs := collectDispatchedCommands(b); len(dcs) != 0 {
+			t.Fatalf("probe #%d: expected relay machine to keep waiting, got %+v", i+1, dcs)
+		}
+		opID = findHealthzRpcs(b)[0].OpId
 	}
 
-	// Shell reports WORKING for this round -> echo now dispatches.
+	// Third /healthz probe completes -> WORKING verdict, echo now dispatches.
 	workingBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 80,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
-				LatencyMs:   62,
-			},
+		NowMs:  curNow + 62,
+		MonoMs: curMono + 62,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: opID, HttpStatus: 200},
 		}}},
 	})
 	dcs := collectDispatchedCommands(workingBatch)
@@ -244,19 +280,11 @@ func TestConnCheckRelayThreeEchoesMedianAndWork(t *testing.T) {
 	}, nil)
 	now := int64(1_791_078_061_000)
 
-	c.Dispatch(&corev1.Event{
+	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 10,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
-	statusBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 20,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
-				LatencyMs:   86,
-			},
-		}}},
-	})
+	statusBatch := completeHealthzProbes(t, c, startBatch, now+10, 0, 86)
 	vm := viewSettingsVM(t, c)
 	if !vm.GetConnCheck().GetMachinesBusy() {
 		t.Fatalf("expected machines_busy=true while measuring")
@@ -283,7 +311,7 @@ func TestConnCheckRelayThreeEchoesMedianAndWork(t *testing.T) {
 		{350, 5_000},  // 345ms
 	}
 	var workDC *corev1.DispatchCommandEffect
-	curNow := now + 20
+	curNow := now + 10 + 3*86
 	for i, ei := range echoInputs {
 		cmd := decodeCommand(t, dcs[0].CommandBytes)
 		if cmd.GetProbeLatency() == nil || cmd.GetProbeLatency().GetWork() {
@@ -538,14 +566,10 @@ func TestConnCheckUnsupportedOutdatedDirectAndRelay(t *testing.T) {
 	})
 	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 10,
+		MonoMs: 1_000,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
-	statusBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 20,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 50},
-		}}},
-	})
+	statusBatch := completeHealthzProbes(t, c, startBatch, now+10, 1_000, 50)
 	relayDCs := collectDispatchedCommands(statusBatch)
 	if len(relayDCs) != 1 || relayDCs[0].MachineId != "m-relay" {
 		t.Fatalf("expected 1 relay echo probe, got %+v", relayDCs)
@@ -597,16 +621,12 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		}, nil)
 		now := int64(1_791_078_061_000)
 
-		c.Dispatch(&corev1.Event{
+		startBatch := c.Dispatch(&corev1.Event{
 			NowMs:  now + 10,
+			MonoMs: 1_000,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
-		statusBatch := c.Dispatch(&corev1.Event{
-			NowMs: now + 20,
-			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 40},
-			}}},
-		})
+		statusBatch := completeHealthzProbes(t, c, startBatch, now+10, 1_000, 40)
 		echoTimer := findConnCheckTimer(statusBatch, connCheckEchoTimerPrefix, "m-echo-to")
 		if echoTimer == nil || echoTimer.DelayMs != latency.EchoTimeoutMs {
 			t.Fatalf("expected 5s echo timer for m-echo-to, got %+v", echoTimer)
@@ -723,11 +743,13 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			t.Fatalf("expected direct machine sample timer on ConnCheckStart")
 		}
 
-		// Server reports UNAVAILABLE -> relay machine transitions to NOT_CHECKED, direct unaffected.
+		// Server /healthz fails -> UNAVAILABLE -> relay machine transitions to NOT_CHECKED, direct unaffected.
+		healthzOpID := findHealthzRpcs(startBatch)[0].OpId
 		c.Dispatch(&corev1.Event{
-			NowMs: now + 100,
-			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE},
+			NowMs:  now + 100,
+			MonoMs: 1_100,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: healthzOpID, ConnectCode: 14, NetworkError: true, DiagnosticMessage: "unreachable"},
 			}}},
 		})
 		vm := viewSettingsVM(t, c)
@@ -745,16 +767,12 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 		}, nil)
 		now := int64(1_791_078_061_000)
 
-		c.Dispatch(&corev1.Event{
+		startBatch := c.Dispatch(&corev1.Event{
 			NowMs:  now + 10,
+			MonoMs: 1_000,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
-		statusBatch := c.Dispatch(&corev1.Event{
-			NowMs: now + 15,
-			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 50},
-			}}},
-		})
+		statusBatch := completeHealthzProbes(t, c, startBatch, now+10, 1_000, 50)
 		dcs := collectDispatchedCommands(statusBatch)
 		if len(dcs) != 1 {
 			t.Fatalf("expected 1 echo command, got %d", len(dcs))
@@ -792,17 +810,13 @@ func TestConnCheckTimeoutsServerUnavailableAndStopCancel(t *testing.T) {
 			t.Fatalf("expected NOT_CHECKED after stop, got %v", got)
 		}
 
-		// Restart -> waits for fresh server status -> WORKING dispatches -> ExternalLogout cancels cleanly.
-		c.Dispatch(&corev1.Event{
-			NowMs:  now + 60,
+		// Restart -> waits for fresh server /healthz -> WORKING dispatches -> ExternalLogout cancels cleanly.
+		startBatch2 := c.Dispatch(&corev1.Event{
+			NowMs:  now + 200,
+			MonoMs: 2_000,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 		})
-		statusBatch2 := c.Dispatch(&corev1.Event{
-			NowMs: now + 65,
-			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-				ConnCheckStatus: &corev1.ConnCheckStatusEvent{ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING, LatencyMs: 50},
-			}}},
-		})
+		statusBatch2 := completeHealthzProbes(t, c, startBatch2, now+200, 2_000, 50)
 		dcs2 := collectDispatchedCommands(statusBatch2)
 		if len(dcs2) != 1 {
 			t.Fatalf("expected 1 echo command on restart after WORKING, got %d", len(dcs2))
@@ -948,19 +962,12 @@ func TestConnCheckIntermediateSamplesSkipRenderEffects(t *testing.T) {
 	}, nil)
 	now := int64(1_791_078_061_000)
 
-	c.Dispatch(&corev1.Event{
+	startBatch := c.Dispatch(&corev1.Event{
 		NowMs:  now + 10,
+		MonoMs: 1_000,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{ConnCheckStart: &corev1.ConnCheckStartEvent{}}}},
 	})
-	workingBatch := c.Dispatch(&corev1.Event{
-		NowMs: now + 50,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
-				LatencyMs:   40,
-			},
-		}}},
-	})
+	workingBatch := completeHealthzProbes(t, c, startBatch, now+10, 1_000, 40)
 	dc := collectDispatchedCommands(workingBatch)[0]
 
 	// Intermediate relay echo samples (1 and 2 of 3) must not emit any RenderEffect.

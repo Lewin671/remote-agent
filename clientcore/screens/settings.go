@@ -43,11 +43,10 @@ type NotificationPrefs struct {
 	ErrorDetail     string
 }
 
-// ConnCheckState holds shell-reported relay connectivity check telemetry.
+// ConnCheckState holds Core-owned relay connectivity check telemetry.
 type ConnCheckState struct {
 	ServerState       corev1.ConnProbeState
 	LatencyMs         int32
-	LastFailure       string
 	ServerFailureText *corev1.Text
 }
 
@@ -648,8 +647,6 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 	}
 	if cc.ServerFailureText != nil {
 		out.ServerFailureText = cc.ServerFailureText
-	} else if cc.LastFailure != "" {
-		out.ServerFailureText = text.Plain(cc.LastFailure)
 	}
 	if st != nil && !st.ConnectionReason.IsZero() {
 		out.LastFailureText = ReasonText(st.ConnectionReason)

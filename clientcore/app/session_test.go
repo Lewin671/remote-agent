@@ -2657,23 +2657,14 @@ func TestConnCheckSkipConnectivityPreflightAndTargetedCancel(t *testing.T) {
 
 	// ConnCheck ProbeLatency bypasses connectivity preflight on both machines; timing out m-on cancels only m-on's request_id,
 	// and ConnCheckStop cancels the remaining m-on-2 request_id.
-	c.Dispatch(&corev1.Event{
+	ccStart := c.Dispatch(&corev1.Event{
 		NowMs:  now + 30,
 		MonoMs: 2_000,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStart{
 			ConnCheckStart: &corev1.ConnCheckStartEvent{},
 		}}},
 	})
-	probeBatch := c.Dispatch(&corev1.Event{
-		NowMs:  now + 35,
-		MonoMs: 2_005,
-		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ConnCheckStatus{
-			ConnCheckStatus: &corev1.ConnCheckStatusEvent{
-				ServerState: corev1.ConnProbeState_CONN_PROBE_STATE_WORKING,
-				LatencyMs:   12,
-			},
-		}}},
-	})
+	probeBatch := completeHealthzProbes(t, c, ccStart, now+30, 2_000, 12)
 	var dc1, dc2 *corev1.DispatchCommandEffect
 	var echoTimer1 *corev1.ScheduleTimerEffect
 	for _, ef := range probeBatch.GetEffects() {
