@@ -76,7 +76,7 @@ class Remote(
     private val log: (String) -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val frameQueue: Int = 1024,
-    private val securityStore: SecurityStoreV4 = MemorySecurityStoreV4(),
+    internal val securityStore: SecurityStoreV4 = MemorySecurityStoreV4(),
     private val scheduleSeenStore: ScheduleSeenStore? = null,
     private val onDismissScheduleNotifications: (List<ScheduleNotificationRef>) -> Unit = {},
     dispatcher: kotlinx.coroutines.CoroutineDispatcher? = null,
@@ -84,7 +84,7 @@ class Remote(
     private val onSessionRemoved: suspend (String) -> Unit = {},
     private val monotonic: () -> Long = { System.nanoTime() / 1_000_000 },
     private val rtcFactory: RtcFactory? = null,
-    private val directPrefs: DirectPreferenceStore = InMemoryDirectPreferenceStore(),
+    internal val directPrefs: DirectPreferenceStore = InMemoryDirectPreferenceStore(),
     private val stunUrls: List<String>? = null,
     private val directJitter: (() -> Double)? = null,
     private val devicePlatform: String = "",
@@ -119,7 +119,7 @@ class Remote(
 
     // --- Token & stream runtime state ---
 
-    @Volatile private var cachedToken: LoginToken? = null
+    @Volatile internal var cachedToken: LoginToken? = null
     @Volatile private var running = false
     @Volatile private var closed = false
 
@@ -235,14 +235,6 @@ class Remote(
 
     internal var deviceLink = DeviceLink(RelayPath(sockets = { socketFactory ?: streamHttp }))
 
-    fun directEnabled(machineId: String): Boolean =
-        runCatching { directPrefs.isEnabled(account.server, account.deviceId, machineId) }.getOrDefault(true)
-    fun setDirectEnabled(machineId: String, enabled: Boolean) = coreHost.updateDirectPreference(machineId, enabled)
-    fun directRouteReport(machineId: String): DirectRouteReport = coreHost.snapshotDirectDiagnosticsView(machineId).report
-    fun filePath(machineId: String): DirectPathChoice =
-        if (directRouteReport(machineId).fileRoute == DirectPathChoice.DIRECT_PATH_CHOICE_DIRECT) DirectPathChoice.DIRECT_PATH_CHOICE_DIRECT
-        else DirectPathChoice.DIRECT_PATH_CHOICE_RELAY
-
     private fun ensureSecurityConfigured() {
         if (closed) return
         if (securityConfigured.compareAndSet(false, true)) {
@@ -258,7 +250,7 @@ class Remote(
         }
     }
 
-    private suspend fun ensureSecurityBootstrapped() {
+    internal suspend fun ensureSecurityBootstrapped() {
         if (closed || securityBootstrapped) return
         ensureSecurityConfigured()
         val deferred = securityBootstrapMutex.withLock {
@@ -557,13 +549,6 @@ class Remote(
         }
     }
 
-    // --- Token Cache (owned by Core security engine) ---
-
-    suspend fun currentToken(): String =
-        cachedToken?.token
-            ?: runCatching { securityStore.loadLoginToken(account.server, account.deviceId)?.token }.getOrNull()
-            ?: ""
-
     // --- Security Status & Workflow Hooks ---
 
     private fun handleSecurityTokenUpdated(eff: SecurityTokenUpdatedEffect) {
@@ -585,7 +570,7 @@ class Remote(
         }
     }
 
-    private suspend fun applySecurityStatusSnapshotAndPrune(status: SecurityWorkflowStatus) {
+    internal suspend fun applySecurityStatusSnapshotAndPrune(status: SecurityWorkflowStatus) {
         if (status.removed) {
             cachedToken = null
             runCatching { securityStore.clearLoginToken(account.server, account.deviceId) }
@@ -1127,10 +1112,6 @@ class Remote(
         return coreHost.securityClient.block()
     }
 
-    suspend fun syncSecurity(@Suppress("UNUSED_PARAMETER") budgetMs: Long = Long.MAX_VALUE) {
-        applySecurityStatusSnapshotAndPrune(withSecurity { syncNow(touch = false, authToken = cachedToken?.token.orEmpty()) })
-    }
-
     suspend fun refreshDevices() {
         ensureSecurityConfigured()
         coreHost.refreshDevices()
@@ -1161,9 +1142,6 @@ class Remote(
                 report(e)
             }
         }
-
-    suspend fun renewLeaseBlocking(force: Boolean = true): SecurityWorkflowStatus =
-        withSecurity { renewLease(force) }.also { applySecurityStatusSnapshotAndPrune(it) }
 
     suspend fun renameDevice(id: String, name: String) {
         if (id != account.deviceId) throw MessageArgumentException(UiMessages.errorsNamesCanOnlyBeChangedOnThatDevice().messageText())

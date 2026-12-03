@@ -100,3 +100,13 @@ internal suspend fun Remote.publishHandoffOffer() {
 internal suspend fun Remote.handoffAuthority(incoming: String) {
     securityClient.handoffAuthority(incoming)
 }
+
+internal suspend fun Remote.syncSecurity(@Suppress("UNUSED_PARAMETER") budgetMs: Long = Long.MAX_VALUE) {
+    ensureSecurityBootstrapped()
+    applySecurityStatusSnapshotAndPrune(coreHost.securityClient.syncNow(touch = false, authToken = cachedToken?.token.orEmpty()))
+}
+
+internal suspend fun Remote.renewLeaseBlocking(force: Boolean = true): SecurityWorkflowStatus {
+    ensureSecurityBootstrapped()
+    return coreHost.securityClient.renewLease(force).also { applySecurityStatusSnapshotAndPrune(it) }
+}

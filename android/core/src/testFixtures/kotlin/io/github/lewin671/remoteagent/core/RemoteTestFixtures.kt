@@ -157,6 +157,24 @@ fun Remote.showForTest(
  */
 fun CoreHost.flushMailboxForTest() = flushMailboxBlocking()
 
+fun Remote.directEnabled(machineId: String): Boolean =
+    runCatching { directPrefs.isEnabled(account.server, account.deviceId, machineId) }.getOrDefault(true)
+
+fun Remote.setDirectEnabled(machineId: String, enabled: Boolean) =
+    coreHost.updateDirectPreference(machineId, enabled)
+
+fun Remote.directRouteReport(machineId: String): DirectRouteReport =
+    coreHost.snapshotDirectDiagnosticsView(machineId).report
+
+fun Remote.filePath(machineId: String): DirectPathChoice =
+    if (directRouteReport(machineId).fileRoute == DirectPathChoice.DIRECT_PATH_CHOICE_DIRECT) DirectPathChoice.DIRECT_PATH_CHOICE_DIRECT
+    else DirectPathChoice.DIRECT_PATH_CHOICE_RELAY
+
+suspend fun Remote.currentToken(): String =
+    cachedToken?.token
+        ?: runCatching { securityStore.loadLoginToken(account.server, account.deviceId)?.token }.getOrNull()
+        ?: ""
+
 internal fun seedCoreForTest(
     coreHost: CoreHost,
     selfDeviceId: String,

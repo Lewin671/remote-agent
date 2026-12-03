@@ -17,6 +17,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.lewin671.remoteagent.MainActivity
 import io.github.lewin671.remoteagent.RaApp
+import io.github.lewin671.remoteagent.core.directRouteReport
+import io.github.lewin671.remoteagent.core.filePath
+import io.github.lewin671.remoteagent.core.setDirectEnabled
 import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.DirectPathChoice
 import io.github.lewin671.remoteagent.core.proto.DirectRouteState
