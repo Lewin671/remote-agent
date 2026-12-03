@@ -15,7 +15,7 @@ import io.github.lewin671.remoteagent.proto.SendRequest
 import io.github.lewin671.remoteagent.proto.Session
 import io.github.lewin671.remoteagent.proto.SessionStatus
 import io.github.lewin671.remoteagent.proto.StoredEvent
-import io.github.lewin671.remoteagent.proto.TerminalFrame
+import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.proto.UserMessage
 import kotlinx.serialization.json.*
 import java.util.concurrent.ConcurrentHashMap
@@ -554,12 +554,12 @@ class RemoteTest {
             val r = client()
             r.start()
             r.watchSession("s1").first { r.conn.isOnline && it.header.found && it.header.computerOnline }
-            val frames = LinkedBlockingQueue<TerminalFrame>()
+            val frames = LinkedBlockingQueue<TerminalDeliveredFrame>()
             val conn =
                 r.openTerminal(
                     "s1",
                     object : TermListener {
-                        override fun onFrame(frame: TerminalFrame) {
+                        override fun onFrame(frame: TerminalDeliveredFrame) {
                             frames += frame
                         }
 
@@ -569,16 +569,8 @@ class RemoteTest {
             val snap = withContext(Dispatchers.IO) { frames.take() }
             assertEquals(120, snap.snapshot.cols)
             assertEquals(" world", withContext(Dispatchers.IO) { frames.take() }.output.toStringUtf8())
-            conn.send(
-                TerminalFrame.newBuilder()
-                    .setInput(com.google.protobuf.ByteString.copyFromUtf8("中文\r"))
-                    .build(),
-            )
-            conn.send(
-                TerminalFrame.newBuilder()
-                    .setInput(com.google.protobuf.ByteString.copyFromUtf8("\u001b[A"))
-                    .build(),
-            )
+            conn.sendInput("中文\r".toByteArray())
+            conn.sendInput("\u001b[A".toByteArray())
             assertEquals("中文\r", withContext(Dispatchers.IO) { daemon.termInput.take() }.input.toStringUtf8())
             assertEquals(
                 "\u001b[A",

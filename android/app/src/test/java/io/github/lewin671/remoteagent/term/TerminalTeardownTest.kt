@@ -1,7 +1,7 @@
 package io.github.lewin671.remoteagent.term
 
 import io.github.lewin671.remoteagent.core.*
-import io.github.lewin671.remoteagent.proto.TerminalFrame
+import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -11,6 +11,15 @@ import org.junit.Test
 class TerminalTeardownTest {
     @get:org.junit.Rule(order = 0) val messages = io.github.lewin671.remoteagent.ui.SessionMessageContextRule()
 
+    private fun fakeTermConn(
+        onInput: (ByteArray) -> Unit = {},
+        onResize: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
+        onHistory: (String, String) -> Unit = { _, _ -> },
+        onClose: () -> Unit = {},
+    ): TermConn = TermConn::class.java.declaredConstructors.single().newInstance(
+        onInput, onResize, onHistory, onClose,
+    ) as TermConn
+
     private fun checkRelease(reconnect: Boolean) {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
         remote.showForTest(RemoteState(conn = ConnState.ONLINE,
@@ -19,8 +28,7 @@ class TerminalTeardownTest {
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote, "session", scope)
         val failure = IllegalStateException("injected terminal close")
-        val connection = TermConn::class.java.declaredConstructors.single().newInstance(
-            { _: TerminalFrame -> Unit }, { throw failure }) as TermConn
+        val connection = fakeTermConn(onClose = { throw failure })
         val field = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
         field.set(terminal, connection)
         try {
@@ -37,8 +45,7 @@ class TerminalTeardownTest {
         val scope = CoroutineScope(SupervisorJob())
         val terminal = RemoteTerminal(remote,"session",scope)
         var closes = 0
-        val connection = TermConn::class.java.declaredConstructors.single().newInstance(
-            { _: TerminalFrame -> Unit }, { closes++ }) as TermConn
+        val connection = fakeTermConn(onClose = { closes++ })
         val field = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
         field.set(terminal,connection)
         try {
@@ -66,18 +73,16 @@ class TerminalTeardownTest {
         val terminal = RemoteTerminal(remote, "session", scope)
         var closes = 0
         var typed = 0
-        val connection = TermConn::class.java.declaredConstructors.single().newInstance(
-            { _: TerminalFrame -> typed++ }, { closes++ },
-        ) as TermConn
+        val connection = fakeTermConn(onInput = { typed++ }, onClose = { closes++ })
         val activeField = RemoteTerminal::class.java.getDeclaredField("active").apply { isAccessible = true }
         val ensureSubMethod = RemoteTerminal::class.java.getDeclaredMethod("ensureReopenSubscription").apply { isAccessible = true }
         val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
-        val applyMethod = RemoteTerminal::class.java.getDeclaredMethod("apply", TerminalFrame::class.java).apply { isAccessible = true }
+        val applyMethod = RemoteTerminal::class.java.getDeclaredMethod("apply", TerminalDeliveredFrame::class.java).apply { isAccessible = true }
         try {
             activeField.setBoolean(terminal, true)
             ensureSubMethod.invoke(terminal)
             connField.set(terminal, connection)
-            applyMethod.invoke(terminal, TerminalFrame.newBuilder().setClosed("late loss").build())
+            applyMethod.invoke(terminal, TerminalDeliveredFrame.newBuilder().setClosed("late loss").build())
             // 1. Run main.post { reportClosed(true) } which dispatches TERMINAL_STREAM_EVENT_KIND_CLOSED.
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             // 2. Wait deterministically for CoreHost to emit TerminalReopenEffect and post openAttempt().

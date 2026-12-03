@@ -60,7 +60,7 @@ interface CipherCache {
 enum class TermConfirmKind { INPUT, RESTART }
 
 interface TermListener {
-    fun onFrame(frame: TerminalFrame)
+    fun onFrame(frame: TerminalDeliveredFrame)
     fun onClose(reason: MessageText)
     fun onConfirmRebuild(kind: TermConfirmKind) {}
     fun onRebuildConfirmed() {}
@@ -74,11 +74,15 @@ class TerminalOpenException(
 ) : MessageException(display)
 
 class TermConn internal constructor(
-    private val sendFrame: (TerminalFrame) -> Unit,
+    private val sendInputAction: (ByteArray) -> Unit,
+    private val sendResizeAction: (cols: Int, rows: Int, fit: Boolean) -> Unit,
+    private val sendHistoryAction: (requestId: String, cursor: String) -> Unit,
     private val closeLocal: () -> Unit,
 ) {
     internal var confirmRebuildAction: () -> Unit = {}
-    fun send(frame: TerminalFrame) = sendFrame(frame)
+    fun sendInput(data: ByteArray) = sendInputAction(data)
+    fun sendResize(cols: Int, rows: Int, fit: Boolean) = sendResizeAction(cols, rows, fit)
+    fun sendHistory(requestId: String, cursor: String) = sendHistoryAction(requestId, cursor)
     fun close() = closeLocal()
     fun confirmRebuild() = confirmRebuildAction()
 }
@@ -1221,15 +1225,8 @@ class Remote(
             try {
                 for (f in eff.framesList) {
                     if (closed.get()) break
-                    when (f.kindCase) {
-                        TerminalDeliveredFrame.KindCase.OUTPUT -> listener.onFrame(TerminalFrame.newBuilder().setOutput(f.output).build())
-                        TerminalDeliveredFrame.KindCase.SNAPSHOT -> listener.onFrame(
-                            TerminalFrame.newBuilder().setSnapshot(
-                                TerminalSnapshot.newBuilder().setCols(f.snapshot.cols).setRows(f.snapshot.rows).setData(f.snapshot.data),
-                            ).build(),
-                        )
-                        TerminalDeliveredFrame.KindCase.CLOSED -> listener.onFrame(TerminalFrame.newBuilder().setClosed(f.closed).build())
-                        else -> {}
+                    if (f.kindCase != TerminalDeliveredFrame.KindCase.KIND_NOT_SET) {
+                        listener.onFrame(f)
                     }
                 }
             } finally {
@@ -1303,19 +1300,24 @@ class Remote(
             if (closed.get()) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
             val sidStr = streamIdRef.get()
             return TermConn(
-                sendFrame = { frame ->
+                sendInputAction = { data ->
                     if (!closed.get() && sidStr.isNotEmpty()) {
-                        when (frame.kindCase) {
-                            TerminalFrame.KindCase.INPUT -> coreHost.terminalInput { streamId = sidStr; input = frame.input }
-                            TerminalFrame.KindCase.RESIZE -> coreHost.terminalInput {
-                                streamId = sidStr
-                                resize = TerminalResizeInput.newBuilder().setCols(frame.resize.cols).setRows(frame.resize.rows).setFit(frame.resize.fit).build()
-                            }
-                            TerminalFrame.KindCase.HISTORY_REQUEST -> coreHost.terminalInput {
-                                streamId = sidStr
-                                history = TerminalHistoryInput.newBuilder().setRequestId(frame.historyRequest.requestId).setCursor(frame.historyRequest.cursor).build()
-                            }
-                            else -> {}
+                        coreHost.terminalInput { streamId = sidStr; input = ByteString.copyFrom(data) }
+                    }
+                },
+                sendResizeAction = { cols, rows, fit ->
+                    if (!closed.get() && sidStr.isNotEmpty()) {
+                        coreHost.terminalInput {
+                            streamId = sidStr
+                            resize = TerminalResizeInput.newBuilder().setCols(cols).setRows(rows).setFit(fit).build()
+                        }
+                    }
+                },
+                sendHistoryAction = { requestId, cursor ->
+                    if (!closed.get() && sidStr.isNotEmpty()) {
+                        coreHost.terminalInput {
+                            streamId = sidStr
+                            history = TerminalHistoryInput.newBuilder().setRequestId(requestId).setCursor(cursor).build()
                         }
                     }
                 },

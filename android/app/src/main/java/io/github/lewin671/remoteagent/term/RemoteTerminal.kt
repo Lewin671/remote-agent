@@ -8,7 +8,6 @@ import android.os.Looper
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
-import com.google.protobuf.ByteString
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
@@ -19,12 +18,10 @@ import io.github.lewin671.remoteagent.core.TermConfirmKind
 import io.github.lewin671.remoteagent.core.TermConn
 import io.github.lewin671.remoteagent.core.TermListener
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
+import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryEventKind
 import io.github.lewin671.remoteagent.core.proto.TerminalStreamEventKind
 import io.github.lewin671.remoteagent.ui.displayError
-import io.github.lewin671.remoteagent.proto.TerminalFrame
-import io.github.lewin671.remoteagent.proto.TerminalHistoryRequest
-import io.github.lewin671.remoteagent.proto.TerminalResize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,15 +65,7 @@ class RemoteTerminal(
     init {
         unsubHistoryReq = remote.coreHost.onTerminalHistorySendRequest(terminalId) { req ->
             main.post {
-                conn?.send(
-                    TerminalFrame.newBuilder()
-                        .setHistoryRequest(
-                            TerminalHistoryRequest.newBuilder()
-                                .setRequestId(req.requestId)
-                                .setCursor(req.cursor),
-                        )
-                        .build(),
-                )
+                conn?.sendHistory(req.requestId, req.cursor)
             }
         }
         unsubHistoryUpd = remote.coreHost.onTerminalHistoryUpdated(terminalId) { upd ->
@@ -200,7 +189,7 @@ class RemoteTerminal(
             applyBatch(batch)
             if (more) main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
         }
-        fun enqueue(frame: TerminalFrame) {
+        fun enqueue(frame: TerminalDeliveredFrame) {
             when (queue.offer(frame)) {
                 TerminalFrames.Offer.SCHEDULE -> main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
                 TerminalFrames.Offer.OVERFLOW -> main.post {
@@ -224,12 +213,12 @@ class RemoteTerminal(
         job = scope.launch {
             try {
                 val c = remote.openTerminal(sessionId, object : TermListener {
-                    override fun onFrame(frame: TerminalFrame) {
+                    override fun onFrame(frame: TerminalDeliveredFrame) {
                         enqueue(frame)
                     }
 
                     override fun onClose(reason: io.github.lewin671.remoteagent.core.MessageText) {
-                        enqueue(TerminalFrame.newBuilder().setClosed(io.github.lewin671.remoteagent.ui.sessionText(reason)).build())
+                        enqueue(TerminalDeliveredFrame.newBuilder().setClosed(io.github.lewin671.remoteagent.ui.sessionText(reason)).build())
                     }
 
                     override fun onConfirmRebuild(kind: TermConfirmKind) {
@@ -260,7 +249,7 @@ class RemoteTerminal(
     }
 
     /** Concatenate adjacent output only; snapshots and closes retain their position. */
-    private fun applyBatch(batch: List<TerminalFrame>) {
+    private fun applyBatch(batch: List<TerminalDeliveredFrame>) {
         val output = ByteArrayOutputStream()
         fun flushOutput() {
             if (output.size() == 0) return
@@ -269,15 +258,15 @@ class RemoteTerminal(
             output.reset()
         }
         for (frame in batch) {
-            if (frame.kindCase == TerminalFrame.KindCase.OUTPUT) frame.output.writeTo(output)
+            if (frame.kindCase == TerminalDeliveredFrame.KindCase.OUTPUT) frame.output.writeTo(output)
             else { flushOutput(); apply(frame) }
         }
         flushOutput()
     }
 
-    private fun apply(f: TerminalFrame) {
+    private fun apply(f: TerminalDeliveredFrame) {
         when (f.kindCase) {
-            TerminalFrame.KindCase.SNAPSHOT -> {
+            TerminalDeliveredFrame.KindCase.SNAPSHOT -> {
                 val s = f.snapshot
                 session.snapshot(s.cols, s.rows, s.data.toByteArray())
                 _size.value = s.cols to s.rows
@@ -286,12 +275,12 @@ class RemoteTerminal(
                 pictured = true
                 goLive()
             }
-            TerminalFrame.KindCase.OUTPUT -> {
+            TerminalDeliveredFrame.KindCase.OUTPUT -> {
                 val b = f.output.toByteArray()
                 session.append(b, b.size)
             }
             // The daemon says why before it hangs up; the end of the connection that follows says less.
-            TerminalFrame.KindCase.CLOSED -> {
+            TerminalDeliveredFrame.KindCase.CLOSED -> {
                 remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
                 if (_state.value !is State.Closed) {
                     val opened = conn != null
@@ -310,7 +299,7 @@ class RemoteTerminal(
 
     fun send(data: ByteArray) {
         if (_state.value != State.Live || _history.value.visible) return
-        conn?.send(TerminalFrame.newBuilder().setInput(ByteString.copyFrom(data)).build())
+        conn?.sendInput(data)
     }
 
     fun sendText(s: String) = send(s.toByteArray())
@@ -319,7 +308,7 @@ class RemoteTerminal(
     fun toggleFit() {
         val c = conn ?: return
         if (_fitted.value) {
-            c.send(TerminalFrame.newBuilder().setResize(TerminalResize.newBuilder().setFit(false)).build())
+            c.sendResize(0, 0, false)
             fit.release()
             released = true
         } else {
@@ -355,7 +344,7 @@ class RemoteTerminal(
         val c = conn ?: return false
         val (cols, rows) = fitSize
         if (cols < 20 || rows < 5) return false
-        c.send(TerminalFrame.newBuilder().setResize(TerminalResize.newBuilder().setCols(cols).setRows(rows).setFit(true)).build())
+        c.sendResize(cols, rows, true)
         fit.request(cols to rows)
         _resizedElsewhere.value = false
         _fitted.value = fit.fitted

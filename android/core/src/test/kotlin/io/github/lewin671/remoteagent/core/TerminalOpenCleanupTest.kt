@@ -4,12 +4,12 @@ import io.github.lewin671.remoteagent.core.assertMessageEquals as assertEquals
 
 import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.proto.TerminalCloseSocketEffect
+import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.core.proto.TerminalLifecycleState
 import io.github.lewin671.remoteagent.core.proto.TerminalOpenSocketEffect
 import io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect
 import io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect
 import io.github.lewin671.remoteagent.core.proto.TerminalStateReason
-import io.github.lewin671.remoteagent.proto.TerminalFrame
 import io.github.lewin671.remoteagent.proto.ForwardResponse
 import kotlinx.coroutines.*
 import kotlinx.coroutines.test.*
@@ -81,7 +81,7 @@ class TerminalOpenCleanupTest {
             if (mode == "cancel-command") peer.before = { name, _ -> if (name == "Forward") awaitCancellation() }
             val opening = async {
                 runCatching { remote.openTerminal("short", object : TermListener {
-                    override fun onFrame(frame: TerminalFrame) { fail("unexpected frame") }
+                    override fun onFrame(frame: TerminalDeliveredFrame) { fail("unexpected frame") }
                     override fun onClose(reason: MessageText) { closes++ }
                 }) }
             }
@@ -108,7 +108,7 @@ class TerminalOpenCleanupTest {
             remote.start(); runCurrent()
             val baseline = children(remote)
             val opening = async { runCatching { remote.openTerminal("short", object : TermListener {
-                override fun onFrame(frame: TerminalFrame) {}
+                override fun onFrame(frame: TerminalDeliveredFrame) {}
                 override fun onClose(reason: MessageText) {}
             }) } }
             runCurrent()
@@ -135,7 +135,7 @@ class TerminalOpenCleanupTest {
             val baseline = children(remote)
             var closes = 0
             val opening = async { runCatching { remote.openTerminal("short", object : TermListener {
-                override fun onFrame(frame: TerminalFrame) {}
+                override fun onFrame(frame: TerminalDeliveredFrame) {}
                 override fun onClose(reason: MessageText) { closes++ }
             }) } }
             runCurrent()
@@ -170,7 +170,7 @@ class TerminalOpenCleanupTest {
             val states = mutableListOf<String>()
             val opening = async {
                 remote.openTerminal("short", object : TermListener {
-                    override fun onFrame(frame: TerminalFrame) {}
+                    override fun onFrame(frame: TerminalDeliveredFrame) {}
                     override fun onClose(reason: MessageText) { states.add("closed") }
                     override fun onRecovering() { states.add("recovering") }
                     override fun onReconciled() { states.add("reconciled") }
@@ -292,7 +292,7 @@ class TerminalOpenCleanupTest {
             var closedReason: MessageText? = null
             val opening = async {
                 remote.openTerminal("short", object : TermListener {
-                    override fun onFrame(frame: TerminalFrame) {}
+                    override fun onFrame(frame: TerminalDeliveredFrame) {}
                     override fun onClose(reason: MessageText) { closedReason = reason }
                 })
             }
@@ -361,7 +361,7 @@ class TerminalOpenCleanupTest {
             var closes = 0
             val opening = async {
                 remote.openTerminal("short", object : TermListener {
-                    override fun onFrame(frame: TerminalFrame) {}
+                    override fun onFrame(frame: TerminalDeliveredFrame) {}
                     override fun onClose(reason: MessageText) { closes++ }
                 })
             }
