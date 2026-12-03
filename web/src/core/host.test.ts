@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
+  CacheWriteEffectSchema,
   CommandOutcomeEventSchema,
   EventSchema,
   OutcomeSource,
@@ -636,4 +637,167 @@ test("HostStorageBridge reports PushPrefsApplied(ok=false) when push_apply_op_id
   const notif = host.viewSettings().notifications;
   expect(notif?.notifyAttention).toBe(false);
   expect(notif?.pushState).toBe(4); // PUSH_REGISTRATION_STATE_FAILED
+});
+
+test("clearAccountCaches drains in-flight cache writes before wiping IndexedDB and skips queued writes (G8/G10 barrier)", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache, eventCache } = await import("../eventcache");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  try {
+    const cache = eventCache()!;
+    const oldAcct = { deviceId: "old-dev", server: "https://example.com" };
+    let releaseFirstWrite!: () => void;
+    const firstWriteGate = new Promise<void>((resolve) => { releaseFirstWrite = resolve; });
+    const trace: string[] = [];
+    let queuedWriteExecuted = false;
+
+    const exec = makeExecutor();
+    let writeIdx = 0;
+    exec.prepareCacheWrite = (_eff: CacheWriteEffect) => {
+      const idx = ++writeIdx;
+      return async () => {
+        trace.push(`write${idx}:start`);
+        if (idx === 1) {
+          await firstWriteGate;
+          // Simulate an in-flight write completing into IndexedDB while logout is waiting.
+          await cache.putMachine("m-old", new Uint8Array([1, 2, 3]), oldAcct);
+          await cache.append("s-old", [{ seq: 1n, raw: new Uint8Array([9, 9]) }]);
+        } else {
+          queuedWriteExecuted = true;
+          await cache.putMachine("m-queued", new Uint8Array([4, 5, 6]), oldAcct);
+        }
+        trace.push(`write${idx}:end`);
+      };
+    };
+
+    const host = new CoreHost(undefined, { executor: exec });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        handleSecurityEffect(eff: unknown): boolean;
+      };
+    }).storage;
+
+    const clearedOps: bigint[] = [];
+    const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
+    vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
+      if (ev.case === "accountCachesCleared" && ev.value) {
+        const v = ev.value as { opId: bigint; error: string };
+        expect(v.error).toBe("");
+        clearedOps.push(v.opId);
+        trace.push("cleared");
+      }
+      origDispatchSec(ev);
+    });
+
+    // Enqueue write #1 (in-flight, blocked on firstWriteGate) and write #2 (queued behind #1).
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-old", raw: new Uint8Array([1]) } },
+        }),
+      },
+    });
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-queued", raw: new Uint8Array([2]) } },
+        }),
+      },
+    });
+
+    await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
+
+    // Trigger logout ClearAccountCachesEffect while write #1 is still executing.
+    storage.handleSecurityEffect({
+      effect: {
+        case: "clearAccountCaches",
+        value: { opId: 77n, preserveServer: "" },
+      },
+    });
+
+    // Flush microtasks: clearAccountCaches MUST wait for write #1 and NOT complete early.
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(clearedOps).toEqual([]);
+
+    // Release write #1: it finishes writing, write #2 is dropped by epoch barrier, then DB is wiped.
+    releaseFirstWrite();
+    await vi.waitFor(() => expect(clearedOps).toEqual([77n]));
+
+    expect(trace).toEqual(["write1:start", "write1:end", "cleared"]);
+    expect(queuedWriteExecuted).toBe(false);
+
+    // Verify zero resurrection: reading IndexedDB after clearAccountCaches returns completely empty.
+    const boot = await cache.readBootstrap(oldAcct);
+    expect(boot.machines).toEqual([]);
+    expect(boot.sessions).toEqual([]);
+    expect(await cache.read("s-old")).toEqual([]);
+  } finally {
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("HostStorageBridge serializes cache reads and writes in strict FIFO order without overlap", async () => {
+  const order: string[] = [];
+  let releaseWrite1!: () => void;
+  let releaseRead1!: () => void;
+  const write1Gate = new Promise<void>((resolve) => { releaseWrite1 = resolve; });
+  const read1Gate = new Promise<void>((resolve) => { releaseRead1 = resolve; });
+
+  const exec = makeExecutor();
+  let writeSeq = 0;
+  exec.prepareCacheWrite = () => {
+    const idx = ++writeSeq;
+    return async () => {
+      order.push(`write${idx}:start`);
+      if (idx === 1) await write1Gate;
+      order.push(`write${idx}:end`);
+    };
+  };
+  exec.readEventsCache = async (opId, sessionId) => {
+    order.push("read1:start");
+    await read1Gate;
+    order.push("read1:end");
+    return create(CacheEventsLoadedEventSchema, { opId, sessionId });
+  };
+
+  const host = new CoreHost(undefined, { executor: exec });
+  hosts.push(host);
+  const storage = (host as unknown as {
+    storage: { handleStorageEffect(eff: unknown): boolean };
+  }).storage;
+
+  const emitWrite = () =>
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m1", raw: new Uint8Array([1]) } },
+        }),
+      },
+    });
+
+  emitWrite();
+  storage.handleStorageEffect({
+    effect: {
+      case: "cacheRead",
+      value: { kind: { case: "events", value: { opId: 1n, sessionId: "s1", newest: true, afterSeq: 0n, limit: 128, includeSnapshot: false, beforeSeq: 0n } } },
+    },
+  });
+  emitWrite();
+
+  await vi.waitFor(() => expect(order).toEqual(["write1:start"]));
+  releaseWrite1();
+  await vi.waitFor(() => expect(order).toEqual(["write1:start", "write1:end", "read1:start"]));
+  // write2 must NOT start while read1 is still in flight.
+  await Promise.resolve();
+  expect(order).toEqual(["write1:start", "write1:end", "read1:start"]);
+  releaseRead1();
+  await vi.waitFor(() => expect(order).toEqual(["write1:start", "write1:end", "read1:start", "read1:end", "write2:start", "write2:end"]));
 });

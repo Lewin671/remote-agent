@@ -11,7 +11,7 @@ import { getTheme, setTheme, type Theme } from "../theme";
 import { checkUpdate } from "../update";
 import { requestAuthorityPersistence, SecurityClient } from "./security-client";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./security-executor";
-import { securityStoreV4, type SecurityStoreV4 } from "./security-store-v4";
+import { registerActiveEventCacheClearer, securityStoreV4, type SecurityStoreV4 } from "./security-store-v4";
 import {
   decodeBytesBase64, defaultRaceTimeout, dispatchScheduleNavigate,
   encodeBytesBase64, errorMessage, localTimeZoneId, parseWarmTaskRoute, USAGE_CACHE_PRESETS, type Go,
@@ -165,7 +165,9 @@ export class HostStorageBridge {
   readonly securityClient: SecurityClient;
   onAccountRuntimeChanged?: (eff: AccountRuntimeChangedEffect) => void;
   lastRuntimeEffect?: AccountRuntimeChangedEffect;
-  private cacheWriteQueue: Promise<void> = Promise.resolve();
+  private cacheQueue: Promise<void> = Promise.resolve();
+  private cacheEpoch = 0;
+  private readonly unregisterEventCacheClearer: () => void;
   private bootstrapped = false;
   private preloadedBootstrap?: CacheBootstrapLoadedEvent;
   private securityConfigured = false;
@@ -192,6 +194,26 @@ export class HostStorageBridge {
       dispatchSecurityEvent: (ev) => this.ctx.dispatch(ev),
       isClosed: () => this.ctx.isClosed(),
     });
+    this.unregisterEventCacheClearer = registerActiveEventCacheClearer(() => this.drainAndClearEventCache());
+  }
+
+  private enqueueCache<T>(fn: () => Promise<T>, epoch = this.cacheEpoch): Promise<T | undefined> {
+    const run = this.cacheQueue.then(() => {
+      if (epoch !== this.cacheEpoch) return undefined;
+      return fn();
+    });
+    this.cacheQueue = run.then(() => undefined, () => undefined);
+    return run;
+  }
+
+  drainAndClearEventCache(): Promise<void> {
+    this.cacheEpoch++;
+    this.preloadedBootstrap = undefined;
+    const clear = this.cacheQueue.then(async () => {
+      await clearEventCache().catch(() => undefined);
+    });
+    this.cacheQueue = clear;
+    return clear;
   }
 
   get isSecurityBootstrapped(): boolean { return this.securityBootstrapped; }
@@ -223,6 +245,7 @@ export class HostStorageBridge {
   }
 
   dispose(): void {
+    this.unregisterEventCacheClearer();
     this.scheduleFormCloseListeners.clear();
     this.scheduleFormTimingListeners.clear();
     this.scheduleFocus.clear();
@@ -281,7 +304,11 @@ export class HostStorageBridge {
     if (this.ctx.isClosed()) return;
     if (!this.bootstrapped) {
       try {
-        const boot = await raceTimeout(exec.readBootstrapCache(0n), warmBootstrapTimeoutMs);
+        const epoch = this.cacheEpoch;
+        const boot = await raceTimeout(
+          this.enqueueCache(() => exec.readBootstrapCache(0n), epoch),
+          warmBootstrapTimeoutMs,
+        );
         if (this.ctx.isClosed()) return;
         if (boot && !this.bootstrapped) {
           this.preloadedBootstrap = boot;
@@ -704,42 +731,45 @@ export class HostStorageBridge {
     switch (val.case) {
       case "cacheRead": {
         const kind = val.value.kind;
+        const epoch = this.cacheEpoch;
         if (kind.case === "bootstrap") {
           const opId = kind.value.opId;
           const boot = this.preloadedBootstrap;
           this.preloadedBootstrap = undefined;
           const read = boot
             ? Promise.resolve(create(CacheBootstrapLoadedEventSchema, { ...boot, opId }))
-            : this.cacheWriteQueue.then(async () => {
-                await this.ensureSecurityBootstrapped();
-                return this.ctx.getExecutor()?.readBootstrapCache(opId);
-              });
+            : this.ensureSecurityBootstrapped().then(() =>
+                this.enqueueCache(async () => this.ctx.getExecutor()?.readBootstrapCache(opId), epoch),
+              );
           void read.then(
             (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value }),
             (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheBootstrapLoaded", value: create(CacheBootstrapLoadedEventSchema, { opId, error: errorMessage(err) }) }),
           );
         } else if (kind.case === "events") {
           const { opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq } = kind.value;
-          void this.cacheWriteQueue
-            .then(() => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq))
-            .then(
-              (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value }),
-              (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value: create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorMessage(err) }) }),
-            );
+          void this.enqueueCache(
+            async () => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq),
+            epoch,
+          ).then(
+            (value) => !this.ctx.isClosed() && value && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value }),
+            (err) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({ case: "cacheEventsLoaded", value: create(CacheEventsLoadedEventSchema, { opId, sessionId, error: errorMessage(err) }) }),
+          );
         }
         return true;
       }
 
       case "cacheWrite": {
         const writeEff = val.value;
+        const epoch = this.cacheEpoch;
         const prepared = exec?.prepareCacheWrite ? exec.prepareCacheWrite(writeEff) : () => this.ctx.getExecutor()?.writeCache(writeEff);
-        if (prepared) this.cacheWriteQueue = this.cacheWriteQueue.then(() => prepared()).catch(() => undefined);
+        if (prepared) void this.enqueueCache(async () => { await prepared(); }, epoch).catch(() => undefined);
         return true;
       }
 
       case "cacheDelete": {
         const delEff = val.value;
-        this.cacheWriteQueue = this.cacheWriteQueue.then(() => this.ctx.getExecutor()?.deleteCache(delEff)).catch(() => undefined);
+        const epoch = this.cacheEpoch;
+        void this.enqueueCache(async () => { await this.ctx.getExecutor()?.deleteCache(delEff); }, epoch).catch(() => undefined);
         if (delEff.kind.case === "removeSessionId" && delEff.kind.value) this.ctx.forgetSessionMedia(delEff.kind.value);
         return true;
       }
@@ -750,10 +780,11 @@ export class HostStorageBridge {
 
       case "scheduleReadCache": {
         const { opId, machineId } = val.value;
+        const epoch = this.cacheEpoch;
         if (exec?.readScheduleCache) {
-          const p = exec.readScheduleCache(opId, machineId)
+          const p = this.enqueueCache(() => exec.readScheduleCache!(opId, machineId), epoch)
             .then(
-              (value) => { if (!this.ctx.isClosed()) this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value }); },
+              (value) => { if (!this.ctx.isClosed() && value) this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value }); },
               (err) => {
                 if (!this.ctx.isClosed()) {
                   this.ctx.dispatchSchedules({ case: "scheduleCacheLoaded", value: create(ScheduleCacheLoadedEventSchema, { opId, machineId, error: errorMessage(err) }) });
@@ -774,17 +805,23 @@ export class HostStorageBridge {
 
       case "scheduleWriteCache": {
         const { machineId, blob } = val.value;
+        const epoch = this.cacheEpoch;
         const done = () => {
-          if (!this.ctx.isClosed()) this.ctx.dispatchSchedules({ case: "scheduleCacheWritten", value: create(ScheduleCacheWrittenEventSchema, { machineId }) });
+          if (!this.ctx.isClosed() && epoch === this.cacheEpoch) {
+            this.ctx.dispatchSchedules({ case: "scheduleCacheWritten", value: create(ScheduleCacheWrittenEventSchema, { machineId }) });
+          }
         };
-        if (exec?.writeScheduleCache) void exec.writeScheduleCache(machineId, blob).then(done, done);
+        if (exec?.writeScheduleCache) void this.enqueueCache(() => exec.writeScheduleCache!(machineId, blob), epoch).then(done, done);
         else done();
         return true;
       }
 
-      case "scheduleDeleteCache":
-        void exec?.deleteScheduleCache?.(val.value.machineId)?.catch(() => undefined);
+      case "scheduleDeleteCache": {
+        const machineId = val.value.machineId;
+        const epoch = this.cacheEpoch;
+        if (exec?.deleteScheduleCache) void this.enqueueCache(() => exec.deleteScheduleCache!(machineId), epoch).catch(() => undefined);
         return true;
+      }
 
       case "scheduleLoadSeen": {
         const { machineId } = val.value;
@@ -988,7 +1025,7 @@ export class HostStorageBridge {
           let errMsg = "";
           try {
             this.ctx.detachRemote();
-            await clearEventCache().catch(() => undefined);
+            await this.drainAndClearEventCache();
             try {
               localStorage.removeItem(SCOPE_STORAGE_KEY);
               if (preserveServer) localStorage.setItem("ra-server", preserveServer);

@@ -155,8 +155,15 @@ function broadcastLogout(): void {
   } catch { /* ignore */ }
 }
 
+const activeEventCacheClearers = new Set<() => Promise<void>>();
 const activeSharedFileClearers = new Set<() => Promise<void>>();
 const activeAttachmentClearers = new Set<() => Promise<void>>();
+
+/** Registers an active CoreHost's queued event-cache drain+clear barrier for logout coordination. */
+export function registerActiveEventCacheClearer(fn: () => Promise<void>): () => void {
+  activeEventCacheClearers.add(fn);
+  return () => { activeEventCacheClearers.delete(fn); };
+}
 
 /** Registers an active CoreHost's queued shared-file ClearAll handler for logout coordination. */
 export function registerActiveSharedFileClearer(fn: () => Promise<void>): () => void {
@@ -171,7 +178,10 @@ export function registerActiveAttachmentClearer(fn: () => Promise<void>): () => 
 }
 
 async function clearAccountCaches(): Promise<void> {
-  await clearEventCache().catch(() => undefined);
+  const eventClear =
+    activeEventCacheClearers.size > 0
+      ? Promise.all([...activeEventCacheClearers].map((fn) => fn().catch(() => undefined)))
+      : clearEventCache().catch(() => undefined);
   const sharedClear =
     activeSharedFileClearers.size > 0
       ? Promise.all([...activeSharedFileClearers].map((fn) => fn().catch(() => undefined)))
@@ -180,7 +190,7 @@ async function clearAccountCaches(): Promise<void> {
     activeAttachmentClearers.size > 0
       ? Promise.all([...activeAttachmentClearers].map((fn) => fn().catch(() => undefined)))
       : import("../attachment-store").then((m) => m.clearDefaultAttachmentOpfs()).catch(() => undefined);
-  await Promise.all([sharedClear, attClear]);
+  await Promise.all([eventClear, sharedClear, attClear]);
 }
 
 function isCasConflict(cur: StoredBucketRow | undefined, expectedRevision: string, createOnly: boolean, remove = false): boolean {
