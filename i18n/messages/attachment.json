@@ -298,20 +298,6 @@
     }
   },
   {
-    "key": "attachment.ios_this_phone_s_pending_image_storage_is_full_send",
-    "zh-CN": "手机待发图片空间不足，请发送或移除旧草稿",
-    "en": "This phone’s pending image storage is full. Send or remove older drafts.",
-    "notes": "iOS PendingStore.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "attachment.max_files",
     "zh-CN": {
       "plural": "count",

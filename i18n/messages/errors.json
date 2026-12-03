@@ -1049,20 +1049,6 @@
     "zh-CN": "恢复申请状态可能过期，请连接服务器后重新核实。"
   },
   {
-    "en": "Remote control expired. Saving changes, session control, and new uploads are paused. Open Settings › Account security to find the managing client and renew, then retry. History remains available.",
-    "key": "errors.ios_remote_control_expired_saving_changes_session_control_and_new",
-    "notes": "iOS Api.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "远程控制有效期已过，无法保存更改、控制会话或上传新内容；在「设置 › 账户安全」查看管理端并续期后重试。历史仍可查看"
-  },
-  {
     "en": "Secure connection failed: {value}",
     "key": "errors.ios_secure_connection_failed",
     "notes": "iOS Api.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 why；用户内容和系统/CLI 原文不翻译。",
@@ -1108,25 +1094,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "这会删除这台手机上的账户密钥和缓存，电脑上的会话不受影响。"
-  },
-  {
-    "en": "Unsure whether the computer executed this: {value}",
-    "key": "errors.ios_unsure_whether_the_computer_executed_this",
-    "notes": "iOS RemoteCommands.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 reason；用户内容和系统/CLI 原文不翻译。",
-    "params": {
-      "value": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "不确定电脑有没有执行：{value}"
   },
   {
     "en": "Done on the computer, but the result couldn't be retrieved. Refresh to see the latest state.",

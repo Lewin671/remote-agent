@@ -96,7 +96,6 @@ public enum L10n {
     public static func attachmentIosPasteClipboard(locale: String = MessageLocale.current) -> String { f("attachment_ios_paste_clipboard", locale) }
     public static func attachmentIosPasteImage(locale: String = MessageLocale.current) -> String { f("attachment_ios_paste_image", locale) }
     public static func attachmentIosPhotos(locale: String = MessageLocale.current) -> String { f("attachment_ios_photos", locale) }
-    public static func attachmentIosThisPhoneSPendingImageStorageIsFullSend(locale: String = MessageLocale.current) -> String { f("attachment_ios_this_phone_s_pending_image_storage_is_full_send", locale) }
     public static func attachmentLocalStorageFull(locale: String = MessageLocale.current) -> String { f("attachment_local_storage_full", locale) }
     public static func attachmentMaxFiles(count: Int, locale: String = MessageLocale.current) -> String { f("attachment_max_files", locale, [Int64(count)]) }
     public static func attachmentMaxImages(count: Int, locale: String = MessageLocale.current) -> String { f("attachment_max_images", locale, [Int64(count)]) }
@@ -299,11 +298,9 @@ public enum L10n {
     public static func errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe(locale: String = MessageLocale.current) -> String { f("errors_ios_joining_canceled_the_old_request_may_still_occupy_the", locale) }
     public static func errorsIosOnlyTheDeviceItselfCanChangeItsName(locale: String = MessageLocale.current) -> String { f("errors_ios_only_the_device_itself_can_change_its_name", locale) }
     public static func errorsIosRecoveryRequestStateMayBeOutOfDateConnect(locale: String = MessageLocale.current) -> String { f("errors_ios_recovery_request_state_may_be_out_of_date_connect", locale) }
-    public static func errorsIosRemoteControlExpiredSavingChangesSessionControlAndNew(locale: String = MessageLocale.current) -> String { f("errors_ios_remote_control_expired_saving_changes_session_control_and_new", locale) }
     public static func errorsIosSecureConnectionFailed(value: String, locale: String = MessageLocale.current) -> String { f("errors_ios_secure_connection_failed", locale, [value]) }
     public static func errorsIosTerminalClosed(locale: String = MessageLocale.current) -> String { f("errors_ios_terminal_closed", locale) }
     public static func errorsIosThisDeletesTheAccountKeysAndCacheOnThis(locale: String = MessageLocale.current) -> String { f("errors_ios_this_deletes_the_account_keys_and_cache_on_this", locale) }
-    public static func errorsIosUnsureWhetherTheComputerExecutedThis(value: String, locale: String = MessageLocale.current) -> String { f("errors_ios_unsure_whether_the_computer_executed_this", locale, [value]) }
     public static func errorsItMayHaveBeenDeletedOrBelongToA(locale: String = MessageLocale.current) -> String { f("errors_it_may_have_been_deleted_or_belong_to_a", locale) }
     public static func errorsMembershipChainConflictSecurityOperationsStoppedVerifyDevicesAnd(locale: String = MessageLocale.current) -> String { f("errors_membership_chain_conflict_security_operations_stopped_verify_devices_and", locale) }
     public static func errorsNamesCanOnlyBeChangedOnThatDevice(locale: String = MessageLocale.current) -> String { f("errors_names_can_only_be_changed_on_that_device", locale) }
@@ -2178,7 +2175,6 @@ public enum L10nMessage {
     public static func attachmentIosPasteClipboard() -> LocalizedMessage { .init(key: "attachment_ios_paste_clipboard") }
     public static func attachmentIosPasteImage() -> LocalizedMessage { .init(key: "attachment_ios_paste_image") }
     public static func attachmentIosPhotos() -> LocalizedMessage { .init(key: "attachment_ios_photos") }
-    public static func attachmentIosThisPhoneSPendingImageStorageIsFullSend() -> LocalizedMessage { .init(key: "attachment_ios_this_phone_s_pending_image_storage_is_full_send") }
     public static func attachmentLocalStorageFull() -> LocalizedMessage { .init(key: "attachment_local_storage_full") }
     public static func attachmentMaxFiles(count: Int) -> LocalizedMessage { .init(key: "attachment_max_files", arguments: [.integer(Int64(count))]) }
     public static func attachmentMaxImages(count: Int) -> LocalizedMessage { .init(key: "attachment_max_images", arguments: [.integer(Int64(count))]) }
@@ -2381,11 +2377,9 @@ public enum L10nMessage {
     public static func errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe() -> LocalizedMessage { .init(key: "errors_ios_joining_canceled_the_old_request_may_still_occupy_the") }
     public static func errorsIosOnlyTheDeviceItselfCanChangeItsName() -> LocalizedMessage { .init(key: "errors_ios_only_the_device_itself_can_change_its_name") }
     public static func errorsIosRecoveryRequestStateMayBeOutOfDateConnect() -> LocalizedMessage { .init(key: "errors_ios_recovery_request_state_may_be_out_of_date_connect") }
-    public static func errorsIosRemoteControlExpiredSavingChangesSessionControlAndNew() -> LocalizedMessage { .init(key: "errors_ios_remote_control_expired_saving_changes_session_control_and_new") }
     public static func errorsIosSecureConnectionFailed(value: String) -> LocalizedMessage { .init(key: "errors_ios_secure_connection_failed", arguments: [.string(value)]) }
     public static func errorsIosTerminalClosed() -> LocalizedMessage { .init(key: "errors_ios_terminal_closed") }
     public static func errorsIosThisDeletesTheAccountKeysAndCacheOnThis() -> LocalizedMessage { .init(key: "errors_ios_this_deletes_the_account_keys_and_cache_on_this") }
-    public static func errorsIosUnsureWhetherTheComputerExecutedThis(value: String) -> LocalizedMessage { .init(key: "errors_ios_unsure_whether_the_computer_executed_this", arguments: [.string(value)]) }
     public static func errorsItMayHaveBeenDeletedOrBelongToA() -> LocalizedMessage { .init(key: "errors_it_may_have_been_deleted_or_belong_to_a") }
     public static func errorsMembershipChainConflictSecurityOperationsStoppedVerifyDevicesAnd() -> LocalizedMessage { .init(key: "errors_membership_chain_conflict_security_operations_stopped_verify_devices_and") }
     public static func errorsNamesCanOnlyBeChangedOnThatDevice() -> LocalizedMessage { .init(key: "errors_names_can_only_be_changed_on_that_device") }
@@ -4342,45 +4336,44 @@ approval.truncated,attachment.choose_computer,attachment.disconnected,attachment
 attachment.file,attachment.file_changed,attachment.file_missing,attachment.file_progress,attachment.file_storage_full
 attachment.file_upload_unauthorized,attachment.file_verify_failed,attachment.filename_limit,attachment.ios_choose_photos
 attachment.ios_clipboard_empty,attachment.ios_paste_clipboard,attachment.ios_paste_image,attachment.ios_photos
-attachment.ios_this_phone_s_pending_image_storage_is_full_send,attachment.local_storage_full,attachment.metadata
-attachment.other_tab_owns_storage,attachment.outbox_restarted_unconfirmed,attachment.photos_videos,attachment.preparing
-attachment.read_failed,attachment.release_to_add,attachment.restore_wait,attachment.size_unreadable
-attachment.update_required,attachment.upload_failed,attachment.upload_incomplete,attachment.upload_paused
-attachment.upload_progress_invalid,attachment.upload_waiting_reconnect,attachment.uploading,attachment.zip_folder
-common.all_projects_avatar,common.android_this_app_version_is_old_update_and_retry,common.back,common.cancel
-common.cannot_find_this_session,common.clear_search,common.close,common.copied,common.copy,common.details,common.done
-common.got_it,common.ios_attention,common.ios_list_separator,common.ios_loading,common.ios_more,common.ios_offline
-common.ios_online,common.ios_saving,common.ios_spoken_separator,common.list_separator,common.loading,common.machine
-common.note_separator,common.offline,common.online,common.reload,common.remove,common.retry,common.save,common.saving
-common.settings,common.unknown_computer,composer.android_unknown_reason,composer.answer_first_placeholder
-composer.computer_restarted,composer.input_unconfirmed,composer.ios_connect_send,composer.message
-composer.message_fallback,composer.message_unconfirmed,composer.not_written,composer.plan_placeholder
-composer.ready_timeout,composer.restore,composer.running_placeholder,composer.send,composer.send_after
-composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed,connection.checking
-connection.connected,connection.connecting,connection.connecting_conn_check,connection.connecting_conn_check_label
-connection.ios_explanation,connection.ios_retry_now,connection.latency_computer,connection.latency_computer_no_reply
-connection.latency_footer_breakdown,connection.latency_is_one_round_trip_the_server_row_measures
-connection.latency_local,connection.latency_network,connection.latency_no_reply,connection.latency_outdated
-connection.latency_outdated_all,connection.latency_outdated_computer,connection.latency_pending
-connection.latency_rerouted,connection.latency_slow,connection.latency_wait_direct,connection.live_push
-connection.live_push_is_not_connected,connection.local_network,connection.network_required,connection.no_network
-connection.no_network_empty,connection.no_network_previous,connection.no_response,connection.no_server
-connection.not_checked,connection.previous_below,connection.reconnect_now,connection.reconnecting
-connection.reconnecting_conn_check,connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow
-connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
-connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
-dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear
-dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
-dock.question_changed,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
-dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
-errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
-errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
-errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
-errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
-errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
+attachment.local_storage_full,attachment.metadata,attachment.other_tab_owns_storage
+attachment.outbox_restarted_unconfirmed,attachment.photos_videos,attachment.preparing,attachment.read_failed
+attachment.release_to_add,attachment.restore_wait,attachment.size_unreadable,attachment.update_required
+attachment.upload_failed,attachment.upload_incomplete,attachment.upload_paused,attachment.upload_progress_invalid
+attachment.upload_waiting_reconnect,attachment.uploading,attachment.zip_folder,common.all_projects_avatar
+common.android_this_app_version_is_old_update_and_retry,common.back,common.cancel,common.cannot_find_this_session
+common.clear_search,common.close,common.copied,common.copy,common.details,common.done,common.got_it,common.ios_attention
+common.ios_list_separator,common.ios_loading,common.ios_more,common.ios_offline,common.ios_online,common.ios_saving
+common.ios_spoken_separator,common.list_separator,common.loading,common.machine,common.note_separator,common.offline
+common.online,common.reload,common.remove,common.retry,common.save,common.saving,common.settings,common.unknown_computer
+composer.android_unknown_reason,composer.answer_first_placeholder,composer.computer_restarted,composer.input_unconfirmed
+composer.ios_connect_send,composer.message,composer.message_fallback,composer.message_unconfirmed,composer.not_written
+composer.plan_placeholder,composer.ready_timeout,composer.restore,composer.running_placeholder,composer.send
+composer.send_after,composer.slash_note,composer.slash_title,composer.unconfirmed,composer.write_failed
+connection.checking,connection.connected,connection.connecting,connection.connecting_conn_check
+connection.connecting_conn_check_label,connection.ios_explanation,connection.ios_retry_now,connection.latency_computer
+connection.latency_computer_no_reply,connection.latency_footer_breakdown
+connection.latency_is_one_round_trip_the_server_row_measures,connection.latency_local,connection.latency_network
+connection.latency_no_reply,connection.latency_outdated,connection.latency_outdated_all
+connection.latency_outdated_computer,connection.latency_pending,connection.latency_rerouted,connection.latency_slow
+connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
+connection.network_required,connection.no_network,connection.no_network_empty,connection.no_network_previous
+connection.no_response,connection.no_server,connection.not_checked,connection.previous_below,connection.reconnect_now
+connection.reconnecting,connection.reconnecting_conn_check,connection.reconnecting_conn_check_label
+connection.server_retrying,connection.slow,connection.test_again
+connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
+connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
+dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear,dock.plan_clear_record
+dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed
+dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder,dock.waiting_confirmation
+errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed,errors.connection_timed_out
+errors.connection_timed_out_reconnecting,errors.disconnected_from_server,errors.establishing_push_connection
+errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
+errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
+errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
+errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
 errors.ios_joining_canceled_the_old_request_may_still_occupy_the,errors.ios_only_the_device_itself_can_change_its_name
-errors.ios_recovery_request_state_may_be_out_of_date_connect
-errors.ios_remote_control_expired_saving_changes_session_control_and_new,errors.ios_terminal_closed
+errors.ios_recovery_request_state_may_be_out_of_date_connect,errors.ios_terminal_closed
 errors.ios_this_deletes_the_account_keys_and_cache_on_this,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
@@ -4890,7 +4883,6 @@ dock.submit_failed=s:reason
 dock.submit_selected=i:count
 errors.ios_already_registering_wait_for_the_result=s:value
 errors.ios_secure_connection_failed=s:value
-errors.ios_unsure_whether_the_computer_executed_this=s:value
 errors.remote_agent_on_is_out_of_date_update_it=s:value
 errors.server_returned=s:value
 errors.setup_request_preserved=s:reason

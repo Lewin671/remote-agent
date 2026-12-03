@@ -48,7 +48,6 @@
 "attachment_ios_paste_clipboard" = "Paste images from clipboard";
 "attachment_ios_paste_image" = "Paste image";
 "attachment_ios_photos" = "Photos";
-"attachment_ios_this_phone_s_pending_image_storage_is_full_send" = "This phone’s pending image storage is full. Send or remove older drafts.";
 "attachment_local_storage_full" = "Local storage for pending attachments is full. Send or remove older drafts.";
 "attachment_metadata" = "Files are sent unchanged, including their metadata.";
 "attachment_named_size_limit" = "“%2$@” exceeds the %1$lld MB limit per file";
@@ -243,11 +242,9 @@
 "errors_ios_joining_canceled_the_old_request_may_still_occupy_the" = "Joining canceled. The old request may still occupy the code: reject it on the managing client, then generate a new pairing code.";
 "errors_ios_only_the_device_itself_can_change_its_name" = "Only the device itself can change its name";
 "errors_ios_recovery_request_state_may_be_out_of_date_connect" = "Recovery request state may be out of date. Connect to the server and verify again.";
-"errors_ios_remote_control_expired_saving_changes_session_control_and_new" = "Remote control expired. Saving changes, session control, and new uploads are paused. Open Settings › Account security to find the managing client and renew, then retry. History remains available.";
 "errors_ios_secure_connection_failed" = "Secure connection failed: %1$@";
 "errors_ios_terminal_closed" = "Terminal closed";
 "errors_ios_this_deletes_the_account_keys_and_cache_on_this" = "This deletes the account keys and cache on this phone. Sessions on your computers are unaffected.";
-"errors_ios_unsure_whether_the_computer_executed_this" = "Unsure whether the computer executed this: %1$@";
 "errors_it_may_have_been_deleted_or_belong_to_a" = "It may have been deleted, or belong to a computer that was removed.";
 "errors_membership_chain_conflict_security_operations_stopped_verify_devices_and" = "Membership chain conflict. Security operations stopped; verify devices and explicitly rejoin.";
 "errors_names_can_only_be_changed_on_that_device" = "Names can only be changed on that device";

@@ -48,7 +48,6 @@
 "attachment_ios_paste_clipboard" = "粘贴剪贴板里的图片";
 "attachment_ios_paste_image" = "粘贴图片";
 "attachment_ios_photos" = "照片";
-"attachment_ios_this_phone_s_pending_image_storage_is_full_send" = "手机待发图片空间不足，请发送或移除旧草稿";
 "attachment_local_storage_full" = "本机待发附件空间不足，请发送或移除旧草稿";
 "attachment_metadata" = "文件原样发送，包含其中的元数据。";
 "attachment_named_size_limit" = "「%2$@」超过单个文件 %1$lld MB 的上限";
@@ -243,11 +242,9 @@
 "errors_ios_joining_canceled_the_old_request_may_still_occupy_the" = "已取消本次加入。旧请求可能还占着配对码：请在管理端拒绝它，再生成新的配对码";
 "errors_ios_only_the_device_itself_can_change_its_name" = "名称只能在那台设备上修改";
 "errors_ios_recovery_request_state_may_be_out_of_date_connect" = "恢复申请状态可能过期，请连接服务器后重新核实。";
-"errors_ios_remote_control_expired_saving_changes_session_control_and_new" = "远程控制有效期已过，无法保存更改、控制会话或上传新内容；在「设置 › 账户安全」查看管理端并续期后重试。历史仍可查看";
 "errors_ios_secure_connection_failed" = "安全连接失败：%1$@";
 "errors_ios_terminal_closed" = "终端连接已关闭";
 "errors_ios_this_deletes_the_account_keys_and_cache_on_this" = "这会删除这台手机上的账户密钥和缓存，电脑上的会话不受影响。";
-"errors_ios_unsure_whether_the_computer_executed_this" = "不确定电脑有没有执行：%1$@";
 "errors_it_may_have_been_deleted_or_belong_to_a" = "它可能已经被删除，或者属于一台被移除的电脑。";
 "errors_membership_chain_conflict_security_operations_stopped_verify_devices_and" = "成员链冲突，安全操作已停止；请核对设备后明确重新加入";
 "errors_names_can_only_be_changed_on_that_device" = "名称只能在那台设备上修改";

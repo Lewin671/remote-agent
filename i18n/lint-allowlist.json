@@ -5103,5 +5103,10 @@
     "path": "clientcore/screens/settings.go",
     "literal": "浏览器",
     "reason": "Device description substring matcher moved from iOS SettingsShared.swift to classify browser ClientIconKind; never displayed."
+  },
+  {
+    "path": "ios/RemoteAgent/Data/Vault.swift",
+    "literal": "vault_locked",
+    "reason": "Internal non-localized ASCII diagnostic code sent to clientcore via CoreDiagnosticError; never rendered directly as user UI copy."
   }
 ]
