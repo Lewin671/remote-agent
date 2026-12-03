@@ -264,50 +264,6 @@ public  final class TransportConfigEvent extends
 
   }
 
-  public static final int DIRECT_DC_BYTE_PIPE_FIELD_NUMBER = 7;
-  private boolean directDcBytePipe_;
-  /**
-   * <pre>
-   * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-   * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-   * @return The directDcBytePipe.
-   */
-  @java.lang.Override
-  public boolean getDirectDcBytePipe() {
-    return directDcBytePipe_;
-  }
-  /**
-   * <pre>
-   * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-   * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-   * @param value The directDcBytePipe to set.
-   */
-  private void setDirectDcBytePipe(boolean value) {
-    
-    directDcBytePipe_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-   * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-   */
-  private void clearDirectDcBytePipe() {
-
-    directDcBytePipe_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.TransportConfigEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -657,52 +613,6 @@ public  final class TransportConfigEvent extends
       return this;
     }
 
-    /**
-     * <pre>
-     * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-     * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-     * @return The directDcBytePipe.
-     */
-    @java.lang.Override
-    public boolean getDirectDcBytePipe() {
-      return instance.getDirectDcBytePipe();
-    }
-    /**
-     * <pre>
-     * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-     * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-     * @param value The directDcBytePipe to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDirectDcBytePipe(boolean value) {
-      copyOnWrite();
-      instance.setDirectDcBytePipe(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-     * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDirectDcBytePipe() {
-      copyOnWrite();
-      instance.clearDirectDcBytePipe();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TransportConfigEvent)
   }
   @java.lang.Override
@@ -725,11 +635,10 @@ public  final class TransportConfigEvent extends
             "serverHost_",
             "configuredStun_",
             "platformAgent_",
-            "directDcBytePipe_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
-              "\u0003\u000b\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007";
+              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
+              "\u0003\u000b\u0004\u0208\u0005\u0208\u0006\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

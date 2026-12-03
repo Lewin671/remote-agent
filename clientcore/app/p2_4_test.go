@@ -119,7 +119,7 @@ func countRenderTargets(b *corev1.EffectBatch, target corev1.ScreenTarget) int {
 	return n
 }
 
-func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
+func TestSyncPushAndUsageHydration(t *testing.T) {
 	fx := bootConnectedCore(t, 1_000, nil)
 	c := fx.core
 	r := fx.relay
@@ -136,26 +136,8 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 		t.Fatal("expected SyncPushSubscriptionEffect on StreamReady")
 	}
 
-	// Watch before session list arrives -> route has empty machine_id.
-	b := c.Dispatch(&corev1.Event{
-		NowMs:  1_030,
-		MonoMs: 1_030,
-		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
-			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true},
-		}}},
-	})
-	var watched *corev1.WatchedSessionsEffect
-	for _, eff := range b.Effects {
-		if ws := eff.GetTransport().GetWatchedSessions(); ws != nil {
-			watched = ws
-		}
-	}
-	if watched == nil || len(watched.Sessions) != 1 || watched.Sessions[0].SessionId != "s1" || watched.Sessions[0].MachineId != "" {
-		t.Fatalf("expected watched route (s1, \"\"), got %+v", watched)
-	}
-
-	// Session arrives via refresh -> WatchedSessionsEffect updates with machine_id.
-	b = deliverAppRefresh(c, 1_040, ops,
+	// Deliver initial machine and session list via refresh.
+	deliverAppRefresh(c, 1_040, ops,
 		[]*v1.Machine{
 			r.MachineWire(r.M1, true, 0, &v1.MachineMeta{
 				Hostname: "Mac",
@@ -170,18 +152,9 @@ func TestWatchedSessionsEffectAndUsageHydration(t *testing.T) {
 		nil,
 		nil,
 	)
-	watched = nil
-	for _, eff := range b.Effects {
-		if ws := eff.GetTransport().GetWatchedSessions(); ws != nil {
-			watched = ws
-		}
-	}
-	if watched == nil || len(watched.Sessions) != 1 || watched.Sessions[0].MachineId != r.M1 {
-		t.Fatalf("expected updated watched route (s1, %s), got %+v", r.M1, watched)
-	}
 
 	// SessionOpen hydrates usage cache for m1 once.
-	b = c.Dispatch(&corev1.Event{
+	b := c.Dispatch(&corev1.Event{
 		NowMs:  1_050,
 		MonoMs: 1_050,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{SessionOpen: &corev1.SessionOpenAction{SessionId: "s1"}}}},

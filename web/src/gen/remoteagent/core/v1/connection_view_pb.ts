@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/connection_view.proto.
  */
 export const file_remoteagent_core_v1_connection_view: GenFile = /*@__PURE__*/
-  fileDesc("CilyZW1vdGVhZ2VudC9jb3JlL3YxL2Nvbm5lY3Rpb25fdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSIZChdDb25uZWN0aW9uU2NyZWVuUmVxdWVzdCKaAgoOQ29ubkJhbm5lclZpZXcSMQoEa2luZBgBIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lcktpbmQSDwoHdmlzaWJsZRgCIAEoCBISCgplcnJvcl90b25lGAMgASgIEhEKCWtlcHRfZGF0YRgEIAEoCBInCgR0ZXh0GAUgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC2RldGFpbF90ZXh0GAYgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhQKDHNob3dfZGV0YWlscxgHIAEoCBIuCgtmYWlsZWRfdGV4dBgIIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dCKjAQobQ29ubmVjdGlvblNlcnZlckRldGFpbHNWaWV3EhwKFHNob3dfZGlzY29ubmVjdGVkX2F0GAEgASgIEhoKEmRpc2Nvbm5lY3RlZF9hdF9tcxgCIAEoAxIuCgtyZWFzb25fdGV4dBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAMQBFIUZGlzY29ubmVjdGVkX2F0X3RleHQiiwUKE0Nvbm5lY3Rpb25WaWV3TW9kZWwSLQoFc3RhdGUYASABKA4yHi5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5TdGF0ZRIRCgljb25uZWN0ZWQYAiABKAgSDwoHcmVtb3ZlZBgDIAEoCBIVCg1kaXNwbGF5X2dyYWNlGAQgASgIEhwKFHJlYWNoYWJpbGl0eV91bmtub3duGAUgASgIEhMKC2xpdmVfbG9hZGVkGAcgASgIEjcKFGxlYXNlX3JlbmV3YWxfYWR2aWNlGA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjMKBmJhbm5lchgQIAEoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lclZpZXcSSAoOc2VydmVyX2RldGFpbHMYESABKAsyMC5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5lY3Rpb25TZXJ2ZXJEZXRhaWxzVmlldxI0ChFjbG9ja19za2V3X25vdGljZRgUIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAYQB0oECAgQCUoECAkQCkoECAoQC0oECAsQDEoECAwQDUoECA0QDkoECA4QD0oECBIQE0oECBMQFFIRbmV0d29ya19hdmFpbGFibGVSDmluaXRpYWxfbGlzdGVkUg9zZWN1cml0eV9sb2FkZWRSCWlzX21lbWJlclIUYWNjb3VudF9jbG9ja19za2V3ZWRSEmRpc2Nvbm5lY3RlZF9hdF9tc1ILcmVhc29uX3RleHRSFmNsb2NrX3NrZXdfYmFubmVyX3RleHRSE2F1dGhvcml0eV9kZXZpY2VfaWRSCmlzX21hbmFnZXIiPQoTV2F0Y2hlZFNlc3Npb25Sb3V0ZRISCgpzZXNzaW9uX2lkGAEgASgJEhIKCm1hY2hpbmVfaWQYAiABKAkiUwoVV2F0Y2hlZFNlc3Npb25zRWZmZWN0EjoKCHNlc3Npb25zGAEgAygLMigucmVtb3RlYWdlbnQuY29yZS52MS5XYXRjaGVkU2Vzc2lvblJvdXRlIkMKF1VzYWdlQ2FjaGVSZXF1ZXN0RWZmZWN0EhIKCm1hY2hpbmVfaWQYASABKAkSFAoMZGVsZXRlX2NhY2hlGAIgASgIIhwKGlN5bmNQdXNoU3Vic2NyaXB0aW9uRWZmZWN0ImwKHFJlc29sdmVOb3RpZmljYXRpb25UYXBBY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIUCgxzY2hlZHVsZV9zZXEYAyABKARKBAgCEANKBAgEEAVSCXNjaGVkdWxlZFILYXBwcm92YWxfaWQqrAEKDkNvbm5CYW5uZXJLaW5kEiAKHENPTk5fQkFOTkVSX0tJTkRfVU5TUEVDSUZJRUQQABIZChVDT05OX0JBTk5FUl9LSU5EX05PTkUQARIfChtDT05OX0JBTk5FUl9LSU5EX05PX05FVFdPUksQAhIeChpDT05OX0JBTk5FUl9LSU5EX05PX1NFUlZFUhADEhwKGENPTk5fQkFOTkVSX0tJTkRfV0FJVElORxAEYgZwcm90bzM", [file_remoteagent_core_v1_home_view, file_remoteagent_core_v1_text]);
+  fileDesc("CilyZW1vdGVhZ2VudC9jb3JlL3YxL2Nvbm5lY3Rpb25fdmlldy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSIZChdDb25uZWN0aW9uU2NyZWVuUmVxdWVzdCKaAgoOQ29ubkJhbm5lclZpZXcSMQoEa2luZBgBIAEoDjIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lcktpbmQSDwoHdmlzaWJsZRgCIAEoCBISCgplcnJvcl90b25lGAMgASgIEhEKCWtlcHRfZGF0YRgEIAEoCBInCgR0ZXh0GAUgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0Ei4KC2RldGFpbF90ZXh0GAYgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EhQKDHNob3dfZGV0YWlscxgHIAEoCBIuCgtmYWlsZWRfdGV4dBgIIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dCKjAQobQ29ubmVjdGlvblNlcnZlckRldGFpbHNWaWV3EhwKFHNob3dfZGlzY29ubmVjdGVkX2F0GAEgASgIEhoKEmRpc2Nvbm5lY3RlZF9hdF9tcxgCIAEoAxIuCgtyZWFzb25fdGV4dBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAMQBFIUZGlzY29ubmVjdGVkX2F0X3RleHQiiwUKE0Nvbm5lY3Rpb25WaWV3TW9kZWwSLQoFc3RhdGUYASABKA4yHi5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5TdGF0ZRIRCgljb25uZWN0ZWQYAiABKAgSDwoHcmVtb3ZlZBgDIAEoCBIVCg1kaXNwbGF5X2dyYWNlGAQgASgIEhwKFHJlYWNoYWJpbGl0eV91bmtub3duGAUgASgIEhMKC2xpdmVfbG9hZGVkGAcgASgIEjcKFGxlYXNlX3JlbmV3YWxfYWR2aWNlGA8gASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EjMKBmJhbm5lchgQIAEoCzIjLnJlbW90ZWFnZW50LmNvcmUudjEuQ29ubkJhbm5lclZpZXcSSAoOc2VydmVyX2RldGFpbHMYESABKAsyMC5yZW1vdGVhZ2VudC5jb3JlLnYxLkNvbm5lY3Rpb25TZXJ2ZXJEZXRhaWxzVmlldxI0ChFjbG9ja19za2V3X25vdGljZRgUIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dEoECAYQB0oECAgQCUoECAkQCkoECAoQC0oECAsQDEoECAwQDUoECA0QDkoECA4QD0oECBIQE0oECBMQFFIRbmV0d29ya19hdmFpbGFibGVSDmluaXRpYWxfbGlzdGVkUg9zZWN1cml0eV9sb2FkZWRSCWlzX21lbWJlclIUYWNjb3VudF9jbG9ja19za2V3ZWRSEmRpc2Nvbm5lY3RlZF9hdF9tc1ILcmVhc29uX3RleHRSFmNsb2NrX3NrZXdfYmFubmVyX3RleHRSE2F1dGhvcml0eV9kZXZpY2VfaWRSCmlzX21hbmFnZXIiQwoXVXNhZ2VDYWNoZVJlcXVlc3RFZmZlY3QSEgoKbWFjaGluZV9pZBgBIAEoCRIUCgxkZWxldGVfY2FjaGUYAiABKAgiHAoaU3luY1B1c2hTdWJzY3JpcHRpb25FZmZlY3QibAocUmVzb2x2ZU5vdGlmaWNhdGlvblRhcEFjdGlvbhISCgpzZXNzaW9uX2lkGAEgASgJEhQKDHNjaGVkdWxlX3NlcRgDIAEoBEoECAIQA0oECAQQBVIJc2NoZWR1bGVkUgthcHByb3ZhbF9pZCqsAQoOQ29ubkJhbm5lcktpbmQSIAocQ09OTl9CQU5ORVJfS0lORF9VTlNQRUNJRklFRBAAEhkKFUNPTk5fQkFOTkVSX0tJTkRfTk9ORRABEh8KG0NPTk5fQkFOTkVSX0tJTkRfTk9fTkVUV09SSxACEh4KGkNPTk5fQkFOTkVSX0tJTkRfTk9fU0VSVkVSEAMSHAoYQ09OTl9CQU5ORVJfS0lORF9XQUlUSU5HEARiBnByb3RvMw", [file_remoteagent_core_v1_home_view, file_remoteagent_core_v1_text]);
 
 /**
  * ConnectionScreenRequest requests the global connection, banner, and server details ViewModel.
@@ -176,50 +176,6 @@ export const ConnectionViewModelSchema: GenMessage<ConnectionViewModel> = /*@__P
   messageDesc(file_remoteagent_core_v1_connection_view, 3);
 
 /**
- * WatchedSessionRoute pairs a watched session ID with its owning machine ID for direct-event gating.
- *
- * @generated from message remoteagent.core.v1.WatchedSessionRoute
- */
-export type WatchedSessionRoute = Message<"remoteagent.core.v1.WatchedSessionRoute"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-
-  /**
-   * @generated from field: string machine_id = 2;
-   */
-  machineId: string;
-};
-
-/**
- * Describes the message remoteagent.core.v1.WatchedSessionRoute.
- * Use `create(WatchedSessionRouteSchema)` to create a new message.
- */
-export const WatchedSessionRouteSchema: GenMessage<WatchedSessionRoute> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_connection_view, 4);
-
-/**
- * WatchedSessionsEffect updates the shell's watched-session route table whenever watched sessions
- * or their owning machine IDs change.
- *
- * @generated from message remoteagent.core.v1.WatchedSessionsEffect
- */
-export type WatchedSessionsEffect = Message<"remoteagent.core.v1.WatchedSessionsEffect"> & {
-  /**
-   * @generated from field: repeated remoteagent.core.v1.WatchedSessionRoute sessions = 1;
-   */
-  sessions: WatchedSessionRoute[];
-};
-
-/**
- * Describes the message remoteagent.core.v1.WatchedSessionsEffect.
- * Use `create(WatchedSessionsEffectSchema)` to create a new message.
- */
-export const WatchedSessionsEffectSchema: GenMessage<WatchedSessionsEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_connection_view, 5);
-
-/**
  * UsageCacheRequestEffect asks the shell to hydrate (delete_cache=false) or delete (delete_cache=true)
  * the cached 7-day usage snapshot for machine_id.
  *
@@ -242,7 +198,7 @@ export type UsageCacheRequestEffect = Message<"remoteagent.core.v1.UsageCacheReq
  * Use `create(UsageCacheRequestEffectSchema)` to create a new message.
  */
 export const UsageCacheRequestEffectSchema: GenMessage<UsageCacheRequestEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_connection_view, 6);
+  messageDesc(file_remoteagent_core_v1_connection_view, 4);
 
 /**
  * SyncPushSubscriptionEffect notifies the shell to reconcile its push subscription after
@@ -258,7 +214,7 @@ export type SyncPushSubscriptionEffect = Message<"remoteagent.core.v1.SyncPushSu
  * Use `create(SyncPushSubscriptionEffectSchema)` to create a new message.
  */
 export const SyncPushSubscriptionEffectSchema: GenMessage<SyncPushSubscriptionEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_connection_view, 7);
+  messageDesc(file_remoteagent_core_v1_connection_view, 5);
 
 /**
  * ResolveNotificationTapAction asks Core to resolve a tapped scheduled notification into a navigation effect.
@@ -282,7 +238,7 @@ export type ResolveNotificationTapAction = Message<"remoteagent.core.v1.ResolveN
  * Use `create(ResolveNotificationTapActionSchema)` to create a new message.
  */
 export const ResolveNotificationTapActionSchema: GenMessage<ResolveNotificationTapAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_connection_view, 8);
+  messageDesc(file_remoteagent_core_v1_connection_view, 6);
 
 /**
  * @generated from enum remoteagent.core.v1.ConnBannerKind

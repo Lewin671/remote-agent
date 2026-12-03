@@ -352,7 +352,6 @@ sealed interface CoreHostTransportOps {
         serverHost: String,
         configuredStun: String,
         platformAgent: String = "android",
-        directDcBytePipe: Boolean = true,
     ) = host.send {
         setTransport(TransportEvent.newBuilder().setTransportConfig(
             TransportConfigEvent.newBuilder()
@@ -361,8 +360,7 @@ sealed interface CoreHostTransportOps {
                 .setProtocolVersion(protocolVersion)
                 .setServerHost(serverHost)
                 .setConfiguredStun(configuredStun)
-                .setPlatformAgent(platformAgent)
-                .setDirectDcBytePipe(directDcBytePipe),
+                .setPlatformAgent(platformAgent),
         ))
     }
 
@@ -447,7 +445,6 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
             val res = effect.pushRpcResult
             pendingPushRpcs.remove(res.opId)?.complete(res)
         }
-        TransportEffect.EffectCase.WATCHED_SESSIONS -> Unit
         TransportEffect.EffectCase.SCHEDULE_MACHINE_POLL -> scheduleMachinePoll(effect.scheduleMachinePoll)
         TransportEffect.EffectCase.PREPARE_CLEANUP_SESSION -> {
             _prepareCleanupEvents.tryEmit(effect.prepareCleanupSession)

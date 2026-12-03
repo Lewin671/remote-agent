@@ -11,54 +11,6 @@ import (
 
 const internalSelfDescribeActionBase uint64 = 1 << 62
 
-// emitWatchedSessionsIfChanged emits WatchedSessionsEffect whenever the sorted set of
-// watched (session_id, machine_id) routes changes (transitional for non-byte-pipe shells).
-func (e *Engine) emitWatchedSessionsIfChanged(ctx *StepContext) {
-	if ctx == nil || e.directDcBytePipe {
-		return
-	}
-	sids := make([]string, 0, len(e.watchedSessions))
-	for sid := range e.watchedSessions {
-		if sid != "" {
-			sids = append(sids, sid)
-		}
-	}
-	slices.Sort(sids)
-
-	next := make([]watchedRoute, len(sids))
-	for i, sid := range sids {
-		var mid string
-		if s := e.sessions[sid]; s != nil {
-			mid = s.MachineID
-		}
-		next[i] = watchedRoute{sessionID: sid, machineID: mid}
-	}
-	if len(next) == len(e.lastEmittedWatched) {
-		same := true
-		for i := range next {
-			if next[i] != e.lastEmittedWatched[i] {
-				same = false
-				break
-			}
-		}
-		if same {
-			return
-		}
-	}
-	e.lastEmittedWatched = next
-	routes := make([]*corev1.WatchedSessionRoute, len(next))
-	for i, r := range next {
-		routes[i] = &corev1.WatchedSessionRoute{
-			SessionId: r.sessionID,
-			MachineId: r.machineID,
-		}
-	}
-	ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_WatchedSessions{
-		WatchedSessions: &corev1.WatchedSessionsEffect{Sessions: routes},
-	}}),
-	)
-}
-
 // pruneUntrustedCaches emits ScheduleDeleteCacheEffect and UsageCacheRequestEffect(delete_cache=true)
 // for any machine that is no longer trusted under the loaded security state (or for all known
 // machines when this client has been removed / is not a member).

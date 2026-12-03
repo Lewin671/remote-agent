@@ -2065,17 +2065,15 @@ func TestDirectEventsDedupAndCacheWriteOnRelay(t *testing.T) {
 	env3 := sealer.sealDirectEvent("s1", 3, m1Actor)
 	_, directRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    m1,
-				SessionId:    "s1",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{env3}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(env3),
 			},
 		}}},
 	})
 	if !directRes.Dirty.SessionData {
-		t.Fatalf("expected Dirty.SessionData on DirectEventsReceived")
+		t.Fatalf("expected Dirty.SessionData on DirectDcMessageReceived")
 	}
 	for _, eff := range directRes.Effects {
 		if cw := eff.GetStorage().GetCacheWrite(); cw != nil {
@@ -2109,14 +2107,17 @@ func TestDirectEventsDedupAndCacheWriteOnRelay(t *testing.T) {
 	}
 
 	// 3. Cross-machine spoofing, untrusted machine, and corrupted direct items are ignored.
+	spoofEnv := proto.CloneOf(sealer.sealDirectEvent("s1", 4, m1Actor))
+	var spoofHdr v1.Header
+	_ = proto.Unmarshal(spoofEnv.Header, &spoofHdr)
+	spoofHdr.MachineId = m2 // wrong owner for s1
+	spoofEnv.Header = mustMarshal(&spoofHdr)
 	_, spoofRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 25,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    m2, // wrong owner for s1
-				SessionId:    "s1",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{sealer.sealDirectEvent("s1", 4, m1Actor)}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(spoofEnv),
 			},
 		}}},
 	})
@@ -2127,12 +2128,10 @@ func TestDirectEventsDedupAndCacheWriteOnRelay(t *testing.T) {
 	badEnv4.Ciphertext[0] ^= 0xff
 	e.HandleEvent(&corev1.Event{
 		NowMs: now + 26,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    m1,
-				SessionId:    "s1",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{badEnv4}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(badEnv4),
 			},
 		}}},
 	})
@@ -2182,12 +2181,10 @@ func TestDirectAheadGapDoesNotFalseErrorAndTriggersServerGapFill(t *testing.T) {
 	// without emitting a premature GetEvents RPC or marking a gap error.
 	_, directRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 10,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    m1,
-				SessionId:    "s1",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{sealer.sealDirectEvent("s1", 42, m1Actor)}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(sealer.sealDirectEvent("s1", 42, m1Actor)),
 			},
 		}}},
 	})
@@ -2290,12 +2287,10 @@ func TestDirectEventsWhileRelayDisconnectedDoNotMarkRelayConnected(t *testing.T)
 	// Direct events arrive while relay is disconnected: buffer updates, e.w.World.Connection does NOT become ConnConnected.
 	e.HandleEvent(&corev1.Event{
 		NowMs: now + 20,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    m1,
-				SessionId:    "s1",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{sealer.sealDirectEvent("s1", 2, m1Actor)}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(sealer.sealDirectEvent("s1", 2, m1Actor)),
 			},
 		}}},
 	})
@@ -2346,20 +2341,17 @@ func TestDirectAheadDuringTailFirstPreservesTailAndClearsTailRequested(t *testin
 
 	// Two ahead-of-tail direct events [1202, 1203] arrive while tailRequested is active:
 	// must be dropped and never enter pending or blank ShownEvents [701..1200].
-	e.HandleEvent(&corev1.Event{
-		NowMs: now + 5,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId: m1,
-				SessionId: "s1",
-				PcId:      readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{
-					sealer.sealDirectEvent("s1", 1202, m1Actor),
-					sealer.sealDirectEvent("s1", 1203, m1Actor),
-				}),
-			},
-		}}},
-	})
+	for _, seq := range []uint64{1202, 1203} {
+		e.HandleEvent(&corev1.Event{
+			NowMs: now + 5,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+				DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+					PcId:        readPCID,
+					RawEnvelope: mustMarshal(sealer.sealDirectEvent("s1", seq, m1Actor)),
+				},
+			}}},
+		})
+	}
 	if buf := e.Buffer("s1"); buf.PendingCount() != 500 {
 		t.Fatalf("expected pending=500 (direct ahead-of-tail dropped), got %d", buf.PendingCount())
 	}
@@ -2389,12 +2381,10 @@ func TestDirectAheadDuringTailFirstPreservesTailAndClearsTailRequested(t *testin
 	// Now live contiguous direct event 1201 matches prefixLen+1 and is appended immediately.
 	e.HandleEvent(&corev1.Event{
 		NowMs: now + 25,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    m1,
-				SessionId:    "s1",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{sealer.sealDirectEvent("s1", 1201, m1Actor)}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(sealer.sealDirectEvent("s1", 1201, m1Actor)),
 			},
 		}}},
 	})
@@ -2434,24 +2424,24 @@ func TestDirectStrictNextAndServerGapErrorClear(t *testing.T) {
 	readPCID, hsNow, sealer := connectDirectForExistingEngine(t, e, now+75, client, m1Actor)
 	now = hsNow
 
-	// Direct batch [1, 2, 4] when prefix=1 accepts only contiguous 2 and drops gapped 4;
+	// Direct frames [1, 2, 4] when prefix=1 accept only contiguous 2 and drop gapped 4;
 	// direct [1] (already in prefix) is also ignored.
 	env2 := sealer.sealDirectEvent("s1", 2, m1Actor)
-	e.HandleEvent(&corev1.Event{
-		NowMs: now + 10,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId: m1,
-				SessionId: "s1",
-				PcId:      readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{
-					sealer.sealDirectEvent("s1", 1, m1Actor),
-					env2,
-					sealer.sealDirectEvent("s1", 4, m1Actor),
-				}),
-			},
-		}}},
-	})
+	for _, ev := range []*v1.Envelope{
+		sealer.sealDirectEvent("s1", 1, m1Actor),
+		env2,
+		sealer.sealDirectEvent("s1", 4, m1Actor),
+	} {
+		e.HandleEvent(&corev1.Event{
+			NowMs: now + 10,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+				DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+					PcId:        readPCID,
+					RawEnvelope: mustMarshal(ev),
+				},
+			}}},
+		})
+	}
 	buf := e.Buffer("s1")
 	if buf.PrefixLen() != 2 || buf.PendingCount() != 0 {
 		t.Fatalf("expected prefix=2 pending=0, got prefix=%d pending=%d", buf.PrefixLen(), buf.PendingCount())
@@ -2695,11 +2685,10 @@ func TestStreamFrameDeviceAndMachineSecuritySync(t *testing.T) {
 	})
 	e.HandleEvent(&corev1.Event{
 		NowMs: now + 8,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    mNew,
-				SessionId:    "s-new",
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: mustMarshal((&v1.Event{Seq: 1, SessionId: "s-new"}))}}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        0,
+				RawEnvelope: mustMarshal(&v1.Envelope{Ciphertext: mustMarshal((&v1.Event{Seq: 1, SessionId: "s-new"}))}),
 			},
 		}}},
 	})
@@ -2727,12 +2716,10 @@ func TestStreamFrameDeviceAndMachineSecuritySync(t *testing.T) {
 	readPCID, hsNow, sealer := connectDirectForExistingEngine(t, e, now+10, client, mNewActor)
 	e.HandleEvent(&corev1.Event{
 		NowMs: hsNow + 5,
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    mNew,
-				SessionId:    "s-new",
-				PcId:         readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{sealer.sealDirectEvent("s-new", 1, mNewActor)}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readPCID,
+				RawEnvelope: mustMarshal(sealer.sealDirectEvent("s-new", 1, mNewActor)),
 			},
 		}}},
 	})

@@ -334,7 +334,6 @@ export class HostTransportBridge {
         serverHost,
         configuredStun,
         platformAgent: typeof navigator === "undefined" ? "" : navigator.userAgent,
-        directDcBytePipe: true,
       }),
     });
   }
@@ -796,9 +795,6 @@ export class HostTransportBridge {
         }
         return true;
       }
-
-      case "watchedSessions":
-        return true;
 
       case "scheduleMachinePoll": {
         const { machineId, delayMs, generation, cancel } = val.value;

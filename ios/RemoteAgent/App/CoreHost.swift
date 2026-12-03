@@ -485,7 +485,6 @@ actor CoreHost {
                     $0.serverHost = serverHost
                     $0.configuredStun = configuredStun
                     $0.platformAgent = "ios"
-                    $0.directDcBytePipe = true
                 }
             }
             let prefs = executor.loadDirectPreferences()

@@ -7,10 +7,8 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
-	"github.com/Lewin671/remote-agent/clientcore/security"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -1416,69 +1414,6 @@ func (e *Engine) handleEventsAppended(ctx *StepContext, sid string, wireEvents [
 		kind: secOpStoredEvents, eventsKind: storedEventsStream, sid: sid,
 		stored: wireEvents, lifeGen: e.lifecycleGen, b: b,
 	})
-}
-
-func (e *Engine) handleDirectEvents(ctx *StepContext, ev *corev1.DirectEventsReceivedEvent) {
-	if ev == nil || ev.SessionId == "" || ev.MachineId == "" || !e.running || !e.foreground {
-		return
-	}
-	s := e.sessions[ev.SessionId]
-	if s == nil || s.MachineID != ev.MachineId {
-		return
-	}
-	b := e.buffers[ev.SessionId]
-	if b == nil || b.tailRequested {
-		return
-	}
-	if e.security.Loaded && !e.security.TrustedMachines[ev.MachineId] {
-		return
-	}
-	if e.transportCoord == nil || ev.PcId == 0 {
-		return
-	}
-	_, machineID, _, ok := e.transportCoord.InboundDCContext(e.nowMs, ev.PcId)
-	if !ok || machineID != ev.MachineId {
-		return
-	}
-	if len(ev.RawEnvelopes) == 0 || e.secEngine == nil {
-		return
-	}
-	var rxFrames, rxBytes int64
-	for _, raw := range ev.RawEnvelopes {
-		if len(raw) > 0 {
-			rxFrames++
-			rxBytes += int64(len(raw))
-		}
-	}
-	if rxFrames > 0 {
-		e.transportCoord.RecordDCRx(e.nowMs, ev.PcId, rxFrames, rxBytes)
-	}
-	items := make([]security.OpenItem, 0, len(ev.RawEnvelopes))
-	for _, raw := range ev.RawEnvelopes {
-		if len(raw) == 0 {
-			continue
-		}
-		var env v1.Envelope
-		if err := proto.Unmarshal(raw, &env); err != nil {
-			continue
-		}
-		items = append(items, security.OpenItem{
-			Env:             &env,
-			ExpectedPurpose: devicesec.Event,
-			MachineID:       ev.MachineId,
-			SessionID:       ev.SessionId,
-			History:         false,
-		})
-	}
-	if len(items) == 0 {
-		return
-	}
-	op := &pendingSecOp{
-		kind: secOpDirectEvents, sid: ev.SessionId, machineID: ev.MachineId, b: b, pcID: ev.PcId,
-	}
-	tag := e.allocSecOp(op)
-	effs := e.secEngine.OpenBatchTag(e.nowMs, items, tag)
-	e.emitRawEffects(ctx, effs)
 }
 
 func (e *Engine) ingestDecodedEvents(

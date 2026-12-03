@@ -819,12 +819,17 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 			case *corev1.Effect_Transport:
 				switch k := _dom.Transport.GetEffect().(type) {
 				case *corev1.TransportEffect_DirectSignalSend:
+					var pf v1.PeerFrame
+					if err := proto.Unmarshal(k.DirectSignalSend.RawPeerFrame, &pf); err != nil {
+						t.Fatalf("unmarshal RawPeerFrame: %v", err)
+					}
+					dpf := pf.GetDirectedPeerFrame()
 					raw := peerwire.PB(
 						peerwire.B(1, []byte(h.client.id)),
-						peerwire.B(2, k.DirectSignalSend.ToDevice),
-						peerwire.U(3, uint64(k.DirectSignalSend.FrameClass)),
-						peerwire.B(4, k.DirectSignalSend.FrameId),
-						peerwire.B(5, k.DirectSignalSend.Sealed),
+						peerwire.B(2, dpf.ToDevice),
+						peerwire.U(3, uint64(dpf.FrameClass)),
+						peerwire.B(4, dpf.FrameId),
+						peerwire.B(5, dpf.Sealed),
 					)
 					signalsToDaemon = append(signalsToDaemon, raw)
 				case *corev1.TransportEffect_DirectPcCreate:
@@ -1032,12 +1037,10 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 	evRaw, _ := proto.Marshal((&v1.Event{Seq: 1, SessionId: sid, Kind: &v1.Event_UserMessage{UserMessage: &v1.UserMessage{Text: "direct"}}}))
 	badEnv := sealWireObj(t, impostor, h.domain, s2, sec, sessSeed, evRaw, devicesec.Event, machine.id, sid, "", 1)
 	badRes := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    machine.id,
-				SessionId:    sid,
-				PcId:         h.readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{badEnv}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        h.readPCID,
+				RawEnvelope: mustMarshal(badEnv),
 			},
 		}}},
 	})
@@ -1048,12 +1051,10 @@ func TestSyncWireDirectEventsSenderVerification(t *testing.T) {
 
 	goodEnv := sealWireObj(t, machine, h.domain, s2, sec, sessSeed, evRaw, devicesec.Event, machine.id, sid, "", 1)
 	goodRes := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    machine.id,
-				SessionId:    sid,
-				PcId:         h.readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{goodEnv}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        h.readPCID,
+				RawEnvelope: mustMarshal(goodEnv),
 			},
 		}}},
 	})

@@ -1319,27 +1319,6 @@ public struct PBCoreFetchSessionAction: Sendable {
   public init() {}
 }
 
-/// Transitional: Android/iOS 迁移后删除，改由 DirectDcMessageReceivedEvent 统一路由。
-public struct PBCoreDirectEventsReceivedEvent: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var machineID: String = String()
-
-  public var sessionID: String = String()
-
-  public var pcID: UInt64 = 0
-
-  public var sender: String = String()
-
-  public var rawEnvelopes: [Data] = []
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBCoreHomeSetScopeAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3315,14 +3294,6 @@ public struct PBCoreTransportEvent: Sendable {
     set {event = .directPreferencesLoaded(newValue)}
   }
 
-  public var directEventsReceived: PBCoreDirectEventsReceivedEvent {
-    get {
-      if case .directEventsReceived(let v)? = event {return v}
-      return PBCoreDirectEventsReceivedEvent()
-    }
-    set {event = .directEventsReceived(newValue)}
-  }
-
   public var directSignalReceived: PBCoreDirectSignalReceivedEvent {
     get {
       if case .directSignalReceived(let v)? = event {return v}
@@ -3535,7 +3506,6 @@ public struct PBCoreTransportEvent: Sendable {
     case pushRpc(PBPushRpcAction)
     case transportConfig(PBCoreTransportConfigEvent)
     case directPreferencesLoaded(PBCoreDirectPreferencesLoadedEvent)
-    case directEventsReceived(PBCoreDirectEventsReceivedEvent)
     case directSignalReceived(PBCoreDirectSignalReceivedEvent)
     case directSignalDelivery(PBCoreDirectSignalDeliveryEvent)
     case directPcCreated(PBCoreDirectPcCreatedEvent)
@@ -4978,15 +4948,6 @@ public struct PBCoreTransportEffect: Sendable {
     set {effect = .pushRpcResult(newValue)}
   }
 
-  /// Transitional: Android/iOS 迁移后删除。
-  public var watchedSessions: PBWatchedSessionsEffect {
-    get {
-      if case .watchedSessions(let v)? = effect {return v}
-      return PBWatchedSessionsEffect()
-    }
-    set {effect = .watchedSessions(newValue)}
-  }
-
   public var scheduleMachinePoll: PBScheduleMachinePollEffect {
     get {
       if case .scheduleMachinePoll(let v)? = effect {return v}
@@ -5181,8 +5142,6 @@ public struct PBCoreTransportEffect: Sendable {
     case relayRpc(PBRelayRpcEffect)
     case relayRpcCancel(PBRelayRpcCancelEffect)
     case pushRpcResult(PBPushRpcResultEffect)
-    /// Transitional: Android/iOS 迁移后删除。
-    case watchedSessions(PBWatchedSessionsEffect)
     case scheduleMachinePoll(PBScheduleMachinePollEffect)
     case prepareCleanupSession(PBPrepareCleanupSessionEffect)
     case directPreference(PBDirectPreferenceEffect)
@@ -7260,56 +7219,6 @@ extension PBCoreFetchSessionAction: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
   public static func ==(lhs: PBCoreFetchSessionAction, rhs: PBCoreFetchSessionAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBCoreDirectEventsReceivedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DirectEventsReceivedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}session_id\0\u{4}\u{2}pc_id\0\u{1}sender\0\u{4}\u{6}raw_envelopes\0\u{b}events\0\u{b}wire_envelopes\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      case 4: try { try decoder.decodeSingularUInt64Field(value: &self.pcID) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.sender) }()
-      case 11: try { try decoder.decodeRepeatedBytesField(value: &self.rawEnvelopes) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.machineID.isEmpty {
-      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
-    }
-    if !self.sessionID.isEmpty {
-      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 2)
-    }
-    if self.pcID != 0 {
-      try visitor.visitSingularUInt64Field(value: self.pcID, fieldNumber: 4)
-    }
-    if !self.sender.isEmpty {
-      try visitor.visitSingularStringField(value: self.sender, fieldNumber: 5)
-    }
-    if !self.rawEnvelopes.isEmpty {
-      try visitor.visitRepeatedBytesField(value: self.rawEnvelopes, fieldNumber: 11)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreDirectEventsReceivedEvent, rhs: PBCoreDirectEventsReceivedEvent) -> Bool {
-    if lhs.machineID != rhs.machineID {return false}
-    if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.pcID != rhs.pcID {return false}
-    if lhs.sender != rhs.sender {return false}
-    if lhs.rawEnvelopes != rhs.rawEnvelopes {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -11024,7 +10933,7 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{3}direct_events_received\0\u{3}direct_signal_received\0\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{2}direct_signal_received\0\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11147,19 +11056,6 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .directPreferencesLoaded(v)
-        }
-      }()
-      case 10: try {
-        var v: PBCoreDirectEventsReceivedEvent?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .directEventsReceived(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .directEventsReceived(v)
         }
       }()
       case 11: try {
@@ -11533,10 +11429,6 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     case .directPreferencesLoaded?: try {
       guard case .directPreferencesLoaded(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-    }()
-    case .directEventsReceived?: try {
-      guard case .directEventsReceived(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
     }()
     case .directSignalReceived?: try {
       guard case .directSignalReceived(let v)? = self.event else { preconditionFailure() }
@@ -14295,7 +14187,7 @@ extension PBCoreMediaEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{3}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{3}watched_sessions\0\u{3}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}open_stream\0\u{3}close_stream\0\u{3}dispatch_command\0\u{3}cancel_dispatch\0\u{3}relay_rpc\0\u{3}relay_rpc_cancel\0\u{3}push_rpc_result\0\u{4}\u{2}schedule_machine_poll\0\u{3}prepare_cleanup_session\0\u{3}direct_preference\0\u{3}direct_signal_send\0\u{3}direct_pc_create\0\u{3}direct_pc_describe\0\u{3}direct_pc_set_remote\0\u{3}direct_pc_add_candidates\0\u{3}direct_pc_confirm\0\u{3}direct_pc_close\0\u{3}direct_pc_send_probe\0\u{3}direct_dc_read_stats\0\u{3}direct_retry_now_result\0\u{3}terminal_reopen\0\u{3}terminal_history_send_request\0\u{3}terminal_history_updated\0\u{3}terminal_direct_send\0\u{3}terminal_open_socket\0\u{3}terminal_close_socket\0\u{3}terminal_deliver_output\0\u{3}terminal_state_changed\0\u{3}direct_dc_send_message\0\u{3}direct_dc_cancel_send\0\u{b}watched_sessions\0\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14392,19 +14284,6 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.effect = .pushRpcResult(v)
-        }
-      }()
-      case 8: try {
-        var v: PBWatchedSessionsEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .watchedSessions(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .watchedSessions(v)
         }
       }()
       case 9: try {
@@ -14744,10 +14623,6 @@ extension PBCoreTransportEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     case .pushRpcResult?: try {
       guard case .pushRpcResult(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-    }()
-    case .watchedSessions?: try {
-      guard case .watchedSessions(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
     }()
     case .scheduleMachinePoll?: try {
       guard case .scheduleMachinePoll(let v)? = self.effect else { preconditionFailure() }

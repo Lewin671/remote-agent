@@ -621,12 +621,17 @@ func (h *directSyncHarness) driveDirectHandshake() {
 		for _, eff := range h.drainCryptoEffects(effs) {
 			switch k := eff.GetTransport().GetEffect().(type) {
 			case *corev1.TransportEffect_DirectSignalSend:
+				var pf v1.PeerFrame
+				if err := proto.Unmarshal(k.DirectSignalSend.RawPeerFrame, &pf); err != nil {
+					h.t.Fatalf("unmarshal RawPeerFrame: %v", err)
+				}
+				dpf := pf.GetDirectedPeerFrame()
 				raw := peerwire.PB(
 					peerwire.B(1, []byte(h.client.id)),
-					peerwire.B(2, k.DirectSignalSend.ToDevice),
-					peerwire.U(3, uint64(k.DirectSignalSend.FrameClass)),
-					peerwire.B(4, k.DirectSignalSend.FrameId),
-					peerwire.B(5, k.DirectSignalSend.Sealed),
+					peerwire.B(2, dpf.ToDevice),
+					peerwire.U(3, uint64(dpf.FrameClass)),
+					peerwire.B(4, dpf.FrameId),
+					peerwire.B(5, dpf.Sealed),
 				)
 				signalsToDaemon = append(signalsToDaemon, raw)
 			case *corev1.TransportEffect_DirectPcCreate:
@@ -786,15 +791,13 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	h.connectMainAndList(sid)
 	h.driveDirectHandshake()
 
-	// 1) Pushed DirectEventsReceivedEvent requires valid confirmed PcId and trusted machine signer.
+	// 1) Pushed DirectDcMessageReceivedEvent requires valid confirmed PcId and trusted machine signer.
 	badEnv := h.sealDirectEvent(sid, 1, h.client)
 	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    h.daemon.id,
-				SessionId:    sid,
-				PcId:         h.readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{badEnv}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        h.readPCID,
+				RawEnvelope: mustMarshal(badEnv),
 			},
 		}}},
 	})
@@ -803,12 +806,10 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	}
 	goodEnv := h.sealDirectEvent(sid, 1, h.daemon)
 	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    h.daemon.id,
-				SessionId:    sid,
-				PcId:         h.readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{goodEnv}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        h.readPCID,
+				RawEnvelope: mustMarshal(goodEnv),
 			},
 		}}},
 	})
@@ -816,8 +817,8 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatalf("expected authorized direct push to ingest seq 1, got %v", buf)
 	}
 
-	// 2) Interactive command triggers dual-send (DIRECT + RELAY Forward); trusted direct outcome wins immediately.
-	_, ok, effects2 := h.submitAndDrain(SubmitCommandParams{
+	// 2) Interactive command triggers dual-send (DIRECT byte-pipe + RELAY Forward); trusted direct outcome wins immediately.
+	reqID2, ok, effects2 := h.submitAndDrain(SubmitCommandParams{
 		SlotKey:   "slot-send-1",
 		MachineID: h.daemon.id,
 		SessionID: sid,
@@ -826,36 +827,26 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	if !ok {
 		t.Fatal("expected SubmitCommand Send to dispatch")
 	}
-	var directEff *corev1.DispatchCommandEffect
+	directSend := findDirectDcSend(effects2)
 	var relayRpc *corev1.RelayRpcEffect
 	for _, eff := range effects2 {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			directEff = dc
-		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
-	if directEff == nil || relayRpc == nil || directEff.DirectPcId != h.readPCID || directEff.DirectTicketId == 0 {
-		t.Fatalf("expected both DIRECT and RELAY Forward legs, got direct=%v relay=%v", directEff, relayRpc)
+	if directSend == nil || relayRpc == nil || directSend.PcId != h.readPCID {
+		t.Fatalf("expected both DIRECT and RELAY Forward legs, got direct=%v relay=%v", directSend, relayRpc)
 	}
+	h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: directSend.PcId, SendId: directSend.SendId, Ok: true, HandedOff: true},
+		}}},
+	})
 	outRes := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:         directEff.RequestId,
-				AttemptId:         directEff.AttemptId,
-				Source:            corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				AttemptBound:      true,
-				Signed:            true,
-				HashesMatch:       true,
-				OuterMatchesInner: true,
-				OuterOutcome:      "executed",
-				OuterReason:       "executed",
-				RouteWasDirect:    true,
-				DirectTicketId:    directEff.DirectTicketId,
-				ElapsedMs:         14,
-				ObservedBytes:     256,
-				RawResult:         testrelay.MustRaw(&v1.CommandResult{Outcome: "executed", Reason: "executed", ResultAvailable: true}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        directSend.PcId,
+				RawEnvelope: mustMarshal(h.sealCommandResult(reqID2, sid, "executed", "executed")),
 			},
 		}}},
 	})
@@ -868,25 +859,18 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		MachineID: h.daemon.id,
 		Command:   &v1.Command{Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}}},
 	})
-	var readDC *corev1.DispatchCommandEffect
-	for _, eff := range readEffects {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
-			readDC = dc
-		}
-	}
-	if readDC == nil || readDC.RouteLeg != corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-		t.Fatalf("expected initial read attempt on DIRECT, got %+v", readDC)
+	readSend := findDirectDcSend(readEffects)
+	if readSend == nil || readSend.PcId != h.readPCID {
+		t.Fatalf("expected initial read attempt on DIRECT, got %+v", readSend)
 	}
 	fbRes := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:      readDC.RequestId,
-				AttemptId:      readDC.AttemptId,
-				Source:         corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-				NotForwarded:   true,
-				RouteWasDirect: true,
-				DirectTicketId: readDC.DirectTicketId,
-				TransportCode:  "path_changed",
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+				PcId:      readSend.PcId,
+				SendId:    readSend.SendId,
+				Ok:        false,
+				HandedOff: false,
+				Error:     "path_changed",
 			},
 		}}},
 	})
@@ -907,26 +891,21 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		SessionID: sid,
 		Command:   &v1.Command{Kind: &v1.Command_Send{Send: &v1.SendRequest{SessionId: sid, Text: "hi2"}}},
 	})
-	directEff, relayRpc = nil, nil
+	directSend = findDirectDcSend(effects4)
+	relayRpc = nil
 	for _, eff := range effects4 {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			directEff = dc
-		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
 	waitRes := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:       directEff.RequestId,
-				AttemptId:       directEff.AttemptId,
-				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-				NotForwarded:    true,
-				RouteWasDirect:  true,
-				DirectTicketId:  directEff.DirectTicketId,
-				TransportCode:   "timeout",
-				TransportDetail: "dc timeout",
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+				PcId:      directSend.PcId,
+				SendId:    directSend.SendId,
+				Ok:        false,
+				HandedOff: false,
+				Error:     "dc timeout",
 			},
 		}}},
 	})
@@ -954,26 +933,21 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		SessionID: sid,
 		Command:   &v1.Command{Kind: &v1.Command_Send{Send: &v1.SendRequest{SessionId: sid, Text: "hi3"}}},
 	})
-	directEff, relayRpc = nil, nil
+	directSend = findDirectDcSend(effects5)
+	relayRpc = nil
 	for _, eff := range effects5 {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			directEff = dc
-		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
 	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:      directEff.RequestId,
-				AttemptId:      directEff.AttemptId,
-				Source:         corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-				NotForwarded:   true,
-				HandedOff:      true,
-				RouteWasDirect: true,
-				DirectTicketId: directEff.DirectTicketId,
-				TransportCode:  "timeout",
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+				PcId:      directSend.PcId,
+				SendId:    directSend.SendId,
+				Ok:        false,
+				HandedOff: true,
+				Error:     "timeout",
 			},
 		}}},
 	})
@@ -1049,13 +1023,10 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 	// 7) D.5: PcId == 0 must be rejected even for trusted machine & valid seq.
 	bufBefore := h.eng.Buffer(sid).PrefixLen()
 	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    h.daemon.id,
-				SessionId:    sid,
-				PcId:         0,
-				Sender:       h.daemon.id,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{{Ciphertext: mustMarshal((&v1.Event{Seq: uint64(bufBefore + 1), SessionId: sid}))}}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        0,
+				RawEnvelope: mustMarshal(h.sealDirectEvent(sid, uint64(bufBefore+1), h.daemon)),
 			},
 		}}},
 	})
@@ -1080,12 +1051,9 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		SessionID: sid,
 		Command:   &v1.Command{Kind: &v1.Command_Send{Send: &v1.SendRequest{SessionId: sid, Text: "race"}}},
 	})
-	var dLeg *corev1.DispatchCommandEffect
+	dLeg := findDirectDcSend(dsEffects)
 	var rLeg *corev1.RelayRpcEffect
 	for _, eff := range dsEffects {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			dLeg = dc
-		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			rLeg = r
 		}
@@ -1107,15 +1075,13 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 		t.Fatalf("expected unfinished direct leg deferred to lateDirectTickets after relay win, got %+v", h.eng.lateDirectTickets)
 	}
 	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:      dLeg.RequestId,
-				AttemptId:      dLeg.AttemptId,
-				Source:         corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-				NotForwarded:   true,
-				RouteWasDirect: true,
-				DirectTicketId: dLeg.DirectTicketId,
-				TransportCode:  "timeout",
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+				PcId:      dLeg.PcId,
+				SendId:    dLeg.SendId,
+				Ok:        false,
+				HandedOff: false,
+				Error:     "timeout",
 			},
 		}}},
 	})
@@ -1142,25 +1108,18 @@ func TestSyncDirectLifecycleEventsDualSendAndFallback(t *testing.T) {
 			},
 		},
 	})
-	var bulkDirectLeg *corev1.DispatchCommandEffect
-	for _, eff := range bulkEffs {
-		if d := eff.GetTransport().GetDispatchCommand(); d != nil {
-			bulkDirectLeg = d
-		}
-	}
+	bulkDirectLeg := findDirectDcSend(bulkEffs)
 	if !bulkOK || bulkReqID == "" || bulkDirectLeg == nil || coord.PendingTicketCount() != basePending+1 {
 		t.Fatalf("expected tracked direct bulk ticket, ok=%v req=%q leg=%v pending=%d base=%d", bulkOK, bulkReqID, bulkDirectLeg != nil, coord.PendingTicketCount(), basePending)
 	}
 	bulkFallbackRes := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:      bulkDirectLeg.RequestId,
-				AttemptId:      bulkDirectLeg.AttemptId,
-				Source:         corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
-				NotForwarded:   true,
-				RouteWasDirect: true,
-				DirectTicketId: bulkDirectLeg.DirectTicketId,
-				TransportCode:  "timeout",
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{
+				PcId:      bulkDirectLeg.PcId,
+				SendId:    bulkDirectLeg.SendId,
+				Ok:        false,
+				HandedOff: false,
+				Error:     "timeout",
 			},
 		}}},
 	})
@@ -1214,28 +1173,25 @@ func TestSyncDirectCreateSessionDualSendAndBulkSingleLeg(t *testing.T) {
 	if !ok {
 		t.Fatal("expected CreateSession to dispatch")
 	}
-	var directEff *corev1.DispatchCommandEffect
+	directSend := findDirectDcSend(effs)
 	var relayRpc *corev1.RelayRpcEffect
 	for _, eff := range effs {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			directEff = dc
-		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 			relayRpc = r
 		}
 	}
-	if directEff == nil || relayRpc == nil {
-		t.Fatalf("expected CreateSession dual-send on both DIRECT and RELAY Forward, got direct=%v relay=%v", directEff, relayRpc)
+	if directSend == nil || relayRpc == nil {
+		t.Fatalf("expected CreateSession dual-send on both DIRECT and RELAY Forward, got direct=%v relay=%v", directSend, relayRpc)
 	}
 	var fwdReq v1.ForwardRequest
 	if err := proto.Unmarshal(relayRpc.RequestBytes, &fwdReq); err != nil {
 		t.Fatalf("unmarshal ForwardRequest: %v", err)
 	}
 	var directEnv v1.Envelope
-	if err := proto.Unmarshal(directEff.RawSealedEnvelope, &directEnv); err != nil {
-		t.Fatalf("unmarshal RawSealedEnvelope: %v", err)
+	if err := proto.Unmarshal(directSend.Payload, &directEnv); err != nil {
+		t.Fatalf("unmarshal Payload: %v", err)
 	}
-	if len(directEff.RawSealedEnvelope) == 0 || fwdReq.Command == nil || !bytes.Equal(directEnv.Ciphertext, fwdReq.Command.Ciphertext) {
+	if len(directSend.Payload) == 0 || fwdReq.Command == nil || !bytes.Equal(directEnv.Ciphertext, fwdReq.Command.Ciphertext) {
 		t.Fatalf("dual-send legs must carry identical SealedEnvelope bytes")
 	}
 
@@ -1264,7 +1220,7 @@ func TestSyncDirectCreateSessionDualSendAndBulkSingleLeg(t *testing.T) {
 	}
 	dispatchCount := 0
 	for _, eff := range bulkEffs {
-		if eff.GetTransport().GetDispatchCommand() != nil || (eff.GetTransport().GetRelayRpc() != nil && eff.GetTransport().GetRelayRpc().Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD) {
+		if eff.GetTransport().GetDirectDcSendMessage() != nil || (eff.GetTransport().GetRelayRpc() != nil && eff.GetTransport().GetRelayRpc().Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD) {
 			dispatchCount++
 		}
 	}
@@ -1295,7 +1251,7 @@ func TestSyncDirectLegacyDaemonCreateSessionStaysRelayOnly(t *testing.T) {
 	}
 	var directCount, relayCount int
 	for _, eff := range effs {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if eff.GetTransport().GetDirectDcSendMessage() != nil {
 			directCount++
 		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
@@ -1320,7 +1276,7 @@ func TestSyncDirectLegacyDaemonCreateSessionStaysRelayOnly(t *testing.T) {
 	}
 	directCount, relayCount = 0, 0
 	for _, eff := range sendEffs {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
+		if eff.GetTransport().GetDirectDcSendMessage() != nil {
 			directCount++
 		}
 		if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
@@ -1524,17 +1480,15 @@ func TestDirectEventsAppendImmediatelyWhenAnchoredBySnapshot(t *testing.T) {
 
 	ev1201 := h.sealDirectEvent(sid, 1201, h.daemon)
 	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-			DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-				MachineId:    h.daemon.id,
-				SessionId:    sid,
-				PcId:         h.readPCID,
-				RawEnvelopes: testrelay.MustRawSlice([]*v1.Envelope{ev1201}),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        h.readPCID,
+				RawEnvelope: mustMarshal(ev1201),
 			},
 		}}},
 	})
 	if buf.WindowStartSeq() != 701 || buf.WindowEndSeq() != 1201 || len(buf.ShownEvents()) != 501 {
-		t.Fatalf("expected DirectEventsReceived to append seq=1201 immediately onto anchored [701..1200], got start=%d end=%d len=%d",
+		t.Fatalf("expected DirectDcMessageReceived to append seq=1201 immediately onto anchored [701..1200], got start=%d end=%d len=%d",
 			buf.WindowStartSeq(), buf.WindowEndSeq(), len(buf.ShownEvents()))
 	}
 }
@@ -1577,24 +1531,21 @@ func TestSyncDirectStatelessBlobBulkRoutingAndRawEnvelopes(t *testing.T) {
 		if !ok {
 			t.Fatalf("%s: expected WriteBlobChunk to dispatch", tc.name)
 		}
-		var dc *corev1.DispatchCommandEffect
+		dcSend := findDirectDcSend(effs)
 		var relayFwd *corev1.RelayRpcEffect
 		for _, eff := range effs {
-			if d := eff.GetTransport().GetDispatchCommand(); d != nil {
-				dc = d
-			}
 			if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
 				relayFwd = r
 			}
 		}
-		if dc == nil || relayFwd != nil {
-			t.Fatalf("%s: expected single-leg Direct dispatch (no relay leg), got dc=%v relay=%v", tc.name, dc != nil, relayFwd != nil)
+		if dcSend == nil || relayFwd != nil {
+			t.Fatalf("%s: expected single-leg Direct dispatch (no relay leg), got dc=%v relay=%v", tc.name, dcSend != nil, relayFwd != nil)
 		}
-		if dc.RouteLeg != corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT || dc.DirectPcId != h.bulkPCID {
-			t.Fatalf("%s: expected Direct bulkPCID=%d, got leg=%v pcID=%d", tc.name, h.bulkPCID, dc.RouteLeg, dc.DirectPcId)
+		if dcSend.PcId != h.bulkPCID {
+			t.Fatalf("%s: expected Direct bulkPCID=%d, got pcID=%d", tc.name, h.bulkPCID, dcSend.PcId)
 		}
 		var env v1.Envelope
-		if err := proto.Unmarshal(dc.RawSealedEnvelope, &env); err != nil {
+		if err := proto.Unmarshal(dcSend.Payload, &env); err != nil {
 			t.Fatalf("%s: unmarshal sealed envelope: %v", tc.name, err)
 		}
 		hdr, err := devicesec.ParseHeader(env.SecurityHeader)
@@ -1623,10 +1574,8 @@ func TestSyncDirectStatelessBlobBulkRoutingAndRawEnvelopes(t *testing.T) {
 	if !okBadLen {
 		t.Fatal("expected mismatched-size WriteBlobChunk to dispatch via relay")
 	}
-	for _, eff := range effsBadLen {
-		if d := eff.GetTransport().GetDispatchCommand(); d != nil && d.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			t.Fatalf("mismatched chunk size must NOT route over Direct bulkPCID")
-		}
+	if findDirectDcSend(effsBadLen) != nil {
+		t.Fatalf("mismatched chunk size must NOT route over Direct bulkPCID")
 	}
 
 	// 3. ReadBlobChunk(shared_file) routes over Direct bulkPCID without BulkFileKey (deriving session_id/file_id from source),
@@ -1651,14 +1600,9 @@ func TestSyncDirectStatelessBlobBulkRoutingAndRawEnvelopes(t *testing.T) {
 	if !okRead {
 		t.Fatal("expected ReadBlobChunk to dispatch")
 	}
-	var readDC *corev1.DispatchCommandEffect
-	for _, eff := range effsRead {
-		if d := eff.GetTransport().GetDispatchCommand(); d != nil {
-			readDC = d
-		}
-	}
-	if readDC == nil || readDC.RouteLeg != corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT || readDC.DirectPcId != h.bulkPCID {
-		t.Fatalf("expected ReadBlobChunk over Direct bulkPCID=%d, got %+v", h.bulkPCID, readDC)
+	readSend := findDirectDcSend(effsRead)
+	if readSend == nil || readSend.PcId != h.bulkPCID {
+		t.Fatalf("expected ReadBlobChunk over Direct bulkPCID=%d, got %+v", h.bulkPCID, readSend)
 	}
 
 	// Build an uncompressed (Compression=0) ReadBlobChunk result envelope from daemon and verify ObservedBytes & settlement.
@@ -1690,16 +1634,16 @@ func TestSyncDirectStatelessBlobBulkRoutingAndRawEnvelopes(t *testing.T) {
 		},
 	}
 	rawResEnv := sealWireObj(t, actor, h.domain, s1, sec, nil, mustMarshal(resBody), devicesec.Result, h.daemon.id, sid, readReqID, 0)
+	h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+			DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: readSend.PcId, SendId: readSend.SendId, Ok: true, HandedOff: true},
+		}}},
+	})
 	settledStep := h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-			CommandOutcome: &corev1.CommandOutcomeEvent{
-				RequestId:       readReqID,
-				AttemptId:       readDC.AttemptId,
-				Source:          corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-				RouteWasDirect:  true,
-				DirectTicketId:  readDC.DirectTicketId,
-				AttemptBound:    true,
-				RawSealedResult: mustMarshal(rawResEnv),
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+			DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{
+				PcId:        readSend.PcId,
+				RawEnvelope: mustMarshal(rawResEnv),
 			},
 		}}},
 	})

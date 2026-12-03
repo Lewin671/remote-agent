@@ -88,25 +88,6 @@ public interface TransportEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.PushRpcResultEffect getPushRpcResult();
 
   /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   * @return Whether the watchedSessions field is set.
-   */
-  boolean hasWatchedSessions();
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   * @return The watchedSessions.
-   */
-  io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect getWatchedSessions();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleMachinePollEffect schedule_machine_poll = 9 [json_name = "scheduleMachinePoll"];</code>
    * @return Whether the scheduleMachinePoll field is set.
    */

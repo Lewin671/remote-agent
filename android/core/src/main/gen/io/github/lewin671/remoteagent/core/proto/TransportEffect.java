@@ -26,7 +26,6 @@ public  final class TransportEffect extends
     RELAY_RPC(5),
     RELAY_RPC_CANCEL(6),
     PUSH_RPC_RESULT(7),
-    WATCHED_SESSIONS(8),
     SCHEDULE_MACHINE_POLL(9),
     PREPARE_CLEANUP_SESSION(10),
     DIRECT_PREFERENCE(11),
@@ -72,7 +71,6 @@ public  final class TransportEffect extends
         case 5: return RELAY_RPC;
         case 6: return RELAY_RPC_CANCEL;
         case 7: return PUSH_RPC_RESULT;
-        case 8: return WATCHED_SESSIONS;
         case 9: return SCHEDULE_MACHINE_POLL;
         case 10: return PREPARE_CLEANUP_SESSION;
         case 11: return DIRECT_PREFERENCE;
@@ -476,78 +474,6 @@ public  final class TransportEffect extends
    */
   private void clearPushRpcResult() {
     if (effectCase_ == 7) {
-      effectCase_ = 0;
-      effect_ = null;
-    }
-  }
-
-  public static final int WATCHED_SESSIONS_FIELD_NUMBER = 8;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   */
-  @java.lang.Override
-  public boolean hasWatchedSessions() {
-    return effectCase_ == 8;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect getWatchedSessions() {
-    if (effectCase_ == 8) {
-       return (io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect) effect_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setWatchedSessions(io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect value) {
-    value.getClass();  // minimal bytecode null check
-    effect_ = value;
-    effectCase_ = 8;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeWatchedSessions(io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect value) {
-    value.getClass();  // minimal bytecode null check
-    if (effectCase_ == 8 &&
-        effect_ != io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect.getDefaultInstance()) {
-      effect_ = io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect) effect_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      effect_ = value;
-    }
-    effectCase_ = 8;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-   */
-  private void clearWatchedSessions() {
-    if (effectCase_ == 8) {
       effectCase_ = 0;
       effect_ = null;
     }
@@ -2195,78 +2121,6 @@ public  final class TransportEffect extends
     }
 
     /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-     */
-    @java.lang.Override
-    public boolean hasWatchedSessions() {
-      return instance.hasWatchedSessions();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect getWatchedSessions() {
-      return instance.getWatchedSessions();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-     */
-    public Builder setWatchedSessions(io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect value) {
-      copyOnWrite();
-      instance.setWatchedSessions(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-     */
-    public Builder setWatchedSessions(
-        io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect.Builder builderForValue) {
-      copyOnWrite();
-      instance.setWatchedSessions(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-     */
-    public Builder mergeWatchedSessions(io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect value) {
-      copyOnWrite();
-      instance.mergeWatchedSessions(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.WatchedSessionsEffect watched_sessions = 8 [json_name = "watchedSessions"];</code>
-     */
-    public Builder clearWatchedSessions() {
-      copyOnWrite();
-      instance.clearWatchedSessions();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleMachinePollEffect schedule_machine_poll = 9 [json_name = "scheduleMachinePoll"];</code>
      */
     @java.lang.Override
@@ -3395,7 +3249,6 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.RelayRpcEffect.class,
             io.github.lewin671.remoteagent.core.proto.RelayRpcCancelEffect.class,
             io.github.lewin671.remoteagent.core.proto.PushRpcResultEffect.class,
-            io.github.lewin671.remoteagent.core.proto.WatchedSessionsEffect.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleMachinePollEffect.class,
             io.github.lewin671.remoteagent.core.proto.PrepareCleanupSessionEffect.class,
             io.github.lewin671.remoteagent.core.proto.DirectPreferenceEffect.class,
@@ -3421,12 +3274,12 @@ public  final class TransportEffect extends
             io.github.lewin671.remoteagent.core.proto.DirectDcCancelSendEffect.class,
           };
           java.lang.String info =
-              "\u0000\u001f\u0001\u0000\u0001\u001f\u001f\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
-              "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
-              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
-              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d" +
-              "<\u0000\u001e<\u0000\u001f<\u0000";
+              "\u0000\u001e\u0001\u0000\u0001\u001f\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000" +
+              "\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011" +
+              "<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000" +
+              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e" +
+              "<\u0000\u001f<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

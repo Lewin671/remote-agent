@@ -86,7 +86,6 @@ func (e *Engine) handleTransportConfig(ctx *StepContext, ev *corev1.TransportCon
 	}
 	c := e.ensureTransportCoord()
 	e.platformAgent = ev.PlatformAgent
-	e.directDcBytePipe = ev.DirectDcBytePipe
 	pv := uint64(ev.ProtocolVersion)
 	if pv == 0 {
 		pv = uint64(PeerVersion)
@@ -350,7 +349,6 @@ func (e *Engine) handleTerminalStream(ctx *StepContext, ev *corev1.TerminalStrea
 }
 
 func (e *Engine) syncDirectWatched(ctx *StepContext) {
-	e.emitWatchedSessionsIfChanged(ctx)
 	if e.transportCoord == nil {
 		return
 	}
@@ -444,12 +442,6 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			})
 			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectSignalSend{
 				DirectSignalSend: &corev1.DirectSignalSendEffect{
-					ToDevice:     eff.ToDevice,
-					FrameClass:   eff.FrameClass,
-					FrameId:      eff.FrameID,
-					Sealed:       eff.Sealed,
-					DeadlineMs:   eff.DeadlineMs,
-					Critical:     eff.Critical,
 					RawPeerFrame: rawPeerFrame,
 				},
 			}}),

@@ -273,17 +273,6 @@ message FetchSessionAction {
   string session_id = 1;
 }
 
-// Transitional: Android/iOS 迁移后删除，改由 DirectDcMessageReceivedEvent 统一路由。
-message DirectEventsReceivedEvent {
-  reserved 3, 10;
-  reserved "events", "wire_envelopes";
-  string machine_id = 1;
-  string session_id = 2;
-  uint64 pc_id = 4;
-  string sender = 5;
-  repeated bytes raw_envelopes = 11;
-}
-
 message HomeSetScopeAction {
   string scope_key = 1;
 }
@@ -575,6 +564,8 @@ message SettingsEvent {
 }
 
 message TransportEvent {
+  reserved 10;
+  reserved "direct_events_received";
   oneof event {
     StreamReadyEvent stream_ready = 1;
     StreamClosedEvent stream_closed = 2;
@@ -585,7 +576,6 @@ message TransportEvent {
     PushRpcAction push_rpc = 7;
     TransportConfigEvent transport_config = 8;
     DirectPreferencesLoadedEvent direct_preferences_loaded = 9;
-    DirectEventsReceivedEvent direct_events_received = 10;
     DirectSignalReceivedEvent direct_signal_received = 11;
     DirectSignalDeliveryEvent direct_signal_delivery = 12;
     DirectPcCreatedEvent direct_pc_created = 13;
@@ -902,6 +892,8 @@ message MediaEffect {
 }
 
 message TransportEffect {
+  reserved 8;
+  reserved "watched_sessions";
   oneof effect {
     OpenStreamEffect open_stream = 1;
     CloseStreamEffect close_stream = 2;
@@ -910,8 +902,6 @@ message TransportEffect {
     RelayRpcEffect relay_rpc = 5;
     RelayRpcCancelEffect relay_rpc_cancel = 6;
     PushRpcResultEffect push_rpc_result = 7;
-    // Transitional: Android/iOS 迁移后删除。
-    WatchedSessionsEffect watched_sessions = 8;
     ScheduleMachinePollEffect schedule_machine_poll = 9;
     PrepareCleanupSessionEffect prepare_cleanup_session = 10;
     DirectPreferenceEffect direct_preference = 11;

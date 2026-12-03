@@ -371,7 +371,7 @@ func (e *Engine) emitCommandLeg(
 		e.emitCommandRelayLegViaPipe(ctx, prep, attemptID)
 		return
 	}
-	if isDirect && e.directDcBytePipe && !e.demoMode && prep.SealedEnvelope != nil {
+	if isDirect && !e.demoMode && prep.SealedEnvelope != nil {
 		e.emitCommandDirectLegViaPipe(ctx, prep, attemptID, dec)
 		return
 	}
@@ -420,7 +420,7 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 			return
 		}
 	}
-	if !e.demoMode && e.directDcBytePipe && prep.SealedEnvelope == nil {
+	if !e.demoMode && prep.SealedEnvelope == nil {
 		if prep.Dispatch.HasPrior() {
 			e.settleCommand(ctx, prep, outcome.Unknown, nil, errCodeUnknown, world.Reason{Kind: world.ReasonReplyUnverified}, false)
 		} else {
@@ -454,7 +454,7 @@ func (e *Engine) emitCommandAttempt(ctx *StepContext, prep *PreparedCommand, ret
 				timeoutMs: dec.TimeoutMs,
 				ticketID:  dec.TicketID,
 			}
-			if e.directDcBytePipe && !e.demoMode {
+			if !e.demoMode {
 				if _, failDetail := e.prepareDirectRpcSend(prep, directArg); failDetail != "" {
 					if dec.TicketID != 0 {
 						e.emitCoordEffects(ctx, e.transportCoord.FailTicket(e.nowMs, dec.TicketID))

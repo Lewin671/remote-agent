@@ -391,105 +391,6 @@ func (x *ConnectionViewModel) GetClockSkewNotice() *Text {
 	return nil
 }
 
-// WatchedSessionRoute pairs a watched session ID with its owning machine ID for direct-event gating.
-type WatchedSessionRoute struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	MachineId     string                 `protobuf:"bytes,2,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *WatchedSessionRoute) Reset() {
-	*x = WatchedSessionRoute{}
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WatchedSessionRoute) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WatchedSessionRoute) ProtoMessage() {}
-
-func (x *WatchedSessionRoute) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WatchedSessionRoute.ProtoReflect.Descriptor instead.
-func (*WatchedSessionRoute) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *WatchedSessionRoute) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-func (x *WatchedSessionRoute) GetMachineId() string {
-	if x != nil {
-		return x.MachineId
-	}
-	return ""
-}
-
-// WatchedSessionsEffect updates the shell's watched-session route table whenever watched sessions
-// or their owning machine IDs change.
-type WatchedSessionsEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Sessions      []*WatchedSessionRoute `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *WatchedSessionsEffect) Reset() {
-	*x = WatchedSessionsEffect{}
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *WatchedSessionsEffect) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*WatchedSessionsEffect) ProtoMessage() {}
-
-func (x *WatchedSessionsEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use WatchedSessionsEffect.ProtoReflect.Descriptor instead.
-func (*WatchedSessionsEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *WatchedSessionsEffect) GetSessions() []*WatchedSessionRoute {
-	if x != nil {
-		return x.Sessions
-	}
-	return nil
-}
-
 // UsageCacheRequestEffect asks the shell to hydrate (delete_cache=false) or delete (delete_cache=true)
 // the cached 7-day usage snapshot for machine_id.
 type UsageCacheRequestEffect struct {
@@ -502,7 +403,7 @@ type UsageCacheRequestEffect struct {
 
 func (x *UsageCacheRequestEffect) Reset() {
 	*x = UsageCacheRequestEffect{}
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -514,7 +415,7 @@ func (x *UsageCacheRequestEffect) String() string {
 func (*UsageCacheRequestEffect) ProtoMessage() {}
 
 func (x *UsageCacheRequestEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[6]
+	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -527,7 +428,7 @@ func (x *UsageCacheRequestEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheRequestEffect.ProtoReflect.Descriptor instead.
 func (*UsageCacheRequestEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *UsageCacheRequestEffect) GetMachineId() string {
@@ -554,7 +455,7 @@ type SyncPushSubscriptionEffect struct {
 
 func (x *SyncPushSubscriptionEffect) Reset() {
 	*x = SyncPushSubscriptionEffect{}
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +467,7 @@ func (x *SyncPushSubscriptionEffect) String() string {
 func (*SyncPushSubscriptionEffect) ProtoMessage() {}
 
 func (x *SyncPushSubscriptionEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[7]
+	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +480,7 @@ func (x *SyncPushSubscriptionEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncPushSubscriptionEffect.ProtoReflect.Descriptor instead.
 func (*SyncPushSubscriptionEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{5}
 }
 
 // ResolveNotificationTapAction asks Core to resolve a tapped scheduled notification into a navigation effect.
@@ -593,7 +494,7 @@ type ResolveNotificationTapAction struct {
 
 func (x *ResolveNotificationTapAction) Reset() {
 	*x = ResolveNotificationTapAction{}
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -605,7 +506,7 @@ func (x *ResolveNotificationTapAction) String() string {
 func (*ResolveNotificationTapAction) ProtoMessage() {}
 
 func (x *ResolveNotificationTapAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_connection_view_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -618,7 +519,7 @@ func (x *ResolveNotificationTapAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveNotificationTapAction.ProtoReflect.Descriptor instead.
 func (*ResolveNotificationTapAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_connection_view_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ResolveNotificationTapAction) GetSessionId() string {
@@ -672,14 +573,7 @@ const file_remoteagent_core_v1_connection_view_proto_rawDesc = "" +
 	"\x11clock_skew_notice\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\x0fclockSkewNoticeJ\x04\b\x06\x10\aJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
 	"J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x12\x10\x13J\x04\b\x13\x10\x14R\x11network_availableR\x0einitial_listedR\x0fsecurity_loadedR\tis_memberR\x14account_clock_skewedR\x12disconnected_at_msR\vreason_textR\x16clock_skew_banner_textR\x13authority_device_idR\n" +
-	"is_manager\"S\n" +
-	"\x13WatchedSessionRoute\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
-	"\n" +
-	"machine_id\x18\x02 \x01(\tR\tmachineId\"]\n" +
-	"\x15WatchedSessionsEffect\x12D\n" +
-	"\bsessions\x18\x01 \x03(\v2(.remoteagent.core.v1.WatchedSessionRouteR\bsessions\"[\n" +
+	"is_manager\"[\n" +
 	"\x17UsageCacheRequestEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
@@ -710,38 +604,35 @@ func file_remoteagent_core_v1_connection_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_connection_view_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_remoteagent_core_v1_connection_view_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_remoteagent_core_v1_connection_view_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_remoteagent_core_v1_connection_view_proto_goTypes = []any{
 	(ConnBannerKind)(0),                  // 0: remoteagent.core.v1.ConnBannerKind
 	(*ConnectionScreenRequest)(nil),      // 1: remoteagent.core.v1.ConnectionScreenRequest
 	(*ConnBannerView)(nil),               // 2: remoteagent.core.v1.ConnBannerView
 	(*ConnectionServerDetailsView)(nil),  // 3: remoteagent.core.v1.ConnectionServerDetailsView
 	(*ConnectionViewModel)(nil),          // 4: remoteagent.core.v1.ConnectionViewModel
-	(*WatchedSessionRoute)(nil),          // 5: remoteagent.core.v1.WatchedSessionRoute
-	(*WatchedSessionsEffect)(nil),        // 6: remoteagent.core.v1.WatchedSessionsEffect
-	(*UsageCacheRequestEffect)(nil),      // 7: remoteagent.core.v1.UsageCacheRequestEffect
-	(*SyncPushSubscriptionEffect)(nil),   // 8: remoteagent.core.v1.SyncPushSubscriptionEffect
-	(*ResolveNotificationTapAction)(nil), // 9: remoteagent.core.v1.ResolveNotificationTapAction
-	(*Text)(nil),                         // 10: remoteagent.core.v1.Text
-	(ConnState)(0),                       // 11: remoteagent.core.v1.ConnState
+	(*UsageCacheRequestEffect)(nil),      // 5: remoteagent.core.v1.UsageCacheRequestEffect
+	(*SyncPushSubscriptionEffect)(nil),   // 6: remoteagent.core.v1.SyncPushSubscriptionEffect
+	(*ResolveNotificationTapAction)(nil), // 7: remoteagent.core.v1.ResolveNotificationTapAction
+	(*Text)(nil),                         // 8: remoteagent.core.v1.Text
+	(ConnState)(0),                       // 9: remoteagent.core.v1.ConnState
 }
 var file_remoteagent_core_v1_connection_view_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.ConnBannerView.kind:type_name -> remoteagent.core.v1.ConnBannerKind
-	10, // 1: remoteagent.core.v1.ConnBannerView.text:type_name -> remoteagent.core.v1.Text
-	10, // 2: remoteagent.core.v1.ConnBannerView.detail_text:type_name -> remoteagent.core.v1.Text
-	10, // 3: remoteagent.core.v1.ConnBannerView.failed_text:type_name -> remoteagent.core.v1.Text
-	10, // 4: remoteagent.core.v1.ConnectionServerDetailsView.reason_text:type_name -> remoteagent.core.v1.Text
-	11, // 5: remoteagent.core.v1.ConnectionViewModel.state:type_name -> remoteagent.core.v1.ConnState
-	10, // 6: remoteagent.core.v1.ConnectionViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	8,  // 1: remoteagent.core.v1.ConnBannerView.text:type_name -> remoteagent.core.v1.Text
+	8,  // 2: remoteagent.core.v1.ConnBannerView.detail_text:type_name -> remoteagent.core.v1.Text
+	8,  // 3: remoteagent.core.v1.ConnBannerView.failed_text:type_name -> remoteagent.core.v1.Text
+	8,  // 4: remoteagent.core.v1.ConnectionServerDetailsView.reason_text:type_name -> remoteagent.core.v1.Text
+	9,  // 5: remoteagent.core.v1.ConnectionViewModel.state:type_name -> remoteagent.core.v1.ConnState
+	8,  // 6: remoteagent.core.v1.ConnectionViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
 	2,  // 7: remoteagent.core.v1.ConnectionViewModel.banner:type_name -> remoteagent.core.v1.ConnBannerView
 	3,  // 8: remoteagent.core.v1.ConnectionViewModel.server_details:type_name -> remoteagent.core.v1.ConnectionServerDetailsView
-	10, // 9: remoteagent.core.v1.ConnectionViewModel.clock_skew_notice:type_name -> remoteagent.core.v1.Text
-	5,  // 10: remoteagent.core.v1.WatchedSessionsEffect.sessions:type_name -> remoteagent.core.v1.WatchedSessionRoute
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	8,  // 9: remoteagent.core.v1.ConnectionViewModel.clock_skew_notice:type_name -> remoteagent.core.v1.Text
+	10, // [10:10] is the sub-list for method output_type
+	10, // [10:10] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_connection_view_proto_init() }
@@ -757,7 +648,7 @@ func file_remoteagent_core_v1_connection_view_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_connection_view_proto_rawDesc), len(file_remoteagent_core_v1_connection_view_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   9,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -840,7 +840,6 @@ class Remote(
             serverHost = directServerHost,
             configuredStun = directConfiguredStun,
             platformAgent = "android",
-            directDcBytePipe = true,
         )
         coreHost.sendDirectPreferencesLoaded(
             runCatching { directPrefs.allEnabled(account.server, account.deviceId) }.getOrDefault(emptyMap()),
@@ -963,8 +962,7 @@ class Remote(
                             .setProtocolVersion(PEER_PROTOCOL_VERSION)
                             .setServerHost(directServerHost)
                             .setConfiguredStun(directConfiguredStun)
-                            .setPlatformAgent("android")
-                            .setDirectDcBytePipe(true),
+                            .setPlatformAgent("android"),
                     ))
                     .build(),
             )

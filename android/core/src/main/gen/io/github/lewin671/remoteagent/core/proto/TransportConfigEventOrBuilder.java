@@ -69,16 +69,4 @@ public interface TransportConfigEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPlatformAgentBytes();
-
-  /**
-   * <pre>
-   * Transitional: set by shells migrated to DirectDcSendMessageEffect /
-   * DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool direct_dc_byte_pipe = 7 [json_name = "directDcBytePipe"];</code>
-   * @return The directDcBytePipe.
-   */
-  boolean getDirectDcBytePipe();
 }

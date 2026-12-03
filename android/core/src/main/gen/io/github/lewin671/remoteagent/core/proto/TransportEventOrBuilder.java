@@ -110,17 +110,6 @@ public interface TransportEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DirectPreferencesLoadedEvent getDirectPreferencesLoaded();
 
   /**
-   * <code>.remoteagent.core.v1.DirectEventsReceivedEvent direct_events_received = 10 [json_name = "directEventsReceived"];</code>
-   * @return Whether the directEventsReceived field is set.
-   */
-  boolean hasDirectEventsReceived();
-  /**
-   * <code>.remoteagent.core.v1.DirectEventsReceivedEvent direct_events_received = 10 [json_name = "directEventsReceived"];</code>
-   * @return The directEventsReceived.
-   */
-  io.github.lewin671.remoteagent.core.proto.DirectEventsReceivedEvent getDirectEventsReceived();
-
-  /**
    * <code>.remoteagent.core.v1.DirectSignalReceivedEvent direct_signal_received = 11 [json_name = "directSignalReceived"];</code>
    * @return Whether the directSignalReceived field is set.
    */

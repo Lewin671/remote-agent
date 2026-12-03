@@ -54,18 +54,6 @@ message ConnectionViewModel {
   Text clock_skew_notice = 20;
 }
 
-// WatchedSessionRoute pairs a watched session ID with its owning machine ID for direct-event gating.
-message WatchedSessionRoute {
-  string session_id = 1;
-  string machine_id = 2;
-}
-
-// WatchedSessionsEffect updates the shell's watched-session route table whenever watched sessions
-// or their owning machine IDs change.
-message WatchedSessionsEffect {
-  repeated WatchedSessionRoute sessions = 1;
-}
-
 // UsageCacheRequestEffect asks the shell to hydrate (delete_cache=false) or delete (delete_cache=true)
 // the cached 7-day usage snapshot for machine_id.
 message UsageCacheRequestEffect {

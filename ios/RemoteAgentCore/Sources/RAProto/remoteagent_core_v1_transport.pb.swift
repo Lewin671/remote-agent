@@ -346,11 +346,6 @@ public struct PBCoreTransportConfigEvent: Sendable {
 
   public var platformAgent: String = String()
 
-  /// Transitional: set by shells migrated to DirectDcSendMessageEffect /
-  /// DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-  /// Android/iOS 迁移后删除并默认启用。
-  public var directDcBytePipe: Bool = false
-
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -661,21 +656,8 @@ public struct PBCoreDirectSignalSendEffect: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
-  public var toDevice: Data = Data()
-
-  public var frameClass: UInt32 = 0
-
-  public var frameID: Data = Data()
-
-  public var sealed: Data = Data()
-
-  public var deadlineMs: Int64 = 0
-
-  public var critical: Bool = false
-
   /// Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
-  /// migrated shells write these bytes verbatim to the main WebSocket leg.
+  /// shells write these bytes verbatim to the main WebSocket leg.
   public var rawPeerFrame: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1120,7 +1102,7 @@ extension PBCoreDirectStatsReport: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportConfigEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}account\0\u{3}protocol_version\0\u{3}server_host\0\u{3}configured_stun\0\u{3}platform_agent\0\u{3}direct_dc_byte_pipe\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}supported\0\u{1}account\0\u{3}protocol_version\0\u{3}server_host\0\u{3}configured_stun\0\u{3}platform_agent\0\u{b}direct_dc_byte_pipe\0\u{c}\u{7}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1134,7 +1116,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
       case 4: try { try decoder.decodeSingularStringField(value: &self.serverHost) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.configuredStun) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.platformAgent) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.directDcBytePipe) }()
       default: break
       }
     }
@@ -1159,9 +1140,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if !self.platformAgent.isEmpty {
       try visitor.visitSingularStringField(value: self.platformAgent, fieldNumber: 6)
     }
-    if self.directDcBytePipe != false {
-      try visitor.visitSingularBoolField(value: self.directDcBytePipe, fieldNumber: 7)
-    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1172,7 +1150,6 @@ extension PBCoreTransportConfigEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.serverHost != rhs.serverHost {return false}
     if lhs.configuredStun != rhs.configuredStun {return false}
     if lhs.platformAgent != rhs.platformAgent {return false}
-    if lhs.directDcBytePipe != rhs.directDcBytePipe {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -1889,7 +1866,7 @@ extension PBCoreDirectDcSendResultEvent: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBCoreDirectSignalSendEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectSignalSendEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}to_device\0\u{3}frame_class\0\u{3}frame_id\0\u{1}sealed\0\u{3}deadline_ms\0\u{1}critical\0\u{3}raw_peer_frame\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{7}raw_peer_frame\0\u{b}to_device\0\u{b}frame_class\0\u{b}frame_id\0\u{b}sealed\0\u{b}deadline_ms\0\u{b}critical\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1897,12 +1874,6 @@ extension PBCoreDirectSignalSendEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBytesField(value: &self.toDevice) }()
-      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.frameClass) }()
-      case 3: try { try decoder.decodeSingularBytesField(value: &self.frameID) }()
-      case 4: try { try decoder.decodeSingularBytesField(value: &self.sealed) }()
-      case 5: try { try decoder.decodeSingularInt64Field(value: &self.deadlineMs) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.critical) }()
       case 7: try { try decoder.decodeSingularBytesField(value: &self.rawPeerFrame) }()
       default: break
       }
@@ -1910,24 +1881,6 @@ extension PBCoreDirectSignalSendEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.toDevice.isEmpty {
-      try visitor.visitSingularBytesField(value: self.toDevice, fieldNumber: 1)
-    }
-    if self.frameClass != 0 {
-      try visitor.visitSingularUInt32Field(value: self.frameClass, fieldNumber: 2)
-    }
-    if !self.frameID.isEmpty {
-      try visitor.visitSingularBytesField(value: self.frameID, fieldNumber: 3)
-    }
-    if !self.sealed.isEmpty {
-      try visitor.visitSingularBytesField(value: self.sealed, fieldNumber: 4)
-    }
-    if self.deadlineMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.deadlineMs, fieldNumber: 5)
-    }
-    if self.critical != false {
-      try visitor.visitSingularBoolField(value: self.critical, fieldNumber: 6)
-    }
     if !self.rawPeerFrame.isEmpty {
       try visitor.visitSingularBytesField(value: self.rawPeerFrame, fieldNumber: 7)
     }
@@ -1935,12 +1888,6 @@ extension PBCoreDirectSignalSendEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
   }
 
   public static func ==(lhs: PBCoreDirectSignalSendEffect, rhs: PBCoreDirectSignalSendEffect) -> Bool {
-    if lhs.toDevice != rhs.toDevice {return false}
-    if lhs.frameClass != rhs.frameClass {return false}
-    if lhs.frameID != rhs.frameID {return false}
-    if lhs.sealed != rhs.sealed {return false}
-    if lhs.deadlineMs != rhs.deadlineMs {return false}
-    if lhs.critical != rhs.critical {return false}
     if lhs.rawPeerFrame != rhs.rawPeerFrame {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true

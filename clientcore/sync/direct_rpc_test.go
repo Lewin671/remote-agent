@@ -16,22 +16,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func enableBytePipe(h *directSyncHarness) {
-	h.t.Helper()
-	h.step(&corev1.Event{
-		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
-			TransportConfig: &corev1.TransportConfigEvent{
-				Supported:        true,
-				Account:          h.account,
-				ProtocolVersion:  PeerVersion,
-				ServerHost:       "127.0.0.1",
-				PlatformAgent:    "TestBrowser/1.0",
-				DirectDcBytePipe: true,
-			},
-		}}},
-	})
-}
-
 func findDirectDcSend(effs []*corev1.Effect) *corev1.DirectDcSendMessageEffect {
 	for _, eff := range effs {
 		if s := eff.GetTransport().GetDirectDcSendMessage(); s != nil {
@@ -65,14 +49,12 @@ func findCancelDirectRpcTimer(effs []*corev1.Effect, key string) bool {
 }
 
 // TestDirectBytePipeWireByteIdentity proves that DirectDcSendMessageEffect.Payload
-// and DirectSignalSendEffect.RawPeerFrame are byte-for-byte identical to the
-// legacy shell-assembled wire bytes (no wire protocol change).
+// and DirectSignalSendEffect.RawPeerFrame carry canonical v1.Envelope / v1.PeerFrame wire bytes.
 func TestDirectBytePipeWireByteIdentity(t *testing.T) {
-	// 1. DirectSignalSendEffect.RawPeerFrame vs shell-encoded v1.PeerFrame.
+	// 1. DirectSignalSendEffect.RawPeerFrame decodes cleanly as v1.PeerFrame{DirectedPeerFrame}.
 	hSig := newDirectSyncHarness(t)
 	hSig.connectMainAndList("s-id")
 	hSig.driveDirectHandshake()
-	enableBytePipe(hSig)
 	// Unwatching s-id triggers a DirectEventSubscription control signal (DirectSignalSendEffect).
 	sigStep := hSig.step(&corev1.Event{
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
@@ -87,25 +69,19 @@ func TestDirectBytePipeWireByteIdentity(t *testing.T) {
 			break
 		}
 	}
-	if sigSend == nil {
-		t.Fatal("expected DirectSignalSendEffect during handshake")
+	if sigSend == nil || len(sigSend.RawPeerFrame) == 0 {
+		t.Fatal("expected DirectSignalSendEffect with RawPeerFrame")
 	}
-	wantPeerFrame := mustMarshal(&v1.PeerFrame{
-		Kind: &v1.PeerFrame_DirectedPeerFrame{
-			DirectedPeerFrame: &v1.DirectedPeerFrame{
-				ToDevice:   sigSend.ToDevice,
-				FrameClass: v1.FrameClass(sigSend.FrameClass),
-				FrameId:    sigSend.FrameId,
-				Sealed:     sigSend.Sealed,
-			},
-		},
-	})
-	if !bytes.Equal(sigSend.RawPeerFrame, wantPeerFrame) {
-		t.Fatalf("RawPeerFrame bytes differ from legacy PeerFrame encoding: got %dB want %dB", len(sigSend.RawPeerFrame), len(wantPeerFrame))
+	var pf v1.PeerFrame
+	if err := proto.Unmarshal(sigSend.RawPeerFrame, &pf); err != nil {
+		t.Fatalf("unmarshal RawPeerFrame: %v", err)
+	}
+	dpf := pf.GetDirectedPeerFrame()
+	if dpf == nil || !bytes.Equal(dpf.ToDevice, []byte(hSig.daemon.id)) || len(dpf.FrameId) == 0 || len(dpf.Sealed) == 0 {
+		t.Fatalf("unexpected DirectedPeerFrame in RawPeerFrame: %+v", dpf)
 	}
 
-	// 2. DirectDcSendMessageEffect.Payload vs legacy DispatchCommandEffect.RawSealedEnvelope
-	//    for the exact same sealed PreparedCommand must be byte-for-byte identical.
+	// 2. DirectDcSendMessageEffect.Payload matches the sealed PreparedCommand Envelope bytes.
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-cmd")
 	h.driveDirectHandshake()
@@ -116,46 +92,31 @@ func TestDirectBytePipeWireByteIdentity(t *testing.T) {
 			EntropyProvided: &corev1.EntropyProvided{RandomBytes: bytes.Repeat([]byte{0x33}, 128)},
 		}}},
 	})
-	reqID, ok, legacyEffs := h.submitAndDrain(SubmitCommandParams{
+	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
 		MachineID: h.daemon.id,
 		Command: &v1.Command{
 			Kind: &v1.Command_GetSettings{GetSettings: &v1.GetSettingsRequest{}},
 		},
 	})
 	if !ok {
-		t.Fatal("legacy submit failed")
+		t.Fatal("submit failed")
 	}
-	var legacyBytes []byte
-	for _, eff := range legacyEffs {
-		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.RouteLeg == corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT {
-			legacyBytes = dc.RawSealedEnvelope
+	for _, eff := range effs {
+		if eff.GetTransport().GetDispatchCommand() != nil {
+			t.Fatal("production direct command must not emit DispatchCommandEffect")
 		}
 	}
-	if len(legacyBytes) == 0 {
-		t.Fatal("expected legacy direct DispatchCommandEffect.RawSealedEnvelope")
+	send := findDirectDcSend(effs)
+	if send == nil {
+		t.Fatal("expected DirectDcSendMessageEffect")
 	}
 	prep := h.eng.inFlightCmds[reqID]
 	if prep == nil || prep.SealedEnvelope == nil {
 		t.Fatal("expected sealed PreparedCommand")
 	}
-	enableBytePipe(h)
-	resNew := h.eng.Run(func(ctx *StepContext) {
-		h.eng.emitCommandLeg(ctx, prep, false, "att-byte-pipe", corev1.CommandRouteLeg_COMMAND_ROUTE_LEG_DIRECT, directRouteArg{
-			pcID:      h.readPCID,
-			timeoutMs: 3_000,
-		})
-	})
-	for _, eff := range resNew.Effects {
-		if eff.GetTransport().GetDispatchCommand() != nil {
-			t.Fatal("byte-pipe mode must not emit DispatchCommandEffect")
-		}
-	}
-	send := findDirectDcSend(resNew.Effects)
-	if send == nil {
-		t.Fatal("expected DirectDcSendMessageEffect in byte-pipe mode")
-	}
-	if !bytes.Equal(legacyBytes, send.Payload) {
-		t.Fatalf("direct sealed envelope bytes differ: legacy=%dB new=%dB", len(legacyBytes), len(send.Payload))
+	wantBytes := mustMarshal(prep.SealedEnvelope)
+	if !bytes.Equal(wantBytes, send.Payload) {
+		t.Fatalf("direct sealed envelope bytes differ: want=%dB got=%dB", len(wantBytes), len(send.Payload))
 	}
 }
 
@@ -163,7 +124,6 @@ func TestDirectBytePipeRpcHappyPathAndEarlyReply(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-1")
 	h.driveDirectHandshake()
-	enableBytePipe(h)
 
 	// Happy path: DirectDcSendResult(ok=true) then DirectDcMessageReceived.
 	reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
@@ -246,7 +206,6 @@ func TestDirectBytePipeSendFailureHandedOffAttribution(t *testing.T) {
 		h := newDirectSyncHarness(t)
 		h.connectMainAndList("s-1")
 		h.driveDirectHandshake()
-		enableBytePipe(h)
 		h.eng.relayEpoch = "ep-1"
 
 		reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
@@ -317,7 +276,6 @@ func TestDirectBytePipeTimeoutPcCloseAndCancel(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-1")
 	h.driveDirectHandshake()
-	enableBytePipe(h)
 	h.eng.relayEpoch = "ep-1"
 
 	reqID1, ok, effs := h.submitAndDrain(SubmitCommandParams{
@@ -362,7 +320,6 @@ func TestDirectBytePipeTimeoutPcCloseAndCancel(t *testing.T) {
 		ht := newDirectSyncHarness(t)
 		ht.connectMainAndList("s-q")
 		ht.driveDirectHandshake()
-		enableBytePipe(ht)
 		ht.eng.relayEpoch = "ep-1"
 
 		reqID, ok, effsQ := ht.submitAndDrain(SubmitCommandParams{
@@ -415,7 +372,6 @@ func TestDirectBytePipeTimeoutPcCloseAndCancel(t *testing.T) {
 	h2 := newDirectSyncHarness(t)
 	h2.connectMainAndList("s-2")
 	h2.driveDirectHandshake()
-	enableBytePipe(h2)
 	h2.eng.relayEpoch = "ep-1"
 
 	reqID, ok, effs2 := h2.submitAndDrain(SubmitCommandParams{
@@ -486,7 +442,6 @@ func TestDirectBytePipePendingLimit128(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-1")
 	h.driveDirectHandshake()
-	enableBytePipe(h)
 	h.eng.relayEpoch = "ep-1"
 
 	// Preload enough entropy and fill 128 pending direct RPC slots.
@@ -526,19 +481,12 @@ func TestDirectBytePipeInboundEventSeqAndRateGate(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-ev")
 	h.driveDirectHandshake()
-	enableBytePipe(h)
 
-	// Confirm byte-pipe mode suppresses WatchedSessionsEffect.
-	watchRes := h.step(&corev1.Event{
+	h.step(&corev1.Event{
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-ev", Watched: true},
 		}}},
 	})
-	for _, eff := range watchRes.Effects {
-		if eff.GetTransport().GetWatchedSessions() != nil {
-			t.Fatal("byte-pipe mode must not emit WatchedSessionsEffect")
-		}
-	}
 
 	// Ensure event buffer is ready at seq 1 (so next expected is 2).
 	buf := newEventBuffer("s-ev", v1.Agent_AGENT_CODEX, h.now)
@@ -713,7 +661,6 @@ func TestDirectBytePipeMissingSealedEnvelopeSettlesImmediately(t *testing.T) {
 		h := newDirectSyncHarness(t)
 		h.connectMainAndList("s-missing")
 		h.driveDirectHandshake()
-		enableBytePipe(h)
 		// Detach security engine to simulate missing/unlocked security domain when command is emitted.
 		h.eng.secEngine = nil
 
@@ -770,7 +717,6 @@ func TestDirectBytePipeDualSendSyncFailureEmitsSingleRelayForward(t *testing.T) 
 		h := newDirectSyncHarness(t)
 		h.connectMainAndList("s-dual")
 		h.driveDirectHandshake()
-		enableBytePipe(h)
 		h.eng.relayEpoch = "ep-1"
 		h.eng.cachedToken = "tok-1"
 		h.eng.tokenExpiresMs = h.now + 60_000
@@ -816,7 +762,6 @@ func TestDirectBytePipeDualSendSyncFailureEmitsSingleRelayForward(t *testing.T) 
 		h := newDirectSyncHarness(t)
 		h.connectMainAndList("s-dual")
 		h.driveDirectHandshake()
-		enableBytePipe(h)
 		h.eng.relayEpoch = "ep-1"
 		h.eng.cachedToken = "tok-1"
 		h.eng.tokenExpiresMs = h.now + 60_000
@@ -866,7 +811,6 @@ func TestDirectBytePipeInboundTerminalOutput(t *testing.T) {
 	h := newDirectSyncHarness(t)
 	h.connectMainAndList("s-term")
 	h.driveDirectHandshake()
-	enableBytePipe(h)
 	h.ensureSessionSeed("s-term")
 
 	// Open terminal stream via Core terminal pipe.
@@ -928,67 +872,35 @@ func TestDirectBytePipeInboundTerminalOutput(t *testing.T) {
 	}
 }
 
-// Benchmarks comparing legacy shell-decoded direct path vs new DirectDc byte-pipe path.
+// Benchmarks for the DirectDc byte-pipe path.
 func BenchmarkDirectPushedEvents1000(b *testing.B) {
-	run := func(b *testing.B, useBytePipe bool) {
-		t := &testing.T{}
-		h := newDirectSyncHarness(t)
-		h.connectMainAndList("s-bench")
-		h.driveDirectHandshake()
-		if useBytePipe {
-			enableBytePipe(h)
-		}
-		const nEvents = 1000
-		rawEnvs := make([][]byte, nEvents)
-		for i := 0; i < nEvents; i++ {
-			rawEnvs[i] = mustMarshal(h.sealDirectEvent("s-bench", uint64(i+1), h.daemon))
-		}
-		var totalBytes int64
-		for _, r := range rawEnvs {
-			totalBytes += int64(len(r))
-		}
-		b.SetBytes(totalBytes)
-		b.ResetTimer()
-		for iter := 0; iter < b.N; iter++ {
-			buf := newEventBuffer("s-bench", v1.Agent_AGENT_CODEX, h.now)
-			buf.loaded = true
-			h.eng.buffers["s-bench"] = buf
-			for _, raw := range rawEnvs {
-				if useBytePipe {
-					// New path: shell forwards raw DC bytes directly without parsing or re-encoding.
-					h.step(&corev1.Event{
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
-							DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{PcId: h.readPCID, RawEnvelope: raw},
-						}}},
-					})
-				} else {
-					// Legacy path: shell decodes Envelope + Header, then re-marshals Envelope into DirectEventsReceivedEvent.
-					var env v1.Envelope
-					if err := proto.Unmarshal(raw, &env); err != nil {
-						b.Fatal(err)
-					}
-					var hdr v1.Header
-					if err := proto.Unmarshal(env.Header, &hdr); err != nil {
-						b.Fatal(err)
-					}
-					reencoded := mustMarshal(&env)
-					h.step(&corev1.Event{
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectEventsReceived{
-							DirectEventsReceived: &corev1.DirectEventsReceivedEvent{
-								MachineId:    h.daemon.id,
-								SessionId:    hdr.SessionId,
-								PcId:         h.readPCID,
-								Sender:       h.daemon.id,
-								RawEnvelopes: [][]byte{reencoded},
-							},
-						}}},
-					})
-				}
-			}
+	t := &testing.T{}
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-bench")
+	h.driveDirectHandshake()
+	const nEvents = 1000
+	rawEnvs := make([][]byte, nEvents)
+	for i := 0; i < nEvents; i++ {
+		rawEnvs[i] = mustMarshal(h.sealDirectEvent("s-bench", uint64(i+1), h.daemon))
+	}
+	var totalBytes int64
+	for _, r := range rawEnvs {
+		totalBytes += int64(len(r))
+	}
+	b.SetBytes(totalBytes)
+	b.ResetTimer()
+	for iter := 0; iter < b.N; iter++ {
+		buf := newEventBuffer("s-bench", v1.Agent_AGENT_CODEX, h.now)
+		buf.loaded = true
+		h.eng.buffers["s-bench"] = buf
+		for _, raw := range rawEnvs {
+			h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+					DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{PcId: h.readPCID, RawEnvelope: raw},
+				}}},
+			})
 		}
 	}
-	b.Run("LegacyShellDecoded", func(b *testing.B) { run(b, false) })
-	b.Run("NewBytePipe", func(b *testing.B) { run(b, true) })
 }
 
 func BenchmarkDirect50MiBDownload(b *testing.B) {
@@ -997,154 +909,110 @@ func BenchmarkDirect50MiBDownload(b *testing.B) {
 		numChunks = 800 // 800 * 64 KiB = 50 MiB
 	)
 	payload := bytes.Repeat([]byte{0xab}, chunkSize)
-	run := func(b *testing.B, useBytePipe bool) {
-		t := &testing.T{}
-		h := newDirectSyncHarness(t)
-		h.connectMainAndList("s-dl")
-		h.driveDirectHandshake()
-		if useBytePipe {
-			enableBytePipe(h)
-		}
-		s1, err := devicesec.ParseState(h.statesRaw[len(h.statesRaw)-1])
-		if err != nil {
-			b.Fatal(err)
-		}
-		sec := bytes.Repeat([]byte{0x22}, 32)
-		daemonActor := syncTestActor{
-			id: h.daemon.id, ed: h.daemon.signPriv, edP: h.daemon.signPub[:], x: h.daemon.xPriv, xPub: h.daemon.xPub,
-		}
-		b.SetBytes(int64(chunkSize * numChunks))
-		b.ResetTimer()
-		for iter := 0; iter < b.N; iter++ {
-			for i := 0; i < numChunks; i++ {
-				if i%16 == 0 {
-					h.step(&corev1.Event{
-						Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
-							EntropyProvided: &corev1.EntropyProvided{RandomBytes: bytes.Repeat([]byte{0x44}, 2048)},
-						}}},
-					})
-				}
-				reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
-					MachineID: h.daemon.id,
-					SessionID: "s-dl",
-					Command: &v1.Command{
-						Kind: &v1.Command_ReadBlobChunk{
-							ReadBlobChunk: &v1.ReadBlobChunkRequest{
-								Source: &v1.BlobReadSource{Source: &v1.BlobReadSource_SharedFile{
-									SharedFile: &v1.SharedFileSource{SessionId: "s-dl", FileId: "f-50m"},
-								}},
-								Offset: int64(i * chunkSize),
-							},
+	t := &testing.T{}
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-dl")
+	h.driveDirectHandshake()
+	s1, err := devicesec.ParseState(h.statesRaw[len(h.statesRaw)-1])
+	if err != nil {
+		b.Fatal(err)
+	}
+	sec := bytes.Repeat([]byte{0x22}, 32)
+	daemonActor := syncTestActor{
+		id: h.daemon.id, ed: h.daemon.signPriv, edP: h.daemon.signPub[:], x: h.daemon.xPriv, xPub: h.daemon.xPub,
+	}
+	b.SetBytes(int64(chunkSize * numChunks))
+	b.ResetTimer()
+	for iter := 0; iter < b.N; iter++ {
+		for i := 0; i < numChunks; i++ {
+			if i%16 == 0 {
+				h.step(&corev1.Event{
+					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+						EntropyProvided: &corev1.EntropyProvided{RandomBytes: bytes.Repeat([]byte{0x44}, 2048)},
+					}}},
+				})
+			}
+			reqID, ok, effs := h.submitAndDrain(SubmitCommandParams{
+				MachineID: h.daemon.id,
+				SessionID: "s-dl",
+				Command: &v1.Command{
+					Kind: &v1.Command_ReadBlobChunk{
+						ReadBlobChunk: &v1.ReadBlobChunkRequest{
+							Source: &v1.BlobReadSource{Source: &v1.BlobReadSource_SharedFile{
+								SharedFile: &v1.SharedFileSource{SessionId: "s-dl", FileId: "f-50m"},
+							}},
+							Offset: int64(i * chunkSize),
 						},
 					},
-					BulkFileKey: "s-dl/f-50m",
-					BulkBytes:   int64(chunkSize),
+				},
+				BulkFileKey: "s-dl/f-50m",
+				BulkBytes:   int64(chunkSize),
+			})
+			if !ok {
+				b.Fatal("submit chunk failed")
+			}
+			prep := h.eng.inFlightCmds[reqID]
+			if prep == nil {
+				b.Fatalf("chunk %d: missing prep for %q (effs=%d)", i, reqID, len(effs))
+			}
+			totalBytes := uint64(chunkSize * numChunks)
+			resRaw := mustMarshal(&v1.CommandResult{
+				Outcome:         "executed",
+				Reason:          "completed",
+				RequestKeyHash:  prep.RequestKeyHash,
+				PayloadHash:     prep.PayloadHash,
+				ResultAvailable: true,
+				Kind: &v1.CommandResult_ReadBlobChunk{
+					ReadBlobChunk: &v1.ReadBlobChunkResponse{Data: payload, TotalBytes: &totalBytes},
+				},
+			})
+			replyEnv := sealWireObj(t, daemonActor, h.domain, s1, sec, nil, resRaw, devicesec.Result, h.daemon.id, "s-dl", reqID, 0)
+			replyBytes := mustMarshal(replyEnv)
+			// Handle the 1-in-8 relay control sample if routing selected relay for this chunk.
+			var relayFwd *corev1.RelayRpcEffect
+			for _, eff := range effs {
+				if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
+					relayFwd = r
+				}
+			}
+			if relayFwd != nil {
+				var fwdReq v1.ForwardRequest
+				_ = proto.Unmarshal(relayFwd.RequestBytes, &fwdReq)
+				fwdResp := mustMarshal(&v1.ForwardResponse{
+					AttemptId: fwdReq.AttemptId,
+					Outcome:   "executed",
+					Reason:    "completed",
+					Result:    replyEnv,
 				})
-				if !ok {
-					b.Fatal("submit chunk failed")
-				}
-				prep := h.eng.inFlightCmds[reqID]
-				if prep == nil {
-					b.Fatalf("chunk %d: missing prep for %q (effs=%d)", i, reqID, len(effs))
-				}
-				totalBytes := uint64(chunkSize * numChunks)
-				resRaw := mustMarshal(&v1.CommandResult{
-					Outcome:         "executed",
-					Reason:          "completed",
-					RequestKeyHash:  prep.RequestKeyHash,
-					PayloadHash:     prep.PayloadHash,
-					ResultAvailable: true,
-					Kind: &v1.CommandResult_ReadBlobChunk{
-						ReadBlobChunk: &v1.ReadBlobChunkResponse{Data: payload, TotalBytes: &totalBytes},
-					},
+				res := h.step(&corev1.Event{
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+						RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: relayFwd.OpId, ResponseBytes: fwdResp},
+					}}},
 				})
-				replyEnv := sealWireObj(t, daemonActor, h.domain, s1, sec, nil, resRaw, devicesec.Result, h.daemon.id, "s-dl", reqID, 0)
-				replyBytes := mustMarshal(replyEnv)
-				// Handle the 1-in-8 relay control sample if routing selected relay for this chunk.
-				var relayFwd *corev1.RelayRpcEffect
-				for _, eff := range effs {
-					if r := eff.GetTransport().GetRelayRpc(); r != nil && r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD {
-						relayFwd = r
-					}
+				if len(res.Settled) != 1 || res.Settled[0].Category != outcome.Executed {
+					b.Fatalf("relay sample chunk %d failed: %+v", i, res.Settled)
 				}
-				if relayFwd != nil {
-					var fwdReq v1.ForwardRequest
-					_ = proto.Unmarshal(relayFwd.RequestBytes, &fwdReq)
-					fwdResp := mustMarshal(&v1.ForwardResponse{
-						AttemptId: fwdReq.AttemptId,
-						Outcome:   "executed",
-						Reason:    "completed",
-						Result:    replyEnv,
-					})
-					res := h.step(&corev1.Event{
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
-							RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: relayFwd.OpId, ResponseBytes: fwdResp},
-						}}},
-					})
-					if len(res.Settled) != 1 || res.Settled[0].Category != outcome.Executed {
-						b.Fatalf("relay sample chunk %d failed: %+v", i, res.Settled)
-					}
-					continue
-				}
-				if useBytePipe {
-					send := findDirectDcSend(effs)
-					if send == nil {
-						b.Fatal("expected DirectDcSendMessageEffect")
-					}
-					h.step(&corev1.Event{
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
-							DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: send.PcId, SendId: send.SendId, Ok: true, HandedOff: true},
-						}}},
-					})
-					res := h.step(&corev1.Event{
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
-							DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{PcId: send.PcId, RawEnvelope: replyBytes},
-						}}},
-					})
-					if len(res.Settled) != 1 || res.Settled[0].Category != outcome.Executed {
-						b.Fatalf("chunk %d failed: %+v", i, res.Settled)
-					}
-				} else {
-					var dc *corev1.DispatchCommandEffect
-					for _, eff := range effs {
-						if d := eff.GetTransport().GetDispatchCommand(); d != nil {
-							dc = d
-						}
-					}
-					if dc == nil {
-						b.Fatal("expected DispatchCommandEffect")
-					}
-					// Legacy shell path: decode Envelope + Header, then re-marshal Envelope into CommandOutcomeEvent.
-					var env v1.Envelope
-					_ = proto.Unmarshal(replyBytes, &env)
-					var hdr v1.Header
-					_ = proto.Unmarshal(env.Header, &hdr)
-					_ = hdr.RequestId
-					reencoded := mustMarshal(&env)
-					res := h.step(&corev1.Event{
-						Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
-							CommandOutcome: &corev1.CommandOutcomeEvent{
-								RequestId:       dc.RequestId,
-								AttemptId:       dc.AttemptId,
-								DirectTicketId:  dc.DirectTicketId,
-								Source:          corev1.OutcomeSource_OUTCOME_SOURCE_DAEMON,
-								AttemptBound:    true,
-								HandedOff:       true,
-								RouteWasDirect:  true,
-								ElapsedMs:       1,
-								RawSealedResult: reencoded,
-							},
-						}}},
-					})
-					if len(res.Settled) != 1 || res.Settled[0].Category != outcome.Executed {
-						b.Fatalf("legacy chunk %d failed: %+v", i, res.Settled)
-					}
-				}
+				continue
+			}
+			send := findDirectDcSend(effs)
+			if send == nil {
+				b.Fatal("expected DirectDcSendMessageEffect")
+			}
+			h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcSendResult{
+					DirectDcSendResult: &corev1.DirectDcSendResultEvent{PcId: send.PcId, SendId: send.SendId, Ok: true, HandedOff: true},
+				}}},
+			})
+			res := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDcMessageReceived{
+					DirectDcMessageReceived: &corev1.DirectDcMessageReceivedEvent{PcId: send.PcId, RawEnvelope: replyBytes},
+				}}},
+			})
+			if len(res.Settled) != 1 || res.Settled[0].Category != outcome.Executed {
+				b.Fatalf("chunk %d failed: %+v", i, res.Settled)
 			}
 		}
 	}
-	b.Run("LegacyShellDecoded", func(b *testing.B) { run(b, false) })
-	b.Run("NewBytePipe", func(b *testing.B) { run(b, true) })
 }
 
 // Ensure sha256 import stays unused-free if needed.

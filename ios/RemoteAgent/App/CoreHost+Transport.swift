@@ -264,7 +264,7 @@ extension CoreHost {
             }
             return true
 
-        case .cancelDispatch, .watchedSessions:
+        case .cancelDispatch:
             return true
 
         case .scheduleMachinePoll(let eff):

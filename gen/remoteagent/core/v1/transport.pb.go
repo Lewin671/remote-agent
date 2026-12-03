@@ -613,12 +613,8 @@ type TransportConfigEvent struct {
 	ServerHost      string                 `protobuf:"bytes,4,opt,name=server_host,json=serverHost,proto3" json:"server_host,omitempty"`
 	ConfiguredStun  string                 `protobuf:"bytes,5,opt,name=configured_stun,json=configuredStun,proto3" json:"configured_stun,omitempty"`
 	PlatformAgent   string                 `protobuf:"bytes,6,opt,name=platform_agent,json=platformAgent,proto3" json:"platform_agent,omitempty"`
-	// Transitional: set by shells migrated to DirectDcSendMessageEffect /
-	// DirectDcSendResultEvent / DirectDcMessageReceivedEvent.
-	// Android/iOS 迁移后删除并默认启用。
-	DirectDcBytePipe bool `protobuf:"varint,7,opt,name=direct_dc_byte_pipe,json=directDcBytePipe,proto3" json:"direct_dc_byte_pipe,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *TransportConfigEvent) Reset() {
@@ -691,13 +687,6 @@ func (x *TransportConfigEvent) GetPlatformAgent() string {
 		return x.PlatformAgent
 	}
 	return ""
-}
-
-func (x *TransportConfigEvent) GetDirectDcBytePipe() bool {
-	if x != nil {
-		return x.DirectDcBytePipe
-	}
-	return false
 }
 
 type DirectSignalReceivedEvent struct {
@@ -1763,15 +1752,8 @@ func (x *DirectDcSendResultEvent) GetError() string {
 
 type DirectSignalSendEffect struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
-	ToDevice   []byte `protobuf:"bytes,1,opt,name=to_device,json=toDevice,proto3" json:"to_device,omitempty"`
-	FrameClass uint32 `protobuf:"varint,2,opt,name=frame_class,json=frameClass,proto3" json:"frame_class,omitempty"`
-	FrameId    []byte `protobuf:"bytes,3,opt,name=frame_id,json=frameId,proto3" json:"frame_id,omitempty"`
-	Sealed     []byte `protobuf:"bytes,4,opt,name=sealed,proto3" json:"sealed,omitempty"`
-	DeadlineMs int64  `protobuf:"varint,5,opt,name=deadline_ms,json=deadlineMs,proto3" json:"deadline_ms,omitempty"`
-	Critical   bool   `protobuf:"varint,6,opt,name=critical,proto3" json:"critical,omitempty"`
 	// Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
-	// migrated shells write these bytes verbatim to the main WebSocket leg.
+	// shells write these bytes verbatim to the main WebSocket leg.
 	RawPeerFrame  []byte `protobuf:"bytes,7,opt,name=raw_peer_frame,json=rawPeerFrame,proto3" json:"raw_peer_frame,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1805,48 +1787,6 @@ func (x *DirectSignalSendEffect) ProtoReflect() protoreflect.Message {
 // Deprecated: Use DirectSignalSendEffect.ProtoReflect.Descriptor instead.
 func (*DirectSignalSendEffect) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_transport_proto_rawDescGZIP(), []int{24}
-}
-
-func (x *DirectSignalSendEffect) GetToDevice() []byte {
-	if x != nil {
-		return x.ToDevice
-	}
-	return nil
-}
-
-func (x *DirectSignalSendEffect) GetFrameClass() uint32 {
-	if x != nil {
-		return x.FrameClass
-	}
-	return 0
-}
-
-func (x *DirectSignalSendEffect) GetFrameId() []byte {
-	if x != nil {
-		return x.FrameId
-	}
-	return nil
-}
-
-func (x *DirectSignalSendEffect) GetSealed() []byte {
-	if x != nil {
-		return x.Sealed
-	}
-	return nil
-}
-
-func (x *DirectSignalSendEffect) GetDeadlineMs() int64 {
-	if x != nil {
-		return x.DeadlineMs
-	}
-	return 0
-}
-
-func (x *DirectSignalSendEffect) GetCritical() bool {
-	if x != nil {
-		return x.Critical
-	}
-	return false
 }
 
 func (x *DirectSignalSendEffect) GetRawPeerFrame() []byte {
@@ -2645,7 +2585,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\n" +
 	"dtls_state\x18\x02 \x01(\tR\tdtlsState\x12\x19\n" +
 	"\bdc_state\x18\x03 \x01(\tR\adcState\x12:\n" +
-	"\x05pairs\x18\x04 \x03(\v2$.remoteagent.core.v1.DirectStatsPairR\x05pairs\"\x99\x02\n" +
+	"\x05pairs\x18\x04 \x03(\v2$.remoteagent.core.v1.DirectStatsPairR\x05pairs\"\x85\x02\n" +
 	"\x14TransportConfigEvent\x12\x1c\n" +
 	"\tsupported\x18\x01 \x01(\bR\tsupported\x12\x18\n" +
 	"\aaccount\x18\x02 \x01(\tR\aaccount\x12)\n" +
@@ -2653,8 +2593,7 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\vserver_host\x18\x04 \x01(\tR\n" +
 	"serverHost\x12'\n" +
 	"\x0fconfigured_stun\x18\x05 \x01(\tR\x0econfiguredStun\x12%\n" +
-	"\x0eplatform_agent\x18\x06 \x01(\tR\rplatformAgent\x12-\n" +
-	"\x13direct_dc_byte_pipe\x18\a \x01(\bR\x10directDcBytePipe\"-\n" +
+	"\x0eplatform_agent\x18\x06 \x01(\tR\rplatformAgentJ\x04\b\a\x10\bR\x13direct_dc_byte_pipe\"-\n" +
 	"\x19DirectSignalReceivedEvent\x12\x10\n" +
 	"\x03raw\x18\x01 \x01(\fR\x03raw\"t\n" +
 	"\x19DirectSignalDeliveryEvent\x12\x19\n" +
@@ -2723,17 +2662,9 @@ const file_remoteagent_core_v1_transport_proto_rawDesc = "" +
 	"\x02ok\x18\x03 \x01(\bR\x02ok\x12\x1d\n" +
 	"\n" +
 	"handed_off\x18\x04 \x01(\bR\thandedOff\x12\x14\n" +
-	"\x05error\x18\x05 \x01(\tR\x05error\"\xec\x01\n" +
-	"\x16DirectSignalSendEffect\x12\x1b\n" +
-	"\tto_device\x18\x01 \x01(\fR\btoDevice\x12\x1f\n" +
-	"\vframe_class\x18\x02 \x01(\rR\n" +
-	"frameClass\x12\x19\n" +
-	"\bframe_id\x18\x03 \x01(\fR\aframeId\x12\x16\n" +
-	"\x06sealed\x18\x04 \x01(\fR\x06sealed\x12\x1f\n" +
-	"\vdeadline_ms\x18\x05 \x01(\x03R\n" +
-	"deadlineMs\x12\x1a\n" +
-	"\bcritical\x18\x06 \x01(\bR\bcritical\x12$\n" +
-	"\x0eraw_peer_frame\x18\a \x01(\fR\frawPeerFrame\"\xba\x01\n" +
+	"\x05error\x18\x05 \x01(\tR\x05error\"\xa3\x01\n" +
+	"\x16DirectSignalSendEffect\x12$\n" +
+	"\x0eraw_peer_frame\x18\a \x01(\fR\frawPeerFrameJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\tto_deviceR\vframe_classR\bframe_idR\x06sealedR\vdeadline_msR\bcritical\"\xba\x01\n" +
 	"\x14DirectPcCreateEffect\x12\x19\n" +
 	"\bround_id\x18\x01 \x01(\x04R\aroundId\x12\x1d\n" +
 	"\n" +

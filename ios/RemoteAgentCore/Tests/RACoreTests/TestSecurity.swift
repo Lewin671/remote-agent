@@ -490,9 +490,6 @@ final class TestCoreDriver: @unchecked Sendable {
             enqueueEvent(PBCoreEvent.with { $0.security.securityConfig = initialConfig })
         }
         if startSync {
-            enqueueEvent(PBCoreEvent.with {
-                $0.transport.transportConfig = .with { $0.directDcBytePipe = true }
-            })
             enqueueEvent(PBCoreEvent.with { $0.lifecycle.syncLifecycle.kind = .start })
         }
     }

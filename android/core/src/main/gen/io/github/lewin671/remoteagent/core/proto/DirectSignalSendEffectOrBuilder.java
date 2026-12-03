@@ -12,48 +12,8 @@ public interface DirectSignalSendEffectOrBuilder extends
 
   /**
    * <pre>
-   * Transitional: fields 1-4 kept for Android/iOS; Android/iOS 迁移后删除，只保留 raw_peer_frame。
-   * </pre>
-   *
-   * <code>bytes to_device = 1 [json_name = "toDevice"];</code>
-   * @return The toDevice.
-   */
-  com.google.protobuf.ByteString getToDevice();
-
-  /**
-   * <code>uint32 frame_class = 2 [json_name = "frameClass"];</code>
-   * @return The frameClass.
-   */
-  int getFrameClass();
-
-  /**
-   * <code>bytes frame_id = 3 [json_name = "frameId"];</code>
-   * @return The frameId.
-   */
-  com.google.protobuf.ByteString getFrameId();
-
-  /**
-   * <code>bytes sealed = 4 [json_name = "sealed"];</code>
-   * @return The sealed.
-   */
-  com.google.protobuf.ByteString getSealed();
-
-  /**
-   * <code>int64 deadline_ms = 5 [json_name = "deadlineMs"];</code>
-   * @return The deadlineMs.
-   */
-  long getDeadlineMs();
-
-  /**
-   * <code>bool critical = 6 [json_name = "critical"];</code>
-   * @return The critical.
-   */
-  boolean getCritical();
-
-  /**
-   * <pre>
    * Complete serialized remoteagent.v1.PeerFrame bytes encoded by clientcore;
-   * migrated shells write these bytes verbatim to the main WebSocket leg.
+   * shells write these bytes verbatim to the main WebSocket leg.
    * </pre>
    *
    * <code>bytes raw_peer_frame = 7 [json_name = "rawPeerFrame"];</code>

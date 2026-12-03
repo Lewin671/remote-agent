@@ -561,7 +561,6 @@ type Engine struct {
 
 	transportCoord           *transport.Coordinator
 	platformAgent            string
-	directDcBytePipe         bool
 	nextDirectSendSeq        uint64
 	directPendingRpc         map[directRpcKey]*pendingDirectRpc
 	directPendingBySendID    map[uint64]*pendingDirectRpc
@@ -585,7 +584,6 @@ type Engine struct {
 	selfDescribeAttemptedLease int64
 	selfDescribeAttempted      bool
 	wasConnectedForPush        bool
-	lastEmittedWatched         []watchedRoute
 	prunedUntrustedMachines    map[string]bool
 	connSnap                   connStateSnap
 	connSnapInit               bool
@@ -630,11 +628,6 @@ type connStateSnap struct {
 	connectionReason    world.Reason
 	managerName         string
 	isManager           bool
-}
-
-type watchedRoute struct {
-	sessionID string
-	machineID string
 }
 
 // NewEngine constructs a fresh sans-IO sync Engine.
@@ -919,8 +912,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 			e.handleTransportConfig(ctx, k.TransportConfig)
 		case *corev1.TransportEvent_DirectPreferencesLoaded:
 			e.handleDirectPreferencesLoaded(ctx, k.DirectPreferencesLoaded)
-		case *corev1.TransportEvent_DirectEventsReceived:
-			e.handleDirectEvents(ctx, k.DirectEventsReceived)
 		case *corev1.TransportEvent_DirectSignalReceived:
 			e.handleDirectSignalReceived(ctx, k.DirectSignalReceived)
 		case *corev1.TransportEvent_DirectSignalDelivery:

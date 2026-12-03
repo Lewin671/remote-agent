@@ -1461,7 +1461,6 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		if !e.prefs.Loaded && len(outP) > 0 && outP[0] != nil {
 			e.applyAccountPrefsDecoded(outP[0], false)
 		}
-		e.emitWatchedSessionsIfChanged(stepCtx)
 		e.pruneUntrustedCaches(stepCtx)
 		e.updateLivePollers(stepCtx)
 		stepCtx.Dirty.MarkAll()
@@ -1511,7 +1510,6 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		delete(e.sessionByIDFailed, m.sid)
 		delete(e.sessionByIDErrors, m.sid)
 		e.putSessionDecoded(stepCtx, outS[0], false)
-		e.emitWatchedSessionsIfChanged(stepCtx)
 		e.updateLivePollers(stepCtx)
 		stepCtx.Dirty.MarkAll()
 	case dirKindDevices:
@@ -1545,7 +1543,6 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 			prevServerSeq = prev.ServerLastSeq
 		}
 		e.putSessionDecoded(stepCtx, outS[0], true)
-		e.emitWatchedSessionsIfChanged(stepCtx)
 		updated := e.sessions[m.sid]
 		b := e.buffers[m.sid]
 		needGapFill := b != nil && len(b.pending) > 0 && updated != nil && updated.ServerLastSeq > b.PrefixLen()
