@@ -1025,6 +1025,17 @@ func TestCoreUsageWindowRulesAndShellDefaults(t *testing.T) {
 	if h1.GetHome().GetEndedLimit() != 60 {
 		t.Fatalf("HomeViewModel.EndedLimit after step=0 = %d, want 60", h1.GetHome().GetEndedLimit())
 	}
+	// Switching scope starts again from the first page.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_600_000,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetScope{
+			HomeSetScope: &corev1.HomeSetScopeAction{},
+		}}},
+	})
+	h2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+	if h2.GetHome().GetEndedLimit() != 30 {
+		t.Fatalf("HomeViewModel.EndedLimit after scope change = %d, want 30", h2.GetHome().GetEndedLimit())
+	}
 
 	// Seed two usage-capable machines and a DST-exact LocalCalendar (today is a 23h spring-forward day,
 	// day -3 is a 25h fall-back day).

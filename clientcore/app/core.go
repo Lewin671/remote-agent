@@ -785,6 +785,8 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		}, projects.Listed)
 		st.Scope = &target
 		st.RememberedScope = &target
+		// A new scope starts from the first page of ended sessions.
+		c.m.homeEndedLimit = 0
 		tok := lists.EncodeScope(target, c.m.sync.ScopeHMACKey())
 		if tok != "" {
 			st.RememberedScopeToken = tok
