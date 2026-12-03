@@ -6,7 +6,7 @@ import { getCoreHost } from "./core/host";
 import { DeviceMetaSchema } from "./gen/remoteagent/v1/remote_pb";
 import { DeviceKind, DeviceSchema, MachineSchema } from "./gen/remoteagent/v1/relay_pb";
 import type { Envelope } from "./gen/remoteagent/v1/envelope_pb";
-import { SyntheticRemote } from "./test/remote-fixture";
+import { readyStreamFrame, SyntheticRemote } from "./test/remote-fixture";
 
 const live: SyntheticRemote[] = [];
 afterEach(async () => {
@@ -42,8 +42,8 @@ it("ignores a device that is not in the signed member roster", async () => {
   };
   (r as any).token = "tok";
   (r as any).tokenExpires = Date.now() + 7 * 86_400_000;
-  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const host = getCoreHost(r);
   await vi.waitFor(() => {
@@ -111,8 +111,8 @@ it("describes a newly paired browser without metadata", async () => {
     listDevices: async () => ({ devices: [create(DeviceSchema, { id: self, kind: DeviceKind.CLIENT, meta, metaRevision: revision })] }),
     putDeviceMeta,
   };
-  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   await vi.waitFor(() => expect(putDeviceMeta).toHaveBeenCalledTimes(1));
   await vi.waitFor(() => {

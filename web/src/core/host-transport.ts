@@ -11,7 +11,6 @@ import {
   ProjectKeyActionSchema,
   ScreenTarget,
   StreamClosedEventSchema,
-  StreamReadyEventSchema,
   type CacheBootstrapLoadedEvent,
   type CacheDeleteEffect,
   type CacheEventsLoadedEvent,
@@ -104,8 +103,6 @@ import {
   DirectPreferencesLoadedEventSchema,
   DirectRefreshDiagnosticsActionSchema,
   DirectRetryNowActionSchema,
-  DirectSignalDeliveryEventSchema,
-  DirectSignalReceivedEventSchema,
   TerminalStreamEventKind,
   TerminalStreamEventSchema,
   TransportConfigEventSchema,
@@ -125,7 +122,6 @@ import type { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import { CommandResultSchema } from "../gen/remoteagent/v1/remote_pb";
 
 export interface StreamLegCallbacks {
-  onReady(legId: bigint, serverTimeMs: bigint): void;
   onRawFrame(legId: bigint, rawServerFrame: Uint8Array<ArrayBuffer>): void;
   onClosed(legId: bigint, info: Omit<StreamClosedEvent, "$typeName" | "legId">): void;
 }
@@ -141,7 +137,6 @@ export interface HostBridge {
   retryList(): void;
   retryPrefs(): void;
   retrySession(sessionId: string): void;
-  retryEvents(sessionId: string): void;
   refreshDevices(): Promise<void>;
   pushRpc(req: Omit<MessageInitShape<typeof PushRpcActionSchema>, "opId">): Promise<PushRpcResultEffect>;
   fetchSessionImage(
@@ -157,8 +152,6 @@ export interface HostBridge {
   terminalInput(req: MessageInitShape<typeof TerminalInputActionSchema>): void;
   terminalConfirmRebuild(streamId: string): void;
   readonly securityClient: SecurityClient;
-  dispatchDirectSignal(raw: Uint8Array<ArrayBuffer>): void;
-  dispatchDirectSignalDelivery(frameId: Uint8Array<ArrayBuffer>, status: number, retryAfterMs: number): void;
   changeProjectPref(kind: "pin" | "unpin" | "hide" | "unhide", path: string): void;
   dispatchEvent(ev: Event, onProcessed?: () => void): void;
   subscribe(target: ScreenTarget, fn: () => void): () => void;
@@ -187,7 +180,6 @@ export interface CoreExecutor {
     beforeSeq?: bigint,
   ): Promise<CacheEventsLoadedEvent>;
   prepareCacheWrite?(eff: CacheWriteEffect): (() => Promise<void>) | undefined;
-  releaseEventRefs?(ev: Event): void;
   writeCache(eff: CacheWriteEffect): Promise<void>;
   deleteCache(eff: CacheDeleteEffect): Promise<void>;
   relayRpc?(eff: RelayRpcEffect): void;
@@ -245,7 +237,6 @@ export interface HostTransportContext {
   retryList(): void;
   retryPrefs(): void;
   retrySession(sessionId: string): void;
-  retryEvents(sessionId: string): void;
   fetchSessionImage(
     sessionId: string,
     imageId: string,
@@ -293,7 +284,6 @@ export class HostTransportBridge {
       retryList: () => this.ctx.retryList(),
       retryPrefs: () => this.ctx.retryPrefs(),
       retrySession: (sid) => this.ctx.retrySession(sid),
-      retryEvents: (sid) => this.ctx.retryEvents(sid),
       refreshDevices: () => this.refreshDevices(),
       pushRpc: (req) => this.pushRpc(req),
       fetchSessionImage: (sid, imageId, machineId, cachedEnvelope) =>
@@ -320,9 +310,6 @@ export class HostTransportBridge {
           value: create(TerminalConfirmRebuildActionSchema, { streamId }),
         }),
       securityClient: this.ctx.getSecurityClient(),
-      dispatchDirectSignal: (raw) => this.dispatchDirectSignal(raw),
-      dispatchDirectSignalDelivery: (frameId, status, retryAfterMs) =>
-        this.dispatchDirectSignalDelivery(frameId, status, retryAfterMs),
       changeProjectPref: (kind, path) =>
         this.ctx.dispatchNavigation({
           case: kind === "pin" || kind === "unpin" ? "projectTogglePin" : "projectToggleHide",
@@ -707,25 +694,6 @@ export class HostTransportBridge {
     };
   }
 
-  dispatchDirectSignal(raw: Uint8Array<ArrayBuffer>): void {
-    if (!this.ctx.isClosed() && raw.byteLength > 0) {
-      this.ctx.dispatchTransport({ case: "directSignalReceived", value: create(DirectSignalReceivedEventSchema, { raw }) });
-    }
-  }
-
-  dispatchDirectSignalDelivery(frameId: Uint8Array<ArrayBuffer>, status: number, retryAfterMs: number): void {
-    if (!this.ctx.isClosed() && frameId.byteLength > 0) {
-      this.ctx.dispatchTransport({
-        case: "directSignalDelivery",
-        value: create(DirectSignalDeliveryEventSchema, {
-          frameId,
-          status,
-          retryAfterMs: BigInt(Math.max(0, Math.floor(retryAfterMs))),
-        }),
-      });
-    }
-  }
-
   // --- Transport Effect Handler ---
 
   handleEffect(transport: TransportEffect): boolean {
@@ -737,9 +705,6 @@ export class HostTransportBridge {
           val.value.legId,
           val.value.token,
           {
-            onReady: (id, serverTimeMs) =>
-              !this.ctx.isClosed() &&
-              this.ctx.dispatchTransport({ case: "streamReady", value: create(StreamReadyEventSchema, { legId: id, serverTimeMs }) }),
             onRawFrame: (id, rawServerFrame) =>
               !this.ctx.isClosed() &&
               this.ctx.dispatchTransport({

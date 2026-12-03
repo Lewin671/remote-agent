@@ -261,7 +261,6 @@ export class CoreHost {
       retryList: () => this.retryList(),
       retryPrefs: () => this.retryPrefs(),
       retrySession: (sid) => this.retrySession(sid),
-      retryEvents: (sid) => this.retryEvents(sid),
       fetchSessionImage: (sid, imgId, mid, env) => this.media.fetchSessionImage(sid, imgId, mid, env),
       viewConnection: () => this.viewConnection(),
       viewHome: (limit) => this.viewHome(limit),
@@ -453,7 +452,6 @@ export class CoreHost {
   }
 
   retrySession(sessionId: string): void { this.media.retrySession(sessionId); }
-  retryEvents(sessionId: string): void { this.media.retrySession(sessionId); }
   tickClock(): void { if (!this.closed) this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar() }); }
 
   // --- Home, Project & NewSession Intents ---
@@ -665,8 +663,6 @@ export class CoreHost {
   sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void { this.transport.sendTerminalHistory(terminalId, kind, rawPage); }
   onTerminalHistorySendRequest(terminalId: string, fn: (req: TerminalHistorySendRequestEffect) => void): () => void { return this.transport.onTerminalHistorySendRequest(terminalId, fn); }
   onTerminalHistoryUpdated(terminalId: string, fn: (upd: TerminalHistoryUpdatedEffect) => void): () => void { return this.transport.onTerminalHistoryUpdated(terminalId, fn); }
-  dispatchDirectSignal(raw: Uint8Array<ArrayBuffer>): void { this.transport.dispatchDirectSignal(raw); }
-  dispatchDirectSignalDelivery(frameId: Uint8Array<ArrayBuffer>, status: number, retryAfterMs: number): void { this.transport.dispatchDirectSignalDelivery(frameId, status, retryAfterMs); }
   reportConnCheckStatus(serverState: ConnProbeState, latencyMs = 0, lastFailure = ""): void { this.transport.reportConnCheckStatus(serverState, latencyMs, lastFailure); }
   startConnCheck(): void { this.transport.startConnCheck(); }
   stopConnCheck(): void { this.transport.stopConnCheck(); }
@@ -830,7 +826,6 @@ export class CoreHost {
   dispatch(ev: Event, onProcessed?: () => void): void {
     if (this.closed) {
       onProcessed?.();
-      this._executor?.releaseEventRefs?.(ev);
       return;
     }
     if (ev.nowMs === 0n) ev.nowMs = BigInt(Date.now());
@@ -866,7 +861,6 @@ export class CoreHost {
             }
           } finally {
             next.onProcessed?.();
-            this._executor?.releaseEventRefs?.(next.ev);
           }
         }
         this.flushRenders();

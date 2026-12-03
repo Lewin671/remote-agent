@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { create } from "@bufbuild/protobuf";
-import { demoMachines } from "./test/remote-fixture";
+import { demoMachines, readyStreamFrame } from "./test/remote-fixture";
 import { IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AttachmentExecutor } from "./attachment-executor";
@@ -988,7 +988,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       }),
       executor: {
         openStreamLeg(legId, _token, callbacks) {
-          callbacks.onReady(legId, BigInt(Date.now()));
+          callbacks.onRawFrame(legId, readyStreamFrame());
         },
         closeStreamLeg() {},
         async readBootstrapCache() { return undefined as never; },

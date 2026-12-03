@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { patchSyncState, remoteConnState, SyntheticRemote } from "./test/remote-fixture";
+import { patchSyncState, readyStreamFrame, remoteConnState, SyntheticRemote } from "./test/remote-fixture";
 import { getCoreHost } from "./core/host";
 import { renderText } from "./core/text";
 const fixtureRemotes: SyntheticRemote[] = [];
@@ -301,8 +301,8 @@ it("opens a session from the cached history and downloads only what is new", asy
     getAccountPrefs: async () => ({}),
     getEvents,
   };
-  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const host = getCoreHost(r);
   await vi.waitFor(() => expect(host.viewConnection().connected && host.viewSession("s").header?.found).toBe(true));
@@ -342,8 +342,8 @@ it("drops a cached history that is not this session's", async () => {
     getAccountPrefs: async () => ({}),
     getEvents,
   };
-  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   // Longer than what the server has.
   const long = {
     read: vi.fn(async () => all),
@@ -387,8 +387,8 @@ it("drops a cached history that is not this session's", async () => {
     getAccountPrefs: async () => ({}),
     getEvents: getEvents2,
   };
-  (r2 as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r2 as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   (r2 as any).cache = moved;
   r2.start();
   const host2 = getCoreHost(r2);

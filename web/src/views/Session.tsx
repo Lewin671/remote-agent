@@ -225,11 +225,10 @@ export function SessionPage({
       return;
     }
     if (tl.hasGap && !tl.backfilling && !tl.fetching) {
-      host.retryEvents(sessionId);
+      host.retrySession(sessionId);
     }
   }, [host, sessionId]);
   const onRetrySession = useCallback(() => host.retrySession(sessionId), [host, sessionId]);
-  const onRetryEvents = useCallback(() => host.retryEvents(sessionId), [host, sessionId]);
   const onRefreshModels = useCallback(() => host.sessionOpen(sessionId, true, false), [host, sessionId]);
   const onExpandGroup = useCallback(
     (groupId: string) => setExpandedGroups((old) => (old.includes(groupId) ? old : [...old, groupId])),
@@ -316,7 +315,7 @@ export function SessionPage({
       onRestoreText={onRestoreText}
       onLoadEarlier={onLoadEarlier}
       onRetrySession={onRetrySession}
-      onRetryEvents={onRetryEvents}
+      onRetryEvents={onRetrySession}
       onRefreshModels={onRefreshModels}
       onExpandGroup={onExpandGroup}
       onScheduleRevealed={onScheduleRevealed}

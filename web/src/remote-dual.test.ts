@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "./test/remote-fixture";
 import { getCoreHost } from "./core/host";
-import { SyntheticRemote } from "./test/remote-fixture";
+import { readyStreamFrame, SyntheticRemote } from "./test/remote-fixture";
 import { parseTestHeader, testRequestIdentity } from "./test/stored-security-fixture";
 import { EnvelopeSchema, PayloadKind, type Envelope } from "./gen/remoteagent/v1/envelope_pb";
 import { NotForwardedSchema } from "./gen/remoteagent/v1/relay_pb";
@@ -184,8 +184,8 @@ describe("Core-driven command attempt execution (Direct & Relay legs)", () => {
       expect(shellRelay.transportCode).toBe("failed_precondition");
 
       const { ConnProbeState, MachineLatencyState } = await import("./gen/remoteagent/core/v1/settings_view_pb");
-      (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
-        cb.onReady(legId, BigInt(Date.now()));
+      (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
+        cb.onRawFrame(legId, readyStreamFrame());
       const baseLists = {
         listMachines: async () => ({ machines: [{ id: r.machine, online: true, lastSeenMs: 0n }] }),
         listRemoteSessions: async () => ({ sessions: [] }),

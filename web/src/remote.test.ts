@@ -3,7 +3,7 @@ import { type Envelope } from "./gen/remoteagent/v1/envelope_pb";
 import { Code, ConnectError } from "./test/remote-fixture";
 import { afterEach, expect, it, vi } from "vitest";
 import { newRequestID } from "./crypto";
-import { patchSyncState, SyntheticRemote, demoSessions, remoteConnState } from "./test/remote-fixture";
+import { patchSyncState, readyStreamFrame, SyntheticRemote, demoSessions, remoteConnState } from "./test/remote-fixture";
 const liveFixtures: SyntheticRemote[] = [];
 async function probe() {
   const r = await SyntheticRemote.create();
@@ -49,8 +49,8 @@ it("preserves concurrent project edits through server CAS", async () => {
     (r as any).token = "tok";
     (r as any).tokenExpires = Date.now() + 7 * 86_400_000;
     (r as any).api = api;
-    (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-      cb.onReady(legId, BigInt(Date.now()));
+    (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+      cb.onRawFrame(legId, readyStreamFrame());
     r.start();
     await vi.waitFor(() => expect(getCoreHost(r).viewConnection().connected).toBe(true));
   }
@@ -267,8 +267,8 @@ it("reports an unreadable prefs object and allows a fresh read retry", async () 
       return {};
     },
   };
-  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const { getCoreHost } = await import("./core/host");
   const { TimerKind } = await import("./gen/remoteagent/core/v1/app_pb");
@@ -293,8 +293,8 @@ it("revokes a removed machine and retains its archive when the head moves withou
     }),
     getAccountPrefs: async () => ({}),
   };
-  (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const { getCoreHost } = await import("./core/host");
   await vi.waitFor(() => {
@@ -338,8 +338,8 @@ it("bootstraps current owner state from a checkpoint without loading a history p
     listDevices: async () => ({ devices: [] }),
     getAccountPrefs: async () => ({}),
   };
-  (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onReady: (id: bigint, ms: bigint) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
-    cb.onReady(legId, BigInt(Date.now()));
+  (r as unknown as { openStreamLeg: (id: bigint, t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) => void }).openStreamLeg = (legId, _t, cb) =>
+    cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const { getCoreHost } = await import("./core/host");
   const { renderText } = await import("./core/text");

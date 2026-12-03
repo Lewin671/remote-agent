@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 import {createServer as viteServer} from "vite";
 import {apiBase} from "./remote";
 import {getCoreHost} from "./core/host";
-import { SyntheticRemote, remoteConnState } from "./test/remote-fixture";
+import { readyStreamFrame, SyntheticRemote, remoteConnState } from "./test/remote-fixture";
 import {CommandResultSchema} from "./gen/remoteagent/v1/remote_pb";
 import { parseTestHeader } from "./test/stored-security-fixture";
 import type {Envelope} from "./gen/remoteagent/v1/envelope_pb";
@@ -21,9 +21,9 @@ test.each([true,false])("proxy-only command uses effective API origin (cached=%s
  const r=await SyntheticRemote.create();
  r.mockRelayEpoch = warm ? "proxied-epoch" : "";
  let calls=0;
- (r as unknown as {token:string;tokenExpires:number;openStreamLeg:(id:bigint,t:string,cb:{onReady:(id:bigint,ms:bigint)=>void})=>void}).token="tok";
+ (r as unknown as {token:string;tokenExpires:number;openStreamLeg:(id:bigint,t:string,cb:{onRawFrame:(id:bigint,raw:Uint8Array<ArrayBuffer>)=>void})=>void}).token="tok";
  (r as unknown as {tokenExpires:number}).tokenExpires=Date.now()+7*86_400_000;
- (r as unknown as {openStreamLeg:(id:bigint,t:string,cb:{onReady:(id:bigint,ms:bigint)=>void})=>void}).openStreamLeg=(legId,_t,cb)=>cb.onReady(legId,BigInt(Date.now()));
+ (r as unknown as {openStreamLeg:(id:bigint,t:string,cb:{onRawFrame:(id:bigint,raw:Uint8Array<ArrayBuffer>)=>void})=>void}).openStreamLeg=(legId,_t,cb)=>cb.onRawFrame(legId,readyStreamFrame());
  (r as unknown as {api:unknown}).api={
   healthz: async (url: string) => {
    const parsed = new URL(url);

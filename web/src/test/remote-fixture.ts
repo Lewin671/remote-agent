@@ -87,7 +87,9 @@ import {
   PutAccountPrefsResponseSchema,
   PutDeviceMetaRequestSchema,
   PutDeviceMetaResponseSchema,
+  ReadySchema,
   RemoteSessionSchema,
+  ServerFrameSchema,
   SetPushSubscriptionRequestSchema,
   SetPushSubscriptionResponseSchema,
   SetPushTargetRequestSchema,
@@ -123,6 +125,13 @@ export type TestSessionView = {
 type ConnState = TestConnState;
 type MachineView = TestMachineView;
 type SessionView = TestSessionView;
+
+export function readyStreamFrame(serverTimeMs = BigInt(Date.now())): Uint8Array<ArrayBuffer> {
+  return toBinary(
+    ServerFrameSchema,
+    create(ServerFrameSchema, { kind: { case: "ready", value: create(ReadySchema, { serverTimeMs }) } }),
+  ) as Uint8Array<ArrayBuffer>;
+}
 
 export function demoMachines(r: Remote): ReadonlyMap<string, TestMachineView> {
   const host = r as unknown as { demoMachines?: Map<string, TestMachineView>; testMachines?: Map<string, TestMachineView> };

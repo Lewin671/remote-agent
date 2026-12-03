@@ -13,7 +13,6 @@ import {
   type CacheWriteEffect,
   type DispatchCommandEffect,
   type Effect,
-  type Event,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
   RelayRpcMethod,
@@ -35,7 +34,7 @@ import { MachineMetaSchema } from "../gen/remoteagent/v1/remote_pb";
 import { PEER_PROTOCOL_VERSION } from "../protocol";
 import { localeStore } from "../i18n";
 import { CoreHost, getCoreHost, type CoreExecutor, type StreamLegCallbacks } from "./host";
-import { SyntheticRemote } from "../test/remote-fixture";
+import { readyStreamFrame, SyntheticRemote } from "../test/remote-fixture";
 
 const hosts: CoreHost[] = [];
 
@@ -57,21 +56,18 @@ function makeExecutor(
   streamLegs: Map<bigint, StreamLegCallbacks>;
   rpcMethods: RelayRpcMethod[];
   writeOrder: string[];
-  releasedEvents: Event[];
 } {
   const streamLegs = new Map<bigint, StreamLegCallbacks>();
   const rpcMethods: RelayRpcMethod[] = [];
   const writeOrder: string[] = [];
-  const releasedEvents: Event[] = [];
 
   return {
     streamLegs,
     rpcMethods,
     writeOrder,
-    releasedEvents,
     openStreamLeg(legId, _token, callbacks) {
       streamLegs.set(legId, callbacks);
-      callbacks.onReady(legId, BigInt(Date.now()));
+      callbacks.onRawFrame(legId, readyStreamFrame());
     },
     closeStreamLeg(legId) {
       streamLegs.delete(legId);
@@ -90,9 +86,6 @@ function makeExecutor(
       return async () => {
         writeOrder.push(eff.kind.case ?? "unknown");
       };
-    },
-    releaseEventRefs(ev: Event) {
-      releasedEvents.push(ev);
     },
     async writeCache(eff: CacheWriteEffect) {
       writeOrder.push(eff.kind.case ?? "unknown");
@@ -241,7 +234,7 @@ test("CoreHost serializes prepared cache writes in effect order and releases unu
     };
   });
   vi.spyOn(remote, "openStreamLeg").mockImplementation((legId, _token, callbacks) => {
-    callbacks.onReady(legId, BigInt(Date.now()));
+    callbacks.onRawFrame(legId, readyStreamFrame());
   });
   hosts.push(getCoreHost(remote));
   remote.start();
@@ -415,7 +408,7 @@ test("cold-start networkChanged does not forge a signature or tear down the init
       cb,
     ) => {
       openedLegs.push(legId);
-      cb.onReady(legId, BigInt(Date.now()));
+      cb.onRawFrame(legId, readyStreamFrame());
     };
     (r as unknown as { closeStreamLeg: (legId: bigint) => void }).closeStreamLeg = (legId) => {
       closedLegs.push(legId);
@@ -540,7 +533,7 @@ test("viewSession invalidates cached not-found result when HOME renders before w
       legId,
       _t,
       cb,
-    ) => cb.onReady(legId, BigInt(Date.now()));
+    ) => cb.onRawFrame(legId, readyStreamFrame());
 
     const host = getCoreHost(r);
     r.start();
