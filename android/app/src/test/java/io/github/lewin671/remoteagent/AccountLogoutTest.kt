@@ -5,16 +5,21 @@ import android.app.NotificationManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.google.protobuf.ByteString
 import com.google.firebase.messaging.RemoteMessage
 import io.github.lewin671.remoteagent.core.MemorySecurityStoreV4
 import io.github.lewin671.remoteagent.core.SecurityFailure
 import io.github.lewin671.remoteagent.core.SecurityStoreV4
 import io.github.lewin671.remoteagent.core.proto.AppRootStage
+import io.github.lewin671.remoteagent.core.proto.CacheWriteEffect
+import io.github.lewin671.remoteagent.core.proto.CacheWriteMachine
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmStep
 import io.github.lewin671.remoteagent.core.proto.ExitIntentKind
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityStorageResultEvent
 import io.github.lewin671.remoteagent.corebind.Corebind
+import io.github.lewin671.remoteagent.data.CacheDao
+import io.github.lewin671.remoteagent.data.MachineRow
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.push.Push
 import io.github.lewin671.remoteagent.push.RaMessagingService
@@ -26,6 +31,7 @@ import java.util.Base64
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -270,6 +276,77 @@ class AccountLogoutTest {
         } finally {
             app.testDeviceLocked = null
             process.currentState = Lifecycle.State.CREATED
+        }
+    }
+
+    @Test
+    fun logoutDrainsInFlightCacheWriteBeforeClearingRoomTablesAndBlocksOldAccountWrites() {
+        val app = appFixture.app
+        app.testSecurityStore = seedValidReadyAccountStore()
+        app.testDeviceLocked = { false }
+        val writeEntered = CompletableDeferred<Unit>()
+        val releaseWrite = CompletableDeferred<Unit>()
+        val writtenMachineIds = java.util.Collections.synchronizedList(mutableListOf<String>())
+        app.testCacheDaoDecorator = { base ->
+            object : CacheDao by base {
+                override suspend fun put(m: MachineRow) {
+                    writtenMachineIds += m.id
+                    if (m.id == "m-in-flight") {
+                        writeEntered.complete(Unit)
+                        releaseWrite.await()
+                    }
+                    base.put(m)
+                }
+            }
+        }
+        try {
+            val host = app.ensureForegroundCoreHost()
+            awaitFlow(host.appRootView) { it.stage == AppRootStage.APP_ROOT_STAGE_READY }
+            awaitFlow(app.remote) { it != null }
+
+            val capturedCacheWrite = host.onCacheWrite
+            capturedCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-in-flight").setRaw(ByteString.copyFrom(byteArrayOf(1, 2, 3))))
+                    .build(),
+            )
+            capturedCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-queued").setRaw(ByteString.copyFrom(byteArrayOf(4, 5, 6))))
+                    .build(),
+            )
+            runAwaitingMainLooper { writeEntered.await() }
+
+            host.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT)
+            awaitFlow(host.exitConfirmView) { it.step == ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM }
+            host.exitConfirm(true)
+
+            // Wait until handleClearAccountCaches detaches the leaving Remote and enters closeAndDrainCache().
+            awaitFlow(app.remote) { it == null }
+            assertFalse(
+                "Logout must not finish clearing tables while an in-flight cache write is still running",
+                host.exitConfirmView.value.step == ExitConfirmStep.EXIT_CONFIRM_STEP_CLOSED,
+            )
+
+            // Late write attempted through the old account's captured callback during drain must be dropped.
+            capturedCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-late").setRaw(ByteString.copyFrom(byteArrayOf(7, 8, 9))))
+                    .build(),
+            )
+
+            releaseWrite.complete(Unit)
+            awaitFlow(host.exitConfirmView) { it.step == ExitConfirmStep.EXIT_CONFIRM_STEP_CLOSED }
+            awaitFlow(host.appRootView) { it.stage == AppRootStage.APP_ROOT_STAGE_ONBOARDING }
+
+            val remainingMachines = runAwaitingMainLooper { app.db.dao().machines() }
+            assertEquals(listOf("m-in-flight"), writtenMachineIds.toList())
+            assertTrue("CacheDb machines table must be empty after logout", remainingMachines.isEmpty())
+            assertTrue("EventAccess must be empty after logout", app.eventAccess.times().isEmpty())
+        } finally {
+            releaseWrite.complete(Unit)
+            app.testCacheDaoDecorator = null
+            app.testDeviceLocked = null
         }
     }
 }

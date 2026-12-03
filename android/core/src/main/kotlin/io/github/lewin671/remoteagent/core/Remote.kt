@@ -36,6 +36,7 @@ object CacheBlobKeys {
 interface CipherCache {
     suspend fun setSessionOpen(sessionId: String, open: Boolean) {}
     fun close() {}
+    suspend fun closeAndDrain() { close() }
     suspend fun machines(): List<ByteArray>
     suspend fun sessions(): List<ByteArray>
     suspend fun newestEvents(sessionId: String, limit: Int = CACHE_EVENT_PAGE): List<ByteArray>
@@ -161,37 +162,43 @@ class Remote(
     }
 
     private val pendingCacheOps = ArrayDeque<suspend () -> Unit>()
-    private var cacheWriterActive = false
+    private var cacheWriterJob: Job? = null
+    private var cacheClosed = false
 
     private fun enqueueCacheOp(op: suspend () -> Unit) {
-        val start = synchronized(pendingCacheOps) {
+        val toStart = synchronized(pendingCacheOps) {
+            if (cacheClosed) return
             pendingCacheOps.addLast(op)
-            if (!cacheWriterActive) {
-                cacheWriterActive = true
-                true
-            } else {
-                false
-            }
-        }
-        if (!start) return
-        scope.launch {
-            while (true) {
-                val next = synchronized(pendingCacheOps) {
-                    if (pendingCacheOps.isEmpty()) {
-                        cacheWriterActive = false
-                        null
-                    } else {
-                        pendingCacheOps.removeFirst()
-                    }
-                } ?: break
+            if (cacheWriterJob != null) return
+            lateinit var job: Job
+            job = scope.launch(start = CoroutineStart.LAZY) {
                 try {
-                    next()
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    report(e)
+                    while (true) {
+                        val next = synchronized(pendingCacheOps) {
+                            if (cacheClosed || pendingCacheOps.isEmpty()) {
+                                if (cacheWriterJob === job) cacheWriterJob = null
+                                null
+                            } else {
+                                pendingCacheOps.removeFirst()
+                            }
+                        } ?: break
+                        try {
+                            next()
+                        } catch (e: Exception) {
+                            if (e is CancellationException) throw e
+                            report(e)
+                        }
+                    }
+                } finally {
+                    synchronized(pendingCacheOps) {
+                        if (cacheWriterJob === job) cacheWriterJob = null
+                    }
                 }
             }
+            cacheWriterJob = job
+            job
         }
+        toStart.start()
     }
 
     // --- Direct peer executor & Security ---
@@ -200,7 +207,7 @@ class Remote(
     @Volatile private var securityBootstrapped = false
     @Volatile private var foregroundActive = true
     private val securityBootstrapMutex = Mutex()
-    private var securityBootstrapJob: Deferred<Unit>? = null
+    @Volatile private var securityBootstrapJob: Deferred<Unit>? = null
 
     // Only allocated when a standalone Remote creates its own CoreHost (unit tests);
     // production RaApp always passes its lazy singleton CoreHost with SecurityExecutor already wired.
@@ -432,8 +439,11 @@ class Remote(
         }
         coreHost.onCloseStream = { eff -> scope.launch { closeStreamLeg(eff.legId) } }
         coreHost.onCacheRead = { eff ->
-            if (cache == null) scope.launch { executeCacheRead(eff) }
-            else enqueueCacheOp { executeCacheRead(eff) }
+            if (cache == null) {
+                if (!closed) scope.launch { executeCacheRead(eff) }
+            } else {
+                enqueueCacheOp { executeCacheRead(eff) }
+            }
         }
         coreHost.onCacheWrite = { eff ->
             extractCacheWrite(eff)?.let { payload -> enqueueCacheOp { writeCachePayload(payload) } }
@@ -492,7 +502,7 @@ class Remote(
             }
         }
         coreHost.onScheduleSaveSeen = { eff ->
-            scope.launch { scheduleSeenStore?.save(eff.machineId, eff.tokensList) }
+            enqueueCacheOp { scheduleSeenStore?.save(eff.machineId, eff.tokensList) }
         }
         coreHost.onScheduleDismissNotifications = { eff ->
             onDismissScheduleNotifications(eff.runsList)
@@ -932,10 +942,17 @@ class Remote(
     fun navigateSessionImageViewer(sid: String, delta: Int = 0, setIndex: Boolean = false, index: Int = 0) = coreHost.navigateSessionImageViewer(sid, delta, setIndex, index)
     fun closeSessionImageViewer(sid: String) = coreHost.closeSessionImageViewer(sid)
 
-    fun close() {
+    private fun detachAndStop(): Job? {
         closed = true
         running = false
+        val writerJob = synchronized(pendingCacheOps) {
+            cacheClosed = true
+            pendingCacheOps.clear()
+            cacheWriterJob
+        }
         cleanup(
+            { authorityJob.cancel() },
+            { securityBootstrapJob?.cancel() },
             { directExecutor.close() },
             { deviceLink.closeStreams() },
             { standaloneSecurityExecutor?.close() },
@@ -943,6 +960,13 @@ class Remote(
                 if (standaloneSecurityExecutor != null) coreHost.securityClient.rejectAll()
                 else coreHost.clearRemoteCallbacks()
             },
+        )
+        return writerJob
+    }
+
+    fun close() {
+        detachAndStop()
+        cleanup(
             { cache?.close() },
             {
                 scope.launch {
@@ -952,16 +976,40 @@ class Remote(
                         try {
                             if (standaloneSecurityExecutor != null) coreHost.close()
                         } finally {
-                            synchronized(pendingCacheOps) {
-                                pendingCacheOps.clear()
-                                cacheWriterActive = false
-                            }
                             scope.cancel()
                         }
                     }
                 }
             },
         )
+    }
+
+    /**
+     * Detaches from [coreHost], discards queued unstarted cache operations, and waits for any
+     * in-flight cache operation and cache maintenance job to finish before returning. Callers
+     * clearing shared local tables (e.g. logout) must await this before `clearAllTables()`.
+     */
+    suspend fun closeAndDrainCache() {
+        val writerJob = detachAndStop()
+        try {
+            writerJob?.join()
+        } finally {
+            withContext(NonCancellable) {
+                try {
+                    cache?.closeAndDrain()
+                } finally {
+                    try {
+                        closeStreamLeg(0L)
+                    } finally {
+                        try {
+                            if (standaloneSecurityExecutor != null) coreHost.close()
+                        } finally {
+                            scope.cancel()
+                        }
+                    }
+                }
+            }
+        }
     }
 
     internal fun prepareForTest(sessions: Map<String, SessionViewModel> = emptyMap()) {
@@ -1066,7 +1114,7 @@ class Remote(
         )
         when (res.status) {
             SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK -> {
-                if (!res.cacheEnvelopeBytes.isEmpty) {
+                if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
                     runCatching { cache?.putImage(cacheKey, res.cacheEnvelopeBytes.toByteArray()) }
                 }
                 ImageResult.Loaded(

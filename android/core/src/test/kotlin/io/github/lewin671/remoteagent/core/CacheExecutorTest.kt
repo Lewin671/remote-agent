@@ -11,12 +11,15 @@ import io.github.lewin671.remoteagent.core.proto.CacheWriteEffect
 import io.github.lewin671.remoteagent.core.proto.CacheWriteMachine
 import io.github.lewin671.remoteagent.core.proto.CacheWriteSession
 import io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -154,6 +157,91 @@ class CacheExecutorTest {
             assertNull(memory.blob(CacheBlobKeys.snapshot("s1")))
         } finally {
             remote.close()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun closeAndDrainCacheWaitsForInFlightWriteDropsPendingAndBlocksLateWrites() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val sharedHost = CoreHost(workerDispatcher = dispatcher)
+        val memory = MemoryCache()
+        val writeEntered = CompletableDeferred<Unit>()
+        val releaseWrite = CompletableDeferred<Unit>()
+        val written = mutableListOf<String>()
+        var cacheDrained = false
+        val gated = object : CipherCache by memory {
+            override suspend fun putMachine(id: String, raw: ByteArray) {
+                written += id
+                if (id == "m-in-flight") {
+                    writeEntered.complete(Unit)
+                    releaseWrite.await()
+                }
+                memory.putMachine(id, raw)
+            }
+
+            override suspend fun closeAndDrain() {
+                cacheDrained = true
+            }
+        }
+        val remote = Remote(
+            account = Account("http://127.0.0.1:1", "dev-1"),
+            http = Api.defaultHttp(),
+            cache = gated,
+            dispatcher = dispatcher,
+            sharedCoreHost = sharedHost,
+        )
+        try {
+            val capturedOnCacheWrite = sharedHost.onCacheWrite
+            capturedOnCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-in-flight").setRaw(ByteString.copyFrom(byteArrayOf(1))))
+                    .build(),
+            )
+            capturedOnCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-queued").setRaw(ByteString.copyFrom(byteArrayOf(2))))
+                    .build(),
+            )
+            runCurrent()
+            assertTrue("in-flight write must have entered cache", writeEntered.isCompleted)
+
+            var tablesCleared = false
+            val drainAndClear = launch(dispatcher) {
+                remote.closeAndDrainCache()
+                memory.removeMachine("m-in-flight")
+                memory.removeMachine("m-queued")
+                memory.removeMachine("m-late")
+                tablesCleared = true
+            }
+            runCurrent()
+            assertFalse("clearAllTables must wait for in-flight cache write", tablesCleared)
+            assertFalse("cache.closeAndDrain must wait for active writer job", cacheDrained)
+
+            // Even a racing callback captured before clearRemoteCallbacks() must be dropped.
+            capturedOnCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-late").setRaw(ByteString.copyFrom(byteArrayOf(3))))
+                    .build(),
+            )
+            sharedHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-late-host").setRaw(ByteString.copyFrom(byteArrayOf(4))))
+                    .build(),
+            )
+            runCurrent()
+            assertFalse("still blocked until in-flight write releases", tablesCleared)
+
+            releaseWrite.complete(Unit)
+            drainAndClear.join()
+
+            assertTrue(tablesCleared)
+            assertTrue(cacheDrained)
+            assertEquals(listOf("m-in-flight"), written)
+            assertTrue(memory.machines().isEmpty())
+        } finally {
+            releaseWrite.complete(Unit)
+            sharedHost.close()
             runCurrent()
         }
     }

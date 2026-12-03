@@ -10,9 +10,11 @@ import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.CACHE_EVENT_PAGE
 import io.github.lewin671.remoteagent.core.CacheBlobKeys
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -496,7 +498,9 @@ class RoomCacheTest {
         val release = CompletableDeferred<Unit>()
         val cache = cache(dao, 2 * bytes) {
             entered.complete(Unit)
-            release.await()
+            // Mirror real CacheDb.reclaimSpace() blocking SQLite VACUUM, which runs to completion
+            // even after scope.cancel() is invoked during closeAndDrain().
+            withContext(NonCancellable) { release.await() }
         }
         cache.seed("a", 10)
         trim()
@@ -645,5 +649,49 @@ class RoomCacheTest {
         assertArrayEquals(byteArrayOf(1), db.dao().blob("temporary")!!.data)
         db.close()
         assertArrayEquals(original, file.readBytes())
+    }
+
+    @Test fun closeAndDrainWaitsForInFlightMaintenanceAndBlocksSubsequentWrites() = runTest {
+        val db = database()
+        val dao = db.dao()
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val cache = cache(dao, 2 * bytes) {
+            entered.complete(Unit)
+            // Mirror real CacheDb.reclaimSpace() blocking SQLite VACUUM, which runs to completion
+            // even after scope.cancel() is invoked during closeAndDrain().
+            withContext(NonCancellable) { release.await() }
+        }
+        cache.seed("a", 10)
+        cache.seed("b", 20)
+        trim()
+        assertTrue(entered.isCompleted)
+
+        var cleared = false
+        val drainJob = launch {
+            cache.closeAndDrain()
+            db.clearAllTables()
+            access.clear()
+            cleared = true
+        }
+        runCurrent()
+        assertFalse("closeAndDrain must wait for in-flight maintenance reclaim", cleared)
+
+        release.complete(Unit)
+        drainJob.join()
+        assertTrue(cleared)
+
+        // Writes against the closed cache after clearAllTables must be ignored.
+        cache.putMachine("m1", byteArrayOf(1, 2))
+        cache.putSession("s1", "m1", byteArrayOf(3, 4))
+        cache.keepOwner("s2", "m1")
+        cache.putEvents("s1", listOf(event(1)))
+        cache.putBlob("preferences", byteArrayOf(5))
+        cache.setSessionOpen("s1", true)
+        assertTrue(dao.machines().isEmpty())
+        assertTrue(dao.sessions().isEmpty())
+        assertTrue(dao.events("s1").isEmpty())
+        assertNull(dao.blob("preferences"))
+        assertTrue(access.times().isEmpty())
     }
 }

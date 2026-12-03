@@ -23,6 +23,7 @@ import io.github.lewin671.remoteagent.core.proto.AppRootStage
 import io.github.lewin671.remoteagent.core.proto.AppRootViewModel
 import io.github.lewin671.remoteagent.core.proto.ClearAccountCachesEffect
 import io.github.lewin671.remoteagent.core.proto.ExitPushUnregisterMode
+import io.github.lewin671.remoteagent.data.CacheDao
 import io.github.lewin671.remoteagent.data.CacheDb
 import io.github.lewin671.remoteagent.data.Prefs
 import io.github.lewin671.remoteagent.data.RoomCache
@@ -76,6 +77,7 @@ class RaApp : Application() {
     internal val rtcFactory: io.github.lewin671.remoteagent.core.transport.RtcFactory by lazy { io.github.lewin671.remoteagent.transport.AndroidRtcFactory(this) }
     @Volatile internal var testRtcFactory: io.github.lewin671.remoteagent.core.transport.RtcFactory? = null
     @Volatile internal var testStunUrls: List<String>? = null
+    @Volatile internal var testCacheDaoDecorator: ((CacheDao) -> CacheDao)? = null
     private val dbLazy = lazy { CacheDb.open(this) }
     val db: CacheDb get() = dbLazy.value
     val eventAccess by lazy { io.github.lewin671.remoteagent.data.EventAccess(this) }
@@ -96,6 +98,7 @@ class RaApp : Application() {
 
     /** Releases the lazy singleton CoreHost, active Remote, and test resources during fixture teardown. */
     internal fun closeCoreHostForTest() {
+        testCacheDaoDecorator = null
         _remote.value?.close()
         _remote.value = null
         Push.close()
@@ -419,7 +422,7 @@ class RaApp : Application() {
                     _remote.value = null
                     Push.close()
                     io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
-                    old?.close()
+                    old?.closeAndDrainCache()
                 }
                 return@withLock
             }
@@ -435,7 +438,7 @@ class RaApp : Application() {
             }
             _remote.value = null
             io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
-            cur?.close()
+            cur?.closeAndDrainCache()
             use(Account(eff.server, eff.deviceId, eff.accountId), host)
         }
     }
@@ -455,7 +458,7 @@ class RaApp : Application() {
             getSystemService(NotificationManager::class.java).cancelAll()
             leaving?.clearAllDrafts()
             leaving?.clearAllSharedFiles()
-            leaving?.close()
+            leaving?.closeAndDrainCache()
             try {
                 withContext(Dispatchers.IO) {
                     if (testSecurityStore == null) vault.clear()
@@ -491,13 +494,14 @@ class RaApp : Application() {
 
     private suspend fun use(acct: Account, sharedHost: CoreHost) {
         val cacheDb = withContext(Dispatchers.IO) { db }
+        val cacheDao = testCacheDaoDecorator?.invoke(cacheDb.dao()) ?: cacheDb.dao()
         // Local drafts and pending sends belong to this account.
         AccountMemory.use("${acct.server} ${acct.deviceId}")
         val r =
             Remote(
                 acct,
                 http,
-                RoomCache(cacheDb.dao(), eventAccess, imageEnvelopes, reclaim = cacheDb::reclaimSpace),
+                RoomCache(cacheDao, eventAccess, imageEnvelopes, reclaim = cacheDb::reclaimSpace),
                 onSessionRemoved = { sid ->
                     withContext(Dispatchers.IO) {
                         attachments.forgetSession(sid)

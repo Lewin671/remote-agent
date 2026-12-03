@@ -21,6 +21,7 @@ import io.github.lewin671.remoteagent.core.CipherCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 // The cache holds what the server sent, as it was sent: routing fields and
 // envelopes. Nothing decrypted is written to disk.
@@ -221,32 +223,49 @@ class RoomCache(
     private val lock = Mutex()
     private val open = mutableSetOf<String>()
     private val trims = Channel<Unit>(Channel.CONFLATED)
-
-    init {
-        scope.launch {
-            for (request in trims) {
-                delay(1000)
-                while (trims.tryReceive().isSuccess) { /* Coalesce appends during the delay. */ }
-                try {
-                    val evicted = lock.withLock {
-                        val evicted = dao.trimEvents(budget, open, access.times())
-                        access.retain(dao.cachedSessionIds().toSet() + open)
-                        evicted
-                    }
-                    // WAL readers and cache reads must not wait on our mutex for the rewrite.
-                    if (evicted) reclaim()
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    Log.w("remote-agent", "event cache maintenance failed: ${e.javaClass.simpleName}")
+    private val closed = AtomicBoolean(false)
+    private val trimJob: Job = scope.launch {
+        for (request in trims) {
+            delay(1000)
+            while (trims.tryReceive().isSuccess) { /* Coalesce appends during the delay. */ }
+            try {
+                val evicted = lock.withLock {
+                    if (closed.get()) return@launch
+                    val evicted = dao.trimEvents(budget, open, access.times())
+                    access.retain(dao.cachedSessionIds().toSet() + open)
+                    evicted
                 }
+                // WAL readers and cache reads must not wait on our mutex for the rewrite.
+                if (evicted && !closed.get()) reclaim()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w("remote-agent", "event cache maintenance failed: ${e.javaClass.simpleName}")
             }
         }
+    }
+
+    init {
         trims.trySend(Unit)
     }
 
-    override fun close() { scope.cancel() }
+    override fun close() {
+        closed.set(true)
+        trims.close()
+        scope.cancel()
+    }
+
+    override suspend fun closeAndDrain() {
+        closed.set(true)
+        trims.close()
+        scope.cancel()
+        trimJob.join()
+        lock.withLock {
+            open.clear()
+        }
+    }
 
     override suspend fun setSessionOpen(sessionId: String, open: Boolean) = lock.withLock {
+        if (closed.get()) return@withLock
         if (open) {
             this.open.add(sessionId)
             access.opened(sessionId, clock())
@@ -256,12 +275,16 @@ class RoomCache(
     }
 
     override suspend fun image(key: String) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { images?.get(key) }
-    override suspend fun putImage(key: String, envelope: ByteArray) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { images?.put(key, envelope) ?: Unit }
+    override suspend fun putImage(key: String, envelope: ByteArray) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (!closed.get()) images?.put(key, envelope)
+        Unit
+    }
     override suspend fun machines(): List<ByteArray> = dao.machines().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     override suspend fun sessions(): List<ByteArray> = dao.sessions().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     // Pure unsigned uint64 range queries returning opaque stored-event bytes in ascending order;
     // clientcore enforces ordering, deduplication, and contiguous gap truncation.
     override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> = lock.withLock {
+        if (closed.get()) return@withLock emptyList()
         val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
         access.opened(sessionId, clock())
         val rows = dao.newestHigh(sessionId, cap).toMutableList()
@@ -287,13 +310,14 @@ class RoomCache(
         }
         rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
-    override suspend fun putMachine(id: String, raw: ByteArray) {
-        if (id.isNotEmpty() && raw.isNotEmpty()) dao.put(MachineRow(id, raw))
+    override suspend fun putMachine(id: String, raw: ByteArray) = lock.withLock {
+        if (!closed.get() && id.isNotEmpty() && raw.isNotEmpty()) dao.put(MachineRow(id, raw))
     }
-    override suspend fun putSession(sessionId: String, machineId: String, raw: ByteArray) {
-        if (sessionId.isNotEmpty() && raw.isNotEmpty()) dao.put(SessionRow(sessionId, machineId, raw, listed = true))
+    override suspend fun putSession(sessionId: String, machineId: String, raw: ByteArray) = lock.withLock {
+        if (!closed.get() && sessionId.isNotEmpty() && raw.isNotEmpty()) dao.put(SessionRow(sessionId, machineId, raw, listed = true))
     }
     override suspend fun putEvents(sessionId: String, rows: List<Pair<Long, ByteArray>>) = lock.withLock {
+        if (closed.get()) return@withLock
         val valid = rows.mapNotNull { (seq, raw) ->
             if (seq == 0L || raw.isEmpty()) null else EventRow(sessionId, seq, raw)
         }
@@ -304,10 +328,12 @@ class RoomCache(
         Unit
     }
     override suspend fun dropEvents(sessionId: String) = lock.withLock {
+        if (closed.get()) return@withLock
         dao.deleteEvents(sessionId)
         dao.deleteBlob(CacheBlobKeys.snapshot(sessionId))
     }
     override suspend fun dropMachineEventCaches(machineId: String) = lock.withLock {
+        if (closed.get()) return@withLock
         for (sid in dao.sessionsOf(machineId)) {
             dao.deleteEvents(sid)
             dao.deleteBlob(CacheBlobKeys.snapshot(sid))
@@ -315,21 +341,29 @@ class RoomCache(
         }
     }
     override suspend fun removeMachine(id: String) = lock.withLock {
+        if (closed.get()) return@withLock
         val sessions = dao.sessionsOf(id)
         dao.removeMachine(id)
         sessions.forEach { access.remove(it) }
     }
     override suspend fun removeSession(id: String) = lock.withLock {
+        if (closed.get()) return@withLock
         dao.removeSession(id)
         access.remove(id)
     }
-    override suspend fun unlistSession(id: String) = dao.unlist(id)
-    override suspend fun keepOwner(sessionId: String, machineId: String) {
-        if (sessionId.isNotEmpty() && machineId.isNotEmpty()) {
+    override suspend fun unlistSession(id: String) = lock.withLock {
+        if (!closed.get()) dao.unlist(id)
+    }
+    override suspend fun keepOwner(sessionId: String, machineId: String) = lock.withLock {
+        if (!closed.get() && sessionId.isNotEmpty() && machineId.isNotEmpty()) {
             dao.putIfAbsent(SessionRow(sessionId, machineId, ByteArray(0), listed = false))
         }
     }
-    override suspend fun removeBlob(name: String) = dao.deleteBlob(name)
+    override suspend fun removeBlob(name: String) = lock.withLock {
+        if (!closed.get()) dao.deleteBlob(name)
+    }
     override suspend fun blob(name: String) = dao.blob(name)?.data
-    override suspend fun putBlob(name: String, data: ByteArray) = dao.put(BlobRow(name, data))
+    override suspend fun putBlob(name: String, data: ByteArray) = lock.withLock {
+        if (!closed.get()) dao.put(BlobRow(name, data))
+    }
 }
