@@ -351,6 +351,9 @@ func (e *Engine) handleTerminalSocket(ctx *StepContext, ev *corev1.TerminalSocke
 			e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectOpen(
 				e.nowMs, ts.streamID, ts.machineID, ts.sessionID, ts.initialLegID,
 			))
+			if ts.closed {
+				return
+			}
 			reqID, dispatched := e.SubmitCommand(ctx, SubmitCommandParams{
 				MachineID: ts.machineID,
 				SessionID: ts.sessionID,
@@ -403,6 +406,8 @@ func (e *Engine) handleTerminalSocket(ctx *StepContext, ev *corev1.TerminalSocke
 			}
 			ts.requestedLegs[legKey] = true
 		}
+		ts.lastSocketErr = ""
+		ts.lastSocketTransportErr = false
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
 			e.nowMs, ts.streamID, ev.LegId, false, true, 0,
 		))
@@ -1193,6 +1198,8 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 		return true
 	}
 	if eff.State == transport.TermStateLive {
+		ts.lastSocketErr = ""
+		ts.lastSocketTransportErr = false
 		if ts.reconnecting {
 			ts.reconnecting = false
 			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{

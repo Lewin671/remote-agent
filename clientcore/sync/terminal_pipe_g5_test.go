@@ -581,3 +581,186 @@ func TestTerminalPipeG5_LargeInputDirectAndRelayBackpressure(t *testing.T) {
 		}
 	}
 }
+
+func TestTerminalPipeG5_RecoveryClearsStaleSocketError(t *testing.T) {
+	t.Run("replacement_leg_opened_clears_last_socket_err", func(t *testing.T) {
+		leg1 := []byte("leg-init-0000001")
+		leg2 := []byte("leg-recov-000002")
+
+		e := NewEngine()
+		e.nowMs = 10_000
+		ts := &activeTerminal{
+			opID:             20,
+			streamID:         "stream-recov-err",
+			sessionID:        "sess-1",
+			machineID:        "mac-1",
+			initialLegID:     bytes.Clone(leg1),
+			requestedLegs:    map[string]bool{string(leg1): true},
+			initialLegOpened: true,
+			openConfirmed:    true,
+			legTokens:        map[string]string{string(leg1): "tok-1"},
+		}
+		e.activeTerminals = map[string]*activeTerminal{ts.streamID: ts}
+		_ = e.ensureTransportCoord().TerminalDirectOpen(e.nowMs, ts.streamID, ts.machineID, ts.sessionID, leg1)
+		_ = e.ensureTransportCoord().TerminalDirectLeg(e.nowMs, ts.streamID, leg1, false, true, 0)
+		// Mark direct attached so relay drop does not close the stream.
+		_ = e.ensureTransportCoord().TerminalDirectLeg(e.nowMs, ts.streamID, nil, true, true, 99)
+
+		// Active leg1 drops with a socket error -> sets lastSocketErr.
+		_, _ = e.HandleEvent(&corev1.Event{
+			NowMs: 10_010, MonoMs: 1_010,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{
+					StreamId:       ts.streamID,
+					LegId:          leg1,
+					Closed:         true,
+					Error:          "transient-reset",
+					TransportError: true,
+				},
+			}}},
+		})
+		if ts.lastSocketErr != "transient-reset" {
+			t.Fatalf("expected lastSocketErr set on active leg error, got %q", ts.lastSocketErr)
+		}
+
+		// Recovery leg2 is requested and opens -> must clear stale error.
+		prev, ctx := e.BeginStep()
+		e.emitTerminalAttachSocket(ctx, ts, leg2, ts.machineID, "tok-1")
+		_ = e.EndStep(prev, ctx)
+		_, _ = e.HandleEvent(&corev1.Event{
+			NowMs: 10_020, MonoMs: 1_020,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: ts.streamID, LegId: leg2, Opened: true},
+			}}},
+		})
+
+		// Later, stream closes cleanly (e.g. reconnect_timeout after direct+relay drop) without a new socket error.
+		prevClose, ctxClose := e.BeginStep()
+		e.handleTerminalCoordState(ctxClose, transport.CoordTerminalState{
+			StreamID: ts.streamID,
+			State:    transport.TermStateClosed,
+			Reason:   "reconnect_timeout",
+		})
+		resClose := e.EndStep(prevClose, ctxClose)
+		var finalState *corev1.TerminalStateChangedEffect
+		for _, eff := range resClose.Effects {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				finalState = s
+			}
+		}
+		if finalState == nil || finalState.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED {
+			t.Fatalf("expected clean DROPPED close after recovery, got %+v", finalState)
+		}
+		if finalState.GetReasonText().GetLiteral() == "transient-reset" {
+			t.Fatalf("stale socket error leaked into close after leg recovery: %+v", finalState)
+		}
+	})
+
+	t.Run("reconciled_live_clears_last_socket_transport_err", func(t *testing.T) {
+		leg1 := []byte("leg-rec-00000001")
+		e := NewEngine()
+		e.nowMs = 20_000
+		ts := &activeTerminal{
+			opID:                   21,
+			streamID:               "stream-rec-live",
+			sessionID:              "sess-1",
+			machineID:              "mac-1",
+			initialLegID:           bytes.Clone(leg1),
+			requestedLegs:          map[string]bool{string(leg1): true},
+			initialLegOpened:       true,
+			openConfirmed:          true,
+			reconnecting:           true,
+			lastSocketErr:          "old-eof",
+			lastSocketTransportErr: true,
+			legTokens:              map[string]string{string(leg1): "tok-1"},
+		}
+		e.activeTerminals = map[string]*activeTerminal{ts.streamID: ts}
+
+		// Reconciled back to TermStateLive -> must clear both lastSocketErr and lastSocketTransportErr.
+		prevLive, ctxLive := e.BeginStep()
+		e.handleTerminalCoordState(ctxLive, transport.CoordTerminalState{
+			StreamID: ts.streamID,
+			State:    transport.TermStateLive,
+			Reason:   "reconciled",
+		})
+		_ = e.EndStep(prevLive, ctxLive)
+
+		prevClose, ctxClose := e.BeginStep()
+		e.handleTerminalCoordState(ctxClose, transport.CoordTerminalState{
+			StreamID: ts.streamID,
+			State:    transport.TermStateClosed,
+			Reason:   "relay_closed",
+		})
+		resClose := e.EndStep(prevClose, ctxClose)
+		var finalState *corev1.TerminalStateChangedEffect
+		for _, eff := range resClose.Effects {
+			if s := eff.GetTransport().GetTerminalStateChanged(); s != nil {
+				finalState = s
+			}
+		}
+		if finalState == nil || finalState.Reason != corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED {
+			t.Fatalf("expected DROPPED after RECONCILED cleared stale socket errors, got %+v", finalState)
+		}
+	})
+}
+
+func TestTerminalPipeG5_DirectOpenCapacityDoesNotSubmitOpenTerminal(t *testing.T) {
+	h := newDirectSyncHarness(t)
+	h.connectMainAndList("s-cap")
+	h.driveDirectHandshake()
+	h.ensureSessionSeed("s-cap")
+
+	// Fill Coordinator to TermMaxClientStreams (8) streams.
+	coord := h.eng.ensureTransportCoord()
+	for i := 0; i < linkcore.TermMaxClientStreams; i++ {
+		sid := "existing-stream-" + string(rune('a'+i))
+		_ = coord.TerminalDirectOpen(h.now, sid, h.daemon.id, "s-cap", []byte("leg-"+sid))
+	}
+
+	// Open the 9th terminal.
+	openRes := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+			TerminalOpen: &corev1.TerminalOpenAction{OpId: 99, SessionId: "s-cap", MachineId: h.daemon.id},
+		}}},
+	})
+	var openSock *corev1.TerminalOpenSocketEffect
+	for _, eff := range openRes.Effects {
+		if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+			openSock = os
+		}
+	}
+	if openSock == nil {
+		t.Fatal("expected TerminalOpenSocketEffect for 9th terminal")
+	}
+
+	// Initial leg opens -> TerminalDirectOpen rejects with capacity -> must NOT submit OpenTerminal RPC!
+	sockRes := h.step(&corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+			TerminalSocket: &corev1.TerminalSocketEvent{
+				StreamId: openSock.StreamId,
+				LegId:    openSock.LegId,
+				Opened:   true,
+			},
+		}}},
+	})
+	var sawClosed bool
+	for _, eff := range sockRes.Effects {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil &&
+			st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED &&
+			st.OpenSettled && !st.OpenOk {
+			sawClosed = true
+		}
+		if eff.GetSecurity().GetSecurityKeySign() != nil || eff.GetTransport().GetRelayRpc() != nil || eff.GetTransport().GetDirectDcSendMessage() != nil {
+			t.Fatalf("capacity-rejected terminal must NOT submit OpenTerminal RPC, got %+v", eff)
+		}
+	}
+	if !sawClosed {
+		t.Fatalf("expected CLOSED OpenSettled(ok=false) effect on capacity rejection, got %+v", sockRes.Effects)
+	}
+	if len(h.eng.terminalOpenByReqID) != 0 {
+		t.Fatalf("expected 0 leaked terminalOpenByReqID entries, got %+v", h.eng.terminalOpenByReqID)
+	}
+	if _, exists := h.eng.activeTerminals[openSock.StreamId]; exists {
+		t.Fatalf("expected 9th terminal cleaned up from activeTerminals")
+	}
+}
