@@ -87,6 +87,10 @@ sealed interface CoreHostSecurityOps {
         h.onDirectPcSendProbe = {}
         h.onDirectDcReadStats = {}
         h.onTerminalDirectSend = {}
+        h.onTerminalOpenSocket = {}
+        h.onTerminalCloseSocket = {}
+        h.onTerminalDeliverOutput = {}
+        h.onTerminalStateChanged = {}
         h.onWatchedSessions = {}
         h.onUsageCacheRequest = {}
         h.onUsageCacheWrite = {}

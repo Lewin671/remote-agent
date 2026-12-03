@@ -712,4 +712,26 @@ class CoreHostSmokeTest {
             h.close()
         }
     }
+
+    @Test
+    fun clearRemoteCallbacksResetsTerminalCallbacks() {
+        val h = host()
+        try {
+            var hits = 0
+            h.onTerminalOpenSocket = { hits++ }
+            h.onTerminalCloseSocket = { hits++ }
+            h.onTerminalDeliverOutput = { hits++ }
+            h.onTerminalStateChanged = { hits++ }
+
+            h.clearRemoteCallbacks()
+
+            h.onTerminalOpenSocket(io.github.lewin671.remoteagent.core.proto.TerminalOpenSocketEffect.getDefaultInstance())
+            h.onTerminalCloseSocket(io.github.lewin671.remoteagent.core.proto.TerminalCloseSocketEffect.getDefaultInstance())
+            h.onTerminalDeliverOutput(io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.getDefaultInstance())
+            h.onTerminalStateChanged(io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.getDefaultInstance())
+            assertEquals(0, hits)
+        } finally {
+            h.close()
+        }
+    }
 }
