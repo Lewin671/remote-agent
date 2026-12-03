@@ -30,8 +30,14 @@ private actor WorldSlots {
 /// A server, a fake daemon with one machine, and what a test opened and must close.
 final class World: @unchecked Sendable {
     private static let slots = WorldSlots()
+    private static func makeWorldHTTP() -> HTTP {
+        let cfg = HTTP.defaultConfiguration()
+        cfg.httpMaximumConnectionsPerHost = 32
+        return HTTP(configuration: cfg)
+    }
+
     let server: TestServer
-    let http = HTTP()
+    let http = World.makeWorldHTTP()
     let root = randomBytes(32)
     let phone: SyntheticPhone
     let daemon: FakeDaemon
@@ -133,7 +139,10 @@ private final class Frames: TermListener, Sendable {
     let frames = Mailbox<PBTerminalFrame>()
     let closes = Mailbox<String>()
     func onFrame(_ frame: PBTerminalFrame) { frames.put(frame) }
-    func onClose(_ reason: String) { closes.put(reason) }
+    func onClose(_ reason: String) {
+        closes.put(reason)
+        frames.fail(TestFailure("terminal closed: \(reason)"))
+    }
 }
 
 extension Remote {
@@ -173,6 +182,7 @@ extension SyncServerTests {
                     try await w.daemon.putSession("s1", session("/Users/me/Code/foo", "修复登录超时"))
                     try await w.daemon.upload("s1", user("你好"), agent("你好，有什么要做的？"), agent("第三条"))
                     try await w.daemon.connect()
+                    try await w.daemon.waitReady()
                 }, body)
         }
 

@@ -12,18 +12,9 @@ import os
 
 private func waitFor(
     _ label: String,
-    timeoutSeconds: Double = 5,
     condition: @MainActor () -> Bool
 ) async throws {
-    let deadline = ContinuousClock.now + .seconds(timeoutSeconds)
-    while await !condition() {
-        try Task.checkCancellation()
-        if ContinuousClock.now >= deadline {
-            Issue.record("Timed out after \(timeoutSeconds)s waiting for: \(label)")
-            throw CancellationError()
-        }
-        try await Task.sleep(for: .milliseconds(15))
-    }
+    try await awaitObservable(label, condition)
 }
 
 private actor SecurityMockRelay {
@@ -141,6 +132,7 @@ private func makeTestSingleCoreHost(
         allowPlainHttp: true,
         screens: screens,
         clock: { 1_791_000_000_000 },
+        sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
         relayRpcOverride: relayRpcOverride,
         callbacks: callbacks
     )
@@ -374,7 +366,16 @@ private enum SwiftUIViewInspector {
         try await h.model.waitForLoadForTest()
         let host = h.model.coreHost
         let recorded = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
-        await host.setDebugEventObserver { ev in recorded.withLock { $0.append(ev) } }
+        let exitDispatched = SignalCounter()
+        let handoffDispatched = SignalCounter()
+        await host.setDebugEventObserver { ev in
+            recorded.withLock { $0.append(ev) }
+            if case .exitConfirm(let c)? = ev.security.event, c.confirm {
+                exitDispatched.signal()
+            } else if case .handoffAction(let a)? = ev.security.event, a.kind == .confirmTransfer {
+                handoffDispatched.signal()
+            }
+        }
         defer { Task { await host.setDebugEventObserver(nil) } }
 
         let exitVM = PBExitConfirmView.with {
@@ -394,11 +395,7 @@ private enum SwiftUIViewInspector {
         #expect(exitConfirmBtn.enabled)
         exitConfirmBtn.action()
 
-        try await waitFor("exitConfirm(true) dispatched") {
-            recorded.withLock { evs in
-                evs.contains { if case .exitConfirm(let c)? = $0.security.event { return c.confirm } else { return false } }
-            }
-        }
+        try await exitDispatched.wait(atLeast: 1)
         await Task.yield()
         let exitEvents = recorded.withLock { $0 }.compactMap { ev -> PBExitConfirmAction? in
             if case .exitConfirm(let c)? = ev.security.event { return c } else { return nil }
@@ -425,11 +422,7 @@ private enum SwiftUIViewInspector {
         #expect(handoffConfirmBtn.enabled)
         handoffConfirmBtn.action()
 
-        try await waitFor("handoff confirmTransfer dispatched") {
-            recorded.withLock { evs in
-                evs.contains { if case .handoffAction(let a)? = $0.security.event { return a.kind == .confirmTransfer } else { return false } }
-            }
-        }
+        try await handoffDispatched.wait(atLeast: 1)
         await Task.yield()
         let handoffEvents = recorded.withLock { $0 }.compactMap { ev -> PBHandoffAction? in
             if case .handoffAction(let a)? = ev.security.event { return a } else { return nil }

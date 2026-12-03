@@ -468,6 +468,7 @@ final class TestCoreDriver: @unchecked Sendable {
     private var inFlightDispatches: [String: [String: Task<Void, Never>]] = [:]
     private var watchedRoutes: [PBWatchedSessionRoute] = []
     private var onWatchedSessions: (@Sendable ([PBWatchedSessionRoute]) -> Void)?
+    private let batchSignal = AsyncSignal()
 
     init(
         executor: SecurityExecutor,
@@ -527,6 +528,10 @@ final class TestCoreDriver: @unchecked Sendable {
         }
     }
 
+    func waitForBatch(timeoutMs: UInt64 = 1_000) async {
+        await batchSignal.wait(ms: timeoutMs)
+    }
+
     private func dispatchOnWorker(_ initial: PBCoreEvent) {
         var queueEvents = [initial]
         var idx = 0
@@ -539,6 +544,7 @@ final class TestCoreDriver: @unchecked Sendable {
                 handleEffect(eff, inlineQueue: &queueEvents)
             }
         }
+        batchSignal.signal()
     }
 
     private func handleEffect(_ eff: PBCoreEffect, inlineQueue: inout [PBCoreEvent]) {
@@ -812,7 +818,7 @@ extension Remote {
                     return ids
                 }
             }
-            try await Task.sleep(nanoseconds: 20_000_000)
+            await driver.waitForBatch(timeoutMs: 1_000)
         }
         if let home = driver.viewHome() {
             return home.attention.map(\.sessionID)

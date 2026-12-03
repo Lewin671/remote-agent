@@ -1,6 +1,8 @@
 import Foundation
+import Observation
 import Testing
 import UIKit
+import os
 
 /// UIKit layout tests share one foreground scene. Swift Testing runs
 /// suites concurrently, so reserve that scene across asynchronous waits.
@@ -119,4 +121,48 @@ private final class LayoutReadiness: NSObject {
 @MainActor
 func waitForLayout(_ ready: @escaping () -> Bool) async throws {
     try await LayoutReadiness(ready).wait()
+}
+
+/// Suspends on `@Observable` mutations until `condition()` holds, with no wall-clock polling.
+@MainActor
+func awaitObservable(_ label: String = "", _ condition: @MainActor () -> Bool) async throws {
+    while !condition() {
+        try Task.checkCancellation()
+        let gate = OSAllocatedUnfairLock<CheckedContinuation<Void, Error>?>(initialState: nil)
+        let resumeOnce: @Sendable (Result<Void, Error>) -> Void = { result in
+            let cont = gate.withLock { c -> CheckedContinuation<Void, Error>? in
+                let taken = c
+                c = nil
+                return taken
+            }
+            cont?.resume(with: result)
+        }
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                let ready = OSAllocatedUnfairLock(initialState: false)
+                let notify: @Sendable () -> Void = {
+                    let first = ready.withLock { seen -> Bool in
+                        guard !seen else { return false }
+                        seen = true
+                        return true
+                    }
+                    if first { resumeOnce(.success(())) }
+                }
+                gate.withLock { $0 = cont }
+                withObservationTracking {
+                    _ = condition()
+                } onChange: {
+                    notify()
+                }
+                if Task.isCancelled {
+                    resumeOnce(.failure(CancellationError()))
+                } else if condition() {
+                    notify()
+                }
+            }
+        } onCancel: {
+            resumeOnce(.failure(CancellationError()))
+        }
+    }
+    _ = label
 }

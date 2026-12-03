@@ -34,16 +34,18 @@ import Testing
         model.showDemo(account: Demo.account, remote: remote, world: initial)
         defer { model.closeSyncForTest() }
         let host = try #require(model.context?.coreHost)
-        // Wait briefly for seedDemo Task in showDemo
-        for _ in 0..<200 where !(model.context?.core.machineSettings.found ?? false) {
-            await host.openMachineSettings(machineID: "mac")
-            try? await Task.sleep(for: .milliseconds(20))
+        let screens = try #require(model.context?.core)
+        try await awaitObservable("demo home seeded") {
+            !screens.home.attention.isEmpty || !screens.home.running.isEmpty || !screens.home.endedGroups.isEmpty
         }
+        await host.openMachineSettings(machineID: "mac")
+        try await awaitObservable("machineSettings found") { screens.machineSettings.found }
         let token = await host.acquireMachineStatusWatch("mac", mode: .overview)
-        for _ in 0..<200 where (model.context?.core.machineSettings.statusRings.first?.valueText.rendered() ?? "").isEmpty || model.context?.core.machineSettings.statusRings.first?.valueText.rendered() == "—" {
-            try? await Task.sleep(for: .milliseconds(20))
+        try await awaitObservable("status rings populated") {
+            let text = screens.machineSettings.statusRings.first?.valueText.rendered() ?? ""
+            return !text.isEmpty && text != "—"
         }
-        let ms = model.context!.core.machineSettings
+        let ms = screens.machineSettings
         let labelsZh = ms.statusRings.map { $0.a11YLabel.rendered(locale: "zh-CN") }
         await host.releaseMachineStatusWatch(token)
         #expect(ms.found && ms.showStatusEntry)
@@ -79,14 +81,14 @@ import Testing
         model.showDemo(account: Demo.account, remote: remote, world: initial)
         defer { model.closeSyncForTest() }
         let host = try #require(model.context?.coreHost)
-        for _ in 0..<200 where !(model.context?.core.machineSettings.found ?? false) {
-            await host.openMachineSettings(machineID: "mac")
-            try? await Task.sleep(for: .milliseconds(20))
+        let screens = try #require(model.context?.core)
+        try await awaitObservable("demo home seeded") {
+            !screens.home.attention.isEmpty || !screens.home.running.isEmpty || !screens.home.endedGroups.isEmpty
         }
+        await host.openMachineSettings(machineID: "mac")
+        try await awaitObservable("machineSettings found") { screens.machineSettings.found }
         await host.openUsageScreen(machineID: "mac")
-        for _ in 0..<200 where (model.context?.core.usageView.hero.totalTokens ?? 0) == 0 {
-            try? await Task.sleep(for: .milliseconds(20))
-        }
+        try await awaitObservable("usage hero populated") { screens.usageView.hero.totalTokens > 0 }
         await host.setUILocale("zh-CN")
         let zhText = model.context!.core.usageView.hero.totalTokensText.rendered(locale: "zh-CN")
         await host.setUILocale("en")

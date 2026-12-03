@@ -13,17 +13,23 @@ import UIKit
 @MainActor
 final class ChatScrollWork {
     private let diagnosticEntity = ChatDiagnosticRing.shared.identity()
+    private let sleep: @MainActor () async throws -> Void
     private var task: Task<Void, Never>?
     private var action: (() -> Void)?
+
+    init(sleep: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(16)) }) {
+        self.sleep = sleep
+    }
 
     func schedule(_ action: @escaping () -> Void) {
         ChatDiagnosticRing.shared.record(.workSchedule, entity: diagnosticEntity)
         self.action = action
         guard task == nil else { return }
+        let sleep = self.sleep
         task = Task { [weak self] in
-            do { try await Task.sleep(for: .milliseconds(16)) }
+            do { try await sleep() }
             catch { return }
-            guard let self else { return }
+            guard let self, !Task.isCancelled else { return }
             let action = self.action
             self.action = nil
             self.task = nil
@@ -64,7 +70,11 @@ final class ChatScrollTracker {
     @ObservationIgnored private var floorY: CGFloat = 0
     @ObservationIgnored private var rows = 0
     @ObservationIgnored private var measured = false
-    @ObservationIgnored private let followWork = ChatScrollWork()
+    @ObservationIgnored private let followWork: ChatScrollWork
+
+    init(followWork: ChatScrollWork = ChatScrollWork()) {
+        self.followWork = followWork
+    }
 
     static let slack: CGFloat = 28
 

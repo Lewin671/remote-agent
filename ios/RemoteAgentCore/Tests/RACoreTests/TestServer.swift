@@ -259,6 +259,7 @@ final class TestServer: @unchecked Sendable {
 final class Mailbox<T: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var items: [T] = []
+    private var failure: Error?
     private var waiters: [(id: UUID, cont: CheckedContinuation<T, Error>)] = []
 
     func put(_ item: T) {
@@ -270,6 +271,17 @@ final class Mailbox<T: Sendable>: @unchecked Sendable {
         waiter?.resume(returning: item)
     }
 
+    func fail(_ error: Error) {
+        let pending: [CheckedContinuation<T, Error>] = lock.withLock {
+            guard failure == nil else { return [] }
+            failure = error
+            let all = waiters.map(\.cont)
+            waiters.removeAll()
+            return all
+        }
+        for c in pending { c.resume(throwing: error) }
+    }
+
     var all: [T] { lock.withLock { items } }
 
     func take() async throws -> T {
@@ -278,13 +290,16 @@ final class Mailbox<T: Sendable>: @unchecked Sendable {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<T, Error>) in
                 var item: T?
+                var failed: Error?
                 var cancelNow = false
                 lock.withLock {
                     if !items.isEmpty { item = items.removeFirst() }
+                    else if let f = failure { failed = f }
                     else if Task.isCancelled { cancelNow = true }
                     else { waiters.append((id, c)) }
                 }
                 if let item { c.resume(returning: item) }
+                else if let failed { c.resume(throwing: failed) }
                 else if cancelNow { c.resume(throwing: CancellationError()) }
             }
         } onCancel: {
@@ -310,6 +325,7 @@ actor FakeDaemon {
     private var readyFailure: Error?
     private var readyWaiters: [CheckedContinuation<Void, Error>] = []
     private var ws: Socket?
+    private var termSockets: [Socket] = []
     private var metaRev: UInt64 = 0
     private(set) var sessionKeys: [String: Data] = [:]
     private var sessionRevs: [String: UInt64] = [:]
@@ -551,6 +567,8 @@ actor FakeDaemon {
         ready = false
         ws?.close()
         ws = nil
+        for sock in termSockets { sock.close() }
+        termSockets.removeAll()
     }
 
     private func serveTerminal(_ open: PBOpenTerminalRequest) {
@@ -563,12 +581,17 @@ actor FakeDaemon {
         guard let helloBytes: Data = try? hello.serializedData() else { return }
         let socket = Socket(
             http: http, url: rpc.socketURL("/v1/term"), hello: helloBytes, sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
+        termSockets.append(socket)
         let out = header(.terminalOutput)
         let input = termInput
         let replay = replayTerminal
         let gated = replayGated
         Task {
-            guard await socket.opened() else { return }
+            guard await socket.opened() else {
+                let end = await socket.ended()
+                input.fail(TestFailure("fake daemon /v1/term failed to open (code=\(String(describing: end.closeCode)), error=\(String(describing: end.error)))"))
+                return
+            }
             var snap = PBTerminalFrame()
             snap.snapshot.cols = 120
             snap.snapshot.rows = 40
@@ -603,6 +626,8 @@ actor FakeDaemon {
                 else { continue }
                 input.put(frame)
             }
+            let end = await socket.ended()
+            input.fail(TestFailure("fake daemon /v1/term ended (code=\(String(describing: end.closeCode)), error=\(String(describing: end.error)))"))
         }
     }
 
