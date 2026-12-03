@@ -95,6 +95,7 @@ sealed interface CoreHostTransportOps {
         closed: Boolean = false,
         policyViolation: Boolean = false,
         error: String = "",
+        transportError: Boolean = false,
     ) = host.send {
         setTransport(TransportEvent.newBuilder().setTerminalSocket(
             TerminalSocketEvent.newBuilder()
@@ -103,17 +104,16 @@ sealed interface CoreHostTransportOps {
                 .setOpened(opened)
                 .setClosed(closed)
                 .setPolicyViolation(policyViolation)
-                .setError(error),
+                .setError(error)
+                .setTransportError(transportError),
         ))
     }
 
-    fun terminalInboundBytes(streamId: String, rawEnvelope: ByteArray, fromDirect: Boolean = false, pcId: Long = 0L) = host.send {
+    fun terminalInboundBytes(streamId: String, rawEnvelope: ByteArray) = host.send {
         setTransport(TransportEvent.newBuilder().setTerminalInboundBytes(
             TerminalInboundBytesEvent.newBuilder()
                 .setStreamId(streamId)
-                .setRawEnvelope(ByteString.copyFrom(rawEnvelope))
-                .setFromDirect(fromDirect)
-                .setPcId(pcId),
+                .setRawEnvelope(ByteString.copyFrom(rawEnvelope)),
         ))
     }
 
@@ -360,7 +360,8 @@ sealed interface CoreHostTransportOps {
                 .setProtocolVersion(protocolVersion)
                 .setServerHost(serverHost)
                 .setConfiguredStun(configuredStun)
-                .setPlatformAgent(platformAgent),
+                .setPlatformAgent(platformAgent)
+                .setTerminalLegPipe(true),
         ))
     }
 
@@ -477,9 +478,9 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
             val eff = effect.terminalHistoryUpdated
             terminalHistoryUpdatedListeners[eff.terminalId]?.invoke(eff)
         }
-        TransportEffect.EffectCase.TERMINAL_DIRECT_SEND -> onTerminalDirectSend(effect.terminalDirectSend)
-        // Transitional stub until Android migrates to terminal_leg_pipe=true (G5).
-        TransportEffect.EffectCase.TERMINAL_RELAY_SEND -> Unit
+        // Transitional proto oneof case retained until iOS migrates and P3 cleanup removes it.
+        TransportEffect.EffectCase.TERMINAL_DIRECT_SEND -> Unit
+        TransportEffect.EffectCase.TERMINAL_RELAY_SEND -> onTerminalRelaySend(effect.terminalRelaySend)
         TransportEffect.EffectCase.TERMINAL_OPEN_SOCKET -> onTerminalOpenSocket(effect.terminalOpenSocket)
         TransportEffect.EffectCase.TERMINAL_CLOSE_SOCKET -> onTerminalCloseSocket(effect.terminalCloseSocket)
         TransportEffect.EffectCase.TERMINAL_DELIVER_OUTPUT -> onTerminalDeliverOutput(effect.terminalDeliverOutput)

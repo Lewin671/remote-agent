@@ -87,7 +87,7 @@ sealed interface CoreHostSecurityOps {
         h.onDirectDcReadStats = {}
         h.onDirectDcSendMessage = {}
         h.onDirectDcCancelSend = {}
-        h.onTerminalDirectSend = {}
+        h.onTerminalRelaySend = {}
         h.onTerminalOpenSocket = {}
         h.onTerminalCloseSocket = {}
         h.onTerminalDeliverOutput = {}

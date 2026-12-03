@@ -633,6 +633,7 @@ class CoreHostSmokeTest {
         val h = host()
         try {
             var hits = 0
+            h.onTerminalRelaySend = { hits++ }
             h.onTerminalOpenSocket = { hits++ }
             h.onTerminalCloseSocket = { hits++ }
             h.onTerminalDeliverOutput = { hits++ }
@@ -643,6 +644,7 @@ class CoreHostSmokeTest {
 
             h.clearRemoteCallbacks()
 
+            h.onTerminalRelaySend(io.github.lewin671.remoteagent.core.proto.TerminalRelaySendEffect.getDefaultInstance())
             h.onTerminalOpenSocket(io.github.lewin671.remoteagent.core.proto.TerminalOpenSocketEffect.getDefaultInstance())
             h.onTerminalCloseSocket(io.github.lewin671.remoteagent.core.proto.TerminalCloseSocketEffect.getDefaultInstance())
             h.onTerminalDeliverOutput(io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.getDefaultInstance())

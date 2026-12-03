@@ -431,19 +431,6 @@ internal class DirectExecutor(
         entry.channel.sendProbe(eff.raw.toByteArray())
     }
 
-    suspend fun sendTerminalFrame(pcId: Long, raw: ByteArray): Boolean {
-        val entry = pcs[pcId] ?: return false
-        if (!entry.confirmed || !entry.channel.ready || entry.use != 1) return false
-        return try {
-            entry.channel.write(raw) {}
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            false
-        }
-    }
-
     suspend fun dcReadStats(eff: DirectDcReadStatsEffect) {
         val entry = pcs[eff.pcId]
         if (entry == null) {

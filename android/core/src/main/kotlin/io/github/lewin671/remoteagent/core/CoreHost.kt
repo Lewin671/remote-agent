@@ -162,7 +162,7 @@ class CoreHost(
     var onDirectDcReadStats: (DirectDcReadStatsEffect) -> Unit = {}
     var onDirectDcSendMessage: (DirectDcSendMessageEffect) -> Unit = {}
     var onDirectDcCancelSend: (DirectDcCancelSendEffect) -> Unit = {}
-    var onTerminalDirectSend: (TerminalDirectSendEffect) -> Unit = {}
+    var onTerminalRelaySend: (TerminalRelaySendEffect) -> Unit = {}
     var onCheckUpdates: (CheckUpdatesEffect) -> Unit = {}
     var onPersistClientPrefs: (PersistClientPrefsEffect) -> Unit = {}
     var onUsageCacheRequest: (UsageCacheRequestEffect) -> Unit = {}

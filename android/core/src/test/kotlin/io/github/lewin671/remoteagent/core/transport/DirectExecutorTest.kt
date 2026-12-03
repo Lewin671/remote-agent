@@ -408,36 +408,6 @@ class DirectExecutorTest {
     }
 
     @Test
-    fun sendTerminalFramePropagatesCancellationException() = runBlocking {
-        var pc: StubPeerConnection? = null
-        val executor = DirectExecutor(
-            emit = {},
-            factory = RtcFactory { _, l -> StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it } },
-        )
-        try {
-            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(10L).setMachineId("m-1").setRoundId(100L).setUse(1).setGeneration(1L).build())
-            val dataCh = pc!!.channels.getValue(0)
-            dataCh.open()
-            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(10L).setMachineId("m-1").setUse(1).build())
-            val backpressureEntered = CompletableDeferred<Unit>()
-            dataCh.onBufferedAmountChecked = { backpressureEntered.complete(Unit) }
-            dataCh.buffered = (128 shl 10).toLong() // force write() to suspend on wake
-
-            val outcome = CompletableDeferred<Result<Boolean>>()
-            val sendJob = async(kotlinx.coroutines.Dispatchers.Default) {
-                val res = runCatching { executor.sendTerminalFrame(10L, ByteArray(64)) }
-                outcome.complete(res)
-            }
-            kotlinx.coroutines.withTimeout(1_000L) { backpressureEntered.await() }
-            sendJob.cancel()
-            val res = kotlinx.coroutines.withTimeout(1_000L) { outcome.await() }
-            assertTrue("expected CancellationException to propagate, got $res", res.exceptionOrNull() is kotlinx.coroutines.CancellationException)
-        } finally {
-            executor.close()
-        }
-    }
-
-    @Test
     fun remoteOrdersDirectConfirmAndSendProbeBehindPcCreateOnDirectDispatcher() = runBlocking {
         val inCreate = java.util.concurrent.CountDownLatch(1)
         val releaseCreate = java.util.concurrent.CountDownLatch(1)

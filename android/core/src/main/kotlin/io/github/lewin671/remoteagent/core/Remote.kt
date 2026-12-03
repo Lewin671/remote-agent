@@ -64,7 +64,14 @@ interface TermListener {
     fun onClose(reason: MessageText)
     fun onConfirmRebuild(kind: TermConfirmKind) {}
     fun onRebuildConfirmed() {}
+    fun onRecovering() {}
+    fun onReconciled() {}
 }
+
+class TerminalOpenException(
+    val reason: TerminalStateReason,
+    display: MessageText,
+) : MessageException(display)
 
 class TermConn internal constructor(
     private val sendFrame: (TerminalFrame) -> Unit,
@@ -211,9 +218,7 @@ class Remote(
     )
 
     private class ActiveTerminalStream(
-        val machineId: String,
-        val sendRelay: (ByteArray) -> Unit,
-        val onSentOut: () -> Unit,
+        val onRelaySend: (TerminalRelaySendEffect) -> Unit,
         val onOpenSocket: (TerminalOpenSocketEffect) -> Unit,
         val onCloseSocket: (TerminalCloseSocketEffect) -> Unit,
         val onDeliver: (TerminalDeliverOutputEffect) -> Unit,
@@ -393,14 +398,8 @@ class Remote(
         coreHost.onDirectDcReadStats = { eff -> scope.launch(directDispatcher) { directExecutor.dcReadStats(eff) } }
         coreHost.onDirectDcSendMessage = { eff -> scope.launch(directDispatcher) { directExecutor.dcSendMessage(eff) } }
         coreHost.onDirectDcCancelSend = { eff -> scope.launch(directDispatcher) { directExecutor.dcCancelSend(eff) } }
-        coreHost.onTerminalDirectSend = { eff ->
-            val raw = eff.sealedEnvelope.toByteArray()
-            val term = activeTerminals[eff.streamId]
-            term?.onSentOut?.invoke()
-            if (eff.sendRelay) term?.sendRelay?.invoke(raw)
-            if (eff.directPcId > 0L) {
-                scope.launch(directDispatcher) { directExecutor.sendTerminalFrame(eff.directPcId, raw) }
-            }
+        coreHost.onTerminalRelaySend = { eff ->
+            activeTerminals[eff.streamId]?.onRelaySend?.invoke(eff)
         }
         coreHost.onTerminalOpenSocket = { eff ->
             val active = activeTerminals[eff.streamId]
@@ -958,7 +957,8 @@ class Remote(
                             .setProtocolVersion(PEER_PROTOCOL_VERSION)
                             .setServerHost(directServerHost)
                             .setConfiguredStun(directConfiguredStun)
-                            .setPlatformAgent("android"),
+                            .setPlatformAgent("android")
+                            .setTerminalLegPipe(true),
                     ))
                     .build(),
             )
@@ -1035,9 +1035,6 @@ class Remote(
         data class Corrupt(val why: MessageText) : ImageResult
     }
 
-    private fun currentLeaseRenewalAdvice(): io.github.lewin671.remoteagent.core.proto.Text? =
-        coreHost.connectionView.value.takeIf { it.hasLeaseRenewalAdvice() }?.leaseRenewalAdvice
-
     suspend fun image(sid: String, imageId: String): ImageResult = withContext(dispatcher) {
         ensureSecurityConfigured()
         val cacheKey = "$sid/$imageId"
@@ -1088,12 +1085,32 @@ class Remote(
         val opened = CompletableDeferred<Unit>()
         val closed = AtomicBoolean(false)
         val streamIdRef = java.util.concurrent.atomic.AtomicReference("")
-        val activeSocket = java.util.concurrent.atomic.AtomicReference<FrameStream?>()
-        val allSockets = java.util.Collections.newSetFromMap(ConcurrentHashMap<FrameStream, Boolean>())
+        class LegEntry {
+            @Volatile var stream: FrameStream? = null
+            val ended = AtomicBoolean(false)
+            fun closeNow() {
+                if (ended.compareAndSet(false, true)) {
+                    stream?.cancel()
+                }
+            }
+        }
+        val sockets = ConcurrentHashMap<ByteString, LegEntry>()
         val url = account.server.replaceFirst(Regex("^http"), "ws") + "/v1/term"
         val inPendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
         val inPendingBytes = AtomicLong(0L)
-        val outPendingFrames = java.util.concurrent.atomic.AtomicInteger(0)
+        val maxInboundFrames = java.util.concurrent.atomic.AtomicInteger(512)
+        val maxInboundBytes = AtomicLong(2L shl 20)
+        val maxInboundFrameBytes = java.util.concurrent.atomic.AtomicInteger(1 shl 20)
+
+        fun closeSocket(legId: ByteString) {
+            if (legId.isEmpty) {
+                for (key in sockets.keys.toList()) {
+                    sockets.remove(key)?.let { entry -> runCatching { entry.closeNow() } }
+                }
+                return
+            }
+            sockets.remove(legId)?.let { entry -> runCatching { entry.closeNow() } }
+        }
 
         val stream = deviceLink.openStream(stop = { reason ->
             if (closed.compareAndSet(false, true)) {
@@ -1101,11 +1118,12 @@ class Remote(
                 val sidStr = streamIdRef.get()
                 if (sidStr.isNotEmpty()) activeTerminals.remove(sidStr)
                 coreHost.terminalClose(sidStr, opId)
-                val sockets = allSockets.toList()
-                allSockets.clear()
-                activeSocket.set(null)
-                val actions = ArrayList<() -> Unit>(sockets.size + 1)
-                for (ws in sockets) actions.add { ws.cancel() }
+                val remaining = ArrayList<LegEntry>()
+                for (key in sockets.keys.toList()) {
+                    sockets.remove(key)?.let { remaining.add(it) }
+                }
+                val actions = ArrayList<() -> Unit>(remaining.size + 1)
+                for (entry in remaining) actions.add { entry.closeNow() }
                 actions.add {
                     opened.completeExceptionally(MessageException(reason ?: UiMessages.terminalAndroidClosed().messageText()))
                 }
@@ -1114,7 +1132,10 @@ class Remote(
         }, onClose = listener::onClose)
         fun finish(reason: MessageText? = null) = stream.end(reason)
         fun reserveInbound(size: Int): Boolean {
-            if (size > (1 shl 20) || inPendingFrames.incrementAndGet() > 128 || inPendingBytes.addAndGet(size.toLong()) > (2L shl 20)) {
+            if (size > maxInboundFrameBytes.get() ||
+                inPendingFrames.incrementAndGet() > maxInboundFrames.get() ||
+                inPendingBytes.addAndGet(size.toLong()) > maxInboundBytes.get()
+            ) {
                 finish(UiMessages.errorsAndroidTerminalOutputBacklogReceptionStopped().messageText())
                 return false
             }
@@ -1123,65 +1144,75 @@ class Remote(
 
         fun openSocket(eff: TerminalOpenSocketEffect) {
             if (closed.get()) return
+            if (eff.maxInboundFrames > 0) maxInboundFrames.set(eff.maxInboundFrames)
+            if (eff.maxInboundBytes > 0) maxInboundBytes.set(eff.maxInboundBytes.toLong())
+            if (eff.maxInboundFrameBytes > 0) maxInboundFrameBytes.set(eff.maxInboundFrameBytes)
             val sidStr = eff.streamId
-            val legBytes = eff.legId.toByteArray()
+            val legId = eff.legId
+            val legBytes = legId.toByteArray()
             val helloBytes = eff.helloBytes.toByteArray()
-            val dialOpened = AtomicBoolean(false)
+            val entry = LegEntry()
+            sockets.put(legId, entry)?.let { prev -> runCatching { prev.closeNow() } }
+            if (closed.get()) {
+                if (sockets.remove(legId, entry)) runCatching { entry.closeNow() }
+                return
+            }
+            fun reportClose(error: String = "", transportError: Boolean = false, policyViolation: Boolean = false) {
+                if (!sockets.remove(legId, entry)) return
+                entry.ended.set(true)
+                if (closed.get()) return
+                coreHost.terminalSocket(
+                    streamId = sidStr,
+                    legId = legBytes,
+                    closed = true,
+                    policyViolation = policyViolation,
+                    error = error,
+                    transportError = transportError,
+                )
+            }
             val nextWs = try {
                 deviceLink.path.openStream(
                     url,
                     object : FrameListener() {
                         override fun onOpen(stream: FrameStream) {
-                            if (closed.get()) { stream.cancel(); return }
-                            dialOpened.set(true)
-                            stream.send(helloBytes)
-                            val prev = activeSocket.getAndSet(stream)
-                            if (prev != null && prev !== stream) {
-                                allSockets.remove(prev)
-                                prev.close()
+                            if (closed.get() || sockets[legId] !== entry) {
+                                runCatching { stream.cancel() }
+                                return
                             }
-                            coreHost.terminalSocket(sidStr, legBytes, opened = true)
+                            entry.stream = stream
+                            try {
+                                stream.send(helloBytes)
+                                coreHost.terminalSocket(sidStr, legBytes, opened = true)
+                            } catch (e: Throwable) {
+                                reportClose(error = e.message.orEmpty(), transportError = true)
+                            }
                         }
                         override fun onFrame(stream: FrameStream, bytes: ByteArray) {
-                            if (closed.get() || activeSocket.get() !== stream) return
+                            if (closed.get() || sockets[legId] !== entry) return
                             if (!reserveInbound(bytes.size)) return
-                            coreHost.terminalInboundBytes(sidStr, bytes, fromDirect = false, pcId = 0L)
+                            coreHost.terminalInboundBytes(sidStr, bytes)
                         }
-                        private fun handleSocketClose(stream: FrameStream, code: Int, closeFirst: Boolean) {
-                            if (closed.get() || (dialOpened.get() && activeSocket.get() !== stream)) return
-                            if (closeFirst) stream.close()
-                            if (!opened.isCompleted && eff.isInitial) {
-                                finish(UiMessages.errorsTerminalConnectionClosed().messageText())
-                                return
-                            }
-                            coreHost.terminalSocket(sidStr, legBytes, closed = true, policyViolation = code == POLICY_VIOLATION)
+                        override fun onClosing(stream: FrameStream, code: Int) {
+                            if (sockets[legId] !== entry) return
+                            runCatching { stream.close() }
+                            reportClose(policyViolation = code == POLICY_VIOLATION)
                         }
-                        override fun onClosing(stream: FrameStream, code: Int) = handleSocketClose(stream, code, closeFirst = true)
-                        override fun onEnd(stream: FrameStream, code: Int) = handleSocketClose(stream, code, closeFirst = false)
+                        override fun onEnd(stream: FrameStream, code: Int) {
+                            reportClose(policyViolation = code == POLICY_VIOLATION)
+                        }
                         override fun onFailure(stream: FrameStream, error: Throwable) {
-                            if (closed.get() || (dialOpened.get() && activeSocket.get() !== stream)) return
-                            val errMsg = errorText(error, currentLeaseRenewalAdvice())
-                            if (!opened.isCompleted && eff.isInitial) {
-                                finish(localized { copy -> copy(UiMessages.errorsTerminalConnectionDroppedReason(errMsg.resolve(copy))) })
-                                return
-                            }
-                            coreHost.terminalSocket(sidStr, legBytes, closed = true, error = error.message ?: error.javaClass.simpleName)
+                            reportClose(error = error.message.orEmpty(), transportError = true)
                         }
                     },
                 )
             } catch (e: Throwable) {
-                if (!opened.isCompleted && eff.isInitial) {
-                    finish(UiMessages.errorsCannotConnectToTerminal().messageText())
-                } else {
-                    coreHost.terminalSocket(sidStr, legBytes, closed = true, error = e.message ?: e.javaClass.simpleName)
-                }
+                reportClose(error = e.message.orEmpty(), transportError = true)
                 return
             }
-            allSockets.add(nextWs)
-            if (eff.isInitial) activeSocket.set(nextWs)
-            if (closed.get()) {
-                allSockets.remove(nextWs)
-                nextWs.cancel()
+            entry.stream = nextWs
+            if (closed.get() || entry.ended.get() || sockets[legId] !== entry) {
+                sockets.remove(legId, entry)
+                runCatching { nextWs.cancel() }
             }
         }
 
@@ -1214,11 +1245,10 @@ class Remote(
                     opened.complete(Unit)
                     return
                 }
-                val code = eff.reasonCode.ifEmpty { "failed" }
                 val msg = if (eff.hasOpenError()) coreTextToMessageText(eff.openError)
                 else if (eff.hasReasonText()) coreTextToMessageText(eff.reasonText)
                 else UiMessages.errorsTerminalConnectionClosed().messageText()
-                opened.completeExceptionally(CommandException(code, msg))
+                opened.completeExceptionally(TerminalOpenException(eff.reason, msg))
                 finish(msg)
                 return
             }
@@ -1236,6 +1266,10 @@ class Remote(
                     else UiMessages.errorsTerminalConnectionDropped().messageText()
                     finish(msg)
                 }
+                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_RECOVERING ->
+                    listener.onRecovering()
+                TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_RECONCILED ->
+                    listener.onReconciled()
                 else -> {}
             }
         }
@@ -1246,16 +1280,13 @@ class Remote(
                     streamIdRef.set(eff.streamId)
                     pendingTerminalOpens.remove(opId)
                     activeTerminals[eff.streamId] = ActiveTerminalStream(
-                        machineId = sessionMachineId,
-                        sendRelay = { raw -> if (!closed.get()) activeSocket.get()?.send(raw) },
-                        onSentOut = { outPendingFrames.updateAndGet { maxOf(0, it - 1) } },
-                        onOpenSocket = ::openSocket,
-                        onCloseSocket = {
-                            val list = allSockets.toList()
-                            allSockets.clear()
-                            activeSocket.set(null)
-                            for (ws in list) runCatching { ws.cancel() }
+                        onRelaySend = { sendEff ->
+                            if (!closed.get()) {
+                                sockets[sendEff.legId]?.stream?.send(sendEff.sealedEnvelope.toByteArray())
+                            }
                         },
+                        onOpenSocket = ::openSocket,
+                        onCloseSocket = { closeEff -> closeSocket(closeEff.legId) },
                         onDeliver = ::onDeliver,
                         onStateChanged = ::onStateChanged,
                     )
@@ -1267,16 +1298,14 @@ class Remote(
 
         try {
             coreHost.terminalOpen(opId, sid, sessionMachineId, terminalId)
-            withTimeout(20_000) { opened.await() }
+            opened.await()
             kotlinx.coroutines.currentCoroutineContext().ensureActive()
             if (closed.get()) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
             val sidStr = streamIdRef.get()
             return TermConn(
                 sendFrame = { frame ->
-                    if (!closed.get()) {
-                        if (frame.serializedSize > 64 * 1024 || outPendingFrames.incrementAndGet() > 64) {
-                            finish(UiMessages.errorsTerminalInputBacklogReconnect().messageText())
-                        } else when (frame.kindCase) {
+                    if (!closed.get() && sidStr.isNotEmpty()) {
+                        when (frame.kindCase) {
                             TerminalFrame.KindCase.INPUT -> coreHost.terminalInput { streamId = sidStr; input = frame.input }
                             TerminalFrame.KindCase.RESIZE -> coreHost.terminalInput {
                                 streamId = sidStr
