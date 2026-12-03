@@ -777,8 +777,8 @@ export function UsageScreenView({
 
   const preset = !vm.preset ? UsageRangePreset.SEVEN_DAYS : vm.preset;
   const clampedRange = useMemo(() => {
-    const startMs = vm.customStartMs > 0n ? vm.customStartMs : vm.startMs;
-    const endMs = vm.customEndMs > 0n ? vm.customEndMs : (vm.startMs < vm.endMs && 0n < vm.endMs ? vm.endMs - 1n : vm.endMs);
+    const startMs = vm.customStartMs !== 0n ? vm.customStartMs : vm.startMs;
+    const endMs = vm.customEndMs !== 0n ? vm.customEndMs : (vm.startMs < vm.endMs && 0n < vm.endMs ? vm.endMs - 1n : vm.endMs);
     return { startMs, endMs };
   }, [vm.customStartMs, vm.customEndMs, vm.startMs, vm.endMs]);
 
@@ -790,8 +790,8 @@ export function UsageScreenView({
     vm.emptyKind === UsageEmptyKind.LOAD_ERROR ||
     vm.emptyKind === UsageEmptyKind.ALL_SOURCES_UNAVAILABLE;
 
-  const minDateStr = useMemo(() => (vm.minDayMs > 0n ? toLocalDateInputValue(vm.minDayMs) : ""), [vm.minDayMs]);
-  const todayDateStr = useMemo(() => toLocalDateInputValue(vm.maxDayMs > 0n ? vm.maxDayMs : Date.now()), [vm.maxDayMs]);
+  const minDateStr = useMemo(() => (vm.minDayMs !== 0n ? toLocalDateInputValue(vm.minDayMs) : ""), [vm.minDayMs]);
+  const todayDateStr = useMemo(() => toLocalDateInputValue(vm.maxDayMs !== 0n ? vm.maxDayMs : Date.now()), [vm.maxDayMs]);
 
   const rangeOptions = RANGE_OPTIONS.map((o) => ({ value: o.value, label: o.label(locale) }));
 
