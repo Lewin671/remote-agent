@@ -327,3 +327,16 @@ public func detailText(_ e: Error) -> String {
 
 /// The server's address did not resolve: on a phone, the network is down whatever the status bar shows.
 public func unresolvedHost(_ e: Error) -> Bool { networkFailure(e) == .unresolved }
+
+/// Non-localized ASCII diagnostic detail safe to pass across the shell → Go `clientcore` boundary.
+public protocol CoreDiagnosticError: Error {
+    var coreDiagnosticDetail: String { get }
+}
+
+/// Formats any platform error into a stable, locale-independent ASCII diagnostic string for Core.
+public func coreErrorDetail(_ error: any Error) -> String {
+    if error is CancellationError { return "canceled" }
+    if let diag = error as? CoreDiagnosticError { return diag.coreDiagnosticDetail }
+    let ns = error as NSError
+    return "\(ns.domain):\(ns.code)"
+}

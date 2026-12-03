@@ -91,7 +91,7 @@ public extension SecurityStoreV4Proxy {
     func readNotifyBlob() -> Data? { securityCore.readNotifyBlob() }
 }
 
-public enum SecurityStoreError: Error, LocalizedError, Sendable {
+public enum SecurityStoreError: Error, LocalizedError, CoreDiagnosticError, Sendable {
     case unsupportedKeyKind
     case missingSigningKey
     case missingAgreementKey
@@ -99,7 +99,7 @@ public enum SecurityStoreError: Error, LocalizedError, Sendable {
     case locked
     case storage(String)
 
-    public var errorDescription: String? {
+    public var coreDiagnosticDetail: String {
         switch self {
         case .unsupportedKeyKind: return "unsupported key kind"
         case .missingSigningKey: return "missing signing key"
@@ -109,6 +109,8 @@ public enum SecurityStoreError: Error, LocalizedError, Sendable {
         case .storage(let msg): return msg
         }
     }
+
+    public var errorDescription: String? { coreDiagnosticDetail }
 }
 
 public enum SecurityStoreCodec {
@@ -535,7 +537,7 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
                     return out
                 }
             } catch {
-                out.error = error.localizedDescription
+                out.error = coreErrorDetail(error)
                 return out
             }
         }

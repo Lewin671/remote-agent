@@ -89,7 +89,7 @@ public final class SecurityExecutor: @unchecked Sendable {
         enqueueOp { [self] in
             var ev = PBSecurityKeyGeneratedEvent(); ev.opID = eff.opID
             do { ev.publicKey = try store.generateKey(kind: eff.keyKind, slot: eff.slot, persist: eff.persist) }
-            catch { ev.error = error.localizedDescription }
+            catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyGenerated = ev }
         }
     }
@@ -100,7 +100,7 @@ public final class SecurityExecutor: @unchecked Sendable {
             if eff.message.isEmpty { ev.error = "empty message to sign" }
             else {
                 do { ev.signature = try store.signKey(kind: eff.keyKind == .unspecified ? .deviceEd : eff.keyKind, slot: eff.slot, message: eff.message) }
-                catch { ev.error = error.localizedDescription }
+                catch { ev.error = coreErrorDetail(error) }
             }
             return PBCoreEvent.with { $0.security.securityKeySigned = ev }
         }
@@ -110,7 +110,7 @@ public final class SecurityExecutor: @unchecked Sendable {
         enqueueOp { [self] in
             var ev = PBSecurityKeyAgreedEvent(); ev.opID = eff.opID
             do { ev.shared = try store.agreeKey(kind: eff.keyKind == .unspecified ? .deviceX : eff.keyKind, slot: eff.slot, peerPublic: eff.peerPublic) }
-            catch { ev.error = error.localizedDescription }
+            catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyAgreed = ev }
         }
     }
@@ -119,7 +119,7 @@ public final class SecurityExecutor: @unchecked Sendable {
         enqueueOp { [self] in
             var ev = PBSecurityKeyEncapsulatedEvent(); ev.opID = eff.opID
             do { ev.pairs = try store.encapsulate(recipients: eff.recipients) }
-            catch { ev.error = error.localizedDescription }
+            catch { ev.error = coreErrorDetail(error) }
             return PBCoreEvent.with { $0.security.securityKeyEncapsulated = ev }
         }
     }

@@ -193,10 +193,15 @@ import Testing
         #expect(!unknown.known && unknown.errorKind == .unspecified)
 
         let fullStore = SharedFileStore(root: dir, availableCapacity: { _ in
-            throw NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)
+            throw NSError(
+                domain: NSCocoaErrorDomain,
+                code: NSFileWriteOutOfSpaceError,
+                userInfo: [NSLocalizedDescriptionKey: "localized disk full"]
+            )
         })
         let full = fullStore.inspectDisk(req)
         #expect(!full.known && full.errorKind == .storageFull)
+        #expect(full.errorDetail == "\(NSCocoaErrorDomain):\(NSFileWriteOutOfSpaceError)")
     }
 
     @Test func storageFullErrorsMapToStorageFullKind() {

@@ -13,7 +13,7 @@ import RAProto
 import Security
 
 /// The Keychain refused, or what it holds cannot be read. `status` is the system's OSStatus, 0 when the data itself is at fault.
-struct VaultError: Error, LocalizedError, Equatable, CustomStringConvertible {
+struct VaultError: Error, LocalizedError, Equatable, CustomStringConvertible, CoreDiagnosticError {
     enum Operation: Sendable {
         case read, save, delete
         var text: String {
@@ -38,6 +38,7 @@ struct VaultError: Error, LocalizedError, Equatable, CustomStringConvertible {
     }
 
     var description: String { "VaultError(\(operation), status=\(status))" }
+    var coreDiagnosticDetail: String { isLocked ? "vault_locked" : "vault_status_\(status)" }
 }
 
 /// Keychain wrapper so tests can inject simulated lock errors (`errSecInteractionNotAllowed`)

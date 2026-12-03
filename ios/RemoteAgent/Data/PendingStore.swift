@@ -973,17 +973,7 @@ final class PendingStore: @unchecked Sendable {
     }
 
     static func asciiErrorDetail(_ error: any Error) -> String {
-        if error is CancellationError {
-            return "canceled"
-        }
-        if let v = error as? VaultError {
-            return v.isLocked ? "vault_locked" : "vault_status_\(v.status)"
-        }
-        if let e = error as? AttachmentFileIOError {
-            return e.detail
-        }
-        let ns = error as NSError
-        return "\(ns.domain):\(ns.code)"
+        coreErrorDetail(error)
     }
 
     private static func isMissing(_ error: any Error) -> Bool {

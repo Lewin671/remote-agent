@@ -100,6 +100,46 @@ private final class TimeoutRPCProtocol: URLProtocol, @unchecked Sendable {
         #expect(agreeRes.opID == 5 && !agreeRes.error.isEmpty)
     }
 
+    @Test func securityStoreAndExecutorSendNonLocalizedDiagnosticErrorsToCore() async throws {
+        final class FailingBackend: SecurityStoreV4Backend, @unchecked Sendable {
+            let err = NSError(
+                domain: "TestKeychain",
+                code: -25308,
+                userInfo: [NSLocalizedDescriptionKey: "localized keychain message"]
+            )
+            func readBuckets() throws -> [SecurityStoreBucketKey: SecurityStoreStoredBucket] { throw err }
+            func writeBuckets(_ buckets: [SecurityStoreBucketKey: SecurityStoreStoredBucket]) throws { throw err }
+            func readKeys() throws -> [SecurityStoreKeyId: SecurityStoreStoredKey] { throw err }
+            func writeKeys(_ keys: [SecurityStoreKeyId: SecurityStoreStoredKey]) throws { throw err }
+            func readNotify() throws -> Data? { throw err }
+            func writeNotify(_ data: Data) throws { throw err }
+            func deleteNotify() throws { throw err }
+            func readLoginTokenRaw() throws -> Data? { throw err }
+            func writeLoginTokenRaw(_ data: Data) throws { throw err }
+            func deleteLoginToken() throws { throw err }
+            func hasUpgradeNotice() throws -> Bool { throw err }
+            func setUpgradeNotice(_ on: Bool) throws { throw err }
+            func detectAndClearLegacy() throws -> Bool { throw err }
+            func clearAllBacking() throws { throw err }
+        }
+        struct FailingStore: SecurityStoreV4Proxy {
+            let securityCore: SecurityStoreV4Core
+        }
+        let store = FailingStore(securityCore: SecurityStoreV4Core(lock: NSRecursiveLock(), backend: FailingBackend()))
+        let storageRes = store.executeStorage(.with { $0.opID = 10; $0.op = .readBootstrap })
+        #expect(storageRes.error == "TestKeychain:-25308")
+
+        let mailbox = Mailbox<PBCoreEvent>()
+        let exec = SecurityExecutor(store: store, http: HTTP()) { mailbox.put($0) }
+        defer { exec.close() }
+        exec.keyGenerate(.with { $0.opID = 11; $0.keyKind = .deviceEd; $0.persist = true })
+        let genRes = try await mailbox.take().security.securityKeyGenerated
+        #expect(genRes.error == "TestKeychain:-25308")
+        exec.keySign(.with { $0.opID = 12; $0.keyKind = .deviceEd; $0.message = Data([1]) })
+        let signRes = try await mailbox.take().security.securityKeySigned
+        #expect(signRes.error == "TestKeychain:-25308")
+    }
+
     @Test func securityClientAndExecutorAbortPromptlyOnCancellationAndTimeout() async throws {
         // 1. SecurityClient cancelled while waiting on a silent dispatcher throws CancellationError immediately.
         let dispatched = TestLatch()

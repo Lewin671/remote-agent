@@ -106,7 +106,7 @@ public struct SharedFileStore: Sendable {
         } catch {
             return .with {
                 $0.opID = opID
-                $0.error = error.localizedDescription
+                $0.error = coreErrorDetail(error)
             }
         }
 
@@ -222,7 +222,7 @@ public struct SharedFileStore: Sendable {
                 $0.known = false
                 if kind == .storageFull {
                     $0.errorKind = .storageFull
-                    $0.errorDetail = error.localizedDescription
+                    $0.errorDetail = coreErrorDetail(error)
                 }
             }
         }
@@ -285,7 +285,7 @@ public struct SharedFileStore: Sendable {
                 $0.fileID = effect.fileID
                 $0.ok = false
                 $0.errorKind = Self.ioErrorKind(for: error)
-                $0.errorDetail = error.localizedDescription
+                $0.errorDetail = coreErrorDetail(error)
             }
         }
     }
@@ -332,7 +332,7 @@ public struct SharedFileStore: Sendable {
                     $0.fileID = effect.fileID
                     $0.ok = false
                     $0.errorKind = Self.ioErrorKind(for: error)
-                    $0.errorDetail = error.localizedDescription
+                    $0.errorDetail = coreErrorDetail(error)
                 }
             }
         }
@@ -406,7 +406,7 @@ public struct SharedFileStore: Sendable {
                 $0.fileID = effect.fileID
                 $0.ok = false
                 $0.errorKind = Self.ioErrorKind(for: error)
-                $0.errorDetail = error.localizedDescription
+                $0.errorDetail = coreErrorDetail(error)
             }
         }
     }

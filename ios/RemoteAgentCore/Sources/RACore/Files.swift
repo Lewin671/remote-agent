@@ -8,7 +8,7 @@ import RAProto
 import UniformTypeIdentifiers
 
 /// Structured platform file I/O error mapped directly to Core's `PBAttachmentIOErrorKind`.
-public struct AttachmentFileIOError: Error, Equatable, Sendable {
+public struct AttachmentFileIOError: Error, Equatable, CoreDiagnosticError, Sendable {
     public let kind: PBAttachmentIOErrorKind
     public let detail: String
 
@@ -16,6 +16,8 @@ public struct AttachmentFileIOError: Error, Equatable, Sendable {
         self.kind = kind
         self.detail = detail
     }
+
+    public var coreDiagnosticDetail: String { detail }
 }
 
 /// Metadata inspected from a picked OS URL before sending it to Core's `DraftAddItemsAction`.
@@ -109,16 +111,11 @@ public enum PickedFile {
                 let kind = attachmentIOErrorKind(for: error)
                 throw AttachmentFileIOError(
                     kind == .other ? .sourceMissing : kind,
-                    detail: asciiErrorCode(error)
+                    detail: coreErrorDetail(error)
                 )
             }
         }
-        throw AttachmentFileIOError(.sourceMissing, detail: coordinationError.map(asciiErrorCode) ?? "")
-    }
-
-    private static func asciiErrorCode(_ error: Error) -> String {
-        let ns = error as NSError
-        return "\(ns.domain):\(ns.code)"
+        throw AttachmentFileIOError(.sourceMissing, detail: coordinationError.map(coreErrorDetail) ?? "")
     }
 
     /// Reads metadata and byte length via `seekToEnd` without loading contents into memory.
@@ -206,7 +203,7 @@ public enum PickedFile {
         do {
             resolved = try resolve(bookmark)
         } catch {
-            throw AttachmentFileIOError(.sourceMissing, detail: asciiErrorCode(error))
+            throw AttachmentFileIOError(.sourceMissing, detail: coreErrorDetail(error))
         }
         var refreshed: Data?
         let (size, digest) = try coordinated(resolved.url) { readable in
@@ -290,7 +287,7 @@ public enum PickedFile {
         do {
             url = try resolve(bookmark).url
         } catch {
-            throw AttachmentFileIOError(.sourceMissing, detail: asciiErrorCode(error))
+            throw AttachmentFileIOError(.sourceMissing, detail: coreErrorDetail(error))
         }
         return try readChunk(at: url, offset: offset, length: length, expectedSizeBytes: expectedSizeBytes)
     }

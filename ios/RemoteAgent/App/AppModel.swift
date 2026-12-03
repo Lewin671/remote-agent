@@ -549,7 +549,7 @@ final class AppModel {
             AccountDefaults.clear(parts.defaults)
         case .failure(let error):
             log.error("erasing the account failed: \(String(describing: type(of: error)), privacy: .public)")
-            errText = error.localizedDescription
+            errText = coreErrorDetail(error)
         }
         if let host = _coreHost {
             await host.accountCachesCleared(opID: eff.opID, error: errText)
