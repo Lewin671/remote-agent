@@ -694,3 +694,17 @@ test("HostTransportBridge reports LOCAL NotForwarded when dispatchCommand has no
     { requestId: "req-missing-hook", attemptId: "att-1", notForwarded: true, transportCode: "failed_precondition" },
   ]);
 });
+
+test("HostStorageBridge reports PushPrefsApplied(ok=false) when push_apply_op_id fires without a Remote", () => {
+  localStorage.clear();
+  const host = new CoreHost();
+  hosts.push(host);
+  host.syncBrowserPrefs();
+  expect(host.viewSettings().notifications?.notifyAttention).toBe(false);
+
+  host.setNotificationPref({ notifyAttention: true });
+  // Without an attached Remote, HostStorageBridge must immediately report ok=false so Core rolls back.
+  const notif = host.viewSettings().notifications;
+  expect(notif?.notifyAttention).toBe(false);
+  expect(notif?.pushState).toBe(4); // PUSH_REGISTRATION_STATE_FAILED
+});

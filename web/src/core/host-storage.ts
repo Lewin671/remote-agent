@@ -857,40 +857,64 @@ export class HostStorageBridge {
           writeStoredPushPrefs(nextPrefs);
         }
         const opId = eff.pushApplyOpId;
-        const remote = this.ctx.getRemote();
-        if (opId > 0n && remote) {
-          void setPushPrefs(remote, nextPrefs).then(
-            () => {
-              if (this.ctx.isClosed()) return;
-              const ns = readNotificationState();
-              this.ctx.dispatchSettings({
-                case: "pushPrefsApplied",
-                value: create(PushPrefsAppliedEventSchema, {
-                  opId,
-                  ok: true,
-                  supported: ns.supported,
-                  permission: ns.permission,
-                  pushState: ns.pushState,
-                  errorDetail: "",
-                }),
-              });
-            },
-            (err) => {
-              if (this.ctx.isClosed()) return;
-              const ns = readNotificationState();
-              this.ctx.dispatchSettings({
-                case: "pushPrefsApplied",
-                value: create(PushPrefsAppliedEventSchema, {
-                  opId,
-                  ok: false,
-                  supported: ns.supported,
-                  permission: ns.permission,
-                  pushState: PushRegistrationState.FAILED,
-                  errorDetail: errorMessage(err),
-                }),
-              });
-            },
-          );
+        if (opId > 0n) {
+          const remote = this.ctx.getRemote();
+          if (!remote) {
+            const ns = readNotificationState();
+            this.ctx.enqueueEvent(create(EventSchema, {
+              nowMs: BigInt(Date.now()),
+              monoMs: BigInt(Math.max(0, Math.floor(performance.now()))),
+              domain: {
+                case: "settings",
+                value: {
+                  event: {
+                    case: "pushPrefsApplied",
+                    value: create(PushPrefsAppliedEventSchema, {
+                      opId,
+                      ok: false,
+                      supported: ns.supported,
+                      permission: ns.permission,
+                      pushState: PushRegistrationState.FAILED,
+                      errorDetail: "",
+                    }),
+                  },
+                },
+              },
+            }));
+          } else {
+            void setPushPrefs(remote, nextPrefs).then(
+              () => {
+                if (this.ctx.isClosed()) return;
+                const ns = readNotificationState();
+                this.ctx.dispatchSettings({
+                  case: "pushPrefsApplied",
+                  value: create(PushPrefsAppliedEventSchema, {
+                    opId,
+                    ok: true,
+                    supported: ns.supported,
+                    permission: ns.permission,
+                    pushState: ns.pushState,
+                    errorDetail: "",
+                  }),
+                });
+              },
+              (err) => {
+                if (this.ctx.isClosed()) return;
+                const ns = readNotificationState();
+                this.ctx.dispatchSettings({
+                  case: "pushPrefsApplied",
+                  value: create(PushPrefsAppliedEventSchema, {
+                    opId,
+                    ok: false,
+                    supported: ns.supported,
+                    permission: ns.permission,
+                    pushState: PushRegistrationState.FAILED,
+                    errorDetail: errorMessage(err),
+                  }),
+                });
+              },
+            );
+          }
         }
         return true;
       }

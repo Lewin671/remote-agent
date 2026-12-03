@@ -863,29 +863,32 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			TurnEnded: extra.Notifications.NotifyTurnEnded,
 			Scheduled: extra.Notifications.NotifyScheduled,
 		}
+		preserveInFlight := p.Hydrate && len(extra.InFlightPushPrefs) > 0
 		if p.Supported != nil {
 			extra.Notifications.Supported = *p.Supported
 		}
 		if p.Permission != nil {
 			extra.Notifications.Permission = *p.Permission
 		}
-		if p.PushState != nil {
-			extra.Notifications.PushState = *p.PushState
-		}
-		if p.NotifyAttention != nil {
-			extra.Notifications.NotifyAttention = *p.NotifyAttention
-		}
-		if p.NotifyTurnEnded != nil {
-			extra.Notifications.NotifyTurnEnded = *p.NotifyTurnEnded
-		}
-		if p.NotifyScheduled != nil {
-			extra.Notifications.NotifyScheduled = *p.NotifyScheduled
-		}
 		if p.ShowContent != nil {
 			extra.Notifications.ShowContent = *p.ShowContent
 		}
-		if p.ErrorDetail != nil {
-			extra.Notifications.ErrorDetail = *p.ErrorDetail
+		if !preserveInFlight {
+			if p.PushState != nil {
+				extra.Notifications.PushState = *p.PushState
+			}
+			if p.NotifyAttention != nil {
+				extra.Notifications.NotifyAttention = *p.NotifyAttention
+			}
+			if p.NotifyTurnEnded != nil {
+				extra.Notifications.NotifyTurnEnded = *p.NotifyTurnEnded
+			}
+			if p.NotifyScheduled != nil {
+				extra.Notifications.NotifyScheduled = *p.NotifyScheduled
+			}
+			if p.ErrorDetail != nil {
+				extra.Notifications.ErrorDetail = *p.ErrorDetail
+			}
 		}
 		nextTriplet := screens.PushPrefTriplet{
 			Attention: extra.Notifications.NotifyAttention,
@@ -895,7 +898,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		c.m.settingsDirty.Settings = true
 		if p.Hydrate {
 			extra.PushPrefsHydrated = true
-			extra.PushPrefsCommitted = nextTriplet
+			if !preserveInFlight {
+				extra.PushPrefsCommitted = nextTriplet
+			}
 			break
 		}
 		var pushApplyOpID uint64

@@ -639,6 +639,26 @@ func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
 		t.Fatalf("expected optimistic persist with push_apply_op_id > 0, got %+v", p1)
 	}
 
+	// 2b. Re-hydrating (e.g. Settings re-mount reading optimistically written localStorage)
+	// while op1 is in flight MUST NOT overwrite the committed rollback baseline.
+	bRehydrate := c.Dispatch(&corev1.Event{
+		NowMs: 1_150,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+			SetNotificationPref: &corev1.SetNotificationPrefEvent{
+				Hydrate:         true,
+				Supported:       boolPtr(true),
+				Permission:      permPtr(corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED),
+				PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+				NotifyAttention: boolPtr(true),
+				NotifyTurnEnded: boolPtr(true), // optimistic value from localStorage
+				NotifyScheduled: boolPtr(true),
+			},
+		}}},
+	})
+	if p := findPersist(bRehydrate); p != nil {
+		t.Fatalf("re-hydrate must not emit persist, got %+v", p)
+	}
+
 	// 3. Failure rolls back to committed baseline and emits revert PersistClientPrefsEffect with push_apply_op_id=0.
 	bFail1 := c.Dispatch(&corev1.Event{
 		NowMs: 1_200,
