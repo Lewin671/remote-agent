@@ -424,8 +424,9 @@ class DirectExecutorTest {
                         val base = stub.createDataChannel(label, id, ordered, maxRetransmits, listener) as StubDataChannel
                         return object : RtcDataChannel by base {
                             override fun send(data: ByteArray, binary: Boolean): Boolean {
+                                val ok = base.send(data, binary)
                                 if (id == 1) probeSentThread.complete(Thread.currentThread())
-                                return base.send(data, binary)
+                                return ok
                             }
                         }.also {
                             base.chState = RtcChannelState.OPEN
