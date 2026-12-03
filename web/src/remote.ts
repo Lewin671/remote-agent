@@ -17,13 +17,11 @@ import {
   CommandRouteLeg,
   disposeCoreHost,
   getCoreHost,
-  SecurityError,
   type CoreExecutor,
   type CoreHost,
   type HostBridge,
   type StreamLegCallbacks,
 } from "./core/host";
-export { SecurityError };
 export type { StreamLegCallbacks } from "./core/host";
 import {
   SecurityClient,
@@ -1145,12 +1143,6 @@ export class Remote implements CoreExecutor {
 
 export function errorText(e: unknown): string {
   if (e instanceof SecurityWorkflowError) return e.message;
-  if (e instanceof SecurityError) {
-    if (e.code === "lease") return l10n.t("errors.remote_control_expired_saving_changes_session_control_and_new");
-    if (e.code === "unavailable") return l10n.t("errors.waiting_for_the_owning_computer_to_update_the_current_remote");
-    if (e.code === "invalid" || e.code === "untrusted") return l10n.t("errors.invalid_ciphertext_signature_key_or_content_verification_failed");
-    if (e.code === "conflict") return l10n.t("errors.membership_chain_conflict_security_operations_stopped_verify_devices_and");
-  }
   if (e instanceof Error) return e.message;
   return String(e);
 }

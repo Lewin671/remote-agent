@@ -1,12 +1,17 @@
 // @vitest-environment happy-dom
+import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { CoreHost } from "./core/host";
 import { Remote } from "./remote";
-import { clearAllSecurityV4, securityStoreV4 } from "./core/security-store-v4";
+import { securityStoreV4, type SecurityStoreV4 } from "./core/security-store-v4";
+import { SecurityStorageEffectSchema, SecurityStorageOp } from "./gen/remoteagent/core/v1/security_pb";
 import { mockAppReadyBootstrap } from "./test/security-host-fixture";
+
+const clearSecurity = (store: SecurityStoreV4) =>
+  store.executeStorage(create(SecurityStorageEffectSchema, { opId: 0n, op: SecurityStorageOp.CLEAR_ALL }));
 
 vi.mock("./eventcache", () => ({
   clearEventCache: vi.fn(async () => undefined),
@@ -106,14 +111,14 @@ it("stops another tab and resets in-place via CoreHost without calling location.
     await act(async () => root.render(<App />));
     await vi.waitFor(() => expect(start).toHaveBeenCalled());
     location.hash = "/settings";
-    await act(async () => clearAllSecurityV4(securityStoreV4));
+    await act(async () => clearSecurity(securityStoreV4));
     expect(stop).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
 
     // A separate module instance models the other tab's own channel.
     vi.resetModules();
     const other = await import("./core/security-store-v4");
-    await act(async () => other.clearAllSecurityV4(other.securityStoreV4));
+    await act(async () => clearSecurity(other.securityStoreV4));
     await vi.waitFor(() => {
       expect(externalLogoutSpy).toHaveBeenCalledOnce();
       expect(stop).toHaveBeenCalled();
@@ -145,6 +150,6 @@ for (const failure of ["onabort", "onerror"] as const) {
         return req;
       },
     });
-    await expect(clearAllSecurityV4(securityStoreV4)).rejects.toBeDefined();
+    await expect(clearSecurity(securityStoreV4)).rejects.toBeDefined();
   });
 }

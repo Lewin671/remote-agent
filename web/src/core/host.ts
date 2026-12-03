@@ -198,7 +198,6 @@ export class CoreHost {
         dispatchSecurity: (ev, onProcessed) => this.dispatchSecurity(ev, onProcessed),
         enqueueEvent: (ev) => this.pendingEvents.push({ ev }),
         dispatch: (ev, onProcessed) => this.dispatch(ev, onProcessed),
-        setForeground: (active) => this.setForeground(active),
         detachRemote: () => this.detachRemote(),
         bumpExtra: () => this.bumpExtra(),
         acquireAndProbeMediaStorage: () => this.media.acquireAndProbeStorage(),

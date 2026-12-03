@@ -57,7 +57,6 @@ export function translateSecurityErrorMessage(
 
 export interface SecurityWorkflowDispatcher {
   dispatchSecurityEvent(ev: Event): void;
-  setForeground(active: boolean): void;
   isClosed(): boolean;
 }
 
@@ -71,18 +70,12 @@ export class SecurityClient {
     bigint,
     { resolve: (r: SecurityWorkflowResultEffect) => void; reject: (e: unknown) => void }
   >();
-  private readonly statusListeners = new Set<(status: SecurityWorkflowStatus) => void>();
   private _status?: SecurityWorkflowStatus;
 
   constructor(private readonly host: SecurityWorkflowDispatcher) {}
 
   get status(): SecurityWorkflowStatus | undefined {
     return this._status;
-  }
-
-  subscribeStatus(fn: (status: SecurityWorkflowStatus) => void): () => void {
-    this.statusListeners.add(fn);
-    return () => this.statusListeners.delete(fn);
   }
 
   handleWorkflowResult(res: SecurityWorkflowResultEffect): void {
@@ -107,7 +100,6 @@ export class SecurityClient {
 
   handleStatusChanged(status: SecurityWorkflowStatus): void {
     this._status = status;
-    for (const fn of [...this.statusListeners]) fn(status);
   }
 
   rejectAll(reason = "security client closed"): void {
@@ -174,7 +166,6 @@ export class SecurityClient {
       }),
     });
   }
-  setForeground(active: boolean): void { this.host.setForeground(active); }
 }
 
 export function buildEntropyProvided(minIds: number, minFloats: number, minRandomBytes: number) {

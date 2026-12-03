@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoreHost } from "./core/host";
-import { clearAllSecurityV4, SecurityStoreV4 } from "./core/security-store-v4";
+import { SecurityStoreV4 } from "./core/security-store-v4";
 import { DemoRemote } from "./dev/demo";
 import {
   EventSchema as WireEventSchema,
@@ -14,7 +14,7 @@ import { Agent, ApprovalMode } from "./gen/remoteagent/v1/event_pb";
 import { SessionSchema } from "./gen/remoteagent/v1/local_pb";
 import { MachineMetaSchema } from "./gen/remoteagent/v1/remote_pb";
 import { EventSchema as CoreEventSchema, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
-import { DemoSecuritySchema, SeedDemoWorldEventSchema } from "./gen/remoteagent/core/v1/security_pb";
+import { DemoSecuritySchema, SecurityStorageEffectSchema, SecurityStorageOp, SeedDemoWorldEventSchema } from "./gen/remoteagent/core/v1/security_pb";
 import { SharedFileCardStatus } from "./gen/remoteagent/core/v1/session_view_pb";
 import {
   SharedFileDeleteLocalEffectSchema,
@@ -783,7 +783,9 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       // Logout triggers CLEAR_ALL: must wait for the in-flight WriteChunk, then run ClearAll ONCE.
       const secStore = new SecurityStoreV4(() => new IDBFactory());
       let logoutResolved = false;
-      const logoutPromise = clearAllSecurityV4(secStore).then(() => { logoutResolved = true; });
+      const logoutPromise = secStore
+        .executeStorage(create(SecurityStorageEffectSchema, { opId: 0n, op: SecurityStorageOp.CLEAR_ALL }))
+        .then(() => { logoutResolved = true; });
       await Promise.resolve();
       await Promise.resolve();
       expect(logoutResolved).toBe(false);

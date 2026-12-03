@@ -12,7 +12,6 @@ import { concat, fromHex, utf8 } from "../crypto";
 import { SecurityKeyKind, SecurityStoreBucket } from "../gen/remoteagent/core/v1/security_pb";
 import { EnvelopeSchema, HeaderSchema, type Envelope } from "../gen/remoteagent/v1/envelope_pb";
 import type { Event } from "../gen/remoteagent/v1/event_pb";
-import { SecurityError } from "../remote";
 
 export enum Purpose {
   Event = 1,
@@ -121,19 +120,19 @@ class TestReader {
     this.view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   }
   u32(): number {
-    if (this.pos + 4 > this.b.length) throw new SecurityError("invalid");
+    if (this.pos + 4 > this.b.length) throw new Error("security: invalid");
     const v = this.view.getUint32(this.pos, false);
     this.pos += 4;
     return v;
   }
   u64(): bigint {
-    if (this.pos + 8 > this.b.length) throw new SecurityError("invalid");
+    if (this.pos + 8 > this.b.length) throw new Error("security: invalid");
     const v = this.view.getBigUint64(this.pos, false);
     this.pos += 8;
     return v;
   }
   raw(n: number): B {
-    if (this.pos + n > this.b.length) throw new SecurityError("invalid");
+    if (this.pos + n > this.b.length) throw new Error("security: invalid");
     const out = toAB(this.b.subarray(this.pos, this.pos + n));
     this.pos += n;
     return out;
@@ -145,7 +144,7 @@ class TestReader {
     return new TextDecoder("utf-8", { fatal: true }).decode(this.lp());
   }
   done(): void {
-    if (this.pos !== this.b.length) throw new SecurityError("invalid");
+    if (this.pos !== this.b.length) throw new Error("security: invalid");
   }
 }
 
@@ -154,7 +153,7 @@ export function parseTestState(raw: Uint8Array): TestState {
   const r = new TestReader(bytes);
   const coreBytes = r.lp();
   const cr = new TestReader(coreBytes);
-  if (cr.u32() !== 3) throw new SecurityError("invalid");
+  if (cr.u32() !== 3) throw new Error("security: invalid");
   const core: TestCore = {
     account: cr.str(),
     domain: cr.raw(32),
@@ -203,7 +202,7 @@ export function parseTestLease(raw: Uint8Array): TestLease {
   r.done();
   const prefix = utf8("ra3/lease\0");
   if (body.length < prefix.length || !body.subarray(0, prefix.length).every((v, i) => v === prefix[i])) {
-    throw new SecurityError("invalid");
+    throw new Error("security: invalid");
   }
   const br = new TestReader(body.subarray(prefix.length));
   const domain = br.raw(32);
@@ -248,7 +247,7 @@ export function encodeTestHeader(h: SecurityHeader): B {
 
 export function parseTestHeader(raw: Uint8Array): SecurityHeader {
   const r = new TestReader(raw);
-  if (r.u32() !== 3) throw new SecurityError("invalid");
+  if (r.u32() !== 3) throw new Error("security: invalid");
   const account = r.str();
   const domain = r.raw(32);
   const epoch = r.u64();
@@ -274,10 +273,10 @@ export function unpackTestBody(h: SecurityHeader, raw: Uint8Array): B {
     try {
       return toAB(inflateRawSync(raw, { maxOutputLength: small ? 65536 : 4 << 20 }));
     } catch {
-      throw new SecurityError("invalid");
+      throw new Error("security: invalid");
     }
   }
-  throw new SecurityError("invalid");
+  throw new Error("security: invalid");
 }
 
 export async function testRequestIdentity(h: SecurityHeader, unpacked: Uint8Array): Promise<{ key: B; payload: B }> {

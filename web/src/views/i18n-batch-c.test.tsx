@@ -8,7 +8,7 @@ import { SecurityPage } from "./Security";
 import { Settings } from "./Settings";
 import { ScheduleDetail } from "./Schedules";
 import { getCoreHost, sessionDraftScope } from "../core/host";
-import { errorText, SecurityError } from "../remote";
+import { errorText } from "../remote";
 import { ImageError } from "../imagecodec/error";
 import { renderText } from "../core/text";
 import { AttachmentItemState } from "../gen/remoteagent/core/v1/attachments_pb";
@@ -92,7 +92,6 @@ it("keeps local image categories after an English codec error, without exposing 
 
 it("localizes safe error and notification shells while preserving external content", async () => {
   localeStore.overrideForTesting("en");
-  expect(errorText(new SecurityError("invalid"))).toBe(t("errors.invalid_ciphertext_signature_key_or_content_verification_failed"));
   expect(errorText(new Error("CLI 原始错误"))).toBe("CLI 原始错误");
   expect(await pushContent({ tag: "example/NOTIFY_KIND_SCHEDULED" })).toEqual({ title: "remote-agent", body: "Scheduled tasks have new results" });
   expect(await pushContent({ body: "Original push content" })).toEqual({ title: "remote-agent", body: "Original push content" });

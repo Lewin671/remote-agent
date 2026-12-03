@@ -1,8 +1,5 @@
 import * as l10n from "./i18n";
-import { fromBinary } from "@bufbuild/protobuf";
-import { HeaderSchema, type Envelope } from "./gen/remoteagent/v1/envelope_pb";
 
-export const VERSION = 1;
 const enc = new TextEncoder();
 
 export function utf8(s: string): Uint8Array<ArrayBuffer> {
@@ -44,13 +41,4 @@ export function checkServer(server: string): string {
 
 export function newRequestID(): string {
   return hex(crypto.getRandomValues(new Uint8Array(16)));
-}
-
-/** The old history envelope is recognized only to report its retirement. */
-export const RETIRED_HISTORY_ERROR = () => l10n.t("errors.this_history_uses_an_old_encryption_format_and_can");
-export class UnsupportedHistoryError extends Error {
-  constructor() { super(RETIRED_HISTORY_ERROR()); }
-}
-export function rejectRetiredHistory(env: Envelope | undefined): void {
-  if (env && fromBinary(HeaderSchema, env.header).version === 1) throw new UnsupportedHistoryError();
 }

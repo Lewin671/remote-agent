@@ -67,16 +67,6 @@ import { UsageRangePreset } from "../gen/remoteagent/v1/local_pb";
 
 export const SCOPE_STORAGE_KEY = "ra-scope";
 
-export class SecurityError extends Error {
-  constructor(
-    readonly code:
-      | "invalid" | "untrusted" | "stale" | "unknown" | "conflict"
-      | "pending" | "capacity" | "storage" | "unavailable" | "lease" | "clock" = "invalid",
-  ) {
-    super(`security: ${code}`);
-  }
-}
-
 export function readStoredScope(): string {
   try {
     const raw = localStorage.getItem(SCOPE_STORAGE_KEY) ?? "";
@@ -149,7 +139,6 @@ export interface HostStorageContext {
   dispatchSecurity(event: SecurityEvent["event"], onProcessed?: () => void): void;
   enqueueEvent(ev: Event): void;
   dispatch(ev: Event, onProcessed?: () => void): void;
-  setForeground(active: boolean): void;
   detachRemote(): void;
   bumpExtra(): void;
   acquireAndProbeMediaStorage(): Promise<void>;
@@ -204,7 +193,6 @@ export class HostStorageBridge {
     }
     this.securityClient = new SecurityClient({
       dispatchSecurityEvent: (ev) => this.ctx.dispatch(ev),
-      setForeground: (active) => this.ctx.setForeground(active),
       isClosed: () => this.ctx.isClosed(),
     });
   }

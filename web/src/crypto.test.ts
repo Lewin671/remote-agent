@@ -1,14 +1,10 @@
-import { create, toBinary } from "@bufbuild/protobuf";
 import { describe, expect as want, it } from "vitest";
-import { EnvelopeSchema, HeaderSchema, PayloadKind } from "./gen/remoteagent/v1/envelope_pb";
 import {
   checkServer,
   concat,
   fromHex,
   hex,
   newRequestID,
-  rejectRetiredHistory,
-  UnsupportedHistoryError,
   utf8,
 } from "./crypto";
 
@@ -25,17 +21,5 @@ describe("web crypto helpers", () => {
     want(checkServer("http://127.0.0.1:8080")).toBe("http://127.0.0.1:8080");
     want(() => checkServer("http://relay.example.com")).toThrow();
     want(() => checkServer("https://user:pass@relay.example.com")).toThrow();
-  });
-
-  it("rejects v1 retired history envelopes cleanly", () => {
-    const v1Env = create(EnvelopeSchema, {
-      header: toBinary(HeaderSchema, create(HeaderSchema, { version: 1, kind: PayloadKind.EVENT })),
-    });
-    const v3Env = create(EnvelopeSchema, {
-      header: toBinary(HeaderSchema, create(HeaderSchema, { version: 3, kind: PayloadKind.EVENT })),
-    });
-    want(() => rejectRetiredHistory(v1Env)).toThrow(UnsupportedHistoryError);
-    want(() => rejectRetiredHistory(v3Env)).not.toThrow();
-    want(() => rejectRetiredHistory(undefined)).not.toThrow();
   });
 });

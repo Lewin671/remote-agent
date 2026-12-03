@@ -3,7 +3,6 @@ import { clearEventCache } from "../eventcache";
 import {
   SecurityEncapsulatedPairSchema,
   SecurityKeyKind,
-  SecurityStorageEffectSchema,
   SecurityStorageEntrySchema,
   SecurityStorageOp,
   SecurityStorageResultEventSchema,
@@ -29,7 +28,6 @@ const UPGRADE_NOTICE_KEY = "ra-upgrade-repair-v4";
 const LOGIN_TOKEN_KEY = "login-token";
 const RECORD_ID = `${SecurityStoreBucket.RECORD}:record`;
 
-export class CorruptLocalContent extends Error {}
 export interface LoginToken {
   token: string;
   expiresMs: number;
@@ -978,9 +976,4 @@ export async function readV4RecordForNotify(): Promise<{ recordBlob: Uint8Array;
       tx.onabort = tx.onerror = () => { db.close(); reject(tx.error ?? new Error("notify v4 read failed")); };
     };
   });
-}
-
-/** Explicit non-security account teardown helper (retains ra-server and ra-project-config/*). */
-export async function clearAllSecurityV4(store: SecurityStoreV4 = securityStoreV4): Promise<void> {
-  await store.executeStorage(create(SecurityStorageEffectSchema, { opId: 0n, op: SecurityStorageOp.CLEAR_ALL }));
 }
