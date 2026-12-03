@@ -59,6 +59,7 @@ class Vault internal constructor(
     private val createSecretKeyOverride: ((String, Boolean) -> SecretKey)? = null,
     private val deleteSecretKeysOverride: (() -> Unit)? = null,
     private val syncDirectoryOverride: ((File) -> Unit)? = null,
+    private val isDeviceLockedOverride: (() -> Boolean)? = null,
 ) : SecurityStoreV4Proxy {
     constructor(
         context: Context,
@@ -96,6 +97,8 @@ class Vault internal constructor(
     private var notifyStamp: FileStamp? = null
     private var notifyCiphertext: ByteArray? = null
     private var notifyPlain: ByteArray? = null
+    private var inTransaction: Boolean = false
+    private var transactionUnlocked: Boolean = false
 
     override val securityCore = SecurityStoreV4Core(
         backend = object : SecurityStoreV4Backend {
@@ -139,17 +142,46 @@ class Vault internal constructor(
         notifyPlain = null
     }
 
+    private fun checkDeviceLocked(): Boolean {
+        if (Build.VERSION.SDK_INT < 28) return false
+        if (inTransaction && transactionUnlocked) return false
+        val locked = isDeviceLockedOverride?.invoke() ?: keyguard.isDeviceLocked
+        if (!locked && inTransaction) transactionUnlocked = true
+        return locked
+    }
+
+    private fun requireDeviceUnlocked() {
+        if (checkDeviceLocked()) {
+            clearMemoryCache()
+            throw SecurityFailure("locked")
+        }
+    }
+
     private fun <T> securityTransaction(block: () -> T): T =
         synchronized(SECURITY_LOCK) {
             dir.mkdirs()
             FileOutputStream(File(dir, "security-v4.lock"), true).channel.use { channel ->
-                channel.lock().use { block() }
+                channel.lock().use {
+                    val outer = inTransaction
+                    if (!outer) {
+                        inTransaction = true
+                        transactionUnlocked = false
+                    }
+                    try {
+                        block()
+                    } finally {
+                        if (!outer) {
+                            inTransaction = false
+                            transactionUnlocked = false
+                        }
+                    }
+                }
             }
         }
 
     private fun loadLoginTokenImpl(server: String, deviceId: String): LoginToken? =
         securityTransaction {
-            if (Build.VERSION.SDK_INT >= 28 && keyguard.isDeviceLocked) {
+            if (checkDeviceLocked()) {
                 return@securityTransaction null
             }
             val buckets = try {
@@ -312,12 +344,18 @@ class Vault internal constructor(
         notifyStamp = null
         notifyCiphertext = null
         notifyPlain = null
-        notifyWriteGen.incrementAndGet()
+        val gen = notifyWriteGen.incrementAndGet()
         if (blob.isEmpty()) {
             deleteNotifyBlobUnlocked()
             return
         }
-        write(notifyFile, NOTIFY_ALIAS, blob, unlockedOnly = false)
+        val payload = write(notifyFile, NOTIFY_ALIAS, blob, unlockedOnly = false)
+        val stamp = readFileStamp(notifyFile, gen)
+        if (stamp != null) {
+            notifyStamp = stamp
+            notifyCiphertext = payload
+            notifyPlain = blob.copyOf()
+        }
     }
 
     private fun deleteNotifyBlobUnlocked() {
@@ -336,10 +374,7 @@ class Vault internal constructor(
             bucketsCache = null
             return emptyMap()
         }
-        if (Build.VERSION.SDK_INT >= 28 && keyguard.isDeviceLocked) {
-            clearMemoryCache()
-            throw SecurityFailure("locked")
-        }
+        requireDeviceUnlocked()
         val stamp = readFileStamp(bucketsFile, bucketsWriteGen.get())
         if (stamp != null && stamp == bucketsStamp && bucketsCache != null) {
             return bucketsCache!!
@@ -365,8 +400,16 @@ class Vault internal constructor(
         bucketsStamp = null
         bucketsCiphertext = null
         bucketsCache = null
-        bucketsWriteGen.incrementAndGet()
-        write(bucketsFile, ACCOUNT_ALIAS, encodeBuckets(map), unlockedOnly = true)
+        val gen = bucketsWriteGen.incrementAndGet()
+        val payload = write(bucketsFile, ACCOUNT_ALIAS, encodeBuckets(map), unlockedOnly = true)
+        if (!checkDeviceLocked()) {
+            val stamp = readFileStamp(bucketsFile, gen)
+            if (stamp != null) {
+                bucketsStamp = stamp
+                bucketsCiphertext = payload
+                bucketsCache = LinkedHashMap(map)
+            }
+        }
     }
 
     private fun readKeysUnlocked(): Map<SecurityStoreKeyId, SecurityStoreStoredKey> {
@@ -376,10 +419,7 @@ class Vault internal constructor(
             keysCache = null
             return emptyMap()
         }
-        if (Build.VERSION.SDK_INT >= 28 && keyguard.isDeviceLocked) {
-            clearMemoryCache()
-            throw SecurityFailure("locked")
-        }
+        requireDeviceUnlocked()
         val stamp = readFileStamp(keysFile, keysWriteGen.get())
         if (stamp != null && stamp == keysStamp && keysCache != null) {
             return keysCache!!
@@ -405,8 +445,16 @@ class Vault internal constructor(
         keysStamp = null
         keysCiphertext = null
         keysCache = null
-        keysWriteGen.incrementAndGet()
-        write(keysFile, ACCOUNT_ALIAS, encodeKeys(map), unlockedOnly = true)
+        val gen = keysWriteGen.incrementAndGet()
+        val payload = write(keysFile, ACCOUNT_ALIAS, encodeKeys(map), unlockedOnly = true)
+        if (!checkDeviceLocked()) {
+            val stamp = readFileStamp(keysFile, gen)
+            if (stamp != null) {
+                keysStamp = stamp
+                keysCiphertext = payload
+                keysCache = LinkedHashMap(map)
+            }
+        }
     }
 
     private fun encodeBuckets(map: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>): ByteArray {
@@ -596,7 +644,7 @@ class Vault internal constructor(
         return c.doFinal(data, 12, data.size - 12)
     }
 
-    private fun write(f: File, alias: String, plain: ByteArray, unlockedOnly: Boolean) {
+    private fun write(f: File, alias: String, plain: ByteArray, unlockedOnly: Boolean): ByteArray {
         val cached = secretKeyCache[alias]
         val key = cached ?: (loadSecretKey(alias) ?: createSecretKey(alias, unlockedOnly)).also {
             secretKeyCache[alias] = it
@@ -622,6 +670,7 @@ class Vault internal constructor(
         } finally {
             tmp.delete()
         }
+        return payload
     }
 
     private fun encryptWithKey(key: SecretKey, plain: ByteArray): ByteArray {

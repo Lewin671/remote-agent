@@ -603,12 +603,13 @@ class CoreHost(
             if (b.monoMs <= 0L) b.setMonoMs(monotonic())
             b.build()
         }
-        val batch = synchronized(coreLock) {
+        val rawEvent = stamped.toByteArray()
+        val rawEffects: ByteArray? = synchronized(coreLock) {
             if (closed.get()) return EffectBatch.getDefaultInstance()
-            val rawEffects: ByteArray? = core.dispatch(stamped.toByteArray())
-            if (rawEffects == null || rawEffects.isEmpty()) EffectBatch.getDefaultInstance()
-            else EffectBatch.parseFrom(rawEffects)
+            core.dispatch(rawEvent)
         }
+        val batch = if (rawEffects == null || rawEffects.isEmpty()) EffectBatch.getDefaultInstance()
+        else EffectBatch.parseFrom(rawEffects)
         for (effect in batch.effectsList) {
             handleEffectOnWorker(effect)
         }
@@ -803,9 +804,11 @@ class CoreHost(
     }
 
     internal fun viewOnWorker(screen: Screen): ViewModel? {
+        if (closed.get() || testOverrideViews) return null
+        val rawScreen = screen.toByteArray()
         val rawVm: ByteArray? = synchronized(coreLock) {
             if (closed.get() || testOverrideViews) return null
-            core.view(screen.toByteArray())
+            core.view(rawScreen)
         }
         if (rawVm == null || rawVm.isEmpty()) return null
         return ViewModel.parseFrom(rawVm)

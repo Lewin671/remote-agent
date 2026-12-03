@@ -199,4 +199,106 @@ class VaultCacheTest {
         assertEquals("", readRes2.error)
         assertEquals(2, loadCount.get())
     }
+
+    @Test
+    fun writesPopulateMemoryCacheImmediatelyAndDeduplicateLockChecksPerTransaction() {
+        val context = RuntimeEnvironment.getApplication()
+        val keys = HashMap<String, SecretKey>()
+        val reads = AtomicInteger(0)
+        val decrypts = AtomicInteger(0)
+        val parses = AtomicInteger(0)
+        val lockChecks = AtomicInteger(0)
+        var locked = false
+
+        val vault = Vault(
+            context = context,
+            onDecrypt = { decrypts.incrementAndGet() },
+            onParse = { parses.incrementAndGet() },
+            onReadBytes = { reads.incrementAndGet() },
+            loadSecretKeyOverride = { alias -> keys[alias] },
+            createSecretKeyOverride = { alias, _ -> freshAesKey().also { keys[alias] = it } },
+            deleteSecretKeysOverride = { keys.clear() },
+            syncDirectoryOverride = {},
+            isDeviceLockedOverride = {
+                lockChecks.incrementAndGet()
+                locked
+            },
+        )
+        vault.clear()
+        reads.set(0)
+        decrypts.set(0)
+        parses.set(0)
+        lockChecks.set(0)
+
+        // Write persistent key + buckets + notify blob; writes must leave memory cache warm.
+        val pub = vault.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED, "", persist = true)
+        assertEquals(32, pub.size)
+        val writeRes = vault.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(1L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_WRITE_CAS)
+                .setBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_NOTIFY_RECORD)
+                .setKey("notify")
+                .setCreateOnly(true)
+                .setNextRevision("r1")
+                .setData(ByteString.copyFromUtf8("notify-warm-v1"))
+                .build(),
+        )
+        assertFalse(writeRes.conflict)
+        assertEquals("", writeRes.error)
+        assertEquals("write-through must not require disk reads for initial writes", 0, reads.get())
+        assertEquals("write-through must not require decrypts", 0, decrypts.get())
+        assertEquals("write-through must not require parses", 0, parses.get())
+
+        // Immediate post-write reads must hit warm cache with 0 disk reads / decrypts / parses.
+        lockChecks.set(0)
+        val sig = vault.signKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED, "", "approve".toByteArray())
+        assertEquals(64, sig.size)
+        assertArrayEquals("notify-warm-v1".toByteArray(), vault.readNotifyBlob())
+        assertEquals("signKey should check lock state once", 1, lockChecks.get())
+
+        lockChecks.set(0)
+        val readRes = vault.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(2L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_READ)
+                .setBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_NOTIFY_RECORD)
+                .setKey("notify")
+                .build(),
+        )
+        assertEquals("", readRes.error)
+        assertEquals("notify-warm-v1", readRes.data.toStringUtf8())
+        assertEquals("single storage transaction reading buckets+keys must check device lock only once", 1, lockChecks.get())
+        assertEquals(0, reads.get())
+        assertEquals(0, decrypts.get())
+        assertEquals(0, parses.get())
+
+        // Locking the device still clears memory cache and fails closed with "locked".
+        locked = true
+        val lockedRead = vault.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(3L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_READ)
+                .setBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_NOTIFY_RECORD)
+                .setKey("notify")
+                .build(),
+        )
+        assertEquals("locked", lockedRead.error)
+
+        // Unlocking reloads from disk cleanly.
+        locked = false
+        val unlockedRead = vault.executeStorage(
+            SecurityStorageEffect.newBuilder()
+                .setOpId(4L)
+                .setOp(SecurityStorageOp.SECURITY_STORAGE_OP_READ)
+                .setBucket(SecurityStoreBucket.SECURITY_STORE_BUCKET_NOTIFY_RECORD)
+                .setKey("notify")
+                .build(),
+        )
+        assertEquals("", unlockedRead.error)
+        assertEquals("notify-warm-v1", unlockedRead.data.toStringUtf8())
+        assertEquals(2, reads.get()) // buckets + keys reloaded once after lock cleared cache
+        assertEquals(2, decrypts.get())
+        assertEquals(2, parses.get())
+    }
 }

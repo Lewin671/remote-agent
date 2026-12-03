@@ -155,14 +155,18 @@ class SecurityStoreV4Core(
     }
 
     override fun signKey(kind: SecurityKeyKind, slot: String, message: ByteArray): ByteArray {
-        val row = backend.transaction { loadKeyLocked(kind, slot) }
+        val id = SecurityStoreKeyId(kind.number, slot)
+        val row = ephemeralKeys[id]
+            ?: (if (kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X) null else backend.transaction { loadKeyLocked(kind, slot) })
             ?: throw IllegalStateException("missing signing key")
         return Corebind.ed25519Sign(row.privateKey, message)
     }
 
     override fun agreeKey(kind: SecurityKeyKind, slot: String, peerPublic: ByteArray): ByteArray {
         require(peerPublic.size == KEY_SIZE) { "invalid peer public key" }
-        val row = backend.transaction { loadKeyLocked(kind, slot) }
+        val id = SecurityStoreKeyId(kind.number, slot)
+        val row = ephemeralKeys[id]
+            ?: (if (kind == SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X) null else backend.transaction { loadKeyLocked(kind, slot) })
             ?: throw IllegalStateException("missing agreement key")
         return Corebind.x25519Shared(row.privateKey, peerPublic)
     }

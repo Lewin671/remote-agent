@@ -71,6 +71,7 @@ class SecurityExecutor(
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
     @Volatile private var defaultServer: String = "",
     @Volatile private var defaultDeviceId: String = "",
+    cryptoDispatcher: CoroutineDispatcher = if (dispatcher === Dispatchers.IO) Dispatchers.Default else dispatcher,
 ) {
     fun setDefaultAccount(server: String, deviceId: String) {
         defaultServer = server
@@ -78,7 +79,9 @@ class SecurityExecutor(
     }
     private val closed = AtomicBoolean(false)
     private val scope = CoroutineScope(SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job]) + dispatcher)
+    private val cryptoScope = CoroutineScope(SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job]) + cryptoDispatcher)
     private val activeRelayJobs = ConcurrentHashMap<Long, Job>()
+    private val timedRpcClients = ConcurrentHashMap<Long, OkHttpClient>()
     private val rpcHttp = http.newBuilder()
         .retryOnConnectionFailure(false)
         .followRedirects(false)
@@ -92,6 +95,8 @@ class SecurityExecutor(
         if (closed.compareAndSet(false, true)) {
             activeRelayJobs.values.forEach { it.cancel() }
             activeRelayJobs.clear()
+            timedRpcClients.clear()
+            cryptoScope.cancel()
             scope.cancel()
         }
     }
@@ -103,10 +108,11 @@ class SecurityExecutor(
     private inline fun <T> launchOp(
         crossinline onErr: (String) -> T,
         crossinline emitBlock: CoreEvent.Builder.(T) -> Unit,
+        opScope: CoroutineScope = scope,
         crossinline block: suspend () -> T,
     ) {
         if (closed.get()) return
-        scope.launch {
+        opScope.launch {
             val ev = try {
                 block()
             } catch (t: Throwable) {
@@ -149,8 +155,9 @@ class SecurityExecutor(
                         SecurityKeyAgreedEvent.newBuilder().setOpId(e.opId).setShared(ByteString.copyFrom(shared)).build()
                     }
                     SecurityEffect.EffectCase.SECURITY_KEY_ENCAPSULATE -> launchOp(
-                        { SecurityKeyEncapsulatedEvent.newBuilder().setOpId(eff.securityKeyEncapsulate.opId).setError(it).build() },
-                        { setSecurity(SecurityEvent.newBuilder().setSecurityKeyEncapsulated(it)) },
+                        onErr = { SecurityKeyEncapsulatedEvent.newBuilder().setOpId(eff.securityKeyEncapsulate.opId).setError(it).build() },
+                        emitBlock = { setSecurity(SecurityEvent.newBuilder().setSecurityKeyEncapsulated(it)) },
+                        opScope = cryptoScope,
                     ) {
                         val e = eff.securityKeyEncapsulate
                         SecurityKeyEncapsulatedEvent.newBuilder().setOpId(e.opId).addAllPairs(store.encapsulate(e.recipientsList)).build()
@@ -226,6 +233,16 @@ class SecurityExecutor(
         activeRelayJobs.remove(eff.opId)?.cancel()
     }
 
+    private fun rpcClientForTimeout(timeoutMs: Long): OkHttpClient {
+        if (timeoutMs <= 0L) return rpcHttp
+        timedRpcClients[timeoutMs]?.let { return it }
+        val built = rpcHttp.newBuilder().callTimeout(timeoutMs, TimeUnit.MILLISECONDS).build()
+        if (timedRpcClients.size < MAX_TIMED_RPC_CLIENTS) {
+            return timedRpcClients.putIfAbsent(timeoutMs, built) ?: built
+        }
+        return built
+    }
+
     internal suspend fun executeRelayUnary(
         opId: Long,
         path: String,
@@ -235,17 +252,21 @@ class SecurityExecutor(
         attemptHeader: String = "",
         requestBytes: ByteArray = ByteArray(0),
     ): RelayRpcResultEvent = executeRelayRpcUnary(
-        http = rpcHttp,
+        http = rpcClientForTimeout(timeoutMs),
         path = path,
         server = server.ifEmpty { defaultServer },
         authToken = authToken,
-        timeoutMs = timeoutMs,
+        timeoutMs = 0L,
         attemptHeader = attemptHeader,
         requestBytes = requestBytes,
         allowPlainHttp = allowPlainHttp,
         opId = opId,
         preconfiguredHttp = true,
     )
+
+    companion object {
+        private const val MAX_TIMED_RPC_CLIENTS = 16
+    }
 }
 
 private fun relayRpcOk(opId: Long, bodyBytes: ByteArray, relayEpoch: String): RelayRpcResultEvent =

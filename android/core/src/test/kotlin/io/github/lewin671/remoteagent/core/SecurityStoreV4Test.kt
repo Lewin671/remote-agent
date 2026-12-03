@@ -282,4 +282,40 @@ class SecurityStoreV4Test {
         assertTrue(storedKeys.containsKey(SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_ED.number, "")))
         assertFalse(storedKeys.containsKey(SecurityStoreKeyId(SecurityKeyKind.SECURITY_KEY_KIND_CANDIDATE_ED.number, "slot-retry")))
     }
+
+    @Test
+    fun ephemeralAgreeKeyBypassesBackendTransaction() {
+        var txCount = 0
+        var storedKeys = emptyMap<SecurityStoreKeyId, SecurityStoreStoredKey>()
+        val core = SecurityStoreV4Core(
+            backend = object : SecurityStoreV4Backend {
+                override fun <T> transaction(block: () -> T): T {
+                    txCount++
+                    return block()
+                }
+                override fun readBuckets() = emptyMap<SecurityStoreBucketId, SecurityStoreStoredBucket>()
+                override fun writeBuckets(buckets: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>) {}
+                override fun readKeys() = storedKeys
+                override fun writeKeys(keys: Map<SecurityStoreKeyId, SecurityStoreStoredKey>) { storedKeys = LinkedHashMap(keys) }
+                override fun readNotifyBlob(): ByteArray? = null
+                override fun writeNotifyBlob(blob: ByteArray) {}
+                override fun deleteNotifyBlob() {}
+                override fun deleteLoginToken() {}
+                override fun clearUpgradeNotice() {}
+                override fun detectAndClearLegacy(): Boolean = false
+                override fun clearAll() { storedKeys = emptyMap() }
+            },
+        )
+
+        val ephPub = core.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X, "s1", persist = false)
+        val devXPub = core.generateKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X, "", persist = true)
+        txCount = 0
+
+        val sharedEph = core.agreeKey(SecurityKeyKind.SECURITY_KEY_KIND_EPHEMERAL_X, "s1", devXPub)
+        assertEquals("ephemeral key agreement must not acquire backend transaction lock", 0, txCount)
+
+        val sharedDev = core.agreeKey(SecurityKeyKind.SECURITY_KEY_KIND_DEVICE_X, "", ephPub)
+        assertEquals("persistent device key agreement must still go through backend transaction", 1, txCount)
+        assertArrayEquals(sharedDev, sharedEph)
+    }
 }
