@@ -1020,3 +1020,153 @@ test("SecurityStoreV4 CLEAR_ALL drains in-flight writes and blocks stale old-acc
     vi.unstubAllGlobals();
   }
 });
+
+test("externalLogout -> detachRemote -> resetOnDetach advances cacheEpoch, blocks writes, and drains queue before wiping IndexedDB (G10-1)", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache, eventCache } = await import("../eventcache");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  try {
+    const cache = eventCache()!;
+    const oldAcct = { deviceId: "tab-b-dev", server: "https://example.com" };
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const trace: string[] = [];
+    let queuedExecuted = false;
+
+    const exec = makeExecutor();
+    let idx = 0;
+    exec.prepareCacheWrite = () => {
+      const n = ++idx;
+      return async () => {
+        trace.push(`w${n}:start`);
+        if (n === 1) {
+          await firstGate;
+          await cache.putMachine("m-inflight", new Uint8Array([1, 2]), oldAcct);
+        } else {
+          queuedExecuted = true;
+          await cache.putMachine("m-queued", new Uint8Array([3, 4]), oldAcct);
+        }
+        trace.push(`w${n}:end`);
+      };
+    };
+
+    const host = new CoreHost(undefined, { executor: exec });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        cacheQueue: Promise<void>;
+      };
+    }).storage;
+
+    // Queue write #1 (in-flight) and write #2 (queued behind #1).
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-inflight", raw: new Uint8Array([1, 2]) } },
+        }),
+      },
+    });
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-queued", raw: new Uint8Array([3, 4]) } },
+        }),
+      },
+    });
+    await vi.waitFor(() => expect(trace).toEqual(["w1:start"]));
+
+    // Tab A wiped IndexedDB and broadcast logout -> Tab B runs externalLogout -> detachRemote -> resetOnDetach.
+    await clearEventCache();
+    host.externalLogout();
+    host.detachRemote();
+
+    // A stray write dispatched after detach must be blocked.
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-stray", raw: new Uint8Array([5, 6]) } },
+        }),
+      },
+    });
+
+    // Release write #1; write #2 must be skipped and the queue-drained wipe must leave IndexedDB empty.
+    releaseFirst();
+    await storage.cacheQueue;
+
+    expect(queuedExecuted).toBe(false);
+    expect(trace).toEqual(["w1:start", "w1:end"]);
+    const boot = await cache.readBootstrap(oldAcct);
+    expect(boot.machines).toEqual([]);
+  } finally {
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("clearAccountCaches removes all account-scoped localStorage keys while preserving browser UI prefs and preserveServer (G10-2)", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache } = await import("../eventcache");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  localStorage.clear();
+  try {
+    // Seed account-scoped keys that must be wiped on logout.
+    localStorage.setItem("ra-scope", "mac:1");
+    localStorage.setItem("ra-push", JSON.stringify({ attention: true, turns: true, scheduled: true }));
+    localStorage.setItem("schedule-ended-open", "true");
+    localStorage.setItem("ra-usage-cache:https://example.com|dev-1:mac-1:1", "AQID");
+    localStorage.setItem("ra-usage-cache:https://example.com|dev-1:mac-1:2", "BAUG");
+    localStorage.setItem('ra-schedule-seen:["https://example.com","dev-1","mac-1"]', '["[\\"t1\\",\\"r1\\"]"]');
+    localStorage.setItem("remote-agent-direct:https://example.com:dev-1:mac-1", "off");
+    // Seed browser-level UI preferences that must survive logout.
+    localStorage.setItem("ra-theme", "dark");
+    localStorage.setItem("ra-view", "terminal");
+    localStorage.setItem("ra.language", "en");
+
+    const host = new CoreHost(undefined, { executor: makeExecutor() });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: { handleSecurityEffect(eff: unknown): boolean };
+    }).storage;
+
+    const clearedOps: bigint[] = [];
+    const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
+    vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
+      if (ev.case === "accountCachesCleared" && ev.value) {
+        clearedOps.push((ev.value as { opId: bigint }).opId);
+      }
+      origDispatchSec(ev);
+    });
+
+    storage.handleSecurityEffect({
+      effect: {
+        case: "clearAccountCaches",
+        value: { opId: 88n, preserveServer: "https://example.com" },
+      },
+    });
+    await vi.waitFor(() => expect(clearedOps).toEqual([88n]));
+
+    // All account-scoped keys are removed.
+    expect(localStorage.getItem("ra-scope")).toBeNull();
+    expect(localStorage.getItem("ra-push")).toBeNull();
+    expect(localStorage.getItem("schedule-ended-open")).toBeNull();
+    expect(localStorage.getItem("ra-usage-cache:https://example.com|dev-1:mac-1:1")).toBeNull();
+    expect(localStorage.getItem("ra-usage-cache:https://example.com|dev-1:mac-1:2")).toBeNull();
+    expect(localStorage.getItem('ra-schedule-seen:["https://example.com","dev-1","mac-1"]')).toBeNull();
+    expect(localStorage.getItem("remote-agent-direct:https://example.com:dev-1:mac-1")).toBeNull();
+    // Server hint and browser-level preferences remain intact.
+    expect(localStorage.getItem("ra-server")).toBe("https://example.com");
+    expect(localStorage.getItem("ra-theme")).toBe("dark");
+    expect(localStorage.getItem("ra-view")).toBe("terminal");
+    expect(localStorage.getItem("ra.language")).toBe("en");
+  } finally {
+    localStorage.clear();
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});

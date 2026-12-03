@@ -68,6 +68,35 @@ import { UsageRangePreset } from "../gen/remoteagent/v1/local_pb";
 
 export const SCOPE_STORAGE_KEY = "ra-scope";
 
+const ACCOUNT_LOCAL_STORAGE_KEYS = [
+  SCOPE_STORAGE_KEY,
+  "ra-push",
+  "schedule-ended-open",
+] as const;
+
+const ACCOUNT_LOCAL_STORAGE_PREFIXES = [
+  "ra-usage-cache:",
+  "ra-schedule-seen:",
+  "remote-agent-direct:",
+] as const;
+
+export function clearAccountLocalStorage(preserveServer = ""): void {
+  if (typeof localStorage === "undefined") return;
+  try {
+    const toRemove: string[] = [...ACCOUNT_LOCAL_STORAGE_KEYS];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && ACCOUNT_LOCAL_STORAGE_PREFIXES.some((prefix) => k.startsWith(prefix))) {
+        toRemove.push(k);
+      }
+    }
+    for (const k of toRemove) {
+      localStorage.removeItem(k);
+    }
+    if (preserveServer) localStorage.setItem("ra-server", preserveServer);
+  } catch { /* ignore restricted storage */ }
+}
+
 export function readStoredScope(): string {
   try {
     const raw = localStorage.getItem(SCOPE_STORAGE_KEY) ?? "";
@@ -243,11 +272,11 @@ export class HostStorageBridge {
 
   resetOnDetach(): void {
     clearOpenSessions();
+    void this.drainAndClearEventCache(true);
     this.securityConfigured = false;
     this.securityBootstrapped = false;
     this.securityBootstrapPromise = undefined;
     this.bootstrapped = false;
-    this.preloadedBootstrap = undefined;
     this.usageHydratedMachines.clear();
     this.openFormKeys.clear();
     this.clientRenameStates.clear();
@@ -255,6 +284,9 @@ export class HostStorageBridge {
 
   dispose(): void {
     clearOpenSessions();
+    this.cacheWritesBlocked = true;
+    this.cacheEpoch++;
+    this.preloadedBootstrap = undefined;
     this.unregisterEventCacheClearer();
     this.scheduleFormCloseListeners.clear();
     this.scheduleFormTimingListeners.clear();
@@ -467,6 +499,9 @@ export class HostStorageBridge {
   accountSecurityClose(): void { this.ctx.dispatchSecurity({ case: "accountSecurityClose", value: create(AccountSecurityCloseActionSchema, {}) }); }
 
   externalLogout(): void {
+    this.cacheWritesBlocked = true;
+    this.cacheEpoch++;
+    this.preloadedBootstrap = undefined;
     this.ownSecExec?.clearKeyCache();
     this.ctx.dispatchSecurity({ case: "externalLogout", value: create(ExternalLogoutEventSchema, {}) });
   }
@@ -793,6 +828,7 @@ export class HostStorageBridge {
       }
 
       case "saveHomeScope":
+        if (this.cacheWritesBlocked) return true;
         writeStoredScope(val.value.scopeToken);
         return true;
 
@@ -868,6 +904,7 @@ export class HostStorageBridge {
       }
 
       case "scheduleSaveSeen":
+        if (this.cacheWritesBlocked) return true;
         void exec?.saveScheduleSeen?.(val.value.machineId, val.value.tokens)?.catch(() => undefined);
         return true;
 
@@ -984,6 +1021,7 @@ export class HostStorageBridge {
       }
 
       case "usageCacheWrite":
+        if (this.cacheWritesBlocked) return true;
         this.persistUsageCache(val.value.machineId, val.value.preset, val.value.rawSnapshot);
         if (!this.ctx.isClosed()) {
           this.ctx.dispatchSettings({ case: "usageCacheWritten", value: create(UsageCacheWrittenEventSchema, { machineId: val.value.machineId }) });
@@ -1053,10 +1091,7 @@ export class HostStorageBridge {
           try {
             this.ctx.detachRemote();
             await this.drainAndClearEventCache(true);
-            try {
-              localStorage.removeItem(SCOPE_STORAGE_KEY);
-              if (preserveServer) localStorage.setItem("ra-server", preserveServer);
-            } catch { /* ignore restricted storage */ }
+            clearAccountLocalStorage(preserveServer);
           } catch (e) {
             errMsg = errorMessage(e);
           }

@@ -515,6 +515,7 @@ export class Remote implements CoreExecutor {
   }
 
   private async writeCachePayload(payload: CacheWritePayload): Promise<void> {
+    if (this.closed) return;
     switch (payload.kind) {
       case "machine": await this.cache?.putMachine(payload.machineId, payload.raw, this.account); break;
       case "session": await this.cache?.putSession(payload.sessionId, payload.machineId, payload.raw, this.account); break;
@@ -526,6 +527,7 @@ export class Remote implements CoreExecutor {
   }
 
   async deleteCache(eff: CacheDeleteEffect): Promise<void> {
+    if (this.closed) return;
     switch (eff.kind.case) {
       case "dropEventsSessionId":
         await this.cache?.drop(eff.kind.value);
@@ -608,6 +610,9 @@ export class Remote implements CoreExecutor {
   async deleteScheduleCache(machineId: string): Promise<void> {
     if (!machineId) return;
     await this.keepValue("schedules:" + machineId, undefined);
+    try {
+      if (typeof localStorage !== "undefined") localStorage.removeItem(this.scheduleSeenStorageKey(machineId));
+    } catch { /* ignore restricted storage */ }
   }
 
   private scheduleSeenStorageKey(machineId: string): string {

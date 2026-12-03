@@ -529,6 +529,33 @@ it("persists schedule seen tuples under ra-schedule-seen and tolerates corrupt s
 
   mem.set(key, "{not json");
   expect(await r.loadScheduleSeen(r.machine)).toMatchObject({ found: false });
+
+  await r.deleteScheduleCache(r.machine);
+  expect(mem.has(key)).toBe(false);
+});
+
+it("ignores cache writes and deletes once Remote is disposed (G10-1)", async () => {
+  const r = await probe();
+  const putMachine = vi.fn().mockResolvedValue(undefined);
+  const removeMachine = vi.fn().mockResolvedValue(undefined);
+  (r as unknown as { cache: { putMachine: typeof putMachine; removeMachine: typeof removeMachine } }).cache = {
+    putMachine,
+    removeMachine,
+  };
+  const { CacheWriteEffectSchema, CacheDeleteEffectSchema } = await import("./gen/remoteagent/core/v1/app_pb");
+  const prepared = r.prepareCacheWrite(
+    create(CacheWriteEffectSchema, {
+      kind: { case: "putMachine", value: { machineId: "m-1", raw: new Uint8Array([1, 2]) } },
+    }),
+  );
+  expect(prepared).toBeDefined();
+  r.dispose();
+  await prepared!();
+  await r.deleteCache(
+    create(CacheDeleteEffectSchema, { kind: { case: "removeMachineId", value: "m-1" } }),
+  );
+  expect(putMachine).not.toHaveBeenCalled();
+  expect(removeMachine).not.toHaveBeenCalled();
 });
 
 it("stores signed schedule cache via writeScheduleCache and decrypts via readScheduleCache", async () => {
