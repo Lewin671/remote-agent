@@ -1,6 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
+import io.github.lewin671.remoteagent.core.flushMailboxForTest
 import io.github.lewin671.remoteagent.core.showForTest
+import kotlinx.coroutines.launch
 
 import android.app.Application
 import androidx.compose.foundation.background
@@ -348,8 +350,11 @@ class MachineStatusShotsTest {
 
     @Test
     fun prepareCleanupSessionEmitsEffectWithRecentProjectOrPicker() {
-        var lastEff: io.github.lewin671.remoteagent.core.proto.PrepareCleanupSessionEffect? = null
-        remote.coreHost.onPrepareCleanupSession = { lastEff = it }
+        val cleanupEvents = java.util.concurrent.CopyOnWriteArrayList<io.github.lewin671.remoteagent.core.proto.PrepareCleanupSessionEffect>()
+        val collectJob = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch {
+            remote.coreHost.prepareCleanupEvents.collect { cleanupEvents += it }
+        }
+        try {
         val state = RemoteState(
             machines = mapOf(
                 "m1" to MachineView(
@@ -376,12 +381,19 @@ class MachineStatusShotsTest {
         remote.showForTest(state)
 
         remote.coreHost.prepareCleanupSession("m1")
-        assertFalse(lastEff!!.needsDirectoryPicker)
-        assertEquals("m1", lastEff!!.machineId)
-        assertEquals("/example/demo", lastEff!!.cwd)
+        remote.coreHost.flushMailboxForTest()
+        val eff1 = cleanupEvents.last()
+        assertFalse(eff1.needsDirectoryPicker)
+        assertEquals("m1", eff1.machineId)
+        assertEquals("/example/demo", eff1.cwd)
 
         remote.coreHost.prepareCleanupSession("m2")
-        assertTrue(lastEff!!.needsDirectoryPicker)
-        assertEquals("m2", lastEff!!.machineId)
+        remote.coreHost.flushMailboxForTest()
+        val eff2 = cleanupEvents.last()
+        assertTrue(eff2.needsDirectoryPicker)
+        assertEquals("m2", eff2.machineId)
+        } finally {
+            collectJob.cancel()
+        }
     }
 }

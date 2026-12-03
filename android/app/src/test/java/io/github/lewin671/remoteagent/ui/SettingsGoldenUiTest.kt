@@ -28,6 +28,7 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.DeviceKind
 import io.github.lewin671.remoteagent.proto.DeviceMeta
 import io.github.lewin671.remoteagent.proto.MachineMeta
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -319,17 +320,14 @@ class SettingsGoldenUiTest {
             }
             assertEquals("m1" to false, directPref)
 
-            var renameEff: io.github.lewin671.remoteagent.core.proto.RenameClientEffect? = null
-            remote.coreHost.onRenameClient = { renameEff = it }
+            val renameDeferred = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).async {
+                remote.coreHost.renameClientEvents.first()
+            }
             remote.coreHost.openClientDetail("self-client")
             remote.coreHost.renameClient("self-client", "Desk Phone")
-            withTimeout(3000) {
-                while (renameEff == null) {
-                    kotlinx.coroutines.delay(15)
-                }
-            }
-            assertEquals("self-client", renameEff!!.deviceId)
-            assertEquals("Desk Phone", renameEff!!.name)
+            val renameEff = withTimeout(3000) { renameDeferred.await() }
+            assertEquals("self-client", renameEff.deviceId)
+            assertEquals("Desk Phone", renameEff.name)
         } finally {
             remote.close()
         }

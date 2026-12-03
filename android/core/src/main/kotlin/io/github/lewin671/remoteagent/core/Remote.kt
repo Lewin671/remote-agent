@@ -131,7 +131,6 @@ class Remote(
     @Volatile private var activeStreamLeg: ActiveStreamLeg? = null
     internal val activeStreamForTest: FrameStream? get() = activeSocket
     private var activeLegJob: Job? = null
-    @Volatile internal var directSignalSink: ((ByteArray) -> Unit)? = null
 
     private sealed interface CacheWritePayload {
         class MachineWrite(val m: Machine) : CacheWritePayload
@@ -614,17 +613,6 @@ class Remote(
             }
 
             override fun onFrame(stream: FrameStream, bytes: ByteArray) {
-                val sink = directSignalSink
-                if (sink != null) {
-                    val deliveryBody = extractRawFieldBytes(bytes, 11)
-                    if (deliveryBody != null) {
-                        val cur = activeStreamLeg
-                        if (cur != null && cur.legId == legId && cur.socket === stream && running) {
-                            runCatching { sink(deliveryBody) }
-                        }
-                        return
-                    }
-                }
                 fun dropStream() = cleanup({ stream.cancel() }, { frames.close(java.io.IOException("stream overflow")) })
                 if (bytes.size > STREAM_FRAME_BYTES) {
                     dropStream()
@@ -734,18 +722,6 @@ class Remote(
         toClose.second?.cancel()
         toClose.first?.cancel()
     }
-
-    private fun extractRawFieldBytes(raw: ByteArray, fieldNumber: Int): ByteArray? =
-        runCatching {
-            val input = com.google.protobuf.CodedInputStream.newInstance(raw)
-            while (!input.isAtEnd) {
-                val tag = input.readTag()
-                if (tag == 0) break
-                if (tag ushr 3 == fieldNumber && (tag and 7) == 2) return input.readByteArray()
-                input.skipField(tag)
-            }
-            null
-        }.getOrNull()
 
     // --- Security Gate: Opening wire & cached objects ---
 

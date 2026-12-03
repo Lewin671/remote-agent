@@ -114,12 +114,14 @@ class CoreHostSmokeTest {
         val streams = ArrayList<OpenStreamEffect>()
         val cmds = ArrayList<DispatchCommandEffect>()
         val navigated = ArrayList<NavigateEffect>()
+        val navJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined).launch {
+            h.navigationEvents.collect { navigated += it }
+        }
 
         h.onSaveHomeScope = { savedScope = it.scopeKey }
         h.onCacheRead = { cacheReads += it }
         h.onOpenStream = { streams += it }
         h.onDispatchCommand = { cmds += it }
-        h.onNavigate = { navigated += it }
 
         val machineMeta = MachineMeta.newBuilder()
             .setHostname("Laptop")
@@ -392,6 +394,7 @@ class CoreHostSmokeTest {
             val snapSession = h.currentSessionView("s1")
             assertTrue("currentSessionView should return populated header synchronously", snapSession?.header?.found == true)
         } finally {
+            navJob.cancel()
             h.close()
         }
     }

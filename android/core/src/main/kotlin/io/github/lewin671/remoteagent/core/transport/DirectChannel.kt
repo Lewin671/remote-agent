@@ -96,11 +96,6 @@ internal class DirectBudget(private val maxPeers: Int = 4) {
         true
     }
 
-    fun ownerAvailable(peer: String, owner: String): Boolean = synchronized(lock) {
-        val current = peers[peer]
-        current == null || current.owner == owner || current.uses.isEmpty()
-    }
-
     fun release(peer: String, use: Int, owner: String? = null) = synchronized(lock) {
         val current = peers[peer] ?: return@synchronized
         if (owner == null || current.owner == owner) {
@@ -155,7 +150,6 @@ internal class DirectChannelOptions(
     val stunError: ((Int, String) -> Unit)? = null,
     val frame: (ByteArray) -> Unit,
     val closed: (String) -> Unit,
-    val open: (() -> Unit)? = null,
     val probeReply: ((ByteArray) -> Unit)? = null,
     val clock: () -> Long = System::currentTimeMillis,
     val monotonic: () -> Long = { System.nanoTime() / 1_000_000L },
@@ -338,7 +332,6 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
             options.state(DirectStateKind.DIRECT_STATE_KIND_DC, "open")
             options.dcState?.invoke(true)
             wake.trySend(Unit)
-            options.open?.invoke()
         } else if (state == RtcChannelState.CLOSED) {
             options.state(DirectStateKind.DIRECT_STATE_KIND_DC, "closed")
             options.dcState?.invoke(false)
@@ -383,9 +376,6 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
 
     val ready: Boolean
         get() = confirmed && valid() && data.state() == RtcChannelState.OPEN
-
-    val queuedBytes: Long
-        get() = data.bufferedAmount()
 
     fun sendProbe(raw: ByteArray): Boolean {
         if (confirmed && valid() && (data.state() == RtcChannelState.CLOSED || probe.state() == RtcChannelState.CLOSED)) {

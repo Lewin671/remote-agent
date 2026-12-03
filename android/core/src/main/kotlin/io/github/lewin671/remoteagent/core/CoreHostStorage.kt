@@ -732,7 +732,6 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         StorageEffect.EffectCase.SAVE_HOME_SCOPE -> onSaveHomeScope(effect.saveHomeScope)
         StorageEffect.EffectCase.RENAME_CLIENT -> {
             _renameClientEvents.tryEmit(effect.renameClient)
-            onRenameClient(effect.renameClient)
         }
         StorageEffect.EffectCase.CHECK_UPDATES -> onCheckUpdates(effect.checkUpdates)
         StorageEffect.EffectCase.PERSIST_CLIENT_PREFS -> onPersistClientPrefs(effect.persistClientPrefs)
@@ -755,7 +754,7 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         }
         StorageEffect.EffectCase.USAGE_CACHE_WRITE -> onUsageCacheWrite(effect.usageCacheWrite)
         StorageEffect.EffectCase.USAGE_CACHE_REQUEST -> onUsageCacheRequest(effect.usageCacheRequest)
-        StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> onSyncPushSubscription()
+        StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> Unit
         StorageEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true

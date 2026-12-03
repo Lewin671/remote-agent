@@ -135,7 +135,6 @@ class CoreHost(
     var onDispatchCommand: (DispatchCommandEffect) -> Unit = {}
     var onCancelDispatch: (CancelDispatchEffect) -> Unit = {}
     var onSaveHomeScope: (SaveHomeScopeEffect) -> Unit = {}
-    var onNavigate: (NavigateEffect) -> Unit = {}
     var onDirectPreference: (DirectPreferenceEffect) -> Unit = {}
     var onSecurityEffect: (Effect) -> Boolean = { false }
     var onSecurityTokenUpdated: (SecurityTokenUpdatedEffect) -> Unit = {}
@@ -164,13 +163,10 @@ class CoreHost(
     var onDirectPcSendProbe: (DirectPcSendProbeEffect) -> Unit = {}
     var onDirectDcReadStats: (DirectDcReadStatsEffect) -> Unit = {}
     var onTerminalDirectSend: (TerminalDirectSendEffect) -> Unit = {}
-    var onRenameClient: (RenameClientEffect) -> Unit = {}
     var onCheckUpdates: (CheckUpdatesEffect) -> Unit = {}
     var onPersistClientPrefs: (PersistClientPrefsEffect) -> Unit = {}
     var onWatchedSessions: (WatchedSessionsEffect) -> Unit = {}
     var onUsageCacheRequest: (UsageCacheRequestEffect) -> Unit = {}
-    var onSyncPushSubscription: () -> Unit = {}
-    var onPrepareCleanupSession: (PrepareCleanupSessionEffect) -> Unit = {}
     var onScheduleReadCache: (ScheduleReadCacheEffect) -> Unit = {}
     var onScheduleWriteCache: (ScheduleWriteCacheEffect) -> Unit = {}
     var onScheduleDeleteCache: (ScheduleDeleteCacheEffect) -> Unit = {}
@@ -652,7 +648,6 @@ class CoreHost(
             LifecycleEffect.EffectCase.CANCEL_TIMER -> cancelTimer(effect.cancelTimer)
             LifecycleEffect.EffectCase.NAVIGATE -> {
                 _navigationEvents.tryEmit(effect.navigate)
-                onNavigate(effect.navigate)
             }
             LifecycleEffect.EffectCase.REQUEST_ENTROPY -> {
                 val req = effect.requestEntropy

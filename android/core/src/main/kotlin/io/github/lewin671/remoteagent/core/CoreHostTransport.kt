@@ -380,23 +380,6 @@ sealed interface CoreHostTransportOps {
         }
         setTransport(TransportEvent.newBuilder().setDirectPreferencesLoaded(b))
     }
-
-    fun dispatchDirectSignal(raw: ByteArray) {
-        if (raw.isEmpty() || host.closed.get()) return
-        host.send { setTransport(TransportEvent.newBuilder().setDirectSignalReceived(DirectSignalReceivedEvent.newBuilder().setRaw(ByteString.copyFrom(raw)))) }
-    }
-
-    fun dispatchDirectSignalDelivery(frameId: ByteArray, status: Int, retryAfterMs: Long) {
-        if (frameId.isEmpty() || host.closed.get()) return
-        host.send {
-            setTransport(TransportEvent.newBuilder().setDirectSignalDelivery(
-                DirectSignalDeliveryEvent.newBuilder()
-                    .setFrameId(ByteString.copyFrom(frameId))
-                    .setStatus(status)
-                    .setRetryAfterMs(maxOf(0L, retryAfterMs)),
-            ))
-        }
-    }
 }
 
 internal fun CoreHost.scheduleMachinePoll(eff: ScheduleMachinePollEffect) {
@@ -453,7 +436,6 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
         TransportEffect.EffectCase.SCHEDULE_MACHINE_POLL -> scheduleMachinePoll(effect.scheduleMachinePoll)
         TransportEffect.EffectCase.PREPARE_CLEANUP_SESSION -> {
             _prepareCleanupEvents.tryEmit(effect.prepareCleanupSession)
-            onPrepareCleanupSession(effect.prepareCleanupSession)
         }
         TransportEffect.EffectCase.DIRECT_PREFERENCE -> onDirectPreference(effect.directPreference)
         TransportEffect.EffectCase.DIRECT_SIGNAL_SEND -> onDirectSignalSend(effect.directSignalSend)
