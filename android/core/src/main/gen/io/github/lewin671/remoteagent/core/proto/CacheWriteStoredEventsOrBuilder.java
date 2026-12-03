@@ -23,38 +23,6 @@ public interface CacheWriteStoredEventsOrBuilder extends
       getSessionIdBytes();
 
   /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @return A list containing the rawEvents.
-   */
-  java.util.List<com.google.protobuf.ByteString> getRawEventsList();
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @return The count of rawEvents.
-   */
-  int getRawEventsCount();
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @param index The index of the element to return.
-   * @return The rawEvents at the given index.
-   */
-  com.google.protobuf.ByteString getRawEvents(int index);
-
-  /**
    * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
    * @return The rawSnapshot.
    */

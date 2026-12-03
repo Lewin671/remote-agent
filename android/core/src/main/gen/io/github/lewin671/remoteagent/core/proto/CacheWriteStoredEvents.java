@@ -16,7 +16,6 @@ public  final class CacheWriteStoredEvents extends
     CacheWriteStoredEventsOrBuilder {
   private CacheWriteStoredEvents() {
     sessionId_ = "";
-    rawEvents_ = emptyProtobufList();
     rawSnapshot_ = com.google.protobuf.ByteString.EMPTY;
     rows_ = emptyProtobufList();
   }
@@ -66,113 +65,6 @@ public  final class CacheWriteStoredEvents extends
     checkByteStringIsUtf8(value);
     sessionId_ = value.toStringUtf8();
 
-  }
-
-  public static final int RAW_EVENTS_FIELD_NUMBER = 3;
-  private com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> rawEvents_;
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @return A list containing the rawEvents.
-   */
-  @java.lang.Override
-  public java.util.List<com.google.protobuf.ByteString>
-      getRawEventsList() {
-    return rawEvents_;
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @return The count of rawEvents.
-   */
-  @java.lang.Override
-  public int getRawEventsCount() {
-    return rawEvents_.size();
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @param index The index of the element to return.
-   * @return The rawEvents at the given index.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getRawEvents(int index) {
-    return rawEvents_.get(index);
-  }
-  private void ensureRawEventsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> tmp = rawEvents_;
-    if (!tmp.isModifiable()) {
-      rawEvents_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @param index The index to set the value at.
-   * @param value The rawEvents to set.
-   */
-  private void setRawEvents(
-      int index, com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  ensureRawEventsIsMutable();
-    rawEvents_.set(index, value);
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @param value The rawEvents to add.
-   */
-  private void addRawEvents(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  ensureRawEventsIsMutable();
-    rawEvents_.add(value);
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   * @param values The rawEvents to add.
-   */
-  private void addAllRawEvents(
-      java.lang.Iterable<? extends com.google.protobuf.ByteString> values) {
-    ensureRawEventsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, rawEvents_);
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-   * Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-   */
-  private void clearRawEvents() {
-    rawEvents_ = emptyProtobufList();
   }
 
   public static final int RAW_SNAPSHOT_FIELD_NUMBER = 4;
@@ -446,110 +338,6 @@ public  final class CacheWriteStoredEvents extends
     }
 
     /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @return A list containing the rawEvents.
-     */
-    @java.lang.Override
-    public java.util.List<com.google.protobuf.ByteString>
-        getRawEventsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getRawEventsList());
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @return The count of rawEvents.
-     */
-    @java.lang.Override
-    public int getRawEventsCount() {
-      return instance.getRawEventsCount();
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @param index The index of the element to return.
-     * @return The rawEvents at the given index.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getRawEvents(int index) {
-      return instance.getRawEvents(index);
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @param value The rawEvents to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawEvents(
-        int index, com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRawEvents(index, value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @param value The rawEvents to add.
-     * @return This builder for chaining.
-     */
-    public Builder addRawEvents(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.addRawEvents(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @param values The rawEvents to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllRawEvents(
-        java.lang.Iterable<? extends com.google.protobuf.ByteString> values) {
-      copyOnWrite();
-      instance.addAllRawEvents(values);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-     * Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>repeated bytes raw_events = 3 [json_name = "rawEvents"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawEvents() {
-      copyOnWrite();
-      instance.clearRawEvents();
-      return this;
-    }
-
-    /**
      * <code>bytes raw_snapshot = 4 [json_name = "rawSnapshot"];</code>
      * @return The rawSnapshot.
      */
@@ -696,14 +484,13 @@ public  final class CacheWriteStoredEvents extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "sessionId_",
-            "rawEvents_",
             "rawSnapshot_",
             "rows_",
             io.github.lewin671.remoteagent.core.proto.CacheStoredEvent.class,
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0002\u0000\u0001\u0208\u0003\u001c" +
-              "\u0004\n\u0005\u001b";
+              "\u0000\u0003\u0000\u0000\u0001\u0005\u0003\u0000\u0001\u0000\u0001\u0208\u0004\n" +
+              "\u0005\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -21,9 +21,6 @@ public  final class CacheWriteEffect extends
   public enum KindCase {
     SET_SESSION_OPEN(6),
     WRITE_STORED_EVENTS(10),
-    RAW_WRITE_MACHINE(12),
-    RAW_WRITE_SESSION(13),
-    RAW_KEEP_SESSION_OWNER(14),
     RAW_WRITE_PREFS(15),
     PUT_MACHINE(16),
     PUT_SESSION(17),
@@ -45,9 +42,6 @@ public  final class CacheWriteEffect extends
       switch (value) {
         case 6: return SET_SESSION_OPEN;
         case 10: return WRITE_STORED_EVENTS;
-        case 12: return RAW_WRITE_MACHINE;
-        case 13: return RAW_WRITE_SESSION;
-        case 14: return RAW_KEEP_SESSION_OWNER;
         case 15: return RAW_WRITE_PREFS;
         case 16: return PUT_MACHINE;
         case 17: return PUT_SESSION;
@@ -172,143 +166,6 @@ public  final class CacheWriteEffect extends
    */
   private void clearWriteStoredEvents() {
     if (kindCase_ == 10) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int RAW_WRITE_MACHINE_FIELD_NUMBER = 12;
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to
-   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-   * @return Whether the rawWriteMachine field is set.
-   */
-  @java.lang.Override
-  public boolean hasRawWriteMachine() {
-    return kindCase_ == 12;
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to
-   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-   * @return The rawWriteMachine.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getRawWriteMachine() {
-    if (kindCase_ == 12) {
-      return (com.google.protobuf.ByteString) kind_;
-    }
-    return com.google.protobuf.ByteString.EMPTY;
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to
-   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-   * @param value The rawWriteMachine to set.
-   */
-  private void setRawWriteMachine(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  kindCase_ = 12;
-    kind_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to
-   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-   */
-  private void clearRawWriteMachine() {
-    if (kindCase_ == 12) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int RAW_WRITE_SESSION_FIELD_NUMBER = 13;
-  /**
-   * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-   * @return Whether the rawWriteSession field is set.
-   */
-  @java.lang.Override
-  public boolean hasRawWriteSession() {
-    return kindCase_ == 13;
-  }
-  /**
-   * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-   * @return The rawWriteSession.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getRawWriteSession() {
-    if (kindCase_ == 13) {
-      return (com.google.protobuf.ByteString) kind_;
-    }
-    return com.google.protobuf.ByteString.EMPTY;
-  }
-  /**
-   * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-   * @param value The rawWriteSession to set.
-   */
-  private void setRawWriteSession(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  kindCase_ = 13;
-    kind_ = value;
-  }
-  /**
-   * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-   */
-  private void clearRawWriteSession() {
-    if (kindCase_ == 13) {
-      kindCase_ = 0;
-      kind_ = null;
-    }
-  }
-
-  public static final int RAW_KEEP_SESSION_OWNER_FIELD_NUMBER = 14;
-  /**
-   * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-   * @return Whether the rawKeepSessionOwner field is set.
-   */
-  @java.lang.Override
-  public boolean hasRawKeepSessionOwner() {
-    return kindCase_ == 14;
-  }
-  /**
-   * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-   * @return The rawKeepSessionOwner.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getRawKeepSessionOwner() {
-    if (kindCase_ == 14) {
-      return (com.google.protobuf.ByteString) kind_;
-    }
-    return com.google.protobuf.ByteString.EMPTY;
-  }
-  /**
-   * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-   * @param value The rawKeepSessionOwner to set.
-   */
-  private void setRawKeepSessionOwner(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  kindCase_ = 14;
-    kind_ = value;
-  }
-  /**
-   * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-   */
-  private void clearRawKeepSessionOwner() {
-    if (kindCase_ == 14) {
       kindCase_ = 0;
       kind_ = null;
     }
@@ -715,134 +572,6 @@ public  final class CacheWriteEffect extends
     }
 
     /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to
-     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-     * @return Whether the rawWriteMachine field is set.
-     */
-    @java.lang.Override
-    public boolean hasRawWriteMachine() {
-      return instance.hasRawWriteMachine();
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to
-     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-     * @return The rawWriteMachine.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getRawWriteMachine() {
-      return instance.getRawWriteMachine();
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to
-     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-     * @param value The rawWriteMachine to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawWriteMachine(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRawWriteMachine(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G10): kept for Android/iOS until they migrate to
-     * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-     * </pre>
-     *
-     * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawWriteMachine() {
-      copyOnWrite();
-      instance.clearRawWriteMachine();
-      return this;
-    }
-
-    /**
-     * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-     * @return Whether the rawWriteSession field is set.
-     */
-    @java.lang.Override
-    public boolean hasRawWriteSession() {
-      return instance.hasRawWriteSession();
-    }
-    /**
-     * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-     * @return The rawWriteSession.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getRawWriteSession() {
-      return instance.getRawWriteSession();
-    }
-    /**
-     * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-     * @param value The rawWriteSession to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawWriteSession(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRawWriteSession(value);
-      return this;
-    }
-    /**
-     * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawWriteSession() {
-      copyOnWrite();
-      instance.clearRawWriteSession();
-      return this;
-    }
-
-    /**
-     * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-     * @return Whether the rawKeepSessionOwner field is set.
-     */
-    @java.lang.Override
-    public boolean hasRawKeepSessionOwner() {
-      return instance.hasRawKeepSessionOwner();
-    }
-    /**
-     * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-     * @return The rawKeepSessionOwner.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getRawKeepSessionOwner() {
-      return instance.getRawKeepSessionOwner();
-    }
-    /**
-     * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-     * @param value The rawKeepSessionOwner to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawKeepSessionOwner(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRawKeepSessionOwner(value);
-      return this;
-    }
-    /**
-     * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawKeepSessionOwner() {
-      copyOnWrite();
-      instance.clearRawKeepSessionOwner();
-      return this;
-    }
-
-    /**
      * <code>bytes raw_write_prefs = 15 [json_name = "rawWritePrefs"];</code>
      * @return Whether the rawWritePrefs field is set.
      */
@@ -1047,8 +776,8 @@ public  final class CacheWriteEffect extends
             io.github.lewin671.remoteagent.core.proto.CacheKeepSessionOwner.class,
           };
           java.lang.String info =
-              "\u0000\t\u0001\u0000\u0006\u0012\t\u0000\u0000\u0000\u0006<\u0000\n<\u0000\f=\u0000" +
-              "\r=\u0000\u000e=\u0000\u000f=\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000";
+              "\u0000\u0006\u0001\u0000\u0006\u0012\u0006\u0000\u0000\u0000\u0006<\u0000\n<\u0000" +
+              "\u000f=\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

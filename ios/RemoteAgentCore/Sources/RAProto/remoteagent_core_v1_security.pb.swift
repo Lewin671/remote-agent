@@ -899,10 +899,6 @@ public struct PBCacheWriteStoredEvents: Sendable {
 
   public var sessionID: String = String()
 
-  /// Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-  /// Android/iOS 迁移后删除。
-  public var rawEvents: [Data] = []
-
   public var rawSnapshot: Data = Data()
 
   public var rows: [PBCacheStoredEvent] = []
@@ -3681,7 +3677,7 @@ extension PBCacheStoredEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheWriteStoredEvents"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{2}raw_events\0\u{3}raw_snapshot\0\u{1}rows\0\u{b}events\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{4}\u{3}raw_snapshot\0\u{1}rows\0\u{b}events\0\u{b}raw_events\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3690,7 +3686,6 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      case 3: try { try decoder.decodeRepeatedBytesField(value: &self.rawEvents) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.rawSnapshot) }()
       case 5: try { try decoder.decodeRepeatedMessageField(value: &self.rows) }()
       default: break
@@ -3701,9 +3696,6 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
     if !self.sessionID.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
-    }
-    if !self.rawEvents.isEmpty {
-      try visitor.visitRepeatedBytesField(value: self.rawEvents, fieldNumber: 3)
     }
     if !self.rawSnapshot.isEmpty {
       try visitor.visitSingularBytesField(value: self.rawSnapshot, fieldNumber: 4)
@@ -3716,7 +3708,6 @@ extension PBCacheWriteStoredEvents: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
   public static func ==(lhs: PBCacheWriteStoredEvents, rhs: PBCacheWriteStoredEvents) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.rawEvents != rhs.rawEvents {return false}
     if lhs.rawSnapshot != rhs.rawSnapshot {return false}
     if lhs.rows != rhs.rows {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}

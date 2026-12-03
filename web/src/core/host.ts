@@ -396,7 +396,6 @@ export class CoreHost {
           kind: SyncLifecycleKind.START,
           homeScopeToken: readStoredScope(),
           scopeHmacKey: this.explicitScopeHmacKey ?? new Uint8Array(),
-          structuredCache: true,
         }),
       });
       this.dispatchLifecycle({ case: "networkChanged", value: create(NetworkChangedEventSchema, { available, signature: "" }) });

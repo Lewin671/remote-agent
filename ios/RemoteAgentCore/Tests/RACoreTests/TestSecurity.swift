@@ -501,7 +501,6 @@ final class TestCoreDriver: @unchecked Sendable {
             enqueueEvent(PBCoreEvent.with {
                 $0.lifecycle.syncLifecycle = .with {
                     $0.kind = .start
-                    $0.structuredCache = true
                 }
             })
         }

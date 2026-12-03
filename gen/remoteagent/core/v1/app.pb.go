@@ -1773,12 +1773,8 @@ type SyncLifecycleAction struct {
 	Kind           SyncLifecycleKind      `protobuf:"varint,1,opt,name=kind,proto3,enum=remoteagent.core.v1.SyncLifecycleKind" json:"kind,omitempty"`
 	HomeScopeToken string                 `protobuf:"bytes,2,opt,name=home_scope_token,json=homeScopeToken,proto3" json:"home_scope_token,omitempty"`
 	ScopeHmacKey   []byte                 `protobuf:"bytes,3,opt,name=scope_hmac_key,json=scopeHmacKey,proto3" json:"scope_hmac_key,omitempty"`
-	// Transitional (G10): set by shells migrated to structured CacheWriteEffect
-	// fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-	// Android/iOS 迁移后删除并默认启用。
-	StructuredCache bool `protobuf:"varint,4,opt,name=structured_cache,json=structuredCache,proto3" json:"structured_cache,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SyncLifecycleAction) Reset() {
@@ -1830,13 +1826,6 @@ func (x *SyncLifecycleAction) GetScopeHmacKey() []byte {
 		return x.ScopeHmacKey
 	}
 	return nil
-}
-
-func (x *SyncLifecycleAction) GetStructuredCache() bool {
-	if x != nil {
-		return x.StructuredCache
-	}
-	return false
 }
 
 type NetworkChangedEvent struct {
@@ -8680,9 +8669,6 @@ type CacheWriteEffect struct {
 	//
 	//	*CacheWriteEffect_SetSessionOpen
 	//	*CacheWriteEffect_WriteStoredEvents
-	//	*CacheWriteEffect_RawWriteMachine
-	//	*CacheWriteEffect_RawWriteSession
-	//	*CacheWriteEffect_RawKeepSessionOwner
 	//	*CacheWriteEffect_RawWritePrefs
 	//	*CacheWriteEffect_PutMachine
 	//	*CacheWriteEffect_PutSession
@@ -8747,33 +8733,6 @@ func (x *CacheWriteEffect) GetWriteStoredEvents() *CacheWriteStoredEvents {
 	return nil
 }
 
-func (x *CacheWriteEffect) GetRawWriteMachine() []byte {
-	if x != nil {
-		if x, ok := x.Kind.(*CacheWriteEffect_RawWriteMachine); ok {
-			return x.RawWriteMachine
-		}
-	}
-	return nil
-}
-
-func (x *CacheWriteEffect) GetRawWriteSession() []byte {
-	if x != nil {
-		if x, ok := x.Kind.(*CacheWriteEffect_RawWriteSession); ok {
-			return x.RawWriteSession
-		}
-	}
-	return nil
-}
-
-func (x *CacheWriteEffect) GetRawKeepSessionOwner() []byte {
-	if x != nil {
-		if x, ok := x.Kind.(*CacheWriteEffect_RawKeepSessionOwner); ok {
-			return x.RawKeepSessionOwner
-		}
-	}
-	return nil
-}
-
 func (x *CacheWriteEffect) GetRawWritePrefs() []byte {
 	if x != nil {
 		if x, ok := x.Kind.(*CacheWriteEffect_RawWritePrefs); ok {
@@ -8822,20 +8781,6 @@ type CacheWriteEffect_WriteStoredEvents struct {
 	WriteStoredEvents *CacheWriteStoredEvents `protobuf:"bytes,10,opt,name=write_stored_events,json=writeStoredEvents,proto3,oneof"`
 }
 
-type CacheWriteEffect_RawWriteMachine struct {
-	// Transitional (G10): kept for Android/iOS until they migrate to
-	// put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-	RawWriteMachine []byte `protobuf:"bytes,12,opt,name=raw_write_machine,json=rawWriteMachine,proto3,oneof"`
-}
-
-type CacheWriteEffect_RawWriteSession struct {
-	RawWriteSession []byte `protobuf:"bytes,13,opt,name=raw_write_session,json=rawWriteSession,proto3,oneof"`
-}
-
-type CacheWriteEffect_RawKeepSessionOwner struct {
-	RawKeepSessionOwner []byte `protobuf:"bytes,14,opt,name=raw_keep_session_owner,json=rawKeepSessionOwner,proto3,oneof"`
-}
-
 type CacheWriteEffect_RawWritePrefs struct {
 	RawWritePrefs []byte `protobuf:"bytes,15,opt,name=raw_write_prefs,json=rawWritePrefs,proto3,oneof"`
 }
@@ -8855,12 +8800,6 @@ type CacheWriteEffect_KeepOwner struct {
 func (*CacheWriteEffect_SetSessionOpen) isCacheWriteEffect_Kind() {}
 
 func (*CacheWriteEffect_WriteStoredEvents) isCacheWriteEffect_Kind() {}
-
-func (*CacheWriteEffect_RawWriteMachine) isCacheWriteEffect_Kind() {}
-
-func (*CacheWriteEffect_RawWriteSession) isCacheWriteEffect_Kind() {}
-
-func (*CacheWriteEffect_RawKeepSessionOwner) isCacheWriteEffect_Kind() {}
 
 func (*CacheWriteEffect_RawWritePrefs) isCacheWriteEffect_Kind() {}
 
@@ -11233,12 +11172,11 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"random_ids\x18\x01 \x03(\tR\trandomIds\x12\x1f\n" +
 	"\vunit_floats\x18\x02 \x03(\x01R\n" +
 	"unitFloats\x12!\n" +
-	"\frandom_bytes\x18\x03 \x01(\fR\vrandomBytes\"\xcc\x01\n" +
+	"\frandom_bytes\x18\x03 \x01(\fR\vrandomBytes\"\xb9\x01\n" +
 	"\x13SyncLifecycleAction\x12:\n" +
 	"\x04kind\x18\x01 \x01(\x0e2&.remoteagent.core.v1.SyncLifecycleKindR\x04kind\x12(\n" +
 	"\x10home_scope_token\x18\x02 \x01(\tR\x0ehomeScopeToken\x12$\n" +
-	"\x0escope_hmac_key\x18\x03 \x01(\fR\fscopeHmacKey\x12)\n" +
-	"\x10structured_cache\x18\x04 \x01(\bR\x0fstructuredCache\"Q\n" +
+	"\x0escope_hmac_key\x18\x03 \x01(\fR\fscopeHmacKeyJ\x04\b\x04\x10\x05R\x10structured_cache\"Q\n" +
 	"\x13NetworkChangedEvent\x12\x1c\n" +
 	"\tavailable\x18\x01 \x01(\bR\tavailable\x12\x1c\n" +
 	"\tsignature\x18\x02 \x01(\tR\tsignature\"1\n" +
@@ -11715,14 +11653,11 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x02 \x01(\tR\tmachineId\"\xc3\x05\n" +
+	"machine_id\x18\x02 \x01(\tR\tmachineId\"\x80\x05\n" +
 	"\x10CacheWriteEffect\x12Q\n" +
 	"\x10set_session_open\x18\x06 \x01(\v2%.remoteagent.core.v1.CacheSessionOpenH\x00R\x0esetSessionOpen\x12]\n" +
 	"\x13write_stored_events\x18\n" +
-	" \x01(\v2+.remoteagent.core.v1.CacheWriteStoredEventsH\x00R\x11writeStoredEvents\x12,\n" +
-	"\x11raw_write_machine\x18\f \x01(\fH\x00R\x0frawWriteMachine\x12,\n" +
-	"\x11raw_write_session\x18\r \x01(\fH\x00R\x0frawWriteSession\x125\n" +
-	"\x16raw_keep_session_owner\x18\x0e \x01(\fH\x00R\x13rawKeepSessionOwner\x12(\n" +
+	" \x01(\v2+.remoteagent.core.v1.CacheWriteStoredEventsH\x00R\x11writeStoredEvents\x12(\n" +
 	"\x0fraw_write_prefs\x18\x0f \x01(\fH\x00R\rrawWritePrefs\x12I\n" +
 	"\vput_machine\x18\x10 \x01(\v2&.remoteagent.core.v1.CacheWriteMachineH\x00R\n" +
 	"putMachine\x12I\n" +
@@ -11731,7 +11666,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\n" +
 	"keep_owner\x18\x12 \x01(\v2*.remoteagent.core.v1.CacheKeepSessionOwnerH\x00R\tkeepOwnerB\x06\n" +
 	"\x04kindJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
-	"J\x04\b\v\x10\fR\rwrite_machineR\rwrite_sessionR\x12keep_session_ownerR\vwrite_prefs\"\x9e\x02\n" +
+	"J\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fR\rwrite_machineR\rwrite_sessionR\x12keep_session_ownerR\vwrite_prefsR\x11raw_write_machineR\x11raw_write_sessionR\x16raw_keep_session_owner\"\x9e\x02\n" +
 	"\x11CacheDeleteEffect\x125\n" +
 	"\x16drop_events_session_id\x18\x01 \x01(\tH\x00R\x13dropEventsSessionId\x12,\n" +
 	"\x11remove_session_id\x18\x02 \x01(\tH\x00R\x0fremoveSessionId\x12,\n" +
@@ -13144,9 +13079,6 @@ func file_remoteagent_core_v1_app_proto_init() {
 	file_remoteagent_core_v1_app_proto_msgTypes[59].OneofWrappers = []any{
 		(*CacheWriteEffect_SetSessionOpen)(nil),
 		(*CacheWriteEffect_WriteStoredEvents)(nil),
-		(*CacheWriteEffect_RawWriteMachine)(nil),
-		(*CacheWriteEffect_RawWriteSession)(nil),
-		(*CacheWriteEffect_RawKeepSessionOwner)(nil),
 		(*CacheWriteEffect_RawWritePrefs)(nil),
 		(*CacheWriteEffect_PutMachine)(nil),
 		(*CacheWriteEffect_PutSession)(nil),

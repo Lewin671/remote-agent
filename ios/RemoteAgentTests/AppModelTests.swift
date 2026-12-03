@@ -272,7 +272,6 @@ final class Harness {
         let started = OSAllocatedUnfairLock(initialState: false)
         await host.setDebugEventObserver { ev in
             if case .syncLifecycle(let lc)? = ev.lifecycle.event, lc.kind == .start {
-                #expect(lc.structuredCache)
                 started.withLock { $0 = true }
             }
         }

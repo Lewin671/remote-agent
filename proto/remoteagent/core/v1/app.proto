@@ -146,13 +146,11 @@ enum SyncLifecycleKind {
 }
 
 message SyncLifecycleAction {
+  reserved 4;
+  reserved "structured_cache";
   SyncLifecycleKind kind = 1;
   string home_scope_token = 2;
   bytes scope_hmac_key = 3;
-  // Transitional (G10): set by shells migrated to structured CacheWriteEffect
-  // fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-  // Android/iOS 迁移后删除并默认启用。
-  bool structured_cache = 4;
 }
 
 message NetworkChangedEvent {
@@ -777,16 +775,11 @@ message CacheKeepSessionOwner {
 }
 
 message CacheWriteEffect {
-  reserved 7, 8, 9, 11;
-  reserved "write_machine", "write_session", "keep_session_owner", "write_prefs";
+  reserved 7, 8, 9, 11, 12, 13, 14;
+  reserved "write_machine", "write_session", "keep_session_owner", "write_prefs", "raw_write_machine", "raw_write_session", "raw_keep_session_owner";
   oneof kind {
     CacheSessionOpen set_session_open = 6;
     CacheWriteStoredEvents write_stored_events = 10;
-    // Transitional (G10): kept for Android/iOS until they migrate to
-    // put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-    bytes raw_write_machine = 12;
-    bytes raw_write_session = 13;
-    bytes raw_keep_session_owner = 14;
     bytes raw_write_prefs = 15;
     CacheWriteMachine put_machine = 16;
     CacheWriteSession put_session = 17;

@@ -241,12 +241,9 @@ message CacheStoredEvent {
 }
 
 message CacheWriteStoredEvents {
-  reserved 2;
-  reserved "events";
+  reserved 2, 3;
+  reserved "events", "raw_events";
   string session_id = 1;
-  // Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-  // Android/iOS 迁移后删除。
-  repeated bytes raw_events = 3;
   bytes raw_snapshot = 4;
   repeated CacheStoredEvent rows = 5;
 }

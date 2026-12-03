@@ -86,7 +86,7 @@ extension Remote {
             if !s.sessionID.isEmpty {
                 await cache.setSessionOpen(sessionId: s.sessionID, open: s.open)
             }
-        case .rawWriteMachine, .rawWriteSession, .rawKeepSessionOwner, nil:
+        case nil:
             break
         }
     }

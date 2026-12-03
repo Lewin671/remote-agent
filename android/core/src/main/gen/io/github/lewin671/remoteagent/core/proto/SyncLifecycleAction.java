@@ -135,50 +135,6 @@ public  final class SyncLifecycleAction extends
     scopeHmacKey_ = getDefaultInstance().getScopeHmacKey();
   }
 
-  public static final int STRUCTURED_CACHE_FIELD_NUMBER = 4;
-  private boolean structuredCache_;
-  /**
-   * <pre>
-   * Transitional (G10): set by shells migrated to structured CacheWriteEffect
-   * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
-   * @return The structuredCache.
-   */
-  @java.lang.Override
-  public boolean getStructuredCache() {
-    return structuredCache_;
-  }
-  /**
-   * <pre>
-   * Transitional (G10): set by shells migrated to structured CacheWriteEffect
-   * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
-   * @param value The structuredCache to set.
-   */
-  private void setStructuredCache(boolean value) {
-    
-    structuredCache_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional (G10): set by shells migrated to structured CacheWriteEffect
-   * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-   * Android/iOS 迁移后删除并默认启用。
-   * </pre>
-   *
-   * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
-   */
-  private void clearStructuredCache() {
-
-    structuredCache_ = false;
-  }
-
   public static io.github.lewin671.remoteagent.core.proto.SyncLifecycleAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -399,52 +355,6 @@ public  final class SyncLifecycleAction extends
       return this;
     }
 
-    /**
-     * <pre>
-     * Transitional (G10): set by shells migrated to structured CacheWriteEffect
-     * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
-     * @return The structuredCache.
-     */
-    @java.lang.Override
-    public boolean getStructuredCache() {
-      return instance.getStructuredCache();
-    }
-    /**
-     * <pre>
-     * Transitional (G10): set by shells migrated to structured CacheWriteEffect
-     * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
-     * @param value The structuredCache to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStructuredCache(boolean value) {
-      copyOnWrite();
-      instance.setStructuredCache(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional (G10): set by shells migrated to structured CacheWriteEffect
-     * fields (put_machine/put_session/keep_owner) and CacheWriteStoredEvents.rows.
-     * Android/iOS 迁移后删除并默认启用。
-     * </pre>
-     *
-     * <code>bool structured_cache = 4 [json_name = "structuredCache"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStructuredCache() {
-      copyOnWrite();
-      instance.clearStructuredCache();
-      return this;
-    }
-
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SyncLifecycleAction)
   }
   @java.lang.Override
@@ -464,11 +374,10 @@ public  final class SyncLifecycleAction extends
             "kind_",
             "homeScopeToken_",
             "scopeHmacKey_",
-            "structuredCache_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\f\u0002\u0208" +
-              "\u0003\n\u0004\u0007";
+              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

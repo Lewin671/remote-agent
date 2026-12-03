@@ -33,49 +33,6 @@ public interface CacheWriteEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents getWriteStoredEvents();
 
   /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to
-   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-   * @return Whether the rawWriteMachine field is set.
-   */
-  boolean hasRawWriteMachine();
-  /**
-   * <pre>
-   * Transitional (G10): kept for Android/iOS until they migrate to
-   * put_machine / put_session / keep_owner (fields 16-18). Android/iOS 迁移后删除。
-   * </pre>
-   *
-   * <code>bytes raw_write_machine = 12 [json_name = "rawWriteMachine"];</code>
-   * @return The rawWriteMachine.
-   */
-  com.google.protobuf.ByteString getRawWriteMachine();
-
-  /**
-   * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-   * @return Whether the rawWriteSession field is set.
-   */
-  boolean hasRawWriteSession();
-  /**
-   * <code>bytes raw_write_session = 13 [json_name = "rawWriteSession"];</code>
-   * @return The rawWriteSession.
-   */
-  com.google.protobuf.ByteString getRawWriteSession();
-
-  /**
-   * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-   * @return Whether the rawKeepSessionOwner field is set.
-   */
-  boolean hasRawKeepSessionOwner();
-  /**
-   * <code>bytes raw_keep_session_owner = 14 [json_name = "rawKeepSessionOwner"];</code>
-   * @return The rawKeepSessionOwner.
-   */
-  com.google.protobuf.ByteString getRawKeepSessionOwner();
-
-  /**
    * <code>bytes raw_write_prefs = 15 [json_name = "rawWritePrefs"];</code>
    * @return Whether the rawWritePrefs field is set.
    */

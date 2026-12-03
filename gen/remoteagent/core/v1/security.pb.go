@@ -2070,13 +2070,10 @@ func (x *CacheStoredEvent) GetRaw() []byte {
 }
 
 type CacheWriteStoredEvents struct {
-	state     protoimpl.MessageState `protogen:"open.v1"`
-	SessionId string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	// Transitional (G10): kept for Android/iOS until they migrate to `rows` (field 5).
-	// Android/iOS 迁移后删除。
-	RawEvents     [][]byte            `protobuf:"bytes,3,rep,name=raw_events,json=rawEvents,proto3" json:"raw_events,omitempty"`
-	RawSnapshot   []byte              `protobuf:"bytes,4,opt,name=raw_snapshot,json=rawSnapshot,proto3" json:"raw_snapshot,omitempty"`
-	Rows          []*CacheStoredEvent `protobuf:"bytes,5,rep,name=rows,proto3" json:"rows,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	RawSnapshot   []byte                 `protobuf:"bytes,4,opt,name=raw_snapshot,json=rawSnapshot,proto3" json:"raw_snapshot,omitempty"`
+	Rows          []*CacheStoredEvent    `protobuf:"bytes,5,rep,name=rows,proto3" json:"rows,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2116,13 +2113,6 @@ func (x *CacheWriteStoredEvents) GetSessionId() string {
 		return x.SessionId
 	}
 	return ""
-}
-
-func (x *CacheWriteStoredEvents) GetRawEvents() [][]byte {
-	if x != nil {
-		return x.RawEvents
-	}
-	return nil
 }
 
 func (x *CacheWriteStoredEvents) GetRawSnapshot() []byte {
@@ -6001,14 +5991,13 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x10_hold_connectingJ\x04\b\x04\x10\x05R\x05prefs\"6\n" +
 	"\x10CacheStoredEvent\x12\x10\n" +
 	"\x03seq\x18\x01 \x01(\x04R\x03seq\x12\x10\n" +
-	"\x03raw\x18\x02 \x01(\fR\x03raw\"\xc2\x01\n" +
+	"\x03raw\x18\x02 \x01(\fR\x03raw\"\xb5\x01\n" +
 	"\x16CacheWriteStoredEvents\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
-	"\n" +
-	"raw_events\x18\x03 \x03(\fR\trawEvents\x12!\n" +
+	"session_id\x18\x01 \x01(\tR\tsessionId\x12!\n" +
 	"\fraw_snapshot\x18\x04 \x01(\fR\vrawSnapshot\x129\n" +
-	"\x04rows\x18\x05 \x03(\v2%.remoteagent.core.v1.CacheStoredEventR\x04rowsJ\x04\b\x02\x10\x03R\x06events\"\x9f\x01\n" +
+	"\x04rows\x18\x05 \x03(\v2%.remoteagent.core.v1.CacheStoredEventR\x04rowsJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x06eventsR\n" +
+	"raw_events\"\x9f\x01\n" +
 	"\x19SecurityKeyGenerateEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12?\n" +
 	"\bkey_kind\x18\x02 \x01(\x0e2$.remoteagent.core.v1.SecurityKeyKindR\akeyKind\x12\x12\n" +
