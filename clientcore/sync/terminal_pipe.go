@@ -191,7 +191,9 @@ func (e *Engine) handleTerminalOpen(ctx *StepContext, act *corev1.TerminalOpenAc
 		e.activeTerminals = make(map[string]*activeTerminal)
 	}
 	e.activeTerminals[streamID] = ts
-	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID, TerminalOpenTimeoutMs)
+	if e.terminalLegPipe {
+		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN, ts.streamID, TerminalOpenTimeoutMs)
+	}
 
 	if e.needsTerminalAuthRefresh() && e.running && !e.removed {
 		forceLogin := e.cachedToken != ""

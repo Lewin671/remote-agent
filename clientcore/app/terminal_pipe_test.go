@@ -1355,6 +1355,12 @@ func TestTerminalPipe_OpenTimeout20sAndTransportError(t *testing.T) {
 	setupReady := func(t *testing.T, sid string) (*Core, appTestActor, int64) {
 		t.Helper()
 		c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs + 10, MonoMs: 1210,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+				TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: true},
+			}}},
+		})
 		seed := bytes.Repeat([]byte{0x71}, 32)
 		seedSessionInCore(t, c, dom, s1, sec, trusted, sid, seed, nil, nowMs+50)
 		randBytes := make([]byte, 512)
@@ -1841,5 +1847,86 @@ func TestDecorateTerminalStateEffects_MatchesMainReasonCodeCopy(t *testing.T) {
 				t.Fatalf("reason_code=%q (enum=%v): got key %q, want %q", tc.code, st.Reason, st.GetReasonText().GetKey(), wantKey)
 			}
 		})
+	}
+}
+
+func TestTerminalPipe_LegacyContractEmitsNoOpenTimer(t *testing.T) {
+	c, _, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+	// Legacy contract (Android/iOS): TransportConfigEvent leaves terminal_leg_pipe=false.
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 10, MonoMs: 1010,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, TerminalLegPipe: false},
+		}}},
+	})
+	seed := bytes.Repeat([]byte{0x79}, 32)
+	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-legacy-to", seed, nil, nowMs+50)
+	randBytes := make([]byte, 512)
+	_, _ = rand.Read(randBytes)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 60, MonoMs: 1060,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{
+				RandomIds:   []string{"stream-legacy-0001"},
+				UnitFloats:  []float64{0.3},
+				RandomBytes: randBytes,
+			},
+		}}},
+	})
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 61, MonoMs: 1061,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	for q := append([]*corev1.Effect(nil), startBatch.Effects...); len(q) > 0; {
+		eff := q[0]
+		q = q[1:]
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+			next := c.Dispatch(&corev1.Event{
+				NowMs: nowMs + 62, MonoMs: 1062,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+					SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+						OpId:                st.OpId,
+						Found:               true,
+						LoginToken:          "term-legacy-tok",
+						LoginTokenExpiresMs: nowMs + 7*24*3600*1000,
+					},
+				}}},
+			})
+			q = append(q, next.Effects...)
+		}
+	}
+
+	bOpen := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 100, MonoMs: 1100,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+			TerminalOpen: &corev1.TerminalOpenAction{OpId: 21, SessionId: "s-legacy-to"},
+		}}},
+	})
+	var openSock *corev1.TerminalOpenSocketEffect
+	for _, eff := range bOpen.Effects {
+		if tm := eff.GetLifecycle().GetScheduleTimer(); tm != nil && tm.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
+			t.Fatalf("legacy contract (terminal_leg_pipe=false) must NOT schedule TIMER_KIND_TERMINAL_OPEN, got %+v", tm)
+		}
+		if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+			openSock = os
+		}
+	}
+	if openSock == nil {
+		t.Fatal("expected TerminalOpenSocketEffect on legacy contract")
+	}
+
+	// Closing must also not emit a spurious CancelTimerEffect for TIMER_KIND_TERMINAL_OPEN.
+	bClose := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 120, MonoMs: 1120,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalClose{
+			TerminalClose: &corev1.TerminalCloseAction{StreamId: openSock.StreamId, OpId: 21},
+		}}},
+	})
+	for _, eff := range bClose.Effects {
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_OPEN {
+			t.Fatalf("legacy contract must NOT emit CancelTimerEffect for TIMER_KIND_TERMINAL_OPEN, got %+v", ct)
+		}
 	}
 }
