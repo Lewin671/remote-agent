@@ -1544,7 +1544,7 @@ func (e *Engine) finishEarlierPageFetched(
 		b.noEarlierOnServer = true
 	}
 	if len(rawStored) > 0 && e.canUseSessionSnapshotCache(s.MachineID) {
-		e.emitWriteStoredEvents(ctx, sid, rawStored, nil)
+		e.emitWriteStoredEvents(ctx, sid, rawStored)
 	}
 	ctx.Dirty.MarkSessionData()
 }
@@ -1584,40 +1584,37 @@ func (e *Engine) prependDecodedSlice(b *EventBuffer, items []decodedEventItem) [
 	return rawStored
 }
 
-func (e *Engine) emitWriteStoredEvents(ctx *StepContext, sid string, stored []*v1.StoredEvent, rawSnap []byte) {
-	if sid == "" || (len(stored) == 0 && len(rawSnap) == 0) {
+func (e *Engine) emitWriteStoredEvents(ctx *StepContext, sid string, stored []*v1.StoredEvent) {
+	if sid == "" || len(stored) == 0 {
 		return
 	}
 	w := &corev1.CacheWriteStoredEvents{
-		SessionId:   sid,
-		RawSnapshot: rawSnap,
+		SessionId: sid,
 	}
-	if len(stored) > 0 {
-		if e.structuredCache {
-			rows := make([]*corev1.CacheStoredEvent, 0, len(stored))
-			for _, se := range stored {
-				if se == nil || se.Seq == 0 {
-					continue
-				}
-				if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
-					rows = append(rows, &corev1.CacheStoredEvent{Seq: se.Seq, Raw: raw})
-				}
+	if e.structuredCache {
+		rows := make([]*corev1.CacheStoredEvent, 0, len(stored))
+		for _, se := range stored {
+			if se == nil || se.Seq == 0 {
+				continue
 			}
-			w.Rows = rows
-		} else {
-			rawBytes := make([][]byte, 0, len(stored))
-			for _, se := range stored {
-				if se == nil {
-					continue
-				}
-				if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
-					rawBytes = append(rawBytes, raw)
-				}
+			if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
+				rows = append(rows, &corev1.CacheStoredEvent{Seq: se.Seq, Raw: raw})
 			}
-			w.RawEvents = rawBytes
 		}
+		w.Rows = rows
+	} else {
+		rawBytes := make([][]byte, 0, len(stored))
+		for _, se := range stored {
+			if se == nil {
+				continue
+			}
+			if raw, err := proto.Marshal(se); err == nil && len(raw) > 0 {
+				rawBytes = append(rawBytes, raw)
+			}
+		}
+		w.RawEvents = rawBytes
 	}
-	if len(w.Rows) == 0 && len(w.RawEvents) == 0 && len(w.RawSnapshot) == 0 {
+	if len(w.Rows) == 0 && len(w.RawEvents) == 0 {
 		return
 	}
 	ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheWrite{
@@ -1793,7 +1790,7 @@ func (e *Engine) ingestDecodedEvents(
 		}
 	}
 	if len(rawStored) > 0 {
-		e.emitWriteStoredEvents(ctx, sid, rawStored, nil)
+		e.emitWriteStoredEvents(ctx, sid, rawStored)
 	}
 	if advancedPrefix && notifyDirty {
 		if e.refreshSessionPending(s) {
