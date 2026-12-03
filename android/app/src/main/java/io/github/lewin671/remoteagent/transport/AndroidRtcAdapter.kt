@@ -510,72 +510,71 @@ internal class AndroidRtcPeerConnection internal constructor(
     }
 
     override suspend fun readStats(): DirectStatsReport {
+        if (closed) throw IllegalStateException("peer_connection_closed")
         val iceState = withNativeRead("") {
             runCatching { pc.iceConnectionState()?.name?.lowercase().orEmpty() }.getOrDefault("")
         }
-        if (closed) return DirectStatsReport.newBuilder().setIceState(iceState).build()
-        return runCatching {
-            withTimeoutOrNull(statsTimeoutMs) {
-                awaitNativeCallback<DirectStatsReport> { resolve, _ ->
-                    pc.getStats { report ->
-                        var dtlsState = ""
-                        var dcState = ""
-                        var selectedPairId: String? = null
-                        val locals = HashMap<String, Pair<DirectCandType, DirectCandFamily>>()
-                        val remotes = HashMap<String, Pair<DirectCandType, DirectCandFamily>>()
-                        val rawPairs = ArrayList<RTCStats>()
-                        for (s in report.statsMap.values) {
-                            val m = s.members
-                            when (s.type) {
-                                "local-candidate", "remote-candidate" -> {
-                                    val address = m["address"] ?: m["ip"]
-                                    val info = statsCandType(m["candidateType"]) to statsCandFamily(address)
-                                    if (s.type == "local-candidate") locals[s.id] = info else remotes[s.id] = info
-                                }
-                                "candidate-pair" -> rawPairs.add(s)
-                                "transport" -> {
-                                    (m["dtlsState"] as? String)?.takeIf { it.isNotEmpty() }?.let { dtlsState = it }
-                                    (m["selectedCandidatePairId"] as? String)?.takeIf { it.isNotEmpty() }?.let { selectedPairId = it }
-                                }
-                                "data-channel" -> {
-                                    val dcId = (m["dataChannelIdentifier"] as? Number)?.toInt()
-                                    val st = m["state"] as? String
-                                    if ((dcId == null || dcId == 0) && !st.isNullOrEmpty()) dcState = st
-                                }
+        if (closed) throw IllegalStateException("peer_connection_closed")
+        return withTimeoutOrNull(statsTimeoutMs) {
+            awaitNativeCallback<DirectStatsReport> { resolve, _ ->
+                pc.getStats { report ->
+                    var dtlsState = ""
+                    var dcState = ""
+                    var selectedPairId: String? = null
+                    val locals = HashMap<String, Pair<DirectCandType, DirectCandFamily>>()
+                    val remotes = HashMap<String, Pair<DirectCandType, DirectCandFamily>>()
+                    val rawPairs = ArrayList<RTCStats>()
+                    for (s in report.statsMap.values) {
+                        val m = s.members
+                        when (s.type) {
+                            "local-candidate", "remote-candidate" -> {
+                                val address = m["address"] ?: m["ip"]
+                                val info = statsCandType(m["candidateType"]) to statsCandFamily(address)
+                                if (s.type == "local-candidate") locals[s.id] = info else remotes[s.id] = info
+                            }
+                            "candidate-pair" -> rawPairs.add(s)
+                            "transport" -> {
+                                (m["dtlsState"] as? String)?.takeIf { it.isNotEmpty() }?.let { dtlsState = it }
+                                (m["selectedCandidatePairId"] as? String)?.takeIf { it.isNotEmpty() }?.let { selectedPairId = it }
+                            }
+                            "data-channel" -> {
+                                val dcId = (m["dataChannelIdentifier"] as? Number)?.toInt()
+                                val st = m["state"] as? String
+                                if ((dcId == null || dcId == 0) && !st.isNullOrEmpty()) dcState = st
                             }
                         }
-                        val builder = DirectStatsReport.newBuilder()
-                            .setIceState(iceState)
-                            .setDtlsState(dtlsState)
-                            .setDcState(dcState)
-                        for (p in rawPairs) {
-                            val m = p.members
-                            val localInfo = locals[m["localCandidateId"] as? String]
-                                ?: (DirectCandType.DIRECT_CAND_TYPE_UNSPECIFIED to DirectCandFamily.DIRECT_CAND_FAMILY_UNSPECIFIED)
-                            val remoteInfo = remotes[m["remoteCandidateId"] as? String]
-                                ?: (DirectCandType.DIRECT_CAND_TYPE_UNSPECIFIED to DirectCandFamily.DIRECT_CAND_FAMILY_UNSPECIFIED)
-                            val rtt = (m["currentRoundTripTime"] as? Number)?.toDouble()?.takeIf { it.isFinite() }
-                            val isSelected = (selectedPairId != null && p.id == selectedPairId) || (m["selected"] == true)
-                            val pairBuilder = DirectStatsPair.newBuilder()
-                                .setLocalType(localInfo.first)
-                                .setLocalFamily(localInfo.second)
-                                .setRemoteType(remoteInfo.first)
-                                .setRemoteFamily(remoteInfo.second)
-                                .setNominated(m["nominated"] == true)
-                                .setSelected(isSelected)
-                                .setState((m["state"] as? String).orEmpty())
-                                .setRequestsSent(statsInt(m["requestsSent"]))
-                                .setResponsesReceived(statsInt(m["responsesReceived"]))
-                            if (rtt != null) {
-                                pairBuilder.setHasCurrentRtt(true).setCurrentRttSeconds(rtt)
-                            }
-                            builder.addPairs(pairBuilder.build())
-                        }
-                        resolve(builder.build())
                     }
+                    val builder = DirectStatsReport.newBuilder()
+                        .setIceState(iceState)
+                        .setDtlsState(dtlsState)
+                        .setDcState(dcState)
+                    for (p in rawPairs) {
+                        val m = p.members
+                        val localInfo = locals[m["localCandidateId"] as? String]
+                            ?: (DirectCandType.DIRECT_CAND_TYPE_UNSPECIFIED to DirectCandFamily.DIRECT_CAND_FAMILY_UNSPECIFIED)
+                        val remoteInfo = remotes[m["remoteCandidateId"] as? String]
+                            ?: (DirectCandType.DIRECT_CAND_TYPE_UNSPECIFIED to DirectCandFamily.DIRECT_CAND_FAMILY_UNSPECIFIED)
+                        val rtt = (m["currentRoundTripTime"] as? Number)?.toDouble()?.takeIf { it.isFinite() }
+                        val isSelected = (selectedPairId != null && p.id == selectedPairId) || (m["selected"] == true)
+                        val pairBuilder = DirectStatsPair.newBuilder()
+                            .setLocalType(localInfo.first)
+                            .setLocalFamily(localInfo.second)
+                            .setRemoteType(remoteInfo.first)
+                            .setRemoteFamily(remoteInfo.second)
+                            .setNominated(m["nominated"] == true)
+                            .setSelected(isSelected)
+                            .setState((m["state"] as? String).orEmpty())
+                            .setRequestsSent(statsInt(m["requestsSent"]))
+                            .setResponsesReceived(statsInt(m["responsesReceived"]))
+                        if (rtt != null) {
+                            pairBuilder.setHasCurrentRtt(true).setCurrentRttSeconds(rtt)
+                        }
+                        builder.addPairs(pairBuilder.build())
+                    }
+                    resolve(builder.build())
                 }
             }
-        }.getOrNull() ?: DirectStatsReport.newBuilder().setIceState(iceState).build()
+        } ?: throw IllegalStateException("stats_timeout")
     }
 
     override fun close() {

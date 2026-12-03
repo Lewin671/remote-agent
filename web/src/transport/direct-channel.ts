@@ -373,7 +373,11 @@ export class DirectChannel {
     for (const raw of this.waiting.splice(0)) this.deliver(raw);
   }
 
-  async readStats(): Promise<DirectStatsReport> {
+  async readStats(timeoutMs = 5_000): Promise<DirectStatsReport> {
+    if (this.ended) throw new PathChanged();
+    if (typeof this.pc.getStats !== "function") {
+      throw new Error("stats_unavailable");
+    }
     let iceState = "";
     let dtlsState = "";
     let dcState = "";
@@ -383,58 +387,78 @@ export class DirectChannel {
       dcState = this.data.readyState ?? "";
     } catch { /* Best-effort snapshot. */ }
     const pairs: DirectStatsPair[] = [];
-    if (typeof this.pc.getStats === "function") {
-      try {
-        const stats = await this.pc.getStats();
-        const locals = new Map<string, { type: DirectCandType; family: DirectCandFamily }>();
-        const remotes = new Map<string, { type: DirectCandType; family: DirectCandFamily }>();
-        const rawPairs: Array<Record<string, unknown>> = [];
-        let selectedPairId = "";
-        stats.forEach((s: Record<string, unknown>) => {
-          switch (s.type) {
-            case "local-candidate":
-            case "remote-candidate": {
-              const address = typeof s.address === "string" ? s.address : typeof s.ip === "string" ? s.ip : "";
-              const info = { type: statsCandType(s.candidateType), family: statsCandFamily(address) };
-              (s.type === "local-candidate" ? locals : remotes).set(String(s.id), info);
-              break;
-            }
-            case "candidate-pair":
-              rawPairs.push(s);
-              break;
-            case "transport":
-              if (typeof s.dtlsState === "string" && s.dtlsState) dtlsState = s.dtlsState;
-              if (typeof s.selectedCandidatePairId === "string" && s.selectedCandidatePairId) {
-                selectedPairId = s.selectedCandidatePairId;
-              }
-              break;
-            case "data-channel":
-              if ((s.dataChannelIdentifier === undefined || s.dataChannelIdentifier === 0) && typeof s.state === "string") {
-                dcState = s.state;
-              }
-              break;
-          }
-        });
-        for (const p of rawPairs) {
-          const l = locals.get(String(p.localCandidateId)) ?? { type: DirectCandType.UNSPECIFIED, family: DirectCandFamily.UNSPECIFIED };
-          const r = remotes.get(String(p.remoteCandidateId)) ?? { type: DirectCandType.UNSPECIFIED, family: DirectCandFamily.UNSPECIFIED };
-          const hasRtt = typeof p.currentRoundTripTime === "number" && Number.isFinite(p.currentRoundTripTime);
-          const isSelected = (selectedPairId !== "" && String(p.id) === selectedPairId) || p.selected === true;
-          pairs.push(create(DirectStatsPairSchema, {
-            localType: l.type,
-            localFamily: l.family,
-            remoteType: r.type,
-            remoteFamily: r.family,
-            nominated: p.nominated === true,
-            selected: isSelected,
-            state: typeof p.state === "string" ? p.state : "",
-            requestsSent: typeof p.requestsSent === "number" && Number.isFinite(p.requestsSent) ? Math.floor(p.requestsSent) : 0,
-            responsesReceived: typeof p.responsesReceived === "number" && Number.isFinite(p.responsesReceived) ? Math.floor(p.responsesReceived) : 0,
-            currentRttSeconds: hasRtt ? (p.currentRoundTripTime as number) : 0,
-            hasCurrentRtt: hasRtt,
-          }));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stats = await new Promise<RTCStatsReport>((resolve, reject) => {
+      const onAbort = () => reject(new PathChanged());
+      if (this.lifetime.signal.aborted) {
+        reject(new PathChanged());
+        return;
+      }
+      this.lifetime.signal.addEventListener("abort", onAbort, { once: true });
+      timer = setTimeout(() => {
+        this.lifetime.signal.removeEventListener("abort", onAbort);
+        reject(new Error("stats_timeout"));
+      }, timeoutMs);
+      this.pc.getStats().then(
+        (res) => {
+          this.lifetime.signal.removeEventListener("abort", onAbort);
+          resolve(res);
+        },
+        (err) => {
+          this.lifetime.signal.removeEventListener("abort", onAbort);
+          reject(err);
+        },
+      );
+    }).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    });
+    const locals = new Map<string, { type: DirectCandType; family: DirectCandFamily }>();
+    const remotes = new Map<string, { type: DirectCandType; family: DirectCandFamily }>();
+    const rawPairs: Array<Record<string, unknown>> = [];
+    let selectedPairId = "";
+    stats.forEach((s: Record<string, unknown>) => {
+      switch (s.type) {
+        case "local-candidate":
+        case "remote-candidate": {
+          const address = typeof s.address === "string" ? s.address : typeof s.ip === "string" ? s.ip : "";
+          const info = { type: statsCandType(s.candidateType), family: statsCandFamily(address) };
+          (s.type === "local-candidate" ? locals : remotes).set(String(s.id), info);
+          break;
         }
-      } catch { /* Diagnostics stats are optional. */ }
+        case "candidate-pair":
+          rawPairs.push(s);
+          break;
+        case "transport":
+          if (typeof s.dtlsState === "string" && s.dtlsState) dtlsState = s.dtlsState;
+          if (typeof s.selectedCandidatePairId === "string" && s.selectedCandidatePairId) {
+            selectedPairId = s.selectedCandidatePairId;
+          }
+          break;
+        case "data-channel":
+          if ((s.dataChannelIdentifier === undefined || s.dataChannelIdentifier === 0) && typeof s.state === "string") {
+            dcState = s.state;
+          }
+          break;
+      }
+    });
+    for (const p of rawPairs) {
+      const l = locals.get(String(p.localCandidateId)) ?? { type: DirectCandType.UNSPECIFIED, family: DirectCandFamily.UNSPECIFIED };
+      const r = remotes.get(String(p.remoteCandidateId)) ?? { type: DirectCandType.UNSPECIFIED, family: DirectCandFamily.UNSPECIFIED };
+      const hasRtt = typeof p.currentRoundTripTime === "number" && Number.isFinite(p.currentRoundTripTime);
+      const isSelected = (selectedPairId !== "" && String(p.id) === selectedPairId) || p.selected === true;
+      pairs.push(create(DirectStatsPairSchema, {
+        localType: l.type,
+        localFamily: l.family,
+        remoteType: r.type,
+        remoteFamily: r.family,
+        nominated: p.nominated === true,
+        selected: isSelected,
+        state: typeof p.state === "string" ? p.state : "",
+        requestsSent: typeof p.requestsSent === "number" && Number.isFinite(p.requestsSent) ? Math.floor(p.requestsSent) : 0,
+        responsesReceived: typeof p.responsesReceived === "number" && Number.isFinite(p.responsesReceived) ? Math.floor(p.responsesReceived) : 0,
+        currentRttSeconds: hasRtt ? (p.currentRoundTripTime as number) : 0,
+        hasCurrentRtt: hasRtt,
+      }));
     }
     return create(DirectStatsReportSchema, { iceState, dtlsState, dcState, pairs });
   }

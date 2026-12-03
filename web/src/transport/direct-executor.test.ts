@@ -568,4 +568,41 @@ describe("DirectExecutor", () => {
     expect(dc.send).not.toHaveBeenCalled();
     exec.close();
   });
+
+  it("reports failed=true when pc.getStats() rejects or times out", async () => {
+    const sdk = fakeRTC();
+    const events: TransportEvent["event"][] = [];
+    const exec = new DirectExecutor({
+      emit: (ev) => events.push(unwrapTransport(ev)),
+      factory: sdk.factory,
+    });
+    exec.pcCreate(create(DirectPcCreateEffectSchema, {
+      pcId: 71n,
+      machineId: "mac",
+      roundId: 1n,
+      use: 1,
+      generation: 1n,
+      stunServers: [],
+    }));
+    const pc = sdk.pcs[0]!;
+
+    // 1. Rejection -> failed=true.
+    pc.getStats.mockRejectedValueOnce(new Error("stats boom"));
+    await exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: 71n }));
+    expect(events.some((e) => e.case === "directDcStats" && e.value.pcId === 71n && e.value.failed)).toBe(true);
+
+    // 2. Hung getStats() -> times out and reports failed=true.
+    events.length = 0;
+    vi.useFakeTimers();
+    try {
+      pc.getStats.mockImplementationOnce(() => new Promise(() => {}));
+      const pending = exec.dcReadStats(create(DirectDcReadStatsEffectSchema, { pcId: 71n }));
+      await vi.advanceTimersByTimeAsync(5_000);
+      await pending;
+      expect(events.some((e) => e.case === "directDcStats" && e.value.pcId === 71n && e.value.failed)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      exec.close();
+    }
+  });
 });

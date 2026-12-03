@@ -191,8 +191,8 @@ class AndroidRtcAdapterTest {
         val nativePeer = GuardedNativePeer(errors)
         val pc = AndroidRtcPeerConnection(noopPeerListener, statsTimeoutMs = 100L) { nativePeer }
         pc.close()
-        val report = pc.readStats()
-        assertEquals("", report.iceState)
+        val res = runCatching { pc.readStats() }
+        assertTrue("expected readStats after close to fail so DirectExecutor emits failed=true", res.isFailure)
         assertTrue("expected no post-dispose JNI calls, got: $errors", errors.isEmpty())
     }
 
@@ -305,7 +305,7 @@ class AndroidRtcAdapterTest {
         val setLocal = async(Dispatchers.Default) { runCatching { pc.setLocalDescription(true, "v=0\r\n") } }
         val setRemote = async(Dispatchers.Default) { runCatching { pc.setRemoteDescription(false, "v=0\r\n") } }
         val addCand = async(Dispatchers.Default) { runCatching { pc.addIceCandidate("candidate:1 1 udp 1 192.0.2.1 9999 typ host", "0", 0, "ufrag1") } }
-        val stats = async(Dispatchers.Default) { pc.readStats() }
+        val stats = async(Dispatchers.Default) { runCatching { pc.readStats() } }
 
         // Wait until all 6 coroutines have entered their native calls and suspended in pending.
         assertTrue(allEntered.await(2, TimeUnit.SECONDS))
@@ -317,7 +317,7 @@ class AndroidRtcAdapterTest {
             assertTrue(setLocal.await().isFailure)
             assertTrue(setRemote.await().isFailure)
             assertTrue(addCand.await().isFailure)
-            stats.await()
+            assertTrue(stats.await().isFailure)
         }
     }
 
@@ -326,9 +326,8 @@ class AndroidRtcAdapterTest {
         val nativePeer = GuardedNativePeer()
         val pc = AndroidRtcPeerConnection(noopPeerListener, statsTimeoutMs = 60L) { nativePeer }
         try {
-            val report = withTimeout(1_000L) { pc.readStats() }
-            assertEquals("connected", report.iceState)
-            assertEquals(0, report.pairsCount)
+            val res = withTimeout(1_000L) { runCatching { pc.readStats() } }
+            assertTrue("expected readStats timeout to throw so DirectExecutor reports failed=true", res.isFailure)
         } finally {
             pc.close()
         }
