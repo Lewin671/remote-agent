@@ -1301,7 +1301,15 @@ func (c *Coordinator) OnPcState(now int64, pcID uint64, kind StateKind, value st
 				Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
 			})
 		case "disconnected":
-			// Do not close or reset the PC on disconnected: allow ICE to self-heal.
+			// A confirmed PC is never closed or reset on disconnected: ICE may
+			// self-heal. During setup the session keeps its restart policy.
+			if !b.confirmed {
+				_ = c.stepSession(now, r, linkcore.PCStateChanged{
+					ID:    b.localID,
+					State: linkcore.PCDisconnected,
+					Valid: !r.ended && c.engine.SignalAuthorized(now, r.id),
+				})
+			}
 		case "failed":
 			if !b.closingOnFailure {
 				b.closingOnFailure = true
