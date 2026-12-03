@@ -367,114 +367,79 @@ final class PendingStore: @unchecked Sendable {
     /// Stores raw or prepared image/thumbnail bytes as a chunked AES-256-GCM blob and returns `"blob:<id>"`.
     /// Releases `lock` during disk encryption/fsync so FIFO draft/outbox operations never block.
     func storeBlob(_ data: Data, prefix: String = "b", expectedEpoch: Int? = nil) throws -> String {
-        let id = "\(prefix)-\(newRequestId())"
-        let ref = "blob:\(id)"
-        if ephemeral {
-            return try lock.withLock {
-                if let expectedEpoch, expectedEpoch != epoch { throw AttachmentFileIOError(.other) }
-                guard used + Int64(data.count) <= limit else {
-                    throw AttachmentFileIOError(.storageFull)
-                }
-                memBlobs[ref] = data
-                return ref
-            }
-        }
-        let totalPlain = Int64(data.count)
-        let chunkSize = Self.blobChunkSize
-        let chunkCount = totalPlain == 0 ? 0 : Int((totalPlain + Int64(chunkSize) - 1) / Int64(chunkSize))
-        let estimatedBytes = Int64(Self.blobHeaderSize) + totalPlain + Int64(chunkCount) * Int64(Self.gcmOverhead)
-        let target = blobsDir.appending(path: "\(id).blob")
-        let tmpName = ".\(id).blob.tmp"
-        let tmp = blobsDir.appending(path: tmpName)
-
-        let (key, startEpoch): (SymmetricKey, Int) = try lock.withLock {
-            if let expectedEpoch, expectedEpoch != epoch { throw AttachmentFileIOError(.other) }
-            let k = try self.key()
-            guard ImageDiskPolicy.bytes(directory) + estimatedBytes <= limit else {
-                throw AttachmentFileIOError(.storageFull)
-            }
-            try ensureDir(blobsDir)
-            inFlightTmpNames.insert(tmpName)
-            return (k, epoch)
-        }
-
-        var committed = false
-        defer {
-            if !committed {
-                try? FileManager.default.removeItem(at: tmp)
-                lock.withLock { _ = inFlightTmpNames.remove(tmpName) }
-            }
-        }
-
-        FileManager.default.createFile(
-            atPath: tmp.path,
-            contents: nil,
-            attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
-        )
-        do {
-            let handle = try FileHandle(forWritingTo: tmp)
-            defer { try? handle.close() }
-            var header = Data()
-            header.reserveCapacity(Self.blobHeaderSize)
-            header.append(Self.blobMagic)
-            var sizeBE = UInt64(totalPlain).bigEndian
-            withUnsafeBytes(of: &sizeBE) { header.append(contentsOf: $0) }
-            var chunkBE = UInt32(chunkSize).bigEndian
-            withUnsafeBytes(of: &chunkBE) { header.append(contentsOf: $0) }
-            try handle.write(contentsOf: header)
-
+        try writeEncryptedBlob(
+            prefix: prefix,
+            expectedEpoch: expectedEpoch,
+            totalPlain: Int64(data.count),
+            ephemeralData: { data }
+        ) { chunkSize, writeChunk in
             var offset = 0
             var chunkIdx = 0
             while offset < data.count {
                 let end = min(offset + chunkSize, data.count)
                 try autoreleasepool {
-                    let slice = data[offset..<end]
-                    guard let combined = try AES.GCM.seal(
-                        slice,
-                        using: key,
-                        authenticating: Self.blobAAD(ref: ref, plainSize: totalPlain, chunkIndex: chunkIdx)
-                    ).combined else {
-                        throw AttachmentFileIOError(.other)
-                    }
-                    try handle.write(contentsOf: combined)
+                    try writeChunk(data[offset..<end], chunkIdx)
                 }
                 offset = end
                 chunkIdx += 1
             }
-            try handle.synchronize()
         }
-
-        try lock.withLock {
-            defer { inFlightTmpNames.remove(tmpName) }
-            guard epoch == startEpoch else {
-                try? FileManager.default.removeItem(at: tmp)
-                throw AttachmentFileIOError(.other)
-            }
-            guard ImageDiskPolicy.bytes(directory) <= limit else {
-                try? FileManager.default.removeItem(at: tmp)
-                throw AttachmentFileIOError(.storageFull)
-            }
-            try FileManager.default.moveItem(at: tmp, to: target)
-            committed = true
-        }
-        return ref
     }
 
     /// Streams a file (e.g. a picked photo-library video) into a chunked AES-256-GCM blob without loading it into RAM.
     /// Releases `lock` during streaming encryption/fsync and re-checks epoch + quota atomically before renaming.
     func storeBlob(from sourceURL: URL, prefix: String = "vid", expectedEpoch: Int? = nil) throws -> String {
-        let id = "\(prefix)-\(newRequestId())"
-        let ref = "blob:\(id)"
         let srcHandle = try FileHandle(forReadingFrom: sourceURL)
         defer { try? srcHandle.close() }
         let totalPlain = Int64(try srcHandle.seekToEnd())
         try srcHandle.seek(toOffset: 0)
 
-        if ephemeral {
-            let data = try srcHandle.readToEnd() ?? Data()
-            guard Int64(data.count) == totalPlain else {
+        return try writeEncryptedBlob(
+            prefix: prefix,
+            expectedEpoch: expectedEpoch,
+            totalPlain: totalPlain,
+            ephemeralData: {
+                let data = try srcHandle.readToEnd() ?? Data()
+                guard Int64(data.count) == totalPlain else {
+                    throw AttachmentFileIOError(.sourceChanged)
+                }
+                return data
+            }
+        ) { chunkSize, writeChunk in
+            var writtenPlain: Int64 = 0
+            var chunkIdx = 0
+            while writtenPlain < totalPlain {
+                let remaining = totalPlain - writtenPlain
+                let toRead = Int(min(Int64(chunkSize), remaining))
+                try autoreleasepool {
+                    guard let plain = try srcHandle.read(upToCount: toRead), !plain.isEmpty else {
+                        throw AttachmentFileIOError(.sourceChanged)
+                    }
+                    try writeChunk(plain, chunkIdx)
+                    writtenPlain += Int64(plain.count)
+                }
+                chunkIdx += 1
+            }
+            if let extra = try srcHandle.read(upToCount: 1), !extra.isEmpty {
                 throw AttachmentFileIOError(.sourceChanged)
             }
+            #if DEBUG
+            onBlobStreamingWriteForTesting?()
+            #endif
+        }
+    }
+
+    private func writeEncryptedBlob(
+        prefix: String,
+        expectedEpoch: Int?,
+        totalPlain: Int64,
+        ephemeralData: () throws -> Data,
+        writeChunks: (_ chunkSize: Int, _ writeChunk: (Data, Int) throws -> Void) throws -> Void
+    ) throws -> String {
+        let id = "\(prefix)-\(newRequestId())"
+        let ref = "blob:\(id)"
+        if ephemeral {
+            let data = try ephemeralData()
             return try lock.withLock {
                 if let expectedEpoch, expectedEpoch != epoch { throw AttachmentFileIOError(.other) }
                 guard used + totalPlain <= limit else {
@@ -528,33 +493,16 @@ final class PendingStore: @unchecked Sendable {
             withUnsafeBytes(of: &chunkBE) { header.append(contentsOf: $0) }
             try dstHandle.write(contentsOf: header)
 
-            var writtenPlain: Int64 = 0
-            var chunkIdx = 0
-            while writtenPlain < totalPlain {
-                let remaining = totalPlain - writtenPlain
-                let toRead = Int(min(Int64(chunkSize), remaining))
-                try autoreleasepool {
-                    guard let plain = try srcHandle.read(upToCount: toRead), !plain.isEmpty else {
-                        throw AttachmentFileIOError(.sourceChanged)
-                    }
-                    guard let combined = try AES.GCM.seal(
-                        plain,
-                        using: key,
-                        authenticating: Self.blobAAD(ref: ref, plainSize: totalPlain, chunkIndex: chunkIdx)
-                    ).combined else {
-                        throw AttachmentFileIOError(.other)
-                    }
-                    try dstHandle.write(contentsOf: combined)
-                    writtenPlain += Int64(plain.count)
+            try writeChunks(chunkSize) { plain, chunkIdx in
+                guard let combined = try AES.GCM.seal(
+                    plain,
+                    using: key,
+                    authenticating: Self.blobAAD(ref: ref, plainSize: totalPlain, chunkIndex: chunkIdx)
+                ).combined else {
+                    throw AttachmentFileIOError(.other)
                 }
-                chunkIdx += 1
+                try dstHandle.write(contentsOf: combined)
             }
-            if let extra = try srcHandle.read(upToCount: 1), !extra.isEmpty {
-                throw AttachmentFileIOError(.sourceChanged)
-            }
-            #if DEBUG
-            onBlobStreamingWriteForTesting?()
-            #endif
             try dstHandle.synchronize()
         }
 

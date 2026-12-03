@@ -153,42 +153,46 @@ public enum PickedFile {
         }
     }
 
+    private static func hashReadable(_ readable: URL, maxBytes: Int64) throws -> (sizeBytes: Int64, sha256: Data) {
+        let values = try readable.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isPackageKey])
+        if values.isDirectory == true || values.isPackage == true {
+            throw AttachmentFileIOError(.directory)
+        }
+        guard values.isRegularFile == true else {
+            throw AttachmentFileIOError(.sourceMissing)
+        }
+        let handle = try FileHandle(forReadingFrom: readable)
+        defer { try? handle.close() }
+        let total = Int64(try handle.seekToEnd())
+        if maxBytes > 0 && total > maxBytes {
+            throw AttachmentFileIOError(.fileTooLarge)
+        }
+        try handle.seek(toOffset: 0)
+        var hasher = SHA256()
+        var hashed: Int64 = 0
+        while true {
+            let more = try autoreleasepool {
+                try Task.checkCancellation()
+                let chunk = try handle.read(upToCount: defaultChunkBytes) ?? Data()
+                try Task.checkCancellation()
+                if chunk.isEmpty { return false }
+                hashed += Int64(chunk.count)
+                if maxBytes > 0 && hashed > maxBytes {
+                    throw AttachmentFileIOError(.fileTooLarge)
+                }
+                hasher.update(data: chunk)
+                return true
+            }
+            if !more { break }
+        }
+        return (hashed, Data(hasher.finalize()))
+    }
+
     /// Streams `url` in bounded `768 KiB` chunks to compute its exact size and 32-byte SHA-256.
     /// Zero-byte regular files are valid. Directories and files exceeding `maxBytes` fail with structured kinds.
     public static func hashFile(at url: URL, maxBytes: Int64) throws -> (sizeBytes: Int64, sha256: Data) {
         try coordinated(url) { readable in
-            let values = try readable.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isPackageKey])
-            if values.isDirectory == true || values.isPackage == true {
-                throw AttachmentFileIOError(.directory)
-            }
-            guard values.isRegularFile == true else {
-                throw AttachmentFileIOError(.sourceMissing)
-            }
-            let handle = try FileHandle(forReadingFrom: readable)
-            defer { try? handle.close() }
-            let total = Int64(try handle.seekToEnd())
-            if maxBytes > 0 && total > maxBytes {
-                throw AttachmentFileIOError(.fileTooLarge)
-            }
-            try handle.seek(toOffset: 0)
-            var hasher = SHA256()
-            var hashed: Int64 = 0
-            while true {
-                let more = try autoreleasepool {
-                    try Task.checkCancellation()
-                    let chunk = try handle.read(upToCount: defaultChunkBytes) ?? Data()
-                    try Task.checkCancellation()
-                    if chunk.isEmpty { return false }
-                    hashed += Int64(chunk.count)
-                    if maxBytes > 0 && hashed > maxBytes {
-                        throw AttachmentFileIOError(.fileTooLarge)
-                    }
-                    hasher.update(data: chunk)
-                    return true
-                }
-                if !more { break }
-            }
-            return (hashed, Data(hasher.finalize()))
+            try hashReadable(readable, maxBytes: maxBytes)
         }
     }
 
@@ -210,38 +214,7 @@ public enum PickedFile {
             if resolved.stale {
                 refreshed = try? Self.bookmark(for: readable)
             }
-            let values = try readable.resourceValues(forKeys: [.isRegularFileKey, .isDirectoryKey, .isPackageKey])
-            if values.isDirectory == true || values.isPackage == true {
-                throw AttachmentFileIOError(.directory)
-            }
-            guard values.isRegularFile == true else {
-                throw AttachmentFileIOError(.sourceMissing)
-            }
-            let handle = try FileHandle(forReadingFrom: readable)
-            defer { try? handle.close() }
-            let total = Int64(try handle.seekToEnd())
-            if maxBytes > 0 && total > maxBytes {
-                throw AttachmentFileIOError(.fileTooLarge)
-            }
-            try handle.seek(toOffset: 0)
-            var hasher = SHA256()
-            var hashed: Int64 = 0
-            while true {
-                let more = try autoreleasepool {
-                    try Task.checkCancellation()
-                    let chunk = try handle.read(upToCount: defaultChunkBytes) ?? Data()
-                    try Task.checkCancellation()
-                    if chunk.isEmpty { return false }
-                    hashed += Int64(chunk.count)
-                    if maxBytes > 0 && hashed > maxBytes {
-                        throw AttachmentFileIOError(.fileTooLarge)
-                    }
-                    hasher.update(data: chunk)
-                    return true
-                }
-                if !more { break }
-            }
-            return (hashed, Data(hasher.finalize()))
+            return try hashReadable(readable, maxBytes: maxBytes)
         }
         return (resolved.url, size, digest, refreshed)
     }

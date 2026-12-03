@@ -70,21 +70,7 @@ public struct SharedFileStore: Sendable {
 
     /// Returns the existing committed local copy on disk, or `nil` if absent (e.g. reclaimed by the OS cache cleaner).
     public func existingLocalURL(_ key: SharedFileKey, name: String) -> URL? {
-        let fm = FileManager.default
-        if !name.isEmpty {
-            let candidate = localURL(key, name: name)
-            var isDir: ObjCBool = false
-            if fm.fileExists(atPath: candidate.path, isDirectory: &isDir), !isDir.boolValue {
-                return candidate
-            }
-        }
-        let folder = fileFolderURL(key)
-        guard let items = try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isRegularFileKey], options: .skipsHiddenFiles) else {
-            return nil
-        }
-        return items.first { url in
-            (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
-        }
+        Self.firstCommittedFile(in: fileFolderURL(key), preferredName: name)
     }
 
     /// What the copies and partial downloads take on disk.
