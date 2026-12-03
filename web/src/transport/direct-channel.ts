@@ -376,7 +376,7 @@ export class DirectChannel {
   async readStats(timeoutMs = 5_000): Promise<DirectStatsReport> {
     if (this.ended) throw new PathChanged();
     if (typeof this.pc.getStats !== "function") {
-      throw new Error("stats_unavailable");
+      throw new PathChanged();
     }
     let iceState = "";
     let dtlsState = "";
@@ -397,7 +397,7 @@ export class DirectChannel {
       this.lifetime.signal.addEventListener("abort", onAbort, { once: true });
       timer = setTimeout(() => {
         this.lifetime.signal.removeEventListener("abort", onAbort);
-        reject(new Error("stats_timeout"));
+        reject(new PathChanged());
       }, timeoutMs);
       this.pc.getStats().then(
         (res) => {
