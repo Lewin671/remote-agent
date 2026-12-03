@@ -316,7 +316,7 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
     }
 
     @Test func relayRpcTimeoutPosixDnsAndInvalidUrlSemantics() async throws {
-        // 1. timeout_ms > 45s is not truncated; timeout_ms <= 0 imposes no 45s/60s cap.
+        // 1. timeout_ms > 45s is not truncated; timeout_ms <= 0 falls back to 45s like Web and Android.
         let inspectCfg = HTTP.defaultConfiguration()
         inspectCfg.protocolClasses = [TimeoutInspectRPCProtocol.self]
         let inspectMailbox = Mailbox<PBCoreEvent>()
@@ -350,7 +350,7 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
         })
         let unlimitedRes = try await inspectMailbox.take().transport.relayRpcResult
         #expect(unlimitedRes.opID == 102 && unlimitedRes.transportErrorKind == .none)
-        #expect((TimeoutInspectRPCProtocol.takeTimeout(forHost: unlimitedHost) ?? 0) > 60.0)
+        #expect(TimeoutInspectRPCProtocol.takeTimeout(forHost: unlimitedHost) == 45.0)
 
         // 2. Invalid server URL classifies as INVALID_INPUT with non-localized ASCII detail.
         inspectExec.relayRpc(.with {

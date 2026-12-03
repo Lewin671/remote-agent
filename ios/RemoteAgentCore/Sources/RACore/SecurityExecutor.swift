@@ -240,10 +240,10 @@ public final class SecurityExecutor: @unchecked Sendable {
             return out
         }
         do {
+            // Core always sets timeout_ms; a missing value falls back to the same 45 s as Web and Android.
+            let effectiveMs = timeoutMs > 0 ? timeoutMs : 45_000
             var req = URLRequest(url: url)
-            req.timeoutInterval = timeoutMs > 0
-                ? TimeInterval(timeoutMs) / 1000.0
-                : TimeInterval(Int32.max)
+            req.timeoutInterval = TimeInterval(effectiveMs) / 1000.0
             if path == "/healthz" {
                 req.httpMethod = "GET"
                 req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
@@ -261,12 +261,8 @@ public final class SecurityExecutor: @unchecked Sendable {
             }
             let finalReq = req
             let (data, response): (Data, HTTPURLResponse)
-            if timeoutMs > 0 {
-                (data, response) = try await withTimeout(timeoutMs, sleep: realSleep) {
-                    try await http.data(for: finalReq)
-                }
-            } else {
-                (data, response) = try await http.data(for: finalReq)
+            (data, response) = try await withTimeout(effectiveMs, sleep: realSleep) {
+                try await http.data(for: finalReq)
             }
             if let epoch = response.value(forHTTPHeaderField: "Remote-Agent-Relay-Epoch"), !epoch.isEmpty {
                 out.relayEpoch = epoch
