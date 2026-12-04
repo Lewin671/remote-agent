@@ -296,7 +296,6 @@ public enum L10n {
     public static func errorsIosCannotFindTheServerCheckYourNetwork(locale: String = MessageLocale.current) -> String { f("errors_ios_cannot_find_the_server_check_your_network", locale) }
     public static func errorsIosInvalidServerAddress(locale: String = MessageLocale.current) -> String { f("errors_ios_invalid_server_address", locale) }
     public static func errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe(locale: String = MessageLocale.current) -> String { f("errors_ios_joining_canceled_the_old_request_may_still_occupy_the", locale) }
-    public static func errorsIosOnlyTheDeviceItselfCanChangeItsName(locale: String = MessageLocale.current) -> String { f("errors_ios_only_the_device_itself_can_change_its_name", locale) }
     public static func errorsIosRecoveryRequestStateMayBeOutOfDateConnect(locale: String = MessageLocale.current) -> String { f("errors_ios_recovery_request_state_may_be_out_of_date_connect", locale) }
     public static func errorsIosSecureConnectionFailed(value: String, locale: String = MessageLocale.current) -> String { f("errors_ios_secure_connection_failed", locale, [value]) }
     public static func errorsIosTerminalClosed(locale: String = MessageLocale.current) -> String { f("errors_ios_terminal_closed", locale) }
@@ -2376,7 +2375,6 @@ public enum L10nMessage {
     public static func errorsIosCannotFindTheServerCheckYourNetwork() -> LocalizedMessage { .init(key: "errors_ios_cannot_find_the_server_check_your_network") }
     public static func errorsIosInvalidServerAddress() -> LocalizedMessage { .init(key: "errors_ios_invalid_server_address") }
     public static func errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe() -> LocalizedMessage { .init(key: "errors_ios_joining_canceled_the_old_request_may_still_occupy_the") }
-    public static func errorsIosOnlyTheDeviceItselfCanChangeItsName() -> LocalizedMessage { .init(key: "errors_ios_only_the_device_itself_can_change_its_name") }
     public static func errorsIosRecoveryRequestStateMayBeOutOfDateConnect() -> LocalizedMessage { .init(key: "errors_ios_recovery_request_state_may_be_out_of_date_connect") }
     public static func errorsIosSecureConnectionFailed(value: String) -> LocalizedMessage { .init(key: "errors_ios_secure_connection_failed", arguments: [.string(value)]) }
     public static func errorsIosTerminalClosed() -> LocalizedMessage { .init(key: "errors_ios_terminal_closed") }
@@ -4374,7 +4372,7 @@ errors.executed_result_unavailable,errors.history_could_not_continue_loading_ret
 errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
 errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
 errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
-errors.ios_joining_canceled_the_old_request_may_still_occupy_the,errors.ios_only_the_device_itself_can_change_its_name
+errors.ios_joining_canceled_the_old_request_may_still_occupy_the
 errors.ios_recovery_request_state_may_be_out_of_date_connect,errors.ios_terminal_closed
 errors.ios_this_deletes_the_account_keys_and_cache_on_this,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and

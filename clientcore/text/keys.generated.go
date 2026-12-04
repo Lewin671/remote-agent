@@ -277,7 +277,6 @@ const KeyErrorsIosAlreadyRegisteringWaitForTheResult = "errors.ios_already_regis
 const KeyErrorsIosCannotFindTheServerCheckYourNetwork = "errors.ios_cannot_find_the_server_check_your_network"
 const KeyErrorsIosInvalidServerAddress = "errors.ios_invalid_server_address"
 const KeyErrorsIosJoiningCanceledTheOldRequestMayStillOccupyThe = "errors.ios_joining_canceled_the_old_request_may_still_occupy_the"
-const KeyErrorsIosOnlyTheDeviceItselfCanChangeItsName = "errors.ios_only_the_device_itself_can_change_its_name"
 const KeyErrorsIosRecoveryRequestStateMayBeOutOfDateConnect = "errors.ios_recovery_request_state_may_be_out_of_date_connect"
 const KeyErrorsIosSecureConnectionFailed = "errors.ios_secure_connection_failed"
 const KeyErrorsIosTerminalClosed = "errors.ios_terminal_closed"
