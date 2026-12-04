@@ -390,7 +390,8 @@ class CacheExecutorTest {
             )
             assertEquals(listOf("s-pin"), pinned)
 
-            // G10-9: onScheduleLoadSeen runs on the cache queue and replies cleanly when dropped on close.
+            // G10-9: onScheduleLoadSeen runs on the cache queue and does NOT emit a stale found=false reply on close
+            // (ScheduleSeenLoadedEvent carries no opId, so a stale reply could poison a newly attached account).
             sharedHost.onScheduleLoadSeen(
                 io.github.lewin671.remoteagent.core.proto.ScheduleLoadSeenEffect.newBuilder()
                     .setMachineId("m-seen")
@@ -405,7 +406,7 @@ class CacheExecutorTest {
             releaseWrite.complete(Unit)
             drain.join()
             runCurrent()
-            assertEquals(listOf("m-seen" to false), seenReplies)
+            assertTrue("dropped scheduleLoadSeen must not deliver stale found=false into shared CoreHost", seenReplies.isEmpty())
 
             // G5-7: openTerminal on a closed Remote throws immediately without leaking pendingTerminalOpens.
             var threw = false

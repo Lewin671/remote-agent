@@ -511,21 +511,22 @@ class Remote(
             }
         }
         coreHost.onScheduleLoadSeen = { eff ->
-            enqueueCacheOp(onDrop = {
-                coreHost.deliverScheduleSeenLoaded(eff.machineId, emptyList(), found = false, error = "")
-            }) {
+            enqueueCacheOp {
+                if (closed) return@enqueueCacheOp
                 val (tokens, err) = try {
                     scheduleSeenStore?.load(eff.machineId) to ""
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     null to (e.message ?: e.javaClass.simpleName)
                 }
-                coreHost.deliverScheduleSeenLoaded(
-                    eff.machineId,
-                    tokens ?: emptyList(),
-                    found = tokens != null && err.isEmpty(),
-                    error = err,
-                )
+                if (!closed) {
+                    coreHost.deliverScheduleSeenLoaded(
+                        eff.machineId,
+                        tokens ?: emptyList(),
+                        found = tokens != null && err.isEmpty(),
+                        error = err,
+                    )
+                }
             }
         }
         coreHost.onScheduleSaveSeen = { eff ->
