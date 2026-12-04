@@ -1281,7 +1281,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleSetVisibleSession:
 		if k.ScheduleSetVisibleSession != nil {
-			effects = append(effects, c.setVisibleSession("", k.ScheduleSetVisibleSession.Value, true)...)
+			effects = append(effects, c.setVisibleSessionWithOwner(legacyScheduleVisibleOwner, k.ScheduleSetVisibleSession.Value, true)...)
 		} else {
 			c.m.schedActive = true
 		}

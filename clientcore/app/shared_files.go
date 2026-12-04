@@ -285,7 +285,7 @@ func (c *Core) dispatchSharedFileEvent(ctx *sync.StepContext, ev *corev1.MediaEv
 		if k.SharedFileSetVisibleSession == nil {
 			return nil
 		}
-		return c.setVisibleSession("", k.SharedFileSetVisibleSession.SessionId, false)
+		return c.setVisibleSessionWithOwner(legacySharedFileVisibleOwner, k.SharedFileSetVisibleSession.SessionId, false)
 	case *corev1.MediaEvent_SharedFileForgetSession:
 		return c.handleSharedFileForgetSession(ctx, k.SharedFileForgetSession)
 	case *corev1.MediaEvent_SharedFileClearAll:

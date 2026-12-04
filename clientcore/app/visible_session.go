@@ -4,6 +4,11 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
+const (
+	legacyScheduleVisibleOwner   = "legacy:schedule"
+	legacySharedFileVisibleOwner = "legacy:shared-file"
+)
+
 type visibleSessionEntry struct {
 	ownerID   string
 	sessionID string
@@ -16,24 +21,30 @@ type visibleSessionEntry struct {
 // so an out-of-order leave(oldOwner) after enter(newOwner) does not clear the newly visible
 // session. When ownerID is empty, Core sets the direct visible session (clearing any stack).
 func (c *Core) setVisibleSession(ownerID, sessionID string, activateSchedules bool) []*corev1.Effect {
-	var nextID string
 	if ownerID != "" {
-		dst := c.m.visibleSessionStack[:0]
-		for _, entry := range c.m.visibleSessionStack {
-			if entry.ownerID != ownerID {
-				dst = append(dst, entry)
-			}
+		return c.setVisibleSessionWithOwner("shell:"+ownerID, sessionID, activateSchedules)
+	}
+	c.m.visibleSessionStack = nil
+	return c.applyEffectiveVisibleSession(sessionID, activateSchedules)
+}
+
+// setVisibleSessionWithOwner updates one named owner slot on the visible-session stack.
+// Transitional legacy events use distinct internal owners (legacy:schedule and
+// legacy:shared-file) so clearing one never clobbers the other or shell-owned entries.
+func (c *Core) setVisibleSessionWithOwner(ownerKey, sessionID string, activateSchedules bool) []*corev1.Effect {
+	dst := c.m.visibleSessionStack[:0]
+	for _, entry := range c.m.visibleSessionStack {
+		if entry.ownerID != ownerKey {
+			dst = append(dst, entry)
 		}
-		if sessionID != "" {
-			dst = append(dst, visibleSessionEntry{ownerID: ownerID, sessionID: sessionID})
-		}
-		c.m.visibleSessionStack = dst
-		if len(dst) > 0 {
-			nextID = dst[len(dst)-1].sessionID
-		}
-	} else {
-		c.m.visibleSessionStack = nil
-		nextID = sessionID
+	}
+	if sessionID != "" {
+		dst = append(dst, visibleSessionEntry{ownerID: ownerKey, sessionID: sessionID})
+	}
+	c.m.visibleSessionStack = dst
+	var nextID string
+	if len(dst) > 0 {
+		nextID = dst[len(dst)-1].sessionID
 	}
 	return c.applyEffectiveVisibleSession(nextID, activateSchedules)
 }
