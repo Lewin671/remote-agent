@@ -1427,6 +1427,13 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 
 	t.Run("background_suppresses_retry_and_network_available_triggers_immediate_sync", func(t *testing.T) {
 		c, _ := setupLivePollCore(t, 10_000)
+		// Record initial network signature ("wifi-1") before push failure.
+		c.Dispatch(&corev1.Event{
+			NowMs: 10_050,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Signature: "wifi-1", Available: true},
+			}}},
+		})
 
 		// Fail in foreground -> schedules 30s timer.
 		bFail := c.Dispatch(&corev1.Event{
@@ -1446,7 +1453,25 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 			t.Fatal("expected push retry timer in foreground")
 		}
 
-		// Network available while retry scheduled -> cancels timer and immediately emits SyncPushSubscriptionEffect.
+		// C-1: Duplicate NetworkChanged with identical (sig="wifi-1", available=true) must be an
+		// idempotent no-op: must NOT cancel push retry, must NOT emit SyncPushSubscription, must NOT render.
+		bDupOnline := c.Dispatch(&corev1.Event{
+			NowMs: 10_150,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Signature: "wifi-1", Available: true},
+			}}},
+		})
+		if findCancel(bDupOnline) != nil || hasSyncPush(bDupOnline) {
+			t.Fatalf("C-1: duplicate NetworkChanged(wifi-1, true) must not cancel retry or resync push, got %+v", bDupOnline.Effects)
+		}
+		if len(collectRenderTargets(bDupOnline)) != 0 {
+			t.Fatalf("C-1: duplicate NetworkChanged(wifi-1, true) must not MarkAll/render, got %v", collectRenderTargets(bDupOnline))
+		}
+		if c.m.settings.PushRetryBackoffMs == 0 || !c.m.settings.PushRetryScheduled {
+			t.Fatalf("C-1: duplicate NetworkChanged cleared push retry state: %+v", c.m.settings)
+		}
+
+		// Genuine network signature change ("wifi-1" -> "wifi-2") cancels retry timer and emits SyncPushSubscriptionEffect.
 		bNet := c.Dispatch(&corev1.Event{
 			NowMs: 10_200,
 			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
@@ -1454,12 +1479,36 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 			}}},
 		})
 		if findCancel(bNet) == nil || !hasSyncPush(bNet) {
-			t.Fatalf("expected NetworkChanged(available=true) to cancel retry timer and emit SyncPushSubscriptionEffect")
+			t.Fatalf("expected NetworkChanged(wifi-2, true) to cancel retry timer and emit SyncPushSubscriptionEffect")
 		}
+		// Signature switch closes the old leg and reconnects; complete reconnect so c stays connected below.
+		nowCursor := int64(10_250)
+		for _, eff := range bNet.Effects {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_RECONNECT {
+				nowCursor += st.DelayMs + 10
+				c.Dispatch(&corev1.Event{
+					NowMs:  nowCursor,
+					MonoMs: nowCursor,
+					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+						TimerFired: &corev1.TimerFiredEvent{TimerId: st.TimerId, Kind: st.Kind},
+					}}},
+				})
+			}
+		}
+		nowCursor += 10
+		c.Dispatch(&corev1.Event{
+			NowMs:  nowCursor,
+			MonoMs: nowCursor,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+				StreamReady: &corev1.StreamReadyEvent{LegId: 0, ServerTimeMs: nowCursor},
+			}}},
+		})
 
 		// Fail again -> schedules 30s timer.
+		nowCursor += 50
 		if findSchedule(c.Dispatch(&corev1.Event{
-			NowMs: 10_300,
+			NowMs:  nowCursor,
+			MonoMs: nowCursor,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
 				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
 					OpId:       0,
@@ -1475,8 +1524,10 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 		}
 
 		// BACKGROUND cancels pending retry timer.
+		nowCursor += 50
 		bBg := c.Dispatch(&corev1.Event{
-			NowMs: 10_400,
+			NowMs:  nowCursor,
+			MonoMs: nowCursor,
 			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
 			}}},
@@ -1486,8 +1537,10 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 		}
 
 		// Background token registration failure must NOT schedule retries.
+		nowCursor += 50
 		bBgFail := c.Dispatch(&corev1.Event{
-			NowMs: 10_500,
+			NowMs:  nowCursor,
+			MonoMs: nowCursor,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
 				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
 					OpId:       0,
@@ -1504,14 +1557,53 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 		}
 
 		// Returning to FOREGROUND while connected and PushState=FAILED triggers immediate SyncPushSubscriptionEffect.
+		nowCursor += 50
 		bFg := c.Dispatch(&corev1.Event{
-			NowMs: 10_600,
+			NowMs:  nowCursor,
+			MonoMs: nowCursor,
 			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
 				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
 			}}},
 		})
 		if !hasSyncPush(bFg) {
 			t.Fatal("expected FOREGROUND while connected with FAILED push state to emit SyncPushSubscriptionEffect")
+		}
+	})
+
+	t.Run("network_changed_duplicate_offline_and_recovery_idempotent", func(t *testing.T) {
+		c, _ := setupLivePollCore(t, 20_000)
+		c.Dispatch(&corev1.Event{
+			NowMs: 20_010,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Signature: "wifi-1", Available: true},
+			}}},
+		})
+		bOff1 := c.Dispatch(&corev1.Event{
+			NowMs: 20_020,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+			}}},
+		})
+		if len(collectRenderTargets(bOff1)) == 0 {
+			t.Fatal("expected first NetworkChanged(false) to mark dirty and render")
+		}
+		bOff2 := c.Dispatch(&corev1.Event{
+			NowMs: 20_030,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Available: false},
+			}}},
+		})
+		if len(bOff2.Effects) != 0 {
+			t.Fatalf("C-1: duplicate NetworkChanged(false) must emit zero effects (no connectGen++ / no MarkAll), got %+v", bOff2.Effects)
+		}
+		bRecov := c.Dispatch(&corev1.Event{
+			NowMs: 20_040,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Signature: "wifi-1", Available: true},
+			}}},
+		})
+		if len(collectRenderTargets(bRecov)) == 0 {
+			t.Fatal("C-1: expected offline->online recovery with same signature to be treated as real change")
 		}
 	})
 }

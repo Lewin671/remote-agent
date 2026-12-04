@@ -372,13 +372,13 @@ func (c *Core) submitSchedTaskMutation(ctx *sync.StepContext, slotKey, mutKey, m
 }
 
 // onSyncEventConsumed runs lightweight app-layer hooks for events handled inside sync.Engine.
-func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) {
+func (c *Core) onSyncEventConsumed(ev *corev1.Event, stepRes sync.StepResult, effects *[]*corev1.Effect) {
 	c.onSharedFilesSyncEvent(ev, effects)
 	if sw := ev.GetSession().GetSessionWatch(); sw != nil && !sw.Watched {
 		c.onVisibleSessionUnwatched(sw.SessionId, effects)
 	}
 	c.onAttachmentsSyncEvent(ev, effects)
-	c.onPushLifecycleSyncEvent(ev, effects)
+	c.onPushLifecycleSyncEvent(ev, stepRes, effects)
 	if ev.GetTransport().GetDirectPcProbeReceived() != nil {
 		c.onConnCheckDirectProbeReceived(effects)
 	}

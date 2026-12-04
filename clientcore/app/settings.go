@@ -1451,7 +1451,7 @@ func (c *Core) handlePushRetryTimer(ctx *sync.StepContext) []*corev1.Effect {
 	return []*corev1.Effect{emitSyncPushSubscription()}
 }
 
-func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect) {
+func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResult, effects *[]*corev1.Effect) {
 	extra := c.m.settings
 	if extra == nil {
 		return
@@ -1482,7 +1482,7 @@ func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, effects *[]*corev1.Eff
 		}
 		return
 	}
-	if nc := ev.GetLifecycle().GetNetworkChanged(); nc != nil && nc.Available {
+	if nc := ev.GetLifecycle().GetNetworkChanged(); nc != nil && nc.Available && stepRes.NetworkChanged {
 		if extra.PushRetryScheduled && c.m.sync.CanSchedulePushRetry() && extra.PendingPushApplyOpID == 0 {
 			prev, stepCtx := c.m.sync.BeginStep()
 			c.clearPushRetry(stepCtx, extra)

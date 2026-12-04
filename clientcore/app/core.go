@@ -191,7 +191,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 
 	var tailEffects []*corev1.Effect
 	if consumed {
-		c.onSyncEventConsumed(ev, &tailEffects)
+		c.onSyncEventConsumed(ev, stepRes, &tailEffects)
 		c.onSessionSyncEvent(ev)
 	} else {
 		stepPrev, stepCtx := c.m.sync.BeginStep()

@@ -347,6 +347,7 @@ type StepContext struct {
 	RemovedMachines           []string
 	DemoSessionsReplaced      bool
 	DemoMachinesReplaced      bool
+	NetworkChanged            bool
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
 	SecurityNotifyOutcomes    map[uint64]security.NotifyOutcome
 	SecurityBootstrapError    security.BootstrapErrorMeta
@@ -379,6 +380,7 @@ type StepResult struct {
 	RemovedMachines           []string
 	DemoSessionsReplaced      bool
 	DemoMachinesReplaced      bool
+	NetworkChanged            bool
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
 	SecurityNotifyOutcomes    map[uint64]security.NotifyOutcome
 	SecurityBootstrapError    security.BootstrapErrorMeta
@@ -417,6 +419,7 @@ func (r *StepResult) Merge(other StepResult) {
 	}
 	r.DemoSessionsReplaced = r.DemoSessionsReplaced || other.DemoSessionsReplaced
 	r.DemoMachinesReplaced = r.DemoMachinesReplaced || other.DemoMachinesReplaced
+	r.NetworkChanged = r.NetworkChanged || other.NetworkChanged
 	if len(other.SecurityWorkflowMeta) > 0 {
 		if r.SecurityWorkflowMeta == nil {
 			r.SecurityWorkflowMeta = make(map[uint64]security.WorkflowMeta, len(other.SecurityWorkflowMeta))
@@ -1132,6 +1135,7 @@ func finalizeResult(ctx *StepContext) StepResult {
 		RemovedMachines:           ctx.RemovedMachines,
 		DemoSessionsReplaced:      ctx.DemoSessionsReplaced,
 		DemoMachinesReplaced:      ctx.DemoMachinesReplaced,
+		NetworkChanged:            ctx.NetworkChanged,
 		SecurityWorkflowMeta:      ctx.SecurityWorkflowMeta,
 		SecurityNotifyOutcomes:    ctx.SecurityNotifyOutcomes,
 		SecurityBootstrapError:    ctx.SecurityBootstrapError,

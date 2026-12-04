@@ -264,19 +264,19 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 		return
 	}
 	prevAvail := e.networkAvailable
-	sigChanged := ev.Signature != "" && e.networkSignature != "" && ev.Signature != e.networkSignature
+	prevSig := e.networkSignature
+	sigChanged := ev.Signature != "" && prevSig != "" && ev.Signature != prevSig
+	availChanged := ev.Available != prevAvail
 	if ev.Signature != "" {
 		e.networkSignature = ev.Signature
 	}
 	e.networkAvailable = ev.Available
-	if sigChanged || (!prevAvail && ev.Available) {
-		e.networkGen++
-		if e.secEngine != nil {
-			e.setSecNetworkGen(ctx, e.networkGen)
-		}
-	}
 
 	if !ev.Available {
+		if !availChanged && e.w.World.Connection == lists.ConnNoNetwork && e.legID == 0 && !e.connecting {
+			return
+		}
+		ctx.NetworkChanged = true
 		wasConnected := e.w.World.Connection == lists.ConnConnected
 		e.connectGen++
 		if e.legID > 0 {
@@ -307,7 +307,16 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 		return
 	}
 
+	if !availChanged && !sigChanged && e.w.World.Connection != lists.ConnNoNetwork {
+		return
+	}
+
+	ctx.NetworkChanged = true
 	if sigChanged || !prevAvail {
+		e.networkGen++
+		if e.secEngine != nil {
+			e.setSecNetworkGen(ctx, e.networkGen)
+		}
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().SetNetworkChanged(e.nowMs))
 	}
 
