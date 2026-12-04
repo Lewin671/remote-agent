@@ -960,6 +960,12 @@ func (e *Engine) RunWorkflow(nowMs int64, req WorkflowRequest, devices []DeviceO
 
 type bootstrapTask struct{ actionID uint64 }
 
+func (t *bootstrapTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	if t.actionID != 0 {
+		e.cancelTargetForClear(actionTarget(t.actionID, targetAction), seenActions)
+	}
+}
+
 func isConfirmedBootstrapCorruption(err error) bool {
 	if err == nil {
 		return false

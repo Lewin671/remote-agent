@@ -80,6 +80,10 @@ type taskFailer interface {
 	onError(e *Engine, err error)
 }
 
+type taskCanceler interface {
+	cancelOnClear(e *Engine, seenActions map[uint64]bool)
+}
+
 type taskBase struct {
 	_      [0]func() // keep comparable=false so tasks cannot be compared or stored as map keys
 	fgGen  uint64
@@ -97,6 +101,31 @@ func (b *taskBase) acceptStart(ev *secEvent) {
 //go:noinline
 func (b *taskBase) onError(e *Engine, err error) {
 	e.failTarget(b.target, err)
+}
+
+func (b *taskBase) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	e.cancelTargetForClear(b.target, seenActions)
+}
+
+func (e *Engine) cancelTaskForClear(t secTask, seenActions map[uint64]bool) {
+	if t == nil {
+		return
+	}
+	if c, ok := t.(taskCanceler); ok {
+		c.cancelOnClear(e, seenActions)
+	}
+}
+
+func (e *Engine) cancelTargetForClear(t taskTarget, seenActions map[uint64]bool) {
+	switch t.kind {
+	case targetTask:
+		e.cancelTaskForClear(t.task, seenActions)
+	case targetAction, targetActionStatus, targetSerializedOp:
+		if t.actionID != 0 && !seenActions[t.actionID] {
+			seenActions[t.actionID] = true
+			e.emitActionResult(t.actionID, nil, devicesec.ErrStale)
+		}
+	}
 }
 
 //go:noinline
@@ -554,4 +583,14 @@ func (t *cbKeyTask) step(e *Engine, ev *secEvent) error {
 		}
 	}
 	return nil
+}
+
+func (t *cbKeyTask) cancelOnClear(e *Engine, _ map[uint64]bool) {
+	if wf := e.wf; wf != nil && wf.asyncSink != nil {
+		if t.agree {
+			wf.asyncSink.OnKeyAgreeDone(t.tag, nil, devicesec.ErrStale)
+		} else {
+			wf.asyncSink.OnKeySignDone(t.tag, nil, devicesec.ErrStale)
+		}
+	}
 }

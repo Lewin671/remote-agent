@@ -2436,3 +2436,150 @@ func TestPairingOldDeviceRemovalFailurePersistsAndResumesAcrossRestart(t *testin
 		t.Fatalf("expected PendingRemoveDeviceIds cleared after successful removal, got %+v", st.Status)
 	}
 }
+
+type testSyncSink struct {
+	syncDoneTags []uint64
+	syncDoneErrs []error
+}
+
+func (s *testSyncSink) OnOpenBatchDone(uint64, []OpenResult)        {}
+func (s *testSyncSink) OnSealEnvelopeDone(uint64, SealResult, error) {}
+func (s *testSyncSink) OnSyncStatesDone(tag uint64, err error) {
+	s.syncDoneTags = append(s.syncDoneTags, tag)
+	s.syncDoneErrs = append(s.syncDoneErrs, err)
+}
+func (s *testSyncSink) OnAuthTokenDone(uint64, AuthTokenResult) {}
+func (s *testSyncSink) OnKeySignDone(uint64, []byte, error)     {}
+func (s *testSyncSink) OnKeyAgreeDone(uint64, []byte, error)    {}
+func (s *testSyncSink) OnSecurityStateChanged()                 {}
+
+func TestClearSecurityFailureResetsRemovingOldDevicesAndFailsSyncWaiters(t *testing.T) {
+	relay := newFakeRelay(1_700_000_000_000)
+	a := newFakeClientHarness(t, relay, 0xb1)
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPrepareCreation, Server: "https://relay.example.com"})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowConfirmCreationCodeSaved})
+	if cont := a.runAction(WorkflowRequest{Kind: WorkflowContinueCreation}); !cont.Ok {
+		t.Fatalf("ContinueCreation failed: %+v", cont)
+	}
+	p1 := a.runAction(WorkflowRequest{Kind: WorkflowStartPairing})
+	oldPhone := newFakeClientHarness(t, relay, 0xb2)
+	_ = oldPhone.runAction(WorkflowRequest{Kind: WorkflowBootstrap})
+	j1 := oldPhone.startAction(WorkflowRequest{
+		Kind:   WorkflowStartJoinPairing,
+		Server: "https://relay.example.com",
+		Code:   p1.Pairing.Code,
+	})
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowPollPairing, PairingID: p1.Pairing.PairingId})
+	oldPhone.pumpPollTicks(5, func() bool { return oldPhone.actionResults[j1] != nil })
+	c1 := oldPhone.startAction(WorkflowRequest{Kind: WorkflowConfirmJoinSAS, PairingID: p1.Pairing.PairingId})
+	_ = a.runAction(WorkflowRequest{
+		Kind:         WorkflowApprovePairing,
+		PairingID:    p1.Pairing.PairingId,
+		SASConfirmed: true,
+	})
+	oldPhone.pumpPollTicks(5, func() bool { return oldPhone.actionResults[c1] != nil })
+	_ = a.runAction(WorkflowRequest{Kind: WorkflowFinishPairingDelivery, PairingID: p1.Pairing.PairingId})
+	oldPhoneID := oldPhone.eng.selfDeviceID
+
+	// Mark oldPhoneID as pending removal in the persisted security record.
+	a.eng.ensureWF().record.PendingRemoveDeviceIDs = []string{oldPhoneID}
+
+	// Register an AsyncSink so we verify sink-backed sync waiters also get a failure callback.
+	sink := &testSyncSink{}
+	a.eng.SetAsyncSink(sink)
+
+	// Start ResumePendingOp (which triggers startRemoveDeviceList -> removingOldDevices=true -> syncStates).
+	// Do NOT pump its RPC yet so removeDeviceListTask + syncStatesTask remain in flight.
+	const (
+		resumeID  uint64 = 9001
+		syncNowID uint64 = 9002
+		clearID   uint64 = 9003
+	)
+	_ = a.eng.RunWorkflow(a.nowMs, WorkflowRequest{
+		ID:         resumeID,
+		EmitEffect: true,
+		Kind:       WorkflowResumePendingOp,
+	}, nil)
+	if !a.eng.ensureWF().removingOldDevices {
+		t.Fatal("expected wf.removingOldDevices=true while removeDeviceListTask is in flight")
+	}
+	if !a.eng.ensureWF().syncInFlight {
+		t.Fatal("expected syncInFlight=true while removeDeviceTask waits for GET_SECURITY_STATES")
+	}
+
+	// Add two additional sync waiters: one WorkflowSyncNow action and one AsyncSink SyncStatesTag.
+	_ = a.eng.RunWorkflow(a.nowMs, WorkflowRequest{
+		ID:         syncNowID,
+		EmitEffect: true,
+		Kind:       WorkflowSyncNow,
+	}, nil)
+	_ = a.eng.SyncStatesTag(a.nowMs, false, a.eng.CachedAuthToken(), 42)
+
+	// Trigger ClearSecurity while removeDeviceListTask & syncWaiters are in flight.
+	clearEffs := a.eng.RunWorkflow(a.nowMs, WorkflowRequest{
+		ID:         clearID,
+		EmitEffect: true,
+		Kind:       WorkflowClearSecurity,
+	}, nil)
+
+	if a.eng.ensureWF().removingOldDevices {
+		t.Fatal("ClearSecurity must reset wf.removingOldDevices immediately on cancellation")
+	}
+	if a.eng.ensureWF().syncInFlight {
+		t.Fatal("ClearSecurity must reset wf.syncInFlight immediately on cancellation")
+	}
+	// Verify every cancelled waiter/action received a failure result (none silently dropped).
+	var resumeRes, syncNowRes *corev1.SecurityWorkflowResultEffect
+	var clearStorage *corev1.SecurityStorageEffect
+	for _, eff := range clearEffs {
+		if r := eff.GetSecurity().GetSecurityWorkflowResult(); r != nil {
+			switch r.ActionId {
+			case resumeID:
+				resumeRes = r
+			case syncNowID:
+				syncNowRes = r
+			}
+		}
+		if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL {
+			clearStorage = st
+		}
+	}
+	if resumeRes == nil || resumeRes.Ok {
+		t.Fatalf("expected cancelled ResumePendingOp to emit failure result, got %+v", resumeRes)
+	}
+	if syncNowRes == nil || syncNowRes.Ok {
+		t.Fatalf("expected cancelled WorkflowSyncNow waiter to emit failure result, got %+v", syncNowRes)
+	}
+	if len(sink.syncDoneTags) != 1 || sink.syncDoneTags[0] != 42 || sink.syncDoneErrs[0] == nil {
+		t.Fatalf("expected cancelled AsyncSink sync waiter (tag=42) to fail, got tags=%v errs=%v", sink.syncDoneTags, sink.syncDoneErrs)
+	}
+	if clearStorage == nil {
+		t.Fatal("expected CLEAR_ALL storage effect from ClearSecurity")
+	}
+
+	// Simulate CLEAR_ALL storage failure so the user remains on the original account.
+	failClearEffs := a.eng.HandleStorageResult(a.nowMs, &corev1.SecurityStorageResultEvent{
+		OpId:  clearStorage.OpId,
+		Error: "disk locked",
+	})
+	var clearFailed bool
+	for _, eff := range failClearEffs {
+		if r := eff.GetSecurity().GetSecurityWorkflowResult(); r != nil && r.ActionId == clearID && !r.Ok {
+			clearFailed = true
+		}
+	}
+	if !clearFailed {
+		t.Fatalf("expected ClearSecurity to report failure on CLEAR_ALL error, got %+v", failClearEffs)
+	}
+
+	// Subsequent ResumePendingOp must now start cleanly and finish removing oldPhoneID.
+	a.eng.SetAsyncSink(nil)
+	resumed := a.runAction(WorkflowRequest{Kind: WorkflowResumePendingOp})
+	if !resumed.Ok {
+		t.Fatalf("ResumePendingOp after failed ClearSecurity failed: %+v", resumed)
+	}
+	if _, live := a.eng.head.Core.Member(oldPhoneID); live {
+		t.Fatal("expected oldPhoneID to be removed by subsequent ResumePendingOp after failed ClearSecurity")
+	}
+}

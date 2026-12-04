@@ -583,6 +583,10 @@ type removeDeviceListTask struct {
 	target taskTarget
 }
 
+func (t *removeDeviceListTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	e.cancelTargetForClear(t.target, seenActions)
+}
+
 func (e *Engine) startRemoveDeviceList(fgGen uint64, ids []string, target taskTarget) {
 	e.ensureWF().removingOldDevices = true
 	t := &removeDeviceListTask{stage: remListRun, fgGen: fgGen, ids: slices.Clone(ids), target: target}
@@ -1038,6 +1042,10 @@ func (e *Engine) confirmJoinSasAction(actionID uint64, pairingID string) {
 }
 
 type cancelJoinPairingTask struct{ actionID uint64 }
+
+func (t *cancelJoinPairingTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	e.cancelTargetForClear(actionTarget(t.actionID, targetAction), seenActions)
+}
 
 func (e *Engine) cancelJoinPairingAction(actionID uint64, pairingID string) {
 	wf := e.ensureWF()

@@ -1115,6 +1115,25 @@ func (t *openBatchTask) finish(e *Engine) {
 	e.completeTarget(t.target, &secEvent{opened: t.results})
 }
 
+func (t *openBatchTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	for i := range t.results {
+		if t.results[i].Err == nil && len(t.results[i].Plain) == 0 {
+			t.results[i].Err = devicesec.ErrStale
+		}
+	}
+	if t.useSink {
+		if wf := e.wf; wf != nil && wf.asyncSink != nil {
+			wf.asyncSink.OnOpenBatchDone(t.sinkTag, t.results)
+		}
+		return
+	}
+	if t.onDone != nil {
+		t.onDone(t.results)
+		return
+	}
+	e.cancelTargetForClear(t.target, seenActions)
+}
+
 func (t *openBatchTask) step(e *Engine, ev *secEvent) error {
 	switch ev.kind {
 	case evUnlocked:
@@ -1453,6 +1472,21 @@ func (t *sealEnvelopeTask) finish(e *Engine, sr SealResult) {
 		return
 	}
 	e.completeTarget(t.target, &secEvent{seal: &sr, err: sr.Err})
+}
+
+func (t *sealEnvelopeTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	sr := SealResult{Err: devicesec.ErrStale}
+	if t.useSink {
+		if wf := e.wf; wf != nil && wf.asyncSink != nil {
+			wf.asyncSink.OnSealEnvelopeDone(t.sinkTag, sr, sr.Err)
+		}
+		return
+	}
+	if t.onDone != nil {
+		t.onDone(sr)
+		return
+	}
+	e.cancelTargetForClear(t.target, seenActions)
 }
 
 func (t *sealEnvelopeTask) signAndFinish(e *Engine, cipherBytes []byte) {

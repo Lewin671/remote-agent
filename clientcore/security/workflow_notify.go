@@ -246,6 +246,10 @@ func (t *openNotifyTask) onError(e *Engine, err error) {
 	e.emitNotifyError(t.ev.OpId, err)
 }
 
+func (t *openNotifyTask) cancelOnClear(e *Engine, _ map[uint64]bool) {
+	e.emitNotifyError(t.ev.OpId, devicesec.ErrStale)
+}
+
 func (t *openNotifyTask) step(e *Engine, ev *secEvent) error {
 	if ev.err != nil {
 		return ev.err

@@ -1018,6 +1018,10 @@ func (t *listHandoffCandidatesTask) onError(e *Engine, err error) {
 	e.failTarget(t.target(), err)
 }
 
+func (t *listHandoffCandidatesTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	e.cancelTargetForClear(t.target(), seenActions)
+}
+
 func (e *Engine) listHandoffCandidatesOp(actionID uint64) {
 	if !e.isAuthority() {
 		e.emitActionResult(actionID, nil, devicesec.ErrUntrusted)
@@ -1173,6 +1177,10 @@ func (t *updateDeviceMetaTask) target() taskTarget { return actionTarget(t.actio
 
 func (t *updateDeviceMetaTask) onError(e *Engine, err error) {
 	e.failTarget(t.target(), err)
+}
+
+func (t *updateDeviceMetaTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	e.cancelTargetForClear(t.target(), seenActions)
 }
 
 func (e *Engine) updateDeviceMetaOp(actionID uint64, req WorkflowRequest) {
@@ -1408,6 +1416,10 @@ type checkExitAdviceTask struct {
 	actionID uint64
 }
 
+func (t *checkExitAdviceTask) cancelOnClear(e *Engine, seenActions map[uint64]bool) {
+	e.cancelTargetForClear(actionTarget(t.actionID, targetAction), seenActions)
+}
+
 func (e *Engine) checkExitAdviceOp(actionID uint64) {
 	e.readBootstrapStorage(&checkExitAdviceTask{actionID: actionID})
 }
@@ -1482,12 +1494,21 @@ func (t *clearLocalSecurityTask) onError(e *Engine, err error) {
 
 func (e *Engine) cancelNonClearTasksForClear(target taskTarget) {
 	wf := e.ensureWF()
+	wf.removingOldDevices = false
+	e.unlocking = false
+	e.unlockGen++
+
+	seenActions := make(map[uint64]bool)
+	if target.actionID != 0 {
+		seenActions[target.actionID] = true
+	}
+
 	// Cancel queued serialized ops without pumping the queue.
 	if len(wf.opQueue) > 0 {
 		queued := wf.opQueue
 		wf.opQueue = nil
 		for _, item := range queued {
-			e.emitActionResult(item.actionID, nil, devicesec.ErrStale)
+			e.cancelTargetForClear(actionTarget(item.actionID, targetAction), seenActions)
 		}
 	}
 	// If ClearSecurity interrupts a currently running serialized op (not DeleteAccount's own
@@ -1496,16 +1517,60 @@ func (e *Engine) cancelNonClearTasksForClear(target taskTarget) {
 		prevActionID := wf.activeOpActionID
 		wf.opBusy = false
 		wf.activeOpActionID = 0
-		if prevActionID != 0 {
-			e.emitActionResult(prevActionID, nil, devicesec.ErrStale)
+		e.cancelTargetForClear(actionTarget(prevActionID, targetAction), seenActions)
+	}
+
+	// Snapshot and clear all in-flight waiters before failing them so no stale task can wake
+	// up after CLEAR_ALL and no callback/busy flag hangs if CLEAR_ALL fails.
+	syncWaiters := wf.syncWaiters
+	wf.syncWaiters = nil
+	wf.syncInFlight = false
+
+	unlockWaiters := e.onUnlock
+	e.onUnlock = nil
+
+	entWaiters := wf.entropyWait
+	wf.entropyWait = nil
+
+	tasks := e.tasks
+	e.tasks = nil
+
+	for _, w := range syncWaiters {
+		if w.hasSink {
+			if wf.asyncSink != nil {
+				wf.asyncSink.OnSyncStatesDone(w.sinkTag, devicesec.ErrStale)
+			}
+			continue
+		}
+		e.cancelTargetForClear(w.target, seenActions)
+	}
+	for _, w := range unlockWaiters {
+		if w.target.kind != targetNone {
+			e.cancelTargetForClear(w.target, seenActions)
+		}
+		if w.task != nil {
+			e.cancelTaskForClear(w.task, seenActions)
 		}
 	}
-	// Drop any in-flight storage/RPC/key/entropy/sync waiters so stale tasks (e.g. an in-flight
-	// removeDeviceTask) cannot wake up after CLEAR_ALL and write back stale pendingOp records.
-	clear(e.tasks)
-	wf.entropyWait = nil
-	wf.syncInFlight = false
-	wf.syncWaiters = nil
+	for _, ew := range entWaiters {
+		e.cancelTaskForClear(ew.task, seenActions)
+	}
+	if len(tasks) > 0 {
+		opIDs := make([]uint64, 0, len(tasks))
+		for opID := range tasks {
+			opIDs = append(opIDs, opID)
+		}
+		slices.Sort(opIDs)
+		for _, opID := range opIDs {
+			w := tasks[opID]
+			if w.target.kind != targetNone {
+				e.cancelTargetForClear(w.target, seenActions)
+			}
+			if w.task != nil {
+				e.cancelTaskForClear(w.task, seenActions)
+			}
+		}
+	}
 }
 
 func (e *Engine) startClearLocalSecurity(target taskTarget, statusOnOK bool) {
