@@ -1591,7 +1591,6 @@ public enum L10n {
     public static func settingsMachineSubVersionMismatchClient(locale: String = MessageLocale.current) -> String { f("settings_machine_sub_version_mismatch_client", locale) }
     public static func settingsManagingClient(locale: String = MessageLocale.current) -> String { f("settings_managing_client", locale) }
     public static func settingsName(locale: String = MessageLocale.current) -> String { f("settings_name", locale) }
-    public static func settingsNameSaveError(reason: String, locale: String = MessageLocale.current) -> String { f("settings_name_save_error", locale, [reason]) }
     public static func settingsNamesSyncEncryptedTheServerCannotReadThemLeave(locale: String = MessageLocale.current) -> String { f("settings_names_sync_encrypted_the_server_cannot_read_them_leave", locale) }
     public static func settingsNewProjectDefaults(locale: String = MessageLocale.current) -> String { f("settings_new_project_defaults", locale) }
     public static func settingsNewProjectDefaultsSettings(value: String, locale: String = MessageLocale.current) -> String { f("settings_new_project_defaults_settings", locale, [value]) }
@@ -3670,7 +3669,6 @@ public enum L10nMessage {
     public static func settingsMachineSubVersionMismatchClient() -> LocalizedMessage { .init(key: "settings_machine_sub_version_mismatch_client") }
     public static func settingsManagingClient() -> LocalizedMessage { .init(key: "settings_managing_client") }
     public static func settingsName() -> LocalizedMessage { .init(key: "settings_name") }
-    public static func settingsNameSaveError(reason: String) -> LocalizedMessage { .init(key: "settings_name_save_error", arguments: [.string(reason)]) }
     public static func settingsNamesSyncEncryptedTheServerCannotReadThemLeave() -> LocalizedMessage { .init(key: "settings_names_sync_encrypted_the_server_cannot_read_them_leave") }
     public static func settingsNewProjectDefaults() -> LocalizedMessage { .init(key: "settings_new_project_defaults") }
     public static func settingsNewProjectDefaultsSettings(value: String) -> LocalizedMessage { .init(key: "settings_new_project_defaults_settings", arguments: [.string(value)]) }
@@ -5201,7 +5199,6 @@ settings.ios_is_offline_connect_to_read_and_edit_new_session=s:value
 settings.machine_count=i:count
 settings.machine_disambiguator_a11y=s:value
 settings.machine_sub_disk_alert=s:size
-settings.name_save_error=s:reason
 settings.new_project_defaults_settings=s:value
 settings.project_count_value=i:count
 settings.read_error=s:reason

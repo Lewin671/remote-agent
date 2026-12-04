@@ -3124,27 +3124,6 @@
     }
   },
   {
-    "key": "settings.name_save_error",
-    "zh-CN": "没能保存名称：{reason}",
-    "en": "Could not save name: {reason}",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "notes": "定时/设置/账户页面完整句或短标签。参数为当前页面数据，用户/CLI 原文不翻译；短标签空间紧凑，说明可换行。",
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.read_error",
     "zh-CN": "没能读取设置：{reason}",
     "en": "Could not read settings: {reason}",

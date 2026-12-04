@@ -1353,7 +1353,6 @@ export interface MessageArgs {
   "settings.machine_sub_version_mismatch_client": { [name: string]: never };
   "settings.managing_client": { [name: string]: never };
   "settings.name": { [name: string]: never };
-  "settings.name_save_error": { reason: string };
   "settings.names_sync_encrypted_the_server_cannot_read_them_leave": { [name: string]: never };
   "settings.new_project_defaults": { [name: string]: never };
   "settings.new_project_defaults_settings": { value: string };
@@ -3608,7 +3607,6 @@ export const defaultMessages = {
   "settings.machine_sub_version_mismatch_client": "协议版本不一致，需更新此应用",
   "settings.managing_client": "管理端",
   "settings.name": "名称",
-  "settings.name_save_error": "没能保存名称：{reason}",
   "settings.names_sync_encrypted_the_server_cannot_read_them_leave": "名称加密后同步，服务器看不到。留空就用默认名称。",
   "settings.new_project_defaults": "新项目默认设置",
   "settings.new_project_defaults_settings": "新项目默认设置 · {value}",

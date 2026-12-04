@@ -1826,7 +1826,6 @@ export const messages = {
   "settings.machine_sub_version_mismatch_client": "Protocol mismatch; update this app",
   "settings.managing_client": "Managing client",
   "settings.name": "Name",
-  "settings.name_save_error": "Could not save name: {reason}",
   "settings.names_sync_encrypted_the_server_cannot_read_them_leave": "Names sync encrypted; the server cannot read them. Leave blank for the default name.",
   "settings.new_project_defaults": "New project defaults",
   "settings.new_project_defaults_settings": "New project defaults · {value}",

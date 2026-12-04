@@ -1739,7 +1739,6 @@
     <string name="settings_machine_sub_version_mismatch_client" formatted="false">"协议版本不一致，需更新此应用"</string>
     <string name="settings_managing_client" formatted="false">"管理端"</string>
     <string name="settings_name" formatted="false">"名称"</string>
-    <string name="settings_name_save_error">"没能保存名称：%1$s"</string>
     <string name="settings_names_sync_encrypted_the_server_cannot_read_them_leave" formatted="false">"名称加密后同步，服务器看不到。留空就用默认名称。"</string>
     <string name="settings_new_project_defaults" formatted="false">"新项目默认设置"</string>
     <string name="settings_new_project_defaults_settings">"新项目默认设置 · %1$s"</string>

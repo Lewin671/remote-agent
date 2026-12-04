@@ -1454,7 +1454,6 @@
 "settings_machine_sub_version_mismatch_client" = "Protocol mismatch; update this app";
 "settings_managing_client" = "Managing client";
 "settings_name" = "Name";
-"settings_name_save_error" = "Could not save name: %1$@";
 "settings_names_sync_encrypted_the_server_cannot_read_them_leave" = "Names sync encrypted; the server cannot read them. Leave blank for the default name.";
 "settings_new_project_defaults" = "New project defaults";
 "settings_new_project_defaults_settings" = "New project defaults · %1$@";

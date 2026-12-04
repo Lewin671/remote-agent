@@ -1570,7 +1570,6 @@ object UiMessages {
     fun settingsMachineSubVersionMismatchClient(): UiMessage = UiMessage("settings.machine_sub_version_mismatch_client")
     fun settingsManagingClient(): UiMessage = UiMessage("settings.managing_client")
     fun settingsName(): UiMessage = UiMessage("settings.name")
-    fun settingsNameSaveError(reason: String): UiMessage = UiMessage("settings.name_save_error", mapOf("reason" to reason))
     fun settingsNamesSyncEncryptedTheServerCannotReadThemLeave(): UiMessage = UiMessage("settings.names_sync_encrypted_the_server_cannot_read_them_leave")
     fun settingsNewProjectDefaults(): UiMessage = UiMessage("settings.new_project_defaults")
     fun settingsNewProjectDefaultsSettings(value: String): UiMessage = UiMessage("settings.new_project_defaults_settings", mapOf("value" to value))

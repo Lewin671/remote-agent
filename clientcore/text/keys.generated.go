@@ -1847,7 +1847,6 @@ const KeySettingsMachineSubVersionMismatch = "settings.machine_sub_version_misma
 const KeySettingsMachineSubVersionMismatchClient = "settings.machine_sub_version_mismatch_client"
 const KeySettingsManagingClient = "settings.managing_client"
 const KeySettingsName = "settings.name"
-const KeySettingsNameSaveError = "settings.name_save_error"
 const KeySettingsNamesSyncEncryptedTheServerCannotReadThemLeave = "settings.names_sync_encrypted_the_server_cannot_read_them_leave"
 const KeySettingsNewProjectDefaults = "settings.new_project_defaults"
 const KeySettingsNewProjectDefaultsSettings = "settings.new_project_defaults_settings"

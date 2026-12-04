@@ -1454,7 +1454,6 @@
 "settings_machine_sub_version_mismatch_client" = "协议版本不一致，需更新此应用";
 "settings_managing_client" = "管理端";
 "settings_name" = "名称";
-"settings_name_save_error" = "没能保存名称：%1$@";
 "settings_names_sync_encrypted_the_server_cannot_read_them_leave" = "名称加密后同步，服务器看不到。留空就用默认名称。";
 "settings_new_project_defaults" = "新项目默认设置";
 "settings_new_project_defaults_settings" = "新项目默认设置 · %1$@";

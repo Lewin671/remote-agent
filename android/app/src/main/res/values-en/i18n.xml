@@ -1825,7 +1825,6 @@
     <string name="settings_machine_sub_version_mismatch_client" formatted="false">"Protocol mismatch; update this app"</string>
     <string name="settings_managing_client" formatted="false">"Managing client"</string>
     <string name="settings_name" formatted="false">"Name"</string>
-    <string name="settings_name_save_error">"Could not save name: %1$s"</string>
     <string name="settings_names_sync_encrypted_the_server_cannot_read_them_leave" formatted="false">"Names sync encrypted; the server cannot read them. Leave blank for the default name."</string>
     <string name="settings_new_project_defaults" formatted="false">"New project defaults"</string>
     <string name="settings_new_project_defaults_settings">"New project defaults · %1$s"</string>
