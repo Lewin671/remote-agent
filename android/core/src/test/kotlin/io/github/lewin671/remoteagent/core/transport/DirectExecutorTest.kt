@@ -856,14 +856,16 @@ class DirectExecutorTest {
         try {
             executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(91L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
             val stalled = pcs.last().channels.getValue(0)
-            // Keep bufferedAmount above 64 KiB so the first write stalls and the second stays queued.
+            // Keep bufferedAmount above 64 KiB so the first write stalls and the rest stay queued.
             stalled.buffered = (64 shl 10) + 1024
             stalled.open()
             executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(91L).setMachineId("m-1").setUse(1).build())
-            val chunk768KiB = ByteString.copyFrom(ByteArray(768 shl 10) { 0x41 })
             // Terminal frames are fire-and-forget (send_id 0): they are not tracked in activeSends.
-            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(91L).setSendId(0L).setPayload(chunk768KiB).build())
-            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(91L).setSendId(0L).setPayload(chunk768KiB).build())
+            // 512 KiB = 33 fragments; three of them fit the 2 MiB / 128-fragment per-peer budget.
+            val chunk512KiB = ByteString.copyFrom(ByteArray(512 shl 10) { 0x41 })
+            repeat(3) {
+                executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(91L).setSendId(0L).setPayload(chunk512KiB).build())
+            }
             executor.pcClose(DirectPcCloseEffect.newBuilder().setPcId(91L).build())
 
             executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(92L).setMachineId("m-1").setRoundId(2L).setUse(1).setGeneration(2L).build())
@@ -872,9 +874,11 @@ class DirectExecutorTest {
             fresh.open()
             executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(92L).setMachineId("m-1").setUse(1).build())
             events.clear()
-            // Two 768 KiB sends fit the per-peer budget only if the closed PC's queued sends released theirs.
-            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(92L).setSendId(1L).setPayload(chunk768KiB).build())
-            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(92L).setSendId(2L).setPayload(chunk768KiB).build())
+            // 1 MiB = 65 fragments. The stalled in-flight write may still hold its 33 fragments while its
+            // worker unwinds (98 total: fits), but the two queued sends must have been released; if they
+            // leaked, 66 + 65 = 131 fragments exceed the 128-fragment cap however the in-flight write ends.
+            val chunk1MiB = ByteString.copyFrom(ByteArray(1 shl 20) { 0x42 })
+            executor.dcSendMessage(DirectDcSendMessageEffect.newBuilder().setPcId(92L).setSendId(1L).setPayload(chunk1MiB).build())
             val rejected = events.filter { it.hasDirectDcSendResult() && !it.directDcSendResult.ok }
             assertTrue("queued sends of a closed PC must release their budget, got $rejected", rejected.isEmpty())
         } finally {
