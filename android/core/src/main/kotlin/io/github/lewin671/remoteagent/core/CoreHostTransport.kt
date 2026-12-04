@@ -174,8 +174,22 @@ sealed interface CoreHostTransportOps {
      */
     fun watchMachineStatus(watcherId: String, machineId: String, visible: Boolean, mode: MachinePollMode) = host.dispatchAction {
         if (machineId.isEmpty() || watcherId.isEmpty()) return@dispatchAction
-        if (visible && mode == MachinePollMode.MACHINE_POLL_MODE_LIVE) {
-            host.machineStatusId = machineId
+        if (mode == MachinePollMode.MACHINE_POLL_MODE_LIVE) {
+            synchronized(host.liveMachineWatchers) {
+                if (visible) {
+                    host.liveMachineWatchers.getOrPut(machineId) { HashSet() }.add(watcherId)
+                    host.machineStatusId = machineId
+                } else {
+                    val watchers = host.liveMachineWatchers[machineId]
+                    if (watchers != null) {
+                        watchers.remove(watcherId)
+                        if (watchers.isEmpty()) host.liveMachineWatchers.remove(machineId)
+                    }
+                    if (host.machineStatusId == machineId && !host.liveMachineWatchers.containsKey(machineId)) {
+                        host.machineStatusId = host.liveMachineWatchers.keys.lastOrNull() ?: ""
+                    }
+                }
+            }
         }
         host.sendOnWorker {
             setSettings(SettingsEvent.newBuilder().setMachineStatusWatch(

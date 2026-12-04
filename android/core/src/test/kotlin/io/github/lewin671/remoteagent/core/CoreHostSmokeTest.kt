@@ -13,6 +13,7 @@ import io.github.lewin671.remoteagent.core.proto.AttachmentConfigEvent
 import io.github.lewin671.remoteagent.core.proto.CacheBootstrapLoadedEvent
 import io.github.lewin671.remoteagent.core.proto.CacheEventsLoadedEvent
 import io.github.lewin671.remoteagent.core.proto.CacheReadEffect
+import io.github.lewin671.remoteagent.core.proto.ClearAccountCachesEffect
 import io.github.lewin671.remoteagent.core.proto.CommandOutcomeEvent
 import io.github.lewin671.remoteagent.core.proto.ConnCheckStartEvent
 import io.github.lewin671.remoteagent.core.proto.ConnCheckStopEvent
@@ -23,6 +24,7 @@ import io.github.lewin671.remoteagent.core.proto.DraftOpenAction
 import io.github.lewin671.remoteagent.core.proto.DraftSetTextAction
 import io.github.lewin671.remoteagent.core.proto.Effect
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
+import io.github.lewin671.remoteagent.core.proto.MachinePollMode
 import io.github.lewin671.remoteagent.core.proto.NavigateEffect
 import io.github.lewin671.remoteagent.core.proto.NavigateRoute
 import io.github.lewin671.remoteagent.core.proto.NewSessionOpenAction
@@ -34,7 +36,9 @@ import io.github.lewin671.remoteagent.core.proto.RelayRpcEffect
 import io.github.lewin671.remoteagent.core.proto.RelayRpcMethod
 import io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent
 import io.github.lewin671.remoteagent.core.proto.DemoSecurity
+import io.github.lewin671.remoteagent.core.proto.ScheduleMachinePollEffect
 import io.github.lewin671.remoteagent.core.proto.ScreenTarget
+import io.github.lewin671.remoteagent.core.proto.SecurityEffect
 import io.github.lewin671.remoteagent.core.proto.SeedDemoWorldEvent
 import io.github.lewin671.remoteagent.core.proto.SessionWatchEvent
 import io.github.lewin671.remoteagent.core.proto.StreamClosedEvent
@@ -76,6 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -745,6 +750,72 @@ class CoreHostSmokeTest {
 
             val delAcc = seen.filter { it.security.eventCase == SecurityEvent.EventCase.DELETE_ACCOUNT }.map { it.security.deleteAccount }
             assertEquals(listOf(false, true), delAcc.map { it.clearError })
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun clearRemoteCallbacksAndLogoutEffectsCancelMachinePollTimers() {
+        val h = host()
+        try {
+            h.scheduleMachinePoll(
+                ScheduleMachinePollEffect.newBuilder()
+                    .setMachineId("m1")
+                    .setDelayMs(60_000L)
+                    .setGeneration(1L)
+                    .build(),
+            )
+            val job1 = synchronized(h.machinePollTimers) { h.machinePollTimers["m1"] }
+            assertNotNull(job1)
+            assertTrue(job1!!.isActive)
+
+            h.clearRemoteCallbacks()
+            assertTrue(job1.isCancelled)
+            assertTrue(synchronized(h.machinePollTimers) { h.machinePollTimers.isEmpty() })
+
+            h.scheduleMachinePoll(
+                ScheduleMachinePollEffect.newBuilder()
+                    .setMachineId("m2")
+                    .setDelayMs(60_000L)
+                    .setGeneration(2L)
+                    .build(),
+            )
+            val job2 = synchronized(h.machinePollTimers) { h.machinePollTimers["m2"] }
+            assertNotNull(job2)
+            assertTrue(job2!!.isActive)
+
+            h.handleSecurityEffect(
+                Effect.newBuilder()
+                    .setSecurity(
+                        SecurityEffect.newBuilder()
+                            .setClearAccountCaches(ClearAccountCachesEffect.newBuilder().setOpId(1L)),
+                    )
+                    .build(),
+            )
+            assertTrue(job2.isCancelled)
+            assertTrue(synchronized(h.machinePollTimers) { h.machinePollTimers.isEmpty() })
+        } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun releasingLiveMachineStatusWatchClearsMachineStatusId() {
+        val h = host()
+        try {
+            h.watchMachineStatus("w1", "m1", true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            h.watchMachineStatus("w2", "m1", true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            h.flushMailboxBlocking()
+            assertEquals("m1", h.machineStatusId)
+
+            h.watchMachineStatus("w1", "m1", false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            h.flushMailboxBlocking()
+            assertEquals("m1", h.machineStatusId)
+
+            h.watchMachineStatus("w2", "m1", false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            h.flushMailboxBlocking()
+            assertEquals("", h.machineStatusId)
         } finally {
             h.close()
         }

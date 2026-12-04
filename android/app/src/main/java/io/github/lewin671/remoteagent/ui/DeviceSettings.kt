@@ -71,9 +71,9 @@ fun DeviceScreen(
         onDispose { remote.coreHost.clearDeviceAction(id) }
     }
     if (vm.showStatusEntry) {
-        val watcherId = remember { UUID.randomUUID().toString() }
+        val watcherId = remember(remote, id) { UUID.randomUUID().toString() }
         val owner = LocalLifecycleOwner.current
-        DisposableEffect(id, owner) {
+        DisposableEffect(remote, id, owner) {
             val obs = LifecycleEventObserver { _, ev ->
                 when (ev) {
                     Lifecycle.Event.ON_START ->

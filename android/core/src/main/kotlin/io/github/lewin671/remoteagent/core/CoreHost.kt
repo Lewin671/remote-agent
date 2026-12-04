@@ -88,6 +88,7 @@ class CoreHost(
 
     private val timers = HashMap<Long, Job>()
     internal val machinePollTimers = HashMap<String, Job>()
+    internal val liveMachineWatchers = LinkedHashMap<String, MutableSet<String>>()
     private var lazySubJob: Job? = null
 
     private class KeyedWatcher<V, K>(
@@ -215,7 +216,7 @@ class CoreHost(
     private var calendarDayHistory: Int = 0
     internal var projectMachineId: String = ""
     internal var newSessionProjectKey: String = ""
-    internal var machineStatusId: String = ""
+    @Volatile internal var machineStatusId: String = ""
     internal var machineSettingsId: String = ""
     internal var directDiagnosticsId: String = ""
     internal var quotaMachineId: String = ""
@@ -1107,16 +1108,24 @@ class CoreHost(
         }
     }
 
+    internal fun clearMachinePollTimers() {
+        synchronized(machinePollTimers) {
+            machinePollTimers.values.forEach { it.cancel() }
+            machinePollTimers.clear()
+        }
+        synchronized(liveMachineWatchers) {
+            liveMachineWatchers.clear()
+            machineStatusId = ""
+        }
+    }
+
     fun close() {
         if (closed.compareAndSet(false, true)) {
             synchronized(timers) {
                 timers.values.forEach { it.cancel() }
                 timers.clear()
             }
-            synchronized(machinePollTimers) {
-                machinePollTimers.values.forEach { it.cancel() }
-                machinePollTimers.clear()
-            }
+            clearMachinePollTimers()
             for ((k, w) in pendingPushRpcs.entries.toList()) {
                 if (pendingPushRpcs.remove(k, w)) w.completeExceptionally(IllegalStateException("core closed"))
             }

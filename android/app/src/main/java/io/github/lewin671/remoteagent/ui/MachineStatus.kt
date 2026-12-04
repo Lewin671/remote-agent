@@ -813,9 +813,9 @@ fun MachineStatusScreen(id: String) {
     var visible by remember(owner) {
         mutableStateOf(owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
     }
-    val watcherId = remember { UUID.randomUUID().toString() }
+    val watcherId = remember(remote, id) { UUID.randomUUID().toString() }
 
-    DisposableEffect(id, owner) {
+    DisposableEffect(remote, id, owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
             when (ev) {
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {

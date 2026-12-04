@@ -101,6 +101,7 @@ sealed interface CoreHostSecurityOps {
         h.onScheduleLoadSeen = {}
         h.onScheduleSaveSeen = {}
         h.onScheduleDismissNotifications = {}
+        h.clearMachinePollTimers()
     }
 
     fun clientInit(
@@ -331,10 +332,14 @@ internal fun CoreHost.handleSecurityEffect(outer: Effect): Boolean {
         SecurityEffect.EffectCase.SECURITY_NOTIFY_OPENED -> {}
         SecurityEffect.EffectCase.REQUEST_STORAGE_PERSIST -> onRequestStoragePersist(effect.requestStoragePersist)
         SecurityEffect.EffectCase.UNREGISTER_PUSH_ON_EXIT -> onUnregisterPushOnExit(effect.unregisterPushOnExit)
-        SecurityEffect.EffectCase.CLEAR_ACCOUNT_CACHES -> onClearAccountCaches(effect.clearAccountCaches)
+        SecurityEffect.EffectCase.CLEAR_ACCOUNT_CACHES -> {
+            clearMachinePollTimers()
+            onClearAccountCaches(effect.clearAccountCaches)
+        }
         SecurityEffect.EffectCase.ACCOUNT_RUNTIME_CHANGED -> {
             val eff = effect.accountRuntimeChanged
             if (!eff.active && !eff.removed) {
+                clearMachinePollTimers()
                 val canceledErr = CommandException("canceled", UiMessages.terminalAndroidClosed().messageText())
                 for ((k, w) in pendingPushRpcs.entries.toList()) {
                     if (pendingPushRpcs.remove(k, w)) w.completeExceptionally(canceledErr)
