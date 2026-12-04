@@ -221,7 +221,6 @@ actor CoreHost {
     var activeDirectDiagnosticsID = ""
     var activeSubscreens: Set<PBCoreScreenTarget> = []
     var accountDeletionOpen = false
-    var hasRenderedSettings = false
     var pendingRenderTargets: Set<PBCoreScreenTarget> = []
     var renderInFlight = false
     var renderWaiters: [CheckedContinuation<Void, Never>] = []
@@ -363,7 +362,6 @@ actor CoreHost {
         activeScheduleDetail = nil
         activeDirectDiagnosticsID = ""
         activeSubscreens.removeAll()
-        hasRenderedSettings = false
         pendingRenderTargets.removeAll()
         terminalReopenListeners.removeAll()
         terminalHistoryRequestListeners.removeAll()
@@ -921,11 +919,8 @@ actor CoreHost {
         if targets.contains(.exitConfirm) {
             exitConfirmVM = try? client.view(PBCoreScreen.with { $0.exitConfirm = PBExitConfirmScreenRequest() }).exitConfirm
         }
-        if targets.contains(.settings) || targets.contains(.connection) || (!hasRenderedSettings && targets.contains(.home)) {
+        if targets.contains(.settings) {
             settingsVM = try? client.view(PBCoreScreen.with { $0.settings = PBSettingsScreenRequest() }).settings
-            if settingsVM != nil {
-                hasRenderedSettings = true
-            }
         }
         if targets.contains(.devices) {
             if shouldRenderLazy(.devices, active: activeSubscreens.contains(.devices), fromRender: fromRender) {
