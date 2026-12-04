@@ -60,7 +60,7 @@ final class DraftStorageQueue: Sendable {
 
 extension CoreHost {
     struct SharedFileHandlers: Sendable {
-        var onCompleted: @MainActor @Sendable (PBSharedFileCompletedEffect, Bool) -> Void = { _, _ in }
+        var onCompleted: @MainActor @Sendable (PBSharedFileCompletedEffect) -> Void = { _ in }
         var onClearThumbnail: @MainActor @Sendable (SharedFileKey) -> Void = { _ in }
         var onClearSessionThumbnails: @MainActor @Sendable (String) -> Void = { _ in }
         var onClearAllThumbnails: @MainActor @Sendable () -> Void = {}
@@ -195,23 +195,21 @@ extension CoreHost {
     func enterVisibleSession(_ sid: String) async -> UUID {
         let token = UUID()
         guard !closed, !sid.isEmpty else { return token }
-        visibleSessions.append((token: token, sessionID: sid))
-        await syncVisibleSession()
+        await dispatch {
+            $0.session.setVisibleSession = .with {
+                $0.sessionID = sid
+                $0.ownerID = token.uuidString
+            }
+        }
         return token
     }
 
     func leaveVisibleSession(_ token: UUID) async {
-        visibleSessions.removeAll { $0.token == token }
         guard !closed else { return }
-        await syncVisibleSession()
-    }
-
-    func syncVisibleSession() async {
-        let next = visibleSessions.last?.sessionID ?? ""
-        guard next != currentVisibleSessionID else { return }
-        currentVisibleSessionID = next
         await dispatch {
-            $0.media.sharedFileSetVisibleSession = .with { $0.sessionID = next }
+            $0.session.setVisibleSession = .with {
+                $0.ownerID = token.uuidString
+            }
         }
     }
 

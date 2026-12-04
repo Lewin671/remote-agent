@@ -107,9 +107,7 @@ final class SharedFileCenter {
 
     func handlers() -> CoreHost.SharedFileHandlers {
         CoreHost.SharedFileHandlers(
-            onCompleted: { [weak self] eff, isVisibleSession in
-                self?.handleCompleted(eff, isVisibleSession: isVisibleSession)
-            },
+            onCompleted: { [weak self] eff in self?.handleCompleted(eff) },
             onClearThumbnail: { [weak self] key in self?.clearThumbnail(key) },
             onClearSessionThumbnails: { [weak self] sid in self?.clearThumbnails(sessionID: sid) },
             onClearAllThumbnails: { [weak self] in self?.clearAllThumbnails() }
@@ -128,16 +126,14 @@ final class SharedFileCenter {
     // MARK: Core Effects
 
     /// Handles `SharedFileCompletedEffect` emitted by Core after verification and commit.
-    func handleCompleted(_ effect: PBSharedFileCompletedEffect, isVisibleSession: Bool) {
+    func handleCompleted(_ effect: PBSharedFileCompletedEffect) {
         guard !effect.deliverOnly else { return }
-        if isVisibleSession {
+        let key = SharedFileKey(sessionId: effect.sessionID, fileId: effect.fileID)
+        if effect.autoOpen {
             Haptics.light()
             if UIAccessibility.isVoiceOverRunning {
                 AccessibilityNotification.Announcement(L10n.sharedFileA11YDownloadedAnnounce(name: effect.displayName)).post()
             }
-        }
-        let key = SharedFileKey(sessionId: effect.sessionID, fileId: effect.fileID)
-        if effect.autoOpen {
             open(key, name: effect.displayName)
         }
         let hasMediaDuration = effect.kind == .video || effect.kind == .audio

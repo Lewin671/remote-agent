@@ -185,8 +185,6 @@ actor CoreHost {
     var attachmentHandlers: AttachmentHandlers?
     var attachmentConfigured = false
     var lastDraftClearError: (any Error)?
-    var visibleSessions: [(token: UUID, sessionID: String)] = []
-    var currentVisibleSessionID = ""
     let clock: @Sendable () -> Int64
     let monoClock: @Sendable () -> Int64
     let sleep: Sleeper
@@ -355,8 +353,6 @@ actor CoreHost {
         attachmentHandlers = nil
         onSessionRemoved = nil
         onPersistClientPrefs = nil
-        visibleSessions.removeAll()
-        currentVisibleSessionID = ""
         usageHydratedMachines.removeAll()
         sessionWatches.removeAll()
         sessionWatchOrder.removeAll()
@@ -593,8 +589,6 @@ actor CoreHost {
         cancelIOTasks()
         sharedFileHandlers = nil
         attachmentHandlers = nil
-        visibleSessions.removeAll()
-        currentVisibleSessionID = ""
         let pendingRetry = retryNowWaiters
         retryNowWaiters.removeAll()
         for list in pendingRetry.values {
@@ -775,10 +769,9 @@ actor CoreHost {
             await flushPendingRenders()
         }
         if !completedSharedFiles.isEmpty, let onCompleted = self.sharedFileHandlers?.onCompleted {
-            let visibleSessionID = self.currentVisibleSessionID
             await MainActor.run {
                 for eff in completedSharedFiles {
-                    onCompleted(eff, !visibleSessionID.isEmpty && eff.sessionID == visibleSessionID)
+                    onCompleted(eff)
                 }
             }
         }
