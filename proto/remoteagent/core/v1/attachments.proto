@@ -390,7 +390,8 @@ message AttachmentPrepareImageResultEvent {
   int64 size_bytes = 11;
   bytes sha256 = 12;
   AttachmentIOErrorKind error_kind = 13;
-  string error_code = 14;
+  reserved 14;
+  reserved "error_code";
   string error_detail = 15;
   bool is_reading_source = 16;
 }

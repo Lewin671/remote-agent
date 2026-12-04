@@ -128,18 +128,6 @@ public interface AttachmentPrepareImageResultEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.AttachmentIOErrorKind getErrorKind();
 
   /**
-   * <code>string error_code = 14 [json_name = "errorCode"];</code>
-   * @return The errorCode.
-   */
-  java.lang.String getErrorCode();
-  /**
-   * <code>string error_code = 14 [json_name = "errorCode"];</code>
-   * @return The bytes for errorCode.
-   */
-  com.google.protobuf.ByteString
-      getErrorCodeBytes();
-
-  /**
    * <code>string error_detail = 15 [json_name = "errorDetail"];</code>
    * @return The errorDetail.
    */

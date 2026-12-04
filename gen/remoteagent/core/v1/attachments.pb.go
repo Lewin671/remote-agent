@@ -3095,7 +3095,6 @@ type AttachmentPrepareImageResultEvent struct {
 	SizeBytes       int64                  `protobuf:"varint,11,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
 	Sha256          []byte                 `protobuf:"bytes,12,opt,name=sha256,proto3" json:"sha256,omitempty"`
 	ErrorKind       AttachmentIOErrorKind  `protobuf:"varint,13,opt,name=error_kind,json=errorKind,proto3,enum=remoteagent.core.v1.AttachmentIOErrorKind" json:"error_kind,omitempty"`
-	ErrorCode       string                 `protobuf:"bytes,14,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	ErrorDetail     string                 `protobuf:"bytes,15,opt,name=error_detail,json=errorDetail,proto3" json:"error_detail,omitempty"`
 	IsReadingSource bool                   `protobuf:"varint,16,opt,name=is_reading_source,json=isReadingSource,proto3" json:"is_reading_source,omitempty"`
 	unknownFields   protoimpl.UnknownFields
@@ -3221,13 +3220,6 @@ func (x *AttachmentPrepareImageResultEvent) GetErrorKind() AttachmentIOErrorKind
 		return x.ErrorKind
 	}
 	return AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED
-}
-
-func (x *AttachmentPrepareImageResultEvent) GetErrorCode() string {
-	if x != nil {
-		return x.ErrorCode
-	}
-	return ""
 }
 
 func (x *AttachmentPrepareImageResultEvent) GetErrorDetail() string {
@@ -4746,7 +4738,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"n\n" +
 	"\x1cAttachmentResumeUploadAction\x125\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12\x17\n" +
-	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"\xd7\x04\n" +
+	"\aitem_id\x18\x02 \x01(\tR\x06itemId\"\xca\x04\n" +
 	"!AttachmentPrepareImageResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x125\n" +
 	"\x05scope\x18\x02 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12*\n" +
@@ -4763,11 +4755,10 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"size_bytes\x18\v \x01(\x03R\tsizeBytes\x12\x16\n" +
 	"\x06sha256\x18\f \x01(\fR\x06sha256\x12I\n" +
 	"\n" +
-	"error_kind\x18\r \x01(\x0e2*.remoteagent.core.v1.AttachmentIOErrorKindR\terrorKind\x12\x1d\n" +
-	"\n" +
-	"error_code\x18\x0e \x01(\tR\terrorCode\x12!\n" +
+	"error_kind\x18\r \x01(\x0e2*.remoteagent.core.v1.AttachmentIOErrorKindR\terrorKind\x12!\n" +
 	"\ferror_detail\x18\x0f \x01(\tR\verrorDetail\x12*\n" +
-	"\x11is_reading_source\x18\x10 \x01(\bR\x0fisReadingSource\"\xd7\x03\n" +
+	"\x11is_reading_source\x18\x10 \x01(\bR\x0fisReadingSourceJ\x04\b\x0e\x10\x0fR\n" +
+	"error_code\"\xd7\x03\n" +
 	"\x1dAttachmentHashFileResultEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x125\n" +
 	"\x05scope\x18\x02 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12*\n" +

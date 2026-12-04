@@ -106,13 +106,13 @@ func TestUploadChunkProgressAndRetryRules(t *testing.T) {
 }
 
 func TestErrorClassifiersAndStatusText(t *testing.T) {
-	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE, "", "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE || p.Retryable || p.Message.GetKey() != text.KeyImageCompressedTooLarge {
+	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE, "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE || p.Retryable || p.Message.GetKey() != text.KeyImageCompressedTooLarge {
 		t.Fatalf("unexpected compressed too large image problem: %+v", p)
 	}
-	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, "", "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL || !p.Retryable {
+	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL || !p.Retryable {
 		t.Fatalf("unexpected storage full image problem: %+v", p)
 	}
-	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED, "", "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING {
+	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED, "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING {
 		t.Fatalf("unexpected source changed image problem: %+v", p)
 	}
 	if got := ClassifyIOErrorToFileText(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED, DefaultMaxFileBytes, "a.pdf"); got.GetKey() != text.KeyAttachmentFileChanged {

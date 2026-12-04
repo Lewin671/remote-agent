@@ -1631,100 +1631,53 @@ public struct PBAttachmentResumeUploadAction: Sendable {
   fileprivate var _scope: PBDraftScope? = nil
 }
 
-public struct PBAttachmentPrepareImageResultEvent: @unchecked Sendable {
+public struct PBAttachmentPrepareImageResultEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var opID: UInt64 {
-    get {return _storage._opID}
-    set {_uniqueStorage()._opID = newValue}
-  }
+  public var opID: UInt64 = 0
 
   public var scope: PBDraftScope {
-    get {return _storage._scope ?? PBDraftScope()}
-    set {_uniqueStorage()._scope = newValue}
+    get {return _scope ?? PBDraftScope()}
+    set {_scope = newValue}
   }
   /// Returns true if `scope` has been explicitly set.
-  public var hasScope: Bool {return _storage._scope != nil}
+  public var hasScope: Bool {return self._scope != nil}
   /// Clears the value of `scope`. Subsequent reads from it will return its default value.
-  public mutating func clearScope() {_uniqueStorage()._scope = nil}
+  public mutating func clearScope() {self._scope = nil}
 
-  public var outboxRequestID: String {
-    get {return _storage._outboxRequestID}
-    set {_uniqueStorage()._outboxRequestID = newValue}
-  }
+  public var outboxRequestID: String = String()
 
-  public var itemID: String {
-    get {return _storage._itemID}
-    set {_uniqueStorage()._itemID = newValue}
-  }
+  public var itemID: String = String()
 
-  public var ok: Bool {
-    get {return _storage._ok}
-    set {_uniqueStorage()._ok = newValue}
-  }
+  public var ok: Bool = false
 
-  public var preparedRef: String {
-    get {return _storage._preparedRef}
-    set {_uniqueStorage()._preparedRef = newValue}
-  }
+  public var preparedRef: String = String()
 
-  public var thumbRef: String {
-    get {return _storage._thumbRef}
-    set {_uniqueStorage()._thumbRef = newValue}
-  }
+  public var thumbRef: String = String()
 
-  public var format: PBImageFormat {
-    get {return _storage._format}
-    set {_uniqueStorage()._format = newValue}
-  }
+  public var format: PBImageFormat = .unspecified
 
-  public var width: Int32 {
-    get {return _storage._width}
-    set {_uniqueStorage()._width = newValue}
-  }
+  public var width: Int32 = 0
 
-  public var height: Int32 {
-    get {return _storage._height}
-    set {_uniqueStorage()._height = newValue}
-  }
+  public var height: Int32 = 0
 
-  public var sizeBytes: Int64 {
-    get {return _storage._sizeBytes}
-    set {_uniqueStorage()._sizeBytes = newValue}
-  }
+  public var sizeBytes: Int64 = 0
 
-  public var sha256: Data {
-    get {return _storage._sha256}
-    set {_uniqueStorage()._sha256 = newValue}
-  }
+  public var sha256: Data = Data()
 
-  public var errorKind: PBAttachmentIOErrorKind {
-    get {return _storage._errorKind}
-    set {_uniqueStorage()._errorKind = newValue}
-  }
+  public var errorKind: PBAttachmentIOErrorKind = .unspecified
 
-  public var errorCode: String {
-    get {return _storage._errorCode}
-    set {_uniqueStorage()._errorCode = newValue}
-  }
+  public var errorDetail: String = String()
 
-  public var errorDetail: String {
-    get {return _storage._errorDetail}
-    set {_uniqueStorage()._errorDetail = newValue}
-  }
-
-  public var isReadingSource: Bool {
-    get {return _storage._isReadingSource}
-    set {_uniqueStorage()._isReadingSource = newValue}
-  }
+  public var isReadingSource: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _scope: PBDraftScope? = nil
 }
 
 public struct PBAttachmentHashFileResultEvent: Sendable {
@@ -4485,174 +4438,103 @@ extension PBAttachmentResumeUploadAction: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBAttachmentPrepareImageResultEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentPrepareImageResultEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}scope\0\u{3}outbox_request_id\0\u{3}item_id\0\u{1}ok\0\u{3}prepared_ref\0\u{3}thumb_ref\0\u{1}format\0\u{1}width\0\u{1}height\0\u{3}size_bytes\0\u{1}sha256\0\u{3}error_kind\0\u{3}error_code\0\u{3}error_detail\0\u{3}is_reading_source\0")
-
-  fileprivate class _StorageClass {
-    var _opID: UInt64 = 0
-    var _scope: PBDraftScope? = nil
-    var _outboxRequestID: String = String()
-    var _itemID: String = String()
-    var _ok: Bool = false
-    var _preparedRef: String = String()
-    var _thumbRef: String = String()
-    var _format: PBImageFormat = .unspecified
-    var _width: Int32 = 0
-    var _height: Int32 = 0
-    var _sizeBytes: Int64 = 0
-    var _sha256: Data = Data()
-    var _errorKind: PBAttachmentIOErrorKind = .unspecified
-    var _errorCode: String = String()
-    var _errorDetail: String = String()
-    var _isReadingSource: Bool = false
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _opID = source._opID
-      _scope = source._scope
-      _outboxRequestID = source._outboxRequestID
-      _itemID = source._itemID
-      _ok = source._ok
-      _preparedRef = source._preparedRef
-      _thumbRef = source._thumbRef
-      _format = source._format
-      _width = source._width
-      _height = source._height
-      _sizeBytes = source._sizeBytes
-      _sha256 = source._sha256
-      _errorKind = source._errorKind
-      _errorCode = source._errorCode
-      _errorDetail = source._errorDetail
-      _isReadingSource = source._isReadingSource
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}scope\0\u{3}outbox_request_id\0\u{3}item_id\0\u{1}ok\0\u{3}prepared_ref\0\u{3}thumb_ref\0\u{1}format\0\u{1}width\0\u{1}height\0\u{3}size_bytes\0\u{1}sha256\0\u{3}error_kind\0\u{4}\u{2}error_detail\0\u{3}is_reading_source\0\u{b}error_code\0\u{c}\u{e}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._opID) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._scope) }()
-        case 3: try { try decoder.decodeSingularStringField(value: &_storage._outboxRequestID) }()
-        case 4: try { try decoder.decodeSingularStringField(value: &_storage._itemID) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._ok) }()
-        case 6: try { try decoder.decodeSingularStringField(value: &_storage._preparedRef) }()
-        case 7: try { try decoder.decodeSingularStringField(value: &_storage._thumbRef) }()
-        case 8: try { try decoder.decodeSingularEnumField(value: &_storage._format) }()
-        case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._width) }()
-        case 10: try { try decoder.decodeSingularInt32Field(value: &_storage._height) }()
-        case 11: try { try decoder.decodeSingularInt64Field(value: &_storage._sizeBytes) }()
-        case 12: try { try decoder.decodeSingularBytesField(value: &_storage._sha256) }()
-        case 13: try { try decoder.decodeSingularEnumField(value: &_storage._errorKind) }()
-        case 14: try { try decoder.decodeSingularStringField(value: &_storage._errorCode) }()
-        case 15: try { try decoder.decodeSingularStringField(value: &_storage._errorDetail) }()
-        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._isReadingSource) }()
-        default: break
-        }
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._scope) }()
+      case 3: try { try decoder.decodeSingularStringField(value: &self.outboxRequestID) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.itemID) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.ok) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.preparedRef) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.thumbRef) }()
+      case 8: try { try decoder.decodeSingularEnumField(value: &self.format) }()
+      case 9: try { try decoder.decodeSingularInt32Field(value: &self.width) }()
+      case 10: try { try decoder.decodeSingularInt32Field(value: &self.height) }()
+      case 11: try { try decoder.decodeSingularInt64Field(value: &self.sizeBytes) }()
+      case 12: try { try decoder.decodeSingularBytesField(value: &self.sha256) }()
+      case 13: try { try decoder.decodeSingularEnumField(value: &self.errorKind) }()
+      case 15: try { try decoder.decodeSingularStringField(value: &self.errorDetail) }()
+      case 16: try { try decoder.decodeSingularBoolField(value: &self.isReadingSource) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._opID != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._opID, fieldNumber: 1)
-      }
-      try { if let v = _storage._scope {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      } }()
-      if !_storage._outboxRequestID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._outboxRequestID, fieldNumber: 3)
-      }
-      if !_storage._itemID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._itemID, fieldNumber: 4)
-      }
-      if _storage._ok != false {
-        try visitor.visitSingularBoolField(value: _storage._ok, fieldNumber: 5)
-      }
-      if !_storage._preparedRef.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._preparedRef, fieldNumber: 6)
-      }
-      if !_storage._thumbRef.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._thumbRef, fieldNumber: 7)
-      }
-      if _storage._format != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._format, fieldNumber: 8)
-      }
-      if _storage._width != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._width, fieldNumber: 9)
-      }
-      if _storage._height != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._height, fieldNumber: 10)
-      }
-      if _storage._sizeBytes != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._sizeBytes, fieldNumber: 11)
-      }
-      if !_storage._sha256.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._sha256, fieldNumber: 12)
-      }
-      if _storage._errorKind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._errorKind, fieldNumber: 13)
-      }
-      if !_storage._errorCode.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._errorCode, fieldNumber: 14)
-      }
-      if !_storage._errorDetail.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._errorDetail, fieldNumber: 15)
-      }
-      if _storage._isReadingSource != false {
-        try visitor.visitSingularBoolField(value: _storage._isReadingSource, fieldNumber: 16)
-      }
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.opID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 1)
+    }
+    try { if let v = self._scope {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if !self.outboxRequestID.isEmpty {
+      try visitor.visitSingularStringField(value: self.outboxRequestID, fieldNumber: 3)
+    }
+    if !self.itemID.isEmpty {
+      try visitor.visitSingularStringField(value: self.itemID, fieldNumber: 4)
+    }
+    if self.ok != false {
+      try visitor.visitSingularBoolField(value: self.ok, fieldNumber: 5)
+    }
+    if !self.preparedRef.isEmpty {
+      try visitor.visitSingularStringField(value: self.preparedRef, fieldNumber: 6)
+    }
+    if !self.thumbRef.isEmpty {
+      try visitor.visitSingularStringField(value: self.thumbRef, fieldNumber: 7)
+    }
+    if self.format != .unspecified {
+      try visitor.visitSingularEnumField(value: self.format, fieldNumber: 8)
+    }
+    if self.width != 0 {
+      try visitor.visitSingularInt32Field(value: self.width, fieldNumber: 9)
+    }
+    if self.height != 0 {
+      try visitor.visitSingularInt32Field(value: self.height, fieldNumber: 10)
+    }
+    if self.sizeBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.sizeBytes, fieldNumber: 11)
+    }
+    if !self.sha256.isEmpty {
+      try visitor.visitSingularBytesField(value: self.sha256, fieldNumber: 12)
+    }
+    if self.errorKind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.errorKind, fieldNumber: 13)
+    }
+    if !self.errorDetail.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorDetail, fieldNumber: 15)
+    }
+    if self.isReadingSource != false {
+      try visitor.visitSingularBoolField(value: self.isReadingSource, fieldNumber: 16)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBAttachmentPrepareImageResultEvent, rhs: PBAttachmentPrepareImageResultEvent) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._opID != rhs_storage._opID {return false}
-        if _storage._scope != rhs_storage._scope {return false}
-        if _storage._outboxRequestID != rhs_storage._outboxRequestID {return false}
-        if _storage._itemID != rhs_storage._itemID {return false}
-        if _storage._ok != rhs_storage._ok {return false}
-        if _storage._preparedRef != rhs_storage._preparedRef {return false}
-        if _storage._thumbRef != rhs_storage._thumbRef {return false}
-        if _storage._format != rhs_storage._format {return false}
-        if _storage._width != rhs_storage._width {return false}
-        if _storage._height != rhs_storage._height {return false}
-        if _storage._sizeBytes != rhs_storage._sizeBytes {return false}
-        if _storage._sha256 != rhs_storage._sha256 {return false}
-        if _storage._errorKind != rhs_storage._errorKind {return false}
-        if _storage._errorCode != rhs_storage._errorCode {return false}
-        if _storage._errorDetail != rhs_storage._errorDetail {return false}
-        if _storage._isReadingSource != rhs_storage._isReadingSource {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.opID != rhs.opID {return false}
+    if lhs._scope != rhs._scope {return false}
+    if lhs.outboxRequestID != rhs.outboxRequestID {return false}
+    if lhs.itemID != rhs.itemID {return false}
+    if lhs.ok != rhs.ok {return false}
+    if lhs.preparedRef != rhs.preparedRef {return false}
+    if lhs.thumbRef != rhs.thumbRef {return false}
+    if lhs.format != rhs.format {return false}
+    if lhs.width != rhs.width {return false}
+    if lhs.height != rhs.height {return false}
+    if lhs.sizeBytes != rhs.sizeBytes {return false}
+    if lhs.sha256 != rhs.sha256 {return false}
+    if lhs.errorKind != rhs.errorKind {return false}
+    if lhs.errorDetail != rhs.errorDetail {return false}
+    if lhs.isReadingSource != rhs.isReadingSource {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

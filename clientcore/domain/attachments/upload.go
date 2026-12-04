@@ -212,10 +212,10 @@ func ShouldRestartUpload(fromDaemon bool, errCode string) bool {
 }
 
 // ClassifyIOErrorToImageProblem maps structured shell I/O & image-preparation errors into ImageProblemView.
-// Enum kind takes strict precedence; no localized UI strings are inspected.
+// Local preparation errors report strictly via AttachmentIOErrorKind; no localized UI strings are inspected.
 func ClassifyIOErrorToImageProblem(
 	kind corev1.AttachmentIOErrorKind,
-	errCode, rawDiag string,
+	rawDiag string,
 	isReadingSource bool,
 ) *corev1.ImageProblemView {
 	switch kind {
@@ -235,7 +235,6 @@ func ClassifyIOErrorToImageProblem(
 		return BuildImageProblem(corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL)
 	}
 	return ClassifyImageProblem(&corev1.ImageProblemInput{
-		ErrorCode:       errCode,
 		RawDiagnostic:   rawDiag,
 		IsReadingSource: isReadingSource,
 	})

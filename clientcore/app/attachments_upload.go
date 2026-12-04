@@ -473,7 +473,7 @@ func (c *Core) handleAttachmentPrepareImageResult(ctx *sync.StepContext, ev *cor
 		if ev.Ok && errKind == corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED {
 			errKind = corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DECODE
 		}
-		prob := attachments.ClassifyIOErrorToImageProblem(errKind, ev.ErrorCode, ev.ErrorDetail, ev.IsReadingSource)
+		prob := attachments.ClassifyIOErrorToImageProblem(errKind, ev.ErrorDetail, ev.IsReadingSource)
 		c.failItem(ctx, meta.ownerKind, meta.ownerKey, it, prob, nil, &effects)
 		c.pumpAttachmentQueues(ctx, &effects)
 		c.markDraftDirty(ctx, scope)
@@ -823,7 +823,7 @@ func (c *Core) handleAttachmentReadChunkResult(ctx *sync.StepContext, ev *corev1
 			errKind = corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED
 		}
 		if it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE {
-			prob := attachments.ClassifyIOErrorToImageProblem(errKind, "", ev.ErrorDetail, true)
+			prob := attachments.ClassifyIOErrorToImageProblem(errKind, ev.ErrorDetail, true)
 			c.failItem(ctx, meta.ownerKind, meta.ownerKey, it, prob, nil, &effects)
 		} else {
 			caps, _ := c.resolveAttachmentCaps(machineID, false)
