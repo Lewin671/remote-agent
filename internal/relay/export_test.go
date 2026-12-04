@@ -108,7 +108,8 @@ func QueuedCallsForTest(r *Relay) [4]int {
 }
 
 func SetDirectLoopbackForTest(r *Relay)                   { r.directLoopback = true; r.directSTUN = []string{} }
-func SetDirectClockForTest(r *Relay, fn func() time.Time) { r.directClock = fn }
+func SetDirectClockForTest(r *Relay, fn func() time.Time)            { r.directClock = fn }
+func SetOnDirectTailForTest(r *Relay, fn func(string, uint64))       { r.onDirectTail = fn }
 func SetSchedulerClockForTest(r *Relay, now func() time.Time, after func(time.Duration, func()) func() bool) {
 	r.SchedulerNow = now
 	r.SchedulerAfter = after

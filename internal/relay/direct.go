@@ -1444,6 +1444,9 @@ func (m *directManager) tailSession(ctx context.Context, sid string, after uint6
 				m.pushDirectEvent(ctx, key, sid, e, backend)
 			}
 		}
+		if r := m.d.endpoint.r; r != nil && r.onDirectTail != nil {
+			r.onDirectTail(sid, after)
+		}
 		if changed == nil {
 			select {
 			case <-ctx.Done():

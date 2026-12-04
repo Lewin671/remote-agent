@@ -77,11 +77,29 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 
 	nowFn := time.Now
 
+	var tailAfter atomic.Uint64
+	tailWake := make(chan struct{}, 1)
 	backend := &pushTestBackend{
 		directBackend: &directBackend{fakeBackend: e.backend},
 		holdImage:     "img-pending",
 	}
-	e.startRelayBackend(backend, relay.SetDirectLoopbackForTest)
+	e.startRelayBackend(backend, func(r *relay.Relay) {
+		relay.SetDirectLoopbackForTest(r)
+		relay.SetOnDirectTailForTest(r, func(sid string, after uint64) {
+			if sid != session {
+				return
+			}
+			for prev := tailAfter.Load(); after > prev; prev = tailAfter.Load() {
+				if tailAfter.CompareAndSwap(prev, after) {
+					break
+				}
+			}
+			select {
+			case tailWake <- struct{}{}:
+			default:
+			}
+		})
+	})
 	e.online(t, true)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -256,7 +274,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 	}
 	select {
 	case <-sawCap15:
-	case <-time.After(5 * time.Second):
+	case <-ctx.Done():
 		t.Fatal("expected daemon Capabilities Control 1 to advertise control type 15")
 	}
 
@@ -279,7 +297,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 	}
 	select {
 	case <-subAcked:
-	case <-time.After(5 * time.Second):
+	case <-ctx.Done():
 		t.Fatal("timed out waiting for Control 15 Ack")
 	}
 
@@ -298,7 +316,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 	}
 
 	// Read packets arriving on use=1 into channels for events and results.
-	directEvents := make(chan *pb.Event, 32)
+	directEvents := make(chan *pb.Event, 128)
 	directResults := make(chan *pb.CommandResult, 16)
 	workers.Go(func() {
 		for {
@@ -356,7 +374,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 		if res.GetGetSettings() == nil {
 			t.Fatalf("expected warmup GetSettings result, got %+v", res)
 		}
-	case <-time.After(5 * time.Second):
+	case <-ctx.Done():
 		t.Fatal("timed out waiting for warmup GetSettings result")
 	}
 
@@ -372,7 +390,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 	var gotEv *pb.Event
 	select {
 	case gotEv = <-directEvents:
-	case <-time.After(5 * time.Second):
+	case <-ctx.Done():
 		t.Fatal("timed out waiting for direct event push")
 	}
 	if gotEv.SessionId != session || gotEv.GetAgentMessage().GetText() != "hello direct" {
@@ -424,7 +442,7 @@ func TestDirectEventPushSubscriptionPrioritySizeImageAndRevocation(t *testing.T)
 			if ev.Seq == smallSeq {
 				goto gotSmall
 			}
-		case <-time.After(5 * time.Second):
+		case <-ctx.Done():
 			t.Fatal("timed out waiting for small direct event after skipped events")
 		}
 	}
@@ -438,6 +456,7 @@ gotSmall:
 	if err := log1.Append(session, burst, "", 0); err != nil {
 		t.Fatal(err)
 	}
+	burstSeq := log1.LastSeq()
 	cmd := &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_GetSettings{GetSettings: &pb.GetSettingsRequest{}}}
 	plain, _ := proto.Marshal(cmd)
 	h := devicesec.Header{Kind: 5, Purpose: devicesec.Command, Machine: e.acct.DeviceID, Request: "req-direct-push-priority-check", Deadline: uint64(nowFn().UnixMilli()) + 15000}
@@ -455,8 +474,18 @@ gotSmall:
 		if res.GetGetSettings() == nil {
 			t.Fatalf("expected GetSettings result, got %+v", res)
 		}
-	case <-time.After(5 * time.Second):
+	case <-ctx.Done():
 		t.Fatal("timed out waiting for high-priority CommandResult")
+	}
+	// Ensure the direct tailer has advanced past the 48-event burst before step 6
+	// appends a single event; otherwise both appends can coalesce into one >16
+	// batch that tailSession intentionally skips.
+	for tailAfter.Load() < burstSeq {
+		select {
+		case <-tailWake:
+		case <-ctx.Done():
+			t.Fatalf("timed out waiting for direct tailer to scan burst seq=%d (at %d)", burstSeq, tailAfter.Load())
+		}
 	}
 
 	// 6. Direct push continues working while relay machine stream and UploadEvents are offline.
@@ -472,7 +501,7 @@ gotSmall:
 			if ev.Seq == offlineSeq {
 				goto done
 			}
-		case <-time.After(5 * time.Second):
+		case <-ctx.Done():
 			t.Fatal("timed out waiting for direct push while relay offline")
 		}
 	}

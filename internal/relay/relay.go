@@ -71,6 +71,7 @@ type Relay struct {
 	directSTUN     []string
 	directLoopback bool
 	directClock    func() time.Time
+	onDirectTail   func(sid string, after uint64)
 	termClock      func() time.Time
 	termZeroLegTTL time.Duration
 	termHubRef     atomic.Pointer[terminalHub]
