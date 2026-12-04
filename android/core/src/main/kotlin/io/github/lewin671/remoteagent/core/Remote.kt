@@ -865,14 +865,10 @@ class Remote(
     private suspend fun executeCacheDelete(eff: CacheDeleteEffect) {
         try {
             when (eff.kindCase) {
-                CacheDeleteEffect.KindCase.DROP_EVENTS_SESSION_ID -> {
-                    val sid = eff.dropEventsSessionId
-                    cache?.removeBlob(CacheBlobKeys.snapshot(sid))
-                    cache?.dropEvents(sid)
-                }
+                CacheDeleteEffect.KindCase.DROP_EVENTS_SESSION_ID ->
+                    cache?.dropEvents(eff.dropEventsSessionId)
                 CacheDeleteEffect.KindCase.REMOVE_SESSION_ID -> {
                     val sid = eff.removeSessionId
-                    cache?.removeBlob(CacheBlobKeys.snapshot(sid))
                     cache?.removeSession(sid)
                     runCatching { onSessionRemoved(sid) }
                 }
@@ -880,9 +876,7 @@ class Remote(
                     cache?.unlistSession(eff.unlistSessionId)
                 CacheDeleteEffect.KindCase.REMOVE_MACHINE_ID -> {
                     val mid = eff.removeMachineId
-                    cache?.dropMachineEventCaches(mid)
-                    cache?.removeBlob(CacheBlobKeys.schedule(mid))
-                    removeUsageBlobs(mid)
+                    usageHydratedMachines.remove(mid)
                     cache?.removeMachine(mid)
                 }
                 CacheDeleteEffect.KindCase.DROP_MACHINE_EVENT_CACHES_ID ->

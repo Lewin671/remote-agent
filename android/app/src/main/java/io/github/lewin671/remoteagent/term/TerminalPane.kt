@@ -3,7 +3,6 @@ package io.github.lewin671.remoteagent.term
 import io.github.lewin671.remoteagent.ui.uiText
 import io.github.lewin671.remoteagent.ui.sessionText
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
 import android.content.ClipData
 import android.content.ClipDescription

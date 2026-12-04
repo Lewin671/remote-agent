@@ -17,7 +17,6 @@ import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.TermConfirmKind
 import io.github.lewin671.remoteagent.core.TermConn
 import io.github.lewin671.remoteagent.core.TermListener
-import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryEventKind
 import io.github.lewin671.remoteagent.core.proto.TerminalStreamEventKind
