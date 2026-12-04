@@ -135,7 +135,10 @@ internal class AndroidRtcFactory(context: Context) : RtcFactory {
             return try {
                 PeerConnectionFactory.builder()
                     .setAudioDeviceModule(adm)
-                    .setOptions(PeerConnectionFactory.Options())
+                    // The Java Options start with no ignored adapter, unlike the native default,
+                    // and loopback addresses then become candidates the peer can never reach:
+                    // they tripled the pairs both sides spent their checks on.
+                    .setOptions(PeerConnectionFactory.Options().apply { networkIgnoreMask = ADAPTER_TYPE_LOOPBACK })
                     .createPeerConnectionFactory()
                     .also { existing = it }
             } finally {
@@ -166,6 +169,9 @@ internal class AndroidRtcFactory(context: Context) : RtcFactory {
     companion object {
         private val initLock = Any()
         @Volatile private var existing: PeerConnectionFactory? = null
+
+        // PeerConnectionFactory.Options.ADAPTER_TYPE_LOOPBACK, which the SDK keeps package-private.
+        private const val ADAPTER_TYPE_LOOPBACK = 1 shl 4
     }
 }
 
