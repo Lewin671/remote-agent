@@ -675,6 +675,11 @@ private enum SwiftUIViewInspector {
                 && !screens.clientDetail.renameSaving
                 && screens.clientDetail.renameSuccessSeq == 1
         }
+        let otherDetail = await host.openClientDetail(deviceID: "other-client-baseline-check")
+        #expect(otherDetail?.deviceID == "other-client-baseline-check")
+        let reopenedSelf = await host.openClientDetail(deviceID: selfID)
+        #expect(reopenedSelf?.deviceID == selfID)
+        #expect(reopenedSelf?.renameSuccessSeq == 1)
         let renameEvents = observed.withLock { $0 }
         #expect(renameEvents.contains { ev in
             if case .settings(let s)? = ev.domain, case .updateClientName(let u)? = s.event {

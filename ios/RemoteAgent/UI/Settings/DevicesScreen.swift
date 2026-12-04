@@ -54,7 +54,6 @@ struct DevicesScreen: View {
             let token = UUID()
             renameSubmitToken = token
             let host = context.coreHost
-            let core = context.core
             let pendingOpen = openDetailTask
             Task { @MainActor in
                 defer {
@@ -64,13 +63,11 @@ struct DevicesScreen: View {
                 }
                 await pendingOpen?.value
                 guard renameSubmitToken == token, renaming?.deviceID == id else { return }
-                if core.clientDetail.deviceID != id {
-                    await host.openClientDetail(deviceID: id)
-                }
+                guard let detailVM = await host.openClientDetail(deviceID: id),
+                      detailVM.deviceID == id
+                else { return }
                 guard renameSubmitToken == token, renaming?.deviceID == id else { return }
-                if initialRenameSuccessSeq == nil {
-                    initialRenameSuccessSeq = core.clientDetail.deviceID == id ? core.clientDetail.renameSuccessSeq : 0
-                }
+                initialRenameSuccessSeq = detailVM.renameSuccessSeq
                 await host.renameClient(deviceID: id, name: name)
             }
         }

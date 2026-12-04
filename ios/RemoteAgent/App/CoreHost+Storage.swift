@@ -298,10 +298,15 @@ extension CoreHost {
         await renderTargets([.devices])
     }
 
-    func openClientDetail(deviceID: String) async {
-        guard !closed, !deviceID.isEmpty else { return }
+    @discardableResult
+    func openClientDetail(deviceID: String) async -> PBClientDetailViewModel? {
+        guard !closed, !deviceID.isEmpty else { return nil }
         activeClientDetailID = deviceID
         await renderTargets([.clientDetail])
+        guard !closed, activeClientDetailID == deviceID else { return nil }
+        return try? client.view(PBCoreScreen.with {
+            $0.clientDetail = .with { $0.deviceID = deviceID }
+        }).clientDetail
     }
 
     func openQuota(machineID: String, filterAgent: PBAgent = .unspecified) async {
