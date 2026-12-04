@@ -647,11 +647,22 @@ extension CoreHost {
 
     // MARK: - Storage, Cache, Schedule & Preferences Effect Handler
 
-    func enqueueCacheOp(_ work: @escaping @Sendable (any CoreHostExecutor) async -> Void) {
-        guard let executor = self.executor else { return }
-        cacheChain.run {
-            await work(executor)
+    func enqueueCacheOp(
+        _ work: @escaping @Sendable (any CoreHostExecutor) async -> Void,
+        onSkip: (@Sendable () -> Void)? = nil
+    ) {
+        guard let executor = self.executor else {
+            onSkip?()
+            return
         }
+        cacheChain.run({
+            await work(executor)
+        }, onCancel: onSkip)
+    }
+
+    private func dispatchIfOpen(_ event: PBCoreEvent) async {
+        guard !closed else { return }
+        await dispatch(event)
     }
 
     private func dispatchIfAccountCurrent(_ gen: UInt64, _ event: PBCoreEvent) async {
@@ -659,16 +670,52 @@ extension CoreHost {
         await dispatch(event)
     }
 
+    private func makeSkippedCacheReadReply(_ effect: PBCoreCacheReadEffect) -> PBCoreEvent? {
+        var event = PBCoreEvent()
+        switch effect.kind {
+        case .bootstrap(let req):
+            event.lifecycle.cacheBootstrapLoaded = .with {
+                $0.opID = req.opID
+                $0.error = "cache cleared"
+            }
+            return event
+        case .events(let req):
+            event.lifecycle.cacheEventsLoaded = .with {
+                $0.opID = req.opID
+                $0.sessionID = req.sessionID
+            }
+            return event
+        case nil:
+            return nil
+        }
+    }
+
     func handleStorageEffect(_ eff: PBCoreStorageEffect, demoReplies: inout [PBCoreEvent]) async -> Bool {
         switch eff.effect {
         case .cacheRead(let r):
             guard !demoMode else { return true }
             let gen = accountGeneration
-            enqueueCacheOp { [weak self] executor in
+            let fallback = makeSkippedCacheReadReply(r)
+            let onSkip: (@Sendable () -> Void)?
+            if let fallback {
+                onSkip = { [weak self] in
+                    guard let self else { return }
+                    Task {
+                        await self.dispatchIfOpen(fallback)
+                    }
+                }
+            } else {
+                onSkip = nil
+            }
+            enqueueCacheOp({ [weak self] executor in
                 let event = await executor.executeCacheRead(r)
                 guard let self else { return }
-                await self.dispatchIfAccountCurrent(gen, event)
-            }
+                if await self.accountGeneration == gen {
+                    await self.dispatchIfAccountCurrent(gen, event)
+                } else if let fallback {
+                    await self.dispatchIfOpen(fallback)
+                }
+            }, onSkip: onSkip)
             return true
 
         case .cacheWrite(let w):
@@ -706,7 +753,13 @@ extension CoreHost {
                 return true
             }
             let gen = accountGeneration
-            enqueueCacheOp { [weak self] executor in
+            let fallback = PBCoreEvent.with {
+                $0.schedules.scheduleCacheLoaded = .with {
+                    $0.opID = r.opID
+                    $0.machineID = r.machineID
+                }
+            }
+            enqueueCacheOp({ [weak self] executor in
                 var loaded = PBScheduleCacheLoadedEvent()
                 loaded.opID = r.opID
                 loaded.machineID = r.machineID
@@ -718,10 +771,19 @@ extension CoreHost {
                     loaded.error = coreErrorDetail(error)
                 }
                 guard let self else { return }
-                await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
-                    $0.schedules.scheduleCacheLoaded = loaded
-                })
-            }
+                if await self.accountGeneration == gen {
+                    await self.dispatchIfAccountCurrent(gen, PBCoreEvent.with {
+                        $0.schedules.scheduleCacheLoaded = loaded
+                    })
+                } else {
+                    await self.dispatchIfOpen(fallback)
+                }
+            }, onSkip: { [weak self] in
+                guard let self else { return }
+                Task {
+                    await self.dispatchIfOpen(fallback)
+                }
+            })
             return true
 
         case .scheduleWriteCache(let w):

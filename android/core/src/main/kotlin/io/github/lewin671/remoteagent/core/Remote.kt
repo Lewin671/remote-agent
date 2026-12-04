@@ -162,44 +162,61 @@ class Remote(
         class SessionOpenWrite(val sessionId: String, val open: Boolean) : CacheWritePayload
     }
 
-    private val pendingCacheOps = ArrayDeque<suspend () -> Unit>()
+    private class CacheOp(
+        val run: suspend () -> Unit,
+        val onDrop: (() -> Unit)? = null,
+    )
+
+    private val pendingCacheOps = ArrayDeque<CacheOp>()
     private var cacheWriterJob: Job? = null
     private var cacheClosed = false
 
-    private fun enqueueCacheOp(op: suspend () -> Unit) {
+    private fun enqueueCacheOp(onDrop: (() -> Unit)? = null, op: suspend () -> Unit) {
+        var dropped = false
         val toStart = synchronized(pendingCacheOps) {
-            if (cacheClosed) return
-            pendingCacheOps.addLast(op)
-            if (cacheWriterJob != null) return
-            lateinit var job: Job
-            job = scope.launch(start = CoroutineStart.LAZY) {
-                try {
-                    while (true) {
-                        val next = synchronized(pendingCacheOps) {
-                            if (cacheClosed || pendingCacheOps.isEmpty()) {
-                                if (cacheWriterJob === job) cacheWriterJob = null
-                                null
-                            } else {
-                                pendingCacheOps.removeFirst()
-                            }
-                        } ?: break
+            if (cacheClosed) {
+                dropped = true
+                null
+            } else {
+                pendingCacheOps.addLast(CacheOp(op, onDrop))
+                if (cacheWriterJob != null) {
+                    null
+                } else {
+                    lateinit var job: Job
+                    job = scope.launch(start = CoroutineStart.LAZY) {
                         try {
-                            next()
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            report(e)
+                            while (true) {
+                                val next = synchronized(pendingCacheOps) {
+                                    if (cacheClosed || pendingCacheOps.isEmpty()) {
+                                        if (cacheWriterJob === job) cacheWriterJob = null
+                                        null
+                                    } else {
+                                        pendingCacheOps.removeFirst()
+                                    }
+                                } ?: break
+                                try {
+                                    next.run()
+                                } catch (e: Exception) {
+                                    if (e is CancellationException) throw e
+                                    report(e)
+                                }
+                            }
+                        } finally {
+                            synchronized(pendingCacheOps) {
+                                if (cacheWriterJob === job) cacheWriterJob = null
+                            }
                         }
                     }
-                } finally {
-                    synchronized(pendingCacheOps) {
-                        if (cacheWriterJob === job) cacheWriterJob = null
-                    }
+                    cacheWriterJob = job
+                    job
                 }
             }
-            cacheWriterJob = job
-            job
         }
-        toStart.start()
+        if (dropped) {
+            onDrop?.invoke()
+            return
+        }
+        toStart?.start()
     }
 
     // --- Direct peer executor & Security ---
@@ -442,8 +459,9 @@ class Remote(
         coreHost.onCacheRead = { eff ->
             if (cache == null) {
                 if (!closed) scope.launch { executeCacheRead(eff) }
+                else replySkippedCacheRead(eff)
             } else {
-                enqueueCacheOp { executeCacheRead(eff) }
+                enqueueCacheOp(onDrop = { replySkippedCacheRead(eff) }) { executeCacheRead(eff) }
             }
         }
         coreHost.onCacheWrite = { eff ->
@@ -455,7 +473,7 @@ class Remote(
             }
         }
         coreHost.onScheduleReadCache = { eff ->
-            enqueueCacheOp {
+            enqueueCacheOp(onDrop = { coreHost.deliverScheduleCacheLoaded(eff.opId, eff.machineId) }) {
                 try {
                     val rawBlob = cache?.blob(CacheBlobKeys.schedule(eff.machineId)) ?: ByteArray(0)
                     coreHost.deliverScheduleCacheLoaded(eff.opId, eff.machineId, rawBlob = rawBlob)
@@ -708,6 +726,36 @@ class Remote(
 
     // --- Storage Executor ---
 
+    private fun replySkippedCacheRead(eff: CacheReadEffect) {
+        when (eff.kindCase) {
+            CacheReadEffect.KindCase.BOOTSTRAP -> {
+                sendEvent {
+                    setLifecycle(
+                        LifecycleEvent.newBuilder().setCacheBootstrapLoaded(
+                            CacheBootstrapLoadedEvent.newBuilder()
+                                .setOpId(eff.bootstrap.opId)
+                                .setError("cache cleared"),
+                        ),
+                    )
+                }
+                _bootstrapped.value = true
+            }
+            CacheReadEffect.KindCase.EVENTS -> {
+                val req = eff.events
+                sendEvent {
+                    setLifecycle(
+                        LifecycleEvent.newBuilder().setCacheEventsLoaded(
+                            CacheEventsLoadedEvent.newBuilder()
+                                .setOpId(req.opId)
+                                .setSessionId(req.sessionId),
+                        ),
+                    )
+                }
+            }
+            else -> {}
+        }
+    }
+
     private suspend fun executeCacheRead(eff: CacheReadEffect) {
         when (eff.kindCase) {
             CacheReadEffect.KindCase.BOOTSTRAP -> {
@@ -946,10 +994,14 @@ class Remote(
     private fun detachAndStop(): Job? {
         closed = true
         running = false
-        val writerJob = synchronized(pendingCacheOps) {
+        val (writerJob, dropped) = synchronized(pendingCacheOps) {
             cacheClosed = true
+            val pending = pendingCacheOps.toList()
             pendingCacheOps.clear()
-            cacheWriterJob
+            cacheWriterJob to pending
+        }
+        for (op in dropped) {
+            runCatching { op.onDrop?.invoke() }
         }
         cleanup(
             { authorityJob.cancel() },

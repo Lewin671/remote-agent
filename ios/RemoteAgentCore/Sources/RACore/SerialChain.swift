@@ -56,6 +56,13 @@ public final class SerialChain: @unchecked Sendable {
         enqueue(Entry(work: work, onCancel: nil))
     }
 
+    public func run(
+        _ work: @escaping @Sendable () async -> Void,
+        onCancel: (@Sendable () -> Void)?
+    ) {
+        enqueue(Entry(work: work, onCancel: onCancel))
+    }
+
     @discardableResult
     public func run<T: Sendable>(_ work: @escaping @Sendable () async -> T) -> Task<T, Never> {
         let startGate = Gate()

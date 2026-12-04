@@ -597,7 +597,10 @@ class CoreHost(
         }
     }
 
+    @Volatile internal var debugEventObserverForTest: ((CoreEvent) -> Unit)? = null
+
     fun dispatchOnWorker(event: CoreEvent): EffectBatch {
+        debugEventObserverForTest?.invoke(event)
         val stamped = if (event.nowMs > 0L && event.monoMs > 0L) {
             event
         } else {

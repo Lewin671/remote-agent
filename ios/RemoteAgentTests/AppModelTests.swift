@@ -1018,6 +1018,78 @@ final class Harness {
         #expect(trace.withLock { $0 } == ["w2:start", "w2:end", "exec:close", "erase"])
     }
 
+    @Test func detachAccountRepliesToSkippedCacheReadsSoCoreNeverHangs() async throws {
+        let h = Harness(); defer { h.cleanUp() }
+        try await h.activateSyntheticAccount()
+        let host = h.model.coreHost
+        await host.lifecycleIdleForTesting()
+        let exec = h.executor
+
+        let writeStarted = SignalCounter()
+        let releaseWrite = SignalCounter()
+        exec.onCacheWrite = { eff in
+            if case .putMachine(let m)? = eff.kind, m.machineID == "m-block" {
+                writeStarted.signal()
+                try? await releaseWrite.wait(atLeast: 1)
+            }
+        }
+
+        let bootReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
+        let eventReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
+        let schedReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
+        let repliesDone = SignalCounter()
+        await host.setDebugEventObserver { ev in
+            switch ev.domain {
+            case .lifecycle(let lc):
+                switch lc.event {
+                case .cacheBootstrapLoaded(let b)?:
+                    bootReplies.withLock { $0.append((b.opID, b.error)) }
+                    repliesDone.signal()
+                case .cacheEventsLoaded(let e)?:
+                    eventReplies.withLock { $0.append((e.opID, e.sessionID)) }
+                    repliesDone.signal()
+                default:
+                    break
+                }
+            case .schedules(let sc):
+                if case .scheduleCacheLoaded(let s)? = sc.event {
+                    schedReplies.withLock { $0.append((s.opID, s.machineID)) }
+                    repliesDone.signal()
+                }
+            default:
+                break
+            }
+        }
+
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "m-block"; $0.raw = Data([1]) } },
+            PBCoreEffect.with { $0.storage.cacheRead.bootstrap = .with { $0.opID = 101 } },
+            PBCoreEffect.with { $0.storage.cacheRead.events = .with { $0.opID = 202; $0.sessionID = "s-drop" } },
+            PBCoreEffect.with { $0.storage.scheduleReadCache = .with { $0.opID = 303; $0.machineID = "m-drop" } },
+        ])
+        try await writeStarted.wait(atLeast: 1)
+
+        let drainWaiting = SignalCounter()
+        host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
+        defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
+
+        let detachTask = Task { await host.detachAccount() }
+        try await drainWaiting.wait(atLeast: 1)
+        releaseWrite.signal()
+        await detachTask.value
+
+        // Also issue a read while detached (executor == nil): Core must still get a reply.
+        await host.processEffectBatchForTesting([
+            PBCoreEffect.with { $0.storage.cacheRead.events = .with { $0.opID = 404; $0.sessionID = "s-detached" } },
+        ])
+
+        try await repliesDone.wait(atLeast: 4)
+        #expect(bootReplies.withLock { $0.map(\.0) } == [101])
+        #expect(bootReplies.withLock { $0.first?.1 } == "cache cleared")
+        #expect(eventReplies.withLock { $0.map(\.0) }.sorted() == [202, 404])
+        #expect(schedReplies.withLock { $0.map(\.0) } == [303])
+    }
+
     /// G10-2: logout (both `ClearAccountCachesEffect` and `resetLocalAccountAndLogout`) must clear
     /// all account-scoped UserDefaults keys (`homeScopeToken`, `usageCache`, `scheduleSeen`,
     /// `directPreferences`, and `SettingsStore`) while preserving device-only UI preferences.

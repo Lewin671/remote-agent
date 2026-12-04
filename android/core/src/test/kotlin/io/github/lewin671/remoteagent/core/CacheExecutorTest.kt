@@ -245,4 +245,95 @@ class CacheExecutorTest {
             runCurrent()
         }
     }
+
+    @Test
+    fun closeAndDrainCacheRepliesToDroppedAndLateCacheReadsSoCoreNeverHangs() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val sharedHost = CoreHost(workerDispatcher = dispatcher)
+        val memory = MemoryCache()
+        val writeEntered = CompletableDeferred<Unit>()
+        val releaseWrite = CompletableDeferred<Unit>()
+        val gated = object : CipherCache by memory {
+            override suspend fun putMachine(id: String, raw: ByteArray) {
+                if (id == "m-block") {
+                    writeEntered.complete(Unit)
+                    releaseWrite.await()
+                }
+                memory.putMachine(id, raw)
+            }
+        }
+        val bootReplies = mutableListOf<Pair<Long, String>>()
+        val eventReplies = mutableListOf<Pair<Long, String>>()
+        val scheduleReplies = mutableListOf<Pair<Long, String>>()
+        sharedHost.debugEventObserverForTest = { ev ->
+            if (ev.hasLifecycle()) {
+                val lc = ev.lifecycle
+                if (lc.hasCacheBootstrapLoaded()) {
+                    bootReplies += lc.cacheBootstrapLoaded.opId to lc.cacheBootstrapLoaded.error
+                }
+                if (lc.hasCacheEventsLoaded()) {
+                    eventReplies += lc.cacheEventsLoaded.opId to lc.cacheEventsLoaded.sessionId
+                }
+            }
+            if (ev.hasSchedules() && ev.schedules.hasScheduleCacheLoaded()) {
+                val sc = ev.schedules.scheduleCacheLoaded
+                scheduleReplies += sc.opId to sc.machineId
+            }
+        }
+        val remote = Remote(
+            account = Account("http://127.0.0.1:1", "dev-1"),
+            http = Api.defaultHttp(),
+            cache = gated,
+            dispatcher = dispatcher,
+            sharedCoreHost = sharedHost,
+        )
+        try {
+            val capturedCacheRead = sharedHost.onCacheRead
+            val capturedScheduleRead = sharedHost.onScheduleReadCache
+            sharedHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-block").setRaw(ByteString.copyFrom(byteArrayOf(1))))
+                    .build(),
+            )
+            // Queue bootstrap, events, and schedule reads behind the in-flight write.
+            capturedCacheRead(
+                CacheReadEffect.newBuilder()
+                    .setBootstrap(io.github.lewin671.remoteagent.core.proto.CacheReadBootstrap.newBuilder().setOpId(101L))
+                    .build(),
+            )
+            capturedCacheRead(
+                CacheReadEffect.newBuilder()
+                    .setEvents(CacheReadEvents.newBuilder().setOpId(202L).setSessionId("s-drop"))
+                    .build(),
+            )
+            capturedScheduleRead(
+                io.github.lewin671.remoteagent.core.proto.ScheduleReadCacheEffect.newBuilder()
+                    .setOpId(303L)
+                    .setMachineId("m-drop")
+                    .build(),
+            )
+            runCurrent()
+            assertTrue(writeEntered.isCompleted)
+
+            val drain = launch(dispatcher) { remote.closeAndDrainCache() }
+            runCurrent()
+            // Also fire a late read after cacheClosed=true.
+            capturedCacheRead(
+                CacheReadEffect.newBuilder()
+                    .setEvents(CacheReadEvents.newBuilder().setOpId(404L).setSessionId("s-late"))
+                    .build(),
+            )
+            releaseWrite.complete(Unit)
+            drain.join()
+            runCurrent()
+
+            assertEquals(listOf(101L to "cache cleared"), bootReplies)
+            assertEquals(listOf(202L to "s-drop", 404L to "s-late"), eventReplies)
+            assertEquals(listOf(303L to "m-drop"), scheduleReplies)
+        } finally {
+            releaseWrite.complete(Unit)
+            sharedHost.close()
+            runCurrent()
+        }
+    }
 }
