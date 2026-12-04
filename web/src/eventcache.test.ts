@@ -420,3 +420,59 @@ it("removeSession and removeMachine clear in-memory openSessions pins", async ()
   expect(await cache.read("s1")).toEqual([]);
   expect(await cache.read("s2")).toEqual([]);
 });
+
+it("pinSessionOpen prevents concurrent trim from evicting a session before queued setSessionOpen runs (G10-6)", async () => {
+  const { pinSessionOpen } = await import("./eventcache");
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+
+  await cache.append("s-pinned", [row(1n)]);
+  await setUsage("s-pinned", 300 * 1024 * 1024, 1);
+  pinSessionOpen("s-pinned");
+  await cache.trim();
+
+  expect(await cache.read("s-pinned")).toHaveLength(1);
+});
+
+it("ensureAccountInTx clears unstamped stale entries while preserving scope-hmac-key (G10-10)", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+  const scopeKey = new Uint8Array(32).fill(5);
+  await cache.set("scope-hmac-key", scopeKey);
+  await cache.append("stale-s", [row(1n)]);
+
+  await cache.putMachine("m-fresh", new Uint8Array([9, 8]), ACCOUNT);
+  expect(await cache.read("stale-s")).toEqual([]);
+  const boot = await cache.readBootstrap(ACCOUNT);
+  expect(boot.machines).toEqual([new Uint8Array([9, 8])]);
+  expect(boot.scopeHmacKey).toEqual(scopeKey);
+});
+
+it("scheduleTrim skips second trim pass after clearEventCache bumps dbEpoch (G10-4)", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const cache = eventCache()!;
+
+  await cache.append("s1", [row(1n)]);
+  const trimSpy = vi.spyOn(cache, "trim");
+  // Trigger clearEventCache while the scheduled trim timer is pending.
+  await clearEventCache();
+  await vi.advanceTimersByTimeAsync(1500);
+  expect(trimSpy).not.toHaveBeenCalled();
+
+  // Trigger the in-flight trimJob race: timer fires while trimJob is running, then clearEventCache runs before trimJob resolves.
+  await cache.append("s2", [row(1n)]);
+  const firstTrim = cache.trim();
+  // Fire the 1000ms timer while firstTrim is still in-flight (so the timer callback awaits trimJob).
+  vi.advanceTimersByTime(1000);
+  // clearEventCache bumps dbEpoch and awaits firstTrim.
+  await clearEventCache();
+  await firstTrim;
+  await Promise.resolve();
+  await Promise.resolve();
+  // Only our explicit cache.trim() call should have run; the scheduled second pass must be skipped.
+  expect(trimSpy).toHaveBeenCalledTimes(1);
+});

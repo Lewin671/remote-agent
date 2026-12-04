@@ -103,11 +103,14 @@ function accountSig(account: CacheAccountKey): string {
 
 function scheduleTrim() {
   if (trimTimer !== undefined) return;
+  const epoch = dbEpoch;
   trimTimer = setTimeout(() => {
     trimTimer = undefined;
+    if (epoch !== dbEpoch) return;
     // An append during a trim needs a pass after that trim's snapshot.
     void (async () => {
       await trimJob?.catch(() => undefined);
+      if (epoch !== dbEpoch) return;
       await idbCache.trim();
     })().catch(() => undefined);
   }, 1000);
@@ -173,7 +176,7 @@ async function ensureAccountInTx(tx: IDBTransaction, account: CacheAccountKey): 
   if (stampedAccountSig === sig) return;
   const values = tx.objectStore(VALUES);
   const existing = await result(values.get(ACCOUNT_KEY));
-  if (existing !== undefined && !accountMatches(existing, account)) {
+  if (!accountMatches(existing, account)) {
     const scopeKey = await result(values.get(SCOPE_HMAC_KEY));
     tx.objectStore(MACHINES).clear();
     tx.objectStore(SESSIONS).clear();
@@ -308,9 +311,10 @@ const idbCache: EventCache = {
   async putMachine(machineId, raw, account) {
     if (!machineId || raw.byteLength === 0) return;
     const sig = accountSig(account);
+    const conn = await db();
     const epoch = dbEpoch;
     const needsStamp = stampedAccountSig !== sig;
-    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [MACHINES], "readwrite");
+    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [MACHINES], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     tx.objectStore(MACHINES).put(raw, machineId);
     await done(tx);
@@ -320,9 +324,10 @@ const idbCache: EventCache = {
   async putSession(sessionId, machineId, raw, account) {
     if (!sessionId || raw.byteLength === 0) return;
     const sig = accountSig(account);
+    const conn = await db();
     const epoch = dbEpoch;
     const needsStamp = stampedAccountSig !== sig;
-    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
+    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     const rec: SessionRecord = { sessionId, machineId, raw, listed: true };
     tx.objectStore(SESSIONS).put(rec);
@@ -333,9 +338,10 @@ const idbCache: EventCache = {
   async keepSessionOwner(sessionId, machineId, account) {
     if (!sessionId || !machineId) return;
     const sig = accountSig(account);
+    const conn = await db();
     const epoch = dbEpoch;
     const needsStamp = stampedAccountSig !== sig;
-    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
+    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     const store = tx.objectStore(SESSIONS);
     const existing = await result(store.get(sessionId) as IDBRequest<SessionRecord | undefined>);
@@ -349,9 +355,10 @@ const idbCache: EventCache = {
   async putPrefs(raw, account) {
     if (raw.byteLength === 0) return;
     const sig = accountSig(account);
+    const conn = await db();
     const epoch = dbEpoch;
     const needsStamp = stampedAccountSig !== sig;
-    const tx = (await db()).transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [VALUES], "readwrite");
+    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [VALUES], "readwrite");
     if (needsStamp) await ensureAccountInTx(tx, account);
     tx.objectStore(VALUES).put({ bytes: raw, deviceId: account.deviceId, server: account.server }, "prefs");
     await done(tx);
@@ -473,6 +480,11 @@ async function trimCache() {
 /** The cache in this browser's IndexedDB; none where there is no IndexedDB. */
 export function eventCache(): EventCache | undefined {
   return typeof indexedDB === "undefined" ? undefined : idbCache;
+}
+
+/** Synchronously pins a session open before queued writes run so background trim cannot evict it. */
+export function pinSessionOpen(sid: string): void {
+  if (sid) openSessions.add(sid);
 }
 
 /** Releases all in-memory open-session eviction pins (e.g. on CoreHost dispose/detach). */

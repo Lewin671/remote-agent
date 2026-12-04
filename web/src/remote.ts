@@ -85,7 +85,7 @@ import { relayFetch } from "./transport";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
 import { apiBase, errorMessage as errorText } from "./crypto";
 import { ImageFormat } from "./gen/remoteagent/v1/event_pb";
-import { CACHE_PAGE_SIZE, eventCache, type CachedEventRow, type EventCache } from "./eventcache";
+import { CACHE_PAGE_SIZE, eventCache, pinSessionOpen, type CachedEventRow, type EventCache } from "./eventcache";
 import { type StoredAccount } from "./storage";
 
 export { apiBase, errorText };
@@ -507,6 +507,9 @@ export class Remote implements CoreExecutor {
 
   prepareCacheWrite(eff: CacheWriteEffect): (() => Promise<void>) | undefined {
     const payload = this.extractCacheWrite(eff);
+    if (payload?.kind === "sessionOpen" && payload.open && !this.closed) {
+      pinSessionOpen(payload.sessionId);
+    }
     return payload ? () => this.writeCachePayload(payload) : undefined;
   }
 
@@ -680,7 +683,7 @@ export class Remote implements CoreExecutor {
     const termUrl = apiBase(this.account.server).replace(/^http/, "ws") + "/v1/term";
     const opId = this.nextTerminalOpId++;
     let streamId = "";
-    const sockets = new Map<string, FrameStream>();
+    const sockets = new Map<string, { sock: FrameStream; reportClose: (error: string, transportError: boolean, code?: number) => void }>();
     let closed = false;
     let settled = false;
     let resolveOpening: () => void = () => {};
@@ -694,7 +697,7 @@ export class Remote implements CoreExecutor {
 
     const closeSocket = (legId: Uint8Array) => {
       if (legId.byteLength === 0) {
-        for (const s of sockets.values()) s.close();
+        for (const s of sockets.values()) s.sock.close();
         sockets.clear();
         return;
       }
@@ -702,7 +705,7 @@ export class Remote implements CoreExecutor {
       const s = sockets.get(key);
       if (s) {
         sockets.delete(key);
-        s.close();
+        s.sock.close();
       }
     };
     const abort = () => finish(l10n.t("errors.terminal_connection_canceled"));
@@ -745,12 +748,11 @@ export class Remote implements CoreExecutor {
       const prev = sockets.get(key);
       if (prev) {
         sockets.delete(key);
-        prev.close();
+        prev.sock.close();
       }
       const sock = this.deviceLink.openPathStream(termUrl);
-      sockets.set(key, sock);
       const reportClose = (error: string, transportError: boolean, code?: number) => {
-        if (sockets.get(key) !== sock) return;
+        if (sockets.get(key)?.sock !== sock) return;
         sockets.delete(key);
         if (closed) return;
         host.terminalSocket({
@@ -762,17 +764,19 @@ export class Remote implements CoreExecutor {
           transportError,
         });
       };
+      sockets.set(key, { sock, reportClose });
       sock.onOpen = () => {
-        if (closed || sockets.get(key) !== sock) { sock.close(); return; }
+        if (closed || sockets.get(key)?.sock !== sock) { sock.close(); return; }
         try {
           sock.send(new Uint8Array(eff.helloBytes));
           host.terminalSocket({ streamId: eff.streamId, legId, opened: true });
         } catch (e) {
+          try { sock.close(); } catch { /* ignore */ }
           reportClose(errorText(e), true);
         }
       };
       sock.onFrame = (data) => {
-        if (closed || sockets.get(key) !== sock) return;
+        if (closed || sockets.get(key)?.sock !== sock) return;
         const raw = new Uint8Array(data);
         if (!reserveBackpressure(raw.byteLength)) return;
         host.terminalInboundBytes(eff.streamId, raw);
@@ -795,6 +799,8 @@ export class Remote implements CoreExecutor {
             if (closed) break;
             await onFrame(frame);
           }
+        } catch {
+          // Keep delivery queue alive if a frame consumer throws.
         } finally {
           releaseBackpressure(cf, cb);
         }
@@ -845,8 +851,15 @@ export class Remote implements CoreExecutor {
         this.terminalStreams.set(streamId, {
           onRelaySend: (sendEff) => {
             if (closed) return;
-            const s = sockets.get(legKey(sendEff.legId));
-            if (s?.ready) s.send(sendEff.sealedEnvelope as Uint8Array<ArrayBuffer>);
+            const entry = sockets.get(legKey(sendEff.legId));
+            if (entry?.sock.ready) {
+              try {
+                entry.sock.send(sendEff.sealedEnvelope as Uint8Array<ArrayBuffer>);
+              } catch (e) {
+                try { entry.sock.close(); } catch { /* ignore */ }
+                entry.reportClose(errorText(e), true);
+              }
+            }
           },
           onOpenSocket: openSocket,
           onCloseSocket: (closeEff) => closeSocket(closeEff.legId),
