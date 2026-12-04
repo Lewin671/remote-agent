@@ -505,6 +505,9 @@ func clearTerminalQueues(ts *activeTerminal) {
 	ts.pendingHistory = nil
 	ts.pendingHistoryReqID = ""
 	ts.inFlightSendOp = nil
+	for _, plain := range ts.cachedInputPlain {
+		clear(plain)
+	}
 	ts.cachedInputPlain = nil
 	ts.sendPendingFrames = 0
 	ts.sendPendingBytes = 0
@@ -522,10 +525,14 @@ func (e *Engine) pruneCachedTerminalInputs(ts *activeTerminal) {
 		return
 	}
 	coord := e.ensureTransportCoord()
-	for seq := range ts.cachedInputPlain {
+	for seq, plain := range ts.cachedInputPlain {
 		if !coord.TerminalInputCacheHas(ts.streamID, seq) {
+			clear(plain)
 			delete(ts.cachedInputPlain, seq)
 		}
+	}
+	if len(ts.cachedInputPlain) == 0 {
+		ts.cachedInputPlain = nil
 	}
 }
 
@@ -1025,8 +1032,8 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 			ts.cachedInputPlain = make(map[uint64][]byte)
 		}
 		ts.cachedInputPlain[op.termSeq] = op.termPlainInput
-		e.pruneCachedTerminalInputs(ts)
 	}
+	e.pruneCachedTerminalInputs(ts)
 	if op.termChunkBytes > 0 {
 		ts.sendPendingBytes = max(0, ts.sendPendingBytes-op.termChunkBytes)
 	}
@@ -1385,6 +1392,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 		return true
 	}
 	if eff.NeedsConfirmation {
+		e.pruneCachedTerminalInputs(ts)
 		ts.reconnecting = false
 		if ts.pendingHistory != nil {
 			reqID := ts.pendingHistoryReqID

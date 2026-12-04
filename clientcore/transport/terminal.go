@@ -85,12 +85,21 @@ type CoordTerminalInputBlocked struct {
 	StreamID string
 }
 
+// CoordTerminalInputPruned notifies the terminal pipe that linkcore evicted
+// acknowledged input frames without unblocking the send pump (e.g. while
+// waiting for a stop-admission barrier), so plaintext input copies can be
+// pruned and zeroed immediately.
+type CoordTerminalInputPruned struct {
+	StreamID string
+}
+
 func (CoordTerminalSend) coordEffect()         {}
 func (CoordTerminalDeliver) coordEffect()      {}
 func (CoordTerminalAttachRelay) coordEffect()  {}
 func (CoordTerminalState) coordEffect()        {}
 func (CoordTerminalInputReady) coordEffect()   {}
 func (CoordTerminalInputBlocked) coordEffect() {}
+func (CoordTerminalInputPruned) coordEffect()  {}
 
 type earlyTermOutput struct {
 	seq        uint64
@@ -1196,6 +1205,7 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 			Token:     tok,
 			State:     rep.State,
 		}
+		prevCacheLen := ct.stream.InputCacheLen()
 		toResend, needBarrier, needConfirm := ct.stream.ReconcileStatus(safeNowUint64(now), snap)
 		if needConfirm {
 			ct.needsConfirm = true
@@ -1216,6 +1226,9 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 				NeedsConfirmation: true,
 			})
 		} else if needBarrier {
+			if ct.stream.InputCacheLen() < prevCacheLen {
+				c.emit(CoordTerminalInputPruned{StreamID: ct.streamID})
+			}
 			var bid [16]byte
 			if _, err := c.randPool.Read(bid[:]); err != nil {
 				c.maybeNeedEntropy(CoordEntropyRefillBytes)

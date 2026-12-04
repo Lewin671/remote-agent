@@ -577,6 +577,11 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 				e.pumpTerminalSendQueue(ctx, ts)
 			}
 
+		case transport.CoordTerminalInputPruned:
+			if ts := e.activeTerminals[eff.StreamID]; ts != nil && !ts.closed {
+				e.pruneCachedTerminalInputs(ts)
+			}
+
 		case transport.CoordTerminalInputBlocked:
 			// Handled synchronously in finishTerminalSeal.
 

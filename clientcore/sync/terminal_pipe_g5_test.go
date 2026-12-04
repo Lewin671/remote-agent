@@ -1672,3 +1672,161 @@ func TestTerminalPipe_ConfirmStateCapturesInputsOnceAndFailsDroppedHistory(t *te
 		}
 	})
 }
+
+func TestTerminalPipe_CachedInputPlainPrunedSynchronouslyOnEviction(t *testing.T) {
+	openDirectTerm := func(t *testing.T, sid string) (*directSyncHarness, string, []byte) {
+		t.Helper()
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList(sid)
+		h.driveDirectHandshake()
+		h.ensureSessionSeed(sid)
+		openRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 1, SessionId: sid, MachineId: h.daemon.id},
+			}}},
+		})
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range openRes.Effects {
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		if openSock == nil {
+			t.Fatal("expected TerminalOpenSocketEffect")
+		}
+		streamID := openSock.StreamId
+		sockRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: openSock.LegId, Opened: true},
+			}}},
+		})
+		_ = h.drainCryptoEffects(sockRes.Effects)
+		ts := h.eng.activeTerminals[streamID]
+		confirmRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.onTerminalOpenCmdSettled(ctx, ts.openReqID, outcome.Executed, "", world.Reason{})
+		})
+		_ = h.drainCryptoEffects(confirmRes.Effects)
+		return h, streamID, openSock.LegId
+	}
+
+	sendDaemonControl := func(h *directSyncHarness, ctrlType uint64, body []byte) {
+		var daemonRaw [][]byte
+		var handleDaemon func([]linkcore.Effect)
+		handleDaemon = func(effs []linkcore.Effect) {
+			for _, eff := range effs {
+				switch eff := eff.(type) {
+				case linkcore.SignFrame:
+					sig := ed25519.Sign(h.daemon.signPriv, eff.Message)
+					handleDaemon(h.daemonSec.Handle(linkcore.FrameSigned{Op: eff.Op, Signature: sig}, uint64(h.now)))
+				case linkcore.TransmitFrame:
+					daemonRaw = append(daemonRaw, eff.Raw)
+				}
+			}
+		}
+		handleDaemon(h.daemonSec.Handle(linkcore.QueueControl{Type: ctrlType, Body: body}, uint64(h.now)))
+		for _, raw := range daemonRaw {
+			rawFrame := protowire.AppendBytes(protowire.AppendTag(nil, 11, protowire.BytesType), raw)
+			res := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+					StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: h.eng.legID, RawServerFrame: rawFrame},
+				}}},
+			})
+			_ = h.drainCryptoEffects(res.Effects)
+		}
+	}
+
+	sendInputs := func(h *directSyncHarness, streamID string, items ...[]byte) {
+		for _, b := range items {
+			res := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind:     &corev1.TerminalInputAction_Input{Input: b},
+					},
+				}}},
+			})
+			_ = h.drainCryptoEffects(res.Effects)
+		}
+	}
+
+	t.Run("fail_stop_ack_prunes_and_zeroes_applied_plaintext_immediately", func(t *testing.T) {
+		h, streamID, _ := openDirectTerm(t, "s-prune-failstop-ack")
+		sendInputs(h, streamID, []byte("secret-password\n"), []byte("next-cmd\n"))
+		ts := h.eng.activeTerminals[streamID]
+		seq1Ref := ts.cachedInputPlain[1]
+		if len(seq1Ref) == 0 || len(ts.cachedInputPlain) != 2 {
+			t.Fatalf("expected 2 cached plaintexts before ack, got %d", len(ts.cachedInputPlain))
+		}
+		ackBody := linkcore.EncodeTermAck(linkcore.TermAckMsg{
+			Stream:    streamID,
+			Direction: linkcore.TermDirToDaemon,
+			State: linkcore.TermWatermark{
+				Processed:      2,
+				InputSuccess:   1,
+				FailedInputSeq: 2,
+				Details: []linkcore.TermFrameStatus{
+					{Seq: 2, Outcome: linkcore.TermOutcomeInputPartialUnknown},
+				},
+			},
+		})
+		sendDaemonControl(h, linkcore.ControlAck, ackBody)
+		if _, still := ts.cachedInputPlain[1]; still {
+			t.Fatal("applied seq=1 plaintext must be pruned immediately on fail-stop ControlAck")
+		}
+		for _, b := range seq1Ref {
+			if b != 0 {
+				t.Fatalf("expected evicted plaintext buffer to be zeroed, found non-zero byte %x", b)
+			}
+		}
+	})
+
+	t.Run("stream_failed_prunes_applied_plaintext_immediately", func(t *testing.T) {
+		h, streamID, _ := openDirectTerm(t, "s-prune-streamfailed")
+		sendInputs(h, streamID, []byte("secret-token\n"), []byte("fail-cmd\n"))
+		ts := h.eng.activeTerminals[streamID]
+		if len(ts.cachedInputPlain) != 2 {
+			t.Fatalf("expected 2 cached plaintexts, got %d", len(ts.cachedInputPlain))
+		}
+		sfBody := linkcore.EncodeStreamFailed(linkcore.StreamFailedMsg{
+			Stream: streamID,
+			InputFailure: linkcore.TermFrameStatus{
+				Seq:     2,
+				Outcome: linkcore.TermOutcomeInputPartialUnknown,
+			},
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed:      2,
+					InputSuccess:   1,
+					FailedInputSeq: 2,
+				},
+			},
+		})
+		sendDaemonControl(h, linkcore.ControlStreamFailed, sfBody)
+		if _, still := ts.cachedInputPlain[1]; still {
+			t.Fatal("applied seq=1 plaintext must be pruned immediately on ControlStreamFailed")
+		}
+	})
+
+	t.Run("pure_relay_fallback_clear_input_cache_prunes_all_plaintexts_immediately", func(t *testing.T) {
+		h, streamID, _ := openDirectTerm(t, "s-prune-purerelay")
+		// Fill ~56 KiB of 64 KiB cache while direct is up.
+		chunk := bytes.Repeat([]byte("P"), 8*1024)
+		for i := 0; i < 7; i++ {
+			sendInputs(h, streamID, chunk)
+		}
+		ts := h.eng.activeTerminals[streamID]
+		if len(ts.cachedInputPlain) != 7 {
+			t.Fatalf("expected 7 cached plaintexts, got %d", len(ts.cachedInputPlain))
+		}
+		// Drop direct PC while relay stays open; sending one more 8 KiB chunk hits ClearInputCache() -> pure relay!
+		_ = h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcClosed{
+				DirectPcClosed: &corev1.DirectPcClosedEvent{PcId: h.readPCID, Reason: "direct-lost"},
+			}}},
+		})
+		sendInputs(h, streamID, chunk)
+		if len(ts.cachedInputPlain) != 0 {
+			t.Fatalf("expected cachedInputPlain pruned to 0 on pure-relay ClearInputCache, got %d entries", len(ts.cachedInputPlain))
+		}
+	})
+}
