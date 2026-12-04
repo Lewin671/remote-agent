@@ -1,7 +1,6 @@
 package io.github.lewin671.remoteagent.data
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.util.Log
 import androidx.room.Dao
 import androidx.room.Database
@@ -191,12 +190,9 @@ abstract class CacheDb : RoomDatabase() {
         fun open(context: Context): CacheDb {
             var disk: CacheDb? = null
             return try {
-                // Check before Room can invoke its existing destructive fallback.
-                // Unsupported files stay untouched and this run uses memory instead.
-                val file = context.getDatabasePath(NAME)
-                if (file.exists()) SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use {
-                    check(it.version == 3) { "Unsupported cache version" }
-                }
+                // Cache is rebuildable ciphertext (AGENTS.md 「不写兼容逻辑」): Room's
+                // fallbackToDestructiveMigration(true) wipes and recreates on any schema
+                // version mismatch (upgrade or downgrade), matching Web and iOS.
                 disk = diskBuilder(context).build()
                 disk.openHelper.writableDatabase
                 disk

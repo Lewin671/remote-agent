@@ -586,30 +586,28 @@ class RoomCacheTest {
         assertFalse(access.times().containsKey("legacy-b"))
     }
 
-    @Test fun unsupportedOlderVersionUsesMemoryAndLeavesTheFileBytesUnchanged() = runTest {
+    @Test fun olderVersionRebuildsPersistentCacheOnDisk() = runTest {
         val context = RuntimeEnvironment.getApplication()
         existingDatabase(2).use { it.putEvents("old") }
-        val file = context.getDatabasePath(CacheDb.NAME)
-        val original = file.readBytes()
         val app = RaApp()
         ContextWrapper::class.java.getDeclaredMethod("attachBaseContext", Context::class.java)
             .apply { isAccessible = true }.invoke(app, context)
         val db = app.db.also { databases += it }
         assertSame(db, app.db)
         assertTrue("open must validate eagerly", db.isOpen)
+        assertNotNull("version mismatch must rebuild on disk, not fall back to memory", db.openHelper.databaseName)
         val cache = cache(db.dao(), Long.MAX_VALUE)
         assertTrue(cache.newestEvents("old").isEmpty())
-        cache.seed("temporary", 20)
-        assertEquals(listOf(1L, 2L), cache.newestEvents("temporary").map(::seqOf))
-        assertArrayEquals(original, file.readBytes())
+        cache.seed("persisted", 20)
+        assertEquals(listOf(1L, 2L), cache.newestEvents("persisted").map(::seqOf))
         cache.close()
         backgroundScope.coroutineContext[kotlinx.coroutines.Job]!!.children.toList().forEach { it.join() }
         db.close()
-        assertArrayEquals(original, file.readBytes())
+
         val next = CacheDb.open(context).also { databases += it }
-        assertTrue(next.dao().events("temporary").isEmpty())
+        assertNotNull(next.openHelper.databaseName)
+        assertEquals(listOf(1L, 2L), next.dao().events("persisted").map { it.seq })
         next.close()
-        assertArrayEquals(original, file.readBytes())
     }
 
     @Test fun healthyCacheOpensEagerlyAndRemainsPersistent() = runTest {
@@ -625,17 +623,20 @@ class RoomCacheTest {
         assertArrayEquals(byteArrayOf(1, 2, 3), reopened.dao().blob("retained")!!.data)
     }
 
-    @Test fun downgradeUsesMemoryAndLeavesTheFileBytesUnchanged() = runTest {
+    @Test fun downgradeRebuildsPersistentCacheOnDisk() = runTest {
         val context = RuntimeEnvironment.getApplication()
         existingDatabase().use { it.putEvents("old"); it.version = 5 }
-        val file = context.getDatabasePath(CacheDb.NAME)
-        val original = file.readBytes()
         val db = CacheDb.open(context).also { databases += it }
         assertTrue(db.isOpen)
-        db.dao().put(BlobRow("temporary", byteArrayOf(1)))
-        assertArrayEquals(byteArrayOf(1), db.dao().blob("temporary")!!.data)
+        assertNotNull("downgrade must rebuild on disk, not fall back to memory", db.openHelper.databaseName)
+        assertTrue(db.dao().events("old").isEmpty())
+        db.dao().put(BlobRow("persisted", byteArrayOf(1)))
         db.close()
-        assertArrayEquals(original, file.readBytes())
+
+        val next = CacheDb.open(context).also { databases += it }
+        assertNotNull(next.openHelper.databaseName)
+        assertArrayEquals(byteArrayOf(1), next.dao().blob("persisted")!!.data)
+        next.close()
     }
 
     @Test fun schemaValidationFailureUsesMemoryAndLeavesTheFileBytesUnchanged() = runTest {
