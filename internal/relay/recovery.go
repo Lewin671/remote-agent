@@ -222,8 +222,14 @@ func (r *Relay) session(parent context.Context, acct *Account, d *dispatcher) er
 		d.security.revalidateStreams()
 		d.security.requestSync()
 	}
-	tick := time.NewTicker(100 * time.Millisecond)
-	defer tick.Stop()
+	var tickC <-chan time.Time
+	if r.recoveryTicks != nil {
+		tickC = r.recoveryTicks
+	} else {
+		tick := time.NewTicker(100 * time.Millisecond)
+		defer tick.Stop()
+		tickC = tick.C
+	}
 	lastWallTick := time.Now()
 	for {
 		now := nowFn()
@@ -351,7 +357,7 @@ func (r *Relay) session(parent context.Context, acct *Account, d *dispatcher) er
 				continue
 			}
 			onWake()
-		case <-tick.C:
+		case <-tickC:
 			wallNow := time.Now()
 			if wallNow.Sub(lastWallTick) > wakeJumpThreshold || wallNow.UnixNano()-lastWallTick.UnixNano() > int64(wakeJumpThreshold) {
 				onWake()
@@ -370,6 +376,9 @@ func (r *Relay) session(parent context.Context, acct *Account, d *dispatcher) er
 				}
 				wanted = true
 				wantedReason = mergeDialReason(wantedReason, dialReasonSuspect)
+			}
+			if r.onRecoveryTick != nil {
+				r.onRecoveryTick()
 			}
 		case old := <-ended:
 			if websocket.CloseStatus(old.exitErr) == websocket.StatusPolicyViolation && old.token == cachedToken {

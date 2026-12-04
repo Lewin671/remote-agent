@@ -53,23 +53,23 @@ func TestRecoveryNetworkChangeRetiresOnlyTheObsoleteSecurityRound(t *testing.T) 
 	})
 	select {
 	case <-entered:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("security round did not start")
 	}
 	select {
 	case <-ready:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("initial path did not authenticate")
 	}
 	changes <- 1
 	select {
 	case <-canceled:
-	case <-time.After(2 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("old security HTTP still blocks the new network")
 	}
 	select {
 	case <-ready:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("new authenticated path waited for the obsolete round")
 	}
 	s := e.session(t, "security-recovery", 0)
@@ -134,8 +134,16 @@ func TestRecoveryBlackholeBecomesUsableWithoutSocketClose(t *testing.T) {
 	})
 	e.backend.add(t, "recovery")
 	var readyCount atomic.Int32
+	ticks := make(chan time.Time, 4)
+	tickDone := make(chan struct{}, 4)
 	e.startRelayBackend(e.backend, func(r *relay.Relay) {
 		relay.SetRecoveryNowForTest(r, nowFn)
+		relay.SetRecoveryTicksForTest(r, ticks, func() {
+			select {
+			case tickDone <- struct{}{}:
+			default:
+			}
+		})
 		relay.SetOnFrameForTest(r, func(isHeartbeat bool) {
 			if isHeartbeat {
 				select {
@@ -153,29 +161,35 @@ func TestRecoveryBlackholeBecomesUsableWithoutSocketClose(t *testing.T) {
 	// Establish 1s heartbeat cadence deterministically: wait for OnFrame after each heartbeat.
 	select {
 	case <-hbProcessed:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("first heartbeat was not processed")
 	}
 	advance(time.Second)
 	hbSent <- struct{}{}
 	select {
 	case <-hbProcessed:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("second heartbeat was not processed")
 	}
 
 	// A 10s silence (well above old 3s threshold, below 15s floor) must NOT replace the leg.
 	advance(10 * time.Second)
-	time.Sleep(150 * time.Millisecond)
+	ticks <- nowFn()
+	select {
+	case <-tickDone:
+	case <-t.Context().Done():
+		t.Fatal("recovery tick did not run after 10s silence")
+	}
 	if got := attempts.Load(); got != 1 {
 		t.Fatalf("falsely suspected leg after 10s silence: attempts=%d", got)
 	}
 
 	// Advancing past 15s silence triggers suspect recovery and restores usability.
 	advance(6 * time.Second)
+	ticks <- nowFn()
 	select {
 	case <-secondReady:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("silent blackhole leg did not recover after exceeding liveness threshold")
 	}
 	e.online(t, true)
@@ -303,7 +317,7 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 	})
 	select {
 	case <-firstReady:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("initial leg did not become ready")
 	}
 
@@ -313,7 +327,7 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 		sendHB <- struct{}{}
 		select {
 		case <-hbProcessed:
-		case <-time.After(3 * time.Second):
+		case <-t.Context().Done():
 			t.Fatalf("heartbeat %d was not processed", i+1)
 		}
 	}
@@ -322,7 +336,7 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 	advance(16 * time.Second)
 	select {
 	case <-candidateAtHello:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("suspect candidate dial did not reach pre-hello gate")
 	}
 
@@ -332,7 +346,7 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 	sendHB <- struct{}{}
 	select {
 	case <-hbProcessed:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("resumed heartbeat was not processed")
 	}
 
@@ -340,12 +354,12 @@ func TestRecoverySuspectDialAbortsIfActiveLegResumesBeforeHello(t *testing.T) {
 	freeCandidate()
 	select {
 	case <-aborted:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("candidate dial did not emit aborted event after active leg resumed")
 	}
 	select {
 	case <-candidateClosed:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("candidate websocket was not closed after abort")
 	}
 
@@ -408,13 +422,13 @@ func TestRecoveryLostLegReconnectsImmediately(t *testing.T) {
 	})
 	select {
 	case <-firstReady:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("initial leg did not become ready")
 	}
 	close(dropFirst)
 	select {
 	case <-secondReady:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("truly dropped leg did not reconnect after lost event")
 	}
 	eventsMu.Lock()
@@ -538,7 +552,21 @@ func TestRecoveryNetworkHintKeepsHealthyTerminalAndExecution(t *testing.T) {
 
 func TestRecoveryDoesNotSuspectBeforeTwoHeartbeats(t *testing.T) {
 	var attempts atomic.Int32
-	firstReady := make(chan struct{}, 1)
+	var clockMu sync.Mutex
+	fakeNow := time.Now()
+	nowFn := func() time.Time {
+		clockMu.Lock()
+		defer clockMu.Unlock()
+		return fakeNow
+	}
+	advance := func(d time.Duration) {
+		clockMu.Lock()
+		fakeNow = fakeNow.Add(d)
+		clockMu.Unlock()
+	}
+	hbProcessed := make(chan struct{}, 2)
+	ticks := make(chan time.Time, 4)
+	tickDone := make(chan struct{}, 4)
 	e := setupWithHandler(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != "/v1/stream" || attempts.Add(1) > 1 {
@@ -561,7 +589,6 @@ func TestRecoveryDoesNotSuspectBeforeTwoHeartbeats(t *testing.T) {
 			if ws.Write(r.Context(), websocket.MessageBinary, hb) != nil {
 				return
 			}
-			close(firstReady)
 			// Protocol 16 may send directed peer probes while the server stays
 			// silent. Drain them without ending this deliberately quiet leg.
 			for {
@@ -572,10 +599,38 @@ func TestRecoveryDoesNotSuspectBeforeTwoHeartbeats(t *testing.T) {
 		})
 	})
 	e.backend.add(t, "no-suspect")
-	e.startRelay()
-	<-firstReady
-	// With only 1 heartbeat observed, silence threshold must remain at 60s rather than 3s.
-	time.Sleep(3500 * time.Millisecond)
+	e.startRelayBackend(e.backend, func(r *relay.Relay) {
+		relay.SetRecoveryNowForTest(r, nowFn)
+		relay.SetRecoveryTicksForTest(r, ticks, func() {
+			select {
+			case tickDone <- struct{}{}:
+			default:
+			}
+		})
+		relay.SetOnFrameForTest(r, func(isHeartbeat bool) {
+			if isHeartbeat {
+				select {
+				case hbProcessed <- struct{}{}:
+				default:
+				}
+			}
+		})
+	})
+	select {
+	case <-hbProcessed:
+	case <-t.Context().Done():
+		t.Fatal("first heartbeat was not processed")
+	}
+	// With only 1 heartbeat observed, silence threshold must remain at 60s rather than 3s/15s.
+	advance(50 * time.Second)
+	for range 2 {
+		ticks <- nowFn()
+		select {
+		case <-tickDone:
+		case <-t.Context().Done():
+			t.Fatal("recovery tick did not run")
+		}
+	}
 	if got := attempts.Load(); got != 1 {
 		t.Fatalf("suspected leg before 2 heartbeats: attempts=%d", got)
 	}
@@ -604,10 +659,18 @@ func TestRecoveryPreservesReadyCandidateOnHintUnlessRouteGone(t *testing.T) {
 			changes := make(chan uint64, 4)
 			ready := make(chan struct{}, 8)
 			hintSeen := make(chan struct{}, 8)
+			ticks := make(chan time.Time, 4)
+			tickDone := make(chan struct{}, 4)
 			var injected atomic.Bool
 			e.startRelayBackend(e.backend, func(r *relay.Relay) {
 				relay.SetNetworkChangesForTest(r, changes)
 				relay.SetRouteAvailableForTest(r, func(net.IP) bool { return tc.routeAvailable })
+				relay.SetRecoveryTicksForTest(r, ticks, func() {
+					select {
+					case tickDone <- struct{}{}:
+					default:
+					}
+				})
 				relay.ObserveRecoveryForTest(r, func(ev string) {
 					if ev == "ready" {
 						ready <- struct{}{}
@@ -620,23 +683,32 @@ func TestRecoveryPreservesReadyCandidateOnHintUnlessRouteGone(t *testing.T) {
 						changes <- 2
 						select {
 						case <-hintSeen:
-						case <-time.After(2 * time.Second):
+						case <-t.Context().Done():
 						}
 					}
 				})
 			})
 			select {
 			case <-ready:
-			case <-time.After(3 * time.Second):
+			case <-t.Context().Done():
 				t.Fatal("initial ready timeout")
 			}
 			changes <- 1
 			select {
 			case <-ready:
-			case <-time.After(3 * time.Second):
+			case <-t.Context().Done():
 				t.Fatal("recovery ready timeout")
 			}
-			time.Sleep(200 * time.Millisecond)
+			// Drive two full recovery loop iterations after ready so any extra
+			// dial triggered by the hint would already have been launched.
+			for range 2 {
+				ticks <- time.Now()
+				select {
+				case <-tickDone:
+				case <-t.Context().Done():
+					t.Fatal("recovery tick timeout")
+				}
+			}
 			if got := attempts.Load(); got != tc.wantAttempts {
 				t.Fatalf("%s: /v1/stream attempts=%d, want %d", tc.name, got, tc.wantAttempts)
 			}
@@ -717,12 +789,17 @@ func TestRecoveryDialBudgetFirstLoginVsCachedNetworkChange(t *testing.T) {
 func TestRecoverySecurityFailureBlocksWakeNotNetworkChange(t *testing.T) {
 	var failSecurity atomic.Bool
 	var secCalls atomic.Int32
+	secFailed := make(chan struct{}, 16)
 	e := setupWithHandler(t, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasSuffix(r.URL.Path, "/GetSecurityStates") {
 				secCalls.Add(1)
 				if failSecurity.Load() {
 					http.Error(w, "unavailable", http.StatusServiceUnavailable)
+					select {
+					case secFailed <- struct{}{}:
+					default:
+					}
 					return
 				}
 			}
@@ -745,7 +822,7 @@ func TestRecoverySecurityFailureBlocksWakeNotNetworkChange(t *testing.T) {
 	})
 	select {
 	case <-ready:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("initial ready timeout")
 	}
 	failSecurity.Store(true)
@@ -753,21 +830,34 @@ func TestRecoverySecurityFailureBlocksWakeNotNetworkChange(t *testing.T) {
 	changes <- 1
 	select {
 	case <-ready:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("pure network change must not be blocked by GetSecurityStates failure")
 	}
 	waitFor(t, "background security sync poll", func() bool { return secCalls.Load() > beforeCalls })
 
+	for len(secFailed) > 0 {
+		<-secFailed
+	}
 	wakes <- struct{}{}
+	// Wait for two failed GetSecurityStates retries after wake; wake must stay blocked throughout.
+	for range 2 {
+		select {
+		case <-ready:
+			t.Fatal("wake must remain blocked while GetSecurityStates fails")
+		case <-secFailed:
+		case <-t.Context().Done():
+			t.Fatal("timed out waiting for failed security sync retries after wake")
+		}
+	}
 	select {
 	case <-ready:
 		t.Fatal("wake must remain blocked while GetSecurityStates fails")
-	case <-time.After(350 * time.Millisecond):
+	default:
 	}
 	failSecurity.Store(false)
 	select {
 	case <-ready:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("wake did not recover once GetSecurityStates succeeded")
 	}
 }

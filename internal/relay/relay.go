@@ -113,6 +113,8 @@ type Relay struct {
 	beforeHello           func()
 	onFrame               func(bool)
 	recoveryNow           func() time.Time
+	recoveryTicks         <-chan time.Time
+	onRecoveryTick        func()
 	readyTimeout          time.Duration
 	syncRetryBase         time.Duration
 	publishSessionTimeout time.Duration

@@ -51,6 +51,12 @@ func SetRecoveryNowForTest(r *Relay, now func() time.Time) {
 	r.recoveryNow = now
 }
 
+// SetRecoveryTicksForTest drives recovery liveness checks explicitly in tests.
+func SetRecoveryTicksForTest(r *Relay, ticks <-chan time.Time, onTick func()) {
+	r.recoveryTicks = ticks
+	r.onRecoveryTick = onTick
+}
+
 // SetSyncIntervalForTest changes only this relay's polling schedule. Set it
 // before Run; production relays retain New's five-second interval.
 func SetSyncIntervalForTest(r *Relay, interval time.Duration) { r.syncInterval = interval }
