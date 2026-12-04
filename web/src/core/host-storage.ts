@@ -1019,9 +1019,14 @@ export class HostStorageBridge {
               },
             }));
           } else {
-            void setPushPrefs(remote, nextPrefs, () => !this.cacheWritesBlocked && !this.ctx.isClosed()).then(
+            const epoch = this.cacheEpoch;
+            void setPushPrefs(
+              remote,
+              nextPrefs,
+              () => !this.cacheWritesBlocked && !this.ctx.isClosed() && this.cacheEpoch === epoch,
+            ).then(
               () => {
-                if (this.ctx.isClosed()) return;
+                if (this.ctx.isClosed() || this.cacheEpoch !== epoch) return;
                 const ns = readNotificationState();
                 this.ctx.dispatchSettings({
                   case: "pushPrefsApplied",
@@ -1036,7 +1041,7 @@ export class HostStorageBridge {
                 });
               },
               (err) => {
-                if (this.ctx.isClosed()) return;
+                if (this.ctx.isClosed() || this.cacheEpoch !== epoch) return;
                 const ns = readNotificationState();
                 this.ctx.dispatchSettings({
                   case: "pushPrefsApplied",

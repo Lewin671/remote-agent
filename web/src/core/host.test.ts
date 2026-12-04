@@ -1559,3 +1559,91 @@ test("clearAccountCaches blocks new HostMediaBridge writes while clearing media 
     vi.unstubAllGlobals();
   }
 });
+
+test("in-flight setPushPrefs from account A does not overwrite account B ra-push after same-tab re-login (cacheEpoch guard)", async () => {
+  const { clearAccountLocalStorage } = await import("./host-storage");
+  const { PersistClientPrefsEffectSchema, ThemePreference } = await import("../gen/remoteagent/core/v1/settings_view_pb");
+  localStorage.clear();
+
+  let releaseSubA!: () => void;
+  const subGateA = new Promise<void>((r) => { releaseSubA = r; });
+  let subACalled = false;
+  const fakeRemoteA = {
+    setPushSubscription: vi.fn(async () => {
+      subACalled = true;
+      await subGateA;
+    }),
+    pushKey: vi.fn(async () => "AAAA"),
+    dispose: vi.fn(),
+  } as unknown as import("../remote").Remote;
+
+  const origNav = globalThis.navigator;
+  vi.stubGlobal("Notification", { permission: "granted", requestPermission: vi.fn(async () => "granted") });
+  vi.stubGlobal("navigator", {
+    ...origNav,
+    serviceWorker: {
+      ready: Promise.resolve({
+        pushManager: {
+          getSubscription: vi.fn(async () => ({ endpoint: "https://example.com/sub" })),
+        },
+      }),
+    },
+  });
+  try {
+    const host = new CoreHost(undefined, { executor: makeExecutor() });
+    hosts.push(host);
+    // Inject remoteA without triggering full transport bind.
+    (host as unknown as { _remote: unknown })._remote = fakeRemoteA;
+
+    const storage = (host as unknown as {
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        blockCacheWrites(): void;
+        allowCacheWrites(): void;
+      };
+    }).storage;
+
+    const appliedOps: bigint[] = [];
+    const origDispatchSettings = (host as unknown as { dispatchSettings(ev: { case?: string; value?: unknown }): void }).dispatchSettings.bind(host);
+    vi.spyOn(host as unknown as { dispatchSettings(ev: { case?: string; value?: unknown }): void }, "dispatchSettings").mockImplementation((ev) => {
+      if (ev.case === "pushPrefsApplied" && ev.value) {
+        appliedOps.push((ev.value as { opId: bigint }).opId);
+      }
+      origDispatchSettings(ev);
+    });
+
+    // Account A triggers setPushPrefs (suspends on setPushSubscription).
+    storage.handleStorageEffect({
+      effect: {
+        case: "persistClientPrefs",
+        value: create(PersistClientPrefsEffectSchema, {
+          theme: ThemePreference.UNSPECIFIED,
+          notifyAttention: true,
+          notifyTurnEnded: true,
+          notifyScheduled: true,
+          pushApplyOpId: 42n,
+        }),
+      },
+    });
+    await vi.waitFor(() => expect(subACalled).toBe(true));
+
+    // Same-tab logout of account A (bumps cacheEpoch) and login to account B (re-enables cacheWritesBlocked=false).
+    storage.blockCacheWrites();
+    clearAccountLocalStorage();
+    storage.allowCacheWrites();
+    const accountBPrefs = JSON.stringify({ attention: false, turns: false, scheduled: true });
+    localStorage.setItem("ra-push", accountBPrefs);
+
+    // Account A's in-flight setPushPrefs resolves now.
+    releaseSubA();
+    await flushPromises();
+    await flushPromises();
+
+    // Account B's ra-push must NOT be overwritten by Account A, and stale opId=42 must not be dispatched.
+    expect(localStorage.getItem("ra-push")).toBe(accountBPrefs);
+    expect(appliedOps).toEqual([]);
+  } finally {
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  }
+});
