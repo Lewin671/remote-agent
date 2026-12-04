@@ -1761,16 +1761,21 @@ func (e *Engine) applyListsDecoded(
 		}}),
 		)
 	}
+	var extraUnlist []string
 	for id := range e.listed {
 		if !sidSet[id] && !pushedSince(e.sessionPushes, sp, id) {
-			delete(e.listed, id)
-			ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
-				CacheDelete: &corev1.CacheDeleteEffect{
-					Kind: &corev1.CacheDeleteEffect_UnlistSessionId{UnlistSessionId: id},
-				},
-			}}),
-			)
+			extraUnlist = append(extraUnlist, id)
 		}
+	}
+	slices.Sort(extraUnlist)
+	for _, id := range extraUnlist {
+		delete(e.listed, id)
+		ctx.emit(storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_CacheDelete{
+			CacheDelete: &corev1.CacheDeleteEffect{
+				Kind: &corev1.CacheDeleteEffect_UnlistSessionId{UnlistSessionId: id},
+			},
+		}}),
+		)
 	}
 
 	for _, m := range machines {

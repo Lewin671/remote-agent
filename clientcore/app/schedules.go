@@ -881,8 +881,13 @@ func (c *Core) reconcileSchedules(ctx *sync.StepContext, effects *[]*corev1.Effe
 		}
 	}
 
-	// Prune removed or unsupported machines and drop their cached/seen data.
+	// Prune removed or unsupported machines and drop their cached/seen data in deterministic order.
+	schedMids := make([]string, 0, len(ss.Machines))
 	for mid := range ss.Machines {
+		schedMids = append(schedMids, mid)
+	}
+	slices.Sort(schedMids)
+	for _, mid := range schedMids {
 		mac := byID[mid]
 		if mac != nil && (mac.Meta == nil || schedule.Supported(mac, st.World.ClientVersion)) {
 			continue

@@ -18,10 +18,16 @@ func TestSenderAndBatcher(t *testing.T) {
 		check(s.Enqueue(r, 0, 10000, 1))
 	}
 	check(!s.Enqueue(rows[32], 0, 10000, 1))
-	check(len(s.Tick(0)) == 32)
+	t0 := s.Tick(0)
+	check(len(t0) == 32)
 	check(len(s.Tick(499)) == 0)
-	check(len(s.Tick(500)) == 32)
-	check(len(s.Tick(1500)) == 32)
+	t500 := s.Tick(500)
+	check(len(t500) == 32)
+	t1500 := s.Tick(1500)
+	check(len(t1500) == 32)
+	for i := range t0 {
+		check(len(t0[i]) == 1 && len(t500[i]) == 1 && len(t1500[i]) == 1 && t0[i][0] == t500[i][0] && t0[i][0] == t1500[i][0])
+	}
 	check(len(s.Tick(2000)) == 0)
 	for _, r := range rows[:32] {
 		check(s.Ack(Hash(r)))

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -103,7 +105,13 @@ func (c *Core) tryResolveScheduledNotifTap(
 	}
 
 	if ss := c.m.state.Schedules; ss != nil {
-		for mid, snap := range ss.Machines {
+		mids := make([]string, 0, len(ss.Machines))
+		for mid := range ss.Machines {
+			mids = append(mids, mid)
+		}
+		slices.Sort(mids)
+		for _, mid := range mids {
+			snap := ss.Machines[mid]
 			if snap == nil {
 				continue
 			}

@@ -1,6 +1,10 @@
 package peerwire
 
-import "bytes"
+import (
+	"bytes"
+	"cmp"
+	"slices"
+)
 
 type Pending struct {
 	Raw, Hash                         []byte
@@ -48,8 +52,19 @@ func (s *Sender) Tick(now uint64) [][]byte {
 	if s.Paused {
 		return nil
 	}
+	keys := make([]string, 0, len(s.Pending))
+	for key := range s.Pending {
+		keys = append(keys, key)
+	}
+	slices.SortFunc(keys, func(a, b string) int {
+		if c := cmp.Compare(s.Pending[a].First, s.Pending[b].First); c != 0 {
+			return c
+		}
+		return cmp.Compare(a, b)
+	})
 	var out [][]byte
-	for key, p := range s.Pending {
+	for _, key := range keys {
+		p := s.Pending[key]
 		if !s.authorized() || now >= p.Expiry || p.Binding != s.Binding {
 			delete(s.Pending, key)
 			continue
