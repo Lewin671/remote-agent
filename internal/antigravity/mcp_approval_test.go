@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/Lewin671/remote-agent/internal/agent"
@@ -83,28 +84,31 @@ func TestMCPApprovalRejectsMismatchedAndIncompletePanels(t *testing.T) {
 }
 
 func TestMCPApprovalOneShotKeysAndConsumption(t *testing.T) {
-	a := New("agy", t.TempDir())
 	screen := readScreenFixture(t, "mcp-permission-1.5.8.txt")
-	for _, allow := range []bool{true, false} {
-		term := &fakeTerm{screen: screen}
-		term.onWrite = func([]byte) { term.screen = readScreenFixture(t, "idle-empty-box.txt") }
-		if err := a.AnswerApproval(term, mcpHook("report.bin"), allow, nil); err != nil {
-			t.Fatal(err)
+	idle := readScreenFixture(t, "idle-empty-box.txt")
+	synctest.Test(t, func(t *testing.T) {
+		a := New("agy", t.TempDir())
+		for _, allow := range []bool{true, false} {
+			term := &fakeTerm{screen: screen}
+			term.onWrite = func([]byte) { term.screen = idle }
+			if err := a.AnswerApproval(term, mcpHook("report.bin"), allow, nil); err != nil {
+				t.Fatal(err)
+			}
+			want := "4"
+			if allow {
+				want = "1"
+			}
+			if string(term.written) != want {
+				t.Fatalf("wrote %q, want one-shot %s", term.written, want)
+			}
 		}
-		want := "4"
-		if allow {
-			want = "1"
+		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
+		defer cancel()
+		term := contextTerm{&fakeTerm{screen: screen}, ctx}
+		if err := a.AnswerApproval(term, mcpHook("report.bin"), true, nil); !errors.Is(err, agent.ErrDeliveryUnconfirmed) || outcome.IsFinalError(err) {
+			t.Fatalf("consumption was not proved: %v", err)
 		}
-		if string(term.written) != want {
-			t.Fatalf("wrote %q, want one-shot %s", term.written, want)
-		}
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancel()
-	term := contextTerm{&fakeTerm{screen: screen}, ctx}
-	if err := a.AnswerApproval(term, mcpHook("report.bin"), true, nil); !errors.Is(err, agent.ErrDeliveryUnconfirmed) || outcome.IsFinalError(err) {
-		t.Fatalf("consumption was not proved: %v", err)
-	}
+	})
 }
 
 func TestDirectSendFile159Approval(t *testing.T) {

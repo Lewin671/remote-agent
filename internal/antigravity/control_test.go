@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -39,19 +40,21 @@ func TestQuestionControllerValidatesQuestionAndOptionRows(t *testing.T) {
 	}
 }
 func TestMultiQuestionTogglesOnlyChangedSelections(t *testing.T) {
-	a := New("agy", t.TempDir())
 	screen := readScreenFixture(t, "ask-question-multi.txt")
-	screen = strings.Replace(screen, "1. [ ]", "1. [x]", 1)
-	q := &pb.QuestionAsked{Questions: []*pb.Question{{Text: "Please select your toppings:", MultiSelect: true, Options: []*pb.QuestionOption{{Label: "(Recommended) Cheese"}, {Label: "Mushrooms"}, {Label: "Olives"}, {Label: "Pepperoni"}}}}}
-	term := &fakeTerm{screen: screen}
-	term.onWrite = func(b []byte) {
-		if string(b) == "3" {
-			term.screen = strings.Replace(term.screen, "3. [ ]", "3. [x]", 1)
+	synctest.Test(t, func(t *testing.T) {
+		a := New("agy", t.TempDir())
+		screen := strings.Replace(screen, "1. [ ]", "1. [x]", 1)
+		q := &pb.QuestionAsked{Questions: []*pb.Question{{Text: "Please select your toppings:", MultiSelect: true, Options: []*pb.QuestionOption{{Label: "(Recommended) Cheese"}, {Label: "Mushrooms"}, {Label: "Olives"}, {Label: "Pepperoni"}}}}}
+		term := &fakeTerm{screen: screen}
+		term.onWrite = func(b []byte) {
+			if string(b) == "3" {
+				term.screen = strings.Replace(term.screen, "3. [ ]", "3. [x]", 1)
+			}
 		}
-	}
-	if err := a.Answer(term, q, nil, []int32{1, 3}); err != nil || string(term.written) != "3\r" {
-		t.Fatalf("toggles %q %v", term.written, err)
-	}
+		if err := a.Answer(term, q, nil, []int32{1, 3}); err != nil || string(term.written) != "3\r" {
+			t.Fatalf("toggles %q %v", term.written, err)
+		}
+	})
 }
 func TestModeConfirmationAndImmutableCapabilities(t *testing.T) {
 	a := New("agy", t.TempDir())
@@ -288,30 +291,35 @@ func TestNativePlanSubmitCommitsOnlyTheRequestedChoice(t *testing.T) {
 }
 
 func TestWarmMCPOpensMenuWaitsReadyAndDismisses(t *testing.T) {
-	a := New("agy", t.TempDir())
-	draft := &fakeTerm{screen: readScreenFixture(t, "draft-oneline.txt")}
-	if err := a.WarmMCP(draft, func() bool { return false }, time.Second); !errors.Is(err, agent.ErrNotReady) || len(draft.written) > 0 {
-		t.Fatalf("draft composer modified during warm check: %v %q", err, draft.written)
-	}
-
-	ready := false
-	term := &fakeTerm{screen: readScreenFixture(t, "idle-empty-box.txt")}
-	term.onWrite = func(b []byte) {
-		switch string(b) {
-		case agent.KeyEnter:
-			term.screen = readScreenFixture(t, "mcp-terminal.txt")
-			ready = true
-		case agent.KeyEsc:
-			term.screen = readScreenFixture(t, "idle-empty-box.txt")
+	draftScreen := readScreenFixture(t, "draft-oneline.txt")
+	idleScreen := readScreenFixture(t, "idle-empty-box.txt")
+	mcpScreen := readScreenFixture(t, "mcp-terminal.txt")
+	synctest.Test(t, func(t *testing.T) {
+		a := New("agy", t.TempDir())
+		draft := &fakeTerm{screen: draftScreen}
+		if err := a.WarmMCP(draft, func() bool { return false }, time.Second); !errors.Is(err, agent.ErrNotReady) || len(draft.written) > 0 {
+			t.Fatalf("draft composer modified during warm check: %v %q", err, draft.written)
 		}
-	}
-	if err := a.WarmMCP(term, func() bool { return ready }, time.Second); err != nil {
-		t.Fatalf("WarmMCP: %v", err)
-	}
-	if string(term.written) != "/mcp\r\x1b" {
-		t.Fatalf("writes: %q want %q", term.written, "/mcp\r\x1b")
-	}
-	if scr := a.Analyze(term.screen); scr.Popup != "" || !scr.ComposerReady || !scr.DraftEmpty {
-		t.Fatalf("screen left dirty after WarmMCP: %+v", scr)
-	}
+
+		ready := false
+		term := &fakeTerm{screen: idleScreen}
+		term.onWrite = func(b []byte) {
+			switch string(b) {
+			case agent.KeyEnter:
+				term.screen = mcpScreen
+				ready = true
+			case agent.KeyEsc:
+				term.screen = idleScreen
+			}
+		}
+		if err := a.WarmMCP(term, func() bool { return ready }, time.Second); err != nil {
+			t.Fatalf("WarmMCP: %v", err)
+		}
+		if string(term.written) != "/mcp\r\x1b" {
+			t.Fatalf("writes: %q want %q", term.written, "/mcp\r\x1b")
+		}
+		if scr := a.Analyze(term.screen); scr.Popup != "" || !scr.ComposerReady || !scr.DraftEmpty {
+			t.Fatalf("screen left dirty after WarmMCP: %+v", scr)
+		}
+	})
 }
