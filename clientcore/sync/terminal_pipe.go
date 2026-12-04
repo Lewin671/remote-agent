@@ -113,6 +113,7 @@ type activeTerminal struct {
 	openDeadlineMonoMs     int64
 	reconnecting           bool
 	needsConfirm           bool
+	confirmNotified        bool
 	confirmState           corev1.TerminalLifecycleState
 	confirmReason          corev1.TerminalStateReason
 	closed                 bool
@@ -130,9 +131,10 @@ type activeTerminal struct {
 	waitingInputCache bool
 	entropyRetried    bool
 	sendQueue         []*pendingTermSend
-	pendingResize     []byte
-	pendingHistory    []byte
-	cachedInputPlain  map[uint64][]byte
+	pendingResize       []byte
+	pendingHistory      []byte
+	pendingHistoryReqID string
+	cachedInputPlain    map[uint64][]byte
 
 	openInFlight          bool
 	openPumping           bool
@@ -501,6 +503,7 @@ func clearTerminalQueues(ts *activeTerminal) {
 	ts.sendQueue = nil
 	ts.pendingResize = nil
 	ts.pendingHistory = nil
+	ts.pendingHistoryReqID = ""
 	ts.inFlightSendOp = nil
 	ts.cachedInputPlain = nil
 	ts.sendPendingFrames = 0
@@ -640,6 +643,44 @@ func (e *Engine) closeAllActiveTerminals(ctx *StepContext) {
 	}
 }
 
+func failTerminalHistoryRequest(ctx *StepContext, ts *activeTerminal, reqID string) {
+	if ts == nil || ts.terminalID == "" || reqID == "" {
+		return
+	}
+	ctx.DeliveredTermHistoryPages = append(ctx.DeliveredTermHistoryPages, DeliveredTermHistoryPage{
+		TerminalID: ts.terminalID,
+		Page: &v1.TerminalHistoryPage{
+			RequestId: reqID,
+			ErrorCode: v1.TerminalHistoryErrorCode_TERMINAL_HISTORY_ERROR_CODE_FAILED,
+		},
+	})
+}
+
+func appendConfirmDraftInput(ts *activeTerminal, data []byte) {
+	if ts == nil || len(data) == 0 {
+		return
+	}
+	if ts.sendPendingBytes+len(data) > TerminalMaxOutboundQueueBytes {
+		return
+	}
+	if n := len(ts.sendQueue); n > 0 {
+		last := ts.sendQueue[n-1]
+		if last != nil && last.isInput && last.frameBytes == nil && last.inputOff == 0 && !last.inputEmpty &&
+			(ts.inFlightSendOp == nil || ts.inFlightSendOp.termItem != last) {
+			last.inputData = append(last.inputData, data...)
+			ts.sendPendingBytes += len(data)
+			return
+		}
+	}
+	ts.sendPendingFrames++
+	ts.sendPendingBytes += len(data)
+	ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
+		purpose:   devicesec.TerminalInput,
+		isInput:   true,
+		inputData: bytes.Clone(data),
+	})
+}
+
 func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInputAction) {
 	if act == nil || act.StreamId == "" {
 		return
@@ -649,19 +690,28 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 		return
 	}
 	if ts.needsConfirm {
-		if _, isInputAct := act.Kind.(*corev1.TerminalInputAction_Input); isInputAct {
-			state := ts.confirmState
-			reason := ts.confirmReason
-			if state == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_UNSPECIFIED {
-				state = corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
-				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
+		switch k := act.Kind.(type) {
+		case *corev1.TerminalInputAction_Input:
+			appendConfirmDraftInput(ts, k.Input)
+			if !ts.confirmNotified {
+				state := ts.confirmState
+				reason := ts.confirmReason
+				if state == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_UNSPECIFIED {
+					state = corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
+					reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
+				}
+				ts.confirmNotified = true
+				e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
+					OpId:     ts.opID,
+					StreamId: ts.streamID,
+					State:    state,
+					Reason:   reason,
+				})
 			}
-			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
-				OpId:     ts.opID,
-				StreamId: ts.streamID,
-				State:    state,
-				Reason:   reason,
-			})
+		case *corev1.TerminalInputAction_History:
+			if k.History != nil {
+				failTerminalHistoryRequest(ctx, ts, k.History.RequestId)
+			}
 		}
 		return
 	}
@@ -725,6 +775,7 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 		// pending history request outside the 64-action Input cap so retries during backpressure
 		// never trigger false INPUT_BACKLOG.
 		ts.pendingHistory = mustMarshal(&frame)
+		ts.pendingHistoryReqID = k.History.RequestId
 		ts.waitingInputCache = false
 		e.pumpTerminalSendQueue(ctx, ts)
 		return
@@ -761,16 +812,17 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 	for !ts.closed && !ts.needsConfirm && !ts.sendInFlight && !ts.waitingEntropy && !ts.waitingInputCache &&
 		(len(ts.sendQueue) > 0 || ts.pendingResize != nil || ts.pendingHistory != nil) {
 		var (
-			purpose     devicesec.Purpose
-			isInput     bool
-			controlKind uint8
-			frameBytes  []byte
-			plainInput  []byte
-			item        *pendingTermSend
-			prevOff     int
-			chunkBytes  int
-			popItem     bool
-			selected    bool
+			purpose      devicesec.Purpose
+			isInput      bool
+			controlKind  uint8
+			historyReqID string
+			frameBytes   []byte
+			plainInput   []byte
+			item         *pendingTermSend
+			prevOff      int
+			chunkBytes   int
+			popItem      bool
+			selected     bool
 		)
 		coord := e.ensureTransportCoord()
 		if len(ts.sendQueue) > 0 {
@@ -834,8 +886,10 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 				purpose = devicesec.TerminalHistory
 				isInput = false
 				controlKind = termControlHistory
+				historyReqID = ts.pendingHistoryReqID
 				frameBytes = ts.pendingHistory
 				ts.pendingHistory = nil
+				ts.pendingHistoryReqID = ""
 				selected = true
 			}
 		}
@@ -848,18 +902,19 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 		ts.sendInFlight = true
 		deadline := uint64(max(int64(0), e.nowMs+CommandTTLMs))
 		op := &pendingSecOp{
-			kind:            secOpTerminalSeal,
-			streamID:        ts.streamID,
-			termSeq:         seq,
-			termDeadlineMs:  deadline,
-			termIsInput:     isInput,
-			termFrameBytes:  frameBytes,
-			termPlainInput:  plainInput,
-			termControlKind: controlKind,
-			termItem:        item,
-			termPrevOff:     prevOff,
-			termItemPopped:  popItem,
-			termChunkBytes:  chunkBytes,
+			kind:             secOpTerminalSeal,
+			streamID:         ts.streamID,
+			termSeq:          seq,
+			termDeadlineMs:   deadline,
+			termIsInput:      isInput,
+			termFrameBytes:   frameBytes,
+			termPlainInput:   plainInput,
+			termControlKind:  controlKind,
+			termHistoryReqID: historyReqID,
+			termItem:         item,
+			termPrevOff:      prevOff,
+			termItemPopped:   popItem,
+			termChunkBytes:   chunkBytes,
 		}
 		ts.inFlightSendOp = op
 		tag := e.allocSecOp(op)
@@ -893,6 +948,7 @@ func requeuePendingTermSend(ts *activeTerminal, op *pendingSecOp) {
 	case termControlHistory:
 		if ts.pendingHistory == nil {
 			ts.pendingHistory = op.termFrameBytes
+			ts.pendingHistoryReqID = op.termHistoryReqID
 		}
 		return
 	}
@@ -918,6 +974,10 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 		return
 	}
 	if ts.needsConfirm {
+		if op.termControlKind == termControlHistory {
+			failTerminalHistoryRequest(stepCtx, ts, op.termHistoryReqID)
+			return
+		}
 		requeuePendingTermSend(ts, op)
 		return
 	}
@@ -1326,6 +1386,20 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	}
 	if eff.NeedsConfirmation {
 		ts.reconnecting = false
+		if ts.pendingHistory != nil {
+			reqID := ts.pendingHistoryReqID
+			ts.pendingHistory = nil
+			ts.pendingHistoryReqID = ""
+			failTerminalHistoryRequest(ctx, ts, reqID)
+		}
+		if ts.inFlightSendOp != nil && ts.inFlightSendOp.termControlKind == termControlHistory && ts.inFlightSendOp.termHistoryReqID != "" {
+			reqID := ts.inFlightSendOp.termHistoryReqID
+			ts.inFlightSendOp.termHistoryReqID = ""
+			failTerminalHistoryRequest(ctx, ts, reqID)
+		}
+		wasNotified := ts.confirmNotified
+		prevState := ts.confirmState
+		prevReason := ts.confirmReason
 		ts.needsConfirm = true
 		nextState := corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
 		nextReason := corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
@@ -1335,12 +1409,15 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 		}
 		ts.confirmState = nextState
 		ts.confirmReason = nextReason
-		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
-			OpId:     ts.opID,
-			StreamId: eff.StreamID,
-			State:    nextState,
-			Reason:   nextReason,
-		})
+		if !wasNotified || prevState != nextState || prevReason != nextReason {
+			ts.confirmNotified = true
+			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
+				OpId:     ts.opID,
+				StreamId: eff.StreamID,
+				State:    nextState,
+				Reason:   nextReason,
+			})
+		}
 		return true
 	}
 	if eff.State == transport.TermStateReconnecting {

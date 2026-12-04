@@ -1502,3 +1502,173 @@ func TestTerminalPipe_ResizeAndHistoryCoalescedDuringBackpressure(t *testing.T) 
 		_ = immediateEffs
 	})
 }
+
+func TestTerminalPipe_ConfirmStateCapturesInputsOnceAndFailsDroppedHistory(t *testing.T) {
+	openDirectTerm := func(t *testing.T, sid, termID string) (*directSyncHarness, string) {
+		t.Helper()
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList(sid)
+		h.driveDirectHandshake()
+		h.ensureSessionSeed(sid)
+		openRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 1, SessionId: sid, MachineId: h.daemon.id, TerminalId: termID},
+			}}},
+		})
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range openRes.Effects {
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		if openSock == nil {
+			t.Fatal("expected TerminalOpenSocketEffect")
+		}
+		streamID := openSock.StreamId
+		sockRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: openSock.LegId, Opened: true},
+			}}},
+		})
+		_ = h.drainCryptoEffects(sockRes.Effects)
+		ts := h.eng.activeTerminals[streamID]
+		confirmRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.onTerminalOpenCmdSettled(ctx, ts.openReqID, outcome.Executed, "", world.Reason{})
+		})
+		_ = h.drainCryptoEffects(confirmRes.Effects)
+		return h, streamID
+	}
+
+	t.Run("inputs_during_confirm_captured_in_drafts_without_repeating_state_effect", func(t *testing.T) {
+		h, streamID := openDirectTerm(t, "s-confirm-drafts", "tid-confirm-drafts")
+		// Enter CONFIRM_INPUT once.
+		enterRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.handleTerminalCoordState(ctx, transport.CoordTerminalState{
+				StreamID:          streamID,
+				State:             transport.TermStateFailStop,
+				Reason:            "input_fail_stop",
+				NeedsConfirmation: true,
+			})
+		})
+		confirmCount := 0
+		for _, eff := range enterRes.Effects {
+			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT {
+				confirmCount++
+			}
+		}
+		if confirmCount != 1 {
+			t.Fatalf("expected exactly 1 CONFIRM_INPUT effect on entry, got %d", confirmCount)
+		}
+
+		// Type 5 characters while in confirm state: must NOT re-emit TerminalStateChangedEffect,
+		// and all characters must be retained in order as unsent drafts.
+		for _, ch := range []string{"h", "e", "l", "l", "o"} {
+			r := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind:     &corev1.TerminalInputAction_Input{Input: []byte(ch)},
+					},
+				}}},
+			})
+			for _, eff := range r.Effects {
+				if st := eff.GetTransport().GetTerminalStateChanged(); st != nil {
+					t.Fatalf("unexpected repeated TerminalStateChangedEffect on confirm-state input %q: %+v", ch, st)
+				}
+			}
+		}
+
+		rebuildRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalConfirmRebuild{
+				TerminalConfirmRebuild: &corev1.TerminalConfirmRebuildAction{StreamId: streamID},
+			}}},
+		})
+		var rebuildEff *corev1.TerminalStateChangedEffect
+		for _, eff := range rebuildRes.Effects {
+			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD {
+				rebuildEff = st
+			}
+		}
+		if rebuildEff == nil {
+			t.Fatalf("expected REBUILD effect, got %+v", rebuildRes.Effects)
+		}
+		if got := string(bytes.Join(rebuildEff.UnsentInputDrafts, nil)); got != "hello" {
+			t.Fatalf("confirm-state inputs lost from drafts: got %q, want %q", got, "hello")
+		}
+	})
+
+	t.Run("history_dropped_in_confirm_state_emits_failed_page_immediately", func(t *testing.T) {
+		h, streamID := openDirectTerm(t, "s-confirm-history", "tid-confirm-history")
+		// Fill input cache + non-input reserve? Simpler: switch to async crypto so a history request sits in pendingHistory.
+		h.step(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+				SecurityConfig: &corev1.SecurityConfigEvent{
+					Account:      h.account,
+					DeviceId:     h.client.id,
+					InlineCrypto: false,
+				},
+			}}},
+		})
+		// Start an input seal so sendInFlight=true, then queue a history request in pendingHistory.
+		_ = h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: []byte("abc")},
+				},
+			}}},
+		})
+		_ = h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind: &corev1.TerminalInputAction_History{History: &corev1.TerminalHistoryInput{
+						RequestId: "req-queued",
+						Cursor:    "c1",
+					}},
+				},
+			}}},
+		})
+
+		// Entering CONFIRM_INPUT must immediately fail the queued pendingHistory request.
+		enterRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.handleTerminalCoordState(ctx, transport.CoordTerminalState{
+				StreamID:          streamID,
+				State:             transport.TermStateFailStop,
+				Reason:            "input_fail_stop",
+				NeedsConfirmation: true,
+			})
+		})
+		foundQueued := false
+		for _, p := range enterRes.DeliveredTermHistoryPages {
+			if p.TerminalID == "tid-confirm-history" && p.Page != nil && p.Page.RequestId == "req-queued" && p.Page.ErrorCode == v1.TerminalHistoryErrorCode_TERMINAL_HISTORY_ERROR_CODE_FAILED {
+				foundQueued = true
+			}
+		}
+		if !foundQueued {
+			t.Fatalf("expected queued history request req-queued to fail immediately on CONFIRM_INPUT, got %+v", enterRes.DeliveredTermHistoryPages)
+		}
+
+		// A new history request arriving while already in confirm state must also fail immediately.
+		histRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind: &corev1.TerminalInputAction_History{History: &corev1.TerminalHistoryInput{
+						RequestId: "req-during-confirm",
+						Cursor:    "",
+					}},
+				},
+			}}},
+		})
+		foundDuring := false
+		for _, p := range histRes.DeliveredTermHistoryPages {
+			if p.TerminalID == "tid-confirm-history" && p.Page != nil && p.Page.RequestId == "req-during-confirm" && p.Page.ErrorCode == v1.TerminalHistoryErrorCode_TERMINAL_HISTORY_ERROR_CODE_FAILED {
+				foundDuring = true
+			}
+		}
+		if !foundDuring {
+			t.Fatalf("expected confirm-state history request req-during-confirm to fail immediately, got %+v", histRes.DeliveredTermHistoryPages)
+		}
+	})
+}

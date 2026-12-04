@@ -495,6 +495,80 @@ func TestTerminalPipe_CrossVerifyCryptoPurposesSeqHistoryAndZeroRender(t *testin
 	}
 }
 
+func TestTerminalPipe_HistoryDroppedInConfirmStateSettlesMachineWithoutTimeout(t *testing.T) {
+	c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+	seed := bytes.Repeat([]byte{0x61}, 32)
+	seedSessionInCore(t, c, dom, s1, sec, trusted, "s-term-hist-confirm", seed, nil, nowMs+50)
+	const tid = "term-hist-confirm-1"
+	streamID, _ := openCoreTerminalForTest(t, c, phone, trusted, dom, s1, sec, seed, "s-term-hist-confirm", tid, nowMs+100)
+
+	// Trigger pure-relay fail-stop via [input_fail_stop] closed frame -> stream enters CONFIRM_INPUT.
+	failBytes, _ := proto.Marshal(&v1.TerminalFrame{
+		Kind: &v1.TerminalFrame_Closed{Closed: "[input_fail_stop] confirm required"},
+	})
+	failEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, seed, failBytes, devicesec.TerminalOutput, trusted.id, "s-term-hist-confirm", streamID, 1)
+	failRaw, _ := proto.Marshal(failEnv)
+	bFail := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 200,
+		MonoMs: 2200,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInboundBytes{
+			TerminalInboundBytes: &corev1.TerminalInboundBytesEvent{StreamId: streamID, RawEnvelope: failRaw},
+		}}},
+	})
+	gotConfirm := false
+	for _, eff := range bFail.Effects {
+		if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT {
+			gotConfirm = true
+		}
+	}
+	if !gotConfirm {
+		t.Fatalf("expected CONFIRM_INPUT state effect, got %+v", bFail.Effects)
+	}
+
+	// Open history (sets termhistory.Machine Pending + starts 10s timer) and forward send request to terminal pipe.
+	openHist := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 210,
+		MonoMs: 2210,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
+			TerminalHistory: &corev1.TerminalHistoryEvent{
+				TerminalId: tid,
+				Kind:       corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_OPEN,
+			},
+		}}},
+	})
+	histReq := findTermHistorySendReq(openHist)
+	if histReq == nil || histReq.RequestId == "" {
+		t.Fatal("expected TerminalHistorySendRequestEffect")
+	}
+
+	dropHist := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 215,
+		MonoMs: 2215,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+			TerminalInput: &corev1.TerminalInputAction{
+				StreamId: streamID,
+				Kind: &corev1.TerminalInputAction_History{History: &corev1.TerminalHistoryInput{
+					RequestId: histReq.RequestId,
+					Cursor:    histReq.Cursor,
+				}},
+			},
+		}}},
+	})
+	upd := findTermHistoryUpdated(dropHist)
+	if upd == nil || upd.Phase != corev1.TerminalHistoryPhase_TERMINAL_HISTORY_PHASE_OPENING_FAILED || upd.Pending || !upd.CanRetry {
+		t.Fatalf("expected termhistory to settle immediately to OPENING_FAILED without waiting for timeout, got %+v", upd)
+	}
+	canceledTimer := false
+	for _, eff := range dropHist.Effects {
+		if tc := eff.GetLifecycle().GetCancelTimer(); tc != nil && tc.Kind == corev1.TimerKind_TIMER_KIND_TERMINAL_HISTORY_TIMEOUT && tc.Key == tid {
+			canceledTimer = true
+		}
+	}
+	if !canceledTimer {
+		t.Fatalf("expected TIMER_KIND_TERMINAL_HISTORY_TIMEOUT to be cancelled, got %+v", dropHist.Effects)
+	}
+}
+
 func TestTerminalPipe_NegativeCryptoReplayAndLifecycleStates(t *testing.T) {
 	c, phone, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
 	seed := bytes.Repeat([]byte{0x77}, 32)
