@@ -209,6 +209,59 @@ func TestSetVisibleSessionIgnoresEmptyOwnerAndUnwatchClearsStack(t *testing.T) {
 	}
 }
 
+func TestSessionWatchDoesNotMarkScheduleRunReadWithoutSetVisibleSession(t *testing.T) {
+	c := New()
+	defer c.Close()
+	c.m.schedActive = true
+	ss := ensureSchedState(c.m.state)
+	snap := ensureSchedMachine(ss, "m-1")
+	snap.Tasks = []*schedule.Task{
+		{
+			ID: "task-1",
+			Runs: []schedule.Run{
+				{
+					ID:        "run-1",
+					SessionID: "s-1",
+					Notified:  true,
+				},
+			},
+		},
+	}
+	ss.Seen.LoadSeen("m-1", nil, true)
+	ss.Seen.Observe("m-1", snap.Tasks, true)
+
+	// SessionWatch(true) alone (e.g. notification quick-approve or background sheet) must NOT mark schedule runs read.
+	bWatch := c.Dispatch(&corev1.Event{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-1", Watched: true},
+		}}},
+	})
+	for _, ef := range bWatch.GetEffects() {
+		if ef.GetStorage().GetScheduleSaveSeen() != nil {
+			t.Fatalf("SessionWatch(true) unexpectedly emitted ScheduleSaveSeenEffect without SetVisibleSession")
+		}
+	}
+	if !ss.Seen.HasNewResult("m-1", snap.Tasks[0]) {
+		t.Fatalf("SessionWatch(true) unexpectedly cleared HasNewResult without SetVisibleSession")
+	}
+
+	// Explicit SetVisibleSession marks the notified run read.
+	bVis := c.Dispatch(&corev1.Event{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "s-1", OwnerId: "o1"},
+		}}},
+	})
+	var savedSeen bool
+	for _, ef := range bVis.GetEffects() {
+		if sv := ef.GetStorage().GetScheduleSaveSeen(); sv != nil && sv.MachineId == "m-1" {
+			savedSeen = true
+		}
+	}
+	if !savedSeen || ss.Seen.HasNewResult("m-1", snap.Tasks[0]) {
+		t.Fatalf("expected explicit SetVisibleSession to mark schedule run read (savedSeen=%v, hasNew=%v)", savedSeen, ss.Seen.HasNewResult("m-1", snap.Tasks[0]))
+	}
+}
+
 func countMachineStatusPolls(batch *corev1.EffectBatch, machineID string) (starts int, cancels int) {
 	for _, eff := range batch.GetEffects() {
 		if dc := eff.GetTransport().GetDispatchCommand(); dc != nil && dc.MachineId == machineID {

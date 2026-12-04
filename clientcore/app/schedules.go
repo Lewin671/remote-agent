@@ -473,20 +473,6 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) 
 				)
 			}
 		}
-
-	}
-	if sw := ev.GetSession().GetSessionWatch(); sw != nil {
-		if sw.Watched && c.m.visibleSessionID == "" {
-			out := ss.Seen.SetVisibleSession(sw.SessionId)
-			*effects = append(*effects, seenOutcomeEffects(ss, out)...)
-			if len(ss.Machines) > 0 || len(out.SaveMachines) > 0 || len(out.Dismiss) > 0 {
-				c.m.markScheduleDirty(
-					corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
-					corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
-					corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
-				)
-			}
-		}
 	}
 }
 
