@@ -103,6 +103,10 @@ public enum TimerKind
    * <code>TIMER_KIND_TERMINAL_OPEN = 22;</code>
    */
   TIMER_KIND_TERMINAL_OPEN(22),
+  /**
+   * <code>TIMER_KIND_PUSH_RETRY = 23;</code>
+   */
+  TIMER_KIND_PUSH_RETRY(23),
   UNRECOGNIZED(-1),
   ;
 
@@ -198,6 +202,10 @@ public enum TimerKind
    * <code>TIMER_KIND_TERMINAL_OPEN = 22;</code>
    */
   public static final int TIMER_KIND_TERMINAL_OPEN_VALUE = 22;
+  /**
+   * <code>TIMER_KIND_PUSH_RETRY = 23;</code>
+   */
+  public static final int TIMER_KIND_PUSH_RETRY_VALUE = 23;
 
 
   @java.lang.Override
@@ -244,6 +252,7 @@ public enum TimerKind
       case 20: return TIMER_KIND_TERMINAL_HISTORY_TIMEOUT;
       case 21: return TIMER_KIND_UI_TRANSIENT;
       case 22: return TIMER_KIND_TERMINAL_OPEN;
+      case 23: return TIMER_KIND_PUSH_RETRY;
       default: return null;
     }
   }

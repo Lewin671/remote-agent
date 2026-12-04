@@ -112,6 +112,8 @@ type SettingsExtra struct {
 	NextPushApplyOpID       uint64
 	PendingPushApplyOpID    uint64
 	InFlightPushPrefs       map[uint64]PushPrefTriplet
+	PushRetryBackoffMs      int64
+	PushRetryScheduled      bool
 	Theme                   corev1.ThemePreference
 	ConnCheck               ConnCheckState
 	MachineLatency          map[string]*MachineLatencySnapshot

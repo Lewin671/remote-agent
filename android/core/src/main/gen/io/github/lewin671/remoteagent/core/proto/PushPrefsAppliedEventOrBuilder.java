@@ -61,4 +61,10 @@ public interface PushPrefsAppliedEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getErrorDetailBytes();
+
+  /**
+   * <code>bool retryable = 7 [json_name = "retryable"];</code>
+   * @return The retryable.
+   */
+  boolean getRetryable();
 }

@@ -7,9 +7,15 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
- * Core commits on ok=true or rolls back to the last committed prefs and emits a
- * revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+ * Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id,
+ * or for a SyncPushSubscriptionEffect / shell-initiated push sync (op_id=0).
+ * For op_id &gt; 0: Core commits on ok=true or rolls back to the last committed
+ * prefs and emits a revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+ * For op_id == 0: Core updates push registration state without modifying or
+ * rolling back prefs (ignored while a non-zero push_apply_op_id is in flight).
+ * When ok=false and retryable=true while foregrounded and active, Core schedules
+ * TIMER_KIND_PUSH_RETRY with exponential backoff (30s-&gt;300s) and emits
+ * SyncPushSubscriptionEffect when due.
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.PushPrefsAppliedEvent}
@@ -233,6 +239,32 @@ public  final class PushPrefsAppliedEvent extends
 
   }
 
+  public static final int RETRYABLE_FIELD_NUMBER = 7;
+  private boolean retryable_;
+  /**
+   * <code>bool retryable = 7 [json_name = "retryable"];</code>
+   * @return The retryable.
+   */
+  @java.lang.Override
+  public boolean getRetryable() {
+    return retryable_;
+  }
+  /**
+   * <code>bool retryable = 7 [json_name = "retryable"];</code>
+   * @param value The retryable to set.
+   */
+  private void setRetryable(boolean value) {
+    
+    retryable_ = value;
+  }
+  /**
+   * <code>bool retryable = 7 [json_name = "retryable"];</code>
+   */
+  private void clearRetryable() {
+
+    retryable_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -318,9 +350,15 @@ public  final class PushPrefsAppliedEvent extends
 
   /**
    * <pre>
-   * Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
-   * Core commits on ok=true or rolls back to the last committed prefs and emits a
-   * revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+   * Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id,
+   * or for a SyncPushSubscriptionEffect / shell-initiated push sync (op_id=0).
+   * For op_id &gt; 0: Core commits on ok=true or rolls back to the last committed
+   * prefs and emits a revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+   * For op_id == 0: Core updates push registration state without modifying or
+   * rolling back prefs (ignored while a non-zero push_apply_op_id is in flight).
+   * When ok=false and retryable=true while foregrounded and active, Core schedules
+   * TIMER_KIND_PUSH_RETRY with exponential backoff (30s-&gt;300s) and emits
+   * SyncPushSubscriptionEffect when due.
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.PushPrefsAppliedEvent}
@@ -561,6 +599,34 @@ public  final class PushPrefsAppliedEvent extends
       return this;
     }
 
+    /**
+     * <code>bool retryable = 7 [json_name = "retryable"];</code>
+     * @return The retryable.
+     */
+    @java.lang.Override
+    public boolean getRetryable() {
+      return instance.getRetryable();
+    }
+    /**
+     * <code>bool retryable = 7 [json_name = "retryable"];</code>
+     * @param value The retryable to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRetryable(boolean value) {
+      copyOnWrite();
+      instance.setRetryable(value);
+      return this;
+    }
+    /**
+     * <code>bool retryable = 7 [json_name = "retryable"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRetryable() {
+      copyOnWrite();
+      instance.clearRetryable();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PushPrefsAppliedEvent)
   }
   @java.lang.Override
@@ -583,10 +649,11 @@ public  final class PushPrefsAppliedEvent extends
             "permission_",
             "pushState_",
             "errorDetail_",
+            "retryable_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0000\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0003\u0002\u0007" +
-              "\u0003\u0007\u0004\f\u0005\f\u0006\u0208";
+              "\u0000\u0007\u0000\u0000\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0003\u0002\u0007" +
+              "\u0003\u0007\u0004\f\u0005\f\u0006\u0208\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

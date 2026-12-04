@@ -1015,3 +1015,348 @@ func TestPushPrefsOutOfOrderAndPreHydrateApply(t *testing.T) {
 		}
 	})
 }
+
+func TestPushRegistrationRetryBackoff(t *testing.T) {
+	boolPtr := func(v bool) *bool { return &v }
+	statePtr := func(v corev1.PushRegistrationState) *corev1.PushRegistrationState { return &v }
+	findSchedule := func(b *corev1.EffectBatch) *corev1.ScheduleTimerEffect {
+		for _, eff := range b.Effects {
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_PUSH_RETRY {
+				return st
+			}
+		}
+		return nil
+	}
+	findCancel := func(b *corev1.EffectBatch) *corev1.CancelTimerEffect {
+		for _, eff := range b.Effects {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_PUSH_RETRY {
+				return ct
+			}
+		}
+		return nil
+	}
+	hasSyncPush := func(b *corev1.EffectBatch) bool {
+		for _, eff := range b.Effects {
+			if eff.GetStorage().GetSyncPushSubscription() != nil {
+				return true
+			}
+		}
+		return false
+	}
+	findPersist := func(b *corev1.EffectBatch) *corev1.PersistClientPrefsEffect {
+		for _, eff := range b.Effects {
+			if p := eff.GetStorage().GetPersistClientPrefs(); p != nil {
+				return p
+			}
+		}
+		return nil
+	}
+
+	t.Run("backoff_curve_30s_to_300s_and_reset_on_success", func(t *testing.T) {
+		c := New()
+		defer c.Close()
+
+		c.Dispatch(&corev1.Event{
+			NowMs: 1_000,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					Supported:       boolPtr(true),
+					PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+					NotifyAttention: boolPtr(true),
+					NotifyTurnEnded: boolPtr(false),
+					NotifyScheduled: boolPtr(true),
+				},
+			}}},
+		})
+
+		wantDelays := []int64{30_000, 60_000, 120_000, 240_000, 300_000, 300_000}
+		now := int64(2_000)
+		var lastTimer *corev1.ScheduleTimerEffect
+		for i, want := range wantDelays {
+			bFail := c.Dispatch(&corev1.Event{
+				NowMs: now,
+				Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+					PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+						OpId:       0,
+						Ok:         false,
+						Supported:  true,
+						Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+						PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+						Retryable:  true,
+					},
+				}}},
+			})
+			if findPersist(bFail) != nil {
+				t.Fatalf("step %d: op_id=0 sync failure must not emit PersistClientPrefsEffect", i)
+			}
+			st := findSchedule(bFail)
+			if st == nil || st.DelayMs != want {
+				t.Fatalf("step %d: expected TIMER_KIND_PUSH_RETRY delay=%d, got %+v", i, want, st)
+			}
+			lastTimer = st
+
+			now += want
+			bFire := c.Dispatch(&corev1.Event{
+				NowMs: now,
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+					TimerFired: &corev1.TimerFiredEvent{TimerId: st.TimerId, Kind: st.Kind, Key: st.Key},
+				}}},
+			})
+			if !hasSyncPush(bFire) {
+				t.Fatalf("step %d: expected SyncPushSubscriptionEffect on timer fire", i)
+			}
+			if findPersist(bFire) != nil {
+				t.Fatalf("step %d: retry timer fire must not emit PersistClientPrefsEffect", i)
+			}
+		}
+
+		// Success clears FAILED state and resets backoff to 30s.
+		bOk := c.Dispatch(&corev1.Event{
+			NowMs: now + 100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         true,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE,
+				},
+			}}},
+		})
+		if findSchedule(bOk) != nil {
+			t.Fatalf("expected no retry timer on success")
+		}
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("view settings: %v", err)
+		}
+		if vm.GetSettings().GetNotifications().GetPushState() != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE {
+			t.Fatalf("expected ACTIVE after recovery, got %+v", vm.GetSettings().GetNotifications())
+		}
+		// Stale timer firing does nothing.
+		if bStale := c.Dispatch(&corev1.Event{
+			NowMs: now + 200,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: lastTimer.TimerId, Kind: lastTimer.Kind, Key: lastTimer.Key},
+			}}},
+		}); hasSyncPush(bStale) {
+			t.Fatalf("stale timer must not emit SyncPushSubscriptionEffect")
+		}
+		// Next retryable failure starts fresh at 30s.
+		bFresh := c.Dispatch(&corev1.Event{
+			NowMs: now + 300,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		if st := findSchedule(bFresh); st == nil || st.DelayMs != 30_000 {
+			t.Fatalf("expected reset backoff to 30_000, got %+v", st)
+		}
+		// Non-retryable failure cancels pending retry timer.
+		bPerm := c.Dispatch(&corev1.Event{
+			NowMs: now + 400,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  false,
+				},
+			}}},
+		})
+		if findCancel(bPerm) == nil || findSchedule(bPerm) != nil {
+			t.Fatalf("non-retryable failure must cancel prior retry and not schedule another")
+		}
+	})
+
+	t.Run("user_pref_change_supersedes_retry_and_op_retryable_failure_rolls_back_and_retries", func(t *testing.T) {
+		c := New()
+		defer c.Close()
+
+		c.Dispatch(&corev1.Event{
+			NowMs: 1_000,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					Supported:       boolPtr(true),
+					PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+					NotifyAttention: boolPtr(true),
+					NotifyTurnEnded: boolPtr(false),
+					NotifyScheduled: boolPtr(true),
+				},
+			}}},
+		})
+		// Schedule retry timer (30s) via sync failure.
+		bSyncFail := c.Dispatch(&corev1.Event{
+			NowMs: 1_100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		if findSchedule(bSyncFail) == nil {
+			t.Fatal("expected initial push retry timer")
+		}
+
+		// User toggles turnEnded=true -> cancels pending retry timer and emits PersistClientPrefsEffect(op_id > 0).
+		bToggle := c.Dispatch(&corev1.Event{
+			NowMs: 1_200,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyTurnEnded: boolPtr(true)},
+			}}},
+		})
+		if findCancel(bToggle) == nil {
+			t.Fatal("expected user pref change to cancel pending push retry timer")
+		}
+		p := findPersist(bToggle)
+		if p == nil || p.PushApplyOpId == 0 {
+			t.Fatalf("expected PersistClientPrefsEffect with push_apply_op_id > 0, got %+v", p)
+		}
+
+		// Stale op_id=0 receipt arriving while op is in flight must be ignored.
+		bStaleSync := c.Dispatch(&corev1.Event{
+			NowMs: 1_210,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		if findSchedule(bStaleSync) != nil {
+			t.Fatal("op_id=0 receipt while push_apply_op_id is in flight must be ignored")
+		}
+
+		// op fails with retryable=true -> rolls back to {true,false,true} AND schedules fresh 30s retry.
+		bFail := c.Dispatch(&corev1.Event{
+			NowMs: 1_300,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       p.PushApplyOpId,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		pRev := findPersist(bFail)
+		if pRev == nil || pRev.PushApplyOpId != 0 || !pRev.NotifyAttention || pRev.NotifyTurnEnded || !pRev.NotifyScheduled {
+			t.Fatalf("expected rollback persist, got %+v", pRev)
+		}
+		if st := findSchedule(bFail); st == nil || st.DelayMs != 30_000 {
+			t.Fatalf("expected fresh 30_000 retry timer after retryable op failure, got %+v", st)
+		}
+	})
+
+	t.Run("background_suppresses_retry_and_network_available_triggers_immediate_sync", func(t *testing.T) {
+		c, _ := setupLivePollCore(t, 10_000)
+
+		// Fail in foreground -> schedules 30s timer.
+		bFail := c.Dispatch(&corev1.Event{
+			NowMs: 10_100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		if findSchedule(bFail) == nil {
+			t.Fatal("expected push retry timer in foreground")
+		}
+
+		// Network available while retry scheduled -> cancels timer and immediately emits SyncPushSubscriptionEffect.
+		bNet := c.Dispatch(&corev1.Event{
+			NowMs: 10_200,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Signature: "wifi-2", Available: true},
+			}}},
+		})
+		if findCancel(bNet) == nil || !hasSyncPush(bNet) {
+			t.Fatalf("expected NetworkChanged(available=true) to cancel retry timer and emit SyncPushSubscriptionEffect")
+		}
+
+		// Fail again -> schedules 30s timer.
+		if findSchedule(c.Dispatch(&corev1.Event{
+			NowMs: 10_300,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})) == nil {
+			t.Fatal("expected push retry timer")
+		}
+
+		// BACKGROUND cancels pending retry timer.
+		bBg := c.Dispatch(&corev1.Event{
+			NowMs: 10_400,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+			}}},
+		})
+		if findCancel(bBg) == nil {
+			t.Fatal("expected BACKGROUND to cancel pending push retry timer")
+		}
+
+		// Background token registration failure must NOT schedule retries.
+		bBgFail := c.Dispatch(&corev1.Event{
+			NowMs: 10_500,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		if findSchedule(bBgFail) != nil {
+			t.Fatal("expected no retry timer scheduled while backgrounded")
+		}
+
+		// Returning to FOREGROUND while connected and PushState=FAILED triggers immediate SyncPushSubscriptionEffect.
+		bFg := c.Dispatch(&corev1.Event{
+			NowMs: 10_600,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+			}}},
+		})
+		if !hasSyncPush(bFg) {
+			t.Fatal("expected FOREGROUND while connected with FAILED push state to emit SyncPushSubscriptionEffect")
+		}
+	})
+}

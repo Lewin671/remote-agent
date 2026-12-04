@@ -39,6 +39,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 			e.legID = 0
 		}
 		e.running = true
+		e.stopped = false
 		e.foreground = true
 		e.removed = false
 		e.wasConnectedForPush = false
@@ -109,6 +110,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
 		e.running = false
+		e.stopped = true
 		e.wasConnectedForPush = false
 		e.selfDescribeActionID = 0
 		e.w.World.Connection = lists.ConnOffline

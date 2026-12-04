@@ -725,9 +725,15 @@ message SetNotificationPrefEvent {
   bool apply_push = 10;
 }
 
-// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
-// Core commits on ok=true or rolls back to the last committed prefs and emits a
-// revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id,
+// or for a SyncPushSubscriptionEffect / shell-initiated push sync (op_id=0).
+// For op_id > 0: Core commits on ok=true or rolls back to the last committed
+// prefs and emits a revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+// For op_id == 0: Core updates push registration state without modifying or
+// rolling back prefs (ignored while a non-zero push_apply_op_id is in flight).
+// When ok=false and retryable=true while foregrounded and active, Core schedules
+// TIMER_KIND_PUSH_RETRY with exponential backoff (30s->300s) and emits
+// SyncPushSubscriptionEffect when due.
 message PushPrefsAppliedEvent {
   uint64 op_id = 1;
   bool ok = 2;
@@ -735,6 +741,7 @@ message PushPrefsAppliedEvent {
   NotificationPermissionState permission = 4;
   PushRegistrationState push_state = 5;
   string error_detail = 6;
+  bool retryable = 7;
 }
 
 message SetAppearancePrefEvent {

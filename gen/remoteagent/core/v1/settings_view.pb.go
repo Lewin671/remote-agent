@@ -6071,9 +6071,15 @@ func (x *SetNotificationPrefEvent) GetApplyPush() bool {
 	return false
 }
 
-// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
-// Core commits on ok=true or rolls back to the last committed prefs and emits a
-// revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id,
+// or for a SyncPushSubscriptionEffect / shell-initiated push sync (op_id=0).
+// For op_id > 0: Core commits on ok=true or rolls back to the last committed
+// prefs and emits a revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+// For op_id == 0: Core updates push registration state without modifying or
+// rolling back prefs (ignored while a non-zero push_apply_op_id is in flight).
+// When ok=false and retryable=true while foregrounded and active, Core schedules
+// TIMER_KIND_PUSH_RETRY with exponential backoff (30s->300s) and emits
+// SyncPushSubscriptionEffect when due.
 type PushPrefsAppliedEvent struct {
 	state         protoimpl.MessageState      `protogen:"open.v1"`
 	OpId          uint64                      `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
@@ -6082,6 +6088,7 @@ type PushPrefsAppliedEvent struct {
 	Permission    NotificationPermissionState `protobuf:"varint,4,opt,name=permission,proto3,enum=remoteagent.core.v1.NotificationPermissionState" json:"permission,omitempty"`
 	PushState     PushRegistrationState       `protobuf:"varint,5,opt,name=push_state,json=pushState,proto3,enum=remoteagent.core.v1.PushRegistrationState" json:"push_state,omitempty"`
 	ErrorDetail   string                      `protobuf:"bytes,6,opt,name=error_detail,json=errorDetail,proto3" json:"error_detail,omitempty"`
+	Retryable     bool                        `protobuf:"varint,7,opt,name=retryable,proto3" json:"retryable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6156,6 +6163,13 @@ func (x *PushPrefsAppliedEvent) GetErrorDetail() string {
 		return x.ErrorDetail
 	}
 	return ""
+}
+
+func (x *PushPrefsAppliedEvent) GetRetryable() bool {
+	if x != nil {
+		return x.Retryable
+	}
+	return false
 }
 
 type SetAppearancePrefEvent struct {
@@ -7256,7 +7270,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x12_notify_turn_endedB\x13\n" +
 	"\x11_notify_scheduledB\x0f\n" +
 	"\r_show_contentB\x0f\n" +
-	"\r_error_detail\"\x9a\x02\n" +
+	"\r_error_detail\"\xb8\x02\n" +
 	"\x15PushPrefsAppliedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x1c\n" +
@@ -7266,7 +7280,8 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"permission\x12I\n" +
 	"\n" +
 	"push_state\x18\x05 \x01(\x0e2*.remoteagent.core.v1.PushRegistrationStateR\tpushState\x12!\n" +
-	"\ferror_detail\x18\x06 \x01(\tR\verrorDetail\"T\n" +
+	"\ferror_detail\x18\x06 \x01(\tR\verrorDetail\x12\x1c\n" +
+	"\tretryable\x18\a \x01(\bR\tretryable\"T\n" +
 	"\x16SetAppearancePrefEvent\x12:\n" +
 	"\x05theme\x18\x01 \x01(\x0e2$.remoteagent.core.v1.ThemePreferenceR\x05theme\"\x15\n" +
 	"\x13ConnCheckStartEvent\"\x14\n" +

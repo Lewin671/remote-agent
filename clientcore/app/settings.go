@@ -18,6 +18,10 @@ import (
 const (
 	cmdKindGetMachineStatus cmdKind = 100
 	cmdKindUpdateSettings   cmdKind = 101
+
+	pushRetryInitialDelayMs int64 = 30_000
+	pushRetryMaxDelayMs     int64 = 300_000
+	pushRetryTimerKey             = "push_retry"
 )
 
 type settingsDirtyFlags struct {
@@ -922,6 +926,9 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		} else if extra.PushPrefsHydrated && nextTriplet != prevTriplet {
 			pushApplyOpID = allocPushApplyOp(extra, nextTriplet)
 		}
+		if pushApplyOpID != 0 {
+			c.clearPushRetry(ctx, extra)
+		}
 		effects = append(effects, c.emitPersistPrefs(pushApplyOpID))
 
 	case *corev1.SettingsEvent_PushPrefsApplied:
@@ -929,24 +936,48 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			return nil, true
 		}
 		ev := a.PushPrefsApplied
-		target, known := extra.InFlightPushPrefs[ev.OpId]
-		if ev.OpId != 0 {
-			if ev.Ok {
-				for id := range extra.InFlightPushPrefs {
-					if id <= ev.OpId {
-						delete(extra.InFlightPushPrefs, id)
-					}
-				}
-			} else {
-				delete(extra.InFlightPushPrefs, ev.OpId)
+		if ev.OpId == 0 {
+			if extra.PendingPushApplyOpID != 0 {
+				break
 			}
+			extra.Notifications.Supported = ev.Supported
+			extra.Notifications.Permission = ev.Permission
+			c.m.settingsDirty.Settings = true
+			if ev.Ok {
+				extra.Notifications.PushState = ev.PushState
+				extra.Notifications.ErrorDetail = ""
+				c.clearPushRetry(ctx, extra)
+			} else {
+				pushState := ev.PushState
+				if pushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_UNSPECIFIED {
+					pushState = corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED
+				}
+				extra.Notifications.PushState = pushState
+				extra.Notifications.ErrorDetail = ev.ErrorDetail
+				if ev.Retryable {
+					c.schedulePushRetry(ctx, extra)
+				} else {
+					c.clearPushRetry(ctx, extra)
+				}
+			}
+			break
+		}
+		target, known := extra.InFlightPushPrefs[ev.OpId]
+		if ev.Ok {
+			for id := range extra.InFlightPushPrefs {
+				if id <= ev.OpId {
+					delete(extra.InFlightPushPrefs, id)
+				}
+			}
+		} else {
+			delete(extra.InFlightPushPrefs, ev.OpId)
 		}
 		// Because shell push writes are serialized FIFO, an earlier op that succeeded
 		// actually committed its prefs on the server while a newer op is still in flight.
 		if ev.Ok && known && extra.PendingPushApplyOpID != 0 {
 			extra.PushPrefsCommitted = target
 		}
-		if ev.OpId == 0 || ev.OpId != extra.PendingPushApplyOpID {
+		if ev.OpId != extra.PendingPushApplyOpID {
 			break
 		}
 		clear(extra.InFlightPushPrefs)
@@ -957,6 +988,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if ev.Ok {
 			extra.Notifications.PushState = ev.PushState
 			extra.Notifications.ErrorDetail = ""
+			c.clearPushRetry(ctx, extra)
 		} else {
 			extra.Notifications.NotifyAttention = extra.PushPrefsCommitted.Attention
 			extra.Notifications.NotifyTurnEnded = extra.PushPrefsCommitted.TurnEnded
@@ -968,6 +1000,11 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			extra.Notifications.PushState = pushState
 			extra.Notifications.ErrorDetail = ev.ErrorDetail
 			effects = append(effects, c.emitPersistPrefs(0))
+			if ev.Retryable {
+				c.schedulePushRetry(ctx, extra)
+			} else {
+				c.clearPushRetry(ctx, extra)
+			}
 		}
 
 	case *corev1.SettingsEvent_SetAppearancePref:
@@ -1077,6 +1114,99 @@ func (c *Core) emitPersistPrefs(pushApplyOpID uint64) *corev1.Effect {
 		},
 	}})
 
+}
+
+func emitSyncPushSubscription() *corev1.Effect {
+	return storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_SyncPushSubscription{
+		SyncPushSubscription: &corev1.SyncPushSubscriptionEffect{},
+	}})
+}
+
+func (c *Core) schedulePushRetry(ctx *sync.StepContext, extra *screens.SettingsExtra) {
+	if extra == nil {
+		return
+	}
+	if !c.m.sync.CanSchedulePushRetry() {
+		c.clearPushRetry(ctx, extra)
+		return
+	}
+	delay := extra.PushRetryBackoffMs
+	if delay <= 0 {
+		delay = pushRetryInitialDelayMs
+	}
+	next := delay * 2
+	if next > pushRetryMaxDelayMs {
+		next = pushRetryMaxDelayMs
+	}
+	extra.PushRetryBackoffMs = next
+	extra.PushRetryScheduled = true
+	c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_PUSH_RETRY, pushRetryTimerKey, delay)
+}
+
+func (c *Core) clearPushRetry(ctx *sync.StepContext, extra *screens.SettingsExtra) {
+	if extra == nil {
+		return
+	}
+	if extra.PushRetryScheduled {
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_PUSH_RETRY, pushRetryTimerKey)
+		extra.PushRetryScheduled = false
+	}
+	extra.PushRetryBackoffMs = 0
+}
+
+func (c *Core) handlePushRetryTimer(ctx *sync.StepContext) []*corev1.Effect {
+	extra := c.m.settings
+	if extra == nil {
+		return nil
+	}
+	extra.PushRetryScheduled = false
+	if !c.m.sync.CanSchedulePushRetry() || extra.PendingPushApplyOpID != 0 {
+		extra.PushRetryBackoffMs = 0
+		return nil
+	}
+	return []*corev1.Effect{emitSyncPushSubscription()}
+}
+
+func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, effects *[]*corev1.Effect) {
+	extra := c.m.settings
+	if extra == nil {
+		return
+	}
+	if lc := ev.GetLifecycle().GetSyncLifecycle(); lc != nil {
+		switch lc.Kind {
+		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
+			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
+			// sync.Engine already canceled all timers on START and STOP.
+			extra.PushRetryScheduled = false
+			extra.PushRetryBackoffMs = 0
+		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
+			prev, stepCtx := c.m.sync.BeginStep()
+			c.clearPushRetry(stepCtx, extra)
+			res := c.m.sync.EndStep(prev, stepCtx)
+			*effects = append(*effects, res.Effects...)
+		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
+			if c.m.sync.CanSchedulePushRetry() && c.m.sync.IsConnected() && extra.PendingPushApplyOpID == 0 &&
+				(extra.PushRetryScheduled ||
+					extra.Notifications.PushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED ||
+					extra.Notifications.Permission == corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_DENIED) {
+				prev, stepCtx := c.m.sync.BeginStep()
+				c.clearPushRetry(stepCtx, extra)
+				res := c.m.sync.EndStep(prev, stepCtx)
+				*effects = append(*effects, res.Effects...)
+				*effects = append(*effects, emitSyncPushSubscription())
+			}
+		}
+		return
+	}
+	if nc := ev.GetLifecycle().GetNetworkChanged(); nc != nil && nc.Available {
+		if extra.PushRetryScheduled && c.m.sync.CanSchedulePushRetry() && extra.PendingPushApplyOpID == 0 {
+			prev, stepCtx := c.m.sync.BeginStep()
+			c.clearPushRetry(stepCtx, extra)
+			res := c.m.sync.EndStep(prev, stepCtx)
+			*effects = append(*effects, res.Effects...)
+			*effects = append(*effects, emitSyncPushSubscription())
+		}
+	}
 }
 
 func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta, dirty *sync.DirtyFlags) []*corev1.Effect {

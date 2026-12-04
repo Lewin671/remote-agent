@@ -462,6 +462,7 @@ type Engine struct {
 	activeStepCtx        *StepContext
 
 	running          bool
+	stopped          bool
 	foreground       bool
 	networkAvailable bool
 	networkSignature string
@@ -740,6 +741,22 @@ func (e *Engine) Foreground() bool {
 		return true
 	}
 	return e.foreground
+}
+
+// CanSchedulePushRetry reports whether Core may schedule automatic foreground push retries.
+func (e *Engine) CanSchedulePushRetry() bool {
+	if e == nil {
+		return false
+	}
+	return e.foreground && !e.stopped && !e.removed && !e.exitingAccount
+}
+
+// IsConnected reports whether the main relay live-push stream is currently connected.
+func (e *Engine) IsConnected() bool {
+	if e == nil {
+		return false
+	}
+	return e.running && e.w.LivePushConnected && !e.removed
 }
 
 // NetworkState returns the engine's current network availability and signature.

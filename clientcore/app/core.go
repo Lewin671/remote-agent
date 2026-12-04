@@ -360,6 +360,12 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 		if req := eff.GetStorage().GetUsageCacheRequest(); req != nil && req.DeleteCache && req.MachineId != "" {
 			c.forgetUsageMachine(req.MachineId)
 		}
+		if eff.GetStorage().GetSyncPushSubscription() != nil && c.m.settings != nil && c.m.settings.PushRetryScheduled {
+			prev, prCtx := c.m.sync.BeginStep()
+			c.clearPushRetry(prCtx, c.m.settings)
+			prRes := c.m.sync.EndStep(prev, prCtx)
+			effects = append(effects, prRes.Effects...)
+		}
 	}
 	if res.Dirty.Home && c.m.sessions != nil && len(c.m.sessions.opened) > 0 {
 		openedSids := make([]string, 0, len(c.m.sessions.opened))
@@ -747,6 +753,12 @@ func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEv
 			k.TimerFired.Key == exitPushUnregisterTimerKey {
 			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
 				return c.handleExitPushUnregisterTimeout(ctx)
+			}
+			return nil
+		}
+		if k.TimerFired != nil && k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_PUSH_RETRY {
+			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
+				return c.handlePushRetryTimer(ctx)
 			}
 			return nil
 		}

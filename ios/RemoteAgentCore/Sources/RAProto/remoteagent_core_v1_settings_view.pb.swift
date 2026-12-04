@@ -3842,9 +3842,15 @@ public struct PBSetNotificationPrefEvent: Sendable {
   fileprivate var _errorDetail: String? = nil
 }
 
-/// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id.
-/// Core commits on ok=true or rolls back to the last committed prefs and emits a
-/// revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+/// Shell report for a PersistClientPrefsEffect with non-zero push_apply_op_id,
+/// or for a SyncPushSubscriptionEffect / shell-initiated push sync (op_id=0).
+/// For op_id > 0: Core commits on ok=true or rolls back to the last committed
+/// prefs and emits a revert PersistClientPrefsEffect (push_apply_op_id=0) on ok=false.
+/// For op_id == 0: Core updates push registration state without modifying or
+/// rolling back prefs (ignored while a non-zero push_apply_op_id is in flight).
+/// When ok=false and retryable=true while foregrounded and active, Core schedules
+/// TIMER_KIND_PUSH_RETRY with exponential backoff (30s->300s) and emits
+/// SyncPushSubscriptionEffect when due.
 public struct PBPushPrefsAppliedEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -3861,6 +3867,8 @@ public struct PBPushPrefsAppliedEvent: Sendable {
   public var pushState: PBPushRegistrationState = .unspecified
 
   public var errorDetail: String = String()
+
+  public var retryable: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -8985,7 +8993,7 @@ extension PBSetNotificationPrefEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PushPrefsAppliedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}ok\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}error_detail\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}ok\0\u{1}supported\0\u{1}permission\0\u{3}push_state\0\u{3}error_detail\0\u{1}retryable\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8999,6 +9007,7 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 4: try { try decoder.decodeSingularEnumField(value: &self.permission) }()
       case 5: try { try decoder.decodeSingularEnumField(value: &self.pushState) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.errorDetail) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.retryable) }()
       default: break
       }
     }
@@ -9023,6 +9032,9 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if !self.errorDetail.isEmpty {
       try visitor.visitSingularStringField(value: self.errorDetail, fieldNumber: 6)
     }
+    if self.retryable != false {
+      try visitor.visitSingularBoolField(value: self.retryable, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -9033,6 +9045,7 @@ extension PBPushPrefsAppliedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.permission != rhs.permission {return false}
     if lhs.pushState != rhs.pushState {return false}
     if lhs.errorDetail != rhs.errorDetail {return false}
+    if lhs.retryable != rhs.retryable {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

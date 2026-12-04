@@ -417,6 +417,7 @@ func (c *Core) submitSchedTaskMutation(ctx *sync.StepContext, slotKey, mutKey, m
 func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) {
 	c.onSharedFilesSyncEvent(ev, effects)
 	c.onAttachmentsSyncEvent(ev, effects)
+	c.onPushLifecycleSyncEvent(ev, effects)
 	if ev.GetTransport().GetDirectPcProbeReceived() != nil {
 		c.onConnCheckDirectProbeReceived(effects)
 	}
