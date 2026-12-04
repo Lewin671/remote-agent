@@ -23,6 +23,17 @@ public interface MachineStatusWatchEventOrBuilder extends
       getMachineIdBytes();
 
   /**
+   * <pre>
+   * When watcher_id is non-empty, visible=true registers or updates this watcher's
+   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+   *
+   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+   * counts themselves and pass the already-merged (visible, mode) directly.
+   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * </pre>
+   *
    * <code>bool visible = 2 [json_name = "visible"];</code>
    * @return The visible.
    */
@@ -38,4 +49,16 @@ public interface MachineStatusWatchEventOrBuilder extends
    * @return The mode.
    */
   io.github.lewin671.remoteagent.core.proto.MachinePollMode getMode();
+
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   * @return The watcherId.
+   */
+  java.lang.String getWatcherId();
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   * @return The bytes for watcherId.
+   */
+  com.google.protobuf.ByteString
+      getWatcherIdBytes();
 }

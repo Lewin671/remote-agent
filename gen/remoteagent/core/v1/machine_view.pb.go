@@ -2929,10 +2929,19 @@ func (x *QuotaViewModel) GetLoading() bool {
 }
 
 type MachineStatusWatchEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	Visible       bool                   `protobuf:"varint,2,opt,name=visible,proto3" json:"visible,omitempty"`
-	Mode          MachinePollMode        `protobuf:"varint,3,opt,name=mode,proto3,enum=remoteagent.core.v1.MachinePollMode" json:"mode,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	MachineId string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	// When watcher_id is non-empty, visible=true registers or updates this watcher's
+	// requested mode (LIVE > OVERVIEW > OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+	// and visible=false removes this watcher (idempotent). Core merges all active watchers per
+	// machine (LIVE > OVERVIEW > OFF) and deduplicates unchanged effective subscriptions.
+	//
+	// Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+	// counts themselves and pass the already-merged (visible, mode) directly.
+	// Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+	Visible       bool            `protobuf:"varint,2,opt,name=visible,proto3" json:"visible,omitempty"`
+	Mode          MachinePollMode `protobuf:"varint,3,opt,name=mode,proto3,enum=remoteagent.core.v1.MachinePollMode" json:"mode,omitempty"`
+	WatcherId     string          `protobuf:"bytes,4,opt,name=watcher_id,json=watcherId,proto3" json:"watcher_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2986,6 +2995,13 @@ func (x *MachineStatusWatchEvent) GetMode() MachinePollMode {
 		return x.Mode
 	}
 	return MachinePollMode_MACHINE_POLL_MODE_UNSPECIFIED
+}
+
+func (x *MachineStatusWatchEvent) GetWatcherId() string {
+	if x != nil {
+		return x.WatcherId
+	}
+	return ""
 }
 
 type MachineStatusRetryEvent struct {
@@ -3670,12 +3686,14 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"footerNote\x128\n" +
 	"\n" +
 	"empty_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\x12\x18\n" +
-	"\aloading\x18\r \x01(\bR\aloading\"\x8c\x01\n" +
+	"\aloading\x18\r \x01(\bR\aloading\"\xab\x01\n" +
 	"\x17MachineStatusWatchEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
 	"\avisible\x18\x02 \x01(\bR\avisible\x128\n" +
-	"\x04mode\x18\x03 \x01(\x0e2$.remoteagent.core.v1.MachinePollModeR\x04mode\"8\n" +
+	"\x04mode\x18\x03 \x01(\x0e2$.remoteagent.core.v1.MachinePollModeR\x04mode\x12\x1d\n" +
+	"\n" +
+	"watcher_id\x18\x04 \x01(\tR\twatcherId\"8\n" +
 	"\x17MachineStatusRetryEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"n\n" +

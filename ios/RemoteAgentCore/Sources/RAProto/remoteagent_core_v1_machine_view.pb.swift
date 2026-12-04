@@ -1991,9 +1991,19 @@ public struct PBMachineStatusWatchEvent: Sendable {
 
   public var machineID: String = String()
 
+  /// When watcher_id is non-empty, visible=true registers or updates this watcher's
+  /// requested mode (LIVE > OVERVIEW > OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+  /// and visible=false removes this watcher (idempotent). Core merges all active watchers per
+  /// machine (LIVE > OVERVIEW > OFF) and deduplicates unchanged effective subscriptions.
+  ///
+  /// Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+  /// counts themselves and pass the already-merged (visible, mode) directly.
+  /// Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
   public var visible: Bool = false
 
   public var mode: PBMachinePollMode = .unspecified
+
+  public var watcherID: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4534,7 +4544,7 @@ extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBMachineStatusWatchEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineStatusWatchEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}visible\0\u{1}mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}visible\0\u{1}mode\0\u{3}watcher_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4545,6 +4555,7 @@ extension PBMachineStatusWatchEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.visible) }()
       case 3: try { try decoder.decodeSingularEnumField(value: &self.mode) }()
+      case 4: try { try decoder.decodeSingularStringField(value: &self.watcherID) }()
       default: break
       }
     }
@@ -4560,6 +4571,9 @@ extension PBMachineStatusWatchEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if self.mode != .unspecified {
       try visitor.visitSingularEnumField(value: self.mode, fieldNumber: 3)
     }
+    if !self.watcherID.isEmpty {
+      try visitor.visitSingularStringField(value: self.watcherID, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4567,6 +4581,7 @@ extension PBMachineStatusWatchEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.machineID != rhs.machineID {return false}
     if lhs.visible != rhs.visible {return false}
     if lhs.mode != rhs.mode {return false}
+    if lhs.watcherID != rhs.watcherID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

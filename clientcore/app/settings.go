@@ -526,6 +526,99 @@ func (c *Core) reconcileWatchedMachinePolls(effects *[]*corev1.Effect) {
 	*effects = append(*effects, res.Effects...)
 }
 
+func mergedMachineWatchMode(extra *screens.SettingsExtra, machineID string) (bool, corev1.MachinePollMode) {
+	if extra == nil || machineID == "" || len(extra.MachineWatchers) == 0 {
+		return false, corev1.MachinePollMode_MACHINE_POLL_MODE_OFF
+	}
+	merged := corev1.MachinePollMode_MACHINE_POLL_MODE_OFF
+	for _, entry := range extra.MachineWatchers {
+		if entry.MachineID != machineID {
+			continue
+		}
+		switch entry.Mode {
+		case corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE:
+			return true, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE
+		case corev1.MachinePollMode_MACHINE_POLL_MODE_OVERVIEW:
+			merged = corev1.MachinePollMode_MACHINE_POLL_MODE_OVERVIEW
+		}
+	}
+	return merged != corev1.MachinePollMode_MACHINE_POLL_MODE_OFF, merged
+}
+
+func (c *Core) applyMachineStatusWatch(
+	ctx *sync.StepContext,
+	extra *screens.SettingsExtra,
+	machineID string,
+	visible bool,
+	mode corev1.MachinePollMode,
+) []*corev1.Effect {
+	feed := extra.EnsureFeed(machineID)
+	prevVisible := feed.Visible
+	prevMode := feed.Mode
+	feed.Visible = visible
+	feed.Mode = mode
+	if !visible || prevVisible != visible || prevMode != mode {
+		feed.Playback.Reset()
+	}
+	effects := c.reconcilePollFeed(ctx, machineID, feed, prevMode != mode)
+	if visible {
+		c.maybeHydrateUsageCache(machineID, &effects)
+		c.maybeFetchUsage(ctx, machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
+	}
+	return effects
+}
+
+func (c *Core) handleMachineStatusWatch(
+	ctx *sync.StepContext,
+	extra *screens.SettingsExtra,
+	w *corev1.MachineStatusWatchEvent,
+) []*corev1.Effect {
+	// Transitional: legacy Android/iOS shells leave watcher_id empty and pass pre-merged (visible, mode).
+	if w.WatcherId == "" {
+		return c.applyMachineStatusWatch(ctx, extra, w.MachineId, w.Visible, w.Mode)
+	}
+	if extra.MachineWatchers == nil {
+		extra.MachineWatchers = make(map[string]screens.MachineStatusWatcher)
+	}
+	prevEntry, hadPrev := extra.MachineWatchers[w.WatcherId]
+	activeReq := w.Visible && w.MachineId != "" &&
+		w.Mode != corev1.MachinePollMode_MACHINE_POLL_MODE_OFF &&
+		w.Mode != corev1.MachinePollMode_MACHINE_POLL_MODE_UNSPECIFIED
+	if activeReq {
+		extra.MachineWatchers[w.WatcherId] = screens.MachineStatusWatcher{
+			MachineID: w.MachineId,
+			Mode:      w.Mode,
+		}
+	} else {
+		delete(extra.MachineWatchers, w.WatcherId)
+	}
+
+	var affected []string
+	if hadPrev && prevEntry.MachineID != "" {
+		affected = append(affected, prevEntry.MachineID)
+	}
+	if w.MachineId != "" && (!hadPrev || w.MachineId != prevEntry.MachineID) {
+		affected = append(affected, w.MachineId)
+	}
+	slices.Sort(affected)
+
+	var effects []*corev1.Effect
+	for _, mid := range affected {
+		nextVisible, nextMode := mergedMachineWatchMode(extra, mid)
+		var curVisible bool
+		curMode := corev1.MachinePollMode_MACHINE_POLL_MODE_OFF
+		if feed := extra.PollFeeds[mid]; feed != nil && feed.Visible {
+			curVisible = true
+			curMode = feed.Mode
+		}
+		if curVisible == nextVisible && curMode == nextMode {
+			continue
+		}
+		effects = append(effects, c.applyMachineStatusWatch(ctx, extra, mid, nextVisible, nextMode)...)
+	}
+	return effects
+}
+
 func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) ([]*corev1.Effect, bool) {
 	extra := c.m.ensureSettings()
 	var effects []*corev1.Effect
@@ -536,20 +629,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if a.MachineStatusWatch == nil {
 			return nil, true
 		}
-		w := a.MachineStatusWatch
-		feed := extra.EnsureFeed(w.MachineId)
-		prevVisible := feed.Visible
-		prevMode := feed.Mode
-		feed.Visible = w.Visible
-		feed.Mode = w.Mode
-		if !w.Visible || prevVisible != w.Visible || prevMode != w.Mode {
-			feed.Playback.Reset()
-		}
-		effects = append(effects, c.reconcilePollFeed(ctx, w.MachineId, feed, prevMode != w.Mode)...)
-		if w.Visible {
-			c.maybeHydrateUsageCache(w.MachineId, &effects)
-			c.maybeFetchUsage(ctx, w.MachineId, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS)
-		}
+		effects = append(effects, c.handleMachineStatusWatch(ctx, extra, a.MachineStatusWatch)...)
 
 	case *corev1.SettingsEvent_MachineStatusRetry:
 		if a.MachineStatusRetry == nil {

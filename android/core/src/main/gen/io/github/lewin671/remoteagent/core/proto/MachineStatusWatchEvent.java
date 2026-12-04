@@ -16,6 +16,7 @@ public  final class MachineStatusWatchEvent extends
     MachineStatusWatchEventOrBuilder {
   private MachineStatusWatchEvent() {
     machineId_ = "";
+    watcherId_ = "";
   }
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
   private java.lang.String machineId_;
@@ -68,6 +69,17 @@ public  final class MachineStatusWatchEvent extends
   public static final int VISIBLE_FIELD_NUMBER = 2;
   private boolean visible_;
   /**
+   * <pre>
+   * When watcher_id is non-empty, visible=true registers or updates this watcher's
+   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+   *
+   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+   * counts themselves and pass the already-merged (visible, mode) directly.
+   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * </pre>
+   *
    * <code>bool visible = 2 [json_name = "visible"];</code>
    * @return The visible.
    */
@@ -76,6 +88,17 @@ public  final class MachineStatusWatchEvent extends
     return visible_;
   }
   /**
+   * <pre>
+   * When watcher_id is non-empty, visible=true registers or updates this watcher's
+   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+   *
+   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+   * counts themselves and pass the already-merged (visible, mode) directly.
+   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * </pre>
+   *
    * <code>bool visible = 2 [json_name = "visible"];</code>
    * @param value The visible to set.
    */
@@ -84,6 +107,17 @@ public  final class MachineStatusWatchEvent extends
     visible_ = value;
   }
   /**
+   * <pre>
+   * When watcher_id is non-empty, visible=true registers or updates this watcher's
+   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+   *
+   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+   * counts themselves and pass the already-merged (visible, mode) directly.
+   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * </pre>
+   *
    * <code>bool visible = 2 [json_name = "visible"];</code>
    */
   private void clearVisible() {
@@ -131,6 +165,54 @@ public  final class MachineStatusWatchEvent extends
   private void clearMode() {
 
     mode_ = 0;
+  }
+
+  public static final int WATCHER_ID_FIELD_NUMBER = 4;
+  private java.lang.String watcherId_;
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   * @return The watcherId.
+   */
+  @java.lang.Override
+  public java.lang.String getWatcherId() {
+    return watcherId_;
+  }
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   * @return The bytes for watcherId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getWatcherIdBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(watcherId_);
+  }
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   * @param value The watcherId to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setWatcherId(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    watcherId_ = value;
+  }
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   */
+  private void clearWatcherId() {
+
+    watcherId_ = getDefaultInstance().getWatcherId();
+  }
+  /**
+   * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+   * @param value The bytes for watcherId to set.
+   */
+  private void setWatcherIdBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    watcherId_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineStatusWatchEvent parseFrom(
@@ -280,6 +362,17 @@ public  final class MachineStatusWatchEvent extends
     }
 
     /**
+     * <pre>
+     * When watcher_id is non-empty, visible=true registers or updates this watcher's
+     * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+     * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+     * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+     *
+     * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+     * counts themselves and pass the already-merged (visible, mode) directly.
+     * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+     * </pre>
+     *
      * <code>bool visible = 2 [json_name = "visible"];</code>
      * @return The visible.
      */
@@ -288,6 +381,17 @@ public  final class MachineStatusWatchEvent extends
       return instance.getVisible();
     }
     /**
+     * <pre>
+     * When watcher_id is non-empty, visible=true registers or updates this watcher's
+     * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+     * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+     * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+     *
+     * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+     * counts themselves and pass the already-merged (visible, mode) directly.
+     * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+     * </pre>
+     *
      * <code>bool visible = 2 [json_name = "visible"];</code>
      * @param value The visible to set.
      * @return This builder for chaining.
@@ -298,6 +402,17 @@ public  final class MachineStatusWatchEvent extends
       return this;
     }
     /**
+     * <pre>
+     * When watcher_id is non-empty, visible=true registers or updates this watcher's
+     * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
+     * and visible=false removes this watcher (idempotent). Core merges all active watchers per
+     * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
+     *
+     * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
+     * counts themselves and pass the already-merged (visible, mode) directly.
+     * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+     * </pre>
+     *
      * <code>bool visible = 2 [json_name = "visible"];</code>
      * @return This builder for chaining.
      */
@@ -353,6 +468,55 @@ public  final class MachineStatusWatchEvent extends
       return this;
     }
 
+    /**
+     * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+     * @return The watcherId.
+     */
+    @java.lang.Override
+    public java.lang.String getWatcherId() {
+      return instance.getWatcherId();
+    }
+    /**
+     * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+     * @return The bytes for watcherId.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getWatcherIdBytes() {
+      return instance.getWatcherIdBytes();
+    }
+    /**
+     * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+     * @param value The watcherId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setWatcherId(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setWatcherId(value);
+      return this;
+    }
+    /**
+     * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearWatcherId() {
+      copyOnWrite();
+      instance.clearWatcherId();
+      return this;
+    }
+    /**
+     * <code>string watcher_id = 4 [json_name = "watcherId"];</code>
+     * @param value The bytes for watcherId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setWatcherIdBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setWatcherIdBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineStatusWatchEvent)
   }
   @java.lang.Override
@@ -372,10 +536,11 @@ public  final class MachineStatusWatchEvent extends
             "machineId_",
             "visible_",
             "mode_",
+            "watcherId_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "\u0003\f";
+              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0003\f\u0004\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

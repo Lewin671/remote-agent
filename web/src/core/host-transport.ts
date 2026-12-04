@@ -254,8 +254,7 @@ export class HostTransportBridge {
   private readonly terminalHistoryRequestListeners = new Map<string, (req: TerminalHistorySendRequestEffect) => void>();
   private readonly terminalHistoryUpdatedListeners = new Map<string, (upd: TerminalHistoryUpdatedEffect) => void>();
   private readonly machinePollTimers = new Map<string, { generation: bigint; handle: ReturnType<typeof setTimeout> }>();
-  private readonly machineWatchCounts = new Map<string, { live: number; overview: number }>();
-  private readonly machineWatchActive = new Map<string, { visible: boolean; mode: MachinePollMode }>();
+  private nextMachineWatcherId = 1;
   private readonly revertingDirect = new Set<string>();
   private readonly directToggleErrors = new Map<string, string>();
   private readonly cleanupPickerListeners = new Set<(eff: PrepareCleanupSessionEffect) => void>();
@@ -356,8 +355,6 @@ export class HostTransportBridge {
 
   dispose(): void {
     this.cleanupPickerListeners.clear();
-    this.machineWatchCounts.clear();
-    this.machineWatchActive.clear();
     this.terminalReopenListeners.clear();
     this.terminalHistoryRequestListeners.clear();
     this.terminalHistoryUpdatedListeners.clear();
@@ -410,46 +407,21 @@ export class HostTransportBridge {
     };
   }
 
-  private syncMachineWatch(machineId: string): void {
-    if (!machineId || this.ctx.isClosed()) return;
-    const c = this.machineWatchCounts.get(machineId);
-    const mode =
-      c && c.live > 0
-        ? MachinePollMode.LIVE
-        : c && c.overview > 0
-          ? MachinePollMode.OVERVIEW
-          : MachinePollMode.OFF;
-    const visible = mode !== MachinePollMode.OFF;
-    const prev = this.machineWatchActive.get(machineId);
-    if ((prev && prev.visible === visible && prev.mode === mode) || (!visible && !prev)) return;
-    if (visible) this.machineWatchActive.set(machineId, { visible, mode });
-    else this.machineWatchActive.delete(machineId);
+  watchMachineStatus(machineId: string, mode: MachinePollMode): () => void {
+    if (!machineId || mode === MachinePollMode.OFF || this.ctx.isClosed()) return () => {};
+    const watcherId = String(this.nextMachineWatcherId++);
     this.ctx.dispatchSettings({
       case: "machineStatusWatch",
-      value: create(MachineStatusWatchEventSchema, { machineId, visible, mode }),
+      value: create(MachineStatusWatchEventSchema, { machineId, visible: true, mode, watcherId }),
     });
-  }
-
-  watchMachineStatus(machineId: string, mode: MachinePollMode): () => void {
-    if (!machineId || mode === MachinePollMode.OFF) return () => {};
-    let entry = this.machineWatchCounts.get(machineId);
-    if (!entry) {
-      entry = { live: 0, overview: 0 };
-      this.machineWatchCounts.set(machineId, entry);
-    }
-    if (mode === MachinePollMode.LIVE) entry.live++;
-    else entry.overview++;
-    this.syncMachineWatch(machineId);
     let released = false;
     return () => {
-      if (released) return;
+      if (released || this.ctx.isClosed()) return;
       released = true;
-      const cur = this.machineWatchCounts.get(machineId);
-      if (!cur) return;
-      if (mode === MachinePollMode.LIVE) cur.live = Math.max(0, cur.live - 1);
-      else cur.overview = Math.max(0, cur.overview - 1);
-      if (cur.live === 0 && cur.overview === 0) this.machineWatchCounts.delete(machineId);
-      this.syncMachineWatch(machineId);
+      this.ctx.dispatchSettings({
+        case: "machineStatusWatch",
+        value: create(MachineStatusWatchEventSchema, { machineId, visible: false, mode: MachinePollMode.OFF, watcherId }),
+      });
     };
   }
 

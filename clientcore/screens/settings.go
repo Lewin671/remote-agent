@@ -99,11 +99,18 @@ type UpdateState struct {
 	Releases                []*corev1.ReleaseCandidateInfo
 }
 
+// MachineStatusWatcher records one UI surface's requested machine status poll level.
+type MachineStatusWatcher struct {
+	MachineID string
+	Mode      corev1.MachinePollMode
+}
+
 // SettingsExtra holds all screen & controller state owned by the Settings / Machine / Devices domain.
 type SettingsExtra struct {
 	Active                  bool
 	Machines                map[string]*MachineSettingsExtra
 	PollFeeds               map[string]*MachinePollFeed
+	MachineWatchers         map[string]MachineStatusWatcher
 	PendingCleanupMachineID string
 	RenameDeviceID          string
 	RenameSaving            bool
@@ -129,9 +136,10 @@ type SettingsExtra struct {
 // NewSettingsExtra initializes default SettingsExtra state matching shell defaults.
 func NewSettingsExtra() *SettingsExtra {
 	return &SettingsExtra{
-		Machines:       make(map[string]*MachineSettingsExtra),
-		PollFeeds:      make(map[string]*MachinePollFeed),
-		MachineLatency: make(map[string]*MachineLatencySnapshot),
+		Machines:        make(map[string]*MachineSettingsExtra),
+		PollFeeds:       make(map[string]*MachinePollFeed),
+		MachineWatchers: make(map[string]MachineStatusWatcher),
+		MachineLatency:  make(map[string]*MachineLatencySnapshot),
 		Notifications: NotificationPrefs{
 			Supported:       true,
 			Permission:      corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_UNSPECIFIED,
