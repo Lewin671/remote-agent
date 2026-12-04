@@ -23,8 +23,11 @@ func TestUnifiedVisibleSessionStackAndConsumers(t *testing.T) {
 	})
 
 	// Seed schedule state with an unread notified run belonging to h.sessionID.
+	// Leave schedActive=false so we verify the owner-based SetVisibleSession path activates it.
 	ss := ensureSchedState(h.core.m.state)
-	h.core.m.schedActive = true
+	if h.core.m.schedActive {
+		t.Fatal("expected schedActive=false before SetVisibleSession")
+	}
 	snap := ensureSchedMachine(ss, h.machineID)
 	snap.Tasks = []*schedule.Task{
 		{
@@ -42,12 +45,15 @@ func TestUnifiedVisibleSessionStackAndConsumers(t *testing.T) {
 	ss.Seen.Observe(h.machineID, snap.Tasks, true)
 
 	// Enter h.sessionID via unified SessionEvent.SetVisibleSession with owner o1:
-	// must mark schedule run read AND arm shared-file auto-open eligibility.
+	// must activate schedules, mark schedule run read, AND arm shared-file auto-open eligibility.
 	effEnter1 := h.dispatch(&corev1.Event{
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
 			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: h.sessionID, OwnerId: "o1"},
 		}}},
 	})
+	if !h.core.m.schedActive {
+		t.Fatal("expected owner-path SetVisibleSession with non-empty session_id to activate schedActive")
+	}
 	if h.core.m.visibleSessionID != h.sessionID {
 		t.Fatalf("visibleSessionID = %q, want %q", h.core.m.visibleSessionID, h.sessionID)
 	}

@@ -1326,7 +1326,11 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		if k.SetVisibleSession == nil {
 			return nil
 		}
-		return c.setVisibleSession(k.SetVisibleSession.OwnerId, k.SetVisibleSession.SessionId, false)
+		return c.setVisibleSession(
+			k.SetVisibleSession.OwnerId,
+			k.SetVisibleSession.SessionId,
+			k.SetVisibleSession.SessionId != "",
+		)
 
 	}
 	return nil
