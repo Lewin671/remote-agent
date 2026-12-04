@@ -88,11 +88,19 @@ public interface MediaEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SharedFileDeleteLocalAction getSharedFileDeleteLocal();
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    * @return Whether the sharedFileSetVisibleSession field is set.
    */
   boolean hasSharedFileSetVisibleSession();
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    * @return The sharedFileSetVisibleSession.
    */

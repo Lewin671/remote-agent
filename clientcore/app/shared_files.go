@@ -105,7 +105,6 @@ type sfManager struct {
 	scanBaselineKeys      map[sfKey]bool
 	scanMutatedKeys       map[sfKey]bool
 	scanForgottenSessions map[string]bool
-	visibleSessionID      string
 	entries               map[sfKey]*sfEntry
 	inFlightReqs          blobInFlightTracker[sfKey]
 	staleVerifyOps        map[uint64]sfStaleVerify
@@ -283,8 +282,10 @@ func (c *Core) dispatchSharedFileEvent(ctx *sync.StepContext, ev *corev1.MediaEv
 	case *corev1.MediaEvent_SharedFileDeleteLocal:
 		return c.handleSharedFileDeleteLocal(ctx, k.SharedFileDeleteLocal)
 	case *corev1.MediaEvent_SharedFileSetVisibleSession:
-		c.handleSharedFileSetVisibleSession(k.SharedFileSetVisibleSession)
-		return nil
+		if k.SharedFileSetVisibleSession == nil {
+			return nil
+		}
+		return c.setVisibleSession("", k.SharedFileSetVisibleSession.SessionId, false)
 	case *corev1.MediaEvent_SharedFileForgetSession:
 		return c.handleSharedFileForgetSession(ctx, k.SharedFileForgetSession)
 	case *corev1.MediaEvent_SharedFileClearAll:
@@ -553,7 +554,7 @@ func (c *Core) handleSharedFileStartDownload(ctx *sync.StepContext, act *corev1.
 	entry.failureKind = corev1.SharedFileFailureKind_SHARED_FILE_FAILURE_KIND_UNSPECIFIED
 	entry.failureDetail = ""
 	entry.failureText = nil
-	entry.autoOpen = act.AutoOpenIfStaying && mgr.visibleSessionID == sid
+	entry.autoOpen = act.AutoOpenIfStaying && c.m.visibleSessionID == sid
 	entry.deliverOnly = mgr.localCacheMaxBytes > 0 && file.SizeBytes > mgr.localCacheMaxBytes
 	entry.pausedPendingWriteOpID = 0
 
@@ -939,7 +940,7 @@ func (c *Core) handleSharedFileVerifyAndCommitResult(ev *corev1.SharedFileVerify
 		return nil
 	}
 
-	autoOpen := entry.autoOpen && mgr.visibleSessionID == key.sessionID
+	autoOpen := entry.autoOpen && c.m.visibleSessionID == key.sessionID
 	entry.autoOpen = false
 	deliverOnly := entry.deliverOnly
 	displayName := entry.displayName
@@ -1066,19 +1067,6 @@ func (c *Core) handleSharedFileDeleteLocal(ctx *sync.StepContext, act *corev1.Sh
 	mgr.markScanMutated(key)
 	c.clearSharedFileUI(key)
 	return []*corev1.Effect{makeDeleteLocalEffect(key)}
-}
-
-func (c *Core) handleSharedFileSetVisibleSession(act *corev1.SharedFileSetVisibleSessionAction) {
-	if act == nil {
-		return
-	}
-	mgr := c.m.ensureSharedFiles()
-	mgr.visibleSessionID = act.SessionId
-	for _, entry := range mgr.entries {
-		if entry != nil && entry.autoOpen && (act.SessionId == "" || entry.key.sessionID != act.SessionId) {
-			entry.autoOpen = false
-		}
-	}
 }
 
 func (c *Core) handleSharedFileForgetSession(ctx *sync.StepContext, act *corev1.SharedFileForgetSessionAction) []*corev1.Effect {
@@ -1267,17 +1255,6 @@ func (c *Core) onSharedFilesSyncEvent(ev *corev1.Event, effects *[]*corev1.Effec
 			*effects = append(*effects, stepRes.Effects...)
 		}
 
-	}
-	if sw := ev.GetSession().GetSessionWatch(); sw != nil && !sw.Watched {
-		sid := sw.SessionId
-		if mgr.visibleSessionID == sid {
-			mgr.visibleSessionID = ""
-		}
-		for key, entry := range mgr.entries {
-			if key.sessionID == sid && entry != nil {
-				entry.autoOpen = false
-			}
-		}
 	}
 }
 

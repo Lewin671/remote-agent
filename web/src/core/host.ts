@@ -67,6 +67,7 @@ import {
 } from "../gen/remoteagent/core/v1/security_view_pb";
 import {
   SessionScreenRequestSchema, SessionSimpleCommandKind, SessionWindowRequestSchema,
+  SetVisibleSessionActionSchema,
   type SessionHeaderView, type SessionRestoreComposerEffect, type SessionViewModel,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import {
@@ -178,6 +179,7 @@ export class CoreHost {
   private lastProjectPrefEvent?: Event;
   private calendarMonthHistory = 0;
   private calendarDayHistory = 0;
+  private nextVisibleSessionOwner = 1;
 
   constructor(remote?: Remote, opts: CoreHostOptions = {}) {
     this.core = getCore().newAppCore();
@@ -532,7 +534,6 @@ export class CoreHost {
   exitConfirm(confirm: boolean): void { this.storage.exitConfirm(confirm); }
 
   scheduleRefresh = (machineId = "") => this.storage.scheduleRefresh(machineId);
-  scheduleSetVisibleSession = (sessionId: string) => this.storage.scheduleSetVisibleSession(sessionId);
   scheduleListOpen = (open: boolean) => this.storage.scheduleListOpen(open);
   scheduleSelectTask = (machineId: string, taskId: string) => this.storage.scheduleSelectTask(machineId, taskId);
   scheduleToggleEnded = (open?: boolean) => this.storage.scheduleToggleEnded(open);
@@ -593,7 +594,30 @@ export class CoreHost {
   sharedFilePauseDownload(sessionId: string, fileId: string): void { this.media.sharedFilePauseDownload(sessionId, fileId); }
   sharedFileCancelDownload(sessionId: string, fileId: string): void { this.media.sharedFileCancelDownload(sessionId, fileId); }
   sharedFileDeleteLocal(sessionId: string, fileId: string): void { this.media.sharedFileDeleteLocal(sessionId, fileId); }
-  sharedFileSetVisibleSession(sessionId: string): void { this.media.sharedFileSetVisibleSession(sessionId); }
+  enterVisibleSession(sessionId: string): () => void {
+    if (!sessionId || this.closed) return () => {};
+    const ownerId = String(this.nextVisibleSessionOwner++);
+    this.dispatchSession({
+      case: "setVisibleSession",
+      value: create(SetVisibleSessionActionSchema, { sessionId, ownerId }),
+    });
+    let left = false;
+    return () => {
+      if (left || this.closed) return;
+      left = true;
+      this.dispatchSession({
+        case: "setVisibleSession",
+        value: create(SetVisibleSessionActionSchema, { sessionId: "", ownerId }),
+      });
+    };
+  }
+  setVisibleSession(sessionId: string): void {
+    if (this.closed) return;
+    this.dispatchSession({
+      case: "setVisibleSession",
+      value: create(SetVisibleSessionActionSchema, { sessionId }),
+    });
+  }
   sharedFileForgetSession(sessionId: string): void { this.media.sharedFileForgetSession(sessionId); }
   sharedFileClearAll(): void { this.media.sharedFileClearAll(); }
   sharedFileClearAllAndWait(): Promise<void> { return this.media.sharedFileClearAllAndWait(); }

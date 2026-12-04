@@ -76,7 +76,6 @@ import {
   SharedFileDurationProbedEventSchema,
   SharedFileForgetSessionActionSchema,
   SharedFilePauseDownloadActionSchema,
-  SharedFileSetVisibleSessionActionSchema,
   SharedFileStartDownloadActionSchema,
 } from "../gen/remoteagent/core/v1/shared_files_pb";
 import type { ApprovalMode, SendMode } from "../gen/remoteagent/v1/event_pb";
@@ -336,15 +335,6 @@ export class HostMediaBridge {
       this.ctx.dispatchMedia({
         case: "sharedFileDeleteLocal",
         value: create(SharedFileDeleteLocalActionSchema, { sessionId, fileId }),
-      });
-    }
-  }
-
-  sharedFileSetVisibleSession(sessionId: string): void {
-    if (!this.ctx.isClosed()) {
-      this.ctx.dispatchMedia({
-        case: "sharedFileSetVisibleSession",
-        value: create(SharedFileSetVisibleSessionActionSchema, { sessionId }),
       });
     }
   }

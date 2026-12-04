@@ -380,7 +380,6 @@ export function SessionScreenView({
     setPendingAutoOpen(undefined);
     if (!remote) return;
     const host = getCoreHost(remote);
-    host.sharedFileSetVisibleSession(sid);
     host.sharedFiles.setAutoOpenHandler((eff, blob) => {
       if (eff.sessionId !== sid) return;
       const item = sharedItemsRef.current.get(eff.fileId);
@@ -391,7 +390,6 @@ export function SessionScreenView({
       }
     });
     return () => {
-      host.sharedFileSetVisibleSession("");
       host.sharedFiles.setAutoOpenHandler(undefined);
       setPendingAutoOpen(undefined);
     };

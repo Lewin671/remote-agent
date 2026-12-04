@@ -318,5 +318,16 @@ public interface SessionEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.SessionRetryCommandAction getSessionRetryCommand();
 
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   * @return Whether the setVisibleSession field is set.
+   */
+  boolean hasSetVisibleSession();
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   * @return The setVisibleSession.
+   */
+  io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction getSetVisibleSession();
+
   public io.github.lewin671.remoteagent.core.proto.SessionEvent.EventCase getEventCase();
 }

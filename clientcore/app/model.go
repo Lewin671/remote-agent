@@ -90,6 +90,8 @@ type Model struct {
 	activeNewSessionPagingKey string
 	pendingNotifTap           *corev1.ResolveNotificationTapAction
 	sec                       *secControllerState
+	visibleSessionStack       []visibleSessionEntry
+	visibleSessionID          string
 }
 
 func newModel() *Model {

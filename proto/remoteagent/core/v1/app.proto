@@ -435,6 +435,7 @@ message SessionEvent {
     SessionSetApprovalModeAction session_set_approval_mode = 26;
     SessionSetModelAction session_set_model = 27;
     SessionRetryCommandAction session_retry_command = 28;
+    SetVisibleSessionAction set_visible_session = 29;
   }
 }
 
@@ -447,6 +448,7 @@ message MediaEvent {
     SharedFilePauseDownloadAction shared_file_pause_download = 5;
     SharedFileCancelDownloadAction shared_file_cancel_download = 6;
     SharedFileDeleteLocalAction shared_file_delete_local = 7;
+    // Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
     SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8;
     SharedFileForgetSessionAction shared_file_forget_session = 9;
     SharedFileDurationProbedEvent shared_file_duration_probed = 10;
@@ -493,6 +495,7 @@ message ScheduleEvent {
     ScheduleSeenLoadedEvent schedule_seen_loaded = 3;
     ScheduleLocalContextEvent schedule_local_context = 4;
     ScheduleStringAction schedule_refresh = 5;
+    // Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
     ScheduleStringAction schedule_set_visible_session = 6;
     ScheduleBoolAction schedule_list_open = 7;
     ScheduleTaskRef schedule_select_task = 8;

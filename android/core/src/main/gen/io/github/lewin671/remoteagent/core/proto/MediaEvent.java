@@ -507,6 +507,10 @@ public  final class MediaEvent extends
 
   public static final int SHARED_FILE_SET_VISIBLE_SESSION_FIELD_NUMBER = 8;
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    */
   @java.lang.Override
@@ -514,6 +518,10 @@ public  final class MediaEvent extends
     return eventCase_ == 8;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    */
   @java.lang.Override
@@ -524,6 +532,10 @@ public  final class MediaEvent extends
     return io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction.getDefaultInstance();
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -533,6 +545,10 @@ public  final class MediaEvent extends
     eventCase_ = 8;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -548,6 +564,10 @@ public  final class MediaEvent extends
     eventCase_ = 8;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
    */
   private void clearSharedFileSetVisibleSession() {
@@ -2823,6 +2843,10 @@ public  final class MediaEvent extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
      */
     @java.lang.Override
@@ -2830,6 +2854,10 @@ public  final class MediaEvent extends
       return instance.hasSharedFileSetVisibleSession();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
      */
     @java.lang.Override
@@ -2837,6 +2865,10 @@ public  final class MediaEvent extends
       return instance.getSharedFileSetVisibleSession();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
      */
     public Builder setSharedFileSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction value) {
@@ -2845,6 +2877,10 @@ public  final class MediaEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
      */
     public Builder setSharedFileSetVisibleSession(
@@ -2854,6 +2890,10 @@ public  final class MediaEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
      */
     public Builder mergeSharedFileSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction value) {
@@ -2862,6 +2902,10 @@ public  final class MediaEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
      */
     public Builder clearSharedFileSetVisibleSession() {

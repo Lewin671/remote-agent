@@ -7,6 +7,7 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
+ * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
  * SharedFileSetVisibleSessionAction updates which session page is currently visible for auto-open eligibility.
  * Empty session_id indicates no session page is visible and revokes all pending auto-open tickets.
  * </pre>
@@ -155,6 +156,7 @@ public  final class SharedFileSetVisibleSessionAction extends
 
   /**
    * <pre>
+   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
    * SharedFileSetVisibleSessionAction updates which session page is currently visible for auto-open eligibility.
    * Empty session_id indicates no session page is visible and revokes all pending auto-open tickets.
    * </pre>

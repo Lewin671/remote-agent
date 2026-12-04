@@ -1322,6 +1322,12 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		eff, _ := c.handleSessionRetryCommand(ctx, store, k.SessionRetryCommand)
 		return eff
 
+	case *corev1.SessionEvent_SetVisibleSession:
+		if k.SetVisibleSession == nil {
+			return nil
+		}
+		return c.setVisibleSession(k.SetVisibleSession.OwnerId, k.SetVisibleSession.SessionId, false)
+
 	}
 	return nil
 }

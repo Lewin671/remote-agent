@@ -47,6 +47,7 @@ public  final class SessionEvent extends
     SESSION_SET_APPROVAL_MODE(26),
     SESSION_SET_MODEL(27),
     SESSION_RETRY_COMMAND(28),
+    SET_VISIBLE_SESSION(29),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -90,6 +91,7 @@ public  final class SessionEvent extends
         case 26: return SESSION_SET_APPROVAL_MODE;
         case 27: return SESSION_SET_MODEL;
         case 28: return SESSION_RETRY_COMMAND;
+        case 29: return SET_VISIBLE_SESSION;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1567,6 +1569,58 @@ public  final class SessionEvent extends
     }
   }
 
+  public static final int SET_VISIBLE_SESSION_FIELD_NUMBER = 29;
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSetVisibleSession() {
+    return eventCase_ == 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction getSetVisibleSession() {
+    if (eventCase_ == 29) {
+       return (io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 29 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+   */
+  private void clearSetVisibleSession() {
+    if (eventCase_ == 29) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3020,6 +3074,54 @@ public  final class SessionEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSetVisibleSession() {
+      return instance.hasSetVisibleSession();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction getSetVisibleSession() {
+      return instance.getSetVisibleSession();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+     */
+    public Builder setSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction value) {
+      copyOnWrite();
+      instance.setSetVisibleSession(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+     */
+    public Builder setSetVisibleSession(
+        io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSetVisibleSession(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+     */
+    public Builder mergeSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction value) {
+      copyOnWrite();
+      instance.mergeSetVisibleSession(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SetVisibleSessionAction set_visible_session = 29 [json_name = "setVisibleSession"];</code>
+     */
+    public Builder clearSetVisibleSession() {
+      copyOnWrite();
+      instance.clearSetVisibleSession();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionEvent)
   }
   @java.lang.Override
@@ -3066,13 +3168,15 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionSetApprovalModeAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionSetModelAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionRetryCommandAction.class,
+            io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction.class,
           };
           java.lang.String info =
-              "\u0000\u001c\u0001\u0000\u0001\u001c\u001c\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001d\u0001\u0000\u0001\u001d\u001d\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
               "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
-              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000";
+              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d" +
+              "<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

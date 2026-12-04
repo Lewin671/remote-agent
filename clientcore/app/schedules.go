@@ -416,6 +416,9 @@ func (c *Core) submitSchedTaskMutation(ctx *sync.StepContext, slotKey, mutKey, m
 // onSyncEventConsumed runs lightweight app-layer hooks for events handled inside sync.Engine.
 func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) {
 	c.onSharedFilesSyncEvent(ev, effects)
+	if sw := ev.GetSession().GetSessionWatch(); sw != nil && !sw.Watched {
+		c.onVisibleSessionUnwatched(sw.SessionId, effects)
+	}
 	c.onAttachmentsSyncEvent(ev, effects)
 	c.onPushLifecycleSyncEvent(ev, effects)
 	if ev.GetTransport().GetDirectPcProbeReceived() != nil {
@@ -473,7 +476,7 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) 
 
 	}
 	if sw := ev.GetSession().GetSessionWatch(); sw != nil {
-		if sw.Watched {
+		if sw.Watched && c.m.visibleSessionID == "" {
 			out := ss.Seen.SetVisibleSession(sw.SessionId)
 			*effects = append(*effects, seenOutcomeEffects(ss, out)...)
 			if len(ss.Machines) > 0 || len(out.SaveMachines) > 0 || len(out.Dismiss) > 0 {
@@ -1277,15 +1280,10 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 		return effects, true
 
 	case *corev1.ScheduleEvent_ScheduleSetVisibleSession:
-		c.m.schedActive = true
 		if k.ScheduleSetVisibleSession != nil {
-			out := ss.Seen.SetVisibleSession(k.ScheduleSetVisibleSession.Value)
-			effects = append(effects, seenOutcomeEffects(ss, out)...)
-			c.m.markScheduleDirty(
-				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
-				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
-				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
-			)
+			effects = append(effects, c.setVisibleSession("", k.ScheduleSetVisibleSession.Value, true)...)
+		} else {
+			c.m.schedActive = true
 		}
 		return effects, true
 

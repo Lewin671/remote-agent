@@ -65,10 +65,7 @@ export function SessionPage({
     setExpandedGroups([]);
   }, [sessionId]);
 
-  useEffect(() => {
-    host.scheduleSetVisibleSession(sessionId);
-    return () => host.scheduleSetVisibleSession("");
-  }, [host, sessionId]);
+  useEffect(() => host.enterVisibleSession(sessionId), [host, sessionId]);
 
   const scheduleFocus = host.getScheduleFocus(sessionId);
   const stripVm = useScheduleSessionStripView(host, sessionId);

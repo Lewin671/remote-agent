@@ -389,6 +389,10 @@ public  final class ScheduleEvent extends
 
   public static final int SCHEDULE_SET_VISIBLE_SESSION_FIELD_NUMBER = 6;
   /**
+   * <pre>
+   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
    */
   @java.lang.Override
@@ -396,6 +400,10 @@ public  final class ScheduleEvent extends
     return eventCase_ == 6;
   }
   /**
+   * <pre>
+   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
    */
   @java.lang.Override
@@ -406,6 +414,10 @@ public  final class ScheduleEvent extends
     return io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.getDefaultInstance();
   }
   /**
+   * <pre>
+   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -415,6 +427,10 @@ public  final class ScheduleEvent extends
     eventCase_ = 6;
   }
   /**
+   * <pre>
+   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -430,6 +446,10 @@ public  final class ScheduleEvent extends
     eventCase_ = 6;
   }
   /**
+   * <pre>
+   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
    */
   private void clearScheduleSetVisibleSession() {
@@ -2349,6 +2369,10 @@ public  final class ScheduleEvent extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
      */
     @java.lang.Override
@@ -2356,6 +2380,10 @@ public  final class ScheduleEvent extends
       return instance.hasScheduleSetVisibleSession();
     }
     /**
+     * <pre>
+     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
      */
     @java.lang.Override
@@ -2363,6 +2391,10 @@ public  final class ScheduleEvent extends
       return instance.getScheduleSetVisibleSession();
     }
     /**
+     * <pre>
+     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
      */
     public Builder setScheduleSetVisibleSession(io.github.lewin671.remoteagent.core.proto.ScheduleStringAction value) {
@@ -2371,6 +2403,10 @@ public  final class ScheduleEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
      */
     public Builder setScheduleSetVisibleSession(
@@ -2380,6 +2416,10 @@ public  final class ScheduleEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
      */
     public Builder mergeScheduleSetVisibleSession(io.github.lewin671.remoteagent.core.proto.ScheduleStringAction value) {
@@ -2388,6 +2428,10 @@ public  final class ScheduleEvent extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
      */
     public Builder clearScheduleSetVisibleSession() {
