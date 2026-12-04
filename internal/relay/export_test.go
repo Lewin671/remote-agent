@@ -12,6 +12,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/protocol"
 	"github.com/Lewin671/remote-agent/internal/transport"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -121,6 +122,18 @@ func DirectFreshForTest(r *Relay) bool {
 func SetTerminalClockForTest(r *Relay, ttl time.Duration, fn func() time.Time) {
 	r.termZeroLegTTL = ttl
 	r.termClock = fn
+}
+func SetTerminalOnRegistryChangeForTest(r *Relay, fn func(active int)) {
+	r.termOnRegistryChange = fn
+}
+func SetTerminalOnInboundEnqueueForTest(r *Relay, fn func(streamID string, queued int)) {
+	r.termOnInboundEnqueue = fn
+}
+func SetTerminalOnInputRejectForTest(r *Relay, fn func(streamID string, seq uint64, err error)) {
+	r.termOnInputReject = fn
+}
+func SetTerminalOnInputCompleteForTest(r *Relay, fn func(streamID string, seq uint64, outcome linkcore.TermOutcome)) {
+	r.termOnInputComplete = fn
 }
 func TerminalRegistryActiveForTest(r *Relay) int {
 	h := r.termHubRef.Load()

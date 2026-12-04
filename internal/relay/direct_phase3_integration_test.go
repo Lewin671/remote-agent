@@ -41,14 +41,23 @@ type phase3FakeTerminal struct {
 	outCh        chan []byte
 	sizeCh       chan struct{}
 	doneCh       chan struct{}
+	changed      chan struct{}
 	closeOnce    sync.Once
 }
 
 func newPhase3FakeTerminal() *phase3FakeTerminal {
 	return &phase3FakeTerminal{
-		outCh:  make(chan []byte, 64),
-		sizeCh: make(chan struct{}, 4),
-		doneCh: make(chan struct{}),
+		outCh:   make(chan []byte, 64),
+		sizeCh:  make(chan struct{}, 4),
+		doneCh:  make(chan struct{}),
+		changed: make(chan struct{}, 1),
+	}
+}
+
+func (f *phase3FakeTerminal) notifyChanged() {
+	select {
+	case f.changed <- struct{}{}:
+	default:
 	}
 }
 
@@ -64,22 +73,31 @@ func (f *phase3FakeTerminal) Done() <-chan struct{}        { return f.doneCh }
 func (f *phase3FakeTerminal) Reason() string               { return "closed" }
 func (f *phase3FakeTerminal) Input(b []byte) error {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.inputCallNum++
 	if f.failInputAt > 0 && f.inputCallNum == f.failInputAt {
+		f.mu.Unlock()
 		return errors.New("injected tmux write failure")
 	}
 	f.inputs = append(f.inputs, append([]byte(nil), b...))
+	f.mu.Unlock()
+	f.notifyChanged()
 	return nil
 }
 func (f *phase3FakeTerminal) Resize(cols, rows int, fit bool) error {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	f.resizes++
-	if f.failResize {
+	fail := f.failResize
+	f.mu.Unlock()
+	f.notifyChanged()
+	if fail {
 		return errors.New("injected resize failure")
 	}
 	return nil
+}
+func (f *phase3FakeTerminal) resizeCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.resizes
 }
 func (f *phase3FakeTerminal) Close() error {
 	f.closeOnce.Do(func() { close(f.doneCh) })
@@ -455,14 +473,13 @@ func (h *phase3PionHarness) openTermOutput(raw []byte, streamID string) (uint64,
 
 func (h *phase3PionHarness) waitControl(typ uint64) peerwire.Opened {
 	h.t.Helper()
-	deadline := time.After(5 * time.Second)
 	for {
 		select {
 		case o := <-h.controls:
 			if o.Type == typ {
 				return o
 			}
-		case <-deadline:
+		case <-h.ctx.Done():
 			h.t.Fatalf("timed out waiting for control type %d", typ)
 		}
 	}
@@ -470,14 +487,34 @@ func (h *phase3PionHarness) waitControl(typ uint64) peerwire.Opened {
 
 func (h *phase3PionHarness) waitInputs(want []byte) {
 	h.t.Helper()
-	h.waitCond("tmux inputs match", func() bool {
-		return bytes.Equal(h.backend.term.allInputs(), want)
-	})
+	for {
+		if bytes.Equal(h.backend.term.allInputs(), want) {
+			return
+		}
+		select {
+		case <-h.backend.term.changed:
+		case <-h.ctx.Done():
+			h.t.Fatalf("timed out waiting for tmux inputs %q (got %q)", want, h.backend.term.allInputs())
+		}
+	}
+}
+
+func (h *phase3PionHarness) waitResizes(want int) {
+	h.t.Helper()
+	for {
+		if h.backend.term.resizeCount() >= want {
+			return
+		}
+		select {
+		case <-h.backend.term.changed:
+		case <-h.ctx.Done():
+			h.t.Fatalf("timed out waiting for %d resizes (got %d)", want, h.backend.term.resizeCount())
+		}
+	}
 }
 
 func (h *phase3PionHarness) waitCond(desc string, fn func() bool) {
 	h.t.Helper()
-	deadline := time.After(5 * time.Second)
 	tick := time.NewTicker(2 * time.Millisecond)
 	defer tick.Stop()
 	for {
@@ -486,7 +523,7 @@ func (h *phase3PionHarness) waitCond(desc string, fn func() bool) {
 		}
 		select {
 		case <-tick.C:
-		case <-deadline:
+		case <-h.ctx.Done():
 			h.t.Fatalf("timed out waiting for condition: %s", desc)
 		}
 	}

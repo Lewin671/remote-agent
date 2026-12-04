@@ -19,6 +19,7 @@ import (
 	"github.com/Lewin671/remote-agent/internal/relayproto"
 	"github.com/Lewin671/remote-agent/internal/transport"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"github.com/Lewin671/remote-agent/shared/linkcore"
 	"github.com/coder/websocket"
 	"google.golang.org/protobuf/proto"
 )
@@ -72,9 +73,13 @@ type Relay struct {
 	directLoopback bool
 	directClock    func() time.Time
 	onDirectTail   func(sid string, after uint64)
-	termClock      func() time.Time
-	termZeroLegTTL time.Duration
-	termHubRef     atomic.Pointer[terminalHub]
+	termClock            func() time.Time
+	termZeroLegTTL       time.Duration
+	termOnRegistryChange func(active int)
+	termOnInboundEnqueue func(streamID string, queued int)
+	termOnInputReject    func(streamID string, seq uint64, err error)
+	termOnInputComplete  func(streamID string, seq uint64, outcome linkcore.TermOutcome)
+	termHubRef           atomic.Pointer[terminalHub]
 	directRef      atomic.Pointer[directManager]
 	// SchedulerNow and SchedulerAfter override the command scheduler clock and
 	// timers when non-nil; tests use them to avoid wall-clock races.

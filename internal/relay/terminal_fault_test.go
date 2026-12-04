@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -66,7 +67,15 @@ func TestPhase3TerminalOpenClose18StreamsReclaimsRegistry(t *testing.T) {
 	const session = "pion-phase3-h3-reclaim"
 	e.backend.add(t, session)
 	backend := &multiTermBackend{fakeBackend: e.backend}
-	running := e.startRelayBackend(backend)
+	regChanged := make(chan struct{}, 1)
+	running := e.startRelayBackend(backend, func(r *relay.Relay) {
+		relay.SetTerminalOnRegistryChangeForTest(r, func(int) {
+			select {
+			case regChanged <- struct{}{}:
+			default:
+			}
+		})
+	})
 	e.online(t, true)
 	s := e.session(t, session, 0)
 
@@ -80,15 +89,12 @@ func TestPhase3TerminalOpenClose18StreamsReclaimsRegistry(t *testing.T) {
 		}
 		// Close terminal cleanly -> daemon must reclaim registry slot.
 		term.Close()
-		deadline := time.Now().Add(3 * time.Second)
-		for time.Now().Before(deadline) {
-			if relay.TerminalRegistryActiveForTest(running) == 0 {
-				break
+		for relay.TerminalRegistryActiveForTest(running) != 0 {
+			select {
+			case <-regChanged:
+			case <-t.Context().Done():
+				t.Fatalf("stream %d did not reclaim active registry slot: active=%d", i, relay.TerminalRegistryActiveForTest(running))
 			}
-			time.Sleep(10 * time.Millisecond)
-		}
-		if got := relay.TerminalRegistryActiveForTest(running); got != 0 {
-			t.Fatalf("stream %d did not reclaim active registry slot: active=%d", i, got)
 		}
 	}
 }
@@ -110,10 +116,17 @@ func TestPhase3TerminalZeroLegIdleGC(t *testing.T) {
 		defer clockMu.Unlock()
 		return fakeNow
 	}
+	regChanged := make(chan struct{}, 1)
 	running := e.startRelayBackend(backend, func(r *relay.Relay) {
 		relay.SetDirectLoopbackForTest(r)
 		relay.SetDirectClockForTest(r, nowFn)
 		relay.SetTerminalClockForTest(r, 150*time.Millisecond, nowFn)
+		relay.SetTerminalOnRegistryChangeForTest(r, func(int) {
+			select {
+			case regChanged <- struct{}{}:
+			default:
+			}
+		})
 	})
 	e.online(t, true)
 	s := e.session(t, session, 0)
@@ -134,18 +147,15 @@ func TestPhase3TerminalZeroLegIdleGC(t *testing.T) {
 
 	select {
 	case <-termHandle.doneCh:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("zero-leg terminal was not closed after TTL")
 	}
-	deadline := time.Now().Add(3 * time.Second)
-	for time.Now().Before(deadline) {
-		if relay.TerminalRegistryActiveForTest(running) == 0 {
-			break
+	for relay.TerminalRegistryActiveForTest(running) != 0 {
+		select {
+		case <-regChanged:
+		case <-t.Context().Done():
+			t.Fatalf("zero-leg GC did not reclaim registry slot: active=%d", relay.TerminalRegistryActiveForTest(running))
 		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if got := relay.TerminalRegistryActiveForTest(running); got != 0 {
-		t.Fatalf("zero-leg GC did not reclaim registry slot: active=%d", got)
 	}
 }
 
@@ -167,7 +177,15 @@ func TestPhase3TerminalRelayQueueBackpressureNoDrop(t *testing.T) {
 		fakeBackend: e.backend,
 		nextFn:      func() relay.Terminal { return blk },
 	}
-	_ = e.startRelayBackend(backend)
+	queueFull := make(chan struct{})
+	var fullOnce sync.Once
+	_ = e.startRelayBackend(backend, func(r *relay.Relay) {
+		relay.SetTerminalOnInboundEnqueueForTest(r, func(_ string, queued int) {
+			if queued >= 128 {
+				fullOnce.Do(func() { close(queueFull) })
+			}
+		})
+	})
 	e.online(t, true)
 	s := e.session(t, session, 0)
 
@@ -194,24 +212,28 @@ func TestPhase3TerminalRelayQueueBackpressureNoDrop(t *testing.T) {
 		writerErr <- nil
 	}()
 
-	// Wait until frame 1 enters blocked Input(), then let inboundQ fill before unblocking.
+	// Wait until frame 1 enters blocked Input() and inboundQ reaches full capacity (128).
 	select {
 	case <-blk.inputHit:
-	case <-time.After(3 * time.Second):
+	case <-t.Context().Done():
 		t.Fatal("first input frame never reached tmux Input()")
 	}
-	time.Sleep(150 * time.Millisecond)
+	select {
+	case <-queueFull:
+	case <-t.Context().Done():
+		t.Fatal("inbound queue never filled while Input() was blocked")
+	}
 	close(blk.blockInput)
 
 	if err := <-writerErr; err != nil {
 		t.Fatalf("writer failed: %v", err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		if len(blk.allInputs()) >= totalFrames {
-			break
+	for len(blk.allInputs()) < totalFrames {
+		select {
+		case <-blk.changed:
+		case <-t.Context().Done():
+			t.Fatalf("timed out waiting for %d frames (got %d)", totalFrames, len(blk.allInputs()))
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
 	got := blk.allInputs()
 	if len(got) != totalFrames {
@@ -292,9 +314,19 @@ func TestPhase3TerminalDirectOnlyOutputReplayedOnDirectDrop(t *testing.T) {
 // Meanwhile, an expired Resize (non-input) is classified as NonInputFailed and
 // does NOT block subsequent Inputs.
 func TestPhase3TerminalExpiredInputEntersConfirmationGateN6(t *testing.T) {
-	h := startPhase3PionHarness(t)
-	h.advertisePhase3ClientCapabilities()
 	streamID := "e6000000000000000000000000000001"
+	seq4Done := make(chan linkcore.TermOutcome, 1)
+	h := startPhase3PionHarnessWithOpt(t, func(r *relay.Relay) {
+		relay.SetTerminalOnInputCompleteForTest(r, func(sid string, seq uint64, outcome linkcore.TermOutcome) {
+			if sid == streamID && seq == 4 {
+				select {
+				case seq4Done <- outcome:
+				default:
+				}
+			}
+		})
+	})
+	h.advertisePhase3ClientCapabilities()
 	termWS := h.openTerminal(streamID)
 	defer termWS.CloseNow()
 
@@ -371,7 +403,14 @@ func TestPhase3TerminalExpiredInputEntersConfirmationGateN6(t *testing.T) {
 	if err := h.readPath.Write(h.ctx, h.sealTermFrame(streamID, 4, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: []byte("MUST-NOT-RUN")}})); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(100 * time.Millisecond)
+	select {
+	case outcome := <-seq4Done:
+		if outcome != linkcore.TermOutcomeInputBlocked {
+			t.Fatalf("N6: expected seq=4 outcome InputBlocked, got %v", outcome)
+		}
+	case <-h.ctx.Done():
+		t.Fatal("N6: timed out waiting for seq=4 completion")
+	}
 	if bytes.Contains(h.backend.term.allInputs(), []byte("MUST-NOT-RUN")) {
 		t.Fatal("N6 violation: subsequent Input injected after expired Input without user confirmation")
 	}
@@ -382,9 +421,19 @@ func TestPhase3TerminalExpiredInputEntersConfirmationGateN6(t *testing.T) {
 //   - M7: out-of-order AttachPath (gen=3 before stale gen=2) rejects stale gen=2
 //   - M8: budget-rejected out-of-order Input is NOT poisoned by CipherDedup when retried within 10s
 func TestPhase3TerminalAttachPathOutOfOrderAndBudgetDedupM8(t *testing.T) {
-	h := startPhase3PionHarness(t)
-	h.advertisePhase3ClientCapabilities()
 	streamID := "e7000000000000000000000000000001"
+	rejected135 := make(chan error, 1)
+	h := startPhase3PionHarnessWithOpt(t, func(r *relay.Relay) {
+		relay.SetTerminalOnInputRejectForTest(r, func(sid string, seq uint64, err error) {
+			if sid == streamID && seq == 135 {
+				select {
+				case rejected135 <- err:
+				default:
+				}
+			}
+		})
+	})
+	h.advertisePhase3ClientCapabilities()
 	termWS := h.openTerminal(streamID)
 	defer termWS.CloseNow()
 
@@ -416,33 +465,37 @@ func TestPhase3TerminalAttachPathOutOfOrderAndBudgetDedupM8(t *testing.T) {
 	}
 	h.waitInputs([]byte("valid-base"))
 
-	// M8: Send out-of-order seq=135 (gap > 128 -> rejected by ErrTermBudget) FIRST, then
-	// advance seq=3..134, then resend the EXACT same sealed bytes for seq=135 within 10s!
+	// M8: Fill the 128-frame out-of-order reorder buffer (seq=4..131 with seq=3 missing)
+	// so seq=135 is genuinely rejected by ErrTermBudget, then fill seq=3 and seq=132..134,
+	// then resend the EXACT same sealed bytes for seq=135 within 10s!
 	// If CipherDedup poisoned seq=135 on budget rejection, seq=135 would be silently dropped.
+	for seq := uint64(4); seq <= 131; seq++ {
+		f := h.sealTermFrame(streamID, seq, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Resize{Resize: &pb.TerminalResize{Cols: 80, Rows: 24}}})
+		if err := termWS.Write(h.ctx, websocket.MessageBinary, f); err != nil {
+			t.Fatalf("send buffered seq=%d: %v", seq, err)
+		}
+	}
 	in135 := h.sealTermFrame(streamID, 135, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Input{Input: []byte("M8-OK")}})
-	if err := h.readPath.Write(h.ctx, in135); err != nil {
+	if err := termWS.Write(h.ctx, websocket.MessageBinary, in135); err != nil {
 		t.Fatal(err)
 	}
-	// Give daemon a moment to receive & budget-reject seq=135.
-	time.Sleep(50 * time.Millisecond)
+	select {
+	case err := <-rejected135:
+		if !errors.Is(err, linkcore.ErrTermBudget) {
+			t.Fatalf("M8: expected ErrTermBudget for seq=135, got %v", err)
+		}
+	case <-h.ctx.Done():
+		t.Fatal("M8: timed out waiting for daemon to budget-reject seq=135")
+	}
 
-	for seq := uint64(3); seq <= 134; seq++ {
+	// Fill the missing seq=3 gap and seq=132..134 so processed reaches 134.
+	for _, seq := range []uint64{3, 132, 133, 134} {
 		f := h.sealTermFrame(streamID, seq, &pb.TerminalFrame{Kind: &pb.TerminalFrame_Resize{Resize: &pb.TerminalResize{Cols: 80, Rows: 24}}})
 		if err := termWS.Write(h.ctx, websocket.MessageBinary, f); err != nil {
 			t.Fatalf("send seq=%d: %v", seq, err)
 		}
 	}
-	// Wait until daemon processes resize up to 134 (verify via seq=135 retry).
-	deadline := time.Now().Add(5 * time.Second)
-	for time.Now().Before(deadline) {
-		h.backend.term.mu.Lock()
-		rc := h.backend.term.resizes
-		h.backend.term.mu.Unlock()
-		if rc >= 133 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	h.waitResizes(133)
 	// Resend EXACT SAME sealed bytes for seq=135!
 	if err := h.readPath.Write(h.ctx, in135); err != nil {
 		t.Fatal(err)
@@ -476,6 +529,26 @@ func TestPhase3TerminalAttachPathOutOfOrderAndBudgetDedupM8(t *testing.T) {
 		PathGeneration: 2,
 	})) {
 		t.Fatal("AttachPath gen=2 send failed")
+	}
+	// Fence on the ordered direct control channel via InputStatus so stale gen=2
+	// is guaranteed to have been processed before verifying gen=3 remained active.
+	fenceQID := bytes.Repeat([]byte{0x77}, 16)
+	if !h.link.SendControl(linkcore.ControlInputStatus, linkcore.EncodeInputStatus(linkcore.InputStatusMsg{
+		Stream:  streamID,
+		QueryID: fenceQID,
+		FromSeq: 1,
+		Limit:   8,
+	})) {
+		t.Fatal("M7: failed to send InputStatus fence")
+	}
+	for {
+		repCtrl := h.waitControl(linkcore.ControlInputStatusReply)
+		if rep, err := linkcore.DecodeInputStatusReply(repCtrl.Payload); err == nil && bytes.Equal(rep.QueryID, fenceQID) {
+			break
+		}
+	}
+	if got := relay.TerminalRelayGenForTest(h.running, streamID); got != 3 {
+		t.Fatalf("M7: stale gen=2 replaced active relay gen: got %d, want 3", got)
 	}
 	// Confirm ws3 receives live output (proving gen=3 stayed active and was not replaced by stale gen=2).
 	h.backend.term.outCh <- []byte("gen3-alive")
@@ -532,7 +605,7 @@ func TestPhase3TerminalAttachPathHigherGenSupersedesInFlightDial(t *testing.T) {
 	}
 	select {
 	case <-gen2Started:
-	case <-time.After(5 * time.Second):
+	case <-h.ctx.Done():
 		t.Fatal("timed out waiting for gen=2 dial to start")
 	}
 
@@ -615,8 +688,8 @@ func TestReview2Repro_HB_EarlyDirectAttachBufferedAndUnknownNonDirectRejected(t 
 		if !bytes.Contains(directBuf, want) {
 			t.Fatalf("H-B: 16 KiB output did not arrive on direct leg after early AttachPath")
 		}
-	case <-time.After(5 * time.Second):
-		t.Fatalf("H-B: timed out waiting for 16 KiB output on direct leg (got %d bytes)", len(directBuf))
+	case <-h.ctx.Done():
+		t.Fatal("H-B: timed out waiting for 16 KiB output on direct leg")
 	}
 
 	// Unknown non-direct AttachPath is explicitly rejected via ControlUnsupported (type 10),
@@ -728,8 +801,8 @@ func TestReview2Repro_N3_DirectReattachSameGenAfterClose(t *testing.T) {
 		if !bytes.Contains(directBuf, want) {
 			t.Fatal("N3: 16 KiB output did not arrive over reattached gen=1 direct leg")
 		}
-	case <-time.After(5 * time.Second):
-		t.Fatalf("N3: timed out waiting for output on reattached gen=1 direct leg (got %d bytes)", len(directBuf))
+	case <-h.ctx.Done():
+		t.Fatal("N3: timed out waiting for output on reattached gen=1 direct leg")
 	}
 }
 
@@ -830,41 +903,24 @@ func TestReview2_N8_ReplayOverflowExplicitlyFailsWithHint(t *testing.T) {
 		return relay.TerminalHasDirectLegForTest(h.running, streamID)
 	})
 
-	// Emit >2 MiB of incompressible random output (exceeding TermOutputReplayMaxBytes = 2 MiB) without ACKing output.
+	// Emit >2 MiB of incompressible random output (exceeding TermOutputReplayMaxBytes = 2 MiB)
+	// without ACKing output. Pace one chunk at a time so the 2 MiB direct termQueue does not
+	// drop frames ahead of the reader on single-core or loaded machines.
 	const chunkSize = 32 << 10
 	const totalChunks = 76 // ~2.43 MiB incompressible ciphertext > 2 MiB replay buffer cap
-	chunks := make([][]byte, totalChunks)
-	for i := range chunks {
-		b := make([]byte, chunkSize)
-		_, _ = rand.Read(b)
-		chunks[i] = b
-	}
-	reached := make(chan struct{})
-	go func() {
-		var totalBytes int
-		for totalBytes < (2<<20)+(128<<10) {
-			raw, err := h.readPath.Read(h.ctx)
-			if err != nil {
-				return
-			}
-			_, tf := h.openTermOutput(raw, streamID)
-			totalBytes += len(tf.GetOutput())
+	chunk := make([]byte, chunkSize)
+	for i := range totalChunks {
+		_, _ = rand.Read(chunk)
+		select {
+		case h.backend.term.outCh <- append([]byte(nil), chunk...):
+		case <-h.ctx.Done():
+			t.Fatalf("timed out sending output chunk %d", i)
 		}
-		close(reached)
-	}()
-	go func() {
-		for _, chunk := range chunks {
-			select {
-			case h.backend.term.outCh <- chunk:
-			case <-h.ctx.Done():
-				return
-			}
+		raw, err := h.readPath.Read(h.ctx)
+		if err != nil {
+			t.Fatalf("timed out reading output chunk %d: %v", i, err)
 		}
-	}()
-	select {
-	case <-reached:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out producing >1 MiB output frames")
+		h.openTermOutput(raw, streamID)
 	}
 
 	// Request replay from seq=2 (already evicted because >1 MiB output was produced) -> replay overflow!
@@ -890,7 +946,7 @@ func TestReview2_N8_ReplayOverflowExplicitlyFailsWithHint(t *testing.T) {
 	}
 	select {
 	case <-h.backend.term.Done():
-	case <-time.After(3 * time.Second):
+	case <-h.ctx.Done():
 		t.Fatal("N8: expected daemon to explicitly close stream on output replay overflow")
 	}
 }
@@ -899,9 +955,19 @@ func TestReview2_N8_ReplayOverflowExplicitlyFailsWithHint(t *testing.T) {
 // When a peer has NOT negotiated Phase 3 terminal direct capabilities, the daemon does not
 // emit Phase 3 Control 4 stream ACKs over the direct control channel.
 func TestReview2_N9_LegacyPeerDoesNotReceivePhase3Control(t *testing.T) {
-	h := startPhase3PionHarness(t)
-	// Intentionally DO NOT call h.advertisePhase3ClientCapabilities().
 	streamID := "n9112233445566778899aabbccddeeff"
+	seq1Done := make(chan struct{}, 1)
+	h := startPhase3PionHarnessWithOpt(t, func(r *relay.Relay) {
+		relay.SetTerminalOnInputCompleteForTest(r, func(sid string, seq uint64, _ linkcore.TermOutcome) {
+			if sid == streamID && seq == 1 {
+				select {
+				case seq1Done <- struct{}{}:
+				default:
+				}
+			}
+		})
+	})
+	// Intentionally DO NOT call h.advertisePhase3ClientCapabilities().
 	termWS := h.openTerminal(streamID)
 	defer termWS.CloseNow()
 	if _, _, err := termWS.Read(h.ctx); err != nil {
@@ -913,9 +979,24 @@ func TestReview2_N9_LegacyPeerDoesNotReceivePhase3Control(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitInputs([]byte("ls\n"))
+	select {
+	case <-seq1Done:
+	case <-h.ctx.Done():
+		t.Fatal("N9: timed out waiting for seq=1 completion")
+	}
 
-	// Ensure no Phase 3 ControlStreamAck (4) is emitted on the direct control channel.
-	deadline := time.After(250 * time.Millisecond)
+	// Send an InputStatus fence over the ordered direct control channel and drain
+	// until its reply arrives; any Phase 3 stream ControlAck emitted during seq=1
+	// would arrive ahead of this reply.
+	fenceQID := bytes.Repeat([]byte{0x99}, 16)
+	if !h.link.SendControl(linkcore.ControlInputStatus, linkcore.EncodeInputStatus(linkcore.InputStatusMsg{
+		Stream:  streamID,
+		QueryID: fenceQID,
+		FromSeq: 1,
+		Limit:   8,
+	})) {
+		t.Fatal("N9: failed to send InputStatus fence")
+	}
 	for {
 		select {
 		case o := <-h.controls:
@@ -924,8 +1005,13 @@ func TestReview2_N9_LegacyPeerDoesNotReceivePhase3Control(t *testing.T) {
 					t.Fatalf("N9: legacy peer must not receive Phase 3 stream ControlAck, got %+v", o)
 				}
 			}
-		case <-deadline:
-			return
+			if o.Type == linkcore.ControlInputStatusReply {
+				if rep, err := linkcore.DecodeInputStatusReply(o.Payload); err == nil && bytes.Equal(rep.QueryID, fenceQID) {
+					return
+				}
+			}
+		case <-h.ctx.Done():
+			t.Fatal("N9: timed out waiting for InputStatus fence reply")
 		}
 	}
 }
@@ -1047,7 +1133,7 @@ func TestReview3Repro_A_ZeroLegOutputSurvivesAndRetiredInputStatusUnavailable(t 
 	nowNano.Add(int64(35 * time.Second))
 	select {
 	case <-h.backend.term.Done():
-	case <-time.After(3 * time.Second):
+	case <-h.ctx.Done():
 		t.Fatal("expected stream to retire after zero-leg TTL elapsed")
 	}
 	h.waitCond("retired stream removed from active registry", func() bool {
@@ -1213,7 +1299,7 @@ func TestReview3Repro_C_PureRelayFailStopNotifiesClientAndCloses(t *testing.T) {
 	}
 	select {
 	case <-h.backend.term.Done():
-	case <-time.After(3 * time.Second):
+	case <-h.ctx.Done():
 		t.Fatal("C regression: expected daemon to cancel stream after pure-relay fail-stop")
 	}
 	if len(h.backend.term.allInputs()) != 0 {

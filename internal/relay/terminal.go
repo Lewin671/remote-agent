@@ -479,7 +479,11 @@ func (lt *liveTerminal) serve() {
 		lt.mu.Lock()
 		lt.hub.registry.ForceRetire(lt.streamID, nowMs)
 		lt.mu.Unlock()
+		active := lt.hub.registry.ActiveCount()
 		lt.hub.mu.Unlock()
+		if r := lt.ep.r; r != nil && r.termOnRegistryChange != nil {
+			r.termOnRegistryChange(active)
+		}
 	}()
 
 	snap, err := lt.t.Snapshot()
@@ -857,6 +861,9 @@ func (lt *liveTerminal) enqueueInbound(legCtx context.Context, raw []byte, fromD
 	if !fromDirect {
 		select {
 		case lt.inbound <- inboundTermFrame{raw: cp, fromDirect: false}:
+			if r := lt.ep.r; r != nil && r.termOnInboundEnqueue != nil {
+				r.termOnInboundEnqueue(lt.streamID, len(lt.inbound))
+			}
 			return true
 		case <-legCtx.Done():
 			return false
@@ -866,6 +873,9 @@ func (lt *liveTerminal) enqueueInbound(legCtx context.Context, raw []byte, fromD
 	}
 	select {
 	case lt.inbound <- inboundTermFrame{raw: cp, fromDirect: true}:
+		if r := lt.ep.r; r != nil && r.termOnInboundEnqueue != nil {
+			r.termOnInboundEnqueue(lt.streamID, len(lt.inbound))
+		}
 		return true
 	case <-lt.ctx.Done():
 		return false
@@ -984,6 +994,9 @@ func (lt *liveTerminal) processInbound(raw []byte, fromDirect bool) bool {
 		lt.sendControlAck(dupWM)
 		return true
 	case linkcore.TermInputReject:
+		if r := lt.ep.r; r != nil && r.termOnInputReject != nil {
+			r.termOnInputReject(lt.streamID, h.Seq, rerr)
+		}
 		if errors.Is(rerr, linkcore.ErrTermConflict) {
 			slog.Warn("relay: terminal conflicting seq", "stream", lt.streamID[:min(8, len(lt.streamID))], "seq", h.Seq)
 			return false
@@ -1085,6 +1098,9 @@ func (lt *liveTerminal) executeContiguousInput(tf *linkcore.TermFrame) *linkcore
 				Accepted:  true,
 			}))
 		}
+	}
+	if r := lt.ep.r; r != nil && r.termOnInputComplete != nil {
+		r.termOnInputComplete(lt.streamID, tf.Seq, outcome)
 	}
 	return next
 }
