@@ -15,8 +15,9 @@ import { SessionSchema } from "./gen/remoteagent/v1/local_pb";
 import { MachineMetaSchema } from "./gen/remoteagent/v1/remote_pb";
 import { EventSchema as CoreEventSchema, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
 import { DemoSecuritySchema, SecurityStorageEffectSchema, SecurityStorageOp, SeedDemoWorldEventSchema } from "./gen/remoteagent/core/v1/security_pb";
-import { SharedFileCardStatus } from "./gen/remoteagent/core/v1/session_view_pb";
+import { SharedFileCardStatus, SharedFileFailureKind } from "./gen/remoteagent/core/v1/session_view_pb";
 import {
+  SharedFileConfigEventSchema,
   SharedFileDeleteLocalEffectSchema,
   SharedFileDeletePartialEffectSchema,
   SharedFileDeleteSessionEffectSchema,
@@ -539,13 +540,18 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs scan, chunked download, pause/resume, auto-open, and > 50 MiB deliver_only through real Core", async () => {
+  it("runs scan, chunked download, pause/resume, auto-open, and > localCacheMaxBytes deliver_only through real Core", async () => {
+    // Lock down the production 50 MiB web cap, then override Core's cap to 2 MiB for this test so
+    // `largeBytes` (2 MiB + 1 B) still spans 3 x 768 KiB download chunks and 3 x 1 MiB streaming
+    // SHA-256 slices across the exact > localCacheMaxBytes boundary without hashing 50 MiB in JS.
+    expect(WEB_LOCAL_CACHE_MAX_BYTES).toBe(52_428_800n);
     const chunkBytes = 786_432;
+    const testLocalCacheMaxBytes = 2n * 1024n * 1024n;
     const smallBytes = new Uint8Array(chunkBytes + 1024);
     for (let i = 0; i < smallBytes.length; i++) smallBytes[i] = i % 251;
     const smallSha = await sha256Of(smallBytes);
 
-    const largeSize = Number(WEB_LOCAL_CACHE_MAX_BYTES) + 1;
+    const largeSize = Number(testLocalCacheMaxBytes) + 1;
     const largeBytes = new Uint8Array(largeSize);
     for (let i = 0; i < largeSize; i++) largeBytes[i] = i % 251;
     const largeSha = await sha256Of(largeBytes);
@@ -679,6 +685,14 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
         }),
       );
       host.start();
+      host.dispatchMedia({
+        case: "sharedFileConfig",
+        value: create(SharedFileConfigEventSchema, {
+          localCacheMaxBytes: testLocalCacheMaxBytes,
+          storageFullKind: SharedFileFailureKind.BROWSER_STORAGE_FULL,
+          scanLocal: false,
+        }),
+      });
       host.watchSession("s-smoke");
       host.sessionOpen("s-smoke", false, false);
       host.sharedFileSetVisibleSession("s-smoke");
@@ -717,16 +731,19 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       });
       expect(opened).toHaveLength(1);
 
-      // > 50 MiB file: Core sets deliver_only = true -> triggers browser save, returns to AVAILABLE, not cached.
+      // > localCacheMaxBytes file (2 MiB + 1 B across 3 chunks and 3 streaming SHA-256 slices):
+      // Core sets deliver_only = true -> triggers browser save, returns to AVAILABLE, not cached.
       host.sharedFileSetVisibleSession("s-smoke");
       host.sharedFileStartDownload("s-smoke", "f-large", true);
-      await vi.waitFor(
-        () => {
-          expect(delivered).toHaveLength(1);
-          expect(getCard("f-large")?.status).toBe(SharedFileCardStatus.AVAILABLE);
-        },
-        { timeout: 10_000 },
-      );
+      await vi.waitFor(() => {
+        expect(delivered).toHaveLength(1);
+        expect(getCard("f-large")?.status).toBe(SharedFileCardStatus.AVAILABLE);
+      });
+      expect(fetchedOffsets.filter((x) => x.fileId === "f-large").map((x) => x.offset)).toEqual([
+        0n,
+        BigInt(chunkBytes),
+        BigInt(chunkBytes * 2),
+      ]);
       expect(delivered).toEqual([{ name: "large.bin", size: largeSize }]);
       expect(await demo.sharedFileStore.getCompletedBlob("s-smoke", "f-large")).toBeUndefined();
       expect(await demo.sharedFileStore.readPartialBlob("s-smoke", "f-large")).toBeUndefined();
