@@ -922,4 +922,96 @@ func TestPushPrefsOutOfOrderAndPreHydrateApply(t *testing.T) {
 			t.Fatalf("F7: expected rollback to hydrated baseline {false,true,false}, got %+v", n)
 		}
 	})
+
+	t.Run("out_of_order_failure_ack_preserves_earlier_in_flight_op", func(t *testing.T) {
+		c := New()
+		defer c.Close()
+		viewNotif := func() *corev1.NotificationsView {
+			vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+			if err != nil {
+				t.Fatalf("view settings: %v", err)
+			}
+			return vm.GetSettings().GetNotifications()
+		}
+		// Hydrate baseline {false, false, true}.
+		c.Dispatch(&corev1.Event{
+			NowMs: 3_000,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					Supported:       boolPtr(true),
+					PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+					NotifyAttention: boolPtr(false),
+					NotifyTurnEnded: boolPtr(false),
+					NotifyScheduled: boolPtr(true),
+				},
+			}}},
+		})
+		// Emit op1 (attention=true), op2 (turnEnded=true), op3 (scheduled=false).
+		p1 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 3_100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyAttention: boolPtr(true)},
+			}}},
+		}))
+		p2 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 3_110,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyTurnEnded: boolPtr(true)},
+			}}},
+		}))
+		p3 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 3_120,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyScheduled: boolPtr(false)},
+			}}},
+		}))
+		if p1 == nil || p2 == nil || p3 == nil || !(p1.PushApplyOpId < p2.PushApplyOpId && p2.PushApplyOpId < p3.PushApplyOpId) {
+			t.Fatalf("expected op1 < op2 < op3, got p1=%+v p2=%+v p3=%+v", p1, p2, p3)
+		}
+
+		// op2 fails out of order BEFORE op1 returns: must NOT delete op1 from InFlightPushPrefs.
+		c.Dispatch(&corev1.Event{
+			NowMs: 3_200,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:      p2.PushApplyOpId,
+					Ok:        false,
+					Supported: true,
+					PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+				},
+			}}},
+		})
+		// op1 then succeeds -> must advance PushPrefsCommitted to {true, false, true}.
+		c.Dispatch(&corev1.Event{
+			NowMs: 3_210,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:      p1.PushApplyOpId,
+					Ok:        true,
+					Supported: true,
+					PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE,
+				},
+			}}},
+		})
+		// op3 fails -> must roll back to op1's committed {true, false, true}, NOT {false, false, true}.
+		bFail3 := c.Dispatch(&corev1.Event{
+			NowMs: 3_220,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:      p3.PushApplyOpId,
+					Ok:        false,
+					Supported: true,
+					PushState: corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+				},
+			}}},
+		})
+		pRev := findPersist(bFail3)
+		if pRev == nil || pRev.PushApplyOpId != 0 || !pRev.NotifyAttention || pRev.NotifyTurnEnded || !pRev.NotifyScheduled {
+			t.Fatalf("expected rollback persist to op1 committed {true,false,true}, got %+v", pRev)
+		}
+		if n := viewNotif(); !n.NotifyAttention || n.NotifyTurnEnded || !n.NotifyScheduled {
+			t.Fatalf("expected view rolled back to op1 committed {true,false,true}, got %+v", n)
+		}
+	})
 }

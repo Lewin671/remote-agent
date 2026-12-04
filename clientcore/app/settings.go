@@ -931,10 +931,14 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		ev := a.PushPrefsApplied
 		target, known := extra.InFlightPushPrefs[ev.OpId]
 		if ev.OpId != 0 {
-			for id := range extra.InFlightPushPrefs {
-				if id <= ev.OpId {
-					delete(extra.InFlightPushPrefs, id)
+			if ev.Ok {
+				for id := range extra.InFlightPushPrefs {
+					if id <= ev.OpId {
+						delete(extra.InFlightPushPrefs, id)
+					}
 				}
+			} else {
+				delete(extra.InFlightPushPrefs, ev.OpId)
 			}
 		}
 		// Because shell push writes are serialized FIFO, an earlier op that succeeded
