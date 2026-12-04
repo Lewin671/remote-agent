@@ -198,7 +198,7 @@ object SettingsExecutor {
                                 permission = outcome.permission,
                                 pushState = outcome.pushState,
                                 errorDetail = "",
-                                retryable = outcome.retryable && fg,
+                                retryable = outcome.retryable,
                             )
                         } else {
                             val env = snapshotEnv(next)
@@ -209,7 +209,7 @@ object SettingsExecutor {
                                 permission = env.permission,
                                 pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
                                 errorDetail = "",
-                                retryable = false,
+                                retryable = true,
                             )
                         }
                     }
