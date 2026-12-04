@@ -165,7 +165,7 @@ class CoreHost(
     var onTerminalRelaySend: (TerminalRelaySendEffect) -> Unit = {}
     var onCheckUpdates: (CheckUpdatesEffect) -> Unit = {}
     var onPersistClientPrefs: (PersistClientPrefsEffect) -> Unit = {}
-    var onSyncPushSubscription: () -> Unit = {}
+    @Volatile var onSyncPushSubscription: () -> Unit = {}
     @Volatile var onUsageCacheRequest: (UsageCacheRequestEffect) -> Unit = {}
     @Volatile var onScheduleReadCache: (ScheduleReadCacheEffect) -> Unit = {}
     @Volatile var onScheduleWriteCache: (ScheduleWriteCacheEffect) -> Unit = {}
