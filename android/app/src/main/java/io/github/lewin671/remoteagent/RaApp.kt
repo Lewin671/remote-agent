@@ -243,7 +243,6 @@ class RaApp : Application() {
             r.foregroundChanged(true)
             r.start()
             r.renewLeaseIfNeeded()
-            Push.register(this, r)
         }
     }
 
@@ -299,7 +298,6 @@ class RaApp : Application() {
                     capabilities = null
                 }
                 scheduleChanged()
-                scope.launch { registerPush() }
             }
             override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
                 if (network != current) return
@@ -380,11 +378,13 @@ class RaApp : Application() {
 
     /**
      * A background token callback registers once with an already loaded account; it never loads
-     * keys.
+     * keys. Foreground startup/reconnect/retry registration is driven by Core's
+     * `SyncPushSubscriptionEffect` + `TIMER_KIND_PUSH_RETRY`.
      */
-    fun registerPush(token: String? = null) {
-        if (foreground || token != null)
-            _remote.value?.let { Push.register(this, it, token, autoRetry = foreground) }
+    fun registerPush(token: String) {
+        if (_remote.value != null) {
+            io.github.lewin671.remoteagent.ui.SettingsExecutor.syncPushToken(token)
+        }
     }
 
     private fun clearAuxiliaryAccountCaches() {
@@ -609,7 +609,6 @@ class RaApp : Application() {
         if (foreground) {
             r.start()
             r.renewLeaseIfNeeded()
-            Push.register(this@RaApp, r)
         }
     }
 

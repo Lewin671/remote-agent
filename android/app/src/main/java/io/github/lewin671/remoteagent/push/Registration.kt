@@ -1,14 +1,12 @@
 package io.github.lewin671.remoteagent.push
 
-import io.github.lewin671.remoteagent.ui.sessionText
-
 import io.github.lewin671.remoteagent.core.UiMessages
-
+import io.github.lewin671.remoteagent.ui.sessionText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
 import kotlin.coroutines.coroutineContext
 
 /** Whether push works, and what the user can do about it. */
@@ -16,30 +14,43 @@ data class PushStatus(val problem: String = "", val action: String = "")
 
 internal data class PushAttempt(val status: PushStatus, val retry: Boolean = false)
 
-/** One registration at a time; a new token/settings change supersedes old retries. */
+/**
+ * Single-attempt execution gate for FCM push registration.
+ * Retry backoff (30s→300s) and scheduling live in `clientcore` (`TIMER_KIND_PUSH_RETRY`);
+ * this gate only ensures at most one platform attempt runs at a time and cancels/blocks work
+ * while backgrounded ([stop]) or removing an account ([close]).
+ */
 internal class PushRegistration(private val scope: CoroutineScope) {
+    private val lock = Any()
     private var job: Job? = null
     private var closed = false
 
-    fun request(attempt: suspend () -> PushAttempt, publish: (PushStatus) -> Unit, autoRetry: Boolean = true) {
-        stop()
-        if (closed) return
-        job = scope.launch {
-            var backoff = 30_000L
-            while (true) {
-                val result = attempt()
-                coroutineContext.ensureActive()
-                publish(result.status)
-                if (!result.retry || !autoRetry) break
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(300_000L)
+    suspend fun <T> runOnce(attempt: suspend () -> T): T? {
+        val deferred = synchronized(lock) {
+            if (closed) return null
+            job?.cancel()
+            scope.async { attempt() }.also { job = it }
+        }
+        return try {
+            val result = deferred.await()
+            coroutineContext.ensureActive()
+            synchronized(lock) {
+                if (closed) return null
+                if (job === deferred) job = null
             }
+            result
+        } catch (e: CancellationException) {
+            // Re-throw caller cancellation; return null if only this attempt was cancelled by stop()/close()/supersede.
+            coroutineContext.ensureActive()
+            null
         }
     }
 
     fun stop() {
-        job?.cancel()
-        job = null
+        synchronized(lock) {
+            job?.cancel()
+            job = null
+        }
     }
 
     /**
@@ -48,13 +59,18 @@ internal class PushRegistration(private val scope: CoroutineScope) {
      * the foreground, a new token) must not register it again.
      */
     fun close() {
-        closed = true
-        stop()
+        synchronized(lock) {
+            closed = true
+            job?.cancel()
+            job = null
+        }
     }
 
     /** An account is in use again. */
     fun open() {
-        closed = false
+        synchronized(lock) {
+            closed = false
+        }
     }
 }
 

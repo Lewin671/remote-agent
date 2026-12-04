@@ -1,9 +1,5 @@
 package io.github.lewin671.remoteagent.push
 
-import io.github.lewin671.remoteagent.ui.sessionText
-
-import io.github.lewin671.remoteagent.core.UiMessages
-
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,15 +18,27 @@ import com.google.firebase.messaging.FirebaseMessaging
 import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.Remote
+import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.NotificationPermissionState
+import io.github.lewin671.remoteagent.core.proto.PushRegistrationState
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import io.github.lewin671.remoteagent.proto.PushType
+import io.github.lewin671.remoteagent.ui.sessionText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+
+internal data class PushSyncOutcome(
+    val status: PushStatus,
+    val ok: Boolean,
+    val supported: Boolean,
+    val permission: NotificationPermissionState,
+    val pushState: PushRegistrationState,
+    val retryable: Boolean = false,
+)
 
 /**
  * Push notifications through FCM (architecture §15). The app registers its
@@ -51,9 +59,15 @@ object Push {
     fun stop() = registration.stop()
 
     /** The account is leaving: nothing registers until the next one is in use ([open]). */
-    fun close() = registration.close()
+    fun close() {
+        registration.close()
+        _status.value = PushStatus()
+    }
 
-    fun open() = registration.open()
+    fun open() {
+        _status.value = PushStatus()
+        registration.open()
+    }
 
     fun createChannels(context: Context, copy: io.github.lewin671.remoteagent.core.MessageResolver = { io.github.lewin671.remoteagent.ui.resolveUiMessage(context, it) }) {
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -74,6 +88,32 @@ object Push {
     fun permitted(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+    internal fun permissionState(context: Context, supported: Boolean): NotificationPermissionState {
+        if (!supported) return NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_UNSUPPORTED
+        return if (permitted(context)) {
+            NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED
+        } else {
+            NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_DENIED
+        }
+    }
+
+    internal fun initialPushState(
+        context: Context,
+        supported: Boolean,
+        permission: NotificationPermissionState,
+        notifyAttention: Boolean,
+        notifyTurnEnded: Boolean,
+        notifyScheduled: Boolean,
+    ): PushRegistrationState {
+        if (!supported || permission != NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED) {
+            return PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED
+        }
+        val gmsOk = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
+        if (!gmsOk) return PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED
+        val anyEnabled = notifyAttention || notifyTurnEnded || notifyScheduled
+        return if (anyEnabled) PushRegistrationState.PUSH_REGISTRATION_STATE_ACTIVE else PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED
+    }
+
     private suspend fun fcmToken(): String = suspendCancellableCoroutine { c ->
         FirebaseMessaging.getInstance().token.addOnCompleteListener { t ->
             if (!c.isActive) return@addOnCompleteListener
@@ -81,22 +121,53 @@ object Push {
         }
     }
 
-    /** Registers this device's FCM token and the kinds it wants; safe to call often. */
-    fun register(context: Context, remote: Remote, token: String? = null, autoRetry: Boolean = true) {
-        registration.request({ attempt(context, remote, token, autoRetry) }, { _status.value = it }, autoRetry)
+    /**
+     * Executes a single FCM registration attempt for the given notification preferences.
+     * Retry backoff is owned by Core (`TIMER_KIND_PUSH_RETRY`); callers report the returned
+     * [PushSyncOutcome] back via `CoreHost.reportPushPrefsApplied`.
+     */
+    internal suspend fun syncOnce(
+        context: Context,
+        remote: Remote,
+        notifyAttention: Boolean,
+        notifyTurnEnded: Boolean,
+        notifyScheduled: Boolean,
+        token: String? = null,
+        autoRetryHint: Boolean = true,
+    ): PushSyncOutcome? {
+        val result = registration.runOnce {
+            attempt(context, remote, notifyAttention, notifyTurnEnded, notifyScheduled, token, autoRetryHint)
+        } ?: return null
+        _status.value = result.status
+        return result
     }
 
-    private suspend fun attempt(context: Context, remote: Remote, token: String?, autoRetry: Boolean): PushAttempt {
+    private suspend fun attempt(
+        context: Context,
+        remote: Remote,
+        notifyAttention: Boolean,
+        notifyTurnEnded: Boolean,
+        notifyScheduled: Boolean,
+        token: String?,
+        autoRetryHint: Boolean,
+    ): PushSyncOutcome {
+        val supported = available(context)
+        val permission = permissionState(context, supported)
         try {
-            if (!available(context)) {
-                return PushAttempt(PushStatus(sessionText(UiMessages.notificationsAndroidBackgroundPushIsDisabledInThisBuild())))
+            if (!supported) {
+                return PushSyncOutcome(
+                    status = PushStatus(sessionText(UiMessages.notificationsAndroidBackgroundPushIsDisabledInThisBuild())),
+                    ok = false,
+                    supported = false,
+                    permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_UNSUPPORTED,
+                    pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED,
+                )
             }
-            val s = RaApp.instance.prefs.settings.first()
             val kinds = buildList {
-                if (s.notifyAttention) add(NotifyKind.NOTIFY_KIND_ATTENTION)
-                if (s.notifyTurnEnded) add(NotifyKind.NOTIFY_KIND_TURN_ENDED)
+                if (notifyAttention) add(NotifyKind.NOTIFY_KIND_ATTENTION)
+                if (notifyTurnEnded) add(NotifyKind.NOTIFY_KIND_TURN_ENDED)
                 add(NotifyKind.NOTIFY_KIND_SECURITY)
-                if (s.notifyScheduled) add(NotifyKind.NOTIFY_KIND_SCHEDULED)
+                if (notifyScheduled) add(NotifyKind.NOTIFY_KIND_SCHEDULED)
             }
             val gms = GoogleApiAvailabilityLight.getInstance().isGooglePlayServicesAvailable(context)
             if (gms != ConnectionResult.SUCCESS) {
@@ -107,35 +178,79 @@ object Push {
                     ConnectionResult.SERVICE_UPDATING -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreUpdatingBackgroundAlertsAreTemporarilyUnavailable())
                     else -> sessionText(UiMessages.notificationsAndroidGooglePlayServicesAreUnavailablePushIsUnavailable())
                 }
-                return PushAttempt(PushStatus(problem, sessionText(UiMessages.notificationsAndroidFix())), retry = gms == ConnectionResult.SERVICE_UPDATING)
+                return PushSyncOutcome(
+                    status = PushStatus(problem, sessionText(UiMessages.notificationsAndroidFix())),
+                    ok = false,
+                    supported = true,
+                    permission = permission,
+                    pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    retryable = gms == ConnectionResult.SERVICE_UPDATING,
+                )
             }
             if (!permitted(context)) {
-                return PushAttempt(PushStatus(sessionText(UiMessages.notificationsAndroidSystemNotificationPermissionIsDisabled()), sessionText(UiMessages.settingsEnable())))
+                return PushSyncOutcome(
+                    status = PushStatus(sessionText(UiMessages.notificationsAndroidSystemNotificationPermissionIsDisabled()), sessionText(UiMessages.settingsEnable())),
+                    ok = false,
+                    supported = true,
+                    permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_DENIED,
+                    pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED,
+                )
             }
             val fcm = try {
                 token ?: fcmToken()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                return tokenFailure(e)
+                val failure = tokenFailure(e)
+                return PushSyncOutcome(
+                    status = failure.status,
+                    ok = false,
+                    supported = true,
+                    permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
+                    pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                    retryable = failure.retry,
+                )
             }
             val res = remote.setPushTarget(PushType.PUSH_TYPE_FCM, fcm, kinds)
 
-            val status = if (res.enabled) PushStatus() else PushStatus(sessionText(UiMessages.notificationsAndroidTheServerHasNotConfiguredFcmPushIsUnavailable()))
             // Only the length: the token identifies this phone to FCM.
             Log.i(TAG, "push registered, token length ${fcm.length}")
-            return PushAttempt(status)
+            return if (res.enabled) {
+                val anyEnabled = notifyAttention || notifyTurnEnded || notifyScheduled
+                PushSyncOutcome(
+                    status = PushStatus(),
+                    ok = true,
+                    supported = true,
+                    permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
+                    pushState = if (anyEnabled) PushRegistrationState.PUSH_REGISTRATION_STATE_ACTIVE else PushRegistrationState.PUSH_REGISTRATION_STATE_DISABLED,
+                )
+            } else {
+                PushSyncOutcome(
+                    status = PushStatus(sessionText(UiMessages.notificationsAndroidTheServerHasNotConfiguredFcmPushIsUnavailable())),
+                    ok = false,
+                    supported = true,
+                    permission = NotificationPermissionState.NOTIFICATION_PERMISSION_STATE_GRANTED,
+                    pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                )
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             val retry = e is java.io.IOException ||
                 (e is io.github.lewin671.remoteagent.core.PushRpcException && e.retryable)
             val problem = when {
-                retry && autoRetry -> sessionText(UiMessages.notificationsAndroidCouldNotSyncTheNotificationSubscriptionRetryingAutomatically())
+                retry && autoRetryHint -> sessionText(UiMessages.notificationsAndroidCouldNotSyncTheNotificationSubscriptionRetryingAutomatically())
                 retry -> sessionText(UiMessages.notificationsAndroidCouldNotSyncTheNotificationSubscriptionRetry())
                 else -> sessionText(UiMessages.notificationsAndroidTheServerCouldNotSaveTheNotificationSubscriptionRetry())
             }
-            return PushAttempt(PushStatus(problem, sessionText(UiMessages.commonRetry())), retry)
+            return PushSyncOutcome(
+                status = PushStatus(problem, sessionText(UiMessages.commonRetry())),
+                ok = false,
+                supported = true,
+                permission = permission,
+                pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                retryable = retry,
+            )
         }
     }
 
@@ -147,9 +262,16 @@ object Push {
             val intent = if (gms.isUserResolvableError(code)) gms.getErrorResolutionIntent(context, code, null) else null
             try {
                 if (intent != null) context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                else register(context, remote)
+                else remote.coreHost.reportNotificationPrefs(applyPush = true)
             } catch (e: ActivityNotFoundException) {
                 _status.value = PushStatus(sessionText(UiMessages.notificationsAndroidInstallUpdateOrEnableGooglePlayServicesInSystemSettings()), sessionText(UiMessages.commonRetry()))
+                remote.coreHost.reportPushPrefsApplied(
+                    opId = 0L,
+                    ok = false,
+                    supported = true,
+                    permission = permissionState(context, supported = true),
+                    pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                )
             }
         } else if (!permitted(context)) {
             context.startActivity(
@@ -157,7 +279,7 @@ object Push {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         } else {
-            register(context, remote)
+            remote.coreHost.reportNotificationPrefs(applyPush = true)
         }
     }
 }

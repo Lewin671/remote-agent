@@ -381,6 +381,8 @@ sealed interface CoreHostStorageOps {
         notifyScheduled: Boolean? = null,
         showContent: Boolean? = null,
         errorDetail: String? = null,
+        hydrate: Boolean = false,
+        applyPush: Boolean = false,
     ) = host.send {
         val b = SetNotificationPrefEvent.newBuilder()
         supported?.let { b.setSupported(it) }
@@ -391,7 +393,32 @@ sealed interface CoreHostStorageOps {
         notifyScheduled?.let { b.setNotifyScheduled(it) }
         showContent?.let { b.setShowContent(it) }
         errorDetail?.let { b.setErrorDetail(it) }
+        if (hydrate) b.setHydrate(true)
+        if (applyPush) b.setApplyPush(true)
         setSettings(SettingsEvent.newBuilder().setSetNotificationPref(b))
+    }
+
+    fun reportPushPrefsApplied(
+        opId: Long,
+        ok: Boolean,
+        supported: Boolean,
+        permission: NotificationPermissionState,
+        pushState: PushRegistrationState,
+        errorDetail: String = "",
+        retryable: Boolean = false,
+    ) = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setPushPrefsApplied(
+                PushPrefsAppliedEvent.newBuilder()
+                    .setOpId(opId)
+                    .setOk(ok)
+                    .setSupported(supported)
+                    .setPermission(permission)
+                    .setPushState(pushState)
+                    .setErrorDetail(errorDetail)
+                    .setRetryable(retryable),
+            ),
+        )
     }
 
     fun setAppearancePref(theme: ThemePreference) = host.send {
@@ -624,7 +651,7 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         }
         StorageEffect.EffectCase.USAGE_CACHE_WRITE -> onUsageCacheWrite(effect.usageCacheWrite)
         StorageEffect.EffectCase.USAGE_CACHE_REQUEST -> onUsageCacheRequest(effect.usageCacheRequest)
-        StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> Unit
+        StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> onSyncPushSubscription()
         StorageEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true
