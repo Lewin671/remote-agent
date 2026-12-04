@@ -15,6 +15,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"connectrpc.com/connect"
@@ -121,12 +122,19 @@ func TestDirectWriteLoopRemainingResidenceDoesNotCloseSlowHealthyMainWebSocket(t
 	defer ws.CloseNow()
 	relayPath := transport.NewRelayPath(ws)
 
+	var clockMu sync.Mutex
+	fixedNow := time.Now()
 	mctx, mcancel := context.WithCancel(ctx)
 	m := &directManager{
 		ctx:       mctx,
 		cancel:    mcancel,
 		queued:    map[string]*directedUsage{},
 		writeWake: make(chan struct{}, 1),
+		clock: func() time.Time {
+			clockMu.Lock()
+			defer clockMu.Unlock()
+			return fixedNow
+		},
 	}
 	for i := range m.outgoing {
 		m.outgoing[i] = linkcore.FairQueue[*peerOutput]{Entries: 64, Bytes: 1 << 20, PeerEntries: 16, PeerBytes: 256 << 10}
@@ -149,26 +157,25 @@ func TestDirectWriteLoopRemainingResidenceDoesNotCloseSlowHealthyMainWebSocket(t
 		peerwire.B(5, []byte("sealed-signal")),
 	)
 
-	// Remaining residence is ~15 ms, while the healthy socket write takes 60 ms.
+	// Remaining residence is 15 ms (frozen on m.clock until write enters socket),
+	// while the healthy socket write takes 60 ms.
 	delayActive.Store(true)
 	if !m.send(peerID, direct.Outbound{
 		Raw:      raw,
-		Deadline: uint64(time.Now().Add(15 * time.Millisecond).UnixMilli()),
+		Deadline: uint64(fixedNow.Add(15 * time.Millisecond).UnixMilli()),
 		Critical: true,
 		Valid:    func() bool { return true },
 	}) {
 		t.Fatal("failed to queue directed frame")
 	}
 
-	drainDeadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(drainDeadline) {
-		m.mu.Lock()
-		empty := m.queuedBytes == [2]int{} && len(m.queued) == 0
-		m.mu.Unlock()
-		if empty {
-			break
+	select {
+	case f := <-received:
+		if f.GetDirectedPeerFrame() == nil || !bytes.Equal(f.GetDirectedPeerFrame().FrameId, id) {
+			t.Fatalf("unexpected first frame %v", f)
 		}
-		time.Sleep(5 * time.Millisecond)
+	case <-ctx.Done():
+		t.Fatal("timed out waiting for directed frame")
 	}
 	if delayedWrites.Load() != 1 {
 		t.Fatalf("expected delayed write to run, got %d", delayedWrites.Load())
@@ -181,19 +188,19 @@ func TestDirectWriteLoopRemainingResidenceDoesNotCloseSlowHealthyMainWebSocket(t
 	}
 	select {
 	case f := <-received:
-		if f.GetDirectedPeerFrame() == nil || !bytes.Equal(f.GetDirectedPeerFrame().FrameId, id) {
-			t.Fatalf("unexpected first frame %v", f)
-		}
-	case <-ctx.Done():
-		t.Fatal("timed out waiting for directed frame")
-	}
-	select {
-	case f := <-received:
 		if f.GetHello() == nil || f.GetHello().Token != "healthy" {
 			t.Fatalf("unexpected application frame %v", f)
 		}
 	case <-ctx.Done():
 		t.Fatal("timed out waiting for application frame on main WebSocket")
+	}
+	mcancel()
+	m.workers.Wait()
+	m.mu.Lock()
+	empty := m.queuedBytes == [2]int{} && len(m.queued) == 0
+	m.mu.Unlock()
+	if !empty {
+		t.Fatal("directed frame leaked queue accounting")
 	}
 }
 
@@ -208,63 +215,53 @@ func (p *blockingWritePath) Write(context.Context, []byte) error {
 }
 
 func TestDirectWriteLoopDropsExpiredFrameBeforeDispatch(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	mctx, mcancel := context.WithCancel(ctx)
-	m := &directManager{
-		ctx:       mctx,
-		cancel:    mcancel,
-		queued:    map[string]*directedUsage{},
-		writeWake: make(chan struct{}, 1),
-	}
-	for i := range m.outgoing {
-		m.outgoing[i] = linkcore.FairQueue[*peerOutput]{Entries: 64, Bytes: 1 << 20, PeerEntries: 16, PeerBytes: 256 << 10}
-	}
-	p := &blockingWritePath{}
-	_, detach := m.attach(p)
-	defer detach()
-
-	peerID := strings.Repeat("c", 32)
-	q := &peerOutput{
-		peer:  peerID,
-		class: 0,
-		data:  []byte("expired"),
-		out:   direct.Outbound{Valid: func() bool { return true }},
-		until: time.Now().Add(-time.Millisecond),
-	}
-	m.mu.Lock()
-	m.outgoing[1].Push(peerID, peerID, len(q.data), q)
-	m.queued[peerID] = &directedUsage{frames: [2]int{1, 0}, bytes: [2]int{len(q.data), 0}}
-	m.queuedBytes[0] = len(q.data)
-	m.mu.Unlock()
-	notify(m.writeWake)
-
-	m.workers.Go(m.writeLoop)
-	defer func() {
-		mcancel()
-		m.workers.Wait()
-	}()
-
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		m.mu.Lock()
-		empty := m.queuedBytes == [2]int{} && len(m.queued) == 0
-		m.mu.Unlock()
-		if empty {
-			break
+	synctest.Test(t, func(t *testing.T) {
+		mctx, mcancel := context.WithCancel(t.Context())
+		m := &directManager{
+			ctx:       mctx,
+			cancel:    mcancel,
+			queued:    map[string]*directedUsage{},
+			writeWake: make(chan struct{}, 1),
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	if p.writes.Load() != 0 {
-		t.Fatalf("expired frame was physically written (%d writes)", p.writes.Load())
-	}
-	m.mu.Lock()
-	leaked := m.queuedBytes != [2]int{} || len(m.queued) != 0
-	m.mu.Unlock()
-	if leaked {
-		t.Fatal("expired frame leaked queue accounting")
-	}
+		for i := range m.outgoing {
+			m.outgoing[i] = linkcore.FairQueue[*peerOutput]{Entries: 64, Bytes: 1 << 20, PeerEntries: 16, PeerBytes: 256 << 10}
+		}
+		p := &blockingWritePath{}
+		_, detach := m.attach(p)
+		defer detach()
+
+		peerID := strings.Repeat("c", 32)
+		q := &peerOutput{
+			peer:  peerID,
+			class: 0,
+			data:  []byte("expired"),
+			out:   direct.Outbound{Valid: func() bool { return true }},
+			until: time.Now().Add(-time.Millisecond),
+		}
+		m.mu.Lock()
+		m.outgoing[1].Push(peerID, peerID, len(q.data), q)
+		m.queued[peerID] = &directedUsage{frames: [2]int{1, 0}, bytes: [2]int{len(q.data), 0}}
+		m.queuedBytes[0] = len(q.data)
+		m.mu.Unlock()
+		notify(m.writeWake)
+
+		m.workers.Go(m.writeLoop)
+		defer func() {
+			mcancel()
+			m.workers.Wait()
+		}()
+
+		synctest.Wait()
+		if p.writes.Load() != 0 {
+			t.Fatalf("expired frame was physically written (%d writes)", p.writes.Load())
+		}
+		m.mu.Lock()
+		leaked := m.queuedBytes != [2]int{} || len(m.queued) != 0
+		m.mu.Unlock()
+		if leaked {
+			t.Fatal("expired frame leaked queue accounting")
+		}
+	})
 }
 
 type directLifecycleBackend struct{ publishBackend }
@@ -356,6 +353,13 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 			m, err := newDirectManager(d)
 			if err != nil {
 				t.Fatal(err)
+			}
+			pathReady := make(chan struct{}, 8)
+			m.onPathReady = func() {
+				select {
+				case pathReady <- struct{}{}:
+				default:
+				}
 			}
 			defer m.close()
 
@@ -570,7 +574,7 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 
 			// Wait until daemon's directPeer also marks both paths ready.
 			var pA *directPeer
-			for ctx.Err() == nil {
+			for pA == nil {
 				m.mu.Lock()
 				cand := m.active[clientID]
 				if cand != nil && cand.session.Established() && cand.paths[0] != nil && cand.paths[1] != nil {
@@ -580,10 +584,11 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 				if pA != nil {
 					break
 				}
-				time.Sleep(10 * time.Millisecond)
-			}
-			if pA == nil {
-				t.Fatal("initial daemon session did not establish")
+				select {
+				case <-pathReady:
+				case <-ctx.Done():
+					t.Fatal("initial daemon session did not establish")
+				}
 			}
 			if err := executeGetSettings(pathsA[0]); err != nil {
 				t.Fatalf("initial Pion command failed: %v", err)
@@ -606,28 +611,17 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 			}
 
 			// Wait for daemon to open the candidate round and emit Challenge(connB).
-			// If directManager.receive dropped the first packet under TryLock contention, resend until observed.
-			gotChallenge := false
-			retryTick := time.NewTicker(20 * time.Millisecond)
-			defer retryTick.Stop()
-			for !gotChallenge {
+			for {
 				select {
 				case conn := <-challengeSeen:
 					if bytes.Equal(conn, connB) {
-						gotChallenge = true
-					}
-				case <-retryTick.C:
-					m.mu.Lock()
-					_, created := m.sessions[string(connB)]
-					m.mu.Unlock()
-					if !created {
-						_ = forwardToDaemon(direct.Outbound{Raw: probeRaw, Deadline: pc.Deadline, Critical: true})
+						goto gotLateChallenge
 					}
 				case <-ctx.Done():
 					t.Fatal("daemon never sent Challenge for late Probe")
 				}
 			}
-			retryTick.Stop()
+		gotLateChallenge:
 
 			// Client retired connB and ignores Challenge(connB). Verify pA stays active & healthy immediately...
 			m.mu.Lock()
@@ -671,7 +665,7 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 				csC.Wait()
 			}()
 			var pC *directPeer
-			for ctx.Err() == nil {
+			for pC == nil {
 				m.mu.Lock()
 				cand := m.active[clientID]
 				if cand != nil && cand != pA && bytes.Equal(cand.connection, connC) && cand.session.Established() && cand.paths[0] != nil && cand.paths[1] != nil {
@@ -681,10 +675,11 @@ func TestLateProbePreservesEstablishedRealPionSession(t *testing.T) {
 				if pC != nil {
 					break
 				}
-				time.Sleep(10 * time.Millisecond)
-			}
-			if pC == nil {
-				t.Fatal("legitimate replacement round did not take over m.active")
+				select {
+				case <-pathReady:
+				case <-ctx.Done():
+					t.Fatal("legitimate replacement round did not take over m.active")
+				}
 			}
 			if pA.session.Active() {
 				t.Fatal("old session remained active after verified handoff")
@@ -727,132 +722,134 @@ func (l *dualSendLocal) Send(ctx context.Context, _ *connect.Request[pb.SendRequ
 
 func TestDirectDualSentInteractiveDeduplicatesAndSharesResult(t *testing.T) {
 	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+		defer cancel()
 
-	var execCount atomic.Int32
-	started := make(chan struct{})
-	release := make(chan struct{})
-	r := New(dualSendBackendWithLocal{
-		local: &dualSendLocal{started: started, release: release, calls: &execCount},
-	})
+		var execCount atomic.Int32
+		started := make(chan struct{})
+		release := make(chan struct{})
+		r := New(dualSendBackendWithLocal{
+			local: &dualSendLocal{started: started, release: release, calls: &execCount},
+		})
 
-	c := &conn{r: r}
-	keys := initializeTestSecurityKeys(t, c)
-	pin, head, selfID := c.security.endpoint.Snapshot()
-	c.acct.Security = &SecurityConfig{XPrivate: keys.x}
-	hash, err := head.Hash()
-	if err != nil {
-		t.Fatal(err)
-	}
-	now := c.security.now()
-	c.security.directFresh.Store(&directFreshness{
-		head:       hash,
-		until:      now + 60000,
-		leaseUntil: c.security.endpoint.LeaseExpiration(),
-	})
-
-	link := transport.NewLink(ctx)
-	defer link.Close()
-	ep := &endpoint{r: r, acct: c.acct, security: c.security, lifetime: link.Context(), link: link, sessionKey: c.sessionKey}
-	ep.admissionOwner()
-	defer ep.admission.close()
-
-	clientID := head.Core.AuthorityID
-	lease, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
-	if err != nil {
-		t.Fatal(err)
-	}
-	clientEndpoint, err := deviceauth.InitEndpoint("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, lease)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer clientEndpoint.Close()
-
-	var nonce [16]byte
-	_, _ = rand.Read(nonce[:])
-	reqNow := uint64(time.Now().UnixMilli())
-	cmd := &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}}
-	plain, err := proto.Marshal(cmd)
-	if err != nil {
-		t.Fatal(err)
-	}
-	h := devicesec.Header{Kind: 5, Purpose: devicesec.Command, Machine: selfID, Request: hex.EncodeToString(nonce[:]), Session: "s-dual", Deadline: reqNow + 5000}
-	sealed, err := clientEndpoint.Prepare(h, nil, plain)
-	if err != nil {
-		t.Fatal(err)
-	}
-	env, err := deviceauth.Envelope(sealed)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	selfMember, _ := head.Core.Member(selfID)
-	peerMember, _ := head.Core.Member(clientID)
-	binding := deviceauth.PeerBinding{Self: selfMember, Peer: peerMember, Head: hash}
-
-	relayCh := make(chan *pb.ForwardReply, 1)
-	directCh := make(chan *pb.ForwardReply, 1)
-
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, AttemptId: "relay-leg", Command: env}, func(rep *pb.ForwardReply) {
-		relayCh <- rep
-	})
-	go ep.dispatchDirect(ctx, binding, 1, func() bool { return true }, env, func(rep *pb.ForwardReply) {
-		directCh <- rep
-	})
-
-	select {
-	case <-started:
-	case rep := <-relayCh:
-		t.Fatalf("relay replied before Send started: %+v", rep)
-	case rep := <-directCh:
-		t.Fatalf("direct replied before Send started: %+v", rep)
-	case <-ctx.Done():
-		t.Fatal("command never started executing")
-	}
-	// Give the second arrival time to authenticate and attach to the in-flight execution.
-	time.Sleep(50 * time.Millisecond)
-	close(release)
-
-	var relayReply, directReply *pb.ForwardReply
-	select {
-	case relayReply = <-relayCh:
-	case <-ctx.Done():
-		t.Fatal("relay waiter did not receive reply")
-	}
-	select {
-	case directReply = <-directCh:
-	case <-ctx.Done():
-		t.Fatal("direct waiter did not receive reply")
-	}
-
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected interactive command to execute once across dual legs, executed %d times", got)
-	}
-	for name, rep := range map[string]*pb.ForwardReply{"relay": relayReply, "direct": directReply} {
-		if rep.Result == nil {
-			t.Fatalf("%s waiter received empty result: %+v", name, rep)
-		}
-		wire, err := deviceauth.FromEnvelope(rep.Result)
+		c := &conn{r: r}
+		keys := initializeTestSecurityKeys(t, c)
+		pin, head, selfID := c.security.endpoint.Snapshot()
+		c.acct.Security = &SecurityConfig{XPrivate: keys.x}
+		hash, err := head.Hash()
 		if err != nil {
-			t.Fatalf("%s invalid envelope: %v", name, err)
+			t.Fatal(err)
 		}
-		got, body, err := clientEndpoint.Open(wire, nil, true, uint64(time.Now().UnixMilli()))
+		now := c.security.now()
+		c.security.directFresh.Store(&directFreshness{
+			head:       hash,
+			until:      now + 60000,
+			leaseUntil: c.security.endpoint.LeaseExpiration(),
+		})
+
+		link := transport.NewLink(ctx)
+		defer link.Close()
+		ep := &endpoint{r: r, acct: c.acct, security: c.security, lifetime: link.Context(), link: link, sessionKey: c.sessionKey}
+		ep.admissionOwner()
+		defer ep.admission.close()
+
+		clientID := head.Core.AuthorityID
+		lease, err := deviceauth.BuildLease(head, keys.phone, head.Core.IssuedAt)
 		if err != nil {
-			t.Fatalf("%s open failed: %v", name, err)
+			t.Fatal(err)
 		}
-		body, err = deviceauth.Unpack(got, body)
+		clientEndpoint, err := deviceauth.InitEndpoint("", pin, keys.states, make([]*devicesec.RecoveryStatement, len(keys.states)), clientID, keys.phone.Seed(), keys.phoneX, lease)
 		if err != nil {
-			t.Fatalf("%s unpack failed: %v", name, err)
+			t.Fatal(err)
 		}
-		res := &pb.CommandResult{}
-		if err := proto.Unmarshal(body, res); err != nil {
-			t.Fatalf("%s unmarshal failed: %v", name, err)
+		defer clientEndpoint.Close()
+
+		var nonce [16]byte
+		_, _ = rand.Read(nonce[:])
+		reqNow := uint64(time.Now().UnixMilli())
+		cmd := &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}}
+		plain, err := proto.Marshal(cmd)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if res.Outcome != "executed" || res.GetSend() == nil || res.GetSend().QueuePosition != 1 {
-			t.Fatalf("%s unexpected command result: %+v", name, res)
+		h := devicesec.Header{Kind: 5, Purpose: devicesec.Command, Machine: selfID, Request: hex.EncodeToString(nonce[:]), Session: "s-dual", Deadline: reqNow + 5000}
+		sealed, err := clientEndpoint.Prepare(h, nil, plain)
+		if err != nil {
+			t.Fatal(err)
 		}
-	}
+		env, err := deviceauth.Envelope(sealed)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		selfMember, _ := head.Core.Member(selfID)
+		peerMember, _ := head.Core.Member(clientID)
+		binding := deviceauth.PeerBinding{Self: selfMember, Peer: peerMember, Head: hash}
+
+		relayCh := make(chan *pb.ForwardReply, 1)
+		directCh := make(chan *pb.ForwardReply, 1)
+
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, AttemptId: "relay-leg", Command: env}, func(rep *pb.ForwardReply) {
+			relayCh <- rep
+		})
+		go ep.dispatchDirect(ctx, binding, 1, func() bool { return true }, env, func(rep *pb.ForwardReply) {
+			directCh <- rep
+		})
+
+		select {
+		case <-started:
+		case rep := <-relayCh:
+			t.Fatalf("relay replied before Send started: %+v", rep)
+		case rep := <-directCh:
+			t.Fatalf("direct replied before Send started: %+v", rep)
+		case <-ctx.Done():
+			t.Fatal("command never started executing")
+		}
+		// Wait deterministically until the second arrival has authenticated and attached to the in-flight execution.
+		synctest.Wait()
+		close(release)
+
+		var relayReply, directReply *pb.ForwardReply
+		select {
+		case relayReply = <-relayCh:
+		case <-ctx.Done():
+			t.Fatal("relay waiter did not receive reply")
+		}
+		select {
+		case directReply = <-directCh:
+		case <-ctx.Done():
+			t.Fatal("direct waiter did not receive reply")
+		}
+
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected interactive command to execute once across dual legs, executed %d times", got)
+		}
+		for name, rep := range map[string]*pb.ForwardReply{"relay": relayReply, "direct": directReply} {
+			if rep.Result == nil {
+				t.Fatalf("%s waiter received empty result: %+v", name, rep)
+			}
+			wire, err := deviceauth.FromEnvelope(rep.Result)
+			if err != nil {
+				t.Fatalf("%s invalid envelope: %v", name, err)
+			}
+			got, body, err := clientEndpoint.Open(wire, nil, true, uint64(time.Now().UnixMilli()))
+			if err != nil {
+				t.Fatalf("%s open failed: %v", name, err)
+			}
+			body, err = deviceauth.Unpack(got, body)
+			if err != nil {
+				t.Fatalf("%s unpack failed: %v", name, err)
+			}
+			res := &pb.CommandResult{}
+			if err := proto.Unmarshal(body, res); err != nil {
+				t.Fatalf("%s unmarshal failed: %v", name, err)
+			}
+			if res.Outcome != "executed" || res.GetSend() == nil || res.GetSend().QueuePosition != 1 {
+				t.Fatalf("%s unexpected command result: %+v", name, res)
+			}
+		}
+	})
 }
 
 type blockingInterruptLocal struct {
@@ -884,8 +881,7 @@ func setupDualAdmissionFixture(t *testing.T) (
 	sealCmd func(reqID string, cmd *pb.Command) *pb.Envelope,
 ) {
 	t.Helper()
-	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
-	ctx, cancel = context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel = context.WithTimeout(t.Context(), 10*time.Second)
 
 	execCount = &atomic.Int32{}
 	started := make(chan struct{})
@@ -982,111 +978,113 @@ func assertExecutedSendReply(t *testing.T, clientEndpoint *deviceauth.Endpoint, 
 }
 
 func TestCoalescedDirectOwnerCloseDoesNotPoisonSurvivingRelayWaiter(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		close(sendRelease)
 
-	// Occupy session s-dual in scheduler so the dual-sent Send queues in admission.
-	blockerEnv := sealCmd("req-blocker-close-1111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		// Occupy session s-dual in scheduler so the dual-sent Send queues in admission.
+		blockerEnv := sealCmd("req-blocker-close-1111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	var directAllowed atomic.Bool
-	directAllowed.Store(true)
-	sendEnv := sealCmd("req-dual-close-1111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	directCh := make(chan *pb.ForwardReply, 1)
-	relayCh := make(chan *pb.ForwardReply, 1)
+		var directAllowed atomic.Bool
+		directAllowed.Store(true)
+		sendEnv := sealCmd("req-dual-close-1111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		directCh := make(chan *pb.ForwardReply, 1)
+		relayCh := make(chan *pb.ForwardReply, 1)
 
-	// Direct arrives first and owns the coalesced inflight entry.
-	ep.dispatchDirect(ctx, binding, 1, directAllowed.Load, sendEnv, func(rep *pb.ForwardReply) { directCh <- rep })
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+		// Direct arrives first and owns the coalesced inflight entry.
+		ep.admission.mu.Lock()
+		before := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		ep.dispatchDirect(ctx, binding, 1, directAllowed.Load, sendEnv, func(rep *pb.ForwardReply) { directCh <- rep })
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		n := len(ep.admission.inflight)
 		ep.admission.mu.Unlock()
-		if n == 1 {
-			break
+		if n != before+1 {
+			t.Fatalf("expected %d inflight entries, got %d", before+1, n)
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	// Relay arrives while queued behind the blocker and joins inflight.
-	ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
-	for time.Now().Before(deadline) {
+		// Relay arrives while queued behind the blocker and joins inflight.
+		ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		w := ep.admission.inflightWaiters
 		ep.admission.mu.Unlock()
-		if w == 1 {
-			break
+		if w != 1 {
+			t.Fatalf("expected 1 inflight waiter, got %d", w)
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
 
-	// Simulate Direct closing (e.g., backgrounding) before the scheduler grants the slot.
-	directAllowed.Store(false)
-	close(blockRelease)
+		// Simulate Direct closing (e.g., backgrounding) before the scheduler grants the slot.
+		directAllowed.Store(false)
+		close(blockRelease)
 
-	select {
-	case rep := <-relayCh:
-		assertExecutedSendReply(t, clientEndpoint, rep)
-	case <-ctx.Done():
-		t.Fatal("surviving relay waiter never received reply")
-	}
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected 1 execution for surviving relay waiter, got %d", got)
-	}
-	_ = directCh
+		select {
+		case rep := <-relayCh:
+			assertExecutedSendReply(t, clientEndpoint, rep)
+		case <-ctx.Done():
+			t.Fatal("surviving relay waiter never received reply")
+		}
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected 1 execution for surviving relay waiter, got %d", got)
+		}
+		_ = directCh
+	})
 }
 
 func TestCoalescedOwnerContextCancelDoesNotAbortSurvivingWaiter(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		close(sendRelease)
 
-	blockerEnv := sealCmd("req-blocker-cancel-111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		blockerEnv := sealCmd("req-blocker-cancel-111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	sendEnv := sealCmd("req-dual-cancel-111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	ownerCtx, cancelOwner := context.WithCancel(ctx)
-	leg1Ch := make(chan *pb.ForwardReply, 1)
-	leg2Ch := make(chan *pb.ForwardReply, 1)
+		sendEnv := sealCmd("req-dual-cancel-111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		ownerCtx, cancelOwner := context.WithCancel(ctx)
+		leg1Ch := make(chan *pb.ForwardReply, 1)
+		leg2Ch := make(chan *pb.ForwardReply, 1)
 
-	ep.dispatch(ownerCtx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { leg1Ch <- rep })
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+		ep.admission.mu.Lock()
+		before := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		ep.dispatch(ownerCtx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { leg1Ch <- rep })
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		n := len(ep.admission.inflight)
 		ep.admission.mu.Unlock()
-		if n == 1 {
-			break
+		if n != before+1 {
+			t.Fatalf("expected %d inflight entries, got %d", before+1, n)
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	ep.dispatchDirect(ctx, binding, 1, func() bool { return true }, sendEnv, func(rep *pb.ForwardReply) { leg2Ch <- rep })
-	for time.Now().Before(deadline) {
+		ep.dispatchDirect(ctx, binding, 1, func() bool { return true }, sendEnv, func(rep *pb.ForwardReply) { leg2Ch <- rep })
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		w := ep.admission.inflightWaiters
 		ep.admission.mu.Unlock()
-		if w == 1 {
-			break
+		if w != 1 {
+			t.Fatalf("expected 1 inflight waiter, got %d", w)
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
 
-	// Cancel the first leg's context before admission runs.
-	cancelOwner()
-	close(blockRelease)
+		// Cancel the first leg's context before admission runs.
+		cancelOwner()
+		close(blockRelease)
 
-	select {
-	case rep := <-leg2Ch:
-		assertExecutedSendReply(t, clientEndpoint, rep)
-	case <-ctx.Done():
-		t.Fatal("surviving leg never received reply")
-	}
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected 1 execution for surviving leg, got %d", got)
-	}
-	_ = leg1Ch
+		select {
+		case rep := <-leg2Ch:
+			assertExecutedSendReply(t, clientEndpoint, rep)
+		case <-ctx.Done():
+			t.Fatal("surviving leg never received reply")
+		}
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected 1 execution for surviving leg, got %d", got)
+		}
+		_ = leg1Ch
+	})
 }
 
 type notifiedWaitCtx struct {
@@ -1130,477 +1128,466 @@ func replyReason(t *testing.T, clientEndpoint *deviceauth.Endpoint, rep *pb.Forw
 }
 
 func TestCombinedInflightAndEndpointWaiterLimitRespectsMaxPerKey(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, _, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, _, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
 
-	// Block scheduler slot for s-dual so owner + first batch of duplicates sit in a.inflight.
-	blockerEnv := sealCmd("req-blocker-waitcap-111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		// Block scheduler slot for s-dual so owner + first batch of duplicates sit in a.inflight.
+		blockerEnv := sealCmd("req-blocker-waitcap-111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	sendEnv := sealCmd("req-waitcap-11111111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	replies := make(chan *pb.ForwardReply, 80)
-	replied := make(chan struct{}, 80)
-	reply := func(rep *pb.ForwardReply) {
-		replies <- rep
-		select {
-		case replied <- struct{}{}:
-		default:
+		sendEnv := sealCmd("req-waitcap-11111111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		replies := make(chan *pb.ForwardReply, 80)
+		replied := make(chan struct{}, 80)
+		reply := func(rep *pb.ForwardReply) {
+			replies <- rep
+			select {
+			case replied <- struct{}{}:
+			default:
+			}
 		}
-	}
 
-	// 1 owner + 20 waiters in a.inflight (pacing each so a.frames PeerEntries=8 never drops any).
-	ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, reply)
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+		// 1 owner + 20 waiters in a.inflight (pacing each so a.frames PeerEntries=8 never drops any).
+		ep.admission.mu.Lock()
+		before := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, reply)
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		n := len(ep.admission.inflight)
 		ep.admission.mu.Unlock()
-		if n == 1 {
-			break
+		if n != before+1 {
+			t.Fatalf("expected %d inflight entries, got %d", before+1, n)
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	for i := range 20 {
-		ep.dispatch(ctx, &pb.ForwardCall{CallId: uint64(10 + i), Command: sendEnv}, reply)
-		for time.Now().Before(deadline) {
+		for i := range 20 {
+			ep.dispatch(ctx, &pb.ForwardCall{CallId: uint64(10 + i), Command: sendEnv}, reply)
+			synctest.Wait()
 			ep.admission.mu.Lock()
 			w := ep.admission.inflightWaiters
 			ep.admission.mu.Unlock()
-			if w == i+1 {
-				break
+			if w != i+1 {
+				t.Fatalf("expected %d inflight waiters, got %d", i+1, w)
 			}
-			time.Sleep(2 * time.Millisecond)
 		}
-	}
 
-	// Release blocker so owner enters Send (blocks on sendRelease) and registers e.running[key].
-	close(blockRelease)
-	// Wait until Send is actually running inside AcceptAuthenticated.
-	enteredSend := false
-	for time.Now().Before(deadline) {
-		if execCount.Load() >= 1 {
-			enteredSend = true
-			break
+		// Release blocker so owner enters Send (blocks on sendRelease) and registers e.running[key].
+		close(blockRelease)
+		synctest.Wait()
+		if execCount.Load() < 1 {
+			t.Fatal("owner did not enter Send")
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	if !enteredSend {
-		t.Fatal("owner did not enter Send in time")
-	}
 
-	// Send 20 more duplicates one by one so none hit PeerEntries=8 in a.frames;
-	// combined with 20 already waiting in inflight, 40 total > MaxWaitersPerKey (32), so >=8 must be busy.
-	for i := range 20 {
-		doneCh := make(chan struct{}, 1)
-		wc := notifiedWaitCtx{Context: ctx, notify: doneCh}
-		ep.dispatch(wc, &pb.ForwardCall{CallId: uint64(100 + i), Command: sendEnv}, reply)
-		select {
-		case <-doneCh:
-		case <-replied:
-		case <-time.After(time.Second):
-			t.Fatalf("duplicate %d did not reach waiter table or reply", i)
-		}
-	}
-
-	close(sendRelease)
-	// Drain all 41 replies (1 owner + 40 duplicates).
-	busyCount := 0
-	for range 41 {
-		select {
-		case rep := <-replies:
-			if replyReason(t, clientEndpoint, rep) == "busy" {
-				busyCount++
+		// Send 20 more duplicates one by one so none hit PeerEntries=8 in a.frames;
+		// combined with 20 already waiting in inflight, 40 total > MaxWaitersPerKey (32), so >=8 must be busy.
+		for i := range 20 {
+			doneCh := make(chan struct{}, 1)
+			wc := notifiedWaitCtx{Context: ctx, notify: doneCh}
+			ep.dispatch(wc, &pb.ForwardCall{CallId: uint64(100 + i), Command: sendEnv}, reply)
+			select {
+			case <-doneCh:
+			case <-replied:
+			case <-ctx.Done():
+				t.Fatalf("duplicate %d did not reach waiter table or reply", i)
 			}
-		case <-time.After(2 * time.Second):
-			t.Fatalf("timed out waiting for replies; saw busyCount=%d", busyCount)
 		}
-	}
-	if busyCount < 8 {
-		t.Fatalf("expected at least 8 busy rejections across combined inflight+endpoint tables (limit %d), got %d", deviceauth.MaxWaitersPerKey, busyCount)
-	}
+
+		close(sendRelease)
+		// Drain all 41 replies (1 owner + 40 duplicates).
+		busyCount := 0
+		for range 41 {
+			select {
+			case rep := <-replies:
+				if replyReason(t, clientEndpoint, rep) == "busy" {
+					busyCount++
+				}
+			case <-ctx.Done():
+				t.Fatalf("timed out waiting for replies; saw busyCount=%d", busyCount)
+			}
+		}
+		if busyCount < 8 {
+			t.Fatalf("expected at least 8 busy rejections across combined inflight+endpoint tables (limit %d), got %d", deviceauth.MaxWaitersPerKey, busyCount)
+		}
+	})
 }
 
 func TestClaimInflightWaitersWakeOnAdmissionCloseAndNoLeakOnLinkShutdown(t *testing.T) {
-	ctx, cancel, ep, _, _, _, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	defer close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, _, _, _, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		defer close(sendRelease)
 
-	blockerEnv := sealCmd("req-blocker-closewake-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		blockerEnv := sealCmd("req-blocker-closewake-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	sendEnv := sealCmd("req-closewake-1111111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	ep.dispatch(context.Background(), &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(*pb.ForwardReply) {})
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+		sendEnv := sealCmd("req-closewake-1111111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		ep.admission.mu.Lock()
+		before := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		ep.dispatch(context.Background(), &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(*pb.ForwardReply) {})
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		n := len(ep.admission.inflight)
 		ep.admission.mu.Unlock()
-		if n == 1 {
-			break
+		if n != before+1 {
+			t.Fatalf("expected %d inflight entries, got %d", before+1, n)
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	// Duplicate waiter uses Background context AND join goes through link.Run -> claimInflight;
-	// verify cancelling admission (a.cancel) wakes the waiter immediately even while pc.done is still open
-	// (e.g. before Scheduler drains or if an owner is stalled).
-	ep.dispatch(context.Background(), &pb.ForwardCall{CallId: 3, Command: sendEnv}, func(*pb.ForwardReply) {})
-	for time.Now().Before(deadline) {
+		// Duplicate waiter uses Background context AND join goes through link.Run -> claimInflight;
+		// verify cancelling admission (a.cancel) wakes the waiter immediately even while pc.done is still open
+		// (e.g. before Scheduler drains or if an owner is stalled).
+		ep.dispatch(context.Background(), &pb.ForwardCall{CallId: 3, Command: sendEnv}, func(*pb.ForwardReply) {})
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		w := ep.admission.inflightWaiters
 		ep.admission.mu.Unlock()
-		if w == 1 {
-			break
+		if w != 1 {
+			t.Fatalf("expected 1 inflight waiter, got %d", w)
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
 
-	ep.admission.mu.Lock()
-	ep.admission.cancel()
-	ep.admission.mu.Unlock()
-	woke := false
-	for deadlineWake := time.Now().Add(time.Second); time.Now().Before(deadlineWake); {
 		ep.admission.mu.Lock()
-		w := ep.admission.inflightWaiters
+		ep.admission.cancel()
 		ep.admission.mu.Unlock()
-		if w == 0 {
-			woke = true
-			break
+		synctest.Wait()
+		ep.admission.mu.Lock()
+		wAfter := ep.admission.inflightWaiters
+		ep.admission.mu.Unlock()
+		if wAfter != 0 {
+			close(blockRelease)
+			t.Fatalf("claimInflight waiter did not wake on admission cancel (a.ctx): waiters=%d", wAfter)
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
-	if !woke {
+
+		// Clean up blocker and admission.
 		close(blockRelease)
-		t.Fatal("claimInflight waiter did not wake on admission cancel (a.ctx)")
-	}
-
-	// Clean up blocker and admission.
-	close(blockRelease)
-	ep.admission.close()
-	ep.link.Close()
-	ep.admission.mu.Lock()
-	leaked := len(ep.admission.inflight)
-	ep.admission.mu.Unlock()
-	if leaked != 0 {
-		t.Fatalf("expected a.inflight empty after close, got %d entries", leaked)
-	}
+		ep.admission.close()
+		ep.link.Close()
+		ep.admission.mu.Lock()
+		leaked := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		if leaked != 0 {
+			t.Fatalf("expected a.inflight empty after close, got %d entries", leaked)
+		}
+	})
 }
 
 func TestDirectCoalescedInflightPayloadConflict(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		close(sendRelease)
 
-	blockerEnv := sealCmd("req-blocker-conflict-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		blockerEnv := sealCmd("req-blocker-conflict-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	reqID := "req-conflict-11111111"
-	envA := sealCmd(reqID, &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "first"}}})
-	envB := sealCmd(reqID, &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "second"}}})
+		reqID := "req-conflict-11111111"
+		envA := sealCmd(reqID, &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "first"}}})
+		envB := sealCmd(reqID, &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "second"}}})
 
-	ownerCh := make(chan *pb.ForwardReply, 1)
-	conflictCh := make(chan *pb.ForwardReply, 1)
-	inflight := func() int {
+		ownerCh := make(chan *pb.ForwardReply, 1)
+		conflictCh := make(chan *pb.ForwardReply, 1)
+		inflight := func() int {
+			ep.admission.mu.Lock()
+			defer ep.admission.mu.Unlock()
+			return len(ep.admission.inflight)
+		}
+		// The blocker may or may not still be listed; wait for A's own entry so
+		// B always arrives second and meets A's payload.
+		before := inflight()
+		ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: envA}, func(rep *pb.ForwardReply) { ownerCh <- rep })
+		synctest.Wait()
+		if inflight() != before+1 {
+			t.Fatalf("owner never became inflight: got %d, want %d", inflight(), before+1)
+		}
+
+		var allowDirect atomic.Bool
+		allowDirect.Store(true)
+		ep.dispatchDirect(ctx, binding, 1, allowDirect.Load, envB, func(rep *pb.ForwardReply) { conflictCh <- rep })
+
+		select {
+		case rep := <-conflictCh:
+			if rep.Result == nil {
+				t.Fatalf("expected signed conflict envelope, got empty result: %+v", rep)
+			}
+			wire, err := deviceauth.FromEnvelope(rep.Result)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, body, err := clientEndpoint.Open(wire, nil, true, uint64(time.Now().UnixMilli()))
+			if err != nil {
+				t.Fatal(err)
+			}
+			body, err = deviceauth.Unpack(got, body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res := &pb.CommandResult{}
+			if err := proto.Unmarshal(body, res); err != nil {
+				t.Fatal(err)
+			}
+			if res.Outcome != "conflict" || res.ConflictKind != "identity" {
+				t.Fatalf("expected outcome=conflict conflict_kind=identity, got outcome=%q kind=%q", res.Outcome, res.ConflictKind)
+			}
+		case <-ctx.Done():
+			t.Fatal("timed out waiting for direct inflight payload conflict reply")
+		}
+
+		close(blockRelease)
+		select {
+		case rep := <-ownerCh:
+			assertExecutedSendReply(t, clientEndpoint, rep)
+		case <-ctx.Done():
+			t.Fatal("owner command did not finish after conflict rejection")
+		}
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected 1 execution, got %d", got)
+		}
 		ep.admission.mu.Lock()
-		defer ep.admission.mu.Unlock()
-		return len(ep.admission.inflight)
-	}
-	// The blocker may or may not still be listed; wait for A's own entry so
-	// B always arrives second and meets A's payload.
-	before := inflight()
-	ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: envA}, func(rep *pb.ForwardReply) { ownerCh <- rep })
-	deadline := time.Now().Add(2 * time.Second)
-	for inflight() != before+1 {
-		if time.Now().After(deadline) {
-			t.Fatal("owner never became inflight")
+		remaining := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		if remaining != 0 {
+			t.Fatalf("expected empty inflight after owner completed, got %d", remaining)
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
-
-	var allowDirect atomic.Bool
-	allowDirect.Store(true)
-	ep.dispatchDirect(ctx, binding, 1, allowDirect.Load, envB, func(rep *pb.ForwardReply) { conflictCh <- rep })
-
-	select {
-	case rep := <-conflictCh:
-		if rep.Result == nil {
-			t.Fatalf("expected signed conflict envelope, got empty result: %+v", rep)
-		}
-		wire, err := deviceauth.FromEnvelope(rep.Result)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got, body, err := clientEndpoint.Open(wire, nil, true, uint64(time.Now().UnixMilli()))
-		if err != nil {
-			t.Fatal(err)
-		}
-		body, err = deviceauth.Unpack(got, body)
-		if err != nil {
-			t.Fatal(err)
-		}
-		res := &pb.CommandResult{}
-		if err := proto.Unmarshal(body, res); err != nil {
-			t.Fatal(err)
-		}
-		if res.Outcome != "conflict" || res.ConflictKind != "identity" {
-			t.Fatalf("expected outcome=conflict conflict_kind=identity, got outcome=%q kind=%q", res.Outcome, res.ConflictKind)
-		}
-	case <-time.After(2 * time.Second):
-		t.Fatal("timed out waiting for direct inflight payload conflict reply")
-	}
-
-	close(blockRelease)
-	select {
-	case rep := <-ownerCh:
-		assertExecutedSendReply(t, clientEndpoint, rep)
-	case <-time.After(2 * time.Second):
-		t.Fatal("owner command did not finish after conflict rejection")
-	}
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected 1 execution, got %d", got)
-	}
-	ep.admission.mu.Lock()
-	remaining := len(ep.admission.inflight)
-	ep.admission.mu.Unlock()
-	if remaining != 0 {
-		t.Fatalf("expected empty inflight after owner completed, got %d", remaining)
-	}
+	})
 }
 
 func TestClaimInflightLockDropClaimsExecutionWhenPriorOwnerExitsPreAdmission(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		close(sendRelease)
 
-	blockerEnv := sealCmd("req-blocker-lockdrop-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		blockerEnv := sealCmd("req-blocker-lockdrop-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	sendEnv := sealCmd("req-lockdrop-11111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	wireSend, err := deviceauth.FromEnvelope(sendEnv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authSend, err := ep.security.endpoint.Authenticate(wireSend, nil, uint64(time.Now().UnixMilli()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sendKey := authSend.Key()
+		sendEnv := sealCmd("req-lockdrop-11111111", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		wireSend, err := deviceauth.FromEnvelope(sendEnv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authSend, err := ep.security.endpoint.Authenticate(wireSend, nil, uint64(time.Now().UnixMilli()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sendKey := authSend.Key()
 
-	var allowDirect atomic.Bool
-	allowDirect.Store(true)
-	directCh := make(chan *pb.ForwardReply, 1)
-	relayCh := make(chan *pb.ForwardReply, 1)
+		var allowDirect atomic.Bool
+		allowDirect.Store(true)
+		directCh := make(chan *pb.ForwardReply, 1)
+		relayCh := make(chan *pb.ForwardReply, 1)
 
-	// Direct arrives first, claims inflight, and sits queued behind blockerEnv.
-	ep.dispatchDirect(ctx, binding, 1, allowDirect.Load, sendEnv, func(rep *pb.ForwardReply) { directCh <- rep })
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+		// Direct arrives first, claims inflight, and sits queued behind blockerEnv.
+		ep.dispatchDirect(ctx, binding, 1, allowDirect.Load, sendEnv, func(rep *pb.ForwardReply) { directCh <- rep })
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		_, has := ep.admission.inflight[sendKey]
 		ep.admission.mu.Unlock()
-		if has {
-			break
+		if !has {
+			t.Fatal("direct owner never claimed inflight")
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
-	_ = blockerEnv
+		_ = blockerEnv
 
-	// Hook ReserveWaiter so while the second leg unlocks a.mu, Direct closes pre-admission,
-	// deleting a.inflight[key] with no durable admission in deviceauth.Endpoint.
-	origReserve := ep.admission.reserveWaiter
-	var hooked atomic.Bool
-	ep.admission.reserveWaiter = func(key string) (func(), bool) {
-		if hooked.CompareAndSwap(false, true) {
-			allowDirect.Store(false)
-			close(blockRelease)
-			cleared := false
-			for wDeadline := time.Now().Add(2 * time.Second); time.Now().Before(wDeadline); {
-				ep.admission.mu.Lock()
-				left := len(ep.admission.inflight)
-				ep.admission.mu.Unlock()
-				if left == 0 {
-					cleared = true
-					break
-				}
-				time.Sleep(2 * time.Millisecond)
+		// Hook ReserveWaiter so while the second leg unlocks a.mu, Direct closes pre-admission,
+		// deleting a.inflight[key] with no durable admission in deviceauth.Endpoint.
+		inReserve := make(chan struct{})
+		releaseReserve := make(chan struct{})
+		origReserve := ep.admission.reserveWaiter
+		var hooked atomic.Bool
+		ep.admission.reserveWaiter = func(key string) (func(), bool) {
+			if hooked.CompareAndSwap(false, true) {
+				close(inReserve)
+				<-releaseReserve
 			}
-			if !cleared {
-				t.Errorf("direct owner did not clear a.inflight in time")
-			}
+			return origReserve(key)
 		}
-		return origReserve(key)
-	}
 
-	ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
+		ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
+		<-inReserve
+		allowDirect.Store(false)
+		close(blockRelease)
+		synctest.Wait()
+		ep.admission.mu.Lock()
+		left := len(ep.admission.inflight)
+		ep.admission.mu.Unlock()
+		if left != 0 {
+			close(releaseReserve)
+			t.Fatalf("direct owner did not clear a.inflight: left=%d", left)
+		}
+		close(releaseReserve)
 
-	select {
-	case rep := <-relayCh:
-		assertExecutedSendReply(t, clientEndpoint, rep)
-	case <-time.After(3 * time.Second):
-		t.Fatal("surviving relay leg did not complete")
-	}
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected 1 execution after claiming dropped inflight key, got %d", got)
-	}
+		select {
+		case rep := <-relayCh:
+			assertExecutedSendReply(t, clientEndpoint, rep)
+		case <-ctx.Done():
+			t.Fatal("surviving relay leg did not complete")
+		}
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected 1 execution after claiming dropped inflight key, got %d", got)
+		}
+	})
 }
 
 func TestClaimInflightJoinsDynamicPeerBindingFailedOwner(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, binding, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		close(sendRelease)
 
-	blockerEnv := sealCmd("req-blocker-dynbind-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		blockerEnv := sealCmd("req-blocker-dynbind-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	sendEnv := sealCmd("req-dynbind-pre-fin-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	wireSend, err := deviceauth.FromEnvelope(sendEnv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authSend, err := ep.security.endpoint.Authenticate(wireSend, nil, uint64(time.Now().UnixMilli()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sendKey := authSend.Key()
+		sendEnv := sealCmd("req-dynbind-pre-fin-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		wireSend, err := deviceauth.FromEnvelope(sendEnv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authSend, err := ep.security.endpoint.Authenticate(wireSend, nil, uint64(time.Now().UnixMilli()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sendKey := authSend.Key()
 
-	var allowDirect atomic.Bool
-	allowDirect.Store(true)
-	ep.dispatchDirect(ctx, binding, 1, allowDirect.Load, sendEnv, func(*pb.ForwardReply) {})
-	for wDeadline := time.Now().Add(2 * time.Second); time.Now().Before(wDeadline); {
+		var allowDirect atomic.Bool
+		allowDirect.Store(true)
+		ep.dispatchDirect(ctx, binding, 1, allowDirect.Load, sendEnv, func(*pb.ForwardReply) {})
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		_, has := ep.admission.inflight[sendKey]
 		ep.admission.mu.Unlock()
-		if has {
-			break
+		if !has {
+			t.Fatal("direct owner never claimed inflight")
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
 
-	inReserve := make(chan struct{})
-	releaseReserve := make(chan struct{})
-	bindingFailedAtFinish := make(chan struct{})
-	releaseFinish := make(chan struct{})
+		inReserve := make(chan struct{})
+		releaseReserve := make(chan struct{})
+		bindingFailedAtFinish := make(chan struct{})
+		releaseFinish := make(chan struct{})
 
-	origReserve := ep.admission.reserveWaiter
-	var hookedReserve atomic.Bool
-	ep.admission.reserveWaiter = func(key string) (func(), bool) {
-		if key == sendKey && hookedReserve.CompareAndSwap(false, true) {
-			close(inReserve)
-			<-releaseReserve
+		origReserve := ep.admission.reserveWaiter
+		var hookedReserve atomic.Bool
+		ep.admission.reserveWaiter = func(key string) (func(), bool) {
+			if key == sendKey && hookedReserve.CompareAndSwap(false, true) {
+				close(inReserve)
+				<-releaseReserve
+			}
+			return origReserve(key)
 		}
-		return origReserve(key)
-	}
-	var hookedFinish atomic.Bool
-	ep.admission.testBeforeFinish = func(pc *pendingExecution) {
-		if pc.key == sendKey && hookedFinish.CompareAndSwap(false, true) {
-			close(bindingFailedAtFinish)
-			<-releaseFinish
+		var hookedFinish atomic.Bool
+		ep.admission.testBeforeFinish = func(pc *pendingExecution) {
+			if pc.key == sendKey && hookedFinish.CompareAndSwap(false, true) {
+				close(bindingFailedAtFinish)
+				<-releaseFinish
+			}
 		}
-	}
 
-	relayCh := make(chan *pb.ForwardReply, 1)
-	ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
+		relayCh := make(chan *pb.ForwardReply, 1)
+		ep.dispatch(ctx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
 
-	<-inReserve
-	allowDirect.Store(false)
-	close(blockRelease)
-	<-bindingFailedAtFinish
-	// Resume ReserveWaiter BEFORE finishInflight removes pc from a.inflight.
-	close(releaseReserve)
-	time.Sleep(25 * time.Millisecond)
-	close(releaseFinish)
+		<-inReserve
+		allowDirect.Store(false)
+		close(blockRelease)
+		<-bindingFailedAtFinish
+		// Resume ReserveWaiter BEFORE finishInflight removes pc from a.inflight.
+		close(releaseReserve)
+		synctest.Wait()
+		close(releaseFinish)
 
-	select {
-	case rep := <-relayCh:
-		assertExecutedSendReply(t, clientEndpoint, rep)
-	case <-time.After(3 * time.Second):
-		t.Fatal("healthy relay leg timed out")
-	}
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected 1 execution when direct failed DynamicPeerBinding pre-finishInflight, got %d", got)
-	}
+		select {
+		case rep := <-relayCh:
+			assertExecutedSendReply(t, clientEndpoint, rep)
+		case <-ctx.Done():
+			t.Fatal("healthy relay leg timed out")
+		}
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected 1 execution when direct failed DynamicPeerBinding pre-finishInflight, got %d", got)
+		}
+	})
 }
 
 func TestClaimInflightJoinsCancelledPreAdmissionOwner(t *testing.T) {
-	ctx, cancel, ep, clientEndpoint, _, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
-	defer cancel()
-	close(sendRelease)
+	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel, ep, clientEndpoint, _, execCount, blockEntered, blockRelease, sendRelease, sealCmd := setupDualAdmissionFixture(t)
+		defer cancel()
+		close(sendRelease)
 
-	blockerEnv := sealCmd("req-blocker-cancelwin-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
-	go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
-	<-blockEntered
+		blockerEnv := sealCmd("req-blocker-cancelwin-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Interrupt{Interrupt: &pb.InterruptRequest{SessionId: "s-dual"}}})
+		go ep.dispatch(ctx, &pb.ForwardCall{CallId: 1, Command: blockerEnv}, func(*pb.ForwardReply) {})
+		<-blockEntered
 
-	sendEnv := sealCmd("req-cancelwin-pre-fin-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
-	wireSend, err := deviceauth.FromEnvelope(sendEnv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	authSend, err := ep.security.endpoint.Authenticate(wireSend, nil, uint64(time.Now().UnixMilli()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	sendKey := authSend.Key()
+		sendEnv := sealCmd("req-cancelwin-pre-fin-1", &pb.Command{ProtocolVersion: protocol.PeerVersion, Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: "s-dual", Text: "hello"}}})
+		wireSend, err := deviceauth.FromEnvelope(sendEnv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		authSend, err := ep.security.endpoint.Authenticate(wireSend, nil, uint64(time.Now().UnixMilli()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sendKey := authSend.Key()
 
-	ownerCtx, cancelOwner := context.WithCancel(ctx)
-	defer cancelOwner()
-	ep.dispatch(ownerCtx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(*pb.ForwardReply) {})
-	for wDeadline := time.Now().Add(2 * time.Second); time.Now().Before(wDeadline); {
+		ownerCtx, cancelOwner := context.WithCancel(ctx)
+		defer cancelOwner()
+		ep.dispatch(ownerCtx, &pb.ForwardCall{CallId: 2, Command: sendEnv}, func(*pb.ForwardReply) {})
+		synctest.Wait()
 		ep.admission.mu.Lock()
 		_, has := ep.admission.inflight[sendKey]
 		ep.admission.mu.Unlock()
-		if has {
-			break
+		if !has {
+			t.Fatal("owner never claimed inflight")
 		}
-		time.Sleep(2 * time.Millisecond)
-	}
 
-	inReserve := make(chan struct{})
-	releaseReserve := make(chan struct{})
-	cancelReachedFinish := make(chan struct{})
-	releaseFinish := make(chan struct{})
+		inReserve := make(chan struct{})
+		releaseReserve := make(chan struct{})
+		cancelReachedFinish := make(chan struct{})
+		releaseFinish := make(chan struct{})
 
-	origReserve := ep.admission.reserveWaiter
-	var hookedReserve atomic.Bool
-	ep.admission.reserveWaiter = func(key string) (func(), bool) {
-		if key == sendKey && hookedReserve.CompareAndSwap(false, true) {
-			close(inReserve)
-			<-releaseReserve
+		origReserve := ep.admission.reserveWaiter
+		var hookedReserve atomic.Bool
+		ep.admission.reserveWaiter = func(key string) (func(), bool) {
+			if key == sendKey && hookedReserve.CompareAndSwap(false, true) {
+				close(inReserve)
+				<-releaseReserve
+			}
+			return origReserve(key)
 		}
-		return origReserve(key)
-	}
-	var hookedFinish atomic.Bool
-	ep.admission.testBeforeFinish = func(pc *pendingExecution) {
-		if pc.key == sendKey && hookedFinish.CompareAndSwap(false, true) {
-			close(cancelReachedFinish)
-			<-releaseFinish
+		var hookedFinish atomic.Bool
+		ep.admission.testBeforeFinish = func(pc *pendingExecution) {
+			if pc.key == sendKey && hookedFinish.CompareAndSwap(false, true) {
+				close(cancelReachedFinish)
+				<-releaseFinish
+			}
 		}
-	}
 
-	relayCh := make(chan *pb.ForwardReply, 1)
-	ep.dispatch(ctx, &pb.ForwardCall{CallId: 3, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
+		relayCh := make(chan *pb.ForwardReply, 1)
+		ep.dispatch(ctx, &pb.ForwardCall{CallId: 3, Command: sendEnv}, func(rep *pb.ForwardReply) { relayCh <- rep })
 
-	<-inReserve
-	cancelOwner()
-	<-cancelReachedFinish
-	// Resume ReserveWaiter after watchInflight cancelled waitCtx but BEFORE j.Reject -> finishInflight removes pc.
-	close(releaseReserve)
-	time.Sleep(25 * time.Millisecond)
-	close(releaseFinish)
-	close(blockRelease)
+		<-inReserve
+		cancelOwner()
+		<-cancelReachedFinish
+		// Resume ReserveWaiter after watchInflight cancelled waitCtx but BEFORE j.Reject -> finishInflight removes pc.
+		close(releaseReserve)
+		synctest.Wait()
+		close(releaseFinish)
+		close(blockRelease)
 
-	select {
-	case rep := <-relayCh:
-		assertExecutedSendReply(t, clientEndpoint, rep)
-	case <-time.After(3 * time.Second):
-		t.Fatal("healthy relay leg timed out")
-	}
-	if got := execCount.Load(); got != 1 {
-		t.Fatalf("expected 1 execution when prior owner cancelled pre-finishInflight, got %d", got)
-	}
+		select {
+		case rep := <-relayCh:
+			assertExecutedSendReply(t, clientEndpoint, rep)
+		case <-ctx.Done():
+			t.Fatal("healthy relay leg timed out")
+		}
+		if got := execCount.Load(); got != 1 {
+			t.Fatalf("expected 1 execution when prior owner cancelled pre-finishInflight, got %d", got)
+		}
+	})
 }
 
 func TestDirectReceiveDoesNotDropFramesUnderManagerLockContention(t *testing.T) {

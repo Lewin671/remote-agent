@@ -148,6 +148,7 @@ type directManager struct {
 	port                *direct.PortMux
 	capabilities        atomic.Pointer[pb.MachineCapabilities]
 	startTail           func(context.Context, string, uint64, bool)
+	onPathReady         func()
 }
 
 func newDirectManager(d *dispatcher) (*directManager, error) {
@@ -635,9 +636,13 @@ func (m *directManager) createLocked(binding deviceauth.PeerBinding, codec *peer
 				m.workers.Go(func() { m.writePath(p, path) })
 				m.reconcileTailersLocked(nil)
 			}
+			onPathReady := m.onPathReady
 			m.mu.Unlock()
 			notify(m.maintWake)
 			notify(m.capWake)
+			if onPathReady != nil {
+				onPathReady()
+			}
 		},
 	}, initiate)
 	if err != nil {
