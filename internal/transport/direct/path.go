@@ -9,6 +9,8 @@ import (
 	"crypto/sha256"
 	"errors"
 	"net"
+	"net/netip"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -32,6 +34,44 @@ var disconnectGrace = 3 * time.Second
 // checks then succeed, waits for a nomination that never comes. 50 checks
 // keep each pair alive for the whole 10 s round.
 const iceCheckBudget = 50
+
+// settleWait is how long after its checks start Pion waits before it
+// nominates a pair, whatever the candidate types. Pion nominates the best pair
+// that has answered so far and never goes back on it, and with its defaults a
+// host pair is taken on its first reply while a peer-reflexive one must wait a
+// second: an IPv4 pair that answered once was picked before the IPv6 pair the
+// peer itself was already using had a chance.
+var settleWait = 500 * time.Millisecond
+
+// ipv4Demotion is taken off the type preference (the top byte of the
+// priority) of a remote IPv4 candidate, which puts every IPv4 pair below any
+// IPv6 one, peer-reflexive included, and keeps the order among IPv4 ones.
+// libwebrtc peers send on the IPv6 pair as soon as it works and move to the
+// nominated pair only once their own check on it succeeds; until then the two
+// sides use different pairs, and a phone that drops inbound packets on a flow
+// it is not sending on loses everything the computer says (seen with a phone
+// whose IPv6 source address differs from its host candidate, so that IPv6
+// only ever pairs as peer-reflexive and ranked below the IPv4 host pair).
+const ipv4Demotion = 40
+
+// preferIPv6 returns the candidate line Pion is given for a remote candidate:
+// unchanged unless its address is IPv4.
+func preferIPv6(candidate string) string {
+	fields := strings.Split(candidate, " ")
+	if len(fields) < 8 || fields[6] != "typ" {
+		return candidate
+	}
+	addr, err := netip.ParseAddr(fields[4])
+	if err != nil || !addr.Unmap().Is4() {
+		return candidate
+	}
+	priority, err := strconv.ParseUint(fields[3], 10, 32)
+	if err != nil || priority>>24 < ipv4Demotion {
+		return candidate
+	}
+	fields[3] = strconv.FormatUint(priority-ipv4Demotion<<24, 10)
+	return strings.Join(fields, " ")
+}
 
 // MaxSingleFragmentBytes is the maximum payload size that fits in a single direct Fragment.
 const MaxSingleFragmentBytes = fragmentPayload
@@ -110,9 +150,16 @@ func New(ctx context.Context, cfg Config) (*Path, error) {
 	se.SetSCTPMaxMessageSize(maxFrame)
 	se.SetSCTPMaxReceiveBufferSize(1 << 20)
 	se.SetICEMaxBindingRequests(iceCheckBudget)
+	se.SetHostAcceptanceMinWait(settleWait)
+	se.SetSrflxAcceptanceMinWait(settleWait)
+	se.SetPrflxAcceptanceMinWait(settleWait)
 	if cfg.LoopbackOnly {
 		se.SetIncludeLoopbackCandidate(true)
 		se.SetIPFilter(func(ip net.IP) bool { return ip.IsLoopback() })
+	} else {
+		// A peer's own loopback or unspecified address names this computer
+		// once it is a destination here; such candidates are never checked.
+		se.SetRemoteIPFilter(func(ip net.IP) bool { return !ip.IsLoopback() && !ip.IsUnspecified() && !ip.IsMulticast() })
 	}
 	if mux := cfg.Port.current(); mux != nil {
 		se.SetICEUDPMux(mux)
@@ -367,6 +414,7 @@ func (p *Path) AddCandidate(c webrtc.ICECandidateInit) error {
 	if !p.valid() {
 		return ErrClosed
 	}
+	c.Candidate = preferIPv6(c.Candidate)
 	return p.pc.AddICECandidate(c)
 }
 func (p *Path) Read(ctx context.Context) ([]byte, error) {

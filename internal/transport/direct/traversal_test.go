@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"net"
+	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -186,5 +188,165 @@ func TestComputerNominatesPeerWhoseFirewallOpensLate(t *testing.T) {
 	case <-connected:
 	case <-ctx.Done():
 		t.Fatal("the computer never nominated a pair after the phone's checks got through")
+	}
+}
+
+// lateConn stands for the peer's IPv6 socket in the round that prompted the
+// rule: nothing arrives on it until open is closed.
+type lateConn struct {
+	*net.UDPConn
+	open chan struct{}
+}
+
+func (c *lateConn) ReadFrom(b []byte) (int, net.Addr, error) {
+	for {
+		n, addr, err := c.UDPConn.ReadFrom(b)
+		if err != nil {
+			return n, addr, err
+		}
+		select {
+		case <-c.open:
+			return n, addr, nil
+		default:
+		}
+	}
+}
+
+// answeredConn reports the first Binding success response written on it.
+type answeredConn struct {
+	*net.UDPConn
+	once     sync.Once
+	answered func()
+}
+
+func (c *answeredConn) WriteTo(b []byte, addr net.Addr) (int, error) {
+	n, err := c.UDPConn.WriteTo(b, addr)
+	if len(b) >= 2 && b[0] == 0x01 && b[1] == 0x01 {
+		c.once.Do(c.answered)
+	}
+	return n, err
+}
+
+func TestPreferIPv6LowersOnlyRemoteIPv4Candidates(t *testing.T) {
+	priority := func(line string) uint64 {
+		v, err := strconv.ParseUint(strings.Split(preferIPv6(line), " ")[3], 10, 32)
+		if err != nil {
+			t.Fatalf("%q: %v", line, err)
+		}
+		return v
+	}
+	// What a libwebrtc phone sends for its Wi-Fi addresses, and the priority
+	// its checks carry for a peer-reflexive IPv6 candidate.
+	host4 := "candidate:1 1 udp 2122260223 192.168.1.20 40000 typ host generation 0"
+	srflx4 := "candidate:2 1 udp 1686052607 203.0.113.9 40000 typ srflx raddr 192.168.1.20 rport 40000"
+	relay4 := "candidate:3 1 udp 41885439 203.0.113.10 50000 typ relay raddr 203.0.113.9 rport 40000"
+	host6 := "candidate:4 1 udp 2122262783 2001:db8::20 40001 typ host generation 0"
+	const prflx6, srflx6 = 110<<24 | 0x9fff, 100 << 24
+	if p := priority(host4); p >= srflx6 || p >= prflx6 || p <= priority(srflx4) || priority(srflx4) <= priority(relay4) {
+		t.Fatalf("IPv4 order: host %d srflx %d relay %d", p, priority(srflx4), priority(relay4))
+	}
+	for _, same := range []string{host6, relay4, "candidate:5 1 udp 2122260223 4f1c0d2e.local 40000 typ host", "candidate:6 1 udp x 192.168.1.20 40000 typ host", "candidate:7 1 udp 2122260223 192.168.1.20"} {
+		if got := preferIPv6(same); got != same {
+			t.Fatalf("changed %q to %q", same, got)
+		}
+	}
+}
+
+// The round that prompted settleWait and preferIPv6: the peer's IPv4 address
+// answers the computer's first check, its IPv6 one a moment later and only as
+// a peer-reflexive candidate. Taking the first reply, or ranking by candidate
+// type, nominated IPv4 for good while the peer went on sending on IPv6.
+func TestComputerNominatesIPv6ThoughIPv4AnswersFirst(t *testing.T) {
+	raw6, err := net.ListenUDP("udp6", &net.UDPAddr{IP: net.IPv6loopback})
+	if err != nil {
+		t.Skip("no IPv6 loopback on this machine")
+	}
+	raw4, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	prev := settleWait
+	settleWait = 2 * time.Second
+	t.Cleanup(func() { settleWait = prev })
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	open := make(chan struct{})
+	mux4 := ice.NewUDPMuxDefault(ice.UDPMuxParams{UDPConn: &answeredConn{UDPConn: raw4, answered: func() { close(open) }}})
+	mux6 := ice.NewUDPMuxDefault(ice.UDPMuxParams{UDPConn: &lateConn{UDPConn: raw6, open: open}})
+	t.Cleanup(func() { _ = mux4.Close(); _ = mux6.Close() })
+	se := webrtc.SettingEngine{}
+	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4, webrtc.NetworkTypeUDP6})
+	se.SetIncludeLoopbackCandidate(true)
+	se.SetICEUDPMux(ice.NewMultiUDPMuxDefault(mux4, mux6))
+	phone, err := webrtc.NewAPI(webrtc.WithSettingEngine(se)).NewPeerConnection(webrtc.Configuration{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = phone.Close() })
+	// Pion gathers no host candidate on ::1 by itself; the shared port does.
+	port := NewPortMux(0, true)
+	t.Cleanup(port.Close)
+	computer, err := New(ctx, Config{Use: 1, Owner: "test", Peer: "phone", Generation: 1, Pool: NewPool(8), Allow: func() bool { return true }, LoopbackOnly: true, Port: port, Candidate: func(c *webrtc.ICECandidateInit) {
+		if c != nil {
+			_ = phone.AddICECandidate(*c)
+		}
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { computer.Close(); computer.Wait() })
+	selected := make(chan struct{})
+	var once sync.Once
+	phone.OnICEConnectionStateChange(func(s webrtc.ICEConnectionState) {
+		if s == webrtc.ICEConnectionStateConnected {
+			once.Do(func() { close(selected) })
+		}
+	})
+	// The phone's IPv6 candidate is withheld, as when its packets leave from
+	// another address than the one it advertises: the computer learns the
+	// IPv6 pair from the phone's checks alone, as a peer-reflexive candidate
+	// that ranks below the IPv4 host one.
+	phone.OnICECandidate(func(c *webrtc.ICECandidate) {
+		if c != nil && !strings.Contains(c.Address, ":") {
+			_ = computer.AddCandidate(c.ToJSON())
+		}
+	})
+
+	offer, err := computer.Description(true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = phone.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: string(offer)}); err != nil {
+		t.Fatal(err)
+	}
+	answer, err := phone.CreateAnswer(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = computer.Remote([]byte(answer.SDP), false); err != nil {
+		t.Fatal(err)
+	}
+	if err = phone.SetLocalDescription(answer); err != nil {
+		t.Fatal(err)
+	}
+	// The phone follows the computer's nomination, so its transport connects
+	// on the pair the computer chose.
+	select {
+	case <-selected:
+	case <-ctx.Done():
+		t.Fatal("the computer never nominated a pair")
+	}
+	select {
+	case <-open:
+	default:
+		t.Fatal("a pair was nominated before the IPv4 one had answered")
+	}
+	pair, err := phone.SCTP().Transport().ICETransport().GetSelectedCandidatePair()
+	if err != nil || pair == nil {
+		t.Fatalf("no selected pair on the phone: %v", err)
+	}
+	if got := formatPairTag(pair); got != "v6host-v6host" {
+		t.Fatalf("nominated %s, want the IPv6 pair", got)
 	}
 }
