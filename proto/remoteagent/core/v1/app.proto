@@ -210,12 +210,10 @@ message CacheBootstrapLoadedEvent {
 }
 
 message CacheEventsLoadedEvent {
-  reserved 3, 10;
-  reserved "events", "wire_events";
+  reserved 3, 4, 5, 10;
+  reserved "events", "broken", "retired", "wire_events";
   uint64 op_id = 1;
   string session_id = 2;
-  bool broken = 4;
-  bool retired = 5;
   string error = 6;
   repeated bytes raw_events = 11;
   bytes raw_snapshot = 12;

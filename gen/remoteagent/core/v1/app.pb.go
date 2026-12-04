@@ -2085,8 +2085,6 @@ type CacheEventsLoadedEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
 	SessionId     string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Broken        bool                   `protobuf:"varint,4,opt,name=broken,proto3" json:"broken,omitempty"`
-	Retired       bool                   `protobuf:"varint,5,opt,name=retired,proto3" json:"retired,omitempty"`
 	Error         string                 `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
 	RawEvents     [][]byte               `protobuf:"bytes,11,rep,name=raw_events,json=rawEvents,proto3" json:"raw_events,omitempty"`
 	RawSnapshot   []byte                 `protobuf:"bytes,12,opt,name=raw_snapshot,json=rawSnapshot,proto3" json:"raw_snapshot,omitempty"`
@@ -2136,20 +2134,6 @@ func (x *CacheEventsLoadedEvent) GetSessionId() string {
 		return x.SessionId
 	}
 	return ""
-}
-
-func (x *CacheEventsLoadedEvent) GetBroken() bool {
-	if x != nil {
-		return x.Broken
-	}
-	return false
-}
-
-func (x *CacheEventsLoadedEvent) GetRetired() bool {
-	if x != nil {
-		return x.Retired
-	}
-	return false
 }
 
 func (x *CacheEventsLoadedEvent) GetError() string {
@@ -11263,18 +11247,16 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\fraw_sessions\x18\x0e \x03(\fR\vrawSessions\x12\x1b\n" +
 	"\traw_prefs\x18\x0f \x01(\fR\brawPrefsJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\n" +
 	"\x10\vJ\x04\b\v\x10\fJ\x04\b\f\x10\rR\bmachinesR\bsessionsR\x05prefsR\rwire_machinesR\rwire_sessionsR\n" +
-	"wire_prefs\"\xf7\x01\n" +
+	"wire_prefs\"\xe2\x01\n" +
 	"\x16CacheEventsLoadedEvent\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x16\n" +
-	"\x06broken\x18\x04 \x01(\bR\x06broken\x12\x18\n" +
-	"\aretired\x18\x05 \x01(\bR\aretired\x12\x14\n" +
+	"session_id\x18\x02 \x01(\tR\tsessionId\x12\x14\n" +
 	"\x05error\x18\x06 \x01(\tR\x05error\x12\x1d\n" +
 	"\n" +
 	"raw_events\x18\v \x03(\fR\trawEvents\x12!\n" +
-	"\fraw_snapshot\x18\f \x01(\fR\vrawSnapshotJ\x04\b\x03\x10\x04J\x04\b\n" +
-	"\x10\vR\x06eventsR\vwire_events\"O\n" +
+	"\fraw_snapshot\x18\f \x01(\fR\vrawSnapshotJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\n" +
+	"\x10\vR\x06eventsR\x06brokenR\aretiredR\vwire_events\"O\n" +
 	"\x10StreamReadyEvent\x12\x15\n" +
 	"\x06leg_id\x18\x01 \x01(\x04R\x05legId\x12$\n" +
 	"\x0eserver_time_ms\x18\x02 \x01(\x03R\fserverTimeMs\"\xb3\x01\n" +

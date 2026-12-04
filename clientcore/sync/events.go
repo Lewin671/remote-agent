@@ -763,20 +763,7 @@ func (e *Engine) handleCacheEventsLoaded(ctx *StepContext, ev *corev1.CacheEvent
 		agent = s.Info.Agent
 	}
 
-	if ev.Retired {
-		b.retired = true
-		b.awaitingCache = false
-		b.backfilling = false
-		b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
-		e.bumpRev(b)
-		if s != nil {
-			s.RetiredHistory = true
-		}
-		ctx.Dirty.MarkSessionData()
-		return
-	}
-
-	if ev.Broken || ev.Error != "" {
+	if ev.Error != "" {
 		e.dropCorruptCacheAndRefetch(ctx, ev.SessionId, b, agent)
 		return
 	}
@@ -1350,16 +1337,7 @@ func (e *Engine) handleEarlierCacheLoaded(ctx *StepContext, ev *corev1.CacheEven
 	if s.Info != nil {
 		agent = s.Info.Agent
 	}
-	if ev.Retired {
-		b.retired = true
-		b.loadingEarlier = false
-		b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
-		s.RetiredHistory = true
-		e.bumpRev(b)
-		ctx.Dirty.MarkSessionData()
-		return
-	}
-	if ev.Broken || ev.Error != "" || len(ev.RawEvents) == 0 {
+	if ev.Error != "" || len(ev.RawEvents) == 0 {
 		e.requestEarlierFromRelayOrFinish(ctx, sid, b, EarlierEventsPageLimit, false)
 		return
 	}

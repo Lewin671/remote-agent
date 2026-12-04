@@ -94,58 +94,6 @@ public  final class CacheEventsLoadedEvent extends
 
   }
 
-  public static final int BROKEN_FIELD_NUMBER = 4;
-  private boolean broken_;
-  /**
-   * <code>bool broken = 4 [json_name = "broken"];</code>
-   * @return The broken.
-   */
-  @java.lang.Override
-  public boolean getBroken() {
-    return broken_;
-  }
-  /**
-   * <code>bool broken = 4 [json_name = "broken"];</code>
-   * @param value The broken to set.
-   */
-  private void setBroken(boolean value) {
-    
-    broken_ = value;
-  }
-  /**
-   * <code>bool broken = 4 [json_name = "broken"];</code>
-   */
-  private void clearBroken() {
-
-    broken_ = false;
-  }
-
-  public static final int RETIRED_FIELD_NUMBER = 5;
-  private boolean retired_;
-  /**
-   * <code>bool retired = 5 [json_name = "retired"];</code>
-   * @return The retired.
-   */
-  @java.lang.Override
-  public boolean getRetired() {
-    return retired_;
-  }
-  /**
-   * <code>bool retired = 5 [json_name = "retired"];</code>
-   * @param value The retired to set.
-   */
-  private void setRetired(boolean value) {
-    
-    retired_ = value;
-  }
-  /**
-   * <code>bool retired = 5 [json_name = "retired"];</code>
-   */
-  private void clearRetired() {
-
-    retired_ = false;
-  }
-
   public static final int ERROR_FIELD_NUMBER = 6;
   private java.lang.String error_;
   /**
@@ -468,62 +416,6 @@ public  final class CacheEventsLoadedEvent extends
     }
 
     /**
-     * <code>bool broken = 4 [json_name = "broken"];</code>
-     * @return The broken.
-     */
-    @java.lang.Override
-    public boolean getBroken() {
-      return instance.getBroken();
-    }
-    /**
-     * <code>bool broken = 4 [json_name = "broken"];</code>
-     * @param value The broken to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBroken(boolean value) {
-      copyOnWrite();
-      instance.setBroken(value);
-      return this;
-    }
-    /**
-     * <code>bool broken = 4 [json_name = "broken"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBroken() {
-      copyOnWrite();
-      instance.clearBroken();
-      return this;
-    }
-
-    /**
-     * <code>bool retired = 5 [json_name = "retired"];</code>
-     * @return The retired.
-     */
-    @java.lang.Override
-    public boolean getRetired() {
-      return instance.getRetired();
-    }
-    /**
-     * <code>bool retired = 5 [json_name = "retired"];</code>
-     * @param value The retired to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRetired(boolean value) {
-      copyOnWrite();
-      instance.setRetired(value);
-      return this;
-    }
-    /**
-     * <code>bool retired = 5 [json_name = "retired"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRetired() {
-      copyOnWrite();
-      instance.clearRetired();
-      return this;
-    }
-
-    /**
      * <code>string error = 6 [json_name = "error"];</code>
      * @return The error.
      */
@@ -687,15 +579,13 @@ public  final class CacheEventsLoadedEvent extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "opId_",
             "sessionId_",
-            "broken_",
-            "retired_",
             "error_",
             "rawEvents_",
             "rawSnapshot_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0000\u0001\f\u0007\u0000\u0001\u0000\u0001\u0003\u0002\u0208" +
-              "\u0004\u0007\u0005\u0007\u0006\u0208\u000b\u001c\f\n";
+              "\u0000\u0005\u0000\u0000\u0001\f\u0005\u0000\u0001\u0000\u0001\u0003\u0002\u0208" +
+              "\u0006\u0208\u000b\u001c\f\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

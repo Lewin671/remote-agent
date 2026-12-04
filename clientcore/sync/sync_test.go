@@ -696,7 +696,7 @@ func TestEventsTailFirstGapFillBrokenCacheAndLRU(t *testing.T) {
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
 				OpId:      cacheOp,
 				SessionId: "s1",
-				Broken:    true,
+				Error:     "corrupt cache",
 			},
 		}}},
 	})
@@ -1225,7 +1225,7 @@ func TestSyncStateAndSessionDataTransitionViews(t *testing.T) {
 	_, brokenRes := e.HandleEvent(&corev1.Event{
 		NowMs: now + 60,
 		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
-			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s1", Broken: true},
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cacheOp, SessionId: "s1", Error: "corrupt cache"},
 		}}},
 	})
 	if !loadingBuf.retryingCorruptCache || !loadingBuf.fetching {

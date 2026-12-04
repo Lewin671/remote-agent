@@ -29,18 +29,6 @@ public interface CacheEventsLoadedEventOrBuilder extends
       getSessionIdBytes();
 
   /**
-   * <code>bool broken = 4 [json_name = "broken"];</code>
-   * @return The broken.
-   */
-  boolean getBroken();
-
-  /**
-   * <code>bool retired = 5 [json_name = "retired"];</code>
-   * @return The retired.
-   */
-  boolean getRetired();
-
-  /**
    * <code>string error = 6 [json_name = "error"];</code>
    * @return The error.
    */

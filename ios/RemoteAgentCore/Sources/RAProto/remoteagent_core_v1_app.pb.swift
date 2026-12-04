@@ -1143,10 +1143,6 @@ public struct PBCoreCacheEventsLoadedEvent: Sendable {
 
   public var sessionID: String = String()
 
-  public var broken: Bool = false
-
-  public var retired: Bool = false
-
   public var error: String = String()
 
   public var rawEvents: [Data] = []
@@ -6758,7 +6754,7 @@ extension PBCoreCacheBootstrapLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf.
 
 extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CacheEventsLoadedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{2}\u{2}broken\0\u{1}retired\0\u{1}error\0\u{4}\u{5}raw_events\0\u{3}raw_snapshot\0\u{b}events\0\u{b}wire_events\0\u{c}\u{3}\u{1}\u{c}\u{a}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{2}\u{4}error\0\u{4}\u{5}raw_events\0\u{3}raw_snapshot\0\u{b}events\0\u{b}broken\0\u{b}retired\0\u{b}wire_events\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{a}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6768,8 +6764,6 @@ extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.broken) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.retired) }()
       case 6: try { try decoder.decodeSingularStringField(value: &self.error) }()
       case 11: try { try decoder.decodeRepeatedBytesField(value: &self.rawEvents) }()
       case 12: try { try decoder.decodeSingularBytesField(value: &self.rawSnapshot) }()
@@ -6784,12 +6778,6 @@ extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
     }
     if !self.sessionID.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 2)
-    }
-    if self.broken != false {
-      try visitor.visitSingularBoolField(value: self.broken, fieldNumber: 4)
-    }
-    if self.retired != false {
-      try visitor.visitSingularBoolField(value: self.retired, fieldNumber: 5)
     }
     if !self.error.isEmpty {
       try visitor.visitSingularStringField(value: self.error, fieldNumber: 6)
@@ -6806,8 +6794,6 @@ extension PBCoreCacheEventsLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Me
   public static func ==(lhs: PBCoreCacheEventsLoadedEvent, rhs: PBCoreCacheEventsLoadedEvent) -> Bool {
     if lhs.opID != rhs.opID {return false}
     if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.broken != rhs.broken {return false}
-    if lhs.retired != rhs.retired {return false}
     if lhs.error != rhs.error {return false}
     if lhs.rawEvents != rhs.rawEvents {return false}
     if lhs.rawSnapshot != rhs.rawSnapshot {return false}
