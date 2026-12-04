@@ -944,6 +944,11 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			extra.Notifications.Permission = ev.Permission
 			c.m.settingsDirty.Settings = true
 			if ev.Ok {
+				extra.PushPrefsCommitted = screens.PushPrefTriplet{
+					Attention: extra.Notifications.NotifyAttention,
+					TurnEnded: extra.Notifications.NotifyTurnEnded,
+					Scheduled: extra.Notifications.NotifyScheduled,
+				}
 				extra.Notifications.PushState = ev.PushState
 				extra.Notifications.ErrorDetail = ""
 				c.clearPushRetry(ctx, extra)
@@ -990,19 +995,21 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			extra.Notifications.ErrorDetail = ""
 			c.clearPushRetry(ctx, extra)
 		} else {
-			extra.Notifications.NotifyAttention = extra.PushPrefsCommitted.Attention
-			extra.Notifications.NotifyTurnEnded = extra.PushPrefsCommitted.TurnEnded
-			extra.Notifications.NotifyScheduled = extra.PushPrefsCommitted.Scheduled
 			pushState := ev.PushState
 			if pushState == corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_UNSPECIFIED {
 				pushState = corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED
 			}
 			extra.Notifications.PushState = pushState
 			extra.Notifications.ErrorDetail = ev.ErrorDetail
-			effects = append(effects, c.emitPersistPrefs(0))
 			if ev.Retryable {
+				// Preserve the user's locally persisted choice while retrying;
+				// PushPrefsCommitted stays on the last server-confirmed baseline until sync succeeds.
 				c.schedulePushRetry(ctx, extra)
 			} else {
+				extra.Notifications.NotifyAttention = extra.PushPrefsCommitted.Attention
+				extra.Notifications.NotifyTurnEnded = extra.PushPrefsCommitted.TurnEnded
+				extra.Notifications.NotifyScheduled = extra.PushPrefsCommitted.Scheduled
+				effects = append(effects, c.emitPersistPrefs(0))
 				c.clearPushRetry(ctx, extra)
 			}
 		}

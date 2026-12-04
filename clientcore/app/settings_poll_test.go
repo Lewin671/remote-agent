@@ -1179,7 +1179,7 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 		}
 	})
 
-	t.Run("user_pref_change_supersedes_retry_and_op_retryable_failure_rolls_back_and_retries", func(t *testing.T) {
+	t.Run("user_pref_change_supersedes_retry_and_op_retryable_failure_preserves_prefs_and_retries", func(t *testing.T) {
 		c := New()
 		defer c.Close()
 
@@ -1247,7 +1247,8 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 			t.Fatal("op_id=0 receipt while push_apply_op_id is in flight must be ignored")
 		}
 
-		// op fails with retryable=true -> rolls back to {true,false,true} AND schedules fresh 30s retry.
+		// op fails with retryable=true -> keeps user choice {true,true,true} (NO rollback persist!)
+		// AND schedules fresh 30s retry in foreground.
 		bFail := c.Dispatch(&corev1.Event{
 			NowMs: 1_300,
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
@@ -1261,12 +1262,160 @@ func TestPushRegistrationRetryBackoff(t *testing.T) {
 				},
 			}}},
 		})
-		pRev := findPersist(bFail)
-		if pRev == nil || pRev.PushApplyOpId != 0 || !pRev.NotifyAttention || pRev.NotifyTurnEnded || !pRev.NotifyScheduled {
-			t.Fatalf("expected rollback persist, got %+v", pRev)
+		if pRev := findPersist(bFail); pRev != nil {
+			t.Fatalf("retryable op failure must NOT emit rollback PersistClientPrefsEffect, got %+v", pRev)
 		}
-		if st := findSchedule(bFail); st == nil || st.DelayMs != 30_000 {
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("view settings: %v", err)
+		}
+		if n := vm.GetSettings().GetNotifications(); !n.NotifyAttention || !n.NotifyTurnEnded || !n.NotifyScheduled || n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED {
+			t.Fatalf("expected user choice {true,true,true} preserved with FAILED state, got %+v", n)
+		}
+		st := findSchedule(bFail)
+		if st == nil || st.DelayMs != 30_000 {
 			t.Fatalf("expected fresh 30_000 retry timer after retryable op failure, got %+v", st)
+		}
+
+		// Retry timer fires -> emits SyncPushSubscriptionEffect; op_id=0 ok=true commits {true,true,true}.
+		bFire := c.Dispatch(&corev1.Event{
+			NowMs: 31_300,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: st.TimerId, Kind: st.Kind, Key: st.Key},
+			}}},
+		})
+		if !hasSyncPush(bFire) {
+			t.Fatal("expected SyncPushSubscriptionEffect on retry timer fire")
+		}
+		c.Dispatch(&corev1.Event{
+			NowMs: 31_400,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       0,
+					Ok:         true,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE,
+				},
+			}}},
+		})
+		// Now a subsequent permanent failure on scheduled=false must roll back to newly committed {true,true,true}.
+		p2 := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 31_500,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyScheduled: boolPtr(false)},
+			}}},
+		}))
+		if p2 == nil || p2.PushApplyOpId == 0 {
+			t.Fatalf("expected second toggle op, got %+v", p2)
+		}
+		bPermFail := c.Dispatch(&corev1.Event{
+			NowMs: 31_600,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       p2.PushApplyOpId,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  false,
+				},
+			}}},
+		})
+		pRev2 := findPersist(bPermFail)
+		if pRev2 == nil || pRev2.PushApplyOpId != 0 || !pRev2.NotifyAttention || !pRev2.NotifyTurnEnded || !pRev2.NotifyScheduled {
+			t.Fatalf("permanent failure must roll back to committed {true,true,true}, got %+v", pRev2)
+		}
+	})
+
+	t.Run("retryable_op_failure_in_background_keeps_prefs_no_timer_and_syncs_on_next_start", func(t *testing.T) {
+		c, _ := setupLivePollCore(t, 20_000)
+
+		c.Dispatch(&corev1.Event{
+			NowMs: 20_100,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{
+					Hydrate:         true,
+					Supported:       boolPtr(true),
+					PushState:       statePtr(corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_ACTIVE),
+					NotifyAttention: boolPtr(true),
+					NotifyTurnEnded: boolPtr(false),
+					NotifyScheduled: boolPtr(true),
+				},
+			}}},
+		})
+
+		// User toggles turnEnded=true.
+		p := findPersist(c.Dispatch(&corev1.Event{
+			NowMs: 20_200,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyTurnEnded: boolPtr(true)},
+			}}},
+		}))
+		if p == nil || p.PushApplyOpId == 0 {
+			t.Fatalf("expected push_apply_op_id > 0, got %+v", p)
+		}
+
+		// App transitions to background & stops while op is in flight (Android onStop).
+		c.Dispatch(&corev1.Event{
+			NowMs: 20_250,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+			}}},
+		})
+		c.Dispatch(&corev1.Event{
+			NowMs: 20_260,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+			}}},
+		})
+
+		// Shell reports interrupted op with ok=false, retryable=true.
+		bInterrupted := c.Dispatch(&corev1.Event{
+			NowMs: 20_270,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_PushPrefsApplied{
+				PushPrefsApplied: &corev1.PushPrefsAppliedEvent{
+					OpId:       p.PushApplyOpId,
+					Ok:         false,
+					Supported:  true,
+					Permission: corev1.NotificationPermissionState_NOTIFICATION_PERMISSION_STATE_GRANTED,
+					PushState:  corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED,
+					Retryable:  true,
+				},
+			}}},
+		})
+		if pRev := findPersist(bInterrupted); pRev != nil {
+			t.Fatalf("background interrupted op must NOT roll back prefs, got %+v", pRev)
+		}
+		if st := findSchedule(bInterrupted); st != nil {
+			t.Fatalf("background interrupted op must NOT schedule retry timer, got %+v", st)
+		}
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("view settings: %v", err)
+		}
+		if n := vm.GetSettings().GetNotifications(); !n.NotifyTurnEnded || n.PushState != corev1.PushRegistrationState_PUSH_REGISTRATION_STATE_FAILED {
+			t.Fatalf("expected turnEnded=true preserved with FAILED state, got %+v", n)
+		}
+
+		// Next foreground START -> StreamReady emits SyncPushSubscriptionEffect to sync preserved toggle.
+		bStart := c.Dispatch(&corev1.Event{
+			NowMs:  30_000,
+			MonoMs: 30_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		legID := testrelay.FindOpenStreamLeg(bStart.Effects)
+		bReady := c.Dispatch(&corev1.Event{
+			NowMs:  30_100,
+			MonoMs: 30_100,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+				StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: 30_100},
+			}}},
+		})
+		if !hasSyncPush(bReady) {
+			t.Fatalf("expected SyncPushSubscriptionEffect on next START -> StreamReady, got %+v", bReady.Effects)
 		}
 	})
 
