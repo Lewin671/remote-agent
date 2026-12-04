@@ -216,8 +216,8 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
                     val curConn = remote.coreHost.connectionView.value
                     val ready = if (curHeader != null && curHeader.found) curHeader.terminalReady else curConn.connected
                     val waiting = if (curHeader != null && curHeader.found) curHeader.terminalWaiting else (!ready && (curConn.reachabilityUnknown || curConn.displayGrace))
-                    if (ready) term.connect()
-                    else if (!waiting) term.close()
+                    if (ready) term.connectIfNeeded()
+                    else if (!waiting) term.handleOffline()
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> term.close()
                 else -> {}
@@ -230,7 +230,7 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
         if (online && owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
             term.connectIfNeeded()
         } else if (!online && !waitingReachability) {
-            term.close()
+            term.handleOffline()
         }
     }
     val state by term.state.collectAsState()

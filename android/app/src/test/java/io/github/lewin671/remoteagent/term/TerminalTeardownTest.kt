@@ -16,9 +16,12 @@ class TerminalTeardownTest {
         onResize: (Int, Int, Boolean) -> Unit = { _, _, _ -> },
         onHistory: (String, String) -> Unit = { _, _ -> },
         onClose: () -> Unit = {},
-    ): TermConn = TermConn::class.java.declaredConstructors.single().newInstance(
+        onConfirmRebuild: () -> Unit = {},
+    ): TermConn = (TermConn::class.java.declaredConstructors.single().newInstance(
         onInput, onResize, onHistory, onClose,
-    ) as TermConn
+    ) as TermConn).apply {
+        TermConn::class.java.getDeclaredField("confirmRebuildAction").apply { isAccessible = true }.set(this, onConfirmRebuild)
+    }
 
     private fun checkRelease(reconnect: Boolean) {
         val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
@@ -266,6 +269,71 @@ class TerminalTeardownTest {
             assertEquals(listOf("ok"), sentInputs)
         } finally {
             terminal.close(); scope.cancel(); remote.close()
+        }
+    }
+
+    @Test fun offlineDisconnectPreservesConfirmRebuildCardUntilUserActs() {
+        for (kind in listOf(TermConfirmKind.INPUT, TermConfirmKind.RESTART)) {
+            val remote = Remote(Account("https://example.com", "fixture-device"), Api.defaultHttp())
+            remote.showForTest(
+                RemoteState(
+                    conn = ConnState.ONLINE,
+                    machines = mapOf("machine" to MachineView("machine", true, 0)),
+                    sessions = mapOf("session" to SessionView("session", "machine")),
+                ),
+            )
+            val scope = CoroutineScope(SupervisorJob())
+            val terminal = RemoteTerminal(remote, "session", scope)
+            var closes = 0
+            var confirmRebuilds = 0
+            val connection = fakeTermConn(
+                onClose = { closes++ },
+                onConfirmRebuild = { confirmRebuilds++ },
+            )
+            val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
+            val stateField = RemoteTerminal::class.java.getDeclaredField("_state").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val stateFlow = stateField.get(terminal) as kotlinx.coroutines.flow.MutableStateFlow<RemoteTerminal.State>
+            try {
+                connField.set(terminal, connection)
+                stateFlow.value = RemoteTerminal.State.ConfirmRebuild(kind)
+
+                // Going offline (!online && !waiting) must preserve ConfirmRebuild without closing the stream.
+                remote.coreHost.showViewsForTest(
+                    connection = RemoteState(
+                        conn = ConnState.OFFLINE,
+                        displayGrace = false,
+                        reachabilityUnknown = false,
+                    ).toTestConnectionViewModel(),
+                )
+                terminal.handleOffline()
+                assertEquals(RemoteTerminal.State.ConfirmRebuild(kind), terminal.state.value)
+                assertEquals(0, closes)
+                assertSame(connection, connField.get(terminal))
+
+                // Returning online must keep the confirm card intact instead of reconnecting over it.
+                remote.showForTest(
+                    RemoteState(
+                        conn = ConnState.ONLINE,
+                        machines = mapOf("machine" to MachineView("machine", true, 0)),
+                        sessions = mapOf("session" to SessionView("session", "machine")),
+                    ),
+                )
+                terminal.connectIfNeeded()
+                assertEquals(RemoteTerminal.State.ConfirmRebuild(kind), terminal.state.value)
+                assertEquals(0, closes)
+
+                // Confirming rebuild still reaches the underlying TermConn.
+                terminal.confirmRebuild()
+                assertEquals(1, confirmRebuilds)
+
+                // Explicit close from confirm disposes the stream.
+                terminal.closeFromConfirm()
+                assertTrue(terminal.state.value is RemoteTerminal.State.Closed)
+                assertEquals(1, closes)
+            } finally {
+                terminal.close(); scope.cancel(); remote.close()
+            }
         }
     }
 

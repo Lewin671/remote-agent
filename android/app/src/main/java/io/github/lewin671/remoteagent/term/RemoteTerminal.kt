@@ -162,6 +162,7 @@ class RemoteTerminal(
     })
 
     fun connectIfNeeded() {
+        if (_state.value is State.ConfirmRebuild) return
         if (conn != null || job?.isActive == true) return
         if (!active || _state.value !is State.Closed) {
             connect()
@@ -379,17 +380,28 @@ class RemoteTerminal(
         return online || waiting
     }
 
+    private fun closeDisconnected(reason: MessageText = UiMessages.errorsTerminalConnectionDropped().messageText()) {
+        if (_state.value is State.Closed || _state.value is State.ConfirmRebuild) return
+        val wasOpened = conn != null || liveNotified
+        recovering = false
+        liveNotified = false
+        generation++
+        frames.close()
+        job?.cancel()
+        job = null
+        remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
+        val previous = conn
+        conn = null
+        previous?.close()
+        _state.value = State.Closed(reason)
+        reportClosed(wasOpened)
+    }
+
     internal fun handleRecovering() {
         if (_state.value is State.Closed || _state.value is State.ConfirmRebuild) return
         recovering = true
         if (!isReachableOrWaiting()) {
-            val wasOpened = conn != null
-            remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
-            val previous = conn
-            conn = null
-            previous?.close()
-            _state.value = State.Closed(UiMessages.terminalAndroidClosed().messageText())
-            reportClosed(wasOpened)
+            closeDisconnected()
         } else if (_state.value == State.Live) {
             _state.value = State.Connecting
         }
@@ -442,6 +454,10 @@ class RemoteTerminal(
     fun closeFromConfirm() {
         _unsentDraft.value = null
         close()
+    }
+
+    internal fun handleOffline() {
+        closeDisconnected()
     }
 
     fun close() {
