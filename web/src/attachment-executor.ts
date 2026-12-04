@@ -34,14 +34,21 @@ export interface PreparedImageOutput {
   height: number;
 }
 
+export interface ImagePrepareOptions {
+  original: boolean;
+  maxOriginalBytes: number;
+  maxDimensionPx: number;
+  maxCompressedBytes: number;
+  maxSourceReadBytes: number;
+  jpegQualities: readonly number[];
+  shrinkPercent: number;
+  minDimensionPx: number;
+  originalReencodeJpegQuality: number;
+}
+
 export type ImagePrepareFn = (
   blob: Blob,
-  opts: {
-    original: boolean;
-    maxOriginalBytes: number;
-    maxDimensionPx: number;
-    maxCompressedBytes: number;
-  },
+  opts: ImagePrepareOptions,
 ) => Promise<PreparedImageOutput>;
 
 export interface AttachmentExecutorOptions {
@@ -55,8 +62,6 @@ export interface AttachmentExecutorOptions {
   probeVideoDurationMs?: (blob: Blob) => Promise<number | undefined>;
 }
 
-const THUMB_MAX_EDGE = 320;
-const THUMB_SKIP_BYTES = 64 * 1024;
 const VIDEO_PROBE_TIMEOUT_MS = 3_000;
 
 function formatToProto(fmt: PreparedImageOutput["format"]): ImageFormat {
@@ -84,24 +89,35 @@ async function sha256Bytes(bytes: Uint8Array): Promise<Uint8Array<ArrayBuffer>> 
 const defaultPrepareImage: ImagePrepareFn = (blob, opts) =>
   import("./core/attachment-prepare-default").then((m) => m.prepareImageDefault(blob, opts));
 
-async function makeThumbnailBlob(prepared: PreparedImageOutput): Promise<{ blob: Blob; ext: string }> {
+interface ThumbnailOptions {
+  maxDimensionPx: number;
+  jpegQuality: number;
+  skipBytes: number;
+}
+
+async function makeThumbnailBlob(
+  prepared: PreparedImageOutput,
+  opts: ThumbnailOptions,
+): Promise<{ blob: Blob; ext: string }> {
   const mime = mimeOf(formatToProto(prepared.format)) || "image/jpeg";
   const fullBlob = new Blob([prepared.bytes as Uint8Array<ArrayBuffer>], { type: mime });
   if (
-    prepared.bytes.byteLength <= THUMB_SKIP_BYTES ||
+    (opts.skipBytes > 0 && prepared.bytes.byteLength <= opts.skipBytes) ||
+    opts.maxDimensionPx <= 0 ||
     typeof createImageBitmap !== "function" ||
     (typeof OffscreenCanvas === "undefined" && typeof document === "undefined")
   ) {
     return { blob: fullBlob, ext: formatToExt(prepared.format) };
   }
+  const quality = opts.jpegQuality > 0 ? opts.jpegQuality / 100 : 0.8;
   let bmp: ImageBitmap | undefined;
   try {
     bmp = await createImageBitmap(fullBlob);
     const maxDim = Math.max(bmp.width, bmp.height);
-    if (maxDim <= THUMB_MAX_EDGE) {
+    if (maxDim <= opts.maxDimensionPx) {
       return { blob: fullBlob, ext: formatToExt(prepared.format) };
     }
-    const scale = THUMB_MAX_EDGE / maxDim;
+    const scale = opts.maxDimensionPx / maxDim;
     const w = Math.max(1, Math.round(bmp.width * scale));
     const h = Math.max(1, Math.round(bmp.height * scale));
     if (typeof OffscreenCanvas !== "undefined") {
@@ -109,7 +125,7 @@ async function makeThumbnailBlob(prepared: PreparedImageOutput): Promise<{ blob:
       const ctx = c.getContext("2d");
       if (ctx) {
         ctx.drawImage(bmp, 0, 0, w, h);
-        const out = await c.convertToBlob({ type: "image/jpeg", quality: 0.78 });
+        const out = await c.convertToBlob({ type: "image/jpeg", quality });
         if (out && out.size > 0 && out.size < prepared.bytes.byteLength) {
           return { blob: out, ext: "jpg" };
         }
@@ -121,7 +137,7 @@ async function makeThumbnailBlob(prepared: PreparedImageOutput): Promise<{ blob:
       const ctx = c.getContext("2d");
       if (ctx) {
         ctx.drawImage(bmp, 0, 0, w, h);
-        const out = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", 0.78));
+        const out = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", quality));
         if (out && out.size > 0 && out.size < prepared.bytes.byteLength) {
           return { blob: out, ext: "jpg" };
         }
@@ -192,25 +208,25 @@ function classifyStorageIOError(err: unknown): { errorKind: AttachmentIOErrorKin
 
 function classifyPrepareError(err: unknown): {
   errorKind: AttachmentIOErrorKind;
-  errorCode: string;
   errorDetail: string;
   isReadingSource: boolean;
 } {
   if (hasQuotaExceeded(err)) {
-    return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, errorCode: "", errorDetail: "", isReadingSource: false };
+    return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, errorDetail: "", isReadingSource: false };
   }
   if (err instanceof ImageError) {
     const errorKind =
       err.problem === "original_too_large"
         ? AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE
-        : err.problem === "dimensions"
-          ? AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS
-          : AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DECODE;
-    return { errorKind, errorCode: err.code, errorDetail: err.detail, isReadingSource: false };
+        : err.problem === "compressed_too_large"
+          ? AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE
+          : err.problem === "dimensions"
+            ? AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS
+            : AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DECODE;
+    return { errorKind, errorDetail: err.detail, isReadingSource: false };
   }
   return {
     errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
-    errorCode: "",
     errorDetail: errorMessage(err),
     isReadingSource: false,
   };
@@ -556,6 +572,11 @@ export class AttachmentExecutor {
             maxOriginalBytes: Number(eff.maxOriginalBytes),
             maxDimensionPx: eff.maxDimensionPx,
             maxCompressedBytes: Number(eff.maxCompressedBytes),
+            maxSourceReadBytes: Number(eff.maxSourceReadBytes),
+            jpegQualities: eff.jpegQualities,
+            shrinkPercent: eff.shrinkPercent,
+            minDimensionPx: eff.minDimensionPx,
+            originalReencodeJpegQuality: eff.originalReencodeJpegQuality,
           });
           if (this.clearEpoch !== epoch) {
             ev = {
@@ -589,7 +610,11 @@ export class AttachmentExecutor {
                 }),
               };
             } else {
-              const thumb = await makeThumbnailBlob(prepared);
+              const thumb = await makeThumbnailBlob(prepared, {
+                maxDimensionPx: eff.thumbnailMaxDimensionPx,
+                jpegQuality: eff.thumbnailJpegQuality,
+                skipBytes: Number(eff.thumbnailSkipBytes),
+              });
               thumbRef = await this.store.putLocalBlob(thumb.blob, {
                 mimeType: thumb.blob.type || mime,
                 ext: thumb.ext,
@@ -643,7 +668,6 @@ export class AttachmentExecutor {
             ...base,
             ok: false,
             errorKind: c.errorKind,
-            errorCode: c.errorCode,
             errorDetail: c.errorDetail,
             isReadingSource: c.isReadingSource,
           }),

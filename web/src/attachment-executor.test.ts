@@ -153,7 +153,17 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
   it("passes Core prepare limits without hardcoding and maps ImageError kinds", async () => {
     const store = new MemoryAttachmentStore();
-    const calls: Array<{ original: boolean; maxOriginalBytes: number; maxDimensionPx: number; maxCompressedBytes: number }> = [];
+    const calls: Array<{
+      original: boolean;
+      maxOriginalBytes: number;
+      maxDimensionPx: number;
+      maxCompressedBytes: number;
+      maxSourceReadBytes: number;
+      jpegQualities: readonly number[];
+      shrinkPercent: number;
+      minDimensionPx: number;
+      originalReencodeJpegQuality: number;
+    }> = [];
     let failWith: Error | undefined;
     const events: MediaEvent["event"][] = [];
     const exec = new AttachmentExecutor({
@@ -177,12 +187,30 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         maxOriginalBytes: 20_971_520n,
         maxDimensionPx: 1600,
         maxCompressedBytes: 512_000n,
+        maxSourceReadBytes: 83_886_080n,
+        jpegQualities: [85, 75, 65, 55],
+        shrinkPercent: 80,
+        minDimensionPx: 800,
+        originalReencodeJpegQuality: 95,
+        thumbnailMaxDimensionPx: 256,
+        thumbnailJpegQuality: 80,
+        thumbnailSkipBytes: 65_536n,
       }),
     );
     await exec.whenIdle();
 
     expect(calls).toEqual([
-      { original: false, maxOriginalBytes: 20_971_520, maxDimensionPx: 1600, maxCompressedBytes: 512_000 },
+      {
+        original: false,
+        maxOriginalBytes: 20_971_520,
+        maxDimensionPx: 1600,
+        maxCompressedBytes: 512_000,
+        maxSourceReadBytes: 83_886_080,
+        jpegQualities: [85, 75, 65, 55],
+        shrinkPercent: 80,
+        minDimensionPx: 800,
+        originalReencodeJpegQuality: 95,
+      },
     ]);
     const okEv = events.shift()!;
     expect(okEv.case).toBe("attachmentPrepareImageResult");
@@ -208,13 +236,23 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         sourceRef: "absent.png",
       }),
     );
-    // Dimensions & OriginalTooLarge errors
+    // Dimensions & CompressedTooLarge errors
     failWith = new ImageError("too_large", "too big", undefined, "dimensions");
     exec.handlePrepareImage(
       create(AttachmentPrepareImageEffectSchema, {
         opId: 23n,
         scope: SESSION_SCOPE,
         itemId: "att-3",
+        sourceRef: srcRef,
+      }),
+    );
+    await exec.whenIdle();
+    failWith = new ImageError("too_large", "cannot compress under the budget", undefined, "compressed_too_large");
+    exec.handlePrepareImage(
+      create(AttachmentPrepareImageEffectSchema, {
+        opId: 24n,
+        scope: SESSION_SCOPE,
+        itemId: "att-4",
         sourceRef: srcRef,
       }),
     );
@@ -226,6 +264,9 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
     const dimEv = events.find((e) => e.case === "attachmentPrepareImageResult" && e.value.opId === 23n);
     expect(dimEv?.case === "attachmentPrepareImageResult" && dimEv.value.errorKind).toBe(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS);
+
+    const compEv = events.find((e) => e.case === "attachmentPrepareImageResult" && e.value.opId === 24n);
+    expect(compEv?.case === "attachmentPrepareImageResult" && compEv.value.errorKind).toBe(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE);
   });
 
   it("hashes files streamingly (including 0-byte files & video duration) and reads exact chunks", async () => {
@@ -1257,6 +1298,73 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     } finally {
       for (const req of createRequests) req.resolve("cleanup");
       host.dispose();
+    }
+  });
+
+  it("real-Core smoke: transparent PNG obeys Core minDimensionPx and reports COMPRESSED_TOO_LARGE", async () => {
+    const { DemoRemote } = await import("./dev/demo");
+    const { getCoreHost, sessionDraftScope } = await import("./core/host");
+    const { compressImage } = await import("./images");
+    const { ImageProblemKind } = await import("./gen/remoteagent/core/v1/attachments_view_pb");
+
+    const drawnEdges: number[] = [];
+    const store = new MemoryAttachmentStore();
+    const r = DemoRemote.create(new URLSearchParams(), async () => undefined, store);
+    r.prepareImageOverride = async (blob, opts) => {
+      const p = await compressImage(
+        blob,
+        {
+          async decode() {
+            return { width: 1200, height: 600, close() {} };
+          },
+          draw(_img, _ori, w, h) {
+            drawnEdges.push(Math.max(w, h));
+            return {
+              width: w,
+              height: h,
+              hasAlpha: () => true,
+              encode: async () => new Uint8Array(opts.maxCompressedBytes + 1),
+            };
+          },
+        },
+        {
+          maxSourceReadBytes: opts.maxSourceReadBytes,
+          maxDimensionPx: opts.maxDimensionPx,
+          maxCompressedBytes: opts.maxCompressedBytes,
+          jpegQualities: opts.jpegQualities,
+          shrinkPercent: opts.shrinkPercent,
+          minDimensionPx: opts.minDimensionPx,
+        },
+      );
+      return { bytes: p.bytes, format: p.format, width: p.width, height: p.height };
+    };
+
+    try {
+      const host = getCoreHost(r);
+      await host.warmLocalCache("");
+      r.start();
+      const scope = sessionDraftScope("s-idle");
+      host.draftOpen(scope, "mac");
+      await host.attachments.whenIdle();
+      const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const file = new File([pngHeader], "alpha.png", { type: "image/png" });
+      host.stageAndAddDraftItems(
+        scope,
+        [{ file, name: file.name, mimeType: file.type, sizeBytes: file.size }],
+        false,
+      );
+      await vi.waitFor(() => {
+        const d = host.viewAttachmentDraft(scope).draft;
+        expect(d?.items).toHaveLength(1);
+        expect(d?.items[0].problem?.kind).toBe(ImageProblemKind.COMPRESSED_TOO_LARGE);
+      });
+      // Must stop at Core's minDimensionPx (800), never shrinking below 800.
+      expect(drawnEdges).toEqual([1200, 960, 800]);
+      const item = host.viewAttachmentDraft(scope).draft!.items[0];
+      expect(item.problem?.message?.key).toBe("image.compressed_too_large");
+      expect(item.canRetry).toBe(false);
+    } finally {
+      r.dispose();
     }
   });
 

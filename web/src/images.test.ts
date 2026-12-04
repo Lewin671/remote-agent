@@ -287,7 +287,14 @@ function fakeBackend(width: number, height: number, opts: { alpha?: boolean; siz
 const ops = (calls: Call[]) => calls.map((c) => [c.op, ...c.args]);
 
 describe("compressImage", () => {
-  const TEST_LIMITS = { maxDimensionPx: 2048, maxCompressedBytes: 900 * 1024 };
+  const TEST_LIMITS = {
+    maxSourceReadBytes: 80 * 1024 * 1024,
+    maxDimensionPx: 2048,
+    maxCompressedBytes: 900 * 1024,
+    jpegQualities: [85, 75, 65, 55],
+    shrinkPercent: 80,
+    minDimensionPx: 800,
+  };
 
   it("turns a phone photo upright, fits it in maxDimensionPx and strips it first", async () => {
     const photo = withSegments(fixture(s420), segment(0xe1, exifOrientation(6)));
@@ -304,30 +311,54 @@ describe("compressImage", () => {
     expect(f.closed()).toBe(1);
   });
 
-  it("lowers quality, then size, until it fits the budget", async () => {
-    const f = fakeBackend(1000, 500, {
-      sizeOf: (_t, q, w) => (w > 600 || q! > 0.6 ? TEST_LIMITS.maxCompressedBytes + 1 : TEST_LIMITS.maxCompressedBytes),
+  it("runs quality ladder once at initial size, then shrinks at lowest quality down to minDimensionPx", async () => {
+    const f = fakeBackend(1200, 600, {
+      sizeOf: (_t, q, w) => (w > 800 || q! > 0.6 ? TEST_LIMITS.maxCompressedBytes + 1 : TEST_LIMITS.maxCompressedBytes),
     });
     const out = await compressImage(new Blob([fixture(s420) as Uint8Array<ArrayBuffer>]), f.backend, TEST_LIMITS);
-    expect(out).toMatchObject({ format: "jpeg", width: 563, height: 281 });
+    expect(out).toMatchObject({ format: "jpeg", width: 800, height: 400 });
     expect(ops(f.calls)).toEqual([
       ["decode"],
-      ["draw", 1, 1000, 500],
+      ["draw", 1, 1200, 600],
       ["encode", "image/jpeg", 0.85],
       ["encode", "image/jpeg", 0.75],
       ["encode", "image/jpeg", 0.65],
       ["encode", "image/jpeg", 0.55],
-      ["draw", 1, 750, 375],
-      ["encode", "image/jpeg", 0.85],
-      ["encode", "image/jpeg", 0.75],
-      ["encode", "image/jpeg", 0.65],
+      ["draw", 1, 960, 480],
       ["encode", "image/jpeg", 0.55],
-      ["draw", 1, 563, 281],
-      ["encode", "image/jpeg", 0.85],
-      ["encode", "image/jpeg", 0.75],
-      ["encode", "image/jpeg", 0.65],
+      ["draw", 1, 800, 400],
       ["encode", "image/jpeg", 0.55],
     ]);
+  });
+
+  it("stops transparent PNG at minDimensionPx and throws compressed_too_large when still over budget", async () => {
+    const png = concat(PNG_SIGNATURE, pngIHDR(), pngIDAT(), pngChunk("IEND", ""));
+    const f = fakeBackend(1200, 600, {
+      alpha: true,
+      sizeOf: () => TEST_LIMITS.maxCompressedBytes + 1,
+    });
+    await expect(compressImage(new Blob([png as Uint8Array<ArrayBuffer>]), f.backend, TEST_LIMITS)).rejects.toMatchObject({
+      problem: "compressed_too_large",
+      message: message("image.compressed_too_large"),
+    });
+    expect(ops(f.calls)).toEqual([
+      ["decode"],
+      ["draw", 1, 1200, 600],
+      ["hasAlpha"],
+      ["encode", "image/png", undefined],
+      ["draw", 1, 960, 480],
+      ["encode", "image/png", undefined],
+      ["draw", 1, 800, 400],
+      ["encode", "image/png", undefined],
+    ]);
+  });
+
+  it("refuses compressed sources over maxSourceReadBytes with dimensions problem", async () => {
+    const f = fakeBackend(100, 100);
+    await expect(
+      compressImage(new Blob([new Uint8Array(1025)]), f.backend, { ...TEST_LIMITS, maxSourceReadBytes: 1024 }),
+    ).rejects.toMatchObject({ problem: "dimensions" });
+    expect(f.calls).toEqual([]);
   });
 
   it("keeps transparency as PNG", async () => {
@@ -350,25 +381,53 @@ describe("compressImage", () => {
 
 describe("prepareOriginal", () => {
   const TEST_MAX_ORIGINAL = 20 * 1024 * 1024;
+  const TEST_ORIG_LIMITS = {
+    maxSourceReadBytes: TEST_MAX_ORIGINAL * 3,
+    maxOriginalBytes: TEST_MAX_ORIGINAL,
+    reencodeJpegQuality: 95,
+  };
   const blob = (b: Uint8Array) => new Blob([b as Uint8Array<ArrayBuffer>]);
 
-  it("refuses files over the provided original limit", async () => {
+  it("strips metadata before checking maxOriginalBytes and enforces maxSourceReadBytes upfront", async () => {
     const f = fakeBackend(1, 1);
-    await expect(prepareOriginal(blob(new Uint8Array(TEST_MAX_ORIGINAL + 1)), TEST_MAX_ORIGINAL, f.backend)).rejects.toMatchObject({ code: "too_large", message: message("image.image_exceeds_20_mb") });
-    await expect(prepareOriginal(blob(new Uint8Array(1025)), 1024, f.backend)).rejects.toMatchObject({ code: "too_large" });
+    // Over maxSourceReadBytes is refused before reading.
+    await expect(
+      prepareOriginal(blob(new Uint8Array(3073)), { maxSourceReadBytes: 3072, maxOriginalBytes: 1024, reencodeJpegQuality: 95 }, f.backend),
+    ).rejects.toMatchObject({ problem: "original_too_large", message: message("image.image_exceeds_20_mb") });
+
+    // A JPEG whose raw size exceeds maxOriginalBytes because of metadata succeeds after stripping.
+    const base = fixture(s420);
+    const bloated = withSegments(base, segment(0xfe, "x".repeat(2000)));
+    const tightLimit = base.length + 100;
+    expect(bloated.length).toBeGreaterThan(tightLimit);
+    const strippedOk = await prepareOriginal(
+      blob(bloated),
+      { maxSourceReadBytes: tightLimit * 3, maxOriginalBytes: tightLimit, reencodeJpegQuality: 95 },
+      f.backend,
+    );
+    expect(strippedOk.bytes).toEqual(base);
+
+    // Still over maxOriginalBytes after stripping -> original_too_large.
+    await expect(
+      prepareOriginal(
+        blob(bloated),
+        { maxSourceReadBytes: bloated.length * 3, maxOriginalBytes: base.length - 1, reencodeJpegQuality: 95 },
+        f.backend,
+      ),
+    ).rejects.toMatchObject({ problem: "original_too_large" });
   });
 
   it("strips an upright JPEG without touching its pixels", async () => {
     const f = fakeBackend(1, 1);
     const base = fixture(s420);
-    const out = await prepareOriginal(blob(withSegments(base, segment(0xe1, exifOrientation(1)), segment(0xfe, "note"))), TEST_MAX_ORIGINAL, f.backend);
+    const out = await prepareOriginal(blob(withSegments(base, segment(0xe1, exifOrientation(1)), segment(0xfe, "note"))), TEST_ORIG_LIMITS, f.backend);
     expect(out).toEqual({ bytes: base, format: "jpeg", width: 48, height: 32, reencoded: false });
     expect(f.calls).toEqual([]);
   });
 
   it("rotates a JPEG losslessly when it can", async () => {
     const f = fakeBackend(1, 1);
-    const out = await prepareOriginal(blob(withSegments(fixture(s420), segment(0xe1, exifOrientation(6)))), TEST_MAX_ORIGINAL, f.backend);
+    const out = await prepareOriginal(blob(withSegments(fixture(s420), segment(0xe1, exifOrientation(6)))), TEST_ORIG_LIMITS, f.backend);
     expect(out).toMatchObject({ format: "jpeg", width: 32, height: 48, reencoded: false });
     expect(readOrientation(out.bytes)).toBe(1);
     expect(includes(out.bytes, SECRET_CAMERA)).toBe(false);
@@ -377,7 +436,7 @@ describe("prepareOriginal", () => {
 
   it("re-encodes a JPEG at full quality when rotation cannot be lossless", async () => {
     const f = fakeBackend(40, 32);
-    const out = await prepareOriginal(blob(withSegments(fixture(odd420), segment(0xe1, exifOrientation(8)))), TEST_MAX_ORIGINAL, f.backend);
+    const out = await prepareOriginal(blob(withSegments(fixture(odd420), segment(0xe1, exifOrientation(8)))), TEST_ORIG_LIMITS, f.backend);
     expect(out).toMatchObject({ format: "jpeg", width: 32, height: 40, reencoded: true });
     expect(ops(f.calls)).toEqual([["decode"], ["draw", 8, 40, 32], ["encode", "image/jpeg", 1]]);
     expect(includes(f.decoded[0], "Exif")).toBe(false);
@@ -387,31 +446,31 @@ describe("prepareOriginal", () => {
     const plain = concat(PNG_SIGNATURE, pngIHDR(), pngIDAT(), pngChunk("IEND", ""));
     const rotated = concat(PNG_SIGNATURE, pngIHDR(), pngChunk("eXIf", exifTiff(6)), pngIDAT(), pngChunk("IEND", ""));
     let f = fakeBackend(2, 1);
-    expect(await prepareOriginal(blob(rotated), TEST_MAX_ORIGINAL, f.backend)).toMatchObject({ format: "png", width: 1, height: 2, reencoded: true });
+    expect(await prepareOriginal(blob(rotated), TEST_ORIG_LIMITS, f.backend)).toMatchObject({ format: "png", width: 1, height: 2, reencoded: true });
     expect(ops(f.calls)).toEqual([["decode"], ["draw", 6, 2, 1], ["encode", "image/png", undefined]]);
     f = fakeBackend(2, 1);
     const withText = concat(PNG_SIGNATURE, pngIHDR(), pngChunk("tEXt", "a\0b"), pngIDAT(), pngChunk("IEND", ""));
-    expect(await prepareOriginal(blob(withText), TEST_MAX_ORIGINAL, f.backend)).toEqual({ bytes: plain, format: "png", width: 2, height: 1, reencoded: false });
+    expect(await prepareOriginal(blob(withText), TEST_ORIG_LIMITS, f.backend)).toEqual({ bytes: plain, format: "png", width: 2, height: 1, reencoded: false });
   });
 
-  it("converts HEIC to JPEG at the original size", async () => {
+  it("converts HEIC to JPEG at the original size using Core's reencode quality", async () => {
     const f = fakeBackend(4032, 3024);
-    const out = await prepareOriginal(blob(ftyp("heic", "mif1")), TEST_MAX_ORIGINAL, f.backend);
+    const out = await prepareOriginal(blob(ftyp("heic", "mif1")), { ...TEST_ORIG_LIMITS, reencodeJpegQuality: 92 }, f.backend);
     expect(out).toMatchObject({ format: "jpeg", width: 4032, height: 3024, reencoded: true });
-    expect(ops(f.calls)).toEqual([["decode"], ["draw", 1, 4032, 3024], ["hasAlpha"], ["encode", "image/jpeg", 0.95]]);
+    expect(ops(f.calls)).toEqual([["decode"], ["draw", 1, 4032, 3024], ["hasAlpha"], ["encode", "image/jpeg", 0.92]]);
   });
 
   it("refuses originals too large for a canvas", async () => {
     const f = fakeBackend(8064, 6048);
     expect(8064 * 6048).toBeGreaterThan(MAX_CANVAS_PIXELS);
-    await expect(prepareOriginal(blob(ftyp("heic")), TEST_MAX_ORIGINAL, f.backend)).rejects.toMatchObject({ code: "too_large" });
+    await expect(prepareOriginal(blob(ftyp("heic")), TEST_ORIG_LIMITS, f.backend)).rejects.toMatchObject({ code: "too_large" });
     expect(f.closed()).toBe(1);
   });
 
   it("never passes a malformed file through", async () => {
     const f = fakeBackend(48, 32);
     const b = fixture(s420);
-    const out = await prepareOriginal(blob(b.subarray(0, b.length - 2)), TEST_MAX_ORIGINAL, f.backend);
+    const out = await prepareOriginal(blob(b.subarray(0, b.length - 2)), TEST_ORIG_LIMITS, f.backend);
     expect(out).toMatchObject({ format: "jpeg", reencoded: true });
   });
 });
@@ -438,10 +497,23 @@ describe("oversized images (review B3)", () => {
   it("does not hand a huge image to the decoder, compressed or original", async () => {
     const f = fakeBackend(60000, 60000);
     await expect(
-      compressImage(new Blob([huge() as Uint8Array<ArrayBuffer>]), f.backend, { maxDimensionPx: 2048, maxCompressedBytes: 900 * 1024 }),
+      compressImage(new Blob([huge() as Uint8Array<ArrayBuffer>]), f.backend, {
+        maxSourceReadBytes: 80 * 1024 * 1024,
+        maxDimensionPx: 2048,
+        maxCompressedBytes: 900 * 1024,
+        jpegQualities: [85, 75, 65, 55],
+        shrinkPercent: 80,
+        minDimensionPx: 800,
+      }),
     ).rejects.toThrow(ImageError);
     const photo = withSegments(huge(), segment(0xe1, exifOrientation(6)));
-    await expect(prepareOriginal(new Blob([photo as Uint8Array<ArrayBuffer>]), 20 * 1024 * 1024, f.backend)).rejects.toThrow(ImageError);
+    await expect(
+      prepareOriginal(
+        new Blob([photo as Uint8Array<ArrayBuffer>]),
+        { maxSourceReadBytes: 60 * 1024 * 1024, maxOriginalBytes: 20 * 1024 * 1024, reencodeJpegQuality: 95 },
+        f.backend,
+      ),
+    ).rejects.toThrow(ImageError);
     expect(f.calls.filter((c) => c.op === "decode")).toEqual([]);
   });
 });
@@ -486,7 +558,11 @@ describe("metadata after the first scan (self-check against the daemon/Android b
 
   it("carries no metadata after the scan into a losslessly rotated original", async () => {
     const photo = beforeEoi(withSegments(fixture(s420), segment(0xe1, exifOrientation(6))), segment(0xfe, gps), segment(0xe1, exifWithGps));
-    const out = await prepareOriginal(new Blob([photo as Uint8Array<ArrayBuffer>]), 20 * 1024 * 1024, fakeBackend(1, 1).backend);
+    const out = await prepareOriginal(
+      new Blob([photo as Uint8Array<ArrayBuffer>]),
+      { maxSourceReadBytes: 60 * 1024 * 1024, maxOriginalBytes: 20 * 1024 * 1024, reencodeJpegQuality: 95 },
+      fakeBackend(1, 1).backend,
+    );
     expect(out.reencoded).toBe(false);
     expect(has(out.bytes, gps)).toBe(false);
     expect(has(rotateJpegLossless(photo, 6)!, gps)).toBe(false);

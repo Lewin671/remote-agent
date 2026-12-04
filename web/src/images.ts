@@ -41,12 +41,6 @@ export { imageSize, readOrientation, sniffFormat, stripMetadata, type ImageForma
  */
 export const MAX_CANVAS_PIXELS = 4096 * 4096;
 
-/** JPEG qualities tried in turn before the compressed image is scaled down further. */
-const JPEG_QUALITIES = [0.85, 0.75, 0.65, 0.55];
-/** Each further scaling step when no quality fits. */
-const SCALE_STEP = 0.75;
-const ORIGINAL_JPEG_QUALITY = 0.95;
-
 export interface PreparedImage {
   bytes: Uint8Array;
   format: "jpeg" | "png";
@@ -210,21 +204,36 @@ async function readBlob(file: Blob): Promise<Uint8Array> {
 }
 
 export interface CompressLimits {
+  maxSourceReadBytes: number;
   maxDimensionPx: number;
   maxCompressedBytes: number;
+  jpegQualities: readonly number[];
+  shrinkPercent: number;
+  minDimensionPx: number;
+}
+
+export interface OriginalLimits {
+  maxSourceReadBytes: number;
+  maxOriginalBytes: number;
+  reencodeJpegQuality: number;
 }
 
 /**
  * The default way to send: decode, turn upright, fit the long edge into
  * Core-supplied maxDimensionPx, and encode as PNG when any pixel is transparent,
- * JPEG otherwise. JPEG steps down in quality, then both step down in size,
- * until the result fits Core-supplied maxCompressedBytes. Canvas output has no metadata.
+ * JPEG otherwise. At the initial size JPEG tries Core's quality ladder once
+ * (PNG skips quality steps), then both shrink at fixed lowest quality by
+ * shrinkPercent down to minDimensionPx. Refuses with compressed_too_large if
+ * the budget still cannot be met. Canvas output has no metadata.
  */
 export async function compressImage(
   file: Blob,
   backend: ImageBackend,
   limits: CompressLimits,
 ): Promise<PreparedImage> {
+  if (limits.maxSourceReadBytes > 0 && file.size > limits.maxSourceReadBytes) {
+    throw new ImageError("too_large", `${file.size} bytes`, l10n.t("image.image_dimensions_are_too_large"), "dimensions");
+  }
   const maxEdge = limits.maxDimensionPx;
   const maxBytes = limits.maxCompressedBytes;
   const bytes = await readBlob(file);
@@ -233,28 +242,51 @@ export async function compressImage(
   const { blob, orientation } = decodeSource(bytes, format);
   const img = await backend.decode(blob);
   try {
-    let scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
-    let transparent: boolean | undefined;
-    for (;;) {
-      const w = Math.max(1, Math.round(img.width * scale));
-      const h = Math.max(1, Math.round(img.height * scale));
-      const surface = backend.draw(img, orientation, w, h);
-      // JPEG has no alpha channel; skip reading back its pixels.
-      transparent ??= format !== "jpeg" && surface.hasAlpha();
-      const done = (out: Uint8Array, f: PreparedImage["format"]): PreparedImage | undefined =>
-        out.length <= maxBytes ? { bytes: out, format: f, width: surface.width, height: surface.height } : undefined;
-      if (transparent) {
-        const r = done(await surface.encode("image/png"), "png");
-        if (r) return r;
-      } else {
-        for (const q of JPEG_QUALITIES) {
-          const r = done(await surface.encode("image/jpeg", q), "jpeg");
-          if (r) return r;
+    const initLong = Math.max(img.width, img.height);
+    const scale = Math.min(1, maxEdge / initLong);
+    let w = Math.max(1, Math.round(img.width * scale));
+    let h = Math.max(1, Math.round(img.height * scale));
+    const qualities = limits.jpegQualities.length > 0 ? limits.jpegQualities.map((q) => q / 100) : [0.85];
+    const lowestQuality = qualities[qualities.length - 1];
+    const minDim = Math.max(1, limits.minDimensionPx);
+    const shrinkPct = limits.shrinkPercent > 0 && limits.shrinkPercent < 100 ? limits.shrinkPercent : 80;
+
+    let surface = backend.draw(img, orientation, w, h);
+    // JPEG has no alpha channel; skip reading back its pixels.
+    const transparent = format !== "jpeg" && surface.hasAlpha();
+    if (transparent) {
+      const out = await surface.encode("image/png");
+      if (out.length <= maxBytes) {
+        return { bytes: out, format: "png", width: surface.width, height: surface.height };
+      }
+    } else {
+      for (const q of qualities) {
+        const out = await surface.encode("image/jpeg", q);
+        if (out.length <= maxBytes) {
+          return { bytes: out, format: "jpeg", width: surface.width, height: surface.height };
         }
       }
-      if (w <= 1 && h <= 1) throw new ImageError("too_large", "cannot compress under the budget");
-      scale *= SCALE_STEP;
     }
+
+    let longSide = Math.max(w, h);
+    while (longSide > minDim) {
+      let nextLong = Math.max(minDim, Math.floor((longSide * shrinkPct) / 100));
+      if (nextLong >= longSide) nextLong = longSide - 1;
+      if (img.width >= img.height) {
+        w = nextLong;
+        h = Math.max(1, Math.round((img.height * nextLong) / img.width));
+      } else {
+        h = nextLong;
+        w = Math.max(1, Math.round((img.width * nextLong) / img.height));
+      }
+      longSide = Math.max(w, h);
+      surface = backend.draw(img, orientation, w, h);
+      const out = transparent ? await surface.encode("image/png") : await surface.encode("image/jpeg", lowestQuality);
+      if (out.length <= maxBytes) {
+        return { bytes: out, format: transparent ? "png" : "jpeg", width: surface.width, height: surface.height };
+      }
+    }
+    throw new ImageError("too_large", "cannot compress under the budget", l10n.t("image.compressed_too_large"), "compressed_too_large");
   } finally {
     img.close();
   }
@@ -298,12 +330,15 @@ async function reencode(
  * - HEIC, AVIF and anything else the browser decodes: re-encoded at the
  *   original size as JPEG 0.95, or PNG when transparent.
  */
-export async function prepareOriginal(file: Blob, maxOriginalBytes: number, backend: ImageBackend = browserBackend): Promise<OriginalImage> {
-  if (file.size > maxOriginalBytes) throw new ImageError("too_large", `${file.size} bytes`);
+export async function prepareOriginal(file: Blob, limits: OriginalLimits, backend: ImageBackend = browserBackend): Promise<OriginalImage> {
+  const { maxSourceReadBytes, maxOriginalBytes, reencodeJpegQuality } = limits;
+  if (maxSourceReadBytes > 0 && file.size > maxSourceReadBytes) {
+    throw new ImageError("too_large", `${file.size} bytes`, undefined, "original_too_large");
+  }
   const bytes = await readBlob(file);
   const format = sniffFormat(bytes);
   if (format !== "jpeg" && format !== "png" && format !== "webp" && format !== "gif") {
-    return reencode(backend, bytes, format, "auto", ORIGINAL_JPEG_QUALITY, maxOriginalBytes);
+    return reencode(backend, bytes, format, "auto", reencodeJpegQuality / 100, maxOriginalBytes);
   }
   let stripped: Uint8Array;
   try {
@@ -314,6 +349,9 @@ export async function prepareOriginal(file: Blob, maxOriginalBytes: number, back
   }
   const orientation = format === "gif" ? 1 : readOrientation(bytes);
   if (orientation === 1) {
+    if (stripped.length > maxOriginalBytes) {
+      throw new ImageError("too_large", `${stripped.length} bytes`, undefined, "original_too_large");
+    }
     return { bytes: stripped, format, ...imageSize(stripped, format), reencoded: false };
   }
   if (format === "jpeg") {
