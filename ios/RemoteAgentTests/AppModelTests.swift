@@ -1315,4 +1315,88 @@ final class Harness {
             setOnDrainWait: { queue.setOnDrainWaitForTesting($0) }
         )
     }
+
+    @Test func drainEscalatesCurrentlyRunningOperation() async throws {
+        guard #available(iOS 26.0, *) else {
+            return
+        }
+        let queue = PriorityEscalatingSerialQueue()
+        let opStarted = SignalCounter()
+        let escalated = SignalCounter()
+        let recorded = OSAllocatedUnfairLock<(before: TaskPriority?, callbackNew: TaskPriority?, after: TaskPriority?)>(
+            initialState: (nil, nil, nil)
+        )
+
+        queue.enqueue {
+            let before = Task.currentPriority
+            recorded.withLock { $0.before = before }
+            try? await withTaskPriorityEscalationHandler {
+                opStarted.signal()
+                try await escalated.wait(atLeast: 1)
+                let after = Task.currentPriority
+                recorded.withLock { $0.after = after }
+            } onPriorityEscalated: { _, newPriority in
+                if newPriority >= .high {
+                    recorded.withLock { $0.callbackNew = newPriority }
+                    escalated.signal()
+                }
+            }
+        }
+
+        try await opStarted.wait(atLeast: 1)
+        let drainTask = Task.detached(priority: .high) {
+            await queue.drain()
+        }
+        await drainTask.value
+
+        let result = recorded.withLock { $0 }
+        #expect(result.before == .utility)
+        #expect((result.callbackNew ?? .background) >= .high)
+        #expect((result.after ?? .background) >= .high)
+    }
+
+    @Test func concurrentDrainersUseHighestCallerPriorityAndRestoreUtilityWhenIdle() async throws {
+        let queue = PriorityEscalatingSerialQueue()
+        let op1Started = SignalCounter()
+        let releaseOp1 = SignalCounter()
+        let drainersRegistered = SignalCounter()
+        let recorded = OSAllocatedUnfairLock<[(name: String, priority: TaskPriority)]>(initialState: [])
+
+        queue.enqueue {
+            recorded.withLock { $0.append(("op1", Task.currentPriority)) }
+            op1Started.signal()
+            try? await releaseOp1.wait(atLeast: 1)
+        }
+        try await op1Started.wait(atLeast: 1)
+
+        queue.enqueue {
+            recorded.withLock { $0.append(("op2", Task.currentPriority)) }
+        }
+
+        queue.setOnDrainWaitForTesting { drainersRegistered.signal() }
+        defer { queue.setOnDrainWaitForTesting(nil) }
+
+        let mediumDrain = Task.detached(priority: .medium) { await queue.drain() }
+        let highDrain = Task.detached(priority: .high) { await queue.drain() }
+        try await drainersRegistered.wait(atLeast: 2)
+        releaseOp1.signal()
+
+        await mediumDrain.value
+        await highDrain.value
+        queue.setOnDrainWaitForTesting(nil)
+
+        let op3Done = SignalCounter()
+        queue.enqueue {
+            recorded.withLock { $0.append(("op3", Task.currentPriority)) }
+            op3Done.signal()
+        }
+        try await op3Done.wait(atLeast: 1)
+        await Task.detached(priority: .utility) { await queue.drain() }.value
+
+        let entries = recorded.withLock { $0 }
+        #expect(entries.map(\.name) == ["op1", "op2", "op3"])
+        #expect(entries[0].priority == .utility)
+        #expect(entries[1].priority >= .high)
+        #expect(entries[2].priority == .utility)
+    }
 }

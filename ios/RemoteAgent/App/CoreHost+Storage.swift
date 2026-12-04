@@ -142,23 +142,18 @@ final class PriorityEscalatingSerialQueue: @unchecked Sendable {
     func drain() async {
         let waiterID = UUID()
         let callerPriority = Task.currentPriority
-        #if DEBUG
         let (initialTask, hook): (Task<Void, Never>?, (@Sendable () -> Void)?) = lock.withLock {
             waiters[waiterID] = callerPriority
+            #if DEBUG
             return (runningTask, onDrainWaitForTesting)
+            #else
+            return (runningTask, nil)
+            #endif
         }
-        #else
-        let initialTask: Task<Void, Never>? = lock.withLock {
-            waiters[waiterID] = callerPriority
-            return runningTask
-        }
-        #endif
         defer {
             lock.withLock { _ = waiters.removeValue(forKey: waiterID) }
         }
-        #if DEBUG
         hook?()
-        #endif
         var current = initialTask
         while let task = current {
             await task.value
