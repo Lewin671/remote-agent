@@ -390,15 +390,12 @@ func TestTerminalAttachRelayRefreshesEmptyOrExpiredToken(t *testing.T) {
 			}
 
 			prev, ctx := e.BeginStep()
-			ok := e.handleTerminalCoordAttachRelay(ctx, transport.CoordTerminalAttachRelay{
+			e.handleTerminalCoordAttachRelay(ctx, transport.CoordTerminalAttachRelay{
 				StreamID:  ts.streamID,
 				MachineID: ts.machineID,
 				LegID:     []byte("leg-new-1"),
 			})
 			res := e.EndStep(prev, ctx)
-			if !ok {
-				t.Fatal("expected handleTerminalCoordAttachRelay to return true")
-			}
 
 			if tc.tok == "" {
 				// secEngine already had a fresh token -> resolved via OnAuthTokenDone -> emitted socket with fresh token!
@@ -486,15 +483,12 @@ func TestTerminalCoordStateClosedCleansUpOpenReqAndQueues(t *testing.T) {
 			e.terminalOpenByReqID = map[string]string{ts.openReqID: ts.streamID}
 
 			prev, ctx := e.BeginStep()
-			handled := e.handleTerminalCoordState(ctx, transport.CoordTerminalState{
+			e.handleTerminalCoordState(ctx, transport.CoordTerminalState{
 				StreamID: ts.streamID,
 				State:    transport.TermStateClosed,
 				Reason:   reason,
 			})
 			res := e.EndStep(prev, ctx)
-			if !handled {
-				t.Fatal("expected handleTerminalCoordState to handle closed stream")
-			}
 			if !ts.closed {
 				t.Fatal("expected ts.closed=true")
 			}
@@ -563,7 +557,7 @@ func TestTerminalFinishSealPlumbsDeadlineMsDirectly(t *testing.T) {
 		}
 	}
 	if !sawSend {
-		t.Fatalf("expected TerminalSendBytes emitted from finishTerminalSeal, got %+v", res.Effects)
+		t.Fatalf("expected TerminalRelaySend emitted from finishTerminalSeal, got %+v", res.Effects)
 	}
 	_ = devicesec.TerminalInput
 }

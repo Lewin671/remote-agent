@@ -81,18 +81,8 @@ func TerminalReasonFromCode(code string) corev1.TerminalStateReason {
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_REPLAY_OVERFLOW
 	case "backlog":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_OUTPUT_BACKLOG
-	case "input_backlog", "input_cache_full", "frame_too_large":
+	case "input_backlog", "input_cache_full":
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG
-	case "input_fail_stop", "stream_failed", "reconcile_confirm":
-		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
-	case "attach_unsupported", "barrier_timeout", "barrier_final", "daemon_unavailable", "barrier_entropy":
-		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_INSTANCE_CHANGED
-	case "rebuild_confirmed":
-		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED
-	case "reconnecting":
-		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECOVERING
-	case "reconciled":
-		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED
 	default:
 		return corev1.TerminalStateReason_TERMINAL_STATE_REASON_DROPPED
 	}
@@ -1141,9 +1131,7 @@ func (e *Engine) pumpTerminalOpenQueue(ctx *StepContext, ts *activeTerminal) {
 			ts.openQueue = nil
 		}
 		openItems := make([]security.OpenItem, n)
-		totalRawBytes := 0
 		for i, item := range batch {
-			totalRawBytes += item.rawBytes
 			openItems[i] = security.OpenItem{
 				Env:             item.env,
 				ExpectedPurpose: devicesec.TerminalOutput,
@@ -1159,7 +1147,6 @@ func (e *Engine) pumpTerminalOpenQueue(ctx *StepContext, ts *activeTerminal) {
 			streamID:      ts.streamID,
 			fromDirect:    first.fromDirect,
 			pcID:          first.pcID,
-			termRawBytes:  totalRawBytes,
 			termOpenBatch: batch,
 		})
 		effs := e.secEngine.OpenBatchTag(e.nowMs, openItems, tag)
@@ -1174,13 +1161,6 @@ func (e *Engine) finishTerminalOpen(stepCtx *StepContext, op *pendingSecOp, resu
 	}
 	ts.openInFlight = false
 	batch := op.termOpenBatch
-	if len(batch) == 0 {
-		batch = []*pendingTermOpen{{
-			rawBytes:   op.termRawBytes,
-			fromDirect: op.fromDirect,
-			pcID:       op.pcID,
-		}}
-	}
 	batchBytes := 0
 	for _, item := range batch {
 		if item != nil {
@@ -1236,13 +1216,10 @@ func (e *Engine) handleTerminalConfirmRebuild(ctx *StepContext, act *corev1.Term
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectConfirmRebuild(e.nowMs, act.StreamId))
 }
 
-func (e *Engine) handleTerminalCoordDeliver(ctx *StepContext, eff transport.CoordTerminalDeliver) bool {
+func (e *Engine) handleTerminalCoordDeliver(ctx *StepContext, eff transport.CoordTerminalDeliver) {
 	ts := e.activeTerminals[eff.StreamID]
-	if ts == nil {
-		return false
-	}
-	if ts.closed {
-		return true
+	if ts == nil || ts.closed {
+		return
 	}
 	var frames []*corev1.TerminalDeliveredFrame
 	for _, raw := range eff.Payloads {
@@ -1295,16 +1272,12 @@ func (e *Engine) handleTerminalCoordDeliver(ctx *StepContext, eff transport.Coor
 		}}),
 		)
 	}
-	return true
 }
 
-func (e *Engine) handleTerminalCoordAttachRelay(ctx *StepContext, eff transport.CoordTerminalAttachRelay) bool {
+func (e *Engine) handleTerminalCoordAttachRelay(ctx *StepContext, eff transport.CoordTerminalAttachRelay) {
 	ts := e.activeTerminals[eff.StreamID]
-	if ts == nil {
-		return false
-	}
-	if ts.closed || e.demoMode {
-		return true
+	if ts == nil || ts.closed || e.demoMode {
+		return
 	}
 	if e.needsTerminalAuthRefresh() {
 		if e.secEngine != nil && e.running && !e.removed {
@@ -1322,15 +1295,14 @@ func (e *Engine) handleTerminalCoordAttachRelay(ctx *StepContext, eff transport.
 			effs := e.secEngine.EnsureAuthTokenTag(e.nowMs, forceLogin, relayRpcDefaultTimeoutMs, tag)
 			e.emitSecurityEffects(ctx, effs)
 			e.maybeRequestEntropy(ctx)
-			return true
+			return
 		}
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().TerminalDirectLeg(
 			e.nowMs, ts.streamID, eff.LegID, false, false, 0,
 		))
-		return true
+		return
 	}
 	e.emitTerminalAttachSocket(ctx, ts, eff.LegID, eff.MachineID, e.cachedToken)
-	return true
 }
 
 func (e *Engine) finishTerminalAttachAuth(ctx *StepContext, op *pendingSecOp, res security.AuthTokenResult) {
@@ -1383,13 +1355,10 @@ func (e *Engine) emitTerminalAttachSocket(ctx *StepContext, ts *activeTerminal, 
 	)
 }
 
-func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordTerminalState) bool {
+func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordTerminalState) {
 	ts := e.activeTerminals[eff.StreamID]
-	if ts == nil {
-		return false
-	}
-	if ts.closed {
-		return true
+	if ts == nil || ts.closed {
+		return
 	}
 	if eff.NeedsConfirmation {
 		e.pruneCachedTerminalInputs(ts)
@@ -1426,7 +1395,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 				Reason:   nextReason,
 			})
 		}
-		return true
+		return
 	}
 	if eff.State == transport.TermStateReconnecting {
 		if ts.openConfirmed && !ts.reconnecting {
@@ -1438,7 +1407,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 				Reason:   corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECOVERING,
 			})
 		}
-		return true
+		return
 	}
 	if eff.State == transport.TermStateLive {
 		ts.lastSocketErr = ""
@@ -1452,7 +1421,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 				Reason:   corev1.TerminalStateReason_TERMINAL_STATE_REASON_RECONCILED,
 			})
 		}
-		return true
+		return
 	}
 	if eff.State == transport.TermStateClosed && eff.Reason == "rebuild_confirmed" {
 		drafts := collectUnsentInputDrafts(ts, eff.UnsentSeqs)
@@ -1464,7 +1433,7 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			Reason:            corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED,
 			UnsentInputDrafts: drafts,
 		})
-		return true
+		return
 	}
 	if eff.State == transport.TermStateClosed {
 		drafts := collectUnsentInputDrafts(ts, nil)
@@ -1490,9 +1459,8 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			OpenError:         reasonText,
 			UnsentInputDrafts: drafts,
 		})
-		return true
+		return
 	}
-	return true
 }
 
 func (e *Engine) emitTerminalStateChanged(ctx *StepContext, st *corev1.TerminalStateChangedEffect) {

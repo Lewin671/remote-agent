@@ -896,7 +896,6 @@ type pendingSecOp struct {
 	termPrevOff    int
 	termItemPopped bool
 	termChunkBytes int
-	termRawBytes   int
 	termOpenBatch  []*pendingTermOpen
 	pcID           uint64
 	prep           *PreparedCommand
