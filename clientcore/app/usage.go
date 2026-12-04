@@ -307,31 +307,6 @@ func (c *Core) viewUsage(req *corev1.UsageScreenRequest) (*corev1.ViewModel, err
 	}, nil
 }
 
-func (c *Core) appendUsageRender(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
-	want := c.m.usageDirty || syncDirty.Connection || syncDirty.Machines || syncDirty.Security || syncDirty.Calendar
-	c.m.usageDirty = false
-	if !want {
-		return effects
-	}
-	for _, eff := range effects {
-		if eff == nil {
-			continue
-		}
-		if r := eff.GetLifecycle().GetRender(); r != nil {
-			if !slices.Contains(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_USAGE) {
-				r.Screens = append(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_USAGE)
-			}
-			return effects
-		}
-	}
-	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
-		Render: &corev1.RenderEffect{
-			Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_USAGE},
-		},
-	}}),
-	)
-}
-
 func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) []*corev1.Effect {
 	switch k := ev.GetEvent().(type) {
 	case *corev1.SettingsEvent_UsageScreenOpen:

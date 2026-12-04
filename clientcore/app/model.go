@@ -341,17 +341,6 @@ func dirEntriesFromNames(names []string, dir string) []*corev1.DirEntryView {
 	return out
 }
 
-func renderEffect(dirty sync.DirtyFlags) *corev1.Effect {
-	targets := dirty.ScreenTargets()
-	if len(targets) == 0 {
-		return nil
-	}
-	return lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
-		Render: &corev1.RenderEffect{Screens: targets},
-	}})
-
-}
-
 func buildFullSettingsOp(cfg lists.StartConfig, moved bool) *lists.FullPrefsOp {
 	effAgent := lists.EffectiveAgent(cfg.Agent)
 	return &lists.FullPrefsOp{

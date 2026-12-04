@@ -585,7 +585,12 @@ func BuildAddDevice(ui *SecurityUIState, vc SecurityViewContext) *corev1.AddDevi
 				continue
 			}
 			title := firstNonEmpty(c.DisplayName, c.Description, c.ShortId)
-			sub := coalesceMsg(c.LastActiveText, FormatCandidateLastActive(c.LastSeenMs, vc.NowMs))
+			var sub *corev1.Text
+			if c.LastSeenMs > 0 && vc.NowMs > 0 {
+				sub = FormatCandidateLastActive(c.LastSeenMs, vc.NowMs)
+			} else {
+				sub = coalesceMsg(c.LastActiveText, FormatCandidateLastActive(c.LastSeenMs, vc.NowMs))
+			}
 			if c.ShortId != "" && c.ShortId != title {
 				sub = text.JoinLiteral(" · ", text.Plain(c.ShortId), sub)
 			}

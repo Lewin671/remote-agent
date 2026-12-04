@@ -80,6 +80,7 @@ type DirtyFlags struct {
 	// never by pure single-screen UI actions such as HomeSetFilter or ProjectSetSearch).
 	Machines bool
 	Sessions bool
+	Prefs    bool
 	Devices  bool
 	Calendar bool
 }
@@ -139,6 +140,15 @@ func (d *DirtyFlags) MarkSessions() {
 	d.SyncState = true
 }
 
+// MarkPrefs marks project preference data (pin/hide/add/settings) and dependent views dirty.
+func (d *DirtyFlags) MarkPrefs() {
+	d.Prefs = true
+	d.Home = true
+	d.Project = true
+	d.NewSession = true
+	d.SyncState = true
+}
+
 // MarkDevices marks device directory data (devices/load-error) dirty.
 func (d *DirtyFlags) MarkDevices() {
 	d.Devices = true
@@ -162,6 +172,7 @@ func (d *DirtyFlags) MarkAll() {
 	d.SessionData = true
 	d.Machines = true
 	d.Sessions = true
+	d.Prefs = true
 	d.Devices = true
 }
 
@@ -177,13 +188,14 @@ func (d *DirtyFlags) Merge(other DirtyFlags) {
 	d.Security = d.Security || other.Security
 	d.Machines = d.Machines || other.Machines
 	d.Sessions = d.Sessions || other.Sessions
+	d.Prefs = d.Prefs || other.Prefs
 	d.Devices = d.Devices || other.Devices
 	d.Calendar = d.Calendar || other.Calendar
 }
 
 // Any reports whether at least one screen or shared data domain is dirty.
 func (d DirtyFlags) Any() bool {
-	return d.Home || d.Project || d.NewSession || d.SyncState || d.Connection || d.SessionData || d.Direct || d.Security || d.Machines || d.Sessions || d.Devices || d.Calendar
+	return d.Home || d.Project || d.NewSession || d.SyncState || d.Connection || d.SessionData || d.Direct || d.Security || d.Machines || d.Sessions || d.Prefs || d.Devices || d.Calendar
 }
 
 // ScreenTargets returns ordered corev1.ScreenTarget entries for RenderEffect.
@@ -660,25 +672,30 @@ type Engine struct {
 }
 
 type connStateSnap struct {
-	conn                lists.ConnectionKind
-	connStep            world.ConnectStep
-	displayGrace        bool
-	reachabilityUnknown bool
-	unlinked            bool
-	removed             bool
-	networkAvailable    bool
-	liveLoaded          bool
-	securityLoaded      bool
-	isMember            bool
-	machinesListed      bool
-	sessionsListed      bool
-	hasSessions         bool
-	accountControlLost  bool
-	accountClockSkewed  bool
-	disconnectedAtMs    int64
-	connectionReason    world.Reason
-	managerName         string
-	isManager           bool
+	conn                  lists.ConnectionKind
+	connStep              world.ConnectStep
+	displayGrace          bool
+	reachabilityUnknown   bool
+	unlinked              bool
+	removed               bool
+	networkAvailable      bool
+	liveLoaded            bool
+	livePushConnected     bool
+	everOnline            bool
+	connectFailures       int
+	connectionStartedAtMs int64
+	securityLoaded        bool
+	isMember              bool
+	machinesListed        bool
+	sessionsListed        bool
+	hasSessions           bool
+	accountControlLost    bool
+	accountClockSkewed    bool
+	disconnectedAtMs      int64
+	connectionReason      world.Reason
+	managerName           string
+	authorityDeviceID     string
+	isManager             bool
 }
 
 // NewEngine constructs a fresh sans-IO sync Engine.

@@ -1336,40 +1336,6 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 	return nil
 }
 
-func (c *Core) appendSessionRenderTarget(dirty sync.DirtyFlags, effects []*corev1.Effect) []*corev1.Effect {
-	store := c.m.sessions
-	pendingDirty := store != nil && store.pendingDirty
-	if store != nil {
-		store.pendingDirty = false
-	}
-	wantSession := pendingDirty ||
-		dirty.Sessions ||
-		dirty.Machines ||
-		dirty.Connection ||
-		dirty.Security ||
-		dirty.Direct ||
-		dirty.SessionData ||
-		dirty.Calendar
-	if !wantSession {
-		return effects
-	}
-	for _, eff := range effects {
-		if eff != nil && eff.GetLifecycle().GetRender() != nil {
-			r := eff.GetLifecycle().GetRender()
-			if !slices.Contains(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
-				r.Screens = append(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_SESSION)
-			}
-			return effects
-		}
-	}
-	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
-		Render: &corev1.RenderEffect{
-			Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_SESSION},
-		},
-	}}),
-	)
-}
-
 func classifySessionCommand(cmd *v1.Command, sid string) (kind sessionSlotKind, qID string, qIdx int32, outReqID string) {
 	switch k := cmd.Kind.(type) {
 	case *v1.Command_Send:

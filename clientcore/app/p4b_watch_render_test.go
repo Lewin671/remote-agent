@@ -7,6 +7,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
@@ -616,8 +617,8 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		},
 	)
 
-	// 6. Direct preference toggle (Direct only): DIRECT_DIAGNOSTICS, SETTINGS, MACHINE_SETTINGS, SESSION;
-	// must NOT dirty HOME, QUOTA, USAGE, DEVICES, CLIENT_DETAIL.
+	// 6. Direct preference toggle (Direct only): DIRECT_DIAGNOSTICS, SETTINGS, MACHINE_SETTINGS, DEVICES, SESSION;
+	// must NOT dirty HOME, QUOTA, USAGE, CLIENT_DETAIL.
 	bDirect := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 70,
 		MonoMs: 1_070,
@@ -630,13 +631,13 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 			corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
 			corev1.ScreenTarget_SCREEN_TARGET_SETTINGS,
 			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
 			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
 		},
 		[]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_HOME,
 			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
 			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
-			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
 			corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
 		},
 	)
@@ -666,7 +667,8 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 	)
 
 	// 8. Pure Connection change without MarkAll (liveness timer crossing LeaseEndMs):
-	// must emit CONNECTION, SESSION, and all 8 settings/usage/diagnostics targets, WITHOUT HOME.
+	// must emit CONNECTION, SESSION, HOME, PROJECT, NEW_SESSION, SCHEDULES, ATTACHMENT_DRAFT,
+	// and all 8 settings/usage/diagnostics targets (all read Connection / AccountControlLost).
 	if livenessTimer == 0 {
 		t.Fatal("expected liveness timer from StreamReady")
 	}
@@ -679,10 +681,17 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 	})
 	assertRenderTargets(t, "ConnectionOnly(lease expiry)", bConnOnly,
 		append([]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
 			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
 			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
+			corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT,
 		}, allSettingsTargets...),
-		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_HOME},
+		nil,
 	)
 
 	// 9. LocaleChanged (zh-CN -> en): USAGE, MACHINE_STATUS, MACHINE_SETTINGS, SESSION.
@@ -740,6 +749,7 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
 			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
 			corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
 		},
 		[]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_HOME,
@@ -878,6 +888,337 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		[]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
 			corev1.ScreenTarget_SCREEN_TARGET_SETTINGS,
+		},
+		nil,
+	)
+
+	// 12. R-3: Prefs-only mutation (ProjectToggleHide) dirties MACHINE_SETTINGS & SCHEDULES;
+	//     and R-9: HomeSelectSession dirties both HOME and PROJECT.
+	bHide := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_040,
+		MonoMs: 2_040,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectToggleHide{
+			ProjectToggleHide: &corev1.ProjectKeyAction{ProjectKey: "/repo"},
+		}}},
+	})
+	assertRenderTargets(t, "ProjectToggleHide(Prefs)", bHide,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
+		},
+		nil,
+	)
+	bSel := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_050,
+		MonoMs: 2_050,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSelectSession{
+			HomeSelectSession: &corev1.HomeSelectSessionAction{SessionId: "s1"},
+		}}},
+	})
+	assertRenderTargets(t, "HomeSelectSession", bSel,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+		},
+		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_CONNECTION},
+	)
+
+	// 13. R-3: Sessions-only directory page (dirKindSessionsPage -> MarkSessions only) marks
+	//     MACHINE_STATUS, MACHINE_SETTINGS, ATTACHMENT_DRAFT, SCHEDULES; must NOT dirty DEVICES or QUOTA.
+	cPage := New()
+	defer cPage.Close()
+	fxPage := testrelay.New(t, nowMs)
+	fxPage.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return cPage.Dispatch(ev).GetEffects() }, nowMs)
+	cPage.m.sync.SecurityEngine().SetAuthToken("tok-page", nowMs+7*86_400_000)
+	bPageStart := cPage.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	pageLeg := testrelay.FindOpenStreamLeg(bPageStart.Effects)
+	bPageReady := cPage.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: pageLeg, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	pageOps := testrelay.MustFindRefreshOps(t, bPageReady.Effects)
+	deliverAppRefresh(cPage, nowMs+30, pageOps,
+		[]*v1.Machine{fxPage.MachineWire(fxPage.M1, true, 0, &v1.MachineMeta{Hostname: "Mac1", ProtocolVersion: 18})},
+		[]*v1.RemoteSession{fxPage.SessionWire("s1", fxPage.M1, 1, 0, 0, &v1.Session{Id: "s1", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil)},
+		nil,
+		&v1.SessionCursor{EndedMs: nowMs, SessionId: "s1"},
+	)
+	bLoadMore := cPage.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 40,
+		MonoMs: 1_040,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeLoadMoreEnded{
+			HomeLoadMoreEnded: &corev1.HomeLoadMoreEndedAction{},
+		}}},
+	})
+	var sessPageOpID uint64
+	for _, eff := range bLoadMore.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
+			sessPageOpID = rpc.OpId
+		}
+	}
+	if sessPageOpID == 0 {
+		t.Fatal("expected LIST_REMOTE_SESSIONS RelayRpc from HomeLoadMoreEnded")
+	}
+	bSessOnly := cPage.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 50,
+		MonoMs: 1_050,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: sessPageOpID,
+				ResponseBytes: testrelay.MarshalListSessionsResp([]*v1.RemoteSession{
+					fxPage.SessionWire("s2", fxPage.M1, 1, 0, 0, &v1.Session{Id: "s2", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_EXITED}, nil),
+				}, nil),
+			},
+		}}},
+	})
+	assertRenderTargets(t, "SessionsOnly(dirKindSessionsPage)", bSessOnly,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
+			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
+		},
+	)
+
+	// 14. R-8: NewSessionSelectMachine with zero draft items still renders ATTACHMENT_DRAFT.
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_065,
+		MonoMs: 2_065,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
+			NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/repo"},
+		}}},
+	})
+	bRetarget := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_070,
+		MonoMs: 2_070,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{
+			NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: fx.M1},
+		}}},
+	})
+	assertRenderTargets(t, "NewSessionSelectMachine(empty draft)", bRetarget,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT,
+		},
+		nil,
+	)
+
+	// 15. R-7: Security screens in READY stage:
+	//     - ClockUpdated renders ADD_DEVICE (when AddOpen) and updates candidate LastActiveText live,
+	//       and must NOT render HANDOFF.
+	//     - Machines change renders ADD_DEVICE, ACCOUNT_SECURITY, and HANDOFF.
+	sc := c.m.ensureSec()
+	sc.ui.Initialized = true
+	sc.ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_READY
+	sc.ui.AddOpen = true
+	sc.ui.AddStep = corev1.AddDeviceStep_ADD_DEVICE_STEP_COMPARE_SAS
+	sc.ui.AddCandidates = []*corev1.SecurityPairingReplacementCandidate{
+		{
+			DeviceId:       "old-1",
+			DisplayName:    "OldMac",
+			LastSeenMs:     nowMs,
+			LastActiveText: text.Msg(text.KeyTimeJustNow),
+		},
+	}
+	sc.dirty = securityDirtyFlags{}
+	laterMs := nowMs + 5*60_000
+	bSecCal := c.Dispatch(&corev1.Event{
+		NowMs:  laterMs,
+		MonoMs: 3_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{NowMs: laterMs},
+		}}},
+	})
+	assertRenderTargets(t, "ClockUpdated(AddDeviceOpen)", bSecCal,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_ADD_DEVICE,
+			corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HANDOFF,
+			corev1.ScreenTarget_SCREEN_TARGET_ACCOUNT_SECURITY,
+		},
+	)
+	addVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_AddDevice{AddDevice: &corev1.AddDeviceScreenRequest{}}})
+	if err != nil {
+		t.Fatalf("View(AddDevice): %v", err)
+	}
+	if cands := addVM.GetAddDevice().GetReplacementCandidates(); len(cands) != 1 || cands[0].GetSubtitle().GetKey() != "time.minutes_ago" {
+		t.Fatalf("R-7: AddDevice candidate subtitle should recompute live relative time (minutes_ago), got %+v", cands)
+	}
+
+	bSecMach := c.Dispatch(&corev1.Event{
+		NowMs:  laterMs + 10,
+		MonoMs: 3_010,
+		Domain: testrelay.MachineUpdatedFrame(legID,
+			fx.MachineWire(fx.M1, false, 0, &v1.MachineMeta{Hostname: "Mac1-Renamed", ProtocolVersion: 18}),
+		),
+	})
+	assertRenderTargets(t, "MachineUpdated(SecurityScreens)", bSecMach,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_ADD_DEVICE,
+			corev1.ScreenTarget_SCREEN_TARGET_ACCOUNT_SECURITY,
+			corev1.ScreenTarget_SCREEN_TARGET_HANDOFF,
+		},
+		nil,
+	)
+
+	// 16. R-7⑤: Demo SeedDemoWorld without prior ClientInit must emit SCREEN_TARGET_APP_ROOT.
+	cDemo := New()
+	defer cDemo.Close()
+	bDemo := cDemo.Dispatch(&corev1.Event{
+		NowMs:  nowMs,
+		MonoMs: 1_000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "dev-1",
+					AuthorityDeviceId: "dev-1",
+					LeaseEndMs:        99_999_999,
+				},
+			},
+		}}},
+	})
+	assertRenderTargets(t, "SeedDemoWorld(no ClientInit)", bDemo,
+		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_APP_ROOT},
+		nil,
+	)
+
+	// 17. R-2: Zero-machine account directory refresh must still render SCHEDULES (leaving Loading: true -> false).
+	cZero := New()
+	defer cZero.Close()
+	fxZero := testrelay.New(t, nowMs)
+	fxZero.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return cZero.Dispatch(ev).GetEffects() }, nowMs)
+	cZero.m.sync.SecurityEngine().SetAuthToken("tok-zero", nowMs+7*86_400_000)
+	bZeroStart := cZero.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	zeroLeg := testrelay.FindOpenStreamLeg(bZeroStart.Effects)
+	bZeroReady := cZero.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: zeroLeg, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	zeroOps := testrelay.MustFindRefreshOps(t, bZeroReady.Effects)
+	vmBefore, err := cZero.View(&corev1.Screen{Screen: &corev1.Screen_Schedules{Schedules: &corev1.SchedulesScreenRequest{}}})
+	if err != nil || !vmBefore.GetSchedules().GetLoading() {
+		t.Fatalf("R-2: expected Schedules Loading=true before empty machine list, got vm=%+v err=%v", vmBefore, err)
+	}
+	bZeroDir := deliverAppRefresh(cZero, nowMs+30, zeroOps, nil, nil, nil, nil)
+	assertRenderTargets(t, "ZeroMachineDirectoryRefresh(R-2)", bZeroDir,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
+		},
+		nil,
+	)
+	vmAfter, err := cZero.View(&corev1.Screen{Screen: &corev1.Screen_Schedules{Schedules: &corev1.SchedulesScreenRequest{}}})
+	if err != nil || vmAfter.GetSchedules().GetLoading() {
+		t.Fatalf("R-2: expected Schedules Loading=false after empty machine list, got vm=%+v err=%v", vmAfter, err)
+	}
+}
+
+func TestScreenRenderDepsCompleteness(t *testing.T) {
+	seen := make(map[corev1.ScreenTarget]int, len(screenRenderDeps))
+	for _, dep := range screenRenderDeps {
+		if dep.target == corev1.ScreenTarget_SCREEN_TARGET_UNSPECIFIED {
+			t.Fatal("screenRenderDeps must not contain SCREEN_TARGET_UNSPECIFIED")
+		}
+		seen[dep.target]++
+		if seen[dep.target] > 1 {
+			t.Fatalf("duplicate screenRenderDeps entry for %v", dep.target)
+		}
+	}
+	for num, name := range corev1.ScreenTarget_name {
+		target := corev1.ScreenTarget(num)
+		if target == corev1.ScreenTarget_SCREEN_TARGET_UNSPECIFIED {
+			continue
+		}
+		if seen[target] == 0 {
+			t.Fatalf("corev1.ScreenTarget %s (%d) is missing from screenRenderDeps", name, num)
+		}
+	}
+}
+
+func TestDeviceRemovedPostSecurityEvictsSchedulesAndRendersSameStep(t *testing.T) {
+	h := newP4ASecHarness(t, true)
+	h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+		switch eff.Method {
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+			return h.getStatesResp(eff)
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
+			var req v1.PutSecurityStateRequest
+			if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range req.States {
+				h.states = append(h.states, s)
+			}
+			if len(req.Lease) > 0 {
+				h.leaseRaw = req.Lease
+			}
+			headBytes := h.states[len(h.states)-1].State
+			headState, err := devicesec.ParseState(headBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return okRPC(eff.OpId, &v1.PutSecurityStateResponse{
+				HeadEpoch: headState.Core.Epoch,
+				Head:      headBytes,
+			})
+		default:
+			return nil
+		}
+	}
+
+	// Populate a schedule snapshot for h.machineID before removing the device.
+	h.core.m.schedActive = true
+	ss := ensureSchedState(h.core.m.state)
+	ensureSchedMachine(ss, h.machineID)
+	if _, ok := ss.Machines[h.machineID]; !ok {
+		t.Fatal("expected schedule snapshot for machine")
+	}
+
+	effs := h.pump(h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+			RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+		}}},
+	}))
+	if _, stillPresent := h.core.m.state.Schedules.Machines[h.machineID]; stillPresent {
+		t.Fatal("R-1: expected untrusted schedule snapshot for removed machine to be evicted immediately on RemoveDevice completion")
+	}
+	assertRenderTargets(t, "R-1(RemoveDevice post-security schedules render)", &corev1.EffectBatch{Effects: effs},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
+			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
 		},
 		nil,
 	)

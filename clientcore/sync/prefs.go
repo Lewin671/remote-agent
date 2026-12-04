@@ -45,7 +45,7 @@ func (e *Engine) startLoadPrefs(ctx *StepContext) {
 	if e.demoMode {
 		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_PREFS_RETRY, "")
 		e.prefs.LoadFailed = false
-		ctx.Dirty.Add(true, true, false)
+		ctx.Dirty.MarkPrefs()
 		return
 	}
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_PREFS_RETRY, "")
@@ -87,7 +87,7 @@ func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 			e.w.PrefsSaveErrorByPath[op.Path] = errReason
 			e.w.PrefsGlobalError = errReason
 		}
-		ctx.Dirty.Add(true, true, true)
+		ctx.Dirty.MarkPrefs()
 		return false
 	}
 
@@ -108,7 +108,7 @@ func (e *Engine) enqueuePrefsOp(ctx *StepContext, op *lists.FullPrefsOp, forSett
 	if len(e.prefsQueue) == 1 {
 		e.startNextPrefsOp(ctx)
 	}
-	ctx.Dirty.Add(true, true, true)
+	ctx.Dirty.MarkPrefs()
 	return true
 }
 

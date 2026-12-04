@@ -45,48 +45,6 @@ func (m *Model) markAllScheduleScreensDirty() {
 	m.schedDirty.strip = true
 }
 
-func (m *Model) takeScheduleDirtyTargets() []corev1.ScreenTarget {
-	var out []corev1.ScreenTarget
-	if m.schedDirty.list {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES)
-	}
-	if m.schedDirty.detail {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL)
-	}
-	if m.schedDirty.form {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
-	}
-	if m.schedDirty.strip {
-		out = append(out, corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP)
-	}
-	m.schedDirty = scheduleDirty{}
-	return out
-}
-
-func (m *Model) mergeScheduleRender(effects []*corev1.Effect) []*corev1.Effect {
-	extra := m.takeScheduleDirtyTargets()
-	if len(extra) == 0 {
-		return effects
-	}
-	for _, eff := range effects {
-		if eff == nil {
-			continue
-		}
-		if r := eff.GetLifecycle().GetRender(); r != nil {
-			for _, t := range extra {
-				if !slices.Contains(r.Screens, t) {
-					r.Screens = append(r.Screens, t)
-				}
-			}
-			return effects
-		}
-	}
-	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
-		Render: &corev1.RenderEffect{Screens: extra},
-	}}),
-	)
-}
-
 func (c *Core) viewSchedules(screen *corev1.Screen) (*corev1.ViewModel, bool, error) {
 	switch s := screen.Screen.(type) {
 	case *corev1.Screen_Schedules:
@@ -873,6 +831,10 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 		}
 	}
 
+	if configUpdated && (ss.ActiveFormKey != "" || len(ss.Forms) > 0) {
+		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
+	}
+
 	hasSchedContext := len(ss.Machines) > 0
 	if !hasSchedContext {
 		for _, mac := range st.World.Machines {
@@ -881,19 +843,6 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 				break
 			}
 		}
-	}
-	if (configUpdated || res.Dirty.NewSession || res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Security || res.Dirty.Calendar) && (ss.ActiveFormKey != "" || len(ss.Forms) > 0) {
-		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
-	}
-	if res.Dirty.SessionData && ss.Detail != nil {
-		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL)
-	}
-	if hasSchedContext && (res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Sessions || res.Dirty.Security || res.Dirty.Calendar) {
-		c.m.markScheduleDirty(
-			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
-			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
-			corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_SESSION_STRIP,
-		)
 	}
 
 	needReconcile := hasSchedContext || len(settledRefreshMachines) > 0 || configUpdated ||

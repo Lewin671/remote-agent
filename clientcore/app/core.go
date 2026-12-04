@@ -207,16 +207,20 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		nowMs = c.m.sync.NowMs()
 	}
 	c.decorateEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
-	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &stepRes.Dirty)
-	if r := renderEffect(stepRes.Dirty); r != nil {
-		effects = append(effects, r)
+	var secDirty sync.DirtyFlags
+	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &secDirty)
+	stepRes.Dirty.Merge(secDirty)
+	if secDirty.Machines || secDirty.Security {
+		c.evictUntrustedScheduleSnapshots()
+		if c.m.schedActive {
+			syncPrev, syncCtx := c.m.sync.BeginStep()
+			c.reconcileSchedules(syncCtx, &effects)
+			syncRes := c.m.sync.EndStep(syncPrev, syncCtx)
+			effects = append(effects, syncRes.Effects...)
+			stepRes.Dirty.Merge(syncRes.Dirty)
+		}
 	}
-	effects = c.appendSettingsRender(effects, stepRes.Dirty)
-	effects = c.appendUsageRender(effects, stepRes.Dirty)
-	effects = c.appendSessionRenderTarget(stepRes.Dirty, effects)
-	effects = c.appendAttachmentDraftRenderTarget(effects, stepRes.Dirty)
-	effects = c.m.mergeScheduleRender(effects)
-	effects = c.appendSecurityRender(effects, stepRes.Dirty)
+	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	return &corev1.EffectBatch{Effects: effects}
 }
 
@@ -854,7 +858,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 	case *corev1.NavigationEvent_HomeSelectSession:
 		if k.HomeSelectSession != nil {
 			st.HomeSelectedSessionID = k.HomeSelectSession.SessionId
-			ctx.Dirty.Add(true, false, false)
+			ctx.Dirty.Add(true, true, false)
 		}
 
 	case *corev1.NavigationEvent_HomeResolveApproval:

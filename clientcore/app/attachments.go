@@ -422,33 +422,6 @@ func (c *Core) markDraftDirty(ctx *sync.StepContext, scope *corev1.DraftScope) {
 	}
 }
 
-func (c *Core) appendAttachmentDraftRenderTarget(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
-	if c.m.attachments == nil {
-		return effects
-	}
-	want := c.m.attachments.dirtyDraftScreen ||
-		(len(c.m.attachments.drafts) > 0 && (syncDirty.Connection || syncDirty.Machines || syncDirty.Security))
-	c.m.attachments.dirtyDraftScreen = false
-	if !want {
-		return effects
-	}
-	for _, eff := range effects {
-		if eff != nil && eff.GetLifecycle().GetRender() != nil {
-			r := eff.GetLifecycle().GetRender()
-			if !slices.Contains(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT) {
-				r.Screens = append(r.Screens, corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT)
-			}
-			return effects
-		}
-	}
-	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{
-		Render: &corev1.RenderEffect{
-			Screens: []corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT},
-		},
-	}}),
-	)
-}
-
 func (c *Core) dispatchAttachmentEvent(ctx *sync.StepContext, ev *corev1.MediaEvent) ([]*corev1.Effect, bool) {
 	switch k := ev.GetEvent().(type) {
 	case *corev1.MediaEvent_AttachmentConfig:
@@ -998,8 +971,12 @@ func (c *Core) retargetDraftLocked(ctx *sync.StepContext, d *attDraft, machineID
 	if d == nil || machineID == "" {
 		return false
 	}
-	changed := d.targetMachineID != "" && d.targetMachineID != machineID
+	prevMachineID := d.targetMachineID
+	changed := prevMachineID != "" && prevMachineID != machineID
 	d.targetMachineID = machineID
+	if prevMachineID != machineID {
+		c.markDraftDirty(ctx, d.scope)
+	}
 	if len(d.items) == 0 {
 		return false
 	}

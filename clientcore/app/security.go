@@ -2100,7 +2100,7 @@ func (c *Core) onSecurityStatusUpdated(st *corev1.SecurityWorkflowStatus, emit *
 		ui.Stage, ui.RemovalVerified = corev1.AppRootStage_APP_ROOT_STAGE_REMOVED, true
 		c.emitRuntimeChangedIfNeeded(emit, false, true, st.Server, st.DeviceId, st.AccountId, false)
 	}
-	sc.dirty.AppRoot, sc.dirty.AccountSecurity, sc.dirty.Handoff = true, true, true
+	sc.dirty.AppRoot, sc.dirty.Onboarding, sc.dirty.AccountSecurity, sc.dirty.Handoff = true, true, true, true
 	if ui.AddOpen {
 		sc.dirty.AddDevice = true
 	}
@@ -2277,52 +2277,4 @@ func (c *Core) syncRecoveryPhase(ctx *sync.StepContext, res *security.WorkflowRe
 			c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StartRecoveryWindowPoll(c.m.sync.NowMs(), ui.RecReadyMs))
 		}
 	}
-}
-
-func (c *Core) appendSecurityRender(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
-	sc := c.m.sec
-	if sc == nil {
-		return effects
-	}
-	sd := sc.dirty
-	sc.dirty = securityDirtyFlags{}
-	if (syncDirty.Security || syncDirty.Devices) && sc.ui.Stage == corev1.AppRootStage_APP_ROOT_STAGE_READY {
-		sd.AccountSecurity, sd.Handoff = true, true
-		if sc.ui.AddOpen {
-			sd.AddDevice = true
-		}
-	}
-	if syncDirty.Calendar && sc.ui.Stage == corev1.AppRootStage_APP_ROOT_STAGE_READY {
-		sd.Handoff = true
-	}
-	var targets []corev1.ScreenTarget
-	for _, pair := range []struct {
-		dirty  bool
-		target corev1.ScreenTarget
-	}{
-		{sd.AppRoot, corev1.ScreenTarget_SCREEN_TARGET_APP_ROOT},
-		{sd.Onboarding, corev1.ScreenTarget_SCREEN_TARGET_ONBOARDING},
-		{sd.AddDevice, corev1.ScreenTarget_SCREEN_TARGET_ADD_DEVICE},
-		{sd.AccountSecurity, corev1.ScreenTarget_SCREEN_TARGET_ACCOUNT_SECURITY},
-		{sd.Handoff, corev1.ScreenTarget_SCREEN_TARGET_HANDOFF},
-		{sd.ExitConfirm, corev1.ScreenTarget_SCREEN_TARGET_EXIT_CONFIRM},
-	} {
-		if pair.dirty {
-			targets = append(targets, pair.target)
-		}
-	}
-	if len(targets) == 0 {
-		return effects
-	}
-	for _, eff := range effects {
-		if r := eff.GetLifecycle().GetRender(); r != nil {
-			for _, t := range targets {
-				if !slices.Contains(r.Screens, t) {
-					r.Screens = append(r.Screens, t)
-				}
-			}
-			return effects
-		}
-	}
-	return append(effects, lifecycleEff(&corev1.LifecycleEffect{Effect: &corev1.LifecycleEffect_Render{Render: &corev1.RenderEffect{Screens: targets}}}))
 }

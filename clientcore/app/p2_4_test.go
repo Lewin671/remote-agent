@@ -650,9 +650,9 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 		t.Fatalf("expected no SCREEN_TARGET_CONNECTION on single session event, got %d", got)
 	}
 
-	// 2. Non-MarkAll connection change with dirty.Home=false (liveness timer tick crossing LeaseEndMs):
-	//    detectConnectionChange sets ONLY dirty.Connection -> emits BOTH CONNECTION and SESSION.
-	//    Removing dirty.Connection from wantSession in session.go breaks this assertion.
+	// 2. Non-MarkAll connection change (liveness timer tick crossing LeaseEndMs):
+	//    detectConnectionChange sets dirty.Connection -> emits CONNECTION, SESSION, and
+	//    HOME/PROJECT/NEW_SESSION (which read AccountControlLost / Connection).
 	var livenessTimer uint64
 	for _, eff := range fx.streamBatch.Effects {
 		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_LIVENESS {
@@ -670,8 +670,14 @@ func TestSessionRenderTargetOnConnectionChangeVsSingleSessionEvent(t *testing.T)
 			TimerFired: &corev1.TimerFiredEvent{TimerId: livenessTimer, Kind: corev1.TimerKind_TIMER_KIND_LIVENESS},
 		}}},
 	})
-	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_HOME); got != 0 {
-		t.Fatalf("expected non-MarkAll ClockTick not to dirty HOME, got %d", got)
+	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_HOME); got != 1 {
+		t.Fatalf("expected SCREEN_TARGET_HOME=1 on lease expiry connection change, got %d", got)
+	}
+	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_PROJECT); got != 1 {
+		t.Fatalf("expected SCREEN_TARGET_PROJECT=1 on lease expiry connection change, got %d", got)
+	}
+	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION); got != 1 {
+		t.Fatalf("expected SCREEN_TARGET_NEW_SESSION=1 on lease expiry connection change, got %d", got)
 	}
 	if got := countRenderTargets(b, corev1.ScreenTarget_SCREEN_TARGET_CONNECTION); got != 1 {
 		t.Fatalf("expected SCREEN_TARGET_CONNECTION=1 on non-MarkAll lease expiry, got %d", got)
