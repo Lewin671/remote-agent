@@ -5242,12 +5242,11 @@ public struct PBSessionRetryCommandAction: Sendable {
 
 /// SetVisibleSessionAction reports which session page is currently visible to the user,
 /// unifying schedule run read-tracking and shared-file auto-open eligibility.
-/// When owner_id is non-empty, clientcore tracks an ordered stack of active owners (latest wins),
-/// so an out-of-order leave(oldOwner) after enter(newOwner) cannot clear the newly visible session:
+/// owner_id is required (events with an empty owner_id are ignored). clientcore tracks an ordered
+/// stack of active owners (latest wins), so an out-of-order leave(oldOwner) after enter(newOwner)
+/// cannot clear the newly visible session:
 ///   - session_id != "": push/move owner_id to the top of the stack for session_id.
 ///   - session_id == "": remove owner_id from the stack; the previous top (if any) becomes active.
-/// When owner_id is empty, clientcore sets the direct visible session to session_id (clearing any
-/// stacked owners).
 public struct PBSetVisibleSessionAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

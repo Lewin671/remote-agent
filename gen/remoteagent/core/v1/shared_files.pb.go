@@ -554,53 +554,6 @@ func (x *SharedFileDeleteLocalAction) GetFileId() string {
 	return ""
 }
 
-// Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-// SharedFileSetVisibleSessionAction updates which session page is currently visible for auto-open eligibility.
-// Empty session_id indicates no session page is visible and revokes all pending auto-open tickets.
-type SharedFileSetVisibleSessionAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SharedFileSetVisibleSessionAction) Reset() {
-	*x = SharedFileSetVisibleSessionAction{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SharedFileSetVisibleSessionAction) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SharedFileSetVisibleSessionAction) ProtoMessage() {}
-
-func (x *SharedFileSetVisibleSessionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SharedFileSetVisibleSessionAction.ProtoReflect.Descriptor instead.
-func (*SharedFileSetVisibleSessionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *SharedFileSetVisibleSessionAction) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
 // SharedFileForgetSessionAction drops all local shared-file state and cached files for one session.
 type SharedFileForgetSessionAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -611,7 +564,7 @@ type SharedFileForgetSessionAction struct {
 
 func (x *SharedFileForgetSessionAction) Reset() {
 	*x = SharedFileForgetSessionAction{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -623,7 +576,7 @@ func (x *SharedFileForgetSessionAction) String() string {
 func (*SharedFileForgetSessionAction) ProtoMessage() {}
 
 func (x *SharedFileForgetSessionAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[8]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -636,7 +589,7 @@ func (x *SharedFileForgetSessionAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileForgetSessionAction.ProtoReflect.Descriptor instead.
 func (*SharedFileForgetSessionAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *SharedFileForgetSessionAction) GetSessionId() string {
@@ -655,7 +608,7 @@ type SharedFileClearAllAction struct {
 
 func (x *SharedFileClearAllAction) Reset() {
 	*x = SharedFileClearAllAction{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[9]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -667,7 +620,7 @@ func (x *SharedFileClearAllAction) String() string {
 func (*SharedFileClearAllAction) ProtoMessage() {}
 
 func (x *SharedFileClearAllAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[9]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -680,7 +633,7 @@ func (x *SharedFileClearAllAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileClearAllAction.ProtoReflect.Descriptor instead.
 func (*SharedFileClearAllAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{9}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{8}
 }
 
 // SharedFileDurationProbedEvent reports locally probed media duration (in ms) for a video/audio copy.
@@ -695,7 +648,7 @@ type SharedFileDurationProbedEvent struct {
 
 func (x *SharedFileDurationProbedEvent) Reset() {
 	*x = SharedFileDurationProbedEvent{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +660,7 @@ func (x *SharedFileDurationProbedEvent) String() string {
 func (*SharedFileDurationProbedEvent) ProtoMessage() {}
 
 func (x *SharedFileDurationProbedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[10]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +673,7 @@ func (x *SharedFileDurationProbedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileDurationProbedEvent.ProtoReflect.Descriptor instead.
 func (*SharedFileDurationProbedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{10}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SharedFileDurationProbedEvent) GetSessionId() string {
@@ -756,7 +709,7 @@ type SharedFileLocalMissingEvent struct {
 
 func (x *SharedFileLocalMissingEvent) Reset() {
 	*x = SharedFileLocalMissingEvent{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +721,7 @@ func (x *SharedFileLocalMissingEvent) String() string {
 func (*SharedFileLocalMissingEvent) ProtoMessage() {}
 
 func (x *SharedFileLocalMissingEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +734,7 @@ func (x *SharedFileLocalMissingEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileLocalMissingEvent.ProtoReflect.Descriptor instead.
 func (*SharedFileLocalMissingEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SharedFileLocalMissingEvent) GetSessionId() string {
@@ -817,7 +770,7 @@ type SharedFileDiskInspectedEvent struct {
 
 func (x *SharedFileDiskInspectedEvent) Reset() {
 	*x = SharedFileDiskInspectedEvent{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -829,7 +782,7 @@ func (x *SharedFileDiskInspectedEvent) String() string {
 func (*SharedFileDiskInspectedEvent) ProtoMessage() {}
 
 func (x *SharedFileDiskInspectedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -842,7 +795,7 @@ func (x *SharedFileDiskInspectedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileDiskInspectedEvent.ProtoReflect.Descriptor instead.
 func (*SharedFileDiskInspectedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SharedFileDiskInspectedEvent) GetOpId() uint64 {
@@ -909,7 +862,7 @@ type SharedFileWriteChunkResultEvent struct {
 
 func (x *SharedFileWriteChunkResultEvent) Reset() {
 	*x = SharedFileWriteChunkResultEvent{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -921,7 +874,7 @@ func (x *SharedFileWriteChunkResultEvent) String() string {
 func (*SharedFileWriteChunkResultEvent) ProtoMessage() {}
 
 func (x *SharedFileWriteChunkResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -934,7 +887,7 @@ func (x *SharedFileWriteChunkResultEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileWriteChunkResultEvent.ProtoReflect.Descriptor instead.
 func (*SharedFileWriteChunkResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *SharedFileWriteChunkResultEvent) GetOpId() uint64 {
@@ -997,7 +950,7 @@ type SharedFileVerifyAndCommitResultEvent struct {
 
 func (x *SharedFileVerifyAndCommitResultEvent) Reset() {
 	*x = SharedFileVerifyAndCommitResultEvent{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1009,7 +962,7 @@ func (x *SharedFileVerifyAndCommitResultEvent) String() string {
 func (*SharedFileVerifyAndCommitResultEvent) ProtoMessage() {}
 
 func (x *SharedFileVerifyAndCommitResultEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1022,7 +975,7 @@ func (x *SharedFileVerifyAndCommitResultEvent) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use SharedFileVerifyAndCommitResultEvent.ProtoReflect.Descriptor instead.
 func (*SharedFileVerifyAndCommitResultEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SharedFileVerifyAndCommitResultEvent) GetOpId() uint64 {
@@ -1092,7 +1045,7 @@ type SharedFileScanLocalEffect struct {
 
 func (x *SharedFileScanLocalEffect) Reset() {
 	*x = SharedFileScanLocalEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1104,7 +1057,7 @@ func (x *SharedFileScanLocalEffect) String() string {
 func (*SharedFileScanLocalEffect) ProtoMessage() {}
 
 func (x *SharedFileScanLocalEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1117,7 +1070,7 @@ func (x *SharedFileScanLocalEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileScanLocalEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileScanLocalEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SharedFileScanLocalEffect) GetOpId() uint64 {
@@ -1142,7 +1095,7 @@ type SharedFileInspectDiskEffect struct {
 
 func (x *SharedFileInspectDiskEffect) Reset() {
 	*x = SharedFileInspectDiskEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1154,7 +1107,7 @@ func (x *SharedFileInspectDiskEffect) String() string {
 func (*SharedFileInspectDiskEffect) ProtoMessage() {}
 
 func (x *SharedFileInspectDiskEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1167,7 +1120,7 @@ func (x *SharedFileInspectDiskEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileInspectDiskEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileInspectDiskEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SharedFileInspectDiskEffect) GetOpId() uint64 {
@@ -1227,7 +1180,7 @@ type SharedFileWriteChunkEffect struct {
 
 func (x *SharedFileWriteChunkEffect) Reset() {
 	*x = SharedFileWriteChunkEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1239,7 +1192,7 @@ func (x *SharedFileWriteChunkEffect) String() string {
 func (*SharedFileWriteChunkEffect) ProtoMessage() {}
 
 func (x *SharedFileWriteChunkEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1252,7 +1205,7 @@ func (x *SharedFileWriteChunkEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileWriteChunkEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileWriteChunkEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SharedFileWriteChunkEffect) GetOpId() uint64 {
@@ -1357,7 +1310,7 @@ type SharedFileVerifyAndCommitEffect struct {
 
 func (x *SharedFileVerifyAndCommitEffect) Reset() {
 	*x = SharedFileVerifyAndCommitEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1369,7 +1322,7 @@ func (x *SharedFileVerifyAndCommitEffect) String() string {
 func (*SharedFileVerifyAndCommitEffect) ProtoMessage() {}
 
 func (x *SharedFileVerifyAndCommitEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1382,7 +1335,7 @@ func (x *SharedFileVerifyAndCommitEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileVerifyAndCommitEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileVerifyAndCommitEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SharedFileVerifyAndCommitEffect) GetOpId() uint64 {
@@ -1452,7 +1405,7 @@ type SharedFileDeletePartialEffect struct {
 
 func (x *SharedFileDeletePartialEffect) Reset() {
 	*x = SharedFileDeletePartialEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1464,7 +1417,7 @@ func (x *SharedFileDeletePartialEffect) String() string {
 func (*SharedFileDeletePartialEffect) ProtoMessage() {}
 
 func (x *SharedFileDeletePartialEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1477,7 +1430,7 @@ func (x *SharedFileDeletePartialEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileDeletePartialEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileDeletePartialEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SharedFileDeletePartialEffect) GetSessionId() string {
@@ -1505,7 +1458,7 @@ type SharedFileDeleteLocalEffect struct {
 
 func (x *SharedFileDeleteLocalEffect) Reset() {
 	*x = SharedFileDeleteLocalEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1517,7 +1470,7 @@ func (x *SharedFileDeleteLocalEffect) String() string {
 func (*SharedFileDeleteLocalEffect) ProtoMessage() {}
 
 func (x *SharedFileDeleteLocalEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[20]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1530,7 +1483,7 @@ func (x *SharedFileDeleteLocalEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileDeleteLocalEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileDeleteLocalEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{20}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SharedFileDeleteLocalEffect) GetSessionId() string {
@@ -1557,7 +1510,7 @@ type SharedFileDeleteSessionEffect struct {
 
 func (x *SharedFileDeleteSessionEffect) Reset() {
 	*x = SharedFileDeleteSessionEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1569,7 +1522,7 @@ func (x *SharedFileDeleteSessionEffect) String() string {
 func (*SharedFileDeleteSessionEffect) ProtoMessage() {}
 
 func (x *SharedFileDeleteSessionEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[21]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1582,7 +1535,7 @@ func (x *SharedFileDeleteSessionEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileDeleteSessionEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileDeleteSessionEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{21}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SharedFileDeleteSessionEffect) GetSessionId() string {
@@ -1601,7 +1554,7 @@ type SharedFileClearAllEffect struct {
 
 func (x *SharedFileClearAllEffect) Reset() {
 	*x = SharedFileClearAllEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1613,7 +1566,7 @@ func (x *SharedFileClearAllEffect) String() string {
 func (*SharedFileClearAllEffect) ProtoMessage() {}
 
 func (x *SharedFileClearAllEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[22]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1626,7 +1579,7 @@ func (x *SharedFileClearAllEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileClearAllEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileClearAllEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{22}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{21}
 }
 
 // SharedFileCompletedEffect notifies the shell that a shared-file download finished and verified.
@@ -1649,7 +1602,7 @@ type SharedFileCompletedEffect struct {
 
 func (x *SharedFileCompletedEffect) Reset() {
 	*x = SharedFileCompletedEffect{}
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1661,7 +1614,7 @@ func (x *SharedFileCompletedEffect) String() string {
 func (*SharedFileCompletedEffect) ProtoMessage() {}
 
 func (x *SharedFileCompletedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_shared_files_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1674,7 +1627,7 @@ func (x *SharedFileCompletedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SharedFileCompletedEffect.ProtoReflect.Descriptor instead.
 func (*SharedFileCompletedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_shared_files_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *SharedFileCompletedEffect) GetSessionId() string {
@@ -1771,10 +1724,7 @@ const file_remoteagent_core_v1_shared_files_proto_rawDesc = "" +
 	"\x1bSharedFileDeleteLocalAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x17\n" +
-	"\afile_id\x18\x02 \x01(\tR\x06fileId\"B\n" +
-	"!SharedFileSetVisibleSessionAction\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\">\n" +
+	"\afile_id\x18\x02 \x01(\tR\x06fileId\">\n" +
 	"\x1dSharedFileForgetSessionAction\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\"\x1a\n" +
@@ -1895,7 +1845,7 @@ func file_remoteagent_core_v1_shared_files_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_shared_files_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_remoteagent_core_v1_shared_files_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_remoteagent_core_v1_shared_files_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_remoteagent_core_v1_shared_files_proto_goTypes = []any{
 	(SharedFileIOErrorKind)(0),                   // 0: remoteagent.core.v1.SharedFileIOErrorKind
 	(*SharedFileConfigEvent)(nil),                // 1: remoteagent.core.v1.SharedFileConfigEvent
@@ -1905,33 +1855,32 @@ var file_remoteagent_core_v1_shared_files_proto_goTypes = []any{
 	(*SharedFilePauseDownloadAction)(nil),        // 5: remoteagent.core.v1.SharedFilePauseDownloadAction
 	(*SharedFileCancelDownloadAction)(nil),       // 6: remoteagent.core.v1.SharedFileCancelDownloadAction
 	(*SharedFileDeleteLocalAction)(nil),          // 7: remoteagent.core.v1.SharedFileDeleteLocalAction
-	(*SharedFileSetVisibleSessionAction)(nil),    // 8: remoteagent.core.v1.SharedFileSetVisibleSessionAction
-	(*SharedFileForgetSessionAction)(nil),        // 9: remoteagent.core.v1.SharedFileForgetSessionAction
-	(*SharedFileClearAllAction)(nil),             // 10: remoteagent.core.v1.SharedFileClearAllAction
-	(*SharedFileDurationProbedEvent)(nil),        // 11: remoteagent.core.v1.SharedFileDurationProbedEvent
-	(*SharedFileLocalMissingEvent)(nil),          // 12: remoteagent.core.v1.SharedFileLocalMissingEvent
-	(*SharedFileDiskInspectedEvent)(nil),         // 13: remoteagent.core.v1.SharedFileDiskInspectedEvent
-	(*SharedFileWriteChunkResultEvent)(nil),      // 14: remoteagent.core.v1.SharedFileWriteChunkResultEvent
-	(*SharedFileVerifyAndCommitResultEvent)(nil), // 15: remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
-	(*SharedFileScanLocalEffect)(nil),            // 16: remoteagent.core.v1.SharedFileScanLocalEffect
-	(*SharedFileInspectDiskEffect)(nil),          // 17: remoteagent.core.v1.SharedFileInspectDiskEffect
-	(*SharedFileWriteChunkEffect)(nil),           // 18: remoteagent.core.v1.SharedFileWriteChunkEffect
-	(*SharedFileVerifyAndCommitEffect)(nil),      // 19: remoteagent.core.v1.SharedFileVerifyAndCommitEffect
-	(*SharedFileDeletePartialEffect)(nil),        // 20: remoteagent.core.v1.SharedFileDeletePartialEffect
-	(*SharedFileDeleteLocalEffect)(nil),          // 21: remoteagent.core.v1.SharedFileDeleteLocalEffect
-	(*SharedFileDeleteSessionEffect)(nil),        // 22: remoteagent.core.v1.SharedFileDeleteSessionEffect
-	(*SharedFileClearAllEffect)(nil),             // 23: remoteagent.core.v1.SharedFileClearAllEffect
-	(*SharedFileCompletedEffect)(nil),            // 24: remoteagent.core.v1.SharedFileCompletedEffect
-	(SharedFileFailureKind)(0),                   // 25: remoteagent.core.v1.SharedFileFailureKind
-	(SharedFileKind)(0),                          // 26: remoteagent.core.v1.SharedFileKind
+	(*SharedFileForgetSessionAction)(nil),        // 8: remoteagent.core.v1.SharedFileForgetSessionAction
+	(*SharedFileClearAllAction)(nil),             // 9: remoteagent.core.v1.SharedFileClearAllAction
+	(*SharedFileDurationProbedEvent)(nil),        // 10: remoteagent.core.v1.SharedFileDurationProbedEvent
+	(*SharedFileLocalMissingEvent)(nil),          // 11: remoteagent.core.v1.SharedFileLocalMissingEvent
+	(*SharedFileDiskInspectedEvent)(nil),         // 12: remoteagent.core.v1.SharedFileDiskInspectedEvent
+	(*SharedFileWriteChunkResultEvent)(nil),      // 13: remoteagent.core.v1.SharedFileWriteChunkResultEvent
+	(*SharedFileVerifyAndCommitResultEvent)(nil), // 14: remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent
+	(*SharedFileScanLocalEffect)(nil),            // 15: remoteagent.core.v1.SharedFileScanLocalEffect
+	(*SharedFileInspectDiskEffect)(nil),          // 16: remoteagent.core.v1.SharedFileInspectDiskEffect
+	(*SharedFileWriteChunkEffect)(nil),           // 17: remoteagent.core.v1.SharedFileWriteChunkEffect
+	(*SharedFileVerifyAndCommitEffect)(nil),      // 18: remoteagent.core.v1.SharedFileVerifyAndCommitEffect
+	(*SharedFileDeletePartialEffect)(nil),        // 19: remoteagent.core.v1.SharedFileDeletePartialEffect
+	(*SharedFileDeleteLocalEffect)(nil),          // 20: remoteagent.core.v1.SharedFileDeleteLocalEffect
+	(*SharedFileDeleteSessionEffect)(nil),        // 21: remoteagent.core.v1.SharedFileDeleteSessionEffect
+	(*SharedFileClearAllEffect)(nil),             // 22: remoteagent.core.v1.SharedFileClearAllEffect
+	(*SharedFileCompletedEffect)(nil),            // 23: remoteagent.core.v1.SharedFileCompletedEffect
+	(SharedFileFailureKind)(0),                   // 24: remoteagent.core.v1.SharedFileFailureKind
+	(SharedFileKind)(0),                          // 25: remoteagent.core.v1.SharedFileKind
 }
 var file_remoteagent_core_v1_shared_files_proto_depIdxs = []int32{
-	25, // 0: remoteagent.core.v1.SharedFileConfigEvent.storage_full_kind:type_name -> remoteagent.core.v1.SharedFileFailureKind
+	24, // 0: remoteagent.core.v1.SharedFileConfigEvent.storage_full_kind:type_name -> remoteagent.core.v1.SharedFileFailureKind
 	2,  // 1: remoteagent.core.v1.SharedFileLocalScannedEvent.entries:type_name -> remoteagent.core.v1.SharedFileLocalEntry
 	0,  // 2: remoteagent.core.v1.SharedFileDiskInspectedEvent.error_kind:type_name -> remoteagent.core.v1.SharedFileIOErrorKind
 	0,  // 3: remoteagent.core.v1.SharedFileWriteChunkResultEvent.error_kind:type_name -> remoteagent.core.v1.SharedFileIOErrorKind
 	0,  // 4: remoteagent.core.v1.SharedFileVerifyAndCommitResultEvent.error_kind:type_name -> remoteagent.core.v1.SharedFileIOErrorKind
-	26, // 5: remoteagent.core.v1.SharedFileCompletedEffect.kind:type_name -> remoteagent.core.v1.SharedFileKind
+	25, // 5: remoteagent.core.v1.SharedFileCompletedEffect.kind:type_name -> remoteagent.core.v1.SharedFileKind
 	6,  // [6:6] is the sub-list for method output_type
 	6,  // [6:6] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
@@ -1951,7 +1900,7 @@ func file_remoteagent_core_v1_shared_files_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_shared_files_proto_rawDesc), len(file_remoteagent_core_v1_shared_files_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   24,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

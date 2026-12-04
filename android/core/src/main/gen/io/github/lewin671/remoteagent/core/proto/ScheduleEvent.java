@@ -24,7 +24,6 @@ public  final class ScheduleEvent extends
     SCHEDULE_SEEN_LOADED(3),
     SCHEDULE_LOCAL_CONTEXT(4),
     SCHEDULE_REFRESH(5),
-    SCHEDULE_SET_VISIBLE_SESSION(6),
     SCHEDULE_LIST_OPEN(7),
     SCHEDULE_SELECT_TASK(8),
     SCHEDULE_TOGGLE_ENDED(9),
@@ -75,7 +74,6 @@ public  final class ScheduleEvent extends
         case 3: return SCHEDULE_SEEN_LOADED;
         case 4: return SCHEDULE_LOCAL_CONTEXT;
         case 5: return SCHEDULE_REFRESH;
-        case 6: return SCHEDULE_SET_VISIBLE_SESSION;
         case 7: return SCHEDULE_LIST_OPEN;
         case 8: return SCHEDULE_SELECT_TASK;
         case 9: return SCHEDULE_TOGGLE_ENDED;
@@ -382,78 +380,6 @@ public  final class ScheduleEvent extends
    */
   private void clearScheduleRefresh() {
     if (eventCase_ == 5) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int SCHEDULE_SET_VISIBLE_SESSION_FIELD_NUMBER = 6;
-  /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   */
-  @java.lang.Override
-  public boolean hasScheduleSetVisibleSession() {
-    return eventCase_ == 6;
-  }
-  /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleStringAction getScheduleSetVisibleSession() {
-    if (eventCase_ == 6) {
-       return (io.github.lewin671.remoteagent.core.proto.ScheduleStringAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScheduleSetVisibleSession(io.github.lewin671.remoteagent.core.proto.ScheduleStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 6;
-  }
-  /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeScheduleSetVisibleSession(io.github.lewin671.remoteagent.core.proto.ScheduleStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 6 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.newBuilder((io.github.lewin671.remoteagent.core.proto.ScheduleStringAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 6;
-  }
-  /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   */
-  private void clearScheduleSetVisibleSession() {
-    if (eventCase_ == 6) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2369,78 +2295,6 @@ public  final class ScheduleEvent extends
     }
 
     /**
-     * <pre>
-     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-     */
-    @java.lang.Override
-    public boolean hasScheduleSetVisibleSession() {
-      return instance.hasScheduleSetVisibleSession();
-    }
-    /**
-     * <pre>
-     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleStringAction getScheduleSetVisibleSession() {
-      return instance.getScheduleSetVisibleSession();
-    }
-    /**
-     * <pre>
-     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-     */
-    public Builder setScheduleSetVisibleSession(io.github.lewin671.remoteagent.core.proto.ScheduleStringAction value) {
-      copyOnWrite();
-      instance.setScheduleSetVisibleSession(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-     */
-    public Builder setScheduleSetVisibleSession(
-        io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setScheduleSetVisibleSession(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-     */
-    public Builder mergeScheduleSetVisibleSession(io.github.lewin671.remoteagent.core.proto.ScheduleStringAction value) {
-      copyOnWrite();
-      instance.mergeScheduleSetVisibleSession(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-     */
-    public Builder clearScheduleSetVisibleSession() {
-      copyOnWrite();
-      instance.clearScheduleSetVisibleSession();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_list_open = 7 [json_name = "scheduleListOpen"];</code>
      */
     @java.lang.Override
@@ -3903,7 +3757,6 @@ public  final class ScheduleEvent extends
             io.github.lewin671.remoteagent.core.proto.ScheduleSeenLoadedEvent.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleLocalContextEvent.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.class,
-            io.github.lewin671.remoteagent.core.proto.ScheduleStringAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskRef.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleBoolAction.class,
@@ -3936,12 +3789,12 @@ public  final class ScheduleEvent extends
             io.github.lewin671.remoteagent.core.proto.ScheduleFormStringAction.class,
           };
           java.lang.String info =
-              "\u0000$\u0001\u0000\u0001$$\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
-              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
-              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
-              "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
-              "<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000";
+              "\u0000#\u0001\u0000\u0001$#\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b<\u0000\f" +
+              "<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
+              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
+              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
+              " <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

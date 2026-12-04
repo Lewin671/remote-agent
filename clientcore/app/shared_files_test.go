@@ -383,8 +383,8 @@ func TestSharedFileDownloadMultiChunkProgressAndETA(t *testing.T) {
 
 	// Shell marks session visible before starting download -> auto_open ticket is valid.
 	h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-			SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "test-owner", SessionId: h.sessionID},
 		}}},
 	})
 	// Start download -> InspectDisk for full 2500 bytes.
@@ -1352,8 +1352,8 @@ func TestSharedFileDownloadLocalCacheMaxBytesCap(t *testing.T) {
 		}}},
 	})
 	h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-			SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "test-owner", SessionId: h.sessionID},
 		}}},
 	})
 
@@ -1465,8 +1465,8 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 				name: "SetVisibleSession to other session",
 				revoke: func(h *sfHarness) {
 					h.dispatch(&corev1.Event{
-						Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-							SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: "s-other"},
+						Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+							SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "test-owner-2", SessionId: "s-other"},
 						}}},
 					})
 				},
@@ -1496,8 +1496,8 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 			t.Run(rc.name, func(t *testing.T) {
 				h := newSFHarness(t, block, &v1.SharedFile{FileId: "f-ao", Name: "pic.png", SizeBytes: 64, Sha256: sfTestHash(0xe1)})
 				h.dispatch(&corev1.Event{
-					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-						SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+						SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "test-owner", SessionId: h.sessionID},
 					}}},
 				})
 				eff := h.dispatch(&corev1.Event{
@@ -1934,8 +1934,8 @@ func TestSharedFileDownloadCancelDeleteAndAutoOpenTickets(t *testing.T) {
 					})
 				}
 				h.dispatch(&corev1.Event{
-					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-						SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+						SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "test-owner", SessionId: h.sessionID},
 					}}},
 				})
 				eff := h.dispatch(&corev1.Event{

@@ -26,7 +26,6 @@ public  final class MediaEvent extends
     SHARED_FILE_PAUSE_DOWNLOAD(5),
     SHARED_FILE_CANCEL_DOWNLOAD(6),
     SHARED_FILE_DELETE_LOCAL(7),
-    SHARED_FILE_SET_VISIBLE_SESSION(8),
     SHARED_FILE_FORGET_SESSION(9),
     SHARED_FILE_DURATION_PROBED(10),
     SHARED_FILE_LOCAL_MISSING(11),
@@ -84,7 +83,6 @@ public  final class MediaEvent extends
         case 5: return SHARED_FILE_PAUSE_DOWNLOAD;
         case 6: return SHARED_FILE_CANCEL_DOWNLOAD;
         case 7: return SHARED_FILE_DELETE_LOCAL;
-        case 8: return SHARED_FILE_SET_VISIBLE_SESSION;
         case 9: return SHARED_FILE_FORGET_SESSION;
         case 10: return SHARED_FILE_DURATION_PROBED;
         case 11: return SHARED_FILE_LOCAL_MISSING;
@@ -500,78 +498,6 @@ public  final class MediaEvent extends
    */
   private void clearSharedFileDeleteLocal() {
     if (eventCase_ == 7) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int SHARED_FILE_SET_VISIBLE_SESSION_FIELD_NUMBER = 8;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSharedFileSetVisibleSession() {
-    return eventCase_ == 8;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction getSharedFileSetVisibleSession() {
-    if (eventCase_ == 8) {
-       return (io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSharedFileSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 8;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeSharedFileSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 8 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 8;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-   */
-  private void clearSharedFileSetVisibleSession() {
-    if (eventCase_ == 8) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2843,78 +2769,6 @@ public  final class MediaEvent extends
     }
 
     /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSharedFileSetVisibleSession() {
-      return instance.hasSharedFileSetVisibleSession();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction getSharedFileSetVisibleSession() {
-      return instance.getSharedFileSetVisibleSession();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-     */
-    public Builder setSharedFileSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction value) {
-      copyOnWrite();
-      instance.setSharedFileSetVisibleSession(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-     */
-    public Builder setSharedFileSetVisibleSession(
-        io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSharedFileSetVisibleSession(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-     */
-    public Builder mergeSharedFileSetVisibleSession(io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction value) {
-      copyOnWrite();
-      instance.mergeSharedFileSetVisibleSession(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8 [json_name = "sharedFileSetVisibleSession"];</code>
-     */
-    public Builder clearSharedFileSetVisibleSession() {
-      copyOnWrite();
-      instance.clearSharedFileSetVisibleSession();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SharedFileForgetSessionAction shared_file_forget_session = 9 [json_name = "sharedFileForgetSession"];</code>
      */
     @java.lang.Override
@@ -4619,7 +4473,6 @@ public  final class MediaEvent extends
             io.github.lewin671.remoteagent.core.proto.SharedFilePauseDownloadAction.class,
             io.github.lewin671.remoteagent.core.proto.SharedFileCancelDownloadAction.class,
             io.github.lewin671.remoteagent.core.proto.SharedFileDeleteLocalAction.class,
-            io.github.lewin671.remoteagent.core.proto.SharedFileSetVisibleSessionAction.class,
             io.github.lewin671.remoteagent.core.proto.SharedFileForgetSessionAction.class,
             io.github.lewin671.remoteagent.core.proto.SharedFileDurationProbedEvent.class,
             io.github.lewin671.remoteagent.core.proto.SharedFileLocalMissingEvent.class,
@@ -4657,13 +4510,13 @@ public  final class MediaEvent extends
             io.github.lewin671.remoteagent.core.proto.DraftAppendTextAction.class,
           };
           java.lang.String info =
-              "\u0000+\u0001\u0000\u0001++\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
-              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
-              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
-              "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
-              "<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000" +
-              ")<\u0000*<\u0000+<\u0000";
+              "\u0000*\u0001\u0000\u0001+*\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\t<\u0000\n<\u0000\u000b<\u0000" +
+              "\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
+              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
+              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
+              " <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000)<\u0000" +
+              "*<\u0000+<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

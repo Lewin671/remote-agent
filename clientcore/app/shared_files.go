@@ -281,11 +281,6 @@ func (c *Core) dispatchSharedFileEvent(ctx *sync.StepContext, ev *corev1.MediaEv
 		return c.handleSharedFileCancelDownload(ctx, k.SharedFileCancelDownload)
 	case *corev1.MediaEvent_SharedFileDeleteLocal:
 		return c.handleSharedFileDeleteLocal(ctx, k.SharedFileDeleteLocal)
-	case *corev1.MediaEvent_SharedFileSetVisibleSession:
-		if k.SharedFileSetVisibleSession == nil {
-			return nil
-		}
-		return c.setVisibleSessionWithOwner(legacySharedFileVisibleOwner, k.SharedFileSetVisibleSession.SessionId, false)
 	case *corev1.MediaEvent_SharedFileForgetSession:
 		return c.handleSharedFileForgetSession(ctx, k.SharedFileForgetSession)
 	case *corev1.MediaEvent_SharedFileClearAll:

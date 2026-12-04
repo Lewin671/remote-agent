@@ -440,6 +440,8 @@ message SessionEvent {
 }
 
 message MediaEvent {
+  reserved 8;
+  reserved "shared_file_set_visible_session";
   oneof event {
     SessionFetchImageAction session_fetch_image = 1;
     SharedFileConfigEvent shared_file_config = 2;
@@ -448,8 +450,6 @@ message MediaEvent {
     SharedFilePauseDownloadAction shared_file_pause_download = 5;
     SharedFileCancelDownloadAction shared_file_cancel_download = 6;
     SharedFileDeleteLocalAction shared_file_delete_local = 7;
-    // Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-    SharedFileSetVisibleSessionAction shared_file_set_visible_session = 8;
     SharedFileForgetSessionAction shared_file_forget_session = 9;
     SharedFileDurationProbedEvent shared_file_duration_probed = 10;
     SharedFileLocalMissingEvent shared_file_local_missing = 11;
@@ -489,14 +489,14 @@ message MediaEvent {
 }
 
 message ScheduleEvent {
+  reserved 6;
+  reserved "schedule_set_visible_session";
   oneof event {
     ScheduleCacheLoadedEvent schedule_cache_loaded = 1;
     ScheduleCacheWrittenEvent schedule_cache_written = 2;
     ScheduleSeenLoadedEvent schedule_seen_loaded = 3;
     ScheduleLocalContextEvent schedule_local_context = 4;
     ScheduleStringAction schedule_refresh = 5;
-    // Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-    ScheduleStringAction schedule_set_visible_session = 6;
     ScheduleBoolAction schedule_list_open = 7;
     ScheduleTaskRef schedule_select_task = 8;
     ScheduleBoolAction schedule_toggle_ended = 9;

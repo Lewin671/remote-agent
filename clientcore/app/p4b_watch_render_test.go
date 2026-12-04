@@ -174,115 +174,38 @@ func TestUnifiedVisibleSessionStackAndConsumers(t *testing.T) {
 	}
 }
 
-func TestUnifiedVisibleSessionTransitionalCompatibility(t *testing.T) {
+func TestSetVisibleSessionIgnoresEmptyOwnerAndUnwatchClearsStack(t *testing.T) {
 	c := New()
-	// Legacy ScheduleSetVisibleSession uses its own internal owner on the stack.
+	// Empty owner_id is ignored both when stack is empty and when an owner is active.
 	c.Dispatch(&corev1.Event{
-		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSetVisibleSession{
-			ScheduleSetVisibleSession: &corev1.ScheduleStringAction{Value: "s-sched"},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "s-ignored", OwnerId: ""},
 		}}},
 	})
-	if c.m.visibleSessionID != "s-sched" {
-		t.Fatalf("legacy ScheduleSetVisibleSession: visibleSessionID = %q, want s-sched", c.m.visibleSessionID)
+	if c.m.visibleSessionID != "" {
+		t.Fatalf("empty owner_id set visibleSessionID = %q, want empty", c.m.visibleSessionID)
 	}
-	// Legacy SharedFileSetVisibleSession uses a distinct internal owner on the stack.
 	c.Dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-			SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: "s-sf"},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "s-active", OwnerId: "o1"},
 		}}},
 	})
-	if c.m.visibleSessionID != "s-sf" {
-		t.Fatalf("legacy SharedFileSetVisibleSession: visibleSessionID = %q, want s-sf", c.m.visibleSessionID)
-	}
-	// Out-of-order legacy ScheduleSetVisibleSession("") must NOT clobber legacy:shared-file.
 	c.Dispatch(&corev1.Event{
-		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSetVisibleSession{
-			ScheduleSetVisibleSession: &corev1.ScheduleStringAction{Value: ""},
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{SessionId: "", OwnerId: ""},
 		}}},
 	})
-	if c.m.visibleSessionID != "s-sf" {
-		t.Fatalf("legacy ScheduleSetVisibleSession(\"\") clobbered shared-file visible session: got %q, want s-sf", c.m.visibleSessionID)
+	if c.m.visibleSessionID != "s-active" {
+		t.Fatalf("empty owner_id clobbered active owner: visibleSessionID = %q, want s-active", c.m.visibleSessionID)
 	}
 	// SessionWatch(false) clears matching entries on the stack even before sharedFiles is initialized.
 	c.Dispatch(&corev1.Event{
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
-			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-sf", Watched: false},
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-active", Watched: false},
 		}}},
 	})
 	if c.m.visibleSessionID != "" {
 		t.Fatalf("SessionWatch(false) did not clear visibleSessionID: got %q", c.m.visibleSessionID)
-	}
-}
-
-func TestLegacyScheduleClearPreservesSharedFileVisibleSessionAndAutoOpen(t *testing.T) {
-	block := bytes.Repeat([]byte{0x55}, 64)
-	h := newSFHarness(t, 64, &v1.SharedFile{
-		FileId:    "f-legacy-iso",
-		Name:      "notes.pdf",
-		SizeBytes: 64,
-		Sha256:    sfTestHash(0xb2),
-	})
-
-	// Both legacy events report h.sessionID (Android dual-source transitional behavior).
-	h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileSetVisibleSession{
-			SharedFileSetVisibleSession: &corev1.SharedFileSetVisibleSessionAction{SessionId: h.sessionID},
-		}}},
-	})
-	h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSetVisibleSession{
-			ScheduleSetVisibleSession: &corev1.ScheduleStringAction{Value: h.sessionID},
-		}}},
-	})
-
-	effStart := h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
-			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
-				SessionId:         h.sessionID,
-				FileId:            "f-legacy-iso",
-				AutoOpenIfStaying: true,
-			},
-		}}},
-	})
-	insp := findInspectDisk(effStart)
-	effInsp := h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileDiskInspected{
-			SharedFileDiskInspected: &corev1.SharedFileDiskInspectedEvent{
-				OpId:      insp.GetOpId(),
-				SessionId: h.sessionID,
-				FileId:    "f-legacy-iso",
-				Known:     false,
-			},
-		}}},
-	})
-	dc, _ := findDispatchChunk(effInsp)
-
-	// Clearing legacy:schedule alone must NOT clear shared-file's visibleSessionID or revoke autoOpen.
-	h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSetVisibleSession{
-			ScheduleSetVisibleSession: &corev1.ScheduleStringAction{Value: ""},
-		}}},
-	})
-	if h.core.m.visibleSessionID != h.sessionID {
-		t.Fatalf("clearing legacy schedule cleared visibleSessionID: got %q, want %q", h.core.m.visibleSessionID, h.sessionID)
-	}
-
-	effChunk := h.deliverChunkOK(dc, block, 64)
-	wc := findWriteChunk(effChunk)
-	effWrite := h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileWriteChunkResult{
-			SharedFileWriteChunkResult: &corev1.SharedFileWriteChunkResultEvent{OpId: wc.GetOpId(), SessionId: h.sessionID, FileId: "f-legacy-iso", Ok: true},
-		}}},
-	})
-	vc := findVerifyCommit(effWrite)
-	effDone := h.dispatch(&corev1.Event{
-		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileVerifyAndCommitResult{
-			SharedFileVerifyAndCommitResult: &corev1.SharedFileVerifyAndCommitResultEvent{OpId: vc.GetOpId(), SessionId: h.sessionID, FileId: "f-legacy-iso", Ok: true},
-		}}},
-	})
-	comp := findCompleted(effDone)
-	if comp == nil || !comp.AutoOpen {
-		t.Fatalf("expected auto_open=true when only legacy schedule cleared while legacy shared-file stayed visible, got %+v", comp)
 	}
 }
 

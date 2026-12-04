@@ -66,25 +66,6 @@ public interface ScheduleEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ScheduleStringAction getScheduleRefresh();
 
   /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   * @return Whether the scheduleSetVisibleSession field is set.
-   */
-  boolean hasScheduleSetVisibleSession();
-  /**
-   * <pre>
-   * Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.ScheduleStringAction schedule_set_visible_session = 6 [json_name = "scheduleSetVisibleSession"];</code>
-   * @return The scheduleSetVisibleSession.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleStringAction getScheduleSetVisibleSession();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleBoolAction schedule_list_open = 7 [json_name = "scheduleListOpen"];</code>
    * @return Whether the scheduleListOpen field is set.
    */

@@ -604,13 +604,6 @@ export class CoreHost {
       });
     };
   }
-  setVisibleSession(sessionId: string): void {
-    if (this.closed) return;
-    this.dispatchSession({
-      case: "setVisibleSession",
-      value: create(SetVisibleSessionActionSchema, { sessionId }),
-    });
-  }
   sharedFileForgetSession(sessionId: string): void { this.media.sharedFileForgetSession(sessionId); }
   sharedFileClearAll(): void { this.media.sharedFileClearAll(); }
   sharedFileClearAllAndWait(): Promise<void> { return this.media.sharedFileClearAllAndWait(); }

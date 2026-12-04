@@ -215,21 +215,6 @@ public struct PBSharedFileDeleteLocalAction: Sendable {
   public init() {}
 }
 
-/// Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-/// SharedFileSetVisibleSessionAction updates which session page is currently visible for auto-open eligibility.
-/// Empty session_id indicates no session page is visible and revokes all pending auto-open tickets.
-public struct PBSharedFileSetVisibleSessionAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var sessionID: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 /// SharedFileForgetSessionAction drops all local shared-file state and cached files for one session.
 public struct PBSharedFileForgetSessionAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -864,36 +849,6 @@ extension PBSharedFileDeleteLocalAction: SwiftProtobuf.Message, SwiftProtobuf._M
   public static func ==(lhs: PBSharedFileDeleteLocalAction, rhs: PBSharedFileDeleteLocalAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.fileID != rhs.fileID {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBSharedFileSetVisibleSessionAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SharedFileSetVisibleSessionAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.sessionID.isEmpty {
-      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSharedFileSetVisibleSessionAction, rhs: PBSharedFileSetVisibleSessionAction) -> Bool {
-    if lhs.sessionID != rhs.sessionID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

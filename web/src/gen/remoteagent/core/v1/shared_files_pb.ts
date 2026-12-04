@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/shared_files.proto.
  */
 export const file_remoteagent_core_v1_shared_files: GenFile = /*@__PURE__*/
-  fileDesc("CiZyZW1vdGVhZ2VudC9jb3JlL3YxL3NoYXJlZF9maWxlcy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSKRAQoVU2hhcmVkRmlsZUNvbmZpZ0V2ZW50Eh0KFWxvY2FsX2NhY2hlX21heF9ieXRlcxgBIAEoAxJFChFzdG9yYWdlX2Z1bGxfa2luZBgCIAEoDjIqLnJlbW90ZWFnZW50LmNvcmUudjEuU2hhcmVkRmlsZUZhaWx1cmVLaW5kEhIKCnNjYW5fbG9jYWwYAyABKAgi7AEKFFNoYXJlZEZpbGVMb2NhbEVudHJ5EhIKCnNlc3Npb25faWQYASABKAkSDwoHZmlsZV9pZBgCIAEoCRIRCgljb21wbGV0ZWQYAyABKAgSFQoNYnl0ZXNfb25fZGlzaxgEIAEoAxIbChNleHBlY3RlZF9zaXplX2J5dGVzGAUgASgDEhMKC2NodW5rX2J5dGVzGAYgASgFEhgKEGNvbW1pdHRlZF9vZmZzZXQYByABKAMSDgoGc2hhMjU2GAggASgMEhQKDGhhc19kdXJhdGlvbhgJIAEoCBITCgtkdXJhdGlvbl9tcxgKIAEoAyJ3ChtTaGFyZWRGaWxlTG9jYWxTY2FubmVkRXZlbnQSDQoFb3BfaWQYASABKAQSOgoHZW50cmllcxgCIAMoCzIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2hhcmVkRmlsZUxvY2FsRW50cnkSDQoFZXJyb3IYAyABKAkiYgodU2hhcmVkRmlsZVN0YXJ0RG93bmxvYWRBY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJEhwKFGF1dG9fb3Blbl9pZl9zdGF5aW5nGAMgASgIIkQKHVNoYXJlZEZpbGVQYXVzZURvd25sb2FkQWN0aW9uEhIKCnNlc3Npb25faWQYASABKAkSDwoHZmlsZV9pZBgCIAEoCSJFCh5TaGFyZWRGaWxlQ2FuY2VsRG93bmxvYWRBY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJIkIKG1NoYXJlZEZpbGVEZWxldGVMb2NhbEFjdGlvbhISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAkiNwohU2hhcmVkRmlsZVNldFZpc2libGVTZXNzaW9uQWN0aW9uEhIKCnNlc3Npb25faWQYASABKAkiMwodU2hhcmVkRmlsZUZvcmdldFNlc3Npb25BY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCSIaChhTaGFyZWRGaWxlQ2xlYXJBbGxBY3Rpb24iWQodU2hhcmVkRmlsZUR1cmF0aW9uUHJvYmVkRXZlbnQSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJEhMKC2R1cmF0aW9uX21zGAMgASgDIkIKG1NoYXJlZEZpbGVMb2NhbE1pc3NpbmdFdmVudBISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAki0AEKHFNoYXJlZEZpbGVEaXNrSW5zcGVjdGVkRXZlbnQSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEg0KBWtub3duGAQgASgIEhcKD2F2YWlsYWJsZV9ieXRlcxgFIAEoAxI+CgplcnJvcl9raW5kGAYgASgOMioucmVtb3RlYWdlbnQuY29yZS52MS5TaGFyZWRGaWxlSU9FcnJvcktpbmQSFAoMZXJyb3JfZGV0YWlsGAcgASgJIrcBCh9TaGFyZWRGaWxlV3JpdGVDaHVua1Jlc3VsdEV2ZW50Eg0KBW9wX2lkGAEgASgEEhIKCnNlc3Npb25faWQYAiABKAkSDwoHZmlsZV9pZBgDIAEoCRIKCgJvaxgEIAEoCBI+CgplcnJvcl9raW5kGAUgASgOMioucmVtb3RlYWdlbnQuY29yZS52MS5TaGFyZWRGaWxlSU9FcnJvcktpbmQSFAoMZXJyb3JfZGV0YWlsGAYgASgJIucBCiRTaGFyZWRGaWxlVmVyaWZ5QW5kQ29tbWl0UmVzdWx0RXZlbnQSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEgoKAm9rGAQgASgIEj4KCmVycm9yX2tpbmQYBSABKA4yKi5yZW1vdGVhZ2VudC5jb3JlLnYxLlNoYXJlZEZpbGVJT0Vycm9yS2luZBIUCgxlcnJvcl9kZXRhaWwYBiABKAkSFAoMaGFzX2R1cmF0aW9uGAcgASgIEhMKC2R1cmF0aW9uX21zGAggASgDIioKGVNoYXJlZEZpbGVTY2FuTG9jYWxFZmZlY3QSDQoFb3BfaWQYASABKAQiaQobU2hhcmVkRmlsZUluc3BlY3REaXNrRWZmZWN0Eg0KBW9wX2lkGAEgASgEEhIKCnNlc3Npb25faWQYAiABKAkSDwoHZmlsZV9pZBgDIAEoCRIWCg5yZXF1aXJlZF9ieXRlcxgEIAEoAyL9AQoaU2hhcmVkRmlsZVdyaXRlQ2h1bmtFZmZlY3QSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEhQKDGRpc3BsYXlfbmFtZRgEIAEoCRIOCgZvZmZzZXQYBSABKAMSDAoEZGF0YRgGIAEoDBIYChB0b3RhbF9zaXplX2J5dGVzGAcgASgDEhMKC2NodW5rX2J5dGVzGAggASgFEhgKEGNvbW1pdHRlZF9vZmZzZXQYCSABKAMSFwoPZXhwZWN0ZWRfc2hhMjU2GAogASgMEhUKDXJlc2V0X3BhcnRpYWwYCyABKAgizAEKH1NoYXJlZEZpbGVWZXJpZnlBbmRDb21taXRFZmZlY3QSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEhQKDGRpc3BsYXlfbmFtZRgEIAEoCRIYChB0b3RhbF9zaXplX2J5dGVzGAUgASgDEhcKD2V4cGVjdGVkX3NoYTI1NhgGIAEoDBIUCgxkZWxpdmVyX29ubHkYByABKAgSFgoOcHJvYmVfZHVyYXRpb24YCCABKAgiRAodU2hhcmVkRmlsZURlbGV0ZVBhcnRpYWxFZmZlY3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJIkIKG1NoYXJlZEZpbGVEZWxldGVMb2NhbEVmZmVjdBISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAkiMwodU2hhcmVkRmlsZURlbGV0ZVNlc3Npb25FZmZlY3QSEgoKc2Vzc2lvbl9pZBgBIAEoCSIaChhTaGFyZWRGaWxlQ2xlYXJBbGxFZmZlY3QixgEKGVNoYXJlZEZpbGVDb21wbGV0ZWRFZmZlY3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIxCgRraW5kGAQgASgOMiMucmVtb3RlYWdlbnQuY29yZS52MS5TaGFyZWRGaWxlS2luZBISCgpzaXplX2J5dGVzGAUgASgDEhEKCWF1dG9fb3BlbhgGIAEoCBIUCgxkZWxpdmVyX29ubHkYByABKAgqxAEKFVNoYXJlZEZpbGVJT0Vycm9yS2luZBIpCiVTSEFSRURfRklMRV9JT19FUlJPUl9LSU5EX1VOU1BFQ0lGSUVEEAASKgomU0hBUkVEX0ZJTEVfSU9fRVJST1JfS0lORF9TVE9SQUdFX0ZVTEwQARIvCitTSEFSRURfRklMRV9JT19FUlJPUl9LSU5EX0NIRUNLU1VNX01JU01BVENIEAISIwofU0hBUkVEX0ZJTEVfSU9fRVJST1JfS0lORF9PVEhFUhADYgZwcm90bzM", [file_remoteagent_core_v1_session_view]);
+  fileDesc("CiZyZW1vdGVhZ2VudC9jb3JlL3YxL3NoYXJlZF9maWxlcy5wcm90bxITcmVtb3RlYWdlbnQuY29yZS52MSKRAQoVU2hhcmVkRmlsZUNvbmZpZ0V2ZW50Eh0KFWxvY2FsX2NhY2hlX21heF9ieXRlcxgBIAEoAxJFChFzdG9yYWdlX2Z1bGxfa2luZBgCIAEoDjIqLnJlbW90ZWFnZW50LmNvcmUudjEuU2hhcmVkRmlsZUZhaWx1cmVLaW5kEhIKCnNjYW5fbG9jYWwYAyABKAgi7AEKFFNoYXJlZEZpbGVMb2NhbEVudHJ5EhIKCnNlc3Npb25faWQYASABKAkSDwoHZmlsZV9pZBgCIAEoCRIRCgljb21wbGV0ZWQYAyABKAgSFQoNYnl0ZXNfb25fZGlzaxgEIAEoAxIbChNleHBlY3RlZF9zaXplX2J5dGVzGAUgASgDEhMKC2NodW5rX2J5dGVzGAYgASgFEhgKEGNvbW1pdHRlZF9vZmZzZXQYByABKAMSDgoGc2hhMjU2GAggASgMEhQKDGhhc19kdXJhdGlvbhgJIAEoCBITCgtkdXJhdGlvbl9tcxgKIAEoAyJ3ChtTaGFyZWRGaWxlTG9jYWxTY2FubmVkRXZlbnQSDQoFb3BfaWQYASABKAQSOgoHZW50cmllcxgCIAMoCzIpLnJlbW90ZWFnZW50LmNvcmUudjEuU2hhcmVkRmlsZUxvY2FsRW50cnkSDQoFZXJyb3IYAyABKAkiYgodU2hhcmVkRmlsZVN0YXJ0RG93bmxvYWRBY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJEhwKFGF1dG9fb3Blbl9pZl9zdGF5aW5nGAMgASgIIkQKHVNoYXJlZEZpbGVQYXVzZURvd25sb2FkQWN0aW9uEhIKCnNlc3Npb25faWQYASABKAkSDwoHZmlsZV9pZBgCIAEoCSJFCh5TaGFyZWRGaWxlQ2FuY2VsRG93bmxvYWRBY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJIkIKG1NoYXJlZEZpbGVEZWxldGVMb2NhbEFjdGlvbhISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAkiMwodU2hhcmVkRmlsZUZvcmdldFNlc3Npb25BY3Rpb24SEgoKc2Vzc2lvbl9pZBgBIAEoCSIaChhTaGFyZWRGaWxlQ2xlYXJBbGxBY3Rpb24iWQodU2hhcmVkRmlsZUR1cmF0aW9uUHJvYmVkRXZlbnQSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJEhMKC2R1cmF0aW9uX21zGAMgASgDIkIKG1NoYXJlZEZpbGVMb2NhbE1pc3NpbmdFdmVudBISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAki0AEKHFNoYXJlZEZpbGVEaXNrSW5zcGVjdGVkRXZlbnQSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEg0KBWtub3duGAQgASgIEhcKD2F2YWlsYWJsZV9ieXRlcxgFIAEoAxI+CgplcnJvcl9raW5kGAYgASgOMioucmVtb3RlYWdlbnQuY29yZS52MS5TaGFyZWRGaWxlSU9FcnJvcktpbmQSFAoMZXJyb3JfZGV0YWlsGAcgASgJIrcBCh9TaGFyZWRGaWxlV3JpdGVDaHVua1Jlc3VsdEV2ZW50Eg0KBW9wX2lkGAEgASgEEhIKCnNlc3Npb25faWQYAiABKAkSDwoHZmlsZV9pZBgDIAEoCRIKCgJvaxgEIAEoCBI+CgplcnJvcl9raW5kGAUgASgOMioucmVtb3RlYWdlbnQuY29yZS52MS5TaGFyZWRGaWxlSU9FcnJvcktpbmQSFAoMZXJyb3JfZGV0YWlsGAYgASgJIucBCiRTaGFyZWRGaWxlVmVyaWZ5QW5kQ29tbWl0UmVzdWx0RXZlbnQSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEgoKAm9rGAQgASgIEj4KCmVycm9yX2tpbmQYBSABKA4yKi5yZW1vdGVhZ2VudC5jb3JlLnYxLlNoYXJlZEZpbGVJT0Vycm9yS2luZBIUCgxlcnJvcl9kZXRhaWwYBiABKAkSFAoMaGFzX2R1cmF0aW9uGAcgASgIEhMKC2R1cmF0aW9uX21zGAggASgDIioKGVNoYXJlZEZpbGVTY2FuTG9jYWxFZmZlY3QSDQoFb3BfaWQYASABKAQiaQobU2hhcmVkRmlsZUluc3BlY3REaXNrRWZmZWN0Eg0KBW9wX2lkGAEgASgEEhIKCnNlc3Npb25faWQYAiABKAkSDwoHZmlsZV9pZBgDIAEoCRIWCg5yZXF1aXJlZF9ieXRlcxgEIAEoAyL9AQoaU2hhcmVkRmlsZVdyaXRlQ2h1bmtFZmZlY3QSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEhQKDGRpc3BsYXlfbmFtZRgEIAEoCRIOCgZvZmZzZXQYBSABKAMSDAoEZGF0YRgGIAEoDBIYChB0b3RhbF9zaXplX2J5dGVzGAcgASgDEhMKC2NodW5rX2J5dGVzGAggASgFEhgKEGNvbW1pdHRlZF9vZmZzZXQYCSABKAMSFwoPZXhwZWN0ZWRfc2hhMjU2GAogASgMEhUKDXJlc2V0X3BhcnRpYWwYCyABKAgizAEKH1NoYXJlZEZpbGVWZXJpZnlBbmRDb21taXRFZmZlY3QSDQoFb3BfaWQYASABKAQSEgoKc2Vzc2lvbl9pZBgCIAEoCRIPCgdmaWxlX2lkGAMgASgJEhQKDGRpc3BsYXlfbmFtZRgEIAEoCRIYChB0b3RhbF9zaXplX2J5dGVzGAUgASgDEhcKD2V4cGVjdGVkX3NoYTI1NhgGIAEoDBIUCgxkZWxpdmVyX29ubHkYByABKAgSFgoOcHJvYmVfZHVyYXRpb24YCCABKAgiRAodU2hhcmVkRmlsZURlbGV0ZVBhcnRpYWxFZmZlY3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJIkIKG1NoYXJlZEZpbGVEZWxldGVMb2NhbEVmZmVjdBISCgpzZXNzaW9uX2lkGAEgASgJEg8KB2ZpbGVfaWQYAiABKAkiMwodU2hhcmVkRmlsZURlbGV0ZVNlc3Npb25FZmZlY3QSEgoKc2Vzc2lvbl9pZBgBIAEoCSIaChhTaGFyZWRGaWxlQ2xlYXJBbGxFZmZlY3QixgEKGVNoYXJlZEZpbGVDb21wbGV0ZWRFZmZlY3QSEgoKc2Vzc2lvbl9pZBgBIAEoCRIPCgdmaWxlX2lkGAIgASgJEhQKDGRpc3BsYXlfbmFtZRgDIAEoCRIxCgRraW5kGAQgASgOMiMucmVtb3RlYWdlbnQuY29yZS52MS5TaGFyZWRGaWxlS2luZBISCgpzaXplX2J5dGVzGAUgASgDEhEKCWF1dG9fb3BlbhgGIAEoCBIUCgxkZWxpdmVyX29ubHkYByABKAgqxAEKFVNoYXJlZEZpbGVJT0Vycm9yS2luZBIpCiVTSEFSRURfRklMRV9JT19FUlJPUl9LSU5EX1VOU1BFQ0lGSUVEEAASKgomU0hBUkVEX0ZJTEVfSU9fRVJST1JfS0lORF9TVE9SQUdFX0ZVTEwQARIvCitTSEFSRURfRklMRV9JT19FUlJPUl9LSU5EX0NIRUNLU1VNX01JU01BVENIEAISIwofU0hBUkVEX0ZJTEVfSU9fRVJST1JfS0lORF9PVEhFUhADYgZwcm90bzM", [file_remoteagent_core_v1_session_view]);
 
 /**
  * SharedFileConfigEvent configures platform storage policy for Core-driven shared-file downloads.
@@ -261,27 +261,6 @@ export const SharedFileDeleteLocalActionSchema: GenMessage<SharedFileDeleteLocal
   messageDesc(file_remoteagent_core_v1_shared_files, 6);
 
 /**
- * Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
- * SharedFileSetVisibleSessionAction updates which session page is currently visible for auto-open eligibility.
- * Empty session_id indicates no session page is visible and revokes all pending auto-open tickets.
- *
- * @generated from message remoteagent.core.v1.SharedFileSetVisibleSessionAction
- */
-export type SharedFileSetVisibleSessionAction = Message<"remoteagent.core.v1.SharedFileSetVisibleSessionAction"> & {
-  /**
-   * @generated from field: string session_id = 1;
-   */
-  sessionId: string;
-};
-
-/**
- * Describes the message remoteagent.core.v1.SharedFileSetVisibleSessionAction.
- * Use `create(SharedFileSetVisibleSessionActionSchema)` to create a new message.
- */
-export const SharedFileSetVisibleSessionActionSchema: GenMessage<SharedFileSetVisibleSessionAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 7);
-
-/**
  * SharedFileForgetSessionAction drops all local shared-file state and cached files for one session.
  *
  * @generated from message remoteagent.core.v1.SharedFileForgetSessionAction
@@ -298,7 +277,7 @@ export type SharedFileForgetSessionAction = Message<"remoteagent.core.v1.SharedF
  * Use `create(SharedFileForgetSessionActionSchema)` to create a new message.
  */
 export const SharedFileForgetSessionActionSchema: GenMessage<SharedFileForgetSessionAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 8);
+  messageDesc(file_remoteagent_core_v1_shared_files, 7);
 
 /**
  * SharedFileClearAllAction drops all local shared-file state and cached files across all sessions.
@@ -313,7 +292,7 @@ export type SharedFileClearAllAction = Message<"remoteagent.core.v1.SharedFileCl
  * Use `create(SharedFileClearAllActionSchema)` to create a new message.
  */
 export const SharedFileClearAllActionSchema: GenMessage<SharedFileClearAllAction> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 9);
+  messageDesc(file_remoteagent_core_v1_shared_files, 8);
 
 /**
  * SharedFileDurationProbedEvent reports locally probed media duration (in ms) for a video/audio copy.
@@ -342,7 +321,7 @@ export type SharedFileDurationProbedEvent = Message<"remoteagent.core.v1.SharedF
  * Use `create(SharedFileDurationProbedEventSchema)` to create a new message.
  */
 export const SharedFileDurationProbedEventSchema: GenMessage<SharedFileDurationProbedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 10);
+  messageDesc(file_remoteagent_core_v1_shared_files, 9);
 
 /**
  * SharedFileLocalMissingEvent notifies Core that a previously downloaded local copy is no longer on disk
@@ -367,7 +346,7 @@ export type SharedFileLocalMissingEvent = Message<"remoteagent.core.v1.SharedFil
  * Use `create(SharedFileLocalMissingEventSchema)` to create a new message.
  */
 export const SharedFileLocalMissingEventSchema: GenMessage<SharedFileLocalMissingEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 11);
+  messageDesc(file_remoteagent_core_v1_shared_files, 10);
 
 /**
  * SharedFileDiskInspectedEvent reports the result of SharedFileInspectDiskEffect.
@@ -420,7 +399,7 @@ export type SharedFileDiskInspectedEvent = Message<"remoteagent.core.v1.SharedFi
  * Use `create(SharedFileDiskInspectedEventSchema)` to create a new message.
  */
 export const SharedFileDiskInspectedEventSchema: GenMessage<SharedFileDiskInspectedEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 12);
+  messageDesc(file_remoteagent_core_v1_shared_files, 11);
 
 /**
  * SharedFileWriteChunkResultEvent reports the result of SharedFileWriteChunkEffect.
@@ -464,7 +443,7 @@ export type SharedFileWriteChunkResultEvent = Message<"remoteagent.core.v1.Share
  * Use `create(SharedFileWriteChunkResultEventSchema)` to create a new message.
  */
 export const SharedFileWriteChunkResultEventSchema: GenMessage<SharedFileWriteChunkResultEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 13);
+  messageDesc(file_remoteagent_core_v1_shared_files, 12);
 
 /**
  * SharedFileVerifyAndCommitResultEvent reports the result of SharedFileVerifyAndCommitEffect.
@@ -520,7 +499,7 @@ export type SharedFileVerifyAndCommitResultEvent = Message<"remoteagent.core.v1.
  * Use `create(SharedFileVerifyAndCommitResultEventSchema)` to create a new message.
  */
 export const SharedFileVerifyAndCommitResultEventSchema: GenMessage<SharedFileVerifyAndCommitResultEvent> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 14);
+  messageDesc(file_remoteagent_core_v1_shared_files, 13);
 
 /**
  * SharedFileScanLocalEffect instructs the shell to enumerate all persisted completed copies
@@ -540,7 +519,7 @@ export type SharedFileScanLocalEffect = Message<"remoteagent.core.v1.SharedFileS
  * Use `create(SharedFileScanLocalEffectSchema)` to create a new message.
  */
 export const SharedFileScanLocalEffectSchema: GenMessage<SharedFileScanLocalEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 15);
+  messageDesc(file_remoteagent_core_v1_shared_files, 14);
 
 /**
  * SharedFileInspectDiskEffect instructs the shell to check available local storage space
@@ -577,7 +556,7 @@ export type SharedFileInspectDiskEffect = Message<"remoteagent.core.v1.SharedFil
  * Use `create(SharedFileInspectDiskEffectSchema)` to create a new message.
  */
 export const SharedFileInspectDiskEffectSchema: GenMessage<SharedFileInspectDiskEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 16);
+  messageDesc(file_remoteagent_core_v1_shared_files, 15);
 
 /**
  * SharedFileWriteChunkEffect instructs the shell to write one validated, unpadded chunk to
@@ -663,7 +642,7 @@ export type SharedFileWriteChunkEffect = Message<"remoteagent.core.v1.SharedFile
  * Use `create(SharedFileWriteChunkEffectSchema)` to create a new message.
  */
 export const SharedFileWriteChunkEffectSchema: GenMessage<SharedFileWriteChunkEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 17);
+  messageDesc(file_remoteagent_core_v1_shared_files, 16);
 
 /**
  * SharedFileVerifyAndCommitEffect instructs the shell to compute SHA-256 over the first
@@ -730,7 +709,7 @@ export type SharedFileVerifyAndCommitEffect = Message<"remoteagent.core.v1.Share
  * Use `create(SharedFileVerifyAndCommitEffectSchema)` to create a new message.
  */
 export const SharedFileVerifyAndCommitEffectSchema: GenMessage<SharedFileVerifyAndCommitEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 18);
+  messageDesc(file_remoteagent_core_v1_shared_files, 17);
 
 /**
  * SharedFileDeletePartialEffect instructs the shell to remove partial chunks and partial metadata.
@@ -754,7 +733,7 @@ export type SharedFileDeletePartialEffect = Message<"remoteagent.core.v1.SharedF
  * Use `create(SharedFileDeletePartialEffectSchema)` to create a new message.
  */
 export const SharedFileDeletePartialEffectSchema: GenMessage<SharedFileDeletePartialEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 19);
+  messageDesc(file_remoteagent_core_v1_shared_files, 18);
 
 /**
  * SharedFileDeleteLocalEffect instructs the shell to remove both the committed local copy and any partial files.
@@ -778,7 +757,7 @@ export type SharedFileDeleteLocalEffect = Message<"remoteagent.core.v1.SharedFil
  * Use `create(SharedFileDeleteLocalEffectSchema)` to create a new message.
  */
 export const SharedFileDeleteLocalEffectSchema: GenMessage<SharedFileDeleteLocalEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 20);
+  messageDesc(file_remoteagent_core_v1_shared_files, 19);
 
 /**
  * SharedFileDeleteSessionEffect instructs the shell to remove all cached and partial files for a session.
@@ -797,7 +776,7 @@ export type SharedFileDeleteSessionEffect = Message<"remoteagent.core.v1.SharedF
  * Use `create(SharedFileDeleteSessionEffectSchema)` to create a new message.
  */
 export const SharedFileDeleteSessionEffectSchema: GenMessage<SharedFileDeleteSessionEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 21);
+  messageDesc(file_remoteagent_core_v1_shared_files, 20);
 
 /**
  * SharedFileClearAllEffect instructs the shell to remove all cached and partial shared files across all sessions.
@@ -812,7 +791,7 @@ export type SharedFileClearAllEffect = Message<"remoteagent.core.v1.SharedFileCl
  * Use `create(SharedFileClearAllEffectSchema)` to create a new message.
  */
 export const SharedFileClearAllEffectSchema: GenMessage<SharedFileClearAllEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 22);
+  messageDesc(file_remoteagent_core_v1_shared_files, 21);
 
 /**
  * SharedFileCompletedEffect notifies the shell that a shared-file download finished and verified.
@@ -867,7 +846,7 @@ export type SharedFileCompletedEffect = Message<"remoteagent.core.v1.SharedFileC
  * Use `create(SharedFileCompletedEffectSchema)` to create a new message.
  */
 export const SharedFileCompletedEffectSchema: GenMessage<SharedFileCompletedEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_shared_files, 23);
+  messageDesc(file_remoteagent_core_v1_shared_files, 22);
 
 /**
  * SharedFileIOErrorKind classifies platform local-storage and verification errors reported

@@ -88,13 +88,6 @@ message SharedFileDeleteLocalAction {
   string file_id = 2;
 }
 
-// Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-// SharedFileSetVisibleSessionAction updates which session page is currently visible for auto-open eligibility.
-// Empty session_id indicates no session page is visible and revokes all pending auto-open tickets.
-message SharedFileSetVisibleSessionAction {
-  string session_id = 1;
-}
-
 // SharedFileForgetSessionAction drops all local shared-file state and cached files for one session.
 message SharedFileForgetSessionAction {
   string session_id = 1;

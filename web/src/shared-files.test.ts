@@ -695,7 +695,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       });
       host.watchSession("s-smoke");
       host.sessionOpen("s-smoke", false, false);
-      host.setVisibleSession("s-smoke");
+      const leaveVisible = host.enterVisibleSession("s-smoke");
 
       const getCard = (fid: string) => {
         const vm = host.viewSession("s-smoke");
@@ -724,7 +724,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       expect(opened).toEqual([{ sid: "s-smoke", fileId: "f-resumed", size: smallBytes.length }]);
 
       // Leaving session revokes auto-open for f-small.
-      host.setVisibleSession("");
+      leaveVisible();
       host.sharedFileStartDownload("s-smoke", "f-small", true);
       await vi.waitFor(() => {
         expect(getCard("f-small")?.status).toBe(SharedFileCardStatus.DOWNLOADED);
@@ -733,7 +733,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
 
       // > localCacheMaxBytes file (2 MiB + 1 B across 3 chunks and 3 streaming SHA-256 slices):
       // Core sets deliver_only = true -> triggers browser save, returns to AVAILABLE, not cached.
-      host.setVisibleSession("s-smoke");
+      host.enterVisibleSession("s-smoke");
       host.sharedFileStartDownload("s-smoke", "f-large", true);
       await vi.waitFor(() => {
         expect(delivered).toHaveLength(1);

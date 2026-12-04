@@ -2222,15 +2222,6 @@ public struct PBCoreMediaEvent: Sendable {
     set {event = .sharedFileDeleteLocal(newValue)}
   }
 
-  /// Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-  public var sharedFileSetVisibleSession: PBSharedFileSetVisibleSessionAction {
-    get {
-      if case .sharedFileSetVisibleSession(let v)? = event {return v}
-      return PBSharedFileSetVisibleSessionAction()
-    }
-    set {event = .sharedFileSetVisibleSession(newValue)}
-  }
-
   public var sharedFileForgetSession: PBSharedFileForgetSessionAction {
     get {
       if case .sharedFileForgetSession(let v)? = event {return v}
@@ -2521,8 +2512,6 @@ public struct PBCoreMediaEvent: Sendable {
     case sharedFilePauseDownload(PBSharedFilePauseDownloadAction)
     case sharedFileCancelDownload(PBSharedFileCancelDownloadAction)
     case sharedFileDeleteLocal(PBSharedFileDeleteLocalAction)
-    /// Transitional: Android/iOS 迁移到 SessionEvent.set_visible_session 后删除。
-    case sharedFileSetVisibleSession(PBSharedFileSetVisibleSessionAction)
     case sharedFileForgetSession(PBSharedFileForgetSessionAction)
     case sharedFileDurationProbed(PBSharedFileDurationProbedEvent)
     case sharedFileLocalMissing(PBSharedFileLocalMissingEvent)
@@ -2609,15 +2598,6 @@ public struct PBCoreScheduleEvent: Sendable {
       return PBScheduleStringAction()
     }
     set {event = .scheduleRefresh(newValue)}
-  }
-
-  /// Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-  public var scheduleSetVisibleSession: PBScheduleStringAction {
-    get {
-      if case .scheduleSetVisibleSession(let v)? = event {return v}
-      return PBScheduleStringAction()
-    }
-    set {event = .scheduleSetVisibleSession(newValue)}
   }
 
   public var scheduleListOpen: PBScheduleBoolAction {
@@ -2868,8 +2848,6 @@ public struct PBCoreScheduleEvent: Sendable {
     case scheduleSeenLoaded(PBScheduleSeenLoadedEvent)
     case scheduleLocalContext(PBScheduleLocalContextEvent)
     case scheduleRefresh(PBScheduleStringAction)
-    /// Transitional: Android 迁移到 SessionEvent.set_visible_session 后删除。
-    case scheduleSetVisibleSession(PBScheduleStringAction)
     case scheduleListOpen(PBScheduleBoolAction)
     case scheduleSelectTask(PBScheduleTaskRef)
     case scheduleToggleEnded(PBScheduleBoolAction)
@@ -8879,7 +8857,7 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MediaEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{3}shared_file_set_visible_session\0\u{3}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{3}draft_dismiss_notice\0\u{3}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_fetch_image\0\u{3}shared_file_config\0\u{3}shared_file_local_scanned\0\u{3}shared_file_start_download\0\u{3}shared_file_pause_download\0\u{3}shared_file_cancel_download\0\u{3}shared_file_delete_local\0\u{4}\u{2}shared_file_forget_session\0\u{3}shared_file_duration_probed\0\u{3}shared_file_local_missing\0\u{3}shared_file_clear_all\0\u{3}shared_file_disk_inspected\0\u{3}shared_file_write_chunk_result\0\u{3}shared_file_verify_and_commit_result\0\u{3}attachment_config\0\u{3}draft_storage_listed\0\u{3}draft_storage_read_result\0\u{3}draft_storage_write_result\0\u{3}draft_open\0\u{3}draft_set_text\0\u{3}draft_set_target_machine\0\u{3}draft_reserve_slots\0\u{3}draft_release_slots\0\u{3}draft_add_items\0\u{3}draft_remove_item\0\u{3}draft_retry_item\0\u{3}draft_set_original\0\u{3}draft_clear\0\u{3}draft_forget_session\0\u{3}draft_clear_all\0\u{3}draft_dismiss_notice\0\u{3}attachment_pause_upload\0\u{3}attachment_resume_upload\0\u{3}attachment_prepare_image_result\0\u{3}attachment_hash_file_result\0\u{3}attachment_read_chunk_result\0\u{3}draft_send_session\0\u{3}draft_put_back_input\0\u{3}draft_image_viewer_open\0\u{3}draft_image_viewer_navigate\0\u{3}draft_image_viewer_close\0\u{3}draft_append_text\0\u{b}shared_file_set_visible_session\0\u{c}\u{8}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8976,19 +8954,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .sharedFileDeleteLocal(v)
-        }
-      }()
-      case 8: try {
-        var v: PBSharedFileSetVisibleSessionAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .sharedFileSetVisibleSession(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .sharedFileSetVisibleSession(v)
         }
       }()
       case 9: try {
@@ -9485,10 +9450,6 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       guard case .sharedFileDeleteLocal(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
     }()
-    case .sharedFileSetVisibleSession?: try {
-      guard case .sharedFileSetVisibleSession(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-    }()
     case .sharedFileForgetSession?: try {
       guard case .sharedFileForgetSession(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
@@ -9643,7 +9604,7 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{3}schedule_set_visible_session\0\u{3}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{3}schedule_rename\0\u{3}schedule_set_notify\0\u{3}schedule_update_message\0\u{3}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{4}\u{2}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{3}schedule_rename\0\u{3}schedule_set_notify\0\u{3}schedule_update_message\0\u{3}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0\u{b}schedule_set_visible_session\0\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9714,19 +9675,6 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .scheduleRefresh(v)
-        }
-      }()
-      case 6: try {
-        var v: PBScheduleStringAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .scheduleSetVisibleSession(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .scheduleSetVisibleSession(v)
         }
       }()
       case 7: try {
@@ -10149,10 +10097,6 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .scheduleRefresh?: try {
       guard case .scheduleRefresh(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    }()
-    case .scheduleSetVisibleSession?: try {
-      guard case .scheduleSetVisibleSession(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     }()
     case .scheduleListOpen?: try {
       guard case .scheduleListOpen(let v)? = self.event else { preconditionFailure() }

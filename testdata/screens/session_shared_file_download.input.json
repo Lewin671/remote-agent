@@ -140,8 +140,9 @@
     },
     {
       "event": {
-        "media": {
-          "sharedFileSetVisibleSession": {
+        "session": {
+          "setVisibleSession": {
+            "ownerId": "golden-session",
             "sessionId": "s-dl"
           }
         },
