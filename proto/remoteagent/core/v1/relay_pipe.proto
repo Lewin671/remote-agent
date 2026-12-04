@@ -337,4 +337,9 @@ message TerminalStateChangedEffect {
   bool open_ok = 7;
   Text open_error = 8;
   TerminalStateReason reason = 9;
+  // Ordered plaintext terminal inputs guaranteed not to have been applied by
+  // the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+  // tail), populated on rebuild confirmation and abnormal closes such as
+  // reconnect_timeout when non-empty.
+  repeated bytes unsent_input_drafts = 10;
 }

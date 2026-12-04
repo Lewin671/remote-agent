@@ -16,6 +16,7 @@ public  final class TerminalStateChangedEffect extends
     TerminalStateChangedEffectOrBuilder {
   private TerminalStateChangedEffect() {
     streamId_ = "";
+    unsentInputDrafts_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int OP_ID_FIELD_NUMBER = 1;
@@ -322,6 +323,127 @@ public  final class TerminalStateChangedEffect extends
   private void clearReason() {
 
     reason_ = 0;
+  }
+
+  public static final int UNSENT_INPUT_DRAFTS_FIELD_NUMBER = 10;
+  private com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> unsentInputDrafts_;
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @return A list containing the unsentInputDrafts.
+   */
+  @java.lang.Override
+  public java.util.List<com.google.protobuf.ByteString>
+      getUnsentInputDraftsList() {
+    return unsentInputDrafts_;
+  }
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @return The count of unsentInputDrafts.
+   */
+  @java.lang.Override
+  public int getUnsentInputDraftsCount() {
+    return unsentInputDrafts_.size();
+  }
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @param index The index of the element to return.
+   * @return The unsentInputDrafts at the given index.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getUnsentInputDrafts(int index) {
+    return unsentInputDrafts_.get(index);
+  }
+  private void ensureUnsentInputDraftsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<com.google.protobuf.ByteString> tmp = unsentInputDrafts_;
+    if (!tmp.isModifiable()) {
+      unsentInputDrafts_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @param index The index to set the value at.
+   * @param value The unsentInputDrafts to set.
+   */
+  private void setUnsentInputDrafts(
+      int index, com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  ensureUnsentInputDraftsIsMutable();
+    unsentInputDrafts_.set(index, value);
+  }
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @param value The unsentInputDrafts to add.
+   */
+  private void addUnsentInputDrafts(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  ensureUnsentInputDraftsIsMutable();
+    unsentInputDrafts_.add(value);
+  }
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @param values The unsentInputDrafts to add.
+   */
+  private void addAllUnsentInputDrafts(
+      java.lang.Iterable<? extends com.google.protobuf.ByteString> values) {
+    ensureUnsentInputDraftsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, unsentInputDrafts_);
+  }
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   */
+  private void clearUnsentInputDrafts() {
+    unsentInputDrafts_ = emptyProtobufList();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect parseFrom(
@@ -740,6 +862,124 @@ public  final class TerminalStateChangedEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @return A list containing the unsentInputDrafts.
+     */
+    @java.lang.Override
+    public java.util.List<com.google.protobuf.ByteString>
+        getUnsentInputDraftsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getUnsentInputDraftsList());
+    }
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @return The count of unsentInputDrafts.
+     */
+    @java.lang.Override
+    public int getUnsentInputDraftsCount() {
+      return instance.getUnsentInputDraftsCount();
+    }
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @param index The index of the element to return.
+     * @return The unsentInputDrafts at the given index.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getUnsentInputDrafts(int index) {
+      return instance.getUnsentInputDrafts(index);
+    }
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @param value The unsentInputDrafts to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUnsentInputDrafts(
+        int index, com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setUnsentInputDrafts(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @param value The unsentInputDrafts to add.
+     * @return This builder for chaining.
+     */
+    public Builder addUnsentInputDrafts(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.addUnsentInputDrafts(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @param values The unsentInputDrafts to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllUnsentInputDrafts(
+        java.lang.Iterable<? extends com.google.protobuf.ByteString> values) {
+      copyOnWrite();
+      instance.addAllUnsentInputDrafts(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Ordered plaintext terminal inputs guaranteed not to have been applied by
+     * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+     * tail), populated on rebuild confirmation and abnormal closes such as
+     * reconnect_timeout when non-empty.
+     * </pre>
+     *
+     * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUnsentInputDrafts() {
+      copyOnWrite();
+      instance.clearUnsentInputDrafts();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.TerminalStateChangedEffect)
   }
   @java.lang.Override
@@ -765,10 +1005,11 @@ public  final class TerminalStateChangedEffect extends
             "openOk_",
             "openError_",
             "reason_",
+            "unsentInputDrafts_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\t\b\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\f" +
-              "\u0004\u1009\u0000\u0006\u0007\u0007\u0007\b\u1009\u0001\t\f";
+              "\u0000\t\u0000\u0001\u0001\n\t\u0000\u0001\u0000\u0001\u0003\u0002\u0208\u0003\f" +
+              "\u0004\u1009\u0000\u0006\u0007\u0007\u0007\b\u1009\u0001\t\f\n\u001c";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

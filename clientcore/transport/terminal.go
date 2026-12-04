@@ -68,6 +68,7 @@ type CoordTerminalState struct {
 	State             uint32
 	Reason            string
 	NeedsConfirmation bool
+	UnsentSeqs        []uint64
 }
 
 // CoordTerminalInputReady notifies the terminal send pump that input cache
@@ -131,6 +132,7 @@ type clientTermStream struct {
 	barrierID             []byte
 	barrierSentAt         int64
 	needsConfirm          bool
+	finalStatus           *linkcore.TermStatusSnapshot
 	replaySentSeq         uint64
 	replayDueAt           int64
 	replayAttempts        int
@@ -365,6 +367,16 @@ func (c *Coordinator) TerminalInputCanAccept(now int64, streamID string, isInput
 		return true
 	}
 	return ct.stream.CanCacheInput(estimatedCharge, isInput)
+}
+
+// TerminalInputCacheHas reports whether seq is currently held in the stream's
+// linkcore input cache.
+func (c *Coordinator) TerminalInputCacheHas(streamID string, seq uint64) bool {
+	ct := c.termStreams[streamID]
+	if ct == nil {
+		return false
+	}
+	return ct.stream.HasCachedInput(seq)
 }
 
 func (c *Coordinator) isRecoverableInputCacheErr(ct *clientTermStream, err error, isInput bool, sealedLen int) bool {
@@ -708,7 +720,14 @@ func (c *Coordinator) TerminalDirectConfirmRebuild(now int64, streamID string) [
 	if ct == nil {
 		return nil
 	}
-	_ = ct.stream.ConfirmRebuild(nil)
+	unsent := ct.stream.ConfirmRebuild(ct.finalStatus)
+	var unsentSeqs []uint64
+	for _, f := range unsent {
+		if f.IsInput {
+			unsentSeqs = append(unsentSeqs, f.Seq)
+		}
+	}
+	ct.finalStatus = nil
 	ct.needsConfirm = false
 	ct.disconnectedAll = false
 	if r, _, _, ok := c.activeTerminalRound(now, ct.machineID); ok && ct.directAttached {
@@ -724,7 +743,7 @@ func (c *Coordinator) TerminalDirectConfirmRebuild(now int64, streamID string) [
 		}
 	}
 	delete(c.termStreams, streamID)
-	c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "rebuild_confirmed"})
+	c.emit(CoordTerminalState{StreamID: streamID, State: TermStateClosed, Reason: "rebuild_confirmed", UnsentSeqs: unsentSeqs})
 	return c.take()
 }
 
@@ -1074,6 +1093,11 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 			prevPaused := ct.stream.Paused
 			if failStop := ct.stream.ApplyInputAck(ack.State); failStop {
 				ct.needsConfirm = true
+				ct.finalStatus = &linkcore.TermStatusSnapshot{
+					Available: true,
+					Final:     true,
+					State:     linkcore.TermFlowState{ToDaemon: ack.State},
+				}
 				c.emit(CoordTerminalState{
 					StreamID:          ct.streamID,
 					State:             TermStateFailStop,
@@ -1097,6 +1121,11 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 		}
 		_ = ct.stream.ApplyInputAck(sf.State.ToDaemon)
 		ct.needsConfirm = true
+		ct.finalStatus = &linkcore.TermStatusSnapshot{
+			Available: true,
+			Final:     true,
+			State:     sf.State,
+		}
 		c.emit(CoordTerminalState{
 			StreamID:          ct.streamID,
 			State:             TermStateFailStop,
@@ -1171,6 +1200,11 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 		if needConfirm {
 			ct.needsConfirm = true
 			ct.disconnectedAll = false
+			if ct.stream.FailedInputSeq() != 0 {
+				snapFinal := snap
+				snapFinal.Final = true
+				ct.finalStatus = &snapFinal
+			}
 			c.emit(CoordTerminalState{
 				StreamID:          ct.streamID,
 				State:             TermStateFailStop,
@@ -1259,6 +1293,11 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 		if rep.Final {
 			ct.needsConfirm = true
 			ct.disconnectedAll = false
+			ct.finalStatus = &linkcore.TermStatusSnapshot{
+				Available: true,
+				Final:     true,
+				State:     rep.State,
+			}
 			c.emit(CoordTerminalState{
 				StreamID:          ct.streamID,
 				State:             TermStateInstanceChange,

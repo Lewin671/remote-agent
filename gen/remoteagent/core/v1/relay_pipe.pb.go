@@ -2236,17 +2236,22 @@ func (x *TerminalDeliverOutputEffect) GetConsumedBytes() uint32 {
 }
 
 type TerminalStateChangedEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
-	StreamId      string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
-	State         TerminalLifecycleState `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.TerminalLifecycleState" json:"state,omitempty"`
-	ReasonText    *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
-	OpenSettled   bool                   `protobuf:"varint,6,opt,name=open_settled,json=openSettled,proto3" json:"open_settled,omitempty"`
-	OpenOk        bool                   `protobuf:"varint,7,opt,name=open_ok,json=openOk,proto3" json:"open_ok,omitempty"`
-	OpenError     *Text                  `protobuf:"bytes,8,opt,name=open_error,json=openError,proto3" json:"open_error,omitempty"`
-	Reason        TerminalStateReason    `protobuf:"varint,9,opt,name=reason,proto3,enum=remoteagent.core.v1.TerminalStateReason" json:"reason,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	OpId        uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
+	StreamId    string                 `protobuf:"bytes,2,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	State       TerminalLifecycleState `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.TerminalLifecycleState" json:"state,omitempty"`
+	ReasonText  *Text                  `protobuf:"bytes,4,opt,name=reason_text,json=reasonText,proto3" json:"reason_text,omitempty"`
+	OpenSettled bool                   `protobuf:"varint,6,opt,name=open_settled,json=openSettled,proto3" json:"open_settled,omitempty"`
+	OpenOk      bool                   `protobuf:"varint,7,opt,name=open_ok,json=openOk,proto3" json:"open_ok,omitempty"`
+	OpenError   *Text                  `protobuf:"bytes,8,opt,name=open_error,json=openError,proto3" json:"open_error,omitempty"`
+	Reason      TerminalStateReason    `protobuf:"varint,9,opt,name=reason,proto3,enum=remoteagent.core.v1.TerminalStateReason" json:"reason,omitempty"`
+	// Ordered plaintext terminal inputs guaranteed not to have been applied by
+	// the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+	// tail), populated on rebuild confirmation and abnormal closes such as
+	// reconnect_timeout when non-empty.
+	UnsentInputDrafts [][]byte `protobuf:"bytes,10,rep,name=unsent_input_drafts,json=unsentInputDrafts,proto3" json:"unsent_input_drafts,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *TerminalStateChangedEffect) Reset() {
@@ -2333,6 +2338,13 @@ func (x *TerminalStateChangedEffect) GetReason() TerminalStateReason {
 		return x.Reason
 	}
 	return TerminalStateReason_TERMINAL_STATE_REASON_UNSPECIFIED
+}
+
+func (x *TerminalStateChangedEffect) GetUnsentInputDrafts() [][]byte {
+	if x != nil {
+		return x.UnsentInputDrafts
+	}
+	return nil
 }
 
 var File_remoteagent_core_v1_relay_pipe_proto protoreflect.FileDescriptor
@@ -2486,7 +2498,7 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12C\n" +
 	"\x06frames\x18\x02 \x03(\v2+.remoteagent.core.v1.TerminalDeliveredFrameR\x06frames\x12'\n" +
 	"\x0fconsumed_frames\x18\x03 \x01(\rR\x0econsumedFrames\x12%\n" +
-	"\x0econsumed_bytes\x18\x04 \x01(\rR\rconsumedBytes\"\x98\x03\n" +
+	"\x0econsumed_bytes\x18\x04 \x01(\rR\rconsumedBytes\"\xc8\x03\n" +
 	"\x1aTerminalStateChangedEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1b\n" +
 	"\tstream_id\x18\x02 \x01(\tR\bstreamId\x12A\n" +
@@ -2497,7 +2509,9 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\aopen_ok\x18\a \x01(\bR\x06openOk\x128\n" +
 	"\n" +
 	"open_error\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\topenError\x12@\n" +
-	"\x06reason\x18\t \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\x06reasonJ\x04\b\x05\x10\x06R\vreason_code*\x8f\n" +
+	"\x06reason\x18\t \x01(\x0e2(.remoteagent.core.v1.TerminalStateReasonR\x06reason\x12.\n" +
+	"\x13unsent_input_drafts\x18\n" +
+	" \x03(\fR\x11unsentInputDraftsJ\x04\b\x05\x10\x06R\vreason_code*\x8f\n" +
 	"\n" +
 	"\x0eRelayRpcMethod\x12 \n" +
 	"\x1cRELAY_RPC_METHOD_UNSPECIFIED\x10\x00\x12(\n" +

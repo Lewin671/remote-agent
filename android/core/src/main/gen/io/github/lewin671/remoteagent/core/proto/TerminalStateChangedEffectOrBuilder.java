@@ -83,4 +83,42 @@ public interface TerminalStateChangedEffectOrBuilder extends
    * @return The reason.
    */
   io.github.lewin671.remoteagent.core.proto.TerminalStateReason getReason();
+
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @return A list containing the unsentInputDrafts.
+   */
+  java.util.List<com.google.protobuf.ByteString> getUnsentInputDraftsList();
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @return The count of unsentInputDrafts.
+   */
+  int getUnsentInputDraftsCount();
+  /**
+   * <pre>
+   * Ordered plaintext terminal inputs guaranteed not to have been applied by
+   * the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+   * tail), populated on rebuild confirmation and abnormal closes such as
+   * reconnect_timeout when non-empty.
+   * </pre>
+   *
+   * <code>repeated bytes unsent_input_drafts = 10 [json_name = "unsentInputDrafts"];</code>
+   * @param index The index of the element to return.
+   * @return The unsentInputDrafts at the given index.
+   */
+  com.google.protobuf.ByteString getUnsentInputDrafts(int index);
 }

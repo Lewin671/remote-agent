@@ -13,6 +13,7 @@ import (
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"github.com/Lewin671/remote-agent/shared/linkcore"
+	"github.com/Lewin671/remote-agent/shared/peerwire"
 	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
@@ -396,7 +397,7 @@ func TestTerminalPipeG5_LargeInputDirectAndRelayBackpressure(t *testing.T) {
 					},
 				}}},
 			})
-			out = append(out, res.Effects...)
+			out = append(out, h.drainCryptoEffects(res.Effects)...)
 		}
 		return out
 	}
@@ -763,4 +764,451 @@ func TestTerminalPipeG5_DirectOpenCapacityDoesNotSubmitOpenTerminal(t *testing.T
 	if _, exists := h.eng.activeTerminals[openSock.StreamId]; exists {
 		t.Fatalf("expected 9th terminal cleaned up from activeTerminals")
 	}
+}
+
+func TestTerminalPipe_BackpressuredSendQueueUnsentDrafts(t *testing.T) {
+	makePayload := func(n int, seed byte) []byte {
+		out := make([]byte, n)
+		for i := range out {
+			out[i] = byte((int(seed)*17 + i*31 + i/257) & 0xff)
+		}
+		return out
+	}
+	sendDaemonControl := func(h *directSyncHarness, ctrlType uint64, body []byte) []*corev1.Effect {
+		t.Helper()
+		var daemonRaw [][]byte
+		var handleDaemon func([]linkcore.Effect)
+		handleDaemon = func(effs []linkcore.Effect) {
+			for _, eff := range effs {
+				switch eff := eff.(type) {
+				case linkcore.SignFrame:
+					sig := ed25519.Sign(h.daemon.signPriv, eff.Message)
+					handleDaemon(h.daemonSec.Handle(linkcore.FrameSigned{Op: eff.Op, Signature: sig}, uint64(h.now)))
+				case linkcore.TransmitFrame:
+					daemonRaw = append(daemonRaw, eff.Raw)
+				}
+			}
+		}
+		handleDaemon(h.daemonSec.Handle(linkcore.QueueControl{Type: ctrlType, Body: body}, uint64(h.now)))
+		if len(daemonRaw) == 0 {
+			t.Fatalf("daemon failed to emit control type %d", ctrlType)
+		}
+		var out []*corev1.Effect
+		for _, raw := range daemonRaw {
+			rawFrame := protowire.AppendBytes(protowire.AppendTag(nil, 11, protowire.BytesType), raw)
+			res := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+					StreamRawFrame: &corev1.StreamRawFrameEvent{
+						LegId:          h.eng.legID,
+						RawServerFrame: rawFrame,
+					},
+				}}},
+			})
+			out = append(out, h.drainCryptoEffects(res.Effects)...)
+		}
+		return out
+	}
+	openDirectTerm := func(t *testing.T, sid string) (*directSyncHarness, string, []byte) {
+		t.Helper()
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList(sid)
+		h.driveDirectHandshake()
+		h.ensureSessionSeed(sid)
+		openRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 1, SessionId: sid, MachineId: h.daemon.id},
+			}}},
+		})
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range openRes.Effects {
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		if openSock == nil {
+			t.Fatal("expected TerminalOpenSocketEffect")
+		}
+		streamID := openSock.StreamId
+		sockRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: openSock.LegId, Opened: true},
+			}}},
+		})
+		_ = h.drainCryptoEffects(sockRes.Effects)
+		ts := h.eng.activeTerminals[streamID]
+		confirmRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.onTerminalOpenCmdSettled(ctx, ts.openReqID, outcome.Executed, "", world.Reason{})
+		})
+		_ = h.drainCryptoEffects(confirmRes.Effects)
+		return h, streamID, openSock.LegId
+	}
+	findTermState := func(effects []*corev1.Effect, want corev1.TerminalLifecycleState) *corev1.TerminalStateChangedEffect {
+		for _, eff := range effects {
+			if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == want {
+				return st
+			}
+		}
+		return nil
+	}
+
+	t.Run("fail_stop_confirm_rebuild_includes_not_applied_and_queued_inputs", func(t *testing.T) {
+		h, streamID, _ := openDirectTerm(t, "s-unsent-failstop")
+		paste := makePayload(80*1024, 1) // 10 x 8 KiB chunks: 7 fill inputCache, 3 wait in sendQueue
+		tail := []byte("tail-command\n")
+
+		res1 := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: paste},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res1.Effects)
+		res2 := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: tail},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res2.Effects)
+
+		ts := h.eng.activeTerminals[streamID]
+		if ts == nil || !ts.waitingInputCache || len(ts.sendQueue) != 2 {
+			t.Fatalf("expected backpressured sendQueue len=2, got ts=%+v", ts)
+		}
+		sentChunks := int(ts.nextOutSeq)
+		if sentChunks < 2 || sentChunks >= 10 {
+			t.Fatalf("expected partial chunks cached before backpressure, got sentChunks=%d", sentChunks)
+		}
+
+		// Daemon sends ControlStreamFailed: seqs 1..sentChunks-2 applied, seq sentChunks-1 failed, seq sentChunks NotApplied.
+		failSeq := uint64(sentChunks - 1)
+		notAppliedSeq := uint64(sentChunks)
+		sfBody := linkcore.EncodeStreamFailed(linkcore.StreamFailedMsg{
+			Stream: streamID,
+			InputFailure: linkcore.TermFrameStatus{
+				Seq:     failSeq,
+				Outcome: linkcore.TermOutcomeInputPartialUnknown,
+			},
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed:      failSeq,
+					InputSuccess:   failSeq - 1,
+					FailedInputSeq: failSeq,
+					Details: []linkcore.TermFrameStatus{
+						{Seq: failSeq, Outcome: linkcore.TermOutcomeInputPartialUnknown},
+						{Seq: notAppliedSeq, Outcome: linkcore.TermOutcomeNotApplied},
+					},
+				},
+			},
+		})
+		failEffs := sendDaemonControl(h, linkcore.ControlStreamFailed, sfBody)
+		if st := findTermState(failEffs, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT); st == nil {
+			t.Fatalf("expected CONFIRM_INPUT on ControlStreamFailed, got %+v", failEffs)
+		}
+
+		rebuildRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalConfirmRebuild{
+				TerminalConfirmRebuild: &corev1.TerminalConfirmRebuildAction{StreamId: streamID},
+			}}},
+		})
+		st := findTermState(rebuildRes.Effects, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD)
+		if st == nil {
+			t.Fatalf("expected REBUILD effect on TerminalConfirmRebuild, got %+v", rebuildRes.Effects)
+		}
+		got := bytes.Join(st.UnsentInputDrafts, nil)
+		// Expected: notAppliedSeq chunk + unsealed paste tail + tail command.
+		want := append(bytes.Clone(paste[(sentChunks-1)*TerminalMaxOutboundInputChunkBytes:]), tail...)
+		if !bytes.Equal(got, want) {
+			t.Fatalf("fail-stop UnsentInputDrafts mismatch: got %d bytes, want %d bytes (draft slices=%d)", len(got), len(want), len(st.UnsentInputDrafts))
+		}
+	})
+
+	t.Run("barrier_final_confirm_rebuild_includes_unapplied_and_queued_inputs", func(t *testing.T) {
+		h, streamID, legID := openDirectTerm(t, "s-unsent-barrier")
+		paste := makePayload(80*1024, 2)
+		tail := []byte("after-barrier\n")
+
+		res1 := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: paste},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res1.Effects)
+		res2 := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: tail},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res2.Effects)
+
+		ts := h.eng.activeTerminals[streamID]
+		sentChunks := int(ts.nextOutSeq)
+		if ts == nil || !ts.waitingInputCache || sentChunks < 2 {
+			t.Fatalf("expected backpressured sendQueue, got ts=%+v", ts)
+		}
+
+		// Drop relay leg while direct is up (keeps sendQueue backpressured without degrading to pure relay).
+		_ = h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: legID, Closed: true},
+			}}},
+		})
+		// Advance past frame deadline (60s), then drop direct PC -> enters 15s full-disconnect recovery.
+		h.now += CommandTTLMs + 1_000
+		_ = h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcClosed{
+				DirectPcClosed: &corev1.DirectPcClosedEvent{PcId: h.readPCID, Reason: "net-drop"},
+			}}},
+		})
+		// Advance 2s (within 15s reconnect_timeout) and establish a fresh direct round.
+		h.now += 2_000
+		h.daemonSec = nil
+		h.step(&corev1.Event{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Signature: "wifi-barrier", Available: true},
+			}}},
+		})
+		h.driveDirectHandshake()
+
+		var queryMsg linkcore.InputStatusMsg
+		var barrierMsg linkcore.BarrierMsg
+		extractDaemonControls := func(effs []*corev1.Effect) {
+			for _, eff := range h.drainCryptoEffects(effs) {
+				sig := eff.GetTransport().GetDirectSignalSend()
+				if sig == nil {
+					continue
+				}
+				var pf v1.PeerFrame
+				if err := proto.Unmarshal(sig.RawPeerFrame, &pf); err != nil {
+					t.Fatalf("unmarshal RawPeerFrame: %v", err)
+				}
+				dpf := pf.GetDirectedPeerFrame()
+				if dpf == nil {
+					continue
+				}
+				raw := peerwire.PB(
+					peerwire.B(1, []byte(h.client.id)),
+					peerwire.B(2, dpf.ToDevice),
+					peerwire.U(3, uint64(dpf.FrameClass)),
+					peerwire.B(4, dpf.FrameId),
+					peerwire.B(5, dpf.Sealed),
+				)
+				for _, de := range h.daemonSec.Handle(linkcore.FrameReceived{Raw: raw}, uint64(h.now)) {
+					if hc, ok := de.(linkcore.HandleControl); ok {
+						switch hc.Frame.Type {
+						case linkcore.ControlInputStatus:
+							if q, err := linkcore.DecodeInputStatus(hc.Frame.Payload); err == nil {
+								queryMsg = q
+							}
+						case linkcore.ControlBarrier:
+							if b, err := linkcore.DecodeBarrier(hc.Frame.Payload); err == nil {
+								barrierMsg = b
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// Advance 3.5s so query retry emits a fresh ControlInputStatus we capture directly.
+		h.now += 3_500
+		qRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.emitCoordEffects(ctx, h.eng.ensureTransportCoord().OnSessionTimer(h.now))
+		})
+		extractDaemonControls(qRes.Effects)
+		if len(queryMsg.QueryID) == 0 {
+			t.Fatalf("expected Coordinator to emit ControlInputStatus, got effects=%+v", qRes.Effects)
+		}
+
+		appliedSeq := uint64(sentChunks - 1)
+		statusRep := linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
+			Stream:        streamID,
+			QueryID:       queryMsg.QueryID,
+			Available:     true,
+			SnapshotToken: bytes.Repeat([]byte{0x55}, 32),
+			Complete:      true,
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed:    appliedSeq,
+					InputSuccess: appliedSeq,
+				},
+			},
+		})
+		barEffs := sendDaemonControl(h, linkcore.ControlInputStatusReply, statusRep)
+		extractDaemonControls(barEffs)
+		if len(barrierMsg.BarrierID) == 0 {
+			t.Fatalf("expected Coordinator to emit ControlBarrier on expired unconfirmed input, got effects=%+v", barEffs)
+		}
+
+		// Daemon replies ControlBarrierReply(Final=true) -> emits CONFIRM_RESTART (barrier_final).
+		barRep := linkcore.EncodeBarrierReply(linkcore.BarrierReplyMsg{
+			Stream:    streamID,
+			BarrierID: barrierMsg.BarrierID,
+			Final:     true,
+			Accepted:  true,
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed:    appliedSeq,
+					InputSuccess: appliedSeq,
+				},
+			},
+		})
+		finalEffs := sendDaemonControl(h, linkcore.ControlBarrierReply, barRep)
+		if st := findTermState(finalEffs, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART); st == nil {
+			t.Fatalf("expected CONFIRM_RESTART on barrier_final, got %+v", finalEffs)
+		}
+
+		rebuildRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalConfirmRebuild{
+				TerminalConfirmRebuild: &corev1.TerminalConfirmRebuildAction{StreamId: streamID},
+			}}},
+		})
+		st := findTermState(rebuildRes.Effects, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD)
+		if st == nil {
+			t.Fatalf("expected REBUILD effect on TerminalConfirmRebuild, got %+v", rebuildRes.Effects)
+		}
+		got := bytes.Join(st.UnsentInputDrafts, nil)
+		want := append(bytes.Clone(paste[(sentChunks-1)*TerminalMaxOutboundInputChunkBytes:]), tail...)
+		if !bytes.Equal(got, want) {
+			t.Fatalf("barrier_final UnsentInputDrafts mismatch: got %d bytes, want %d bytes (draft slices=%d)", len(got), len(want), len(st.UnsentInputDrafts))
+		}
+	})
+
+	t.Run("reconnect_timeout_includes_queued_sendqueue_inputs", func(t *testing.T) {
+		h, streamID, legID := openDirectTerm(t, "s-unsent-timeout")
+		paste := makePayload(80*1024, 3)
+		tail := []byte("queued-before-timeout\n")
+
+		res1 := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: paste},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res1.Effects)
+		res2 := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: tail},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res2.Effects)
+
+		ts := h.eng.activeTerminals[streamID]
+		sentChunks := int(ts.nextOutSeq)
+		if ts == nil || !ts.waitingInputCache || sentChunks < 2 {
+			t.Fatalf("expected backpressured sendQueue, got ts=%+v", ts)
+		}
+
+		// Drop direct PC first, then drop relay leg -> stream enters full-disconnect recovery window (15s).
+		_ = h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectPcClosed{
+				DirectPcClosed: &corev1.DirectPcClosedEvent{PcId: h.readPCID, Reason: "net-lost"},
+			}}},
+		})
+		dropRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: legID, Closed: true},
+			}}},
+		})
+		if st := findTermState(dropRes.Effects, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_RECOVERING); st == nil {
+			t.Fatalf("expected RECOVERING on full disconnect, got %+v", dropRes.Effects)
+		}
+
+		// Advance clock past 15s termDisconnectTimeoutMs and fire TIMER_KIND_DIRECT_SESSION.
+		h.now += 16_000
+		var closeEff *corev1.TerminalStateChangedEffect
+		for tk, entry := range h.eng.timers {
+			if tk.kind == corev1.TimerKind_TIMER_KIND_DIRECT_SESSION {
+				tRes := h.step(&corev1.Event{
+					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+						TimerFired: &corev1.TimerFiredEvent{TimerId: entry.id, Kind: entry.kind, Key: entry.key},
+					}}},
+				})
+				if st := findTermState(tRes.Effects, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED); st != nil {
+					closeEff = st
+				}
+				break
+			}
+		}
+		if closeEff == nil {
+			t.Fatal("expected CLOSED(reconnect_timeout) effect")
+		}
+		got := bytes.Join(closeEff.UnsentInputDrafts, nil)
+		// Unsealed sendQueue tail ONLY (in-flight inputCache chunks are unknown on reconnect_timeout).
+		want := append(bytes.Clone(paste[sentChunks*TerminalMaxOutboundInputChunkBytes:]), tail...)
+		if !bytes.Equal(got, want) {
+			t.Fatalf("reconnect_timeout UnsentInputDrafts mismatch: got %d bytes, want %d bytes (draft slices=%d)", len(got), len(want), len(closeEff.UnsentInputDrafts))
+		}
+	})
+
+	t.Run("in_flight_seal_unwound_into_unsent_drafts_when_fail_stop_arrives_mid_seal", func(t *testing.T) {
+		h, streamID, _ := openDirectTerm(t, "s-unsent-inflight")
+		// Switch to async crypto (like Web >16KiB / async seal) so SealEnvelope stays in flight.
+		h.step(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+				SecurityConfig: &corev1.SecurityConfigEvent{
+					Account:      h.account,
+					DeviceId:     h.client.id,
+					InlineCrypto: false,
+				},
+			}}},
+		})
+		// Queue a 12 KiB input: chunk 1 (8 KiB) starts sealing asynchronously; chunk 2 (4 KiB) waits in sendQueue.
+		payload := makePayload(12*1024, 9)
+		res := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: payload},
+				},
+			}}},
+		})
+		ts := h.eng.activeTerminals[streamID]
+		if ts == nil || !ts.sendInFlight || ts.inFlightSendOp == nil {
+			t.Fatalf("expected in-flight async seal op, got ts=%+v", ts)
+		}
+		// Before CryptoBatchResult arrives, fail-stop hits the stream (e.g. daemon reports pure-relay fail-stop).
+		confirmEffs := h.eng.Run(func(ctx *StepContext) {
+			h.eng.handleTerminalCoordState(ctx, transport.CoordTerminalState{
+				StreamID:          streamID,
+				State:             transport.TermStateFailStop,
+				Reason:            "input_fail_stop",
+				NeedsConfirmation: true,
+			})
+		})
+		if st := findTermState(confirmEffs.Effects, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT); st == nil {
+			t.Fatalf("expected CONFIRM_INPUT, got %+v", confirmEffs.Effects)
+		}
+		// Now let the pending async CryptoBatch finish while needsConfirm=true -> must requeue, NOT drop!
+		_ = h.drainCryptoEffects(res.Effects)
+
+		rebuildRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalConfirmRebuild{
+				TerminalConfirmRebuild: &corev1.TerminalConfirmRebuildAction{StreamId: streamID},
+			}}},
+		})
+		st := findTermState(rebuildRes.Effects, corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD)
+		if st == nil {
+			t.Fatalf("expected REBUILD effect, got %+v", rebuildRes.Effects)
+		}
+		got := bytes.Join(st.UnsentInputDrafts, nil)
+		if !bytes.Equal(got, payload) {
+			t.Fatalf("in-flight mid-seal UnsentInputDrafts mismatch: got %d bytes, want full %d bytes", len(got), len(payload))
+		}
+	})
 }

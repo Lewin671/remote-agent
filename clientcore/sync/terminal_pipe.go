@@ -108,6 +108,9 @@ type activeTerminal struct {
 	hasOpenTimer           bool
 	openDeadlineMonoMs     int64
 	reconnecting           bool
+	needsConfirm           bool
+	confirmState           corev1.TerminalLifecycleState
+	confirmReason          corev1.TerminalStateReason
 	closed                 bool
 	lastSocketErr          string
 	lastSocketTransportErr bool
@@ -115,6 +118,7 @@ type activeTerminal struct {
 
 	nextOutSeq        uint64
 	sendInFlight      bool
+	inFlightSendOp    *pendingSecOp
 	sendPumping       bool
 	sendPendingFrames int
 	sendPendingBytes  int
@@ -122,6 +126,7 @@ type activeTerminal struct {
 	waitingInputCache bool
 	entropyRetried    bool
 	sendQueue         []*pendingTermSend
+	cachedInputPlain  map[uint64][]byte
 
 	openInFlight          bool
 	openPumping           bool
@@ -488,6 +493,8 @@ func (e *Engine) onTerminalOpenCmdSettled(
 
 func clearTerminalQueues(ts *activeTerminal) {
 	ts.sendQueue = nil
+	ts.inFlightSendOp = nil
+	ts.cachedInputPlain = nil
 	ts.sendPendingFrames = 0
 	ts.sendPendingBytes = 0
 	ts.sendInFlight = false
@@ -497,6 +504,41 @@ func clearTerminalQueues(ts *activeTerminal) {
 	ts.openPendingFrames = 0
 	ts.openPendingBytes = 0
 	ts.openInFlight = false
+}
+
+func (e *Engine) pruneCachedTerminalInputs(ts *activeTerminal) {
+	if ts == nil || len(ts.cachedInputPlain) == 0 {
+		return
+	}
+	coord := e.ensureTransportCoord()
+	for seq := range ts.cachedInputPlain {
+		if !coord.TerminalInputCacheHas(ts.streamID, seq) {
+			delete(ts.cachedInputPlain, seq)
+		}
+	}
+}
+
+func collectUnsentInputDrafts(ts *activeTerminal, unsentSeqs []uint64) [][]byte {
+	if ts == nil {
+		return nil
+	}
+	var drafts [][]byte
+	for _, seq := range unsentSeqs {
+		if plain := ts.cachedInputPlain[seq]; len(plain) > 0 {
+			drafts = append(drafts, bytes.Clone(plain))
+		}
+	}
+	if ts.inFlightSendOp != nil {
+		requeuePendingTermSend(ts, ts.inFlightSendOp)
+		ts.inFlightSendOp = nil
+	}
+	for _, item := range ts.sendQueue {
+		if item == nil || !item.isInput || item.inputEmpty || item.inputOff >= len(item.inputData) {
+			continue
+		}
+		drafts = append(drafts, bytes.Clone(item.inputData[item.inputOff:]))
+	}
+	return drafts
 }
 
 func (e *Engine) cleanupClosedTerminal(ctx *StepContext, ts *activeTerminal, notifyCoord bool) {
@@ -598,6 +640,23 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 	if ts == nil || ts.closed || e.secEngine == nil {
 		return
 	}
+	if ts.needsConfirm {
+		if _, isInputAct := act.Kind.(*corev1.TerminalInputAction_Input); isInputAct {
+			state := ts.confirmState
+			reason := ts.confirmReason
+			if state == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_UNSPECIFIED {
+				state = corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
+				reason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
+			}
+			e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
+				OpId:     ts.opID,
+				StreamId: ts.streamID,
+				State:    state,
+				Reason:   reason,
+			})
+		}
+		return
+	}
 	var frame v1.TerminalFrame
 	var purpose devicesec.Purpose
 	var isInput bool
@@ -683,9 +742,10 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 	}
 	ts.sendPumping = true
 	defer func() { ts.sendPumping = false }()
-	for !ts.closed && !ts.sendInFlight && !ts.waitingEntropy && !ts.waitingInputCache && len(ts.sendQueue) > 0 {
+	for !ts.closed && !ts.needsConfirm && !ts.sendInFlight && !ts.waitingEntropy && !ts.waitingInputCache && len(ts.sendQueue) > 0 {
 		item := ts.sendQueue[0]
 		var frameBytes []byte
+		var plainInput []byte
 		var prevOff int
 		var chunkBytes int
 		var popItem bool
@@ -700,6 +760,7 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 			end := min(prevOff+TerminalMaxOutboundInputChunkBytes, len(item.inputData))
 			chunk := item.inputData[prevOff:end]
 			chunkBytes = len(chunk)
+			plainInput = bytes.Clone(chunk)
 			frameBytes = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: chunk}})
 			popItem = end >= len(item.inputData)
 		}
@@ -721,18 +782,21 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 		seq := ts.nextOutSeq
 		ts.sendInFlight = true
 		deadline := uint64(max(int64(0), e.nowMs+CommandTTLMs))
-		tag := e.allocSecOp(&pendingSecOp{
+		op := &pendingSecOp{
 			kind:           secOpTerminalSeal,
 			streamID:       ts.streamID,
 			termSeq:        seq,
 			termDeadlineMs: deadline,
 			termIsInput:    item.isInput,
 			termFrameBytes: frameBytes,
+			termPlainInput: plainInput,
 			termItem:       item,
 			termPrevOff:    prevOff,
 			termItemPopped: popItem,
 			termChunkBytes: chunkBytes,
-		})
+		}
+		ts.inFlightSendOp = op
+		tag := e.allocSecOp(op)
 		effs := e.secEngine.SealEnvelopeTag(
 			e.nowMs,
 			item.purpose,
@@ -757,10 +821,9 @@ func requeuePendingTermSend(ts *activeTerminal, op *pendingSecOp) {
 	if op.termItem == nil {
 		return
 	}
+	op.termItem.inputOff = op.termPrevOff
 	if op.termItemPopped {
 		ts.sendQueue = append([]*pendingTermSend{op.termItem}, ts.sendQueue...)
-	} else {
-		op.termItem.inputOff = op.termPrevOff
 	}
 }
 
@@ -770,7 +833,14 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 		return
 	}
 	ts.sendInFlight = false
+	if ts.inFlightSendOp == op {
+		ts.inFlightSendOp = nil
+	}
 	if ts.closed {
+		return
+	}
+	if ts.needsConfirm {
+		requeuePendingTermSend(ts, op)
 		return
 	}
 	if sr.Err != nil {
@@ -811,6 +881,13 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 		ts.waitingInputCache = true
 		e.emitCoordEffects(stepCtx, coordEffs)
 		return
+	}
+	if op.termIsInput && len(op.termPlainInput) > 0 && e.ensureTransportCoord().TerminalInputCacheHas(ts.streamID, op.termSeq) {
+		if ts.cachedInputPlain == nil {
+			ts.cachedInputPlain = make(map[uint64][]byte)
+		}
+		ts.cachedInputPlain[op.termSeq] = op.termPlainInput
+		e.pruneCachedTerminalInputs(ts)
 	}
 	if op.termChunkBytes > 0 {
 		ts.sendPendingBytes = max(0, ts.sendPendingBytes-op.termChunkBytes)
@@ -1171,12 +1248,15 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 	}
 	if eff.NeedsConfirmation {
 		ts.reconnecting = false
+		ts.needsConfirm = true
 		nextState := corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_INPUT
 		nextReason := corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_FAIL_STOP
 		if eff.State == transport.TermStateInstanceChange {
 			nextState = corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CONFIRM_RESTART
 			nextReason = corev1.TerminalStateReason_TERMINAL_STATE_REASON_INSTANCE_CHANGED
 		}
+		ts.confirmState = nextState
+		ts.confirmReason = nextReason
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
 			OpId:     ts.opID,
 			StreamId: eff.StreamID,
@@ -1212,16 +1292,19 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 		return true
 	}
 	if eff.State == transport.TermStateClosed && eff.Reason == "rebuild_confirmed" {
+		drafts := collectUnsentInputDrafts(ts, eff.UnsentSeqs)
 		e.cleanupClosedTerminal(ctx, ts, false)
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
-			OpId:     ts.opID,
-			StreamId: eff.StreamID,
-			State:    corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD,
-			Reason:   corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED,
+			OpId:              ts.opID,
+			StreamId:          eff.StreamID,
+			State:             corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_REBUILD,
+			Reason:            corev1.TerminalStateReason_TERMINAL_STATE_REASON_REBUILD_CONFIRMED,
+			UnsentInputDrafts: drafts,
 		})
 		return true
 	}
 	if eff.State == transport.TermStateClosed {
+		drafts := collectUnsentInputDrafts(ts, nil)
 		e.cleanupClosedTerminal(ctx, ts, false)
 		reason := TerminalReasonFromCode(eff.Reason)
 		var reasonText *corev1.Text
@@ -1234,14 +1317,15 @@ func (e *Engine) handleTerminalCoordState(ctx *StepContext, eff transport.CoordT
 			}
 		}
 		e.emitTerminalStateChanged(ctx, &corev1.TerminalStateChangedEffect{
-			OpId:        ts.opID,
-			StreamId:    eff.StreamID,
-			State:       corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
-			Reason:      reason,
-			ReasonText:  reasonText,
-			OpenSettled: !ts.openConfirmed,
-			OpenOk:      false,
-			OpenError:   reasonText,
+			OpId:              ts.opID,
+			StreamId:          eff.StreamID,
+			State:             corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED,
+			Reason:            reason,
+			ReasonText:        reasonText,
+			OpenSettled:       !ts.openConfirmed,
+			OpenOk:            false,
+			OpenError:         reasonText,
+			UnsentInputDrafts: drafts,
 		})
 		return true
 	}

@@ -357,6 +357,12 @@ func (s *TerminalStream) InflightSeq() uint64 {
 // InputCacheLen returns the number of unacknowledged cached client inputs.
 func (s *TerminalStream) InputCacheLen() int { return len(s.inputCache) }
 
+// HasCachedInput reports whether seq is currently retained in the client input cache.
+func (s *TerminalStream) HasCachedInput(seq uint64) bool {
+	_, ok := s.inputCache[seq]
+	return ok
+}
+
 // InputCacheBytes returns the retained client input cache bytes.
 func (s *TerminalStream) InputCacheBytes() int { return s.inputCacheBytes }
 

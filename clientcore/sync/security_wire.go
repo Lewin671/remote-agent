@@ -888,6 +888,7 @@ type pendingSecOp struct {
 	directEventCost int
 	directEventGen  uint64
 	termFrameBytes []byte
+	termPlainInput []byte
 	termItem       *pendingTermSend
 	termPrevOff    int
 	termItemPopped bool

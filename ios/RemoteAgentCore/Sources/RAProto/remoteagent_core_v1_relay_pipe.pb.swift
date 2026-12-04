@@ -1085,6 +1085,15 @@ public struct PBTerminalStateChangedEffect: @unchecked Sendable {
     set {_uniqueStorage()._reason = newValue}
   }
 
+  /// Ordered plaintext terminal inputs guaranteed not to have been applied by
+  /// the daemon (linkcore ConfirmRebuild NOT_APPLIED frames + unsealed sendQueue
+  /// tail), populated on rebuild confirmation and abnormal closes such as
+  /// reconnect_timeout when non-empty.
+  public var unsentInputDrafts: [Data] {
+    get {return _storage._unsentInputDrafts}
+    set {_uniqueStorage()._unsentInputDrafts = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2354,7 +2363,7 @@ extension PBTerminalDeliverOutputEffect: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalStateChangedEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}stream_id\0\u{1}state\0\u{3}reason_text\0\u{4}\u{2}open_settled\0\u{3}open_ok\0\u{3}open_error\0\u{1}reason\0\u{b}reason_code\0\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}stream_id\0\u{1}state\0\u{3}reason_text\0\u{4}\u{2}open_settled\0\u{3}open_ok\0\u{3}open_error\0\u{1}reason\0\u{3}unsent_input_drafts\0\u{b}reason_code\0\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _opID: UInt64 = 0
@@ -2365,6 +2374,7 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _openOk: Bool = false
     var _openError: PBCoreText? = nil
     var _reason: PBTerminalStateReason = .unspecified
+    var _unsentInputDrafts: [Data] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2383,6 +2393,7 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       _openOk = source._openOk
       _openError = source._openError
       _reason = source._reason
+      _unsentInputDrafts = source._unsentInputDrafts
     }
   }
 
@@ -2409,6 +2420,7 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._openOk) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._openError) }()
         case 9: try { try decoder.decodeSingularEnumField(value: &_storage._reason) }()
+        case 10: try { try decoder.decodeRepeatedBytesField(value: &_storage._unsentInputDrafts) }()
         default: break
         }
       }
@@ -2445,6 +2457,9 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
       if _storage._reason != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._reason, fieldNumber: 9)
       }
+      if !_storage._unsentInputDrafts.isEmpty {
+        try visitor.visitRepeatedBytesField(value: _storage._unsentInputDrafts, fieldNumber: 10)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2462,6 +2477,7 @@ extension PBTerminalStateChangedEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._openOk != rhs_storage._openOk {return false}
         if _storage._openError != rhs_storage._openError {return false}
         if _storage._reason != rhs_storage._reason {return false}
+        if _storage._unsentInputDrafts != rhs_storage._unsentInputDrafts {return false}
         return true
       }
       if !storagesAreEqual {return false}
