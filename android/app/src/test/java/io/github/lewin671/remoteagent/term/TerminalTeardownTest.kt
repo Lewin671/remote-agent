@@ -371,10 +371,6 @@ class TerminalTeardownTest {
             terminal.connect()
             dispatcher.scheduler.runCurrent()
             remote.coreHost.flushMailboxForTest()
-            // Disable automatic reopen on closed so the closed state from overflow stays observable.
-            val unsubField = RemoteTerminal::class.java.getDeclaredField("unsubReopen").apply { isAccessible = true }
-            (unsubField.get(terminal) as? (() -> Unit))?.invoke()
-            unsubField.set(terminal, null)
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             dispatcher.scheduler.runCurrent()
             val pendingField = Remote::class.java.getDeclaredField("pendingTerminalOpens").apply { isAccessible = true }
@@ -412,6 +408,12 @@ class TerminalTeardownTest {
             )
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
             assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+            // Disable automatic reopen AFTER the active attempt is live so overflow's Closed state stays observable.
+            remote.coreHost.flushMailboxForTest()
+            val unsubField = RemoteTerminal::class.java.getDeclaredField("unsubReopen").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            (unsubField.get(terminal) as? (() -> Unit))?.invoke()
+            unsubField.set(terminal, null)
 
             val chunk = com.google.protobuf.ByteString.copyFrom(ByteArray(64 * 1024) { 'x'.code.toByte() })
             val batch = io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.newBuilder()
