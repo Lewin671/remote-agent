@@ -117,11 +117,11 @@ func TestProcessSecurityEffectsDecoratesExtraAndMergesDirty(t *testing.T) {
 		t.Fatal("expected pending action registered")
 	}
 
-	var dirty sync.DirtyFlags
-	out := c.processSecurityEffects(nil, nil, security.BootstrapErrorMeta{}, 10_000, &dirty)
+	var secRes sync.StepResult
+	out := c.processSecurityEffects(nil, nil, security.BootstrapErrorMeta{}, 10_000, &secRes)
 
-	if !dirty.Connection || !dirty.Direct {
-		t.Fatalf("expected processSecurityEffects to merge nested step Dirty flags, got %+v", dirty)
+	if !secRes.Dirty.Connection || !secRes.Dirty.Direct {
+		t.Fatalf("expected processSecurityEffects to merge nested step Dirty flags, got %+v", secRes.Dirty)
 	}
 	if sc.refreshDevicesRequested {
 		t.Fatal("expected refreshDevicesRequested triggered inside onDone to be processed and cleared")

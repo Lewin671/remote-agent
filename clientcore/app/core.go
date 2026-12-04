@@ -30,14 +30,20 @@ func mustMarshal(m proto.Message) []byte {
 
 // Core wraps the unified sync Engine and screen ViewModel builders behind a single Dispatch/View API.
 type Core struct {
-	m               *Model
-	clientCfg       *clientInitConfig
-	nextSyncOpSeq   uint64
-	nextRelayOpSeq  uint64
-	nextLegSeq      uint64
-	nextSecOpID     uint64
-	nextSecActionID uint64
-	nextSecEffectOp uint64
+	m                  *Model
+	clientCfg          *clientInitConfig
+	nextSyncOpSeq      uint64
+	nextRelayOpSeq     uint64
+	nextLegSeq         uint64
+	nextSecOpID        uint64
+	nextSecActionID    uint64
+	nextSecEffectOp    uint64
+	nextMachinePollGen uint64
+}
+
+func (c *Core) nextPollGeneration() uint64 {
+	c.nextMachinePollGen++
+	return c.nextMachinePollGen
 }
 
 // New constructs a Core instance with fresh sync state and screen caches.
@@ -207,10 +213,12 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		nowMs = c.m.sync.NowMs()
 	}
 	c.decorateEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
-	var secDirty sync.DirtyFlags
-	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &secDirty)
-	stepRes.Dirty.Merge(secDirty)
-	if secDirty.Machines || secDirty.Security {
+	var secRes sync.StepResult
+	effects = c.processSecurityEffects(effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityBootstrapError, nowMs, &secRes)
+	stepRes.Merge(secRes)
+	c.pruneRemovedWatchesAndVisibleSessions(stepRes, &effects)
+	if secRes.Dirty.Machines || secRes.Dirty.Security {
+		c.reconcileWatchedMachinePolls(&effects)
 		c.evictUntrustedScheduleSnapshots()
 		if c.m.schedActive {
 			syncPrev, syncCtx := c.m.sync.BeginStep()

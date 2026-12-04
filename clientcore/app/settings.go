@@ -284,6 +284,9 @@ func (c *Core) isPollActive(machineID string, feed *screens.MachinePollFeed) boo
 		feed.Mode == corev1.MachinePollMode_MACHINE_POLL_MODE_UNSPECIFIED {
 		return false
 	}
+	if !c.m.sync.IsForeground() || c.m.sync.IsStopped() {
+		return false
+	}
 	if c.m.sync.Connection() != lists.ConnConnected {
 		return false
 	}
@@ -412,8 +415,9 @@ func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *
 	}
 
 	if nowActive != wasActive || (nowActive && modeChanged) {
+		prevGen := feed.Generation
 		feed.Polling = nowActive
-		feed.Generation++
+		feed.Generation = c.nextPollGeneration()
 		feed.Busy = false
 		feed.ActiveReqID = ""
 		feed.Playback.Reset()
@@ -422,7 +426,7 @@ func (c *Core) reconcilePollFeed(ctx *sync.StepContext, machineID string, feed *
 				Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 					ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
 						MachineId:  machineID,
-						Generation: feed.Generation - 1,
+						Generation: prevGen,
 						Cancel:     true,
 					},
 				}}},
@@ -456,6 +460,85 @@ func (c *Core) reconcileWatchedMachinePolls(effects *[]*corev1.Effect) {
 	prevStep, ctx := c.m.sync.BeginStep()
 	for _, id := range ids {
 		*effects = append(*effects, c.reconcilePollFeed(ctx, id, c.m.settings.PollFeeds[id], false)...)
+	}
+	res := c.m.sync.EndStep(prevStep, ctx)
+	*effects = append(*effects, res.Effects...)
+}
+
+func (c *Core) cancelActiveMachinePolls() []*corev1.Effect {
+	if c.m.settings == nil || len(c.m.settings.PollFeeds) == 0 {
+		return nil
+	}
+	ids := make([]string, 0, len(c.m.settings.PollFeeds))
+	for id, feed := range c.m.settings.PollFeeds {
+		if feed != nil && (feed.Polling || feed.Busy) {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	slices.Sort(ids)
+	out := make([]*corev1.Effect, 0, len(ids))
+	for _, id := range ids {
+		feed := c.m.settings.PollFeeds[id]
+		prevGen := feed.Generation
+		feed.Polling = false
+		feed.Busy = false
+		feed.ActiveReqID = ""
+		feed.Generation = c.nextPollGeneration()
+		out = append(out, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
+			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
+				MachineId:  id,
+				Generation: prevGen,
+				Cancel:     true,
+			},
+		}}))
+	}
+	return out
+}
+
+func (c *Core) pruneRemovedMachineWatchers(removedIDs []string, demoReplaced bool, effects *[]*corev1.Effect) {
+	extra := c.m.settings
+	if extra == nil || (len(extra.MachineWatchers) == 0 && len(extra.PollFeeds) == 0) {
+		return
+	}
+	removedSet := make(map[string]bool, len(removedIDs))
+	for _, mid := range removedIDs {
+		if mid != "" {
+			removedSet[mid] = true
+		}
+	}
+	affectedSet := make(map[string]bool)
+	for wid, entry := range extra.MachineWatchers {
+		if entry.MachineID == "" {
+			continue
+		}
+		if removedSet[entry.MachineID] || (demoReplaced && c.m.findMachine(entry.MachineID) == nil) {
+			delete(extra.MachineWatchers, wid)
+			affectedSet[entry.MachineID] = true
+		}
+	}
+	for mid, feed := range extra.PollFeeds {
+		if feed == nil || (!feed.Visible && !feed.Polling) {
+			continue
+		}
+		if removedSet[mid] || (demoReplaced && c.m.findMachine(mid) == nil) {
+			affectedSet[mid] = true
+		}
+	}
+	if len(affectedSet) == 0 {
+		return
+	}
+	affected := make([]string, 0, len(affectedSet))
+	for mid := range affectedSet {
+		affected = append(affected, mid)
+	}
+	slices.Sort(affected)
+	prevStep, ctx := c.m.sync.BeginStep()
+	for _, mid := range affected {
+		nextVisible, nextMode := mergedMachineWatchMode(extra, mid)
+		*effects = append(*effects, c.applyMachineStatusWatch(ctx, extra, mid, nextVisible, nextMode)...)
 	}
 	res := c.m.sync.EndStep(prevStep, ctx)
 	*effects = append(*effects, res.Effects...)
@@ -571,7 +654,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		id := a.MachineStatusRetry.MachineId
 		feed := extra.EnsureFeed(id)
-		feed.Generation++
+		prevGen := feed.Generation
+		feed.Generation = c.nextPollGeneration()
 		feed.Busy = false
 		feed.ActiveReqID = ""
 		feed.Failures = 0
@@ -579,7 +663,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_ScheduleMachinePoll{
 			ScheduleMachinePoll: &corev1.ScheduleMachinePollEffect{
 				MachineId:  id,
-				Generation: feed.Generation - 1,
+				Generation: prevGen,
 				Cancel:     true,
 			},
 		}}),
@@ -592,7 +676,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		}
 		t := a.MachineStatusPollTick
 		feed := extra.EnsureFeed(t.MachineId)
-		if t.Generation != feed.Generation {
+		if t.Generation == 0 || t.Generation != feed.Generation {
 			return nil, true
 		}
 		if feed.Busy {

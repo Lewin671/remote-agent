@@ -1921,8 +1921,11 @@ func (c *Core) handleExternalLogout(ctx *sync.StepContext) []*corev1.Effect {
 // re-initializes Core in place into ONBOARDING with non-account client config preserved.
 func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.ExitIntentKind, preserveServer string) []*corev1.Effect {
 	c.stopConnCheck(ctx, true)
+	pollCancels := c.cancelActiveMachinePolls()
 	c.m.sync.StopAllForLogout(ctx)
-	stopEffects := append([]*corev1.Effect(nil), ctx.Raw...)
+	stopEffects := make([]*corev1.Effect, 0, len(ctx.Raw)+len(pollCancels))
+	stopEffects = append(stopEffects, ctx.Raw...)
+	stopEffects = append(stopEffects, pollCancels...)
 	ctx.Raw = nil
 	ctx.Settled = nil
 
@@ -1997,7 +2000,7 @@ func (c *Core) processSecurityEffects(
 	_ map[uint64]security.WorkflowMeta,
 	bootErr security.BootstrapErrorMeta,
 	nowMs int64,
-	dirty *sync.DirtyFlags,
+	secOut *sync.StepResult,
 ) []*corev1.Effect {
 	if c.m.sec == nil {
 		if secEng := c.m.sync.SecurityEngine(); secEng != nil && secEng.HasWorkflowResults() {
@@ -2014,8 +2017,14 @@ func (c *Core) processSecurityEffects(
 			prev, stepCtx := c.m.sync.BeginStep()
 			c.m.sync.RefreshDevices(stepCtx, true)
 			stepRes := c.m.sync.EndStep(prev, stepCtx)
-			if dirty != nil {
-				dirty.Merge(stepRes.Dirty)
+			if secOut != nil {
+				secOut.Merge(sync.StepResult{
+					Dirty:                stepRes.Dirty,
+					RemovedSessions:      stepRes.RemovedSessions,
+					RemovedMachines:      stepRes.RemovedMachines,
+					DemoSessionsReplaced: stepRes.DemoSessionsReplaced,
+					DemoMachinesReplaced: stepRes.DemoMachinesReplaced,
+				})
 			}
 			if len(stepRes.Effects) > 0 {
 				c.decorateEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)
@@ -2045,8 +2054,14 @@ func (c *Core) processSecurityEffects(
 			prev, stepCtx := c.m.sync.BeginStep()
 			extra := onDone(stepCtx, &res, errTxt)
 			stepRes := c.m.sync.EndStep(prev, stepCtx)
-			if dirty != nil {
-				dirty.Merge(stepRes.Dirty)
+			if secOut != nil {
+				secOut.Merge(sync.StepResult{
+					Dirty:                stepRes.Dirty,
+					RemovedSessions:      stepRes.RemovedSessions,
+					RemovedMachines:      stepRes.RemovedMachines,
+					DemoSessionsReplaced: stepRes.DemoSessionsReplaced,
+					DemoMachinesReplaced: stepRes.DemoMachinesReplaced,
+				})
 			}
 			if len(stepRes.Effects) > 0 {
 				c.decorateEffects(stepRes.Effects, stepRes.SecurityWorkflowMeta, stepRes.SecurityNotifyOutcomes, stepRes.SecurityBootstrapError, nowMs)

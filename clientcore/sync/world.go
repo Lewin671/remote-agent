@@ -189,6 +189,16 @@ func (e *Engine) HasWatchedSessions() bool {
 	return len(e.watchedSessions) > 0
 }
 
+// IsForeground reports whether sync is currently in foreground lifecycle state.
+func (e *Engine) IsForeground() bool {
+	return e != nil && e.foreground
+}
+
+// IsStopped reports whether sync has been stopped via SYNC_LIFECYCLE_KIND_STOP.
+func (e *Engine) IsStopped() bool {
+	return e != nil && e.stopped
+}
+
 // CanUseMachineCache reports whether local schedule/usage caches for machineID are
 // authorized under the loaded security state. Before security loads (cold start),
 // signed caches remain readable offline; once security loads, both self membership

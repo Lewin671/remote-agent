@@ -343,9 +343,27 @@ type StepContext struct {
 	ExitPushUnregisterDone    []uint64
 	OpenedScheduleCaches      []OpenedScheduleCache
 	DeliveredTermHistoryPages []DeliveredTermHistoryPage
+	RemovedSessions           []string
+	RemovedMachines           []string
+	DemoSessionsReplaced      bool
+	DemoMachinesReplaced      bool
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
 	SecurityNotifyOutcomes    map[uint64]security.NotifyOutcome
 	SecurityBootstrapError    security.BootstrapErrorMeta
+}
+
+func (c *StepContext) noteRemovedSession(sid string) {
+	if c == nil || sid == "" || slices.Contains(c.RemovedSessions, sid) {
+		return
+	}
+	c.RemovedSessions = append(c.RemovedSessions, sid)
+}
+
+func (c *StepContext) noteRemovedMachine(mid string) {
+	if c == nil || mid == "" || slices.Contains(c.RemovedMachines, mid) {
+		return
+	}
+	c.RemovedMachines = append(c.RemovedMachines, mid)
 }
 
 // StepResult summarizes the outputs of Engine.Step or direct Engine calls.
@@ -357,6 +375,10 @@ type StepResult struct {
 	ExitPushUnregisterDone    []uint64
 	OpenedScheduleCaches      []OpenedScheduleCache
 	DeliveredTermHistoryPages []DeliveredTermHistoryPage
+	RemovedSessions           []string
+	RemovedMachines           []string
+	DemoSessionsReplaced      bool
+	DemoMachinesReplaced      bool
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
 	SecurityNotifyOutcomes    map[uint64]security.NotifyOutcome
 	SecurityBootstrapError    security.BootstrapErrorMeta
@@ -383,6 +405,18 @@ func (r *StepResult) Merge(other StepResult) {
 	if len(other.DeliveredTermHistoryPages) > 0 {
 		r.DeliveredTermHistoryPages = append(r.DeliveredTermHistoryPages, other.DeliveredTermHistoryPages...)
 	}
+	for _, sid := range other.RemovedSessions {
+		if sid != "" && !slices.Contains(r.RemovedSessions, sid) {
+			r.RemovedSessions = append(r.RemovedSessions, sid)
+		}
+	}
+	for _, mid := range other.RemovedMachines {
+		if mid != "" && !slices.Contains(r.RemovedMachines, mid) {
+			r.RemovedMachines = append(r.RemovedMachines, mid)
+		}
+	}
+	r.DemoSessionsReplaced = r.DemoSessionsReplaced || other.DemoSessionsReplaced
+	r.DemoMachinesReplaced = r.DemoMachinesReplaced || other.DemoMachinesReplaced
 	if len(other.SecurityWorkflowMeta) > 0 {
 		if r.SecurityWorkflowMeta == nil {
 			r.SecurityWorkflowMeta = make(map[uint64]security.WorkflowMeta, len(other.SecurityWorkflowMeta))
@@ -1094,6 +1128,10 @@ func finalizeResult(ctx *StepContext) StepResult {
 		ExitPushUnregisterDone:    ctx.ExitPushUnregisterDone,
 		OpenedScheduleCaches:      ctx.OpenedScheduleCaches,
 		DeliveredTermHistoryPages: ctx.DeliveredTermHistoryPages,
+		RemovedSessions:           ctx.RemovedSessions,
+		RemovedMachines:           ctx.RemovedMachines,
+		DemoSessionsReplaced:      ctx.DemoSessionsReplaced,
+		DemoMachinesReplaced:      ctx.DemoMachinesReplaced,
 		SecurityWorkflowMeta:      ctx.SecurityWorkflowMeta,
 		SecurityNotifyOutcomes:    ctx.SecurityNotifyOutcomes,
 		SecurityBootstrapError:    ctx.SecurityBootstrapError,

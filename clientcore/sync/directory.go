@@ -329,6 +329,7 @@ func (e *Engine) putMachineDecoded(ctx *StepContext, dm decodedMachine, staleOnl
 }
 
 func (e *Engine) dropMachine(ctx *StepContext, machineID string) {
+	ctx.noteRemovedMachine(machineID)
 	if _, ok := e.machines[machineID]; ok {
 		delete(e.machines, machineID)
 		e.machineOrderStale = true
@@ -432,6 +433,7 @@ func (e *Engine) SeedSession(ctx *StepContext, machineID string, meta *v1.Sessio
 }
 
 func (e *Engine) removeSession(ctx *StepContext, sid string, dropFromCache bool) {
+	ctx.noteRemovedSession(sid)
 	if _, ok := e.sessions[sid]; ok {
 		delete(e.sessions, sid)
 		e.sessionOrderStale = true

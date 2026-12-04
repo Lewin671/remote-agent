@@ -514,21 +514,25 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 	if ev.ReplaceMachines {
 		clear(e.machines)
 		e.machineOrderStale = true
+		ctx.DemoMachinesReplaced = true
 	}
 	for _, mid := range ev.RemovedMachineIds {
 		delete(e.machines, mid)
 		e.machineOrderStale = true
+		ctx.noteRemovedMachine(mid)
 	}
 	if ev.ReplaceSessions {
 		clear(e.sessions)
 		clear(e.listed)
 		e.sessionOrderStale = true
+		ctx.DemoSessionsReplaced = true
 	}
 	for _, sid := range ev.RemovedSessionIds {
 		delete(e.sessions, sid)
 		delete(e.listed, sid)
 		delete(e.buffers, sid)
 		e.sessionOrderStale = true
+		ctx.noteRemovedSession(sid)
 	}
 	if ev.ReplaceDevices {
 		clear(e.devices)
@@ -2352,6 +2356,8 @@ func (e *Engine) DemoDeleteMachineRecords(ctx *StepContext, machineID string) {
 	}
 	e.demoDeletedMachines[machineID] = true
 	e.applyDemoMutations()
+	ctx.noteRemovedMachine(machineID)
+	ctx.DemoSessionsReplaced = true
 	ctx.Dirty.MarkAll()
 }
 

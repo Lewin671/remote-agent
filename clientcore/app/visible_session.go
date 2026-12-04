@@ -1,12 +1,26 @@
 package app
 
 import (
+	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
 type visibleSessionEntry struct {
 	ownerID   string
 	sessionID string
+}
+
+// effectiveVisibleSessionID returns the active top-of-stack visible session ID only while
+// the app is foregrounded and not stopped; in BACKGROUND or STOP it returns "" so neither
+// schedule read-tracking nor shared-file auto-open treats a backgrounded session as visible.
+func (c *Core) effectiveVisibleSessionID() string {
+	if !c.m.sync.IsForeground() || c.m.sync.IsStopped() {
+		return ""
+	}
+	if n := len(c.m.visibleSessionStack); n > 0 {
+		return c.m.visibleSessionStack[n-1].sessionID
+	}
+	return ""
 }
 
 // setVisibleSession updates the single Core-owned visible session state used by both
@@ -29,11 +43,11 @@ func (c *Core) setVisibleSession(ownerID, sessionID string, activateSchedules bo
 		dst = append(dst, visibleSessionEntry{ownerID: ownerID, sessionID: sessionID})
 	}
 	c.m.visibleSessionStack = dst
-	var nextID string
-	if len(dst) > 0 {
-		nextID = dst[len(dst)-1].sessionID
-	}
-	return c.applyEffectiveVisibleSession(nextID, activateSchedules)
+	return c.reconcileEffectiveVisibleSession(activateSchedules)
+}
+
+func (c *Core) reconcileEffectiveVisibleSession(activateSchedules bool) []*corev1.Effect {
+	return c.applyEffectiveVisibleSession(c.effectiveVisibleSessionID(), activateSchedules)
 }
 
 func (c *Core) applyEffectiveVisibleSession(nextID string, activateSchedules bool) []*corev1.Effect {
@@ -80,11 +94,7 @@ func (c *Core) onVisibleSessionUnwatched(sid string, effects *[]*corev1.Effect) 
 		c.m.visibleSessionStack = dst
 	}
 	if c.m.visibleSessionID == sid {
-		var nextID string
-		if n := len(c.m.visibleSessionStack); n > 0 {
-			nextID = c.m.visibleSessionStack[n-1].sessionID
-		}
-		*effects = append(*effects, c.applyEffectiveVisibleSession(nextID, false)...)
+		*effects = append(*effects, c.reconcileEffectiveVisibleSession(false)...)
 	}
 	if mgr := c.m.sharedFiles; mgr != nil {
 		for key, entry := range mgr.entries {
@@ -92,5 +102,25 @@ func (c *Core) onVisibleSessionUnwatched(sid string, effects *[]*corev1.Effect) 
 				entry.autoOpen = false
 			}
 		}
+	}
+}
+
+func (c *Core) pruneRemovedWatchesAndVisibleSessions(res sync.StepResult, effects *[]*corev1.Effect) {
+	for _, sid := range res.RemovedSessions {
+		c.onVisibleSessionUnwatched(sid, effects)
+	}
+	if res.DemoSessionsReplaced && len(c.m.visibleSessionStack) > 0 {
+		var missing []string
+		for _, entry := range c.m.visibleSessionStack {
+			if entry.sessionID != "" && c.m.sync.SessionEntry(entry.sessionID) == nil {
+				missing = append(missing, entry.sessionID)
+			}
+		}
+		for _, sid := range missing {
+			c.onVisibleSessionUnwatched(sid, effects)
+		}
+	}
+	if len(res.RemovedMachines) > 0 || res.DemoMachinesReplaced {
+		c.pruneRemovedMachineWatchers(res.RemovedMachines, res.DemoMachinesReplaced, effects)
 	}
 }

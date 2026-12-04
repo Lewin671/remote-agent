@@ -1223,3 +1223,318 @@ func TestDeviceRemovedPostSecurityEvictsSchedulesAndRendersSameStep(t *testing.T
 		nil,
 	)
 }
+
+func TestExitResetCancelsMachinePollsAndMonotonicGeneration(t *testing.T) {
+	c := setupOnlineStatusMachines(t, "m-1")
+	c.m.ensureSec().ui.Initialized = true
+	c.m.ensureSec().ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_READY
+
+	bWatch := dispatchWatch(c, 1_100, "w-live", "m-1", true, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE)
+	var gen1 uint64
+	for _, eff := range bWatch.GetEffects() {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == "m-1" && !sp.Cancel {
+			gen1 = sp.Generation
+		}
+	}
+	if gen1 == 0 {
+		t.Fatalf("expected active machine poll schedule with generation > 0, got %+v", bWatch.GetEffects())
+	}
+
+	// ExternalLogout triggers executeInPlaceExitReset: must cancel active poll for m-1.
+	bLogout := c.Dispatch(&corev1.Event{
+		NowMs: 1_200,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{
+			ExternalLogout: &corev1.ExternalLogoutEvent{},
+		}}},
+	})
+	sawCancel := false
+	for _, eff := range bLogout.GetEffects() {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == "m-1" && sp.Cancel && sp.Generation == gen1 {
+			sawCancel = true
+		}
+	}
+	if !sawCancel {
+		t.Fatalf("W-1: expected ScheduleMachinePollEffect{Cancel:true, Generation:%d} on exit reset, got %+v", gen1, bLogout.GetEffects())
+	}
+
+	// Re-login / re-seed same machine and start a new poll: generation must strictly advance (no collision with gen1).
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_250,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{RandomIds: []string{"r21", "r22", "r23"}, UnitFloats: []float64{0.5}},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_250,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Machines: []*corev1.DemoMachine{testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
+					Hostname: "Host-m-1", ProtocolVersion: 18, Capabilities: &v1.MachineCapabilities{MachineStatus: true},
+				})},
+				Security: &corev1.DemoSecurity{
+					IsMember: true, SelfDeviceId: "dev-1", AuthorityDeviceId: "dev-1",
+					LeaseEndMs: 99_999_999, TrustedMachineIds: []string{"m-1"},
+				},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_260,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	bWatch2 := dispatchWatch(c, 1_300, "w-live-2", "m-1", true, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE)
+	var gen2 uint64
+	for _, eff := range bWatch2.GetEffects() {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == "m-1" && !sp.Cancel {
+			gen2 = sp.Generation
+		}
+	}
+	if gen2 <= gen1 {
+		t.Fatalf("W-1: expected post-reset poll generation > %d, got %d", gen1, gen2)
+	}
+
+	// Stale tick from old account's gen1 must be ignored.
+	bStale := c.Dispatch(&corev1.Event{
+		NowMs: 1_400,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusPollTick{
+			MachineStatusPollTick: &corev1.MachineStatusPollTickEvent{MachineId: "m-1", Generation: gen1},
+		}}},
+	})
+	for _, eff := range bStale.GetEffects() {
+		if eff.GetTransport().GetScheduleMachinePoll() != nil {
+			t.Fatalf("W-1: stale gen1 tick must be ignored, got %+v", eff)
+		}
+	}
+}
+
+func TestBackgroundAndStopPauseVisibleSessionAndMachinePolls(t *testing.T) {
+	// Part A: VisibleSession paused on BACKGROUND/STOP (autoOpen cleared, unread schedule run not marked read),
+	// and restored on FOREGROUND (immediately marking unread run read).
+	h := newSFHarness(t, 64, &v1.SharedFile{
+		FileId:    "f-bg",
+		Name:      "report.pdf",
+		SizeBytes: 64,
+		Sha256:    sfTestHash(0xb1),
+	})
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "o-bg", SessionId: h.sessionID},
+		}}},
+	})
+	if h.core.m.visibleSessionID != h.sessionID {
+		t.Fatalf("expected visibleSessionID=%q, got %q", h.sessionID, h.core.m.visibleSessionID)
+	}
+	// Start a shared-file download with AutoOpenIfStaying=true, then move to BACKGROUND.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SharedFileStartDownload{
+			SharedFileStartDownload: &corev1.SharedFileStartDownloadAction{
+				SessionId:         h.sessionID,
+				FileId:            "f-bg",
+				AutoOpenIfStaying: true,
+			},
+		}}},
+	})
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	if h.core.m.visibleSessionID != "" {
+		t.Fatalf("W-3: expected visibleSessionID empty in BACKGROUND, got %q", h.core.m.visibleSessionID)
+	}
+	if entry := h.core.m.sharedFiles.entries[sfKey{sessionID: h.sessionID, fileID: "f-bg"}]; entry != nil && entry.autoOpen {
+		t.Fatal("W-3: expected shared-file autoOpen cleared on BACKGROUND")
+	}
+
+	// Observe an unread notified schedule run while backgrounded: must NOT be marked read yet.
+	ss := ensureSchedState(h.core.m.state)
+	snap := ensureSchedMachine(ss, h.machineID)
+	snap.Tasks = []*schedule.Task{{
+		ID: "t-bg",
+		Runs: []schedule.Run{{
+			ID: "r-bg", Notified: true, SessionID: h.sessionID,
+		}},
+	}}
+	ss.Seen.LoadSeen(h.machineID, nil, true)
+	ss.Seen.Observe(h.machineID, snap.Tasks, true)
+	if !ss.Seen.HasNewResult(h.machineID, snap.Tasks[0]) {
+		t.Fatal("W-3: unread schedule run must remain unread while app is in BACKGROUND")
+	}
+
+	// Returning to FOREGROUND restores visibleSessionID and marks the unread run read immediately.
+	bFg := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	if h.core.m.visibleSessionID != h.sessionID {
+		t.Fatalf("W-3: expected visibleSessionID restored to %q on FOREGROUND, got %q", h.sessionID, h.core.m.visibleSessionID)
+	}
+	if ss.Seen.HasNewResult(h.machineID, snap.Tasks[0]) {
+		t.Fatal("W-3: expected FOREGROUND restore to mark visible session schedule run read")
+	}
+	sawSaveSeen := false
+	for _, eff := range bFg.GetEffects() {
+		if eff.GetStorage().GetScheduleSaveSeen() != nil {
+			sawSaveSeen = true
+		}
+	}
+	if !sawSaveSeen {
+		t.Fatal("W-3: expected ScheduleSaveSeenEffect on FOREGROUND restore")
+	}
+
+	// STOP also treats visible session as invisible.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	if h.core.m.visibleSessionID != "" {
+		t.Fatalf("W-3: expected visibleSessionID empty in STOP, got %q", h.core.m.visibleSessionID)
+	}
+
+	// Part B: OVERVIEW and LIVE machine polls pause on BACKGROUND and resume on FOREGROUND while still connected.
+	c := setupOnlineStatusMachines(t, "m-ov", "m-lv")
+	dispatchWatch(c, 3_000, "w-ov", "m-ov", true, corev1.MachinePollMode_MACHINE_POLL_MODE_OVERVIEW)
+	dispatchWatch(c, 3_010, "w-lv", "m-lv", true, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE)
+
+	bBgPoll := c.Dispatch(&corev1.Event{
+		NowMs: 3_020,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	cancelled := map[string]bool{}
+	for _, eff := range bBgPoll.GetEffects() {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.Cancel {
+			cancelled[sp.MachineId] = true
+		}
+	}
+	if !cancelled["m-ov"] || !cancelled["m-lv"] {
+		t.Fatalf("W-3: expected BACKGROUND to cancel both OVERVIEW and LIVE polls, cancelled=%v", cancelled)
+	}
+
+	bFgPoll := c.Dispatch(&corev1.Event{
+		NowMs: 3_030,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	resumed := map[string]bool{}
+	for _, eff := range bFgPoll.GetEffects() {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && !sp.Cancel {
+			resumed[sp.MachineId] = true
+		}
+	}
+	if !resumed["m-ov"] || !resumed["m-lv"] {
+		t.Fatalf("W-3: expected FOREGROUND to resume both OVERVIEW and LIVE polls, resumed=%v", resumed)
+	}
+}
+
+func TestRemovedMachineSessionAndDemoReplaceCleanWatchesAndVisibleStack(t *testing.T) {
+	// Part A: Removing a watched machine via RemoveDevice immediately cancels its machine poll in the same step.
+	h := newP4ASecHarness(t, true)
+	h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+		switch eff.Method {
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+			return h.getStatesResp(eff)
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
+			var req v1.PutSecurityStateRequest
+			if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+				t.Fatal(err)
+			}
+			for _, s := range req.States {
+				h.states = append(h.states, s)
+			}
+			if len(req.Lease) > 0 {
+				h.leaseRaw = req.Lease
+			}
+			headBytes := h.states[len(h.states)-1].State
+			headState, err := devicesec.ParseState(headBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return okRPC(eff.OpId, &v1.PutSecurityStateResponse{
+				HeadEpoch: headState.Core.Epoch,
+				Head:      headBytes,
+			})
+		default:
+			return nil
+		}
+	}
+	if extra := h.core.m.ensureSettings(); extra != nil {
+		feed := extra.EnsureFeed(h.machineID)
+		feed.Visible = true
+		feed.Mode = corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE
+		feed.Polling = true
+		feed.Generation = h.core.nextPollGeneration()
+	}
+	effs := h.pump(h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+			RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+		}}},
+	}))
+	sawCancel := false
+	for _, eff := range effs {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == h.machineID && sp.Cancel {
+			sawCancel = true
+		}
+	}
+	if !sawCancel {
+		t.Fatal("W-4: expected RemoveDevice to cancel watched machine poll in the same step")
+	}
+
+	// Part B: SeedDemoWorld ReplaceMachines + ReplaceSessions prunes MachineWatchers, cancels poll, and clears visibleSessionStack.
+	c := setupOnlineStatusMachines(t, "m-old")
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_010,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Sessions: []*corev1.DemoSession{testrelay.DemoSession("s-old", "m-old", 1, 0, 0, &v1.Session{
+					Id: "s-old", Cwd: "/repo", Status: v1.SessionStatus_SESSION_STATUS_RUNNING,
+				}, nil)},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_015,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "o-1", SessionId: "s-old"},
+		}}},
+	})
+	dispatchWatch(c, 1_020, "w-1", "m-old", true, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE)
+
+	bReplace := c.Dispatch(&corev1.Event{
+		NowMs: 1_030,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				ReplaceMachines: true,
+				ReplaceSessions: true,
+				Machines: []*corev1.DemoMachine{testrelay.DemoMachine("m-new", true, 0, &v1.MachineMeta{
+					Hostname: "New", ProtocolVersion: 18, Capabilities: &v1.MachineCapabilities{MachineStatus: true},
+				})},
+				Security: &corev1.DemoSecurity{
+					IsMember: true, SelfDeviceId: "dev-1", AuthorityDeviceId: "dev-1",
+					LeaseEndMs: 99_999_999, TrustedMachineIds: []string{"m-new"},
+				},
+			},
+		}}},
+	})
+	if c.m.visibleSessionID != "" || len(c.m.visibleSessionStack) != 0 {
+		t.Fatalf("W-4: expected SeedDemoWorld ReplaceSessions to clear visibleSessionStack, got id=%q stack=%+v", c.m.visibleSessionID, c.m.visibleSessionStack)
+	}
+	if len(c.m.settings.MachineWatchers) != 0 {
+		t.Fatalf("W-4: expected SeedDemoWorld ReplaceMachines to prune MachineWatchers, got %+v", c.m.settings.MachineWatchers)
+	}
+	sawDemoCancel := false
+	for _, eff := range bReplace.GetEffects() {
+		if sp := eff.GetTransport().GetScheduleMachinePoll(); sp != nil && sp.MachineId == "m-old" && sp.Cancel {
+			sawDemoCancel = true
+		}
+	}
+	if !sawDemoCancel {
+		t.Fatal("W-4: expected SeedDemoWorld ReplaceMachines to cancel m-old poll in the same step")
+	}
+}

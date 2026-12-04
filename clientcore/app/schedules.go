@@ -383,6 +383,14 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, effects *[]*corev1.Effect) 
 		c.onConnCheckDirectProbeReceived(effects)
 	}
 	if lc := ev.GetLifecycle().GetSyncLifecycle(); lc != nil {
+		switch lc.Kind {
+		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND,
+			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP,
+			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND,
+			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START:
+			*effects = append(*effects, c.reconcileEffectiveVisibleSession(false)...)
+			c.reconcileWatchedMachinePolls(effects)
+		}
 		if lc.Kind == corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP {
 			c.m.activeNewSessionPagingKey = ""
 			if c.m.connCheck != nil && c.m.connCheck.active {
