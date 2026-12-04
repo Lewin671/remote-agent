@@ -1212,3 +1212,293 @@ func TestTerminalPipe_BackpressuredSendQueueUnsentDrafts(t *testing.T) {
 		}
 	})
 }
+
+func TestTerminalPipe_ResizeAndHistoryCoalescedDuringBackpressure(t *testing.T) {
+	openDirectTerm := func(t *testing.T, sid string) (*directSyncHarness, string, []byte) {
+		t.Helper()
+		h := newDirectSyncHarness(t)
+		h.connectMainAndList(sid)
+		h.driveDirectHandshake()
+		seed := h.ensureSessionSeed(sid)
+		openRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalOpen{
+				TerminalOpen: &corev1.TerminalOpenAction{OpId: 1, SessionId: sid, MachineId: h.daemon.id},
+			}}},
+		})
+		var openSock *corev1.TerminalOpenSocketEffect
+		for _, eff := range openRes.Effects {
+			if os := eff.GetTransport().GetTerminalOpenSocket(); os != nil {
+				openSock = os
+			}
+		}
+		if openSock == nil {
+			t.Fatal("expected TerminalOpenSocketEffect")
+		}
+		streamID := openSock.StreamId
+		sockRes := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalSocket{
+				TerminalSocket: &corev1.TerminalSocketEvent{StreamId: streamID, LegId: openSock.LegId, Opened: true},
+			}}},
+		})
+		_ = h.drainCryptoEffects(sockRes.Effects)
+		ts := h.eng.activeTerminals[streamID]
+		confirmRes := h.eng.Run(func(ctx *StepContext) {
+			h.eng.onTerminalOpenCmdSettled(ctx, ts.openReqID, outcome.Executed, "", world.Reason{})
+		})
+		_ = h.drainCryptoEffects(confirmRes.Effects)
+		return h, streamID, seed
+	}
+
+	decodeSentFrames := func(t *testing.T, h *directSyncHarness, seed []byte, effs []*corev1.Effect) []*v1.TerminalFrame {
+		t.Helper()
+		sec := bytes.Repeat([]byte{0x22}, 32)
+		var out []*v1.TerminalFrame
+		for _, eff := range effs {
+			relay := eff.GetTransport().GetTerminalRelaySend()
+			if relay == nil {
+				continue
+			}
+			var env v1.Envelope
+			if err := proto.Unmarshal(relay.SealedEnvelope, &env); err != nil {
+				t.Fatalf("unmarshal envelope: %v", err)
+			}
+			ct, err := security.FromProtoEnvelope(&env)
+			if err != nil {
+				t.Fatalf("FromProtoEnvelope: %v", err)
+			}
+			_, plain, err := devicesec.OpenCipher(sec, seed, ct)
+			if err != nil {
+				t.Fatalf("OpenCipher: %v", err)
+			}
+			var tf v1.TerminalFrame
+			if err := proto.Unmarshal(plain, &tf); err != nil {
+				t.Fatalf("unmarshal TerminalFrame: %v", err)
+			}
+			out = append(out, &tf)
+		}
+		return out
+	}
+
+	t.Run("resize_coalesces_under_backpressure_and_exempt_from_64_action_cap", func(t *testing.T) {
+		h, streamID, seed := openDirectTerm(t, "s-resize-coalesce")
+		// Switch to async crypto so the first input seal stays in flight while resizes & inputs pile up.
+		h.step(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+				SecurityConfig: &corev1.SecurityConfigEvent{
+					Account:      h.account,
+					DeviceId:     h.client.id,
+					InlineCrypto: false,
+				},
+			}}},
+		})
+
+		// Queue 64 Input actions (exact TerminalMaxOutboundQueueFrames cap); first stays sealing asynchronously.
+		var pendingCrypto []*corev1.Effect
+		for i := 0; i < TerminalMaxOutboundQueueFrames; i++ {
+			r := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind:     &corev1.TerminalInputAction_Input{Input: []byte{byte('a' + (i % 26))}},
+					},
+				}}},
+			})
+			pendingCrypto = append(pendingCrypto, r.Effects...)
+		}
+
+		// Now fire 80 rapid Resize actions while sendQueue already has 64 Input actions!
+		// Must NOT fail with INPUT_BACKLOG and must coalesce to the latest Resize (Cols=159, Rows=103).
+		for i := 0; i < 80; i++ {
+			r := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind: &corev1.TerminalInputAction_Resize{Resize: &corev1.TerminalResizeInput{
+							Cols: int32(80 + i),
+							Rows: int32(24 + i),
+							Fit:  i%2 == 1,
+						}},
+					},
+				}}},
+			})
+			for _, eff := range r.Effects {
+				if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+					t.Fatalf("resize #%d falsely closed terminal: %+v", i, st)
+				}
+			}
+		}
+
+		// Drain all queued crypto seals.
+		allEffs := h.drainCryptoEffects(pendingCrypto)
+		frames := decodeSentFrames(t, h, seed, allEffs)
+		var inputCount int
+		var resizes []*v1.TerminalResize
+		for _, tf := range frames {
+			switch k := tf.Kind.(type) {
+			case *v1.TerminalFrame_Input:
+				inputCount++
+			case *v1.TerminalFrame_Resize:
+				resizes = append(resizes, k.Resize)
+			}
+		}
+		if inputCount != TerminalMaxOutboundQueueFrames {
+			t.Fatalf("expected %d input frames delivered, got %d", TerminalMaxOutboundQueueFrames, inputCount)
+		}
+		if len(resizes) != 1 {
+			t.Fatalf("expected 80 rapid resizes to coalesce to 1 latest frame, got %d (%+v)", len(resizes), resizes)
+		}
+		if resizes[0].Cols != 159 || resizes[0].Rows != 103 || !resizes[0].Fit {
+			t.Fatalf("expected latest resize {159, 103, true}, got %+v", resizes[0])
+		}
+	})
+
+	t.Run("history_coalesces_to_latest_and_exempt_from_64_action_cap", func(t *testing.T) {
+		h, streamID, seed := openDirectTerm(t, "s-history-coalesce")
+		h.step(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+				SecurityConfig: &corev1.SecurityConfigEvent{
+					Account:      h.account,
+					DeviceId:     h.client.id,
+					InlineCrypto: false,
+				},
+			}}},
+		})
+
+		var pendingCrypto []*corev1.Effect
+		for i := 0; i < TerminalMaxOutboundQueueFrames; i++ {
+			r := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind:     &corev1.TerminalInputAction_Input{Input: []byte("x")},
+					},
+				}}},
+			})
+			pendingCrypto = append(pendingCrypto, r.Effects...)
+		}
+
+		// Queue 10 HistoryRequests (e.g. timeouts/retries) while sendQueue already holds 64 Inputs.
+		for i := 0; i < 10; i++ {
+			id := string(rune('a' + i))
+			r := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind: &corev1.TerminalInputAction_History{History: &corev1.TerminalHistoryInput{
+							RequestId: "hr-" + id,
+							Cursor:    "cur-" + id,
+						}},
+					},
+				}}},
+			})
+			for _, eff := range r.Effects {
+				if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+					t.Fatalf("history #%d falsely closed terminal: %+v", i, st)
+				}
+			}
+		}
+
+		allEffs := h.drainCryptoEffects(pendingCrypto)
+		frames := decodeSentFrames(t, h, seed, allEffs)
+		var histories []*v1.TerminalHistoryRequest
+		for _, tf := range frames {
+			if hr := tf.GetHistoryRequest(); hr != nil {
+				histories = append(histories, hr)
+			}
+		}
+		if len(histories) != 1 || histories[0].RequestId != "hr-j" || histories[0].Cursor != "cur-j" {
+			t.Fatalf("expected 10 queued history requests to coalesce to latest hr-j/cur-j, got %+v", histories)
+		}
+	})
+
+	t.Run("resize_and_history_coalesce_when_input_cache_and_non_input_reserve_are_full", func(t *testing.T) {
+		h, streamID, seed := openDirectTerm(t, "s-reserve-backpressure")
+		// Fill linkcore's 64 KiB inputCache with an 80 KiB paste -> waitingInputCache=true.
+		paste := make([]byte, 80*1024)
+		for i := range paste {
+			paste[i] = byte('A' + (i % 26))
+		}
+		res := h.step(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+				TerminalInput: &corev1.TerminalInputAction{
+					StreamId: streamID,
+					Kind:     &corev1.TerminalInputAction_Input{Input: paste},
+				},
+			}}},
+		})
+		_ = h.drainCryptoEffects(res.Effects)
+		ts := h.eng.activeTerminals[streamID]
+		if ts == nil || !ts.waitingInputCache {
+			t.Fatalf("expected inputCache backpressure, got ts=%+v", ts)
+		}
+
+		// Fire 80 resizes while inputCache is full: the first ~16 fill linkcore's 16 KiB non-input reserve,
+		// and all subsequent resizes must coalesce cleanly in pendingResize without triggering INPUT_BACKLOG.
+		var immediateEffs []*corev1.Effect
+		for i := 0; i < 80; i++ {
+			r := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalInput{
+					TerminalInput: &corev1.TerminalInputAction{
+						StreamId: streamID,
+						Kind: &corev1.TerminalInputAction_Resize{Resize: &corev1.TerminalResizeInput{
+							Cols: int32(100 + i),
+							Rows: int32(30 + i),
+						}},
+					},
+				}}},
+			})
+			drained := h.drainCryptoEffects(r.Effects)
+			for _, eff := range drained {
+				if st := eff.GetTransport().GetTerminalStateChanged(); st != nil && st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED {
+					t.Fatalf("resize #%d under inputCache+reserve backpressure falsely closed terminal: %+v", i, st)
+				}
+			}
+			immediateEffs = append(immediateEffs, drained...)
+		}
+		if ts.pendingResize == nil {
+			t.Fatal("expected latest resize retained in pendingResize once non-input reserve filled")
+		}
+		// Ack all cached frames from daemon -> releases inputCache + reserve, flushing paste tail and the single coalesced latest resize!
+		ackSeq := ts.nextOutSeq
+		body := linkcore.EncodeTermAck(linkcore.TermAckMsg{
+			Stream:    streamID,
+			Direction: linkcore.TermDirToDaemon,
+			State:     linkcore.TermWatermark{Processed: ackSeq, InputSuccess: ackSeq},
+		})
+		var daemonRaw [][]byte
+		var handleDaemon func([]linkcore.Effect)
+		handleDaemon = func(effs []linkcore.Effect) {
+			for _, eff := range effs {
+				switch eff := eff.(type) {
+				case linkcore.SignFrame:
+					sig := ed25519.Sign(h.daemon.signPriv, eff.Message)
+					handleDaemon(h.daemonSec.Handle(linkcore.FrameSigned{Op: eff.Op, Signature: sig}, uint64(h.now)))
+				case linkcore.TransmitFrame:
+					daemonRaw = append(daemonRaw, eff.Raw)
+				}
+			}
+		}
+		handleDaemon(h.daemonSec.Handle(linkcore.QueueControl{Type: linkcore.ControlAck, Body: body}, uint64(h.now)))
+		var postAckEffs []*corev1.Effect
+		for _, raw := range daemonRaw {
+			rawFrame := protowire.AppendBytes(protowire.AppendTag(nil, 11, protowire.BytesType), raw)
+			ackRes := h.step(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+					StreamRawFrame: &corev1.StreamRawFrameEvent{LegId: h.eng.legID, RawServerFrame: rawFrame},
+				}}},
+			})
+			postAckEffs = append(postAckEffs, h.drainCryptoEffects(ackRes.Effects)...)
+		}
+		postFrames := decodeSentFrames(t, h, seed, postAckEffs)
+		var postResizes []*v1.TerminalResize
+		for _, tf := range postFrames {
+			if rz := tf.GetResize(); rz != nil {
+				postResizes = append(postResizes, rz)
+			}
+		}
+		if len(postResizes) != 1 || postResizes[0].Cols != 179 || postResizes[0].Rows != 109 {
+			t.Fatalf("expected exactly 1 coalesced latest resize {179,109} after ACK, got %+v", postResizes)
+		}
+		_ = immediateEffs
+	})
+}

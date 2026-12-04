@@ -45,6 +45,10 @@ const (
 	// plaintext (Header + AEAD tag + nonce + Ed25519 signature + proto framing).
 	terminalSealOverheadBoundBytes = 1024
 	TerminalOpenTimeoutMs          = 20_000
+
+	termControlNone    uint8 = 0
+	termControlResize  uint8 = 1
+	termControlHistory uint8 = 2
 )
 
 // TerminalReasonFromCode maps an internal terminal reason string to its structured
@@ -126,6 +130,8 @@ type activeTerminal struct {
 	waitingInputCache bool
 	entropyRetried    bool
 	sendQueue         []*pendingTermSend
+	pendingResize     []byte
+	pendingHistory    []byte
 	cachedInputPlain  map[uint64][]byte
 
 	openInFlight          bool
@@ -493,6 +499,8 @@ func (e *Engine) onTerminalOpenCmdSettled(
 
 func clearTerminalQueues(ts *activeTerminal) {
 	ts.sendQueue = nil
+	ts.pendingResize = nil
+	ts.pendingHistory = nil
 	ts.inFlightSendOp = nil
 	ts.cachedInputPlain = nil
 	ts.sendPendingFrames = 0
@@ -657,9 +665,6 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 		}
 		return
 	}
-	var frame v1.TerminalFrame
-	var purpose devicesec.Purpose
-	var isInput bool
 	switch k := act.Kind.(type) {
 	case *corev1.TerminalInputAction_Input:
 		data := k.Input
@@ -681,40 +686,51 @@ func (e *Engine) handleTerminalInput(ctx *StepContext, act *corev1.TerminalInput
 		if k.Resize == nil {
 			return
 		}
-		frame.Kind = &v1.TerminalFrame_Resize{
-			Resize: &v1.TerminalResize{
-				Cols: k.Resize.Cols,
-				Rows: k.Resize.Rows,
-				Fit:  k.Resize.Fit,
+		frame := v1.TerminalFrame{
+			Kind: &v1.TerminalFrame_Resize{
+				Resize: &v1.TerminalResize{
+					Cols: k.Resize.Cols,
+					Rows: k.Resize.Rows,
+					Fit:  k.Resize.Fit,
+				},
 			},
 		}
-		purpose = devicesec.TerminalResize
+		if proto.Size(&frame) > TerminalMaxOutboundFrameBytes {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, nil)
+			return
+		}
+		// Coalesce pending resizes (latest-wins) outside the 64-action Input cap so
+		// rapid window/keyboard resizes during backpressure never trigger false INPUT_BACKLOG.
+		ts.pendingResize = mustMarshal(&frame)
+		ts.waitingInputCache = false
+		e.pumpTerminalSendQueue(ctx, ts)
+		return
 	case *corev1.TerminalInputAction_History:
 		if k.History == nil {
 			return
 		}
-		frame.Kind = &v1.TerminalFrame_HistoryRequest{
-			HistoryRequest: &v1.TerminalHistoryRequest{
-				RequestId: k.History.RequestId,
-				Cursor:    k.History.Cursor,
+		frame := v1.TerminalFrame{
+			Kind: &v1.TerminalFrame_HistoryRequest{
+				HistoryRequest: &v1.TerminalHistoryRequest{
+					RequestId: k.History.RequestId,
+					Cursor:    k.History.Cursor,
+				},
 			},
 		}
-		purpose = devicesec.TerminalHistory
+		if proto.Size(&frame) > TerminalMaxOutboundFrameBytes {
+			e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, nil)
+			return
+		}
+		// termhistory.Machine is strictly single-in-flight by RequestId; keep only the latest
+		// pending history request outside the 64-action Input cap so retries during backpressure
+		// never trigger false INPUT_BACKLOG.
+		ts.pendingHistory = mustMarshal(&frame)
+		ts.waitingInputCache = false
+		e.pumpTerminalSendQueue(ctx, ts)
+		return
 	default:
 		return
 	}
-	if ts.sendPendingFrames >= TerminalMaxOutboundQueueFrames || proto.Size(&frame) > TerminalMaxOutboundFrameBytes {
-		e.failTerminalOpenWithReason(ctx, ts, corev1.TerminalStateReason_TERMINAL_STATE_REASON_INPUT_BACKLOG, nil)
-		return
-	}
-	frameBytes := mustMarshal(&frame)
-	ts.sendPendingFrames++
-	ts.sendQueue = append(ts.sendQueue, &pendingTermSend{
-		purpose:    purpose,
-		isInput:    isInput,
-		frameBytes: frameBytes,
-	})
-	e.pumpTerminalSendQueue(ctx, ts)
 }
 
 func (e *Engine) resumeEntropyWaitingTerminals(ctx *StepContext) {
@@ -742,64 +758,114 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 	}
 	ts.sendPumping = true
 	defer func() { ts.sendPumping = false }()
-	for !ts.closed && !ts.needsConfirm && !ts.sendInFlight && !ts.waitingEntropy && !ts.waitingInputCache && len(ts.sendQueue) > 0 {
-		item := ts.sendQueue[0]
-		var frameBytes []byte
-		var plainInput []byte
-		var prevOff int
-		var chunkBytes int
-		var popItem bool
-		if item.frameBytes != nil {
-			frameBytes = item.frameBytes
-			popItem = true
-		} else if item.inputEmpty {
-			frameBytes = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: nil}})
-			popItem = true
-		} else {
-			prevOff = item.inputOff
-			end := min(prevOff+TerminalMaxOutboundInputChunkBytes, len(item.inputData))
-			chunk := item.inputData[prevOff:end]
-			chunkBytes = len(chunk)
-			plainInput = bytes.Clone(chunk)
-			frameBytes = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: chunk}})
-			popItem = end >= len(item.inputData)
+	for !ts.closed && !ts.needsConfirm && !ts.sendInFlight && !ts.waitingEntropy && !ts.waitingInputCache &&
+		(len(ts.sendQueue) > 0 || ts.pendingResize != nil || ts.pendingHistory != nil) {
+		var (
+			purpose     devicesec.Purpose
+			isInput     bool
+			controlKind uint8
+			frameBytes  []byte
+			plainInput  []byte
+			item        *pendingTermSend
+			prevOff     int
+			chunkBytes  int
+			popItem     bool
+			selected    bool
+		)
+		coord := e.ensureTransportCoord()
+		if len(ts.sendQueue) > 0 {
+			cand := ts.sendQueue[0]
+			var fb []byte
+			var pi []byte
+			var po int
+			var cb int
+			var pop bool
+			if cand.frameBytes != nil {
+				fb = cand.frameBytes
+				pop = true
+			} else if cand.inputEmpty {
+				fb = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: nil}})
+				pop = true
+			} else {
+				po = cand.inputOff
+				end := min(po+TerminalMaxOutboundInputChunkBytes, len(cand.inputData))
+				chunk := cand.inputData[po:end]
+				cb = len(chunk)
+				pi = bytes.Clone(chunk)
+				fb = mustMarshal(&v1.TerminalFrame{Kind: &v1.TerminalFrame_Input{Input: chunk}})
+				pop = end >= len(cand.inputData)
+			}
+			estCharge := len(fb) + terminalSealOverheadBoundBytes + 128
+			if coord.TerminalInputCanAccept(e.nowMs, ts.streamID, cand.isInput, estCharge) {
+				if pop {
+					ts.sendQueue[0] = nil
+					ts.sendQueue = ts.sendQueue[1:]
+					if len(ts.sendQueue) == 0 {
+						ts.sendQueue = nil
+					}
+				} else {
+					cand.inputOff = po + cb
+				}
+				purpose = cand.purpose
+				isInput = cand.isInput
+				frameBytes = fb
+				plainInput = pi
+				item = cand
+				prevOff = po
+				chunkBytes = cb
+				popItem = pop
+				selected = true
+			}
 		}
-		estCharge := len(frameBytes) + terminalSealOverheadBoundBytes + 128
-		if !e.ensureTransportCoord().TerminalInputCanAccept(e.nowMs, ts.streamID, item.isInput, estCharge) {
+		if !selected && ts.pendingResize != nil {
+			estCharge := len(ts.pendingResize) + terminalSealOverheadBoundBytes + 128
+			if coord.TerminalInputCanAccept(e.nowMs, ts.streamID, false, estCharge) {
+				purpose = devicesec.TerminalResize
+				isInput = false
+				controlKind = termControlResize
+				frameBytes = ts.pendingResize
+				ts.pendingResize = nil
+				selected = true
+			}
+		}
+		if !selected && ts.pendingHistory != nil {
+			estCharge := len(ts.pendingHistory) + terminalSealOverheadBoundBytes + 128
+			if coord.TerminalInputCanAccept(e.nowMs, ts.streamID, false, estCharge) {
+				purpose = devicesec.TerminalHistory
+				isInput = false
+				controlKind = termControlHistory
+				frameBytes = ts.pendingHistory
+				ts.pendingHistory = nil
+				selected = true
+			}
+		}
+		if !selected {
 			ts.waitingInputCache = true
 			break
-		}
-		if popItem {
-			ts.sendQueue[0] = nil
-			ts.sendQueue = ts.sendQueue[1:]
-			if len(ts.sendQueue) == 0 {
-				ts.sendQueue = nil
-			}
-		} else {
-			item.inputOff = prevOff + chunkBytes
 		}
 		ts.nextOutSeq++
 		seq := ts.nextOutSeq
 		ts.sendInFlight = true
 		deadline := uint64(max(int64(0), e.nowMs+CommandTTLMs))
 		op := &pendingSecOp{
-			kind:           secOpTerminalSeal,
-			streamID:       ts.streamID,
-			termSeq:        seq,
-			termDeadlineMs: deadline,
-			termIsInput:    item.isInput,
-			termFrameBytes: frameBytes,
-			termPlainInput: plainInput,
-			termItem:       item,
-			termPrevOff:    prevOff,
-			termItemPopped: popItem,
-			termChunkBytes: chunkBytes,
+			kind:            secOpTerminalSeal,
+			streamID:        ts.streamID,
+			termSeq:         seq,
+			termDeadlineMs:  deadline,
+			termIsInput:     isInput,
+			termFrameBytes:  frameBytes,
+			termPlainInput:  plainInput,
+			termControlKind: controlKind,
+			termItem:        item,
+			termPrevOff:     prevOff,
+			termItemPopped:  popItem,
+			termChunkBytes:  chunkBytes,
 		}
 		ts.inFlightSendOp = op
 		tag := e.allocSecOp(op)
 		effs := e.secEngine.SealEnvelopeTag(
 			e.nowMs,
-			item.purpose,
+			purpose,
 			ts.machineID,
 			ts.sessionID,
 			ts.streamID,
@@ -817,6 +883,18 @@ func (e *Engine) pumpTerminalSendQueue(ctx *StepContext, ts *activeTerminal) {
 func requeuePendingTermSend(ts *activeTerminal, op *pendingSecOp) {
 	if ts.nextOutSeq > 0 {
 		ts.nextOutSeq--
+	}
+	switch op.termControlKind {
+	case termControlResize:
+		if ts.pendingResize == nil {
+			ts.pendingResize = op.termFrameBytes
+		}
+		return
+	case termControlHistory:
+		if ts.pendingHistory == nil {
+			ts.pendingHistory = op.termFrameBytes
+		}
+		return
 	}
 	if op.termItem == nil {
 		return
@@ -846,7 +924,7 @@ func (e *Engine) finishTerminalSeal(stepCtx *StepContext, op *pendingSecOp, sr s
 	if sr.Err != nil {
 		if errors.Is(sr.Err, security.ErrNeedEntropy) {
 			e.maybeRequestEntropy(stepCtx)
-			if !ts.entropyRetried && op.termItem != nil {
+			if !ts.entropyRetried && (op.termItem != nil || op.termControlKind != termControlNone) {
 				// Re-queue this frame at the head, unwind its unused seq, and resume once OS entropy arrives.
 				requeuePendingTermSend(ts, op)
 				ts.waitingEntropy = true
