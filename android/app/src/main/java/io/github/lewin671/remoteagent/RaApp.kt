@@ -154,12 +154,16 @@ class RaApp : Application() {
     /** The server of the account just left, to fill in when joining again. Only in memory. */
     @Volatile var lastServer = ""
 
+    private data class ObservedNetwork(
+        val signature: String,
+        val available: Boolean,
+        val snapshot: NetworkSnapshot? = null,
+    )
+
     // Serializes Remote attach/detach and exit cache clearing so network/lifecycle callbacks
     // never race with logout or account enrollment.
     private val accountLock = Mutex()
-    @Volatile private var online = true
-    private var networkSignature: String? = null
-    private var networkSnapshot: NetworkSnapshot? = null
+    @Volatile private var observedNetwork: ObservedNetwork? = null
 
     /**
      * Returns the process-wide lazy singleton [CoreHost], creating it on first foreground UI entry
@@ -218,10 +222,11 @@ class RaApp : Application() {
         synchronized(coreHostLock) {
             if (!clientInitDispatched) {
                 clientInitDispatched = true
+                val net = observedNetwork
                 host.clientInit(
                     platform = "android", deviceDescription = androidDeviceDescription(this),
-                    inlineCrypto = true, foreground = foreground, networkAvailable = online,
-                    networkSignature = networkSignature.orEmpty(), defaultServer = lastServer,
+                    inlineCrypto = true, foreground = foreground, networkAvailable = net?.available ?: true,
+                    networkSignature = net?.signature.orEmpty(), defaultServer = lastServer,
                     requestStoragePersist = false,
                     exitPushUnregisterMode = ExitPushUnregisterMode.EXIT_PUSH_UNREGISTER_MODE_FCM,
                 )
@@ -349,31 +354,33 @@ class RaApp : Application() {
         )
     }
 
-    /** Called on the app's main dispatcher; absorbs late additive IPv6 SLAAC updates on the same IPv4 network. */
+    /**
+     * Called on the app's main dispatcher; absorbs late additive IPv6 SLAAC updates on the same
+     * IPv4 network while delegating signature deduplication to clientcore.
+     */
     internal fun observeNetwork(snapshot: NetworkSnapshot) {
-        val prev = networkSnapshot
-        if (prev != null && isAdditiveIpv6Supplement(prev, snapshot)) {
-            networkSnapshot = snapshot
+        val cur = observedNetwork
+        val prev = cur?.snapshot
+        if (prev != null && (isAdditiveIpv6Supplement(prev, snapshot) || (prev == snapshot && cur.signature != snapshot.signature))) {
+            observedNetwork = cur.copy(snapshot = snapshot)
             return
         }
-        networkSnapshot = snapshot
-        observeNetwork(snapshot.signature, snapshot.available)
+        observedNetwork = ObservedNetwork(snapshot.signature, snapshot.available, snapshot)
+        _remote.value?.networkChanged(snapshot.signature, snapshot.available)
     }
 
     /** Called on the app's main dispatcher, including observations before account loading. */
     internal fun observeNetwork(signature: String, available: Boolean) {
-        if (networkSnapshot?.signature != signature || networkSnapshot?.available != available) {
-            networkSnapshot = null
-        }
-        if (networkSignature == signature && online == available) return
-        networkSignature = signature
-        online = available
+        observedNetwork = ObservedNetwork(signature, available)
         _remote.value?.networkChanged(signature, available)
     }
 
     internal fun attachNetwork(remote: Remote) {
-        if (networkSignature == null) observeCurrentNetwork(getSystemService(ConnectivityManager::class.java))
-        remote.networkChanged(checkNotNull(networkSignature), online)
+        val net = observedNetwork ?: run {
+            observeCurrentNetwork(getSystemService(ConnectivityManager::class.java))
+            checkNotNull(observedNetwork)
+        }
+        remote.networkChanged(net.signature, net.available)
     }
 
     /**

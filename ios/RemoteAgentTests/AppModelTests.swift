@@ -395,7 +395,7 @@ final class Harness {
         #expect(h.executors.count == 1)
     }
 
-    @Test func aNetworkThatComesOrChangesIsForwardedAndDuplicatesAreSuppressed() async throws {
+    @Test func aNetworkThatComesOrChangesIsForwardedToCore() async throws {
         let h = Harness(); defer { h.cleanUp() }
         try await h.activateSyntheticAccount()
         let host = h.model.coreHost
@@ -412,14 +412,14 @@ final class Harness {
         let none = NetworkPath(available: false, interface: "")
         let cell = NetworkPath(available: true, interface: "pdp_ip0")
         h.model.networkChanged(wifi)
-        h.model.networkChanged(wifi) // duplicate suppressed by AppModel
+        h.model.networkChanged(wifi) // forwarded to Core; clientcore/sync/connection.go deduplicates signatures
         h.model.networkChanged(none)
         h.model.networkChanged(cell)
         h.model.networkChanged(wifi)
         await host.lifecycleIdleForTesting()
         let recorded = netEvents.withLock { $0 }
-        #expect(recorded.map(\.0) == [true, false, true, true])
-        #expect(recorded.map(\.1) == [wifi.signature, none.signature, cell.signature, wifi.signature])
+        #expect(recorded.map(\.0) == [true, true, false, true, true])
+        #expect(recorded.map(\.1) == [wifi.signature, wifi.signature, none.signature, cell.signature, wifi.signature])
     }
 
     @Test func engineReceivesTheNetworkObservedBeforeAccountLoading() async throws {

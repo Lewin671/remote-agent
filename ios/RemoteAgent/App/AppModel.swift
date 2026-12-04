@@ -313,8 +313,8 @@ final class AppModel {
             clientInitDispatched = true
             let desc = parts.deviceDescription()
             let fg = foreground
-            let netAvail = path.available
-            let netSig = hasObservedPath ? path.signature : ""
+            let netAvail = observedPath?.available ?? true
+            let netSig = observedPath?.signature ?? ""
             let defServer = lastServer
             host.enqueueLifecycle { host in
                 await host.clientInit(
@@ -397,8 +397,7 @@ final class AppModel {
     @ObservationIgnored private var cache: CipherStore?
     /// Bumped whenever the account in use changes: a step that awaited meanwhile finds its work unwanted.
     @ObservationIgnored private var generation = 0
-    @ObservationIgnored private var path = NetworkPath.unknown
-    @ObservationIgnored private var hasObservedPath = false
+    @ObservationIgnored private var observedPath: NetworkPath?
     @ObservationIgnored private var watching = false
     @ObservationIgnored private var terminals: [UUID: TermConn] = [:]
     @ObservationIgnored private let log = Logger(
@@ -471,10 +470,9 @@ final class AppModel {
     }
 
     /// The system's default route changed, or was told for the first time.
+    /// Signature deduplication lives in `clientcore/sync/connection.go`.
     func networkChanged(_ new: NetworkPath) {
-        guard !hasObservedPath || path != new else { return }
-        path = new
-        hasObservedPath = true
+        observedPath = new
         _coreHost?.networkChanged(new.signature, available: new.available)
     }
 
@@ -661,10 +659,10 @@ final class AppModel {
         }
         cache = store
         context = ctx
-        if hasObservedPath {
-            host.networkChanged(path.signature, available: path.available)
+        if let observedPath {
+            host.networkChanged(observedPath.signature, available: observedPath.available)
         } else {
-            host.setNetwork(path.available)
+            host.setNetwork(true)
         }
         if foreground {
             let startTask = host.enqueueLifecycle { [weak self] host in

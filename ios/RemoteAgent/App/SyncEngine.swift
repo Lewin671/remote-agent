@@ -21,8 +21,6 @@ struct NetworkPath: Equatable, Sendable {
     var expensive: Bool? = nil
     var constrained: Bool? = nil
     var signature: String { "\(available)/\(interface)/\(String(describing:ipv4))/\(String(describing:ipv6))/\(String(describing:dns))/\(String(describing:expensive))/\(String(describing:constrained))" }
-
-    static let unknown = NetworkPath(available: true, interface: "")
 }
 
 /// Follows the default route. Android's counterpart is the default-network callback in RaApp.kt.
