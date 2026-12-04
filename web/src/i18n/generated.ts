@@ -377,6 +377,7 @@ export interface MessageArgs {
   "image.back_message": { [name: string]: never };
   "image.cannot_read_this_image": { [name: string]: never };
   "image.cannot_read_this_image_try_jpeg_or_png_instead": { [name: string]: never };
+  "image.compressed_too_large": { [name: string]: never };
   "image.convert_failed": { [name: string]: never };
   "image.copy_failed": { reason: string };
   "image.count": { count: number };
@@ -2331,6 +2332,7 @@ export const defaultMessages = {
   "image.back_message": "回到消息",
   "image.cannot_read_this_image": "读不出这张图片",
   "image.cannot_read_this_image_try_jpeg_or_png_instead": "读不出这张图片，换成 JPEG 或 PNG 再试",
+  "image.compressed_too_large": "图片压缩后仍超过上限，缩小或转换格式后再试",
   "image.convert_failed": "转换失败",
   "image.copy_failed": "没能复制：{reason}",
   "image.count": {

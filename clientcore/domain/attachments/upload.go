@@ -21,6 +21,23 @@ const (
 	CompressedImageMaxDimensionPx int32 = 2048
 	// CompressedImageMaxBytes is the compressed image encoded byte budget so the sealed envelope stays under 1 MiB.
 	CompressedImageMaxBytes int64 = 900 * 1024
+	// CompressedImageMaxSourceReadBytes is the raw source read cap (80 MiB) when preparing a compressed image.
+	CompressedImageMaxSourceReadBytes int64 = 80 * 1024 * 1024
+	// OriginalImageSourceReadMultiplier is the raw source read multiplier (3x = 60 MiB for 20 MiB originals)
+	// so originals carrying large EXIF/ICC metadata can be read, stripped, and then checked against OriginalImageMaxBytes.
+	OriginalImageSourceReadMultiplier int64 = 3
+	// CompressedImageShrinkPercent is the per-step resize percentage (80%) once the JPEG quality ladder is exhausted.
+	CompressedImageShrinkPercent int32 = 80
+	// CompressedImageMinDimensionPx is the minimum long edge (800px) below which compression stops shrinking.
+	CompressedImageMinDimensionPx int32 = 800
+	// OriginalReencodeJPEGQuality is the JPEG quality (95) used when re-encoding unsupported original formats (e.g. HEIC).
+	OriginalReencodeJPEGQuality int32 = 95
+	// ThumbnailMaxDimensionPx is the long edge (256px) for local draft/outbox preview thumbnails.
+	ThumbnailMaxDimensionPx int32 = 256
+	// ThumbnailJPEGQuality is the JPEG quality (80) for local preview thumbnails.
+	ThumbnailJPEGQuality int32 = 80
+	// ThumbnailSkipBytes is the prepared byte threshold (64 KiB) at or below which thumbnail re-encoding is skipped.
+	ThumbnailSkipBytes int64 = 64 * 1024
 	// DraftIdleExpiryMs is the 7-day idle retention window for persisted drafts (docs/session-images.md).
 	DraftIdleExpiryMs int64 = 7 * 24 * 60 * 60 * 1000
 	// UploadStepMaxRetries is the per-step retry limit (3 retries = 4 total attempts) for Begin/Write/Commit.
@@ -36,6 +53,53 @@ const (
 	// PersistedSchemaVersion is the only accepted schema_version for PersistedDraftRecord and PersistedOutboxRecord.
 	PersistedSchemaVersion uint32 = 1
 )
+
+// CompressedImageJPEGQualities returns a fresh copy of the descending JPEG quality ladder
+// tried once at the initial scaled dimension before shrinking.
+func CompressedImageJPEGQualities() []int32 {
+	return []int32{85, 75, 65, 55}
+}
+
+// MaxSourceReadBytes returns the raw source read cap for image preparation.
+func MaxSourceReadBytes(original bool, maxOriginalBytes int64) int64 {
+	origCap := maxOriginalBytes * OriginalImageSourceReadMultiplier
+	if original {
+		return origCap
+	}
+	if origCap > CompressedImageMaxSourceReadBytes {
+		return origCap
+	}
+	return CompressedImageMaxSourceReadBytes
+}
+
+// NewPrepareImageEffect populates AttachmentPrepareImageEffect with Core's authoritative
+// image preparation parameters so shells never hardcode budgets, quality ladders, or thumbnail caps.
+func NewPrepareImageEffect(
+	opID uint64,
+	scope *corev1.DraftScope,
+	outboxReqID, itemID, sourceRef string,
+	original bool,
+) *corev1.AttachmentPrepareImageEffect {
+	return &corev1.AttachmentPrepareImageEffect{
+		OpId:                        opID,
+		Scope:                       scope,
+		OutboxRequestId:             outboxReqID,
+		ItemId:                      itemID,
+		SourceRef:                   sourceRef,
+		Original:                    original,
+		MaxOriginalBytes:            OriginalImageMaxBytes,
+		MaxDimensionPx:              CompressedImageMaxDimensionPx,
+		MaxCompressedBytes:          CompressedImageMaxBytes,
+		MaxSourceReadBytes:          MaxSourceReadBytes(original, OriginalImageMaxBytes),
+		JpegQualities:               CompressedImageJPEGQualities(),
+		ShrinkPercent:               CompressedImageShrinkPercent,
+		MinDimensionPx:              CompressedImageMinDimensionPx,
+		OriginalReencodeJpegQuality: OriginalReencodeJPEGQuality,
+		ThumbnailMaxDimensionPx:     ThumbnailMaxDimensionPx,
+		ThumbnailJpegQuality:        ThumbnailJPEGQuality,
+		ThumbnailSkipBytes:          ThumbnailSkipBytes,
+	}
+}
 
 // FormatOriginalTotalSize formats the total byte size of draft images for the Original toggle
 // (3A gap #1), returning nil when totalBytes <= 0. Uses Core's unified 1024-base size formatting.
@@ -157,6 +221,8 @@ func ClassifyIOErrorToImageProblem(
 	switch kind {
 	case corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE:
 		return BuildImageProblem(corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE)
+	case corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE:
+		return BuildImageProblem(corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE)
 	case corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DIMENSIONS:
 		return BuildImageProblem(corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS)
 	case corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING,

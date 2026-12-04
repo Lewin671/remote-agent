@@ -52,6 +52,7 @@ enum AttachmentIOErrorKind {
   ATTACHMENT_IO_ERROR_KIND_DIRECTORY = 8;
   ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE = 9;
   ATTACHMENT_IO_ERROR_KIND_OTHER = 10;
+  ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE = 11;
 }
 
 enum DraftStorageBucket {
@@ -488,6 +489,22 @@ message AttachmentPrepareImageEffect {
   int32 max_dimension_px = 8;
   // Maximum encoded byte budget when original == false (900 KiB so the sealed envelope stays under 1 MiB).
   int64 max_compressed_bytes = 9;
+  // Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+  int64 max_source_read_bytes = 10;
+  // Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+  repeated int32 jpeg_qualities = 11;
+  // Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+  int32 shrink_percent = 12;
+  // Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+  int32 min_dimension_px = 13;
+  // JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+  int32 original_reencode_jpeg_quality = 14;
+  // Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+  int32 thumbnail_max_dimension_px = 15;
+  // JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+  int32 thumbnail_jpeg_quality = 16;
+  // Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+  int64 thumbnail_skip_bytes = 17;
 }
 
 message AttachmentHashFileEffect {

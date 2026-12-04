@@ -380,6 +380,7 @@ object UiMessages {
     fun imageBackMessage(): UiMessage = UiMessage("image.back_message")
     fun imageCannotReadThisImage(): UiMessage = UiMessage("image.cannot_read_this_image")
     fun imageCannotReadThisImageTryJpegOrPngInstead(): UiMessage = UiMessage("image.cannot_read_this_image_try_jpeg_or_png_instead")
+    fun imageCompressedTooLarge(): UiMessage = UiMessage("image.compressed_too_large")
     fun imageConvertFailed(): UiMessage = UiMessage("image.convert_failed")
     fun imageCopyFailed(reason: String): UiMessage = UiMessage("image.copy_failed", mapOf("reason" to reason))
     fun imageCount(count: Int): UiMessage = UiMessage("image.count", mapOf("count" to count))

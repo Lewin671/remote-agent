@@ -18,6 +18,7 @@ public  final class AttachmentPrepareImageEffect extends
     outboxRequestId_ = "";
     itemId_ = "";
     sourceRef_ = "";
+    jpegQualities_ = emptyIntList();
   }
   private int bitField0_;
   public static final int OP_ID_FIELD_NUMBER = 1;
@@ -364,6 +365,371 @@ public  final class AttachmentPrepareImageEffect extends
   private void clearMaxCompressedBytes() {
 
     maxCompressedBytes_ = 0L;
+  }
+
+  public static final int MAX_SOURCE_READ_BYTES_FIELD_NUMBER = 10;
+  private long maxSourceReadBytes_;
+  /**
+   * <pre>
+   * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+   * </pre>
+   *
+   * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+   * @return The maxSourceReadBytes.
+   */
+  @java.lang.Override
+  public long getMaxSourceReadBytes() {
+    return maxSourceReadBytes_;
+  }
+  /**
+   * <pre>
+   * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+   * </pre>
+   *
+   * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+   * @param value The maxSourceReadBytes to set.
+   */
+  private void setMaxSourceReadBytes(long value) {
+    
+    maxSourceReadBytes_ = value;
+  }
+  /**
+   * <pre>
+   * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+   * </pre>
+   *
+   * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+   */
+  private void clearMaxSourceReadBytes() {
+
+    maxSourceReadBytes_ = 0L;
+  }
+
+  public static final int JPEG_QUALITIES_FIELD_NUMBER = 11;
+  private com.google.protobuf.Internal.IntList jpegQualities_;
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @return A list containing the jpegQualities.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+      getJpegQualitiesList() {
+    return jpegQualities_;
+  }
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @return The count of jpegQualities.
+   */
+  @java.lang.Override
+  public int getJpegQualitiesCount() {
+    return jpegQualities_.size();
+  }
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @param index The index of the element to return.
+   * @return The jpegQualities at the given index.
+   */
+  @java.lang.Override
+  public int getJpegQualities(int index) {
+    return jpegQualities_.getInt(index);
+  }
+  private int jpegQualitiesMemoizedSerializedSize = -1;
+  private void ensureJpegQualitiesIsMutable() {
+    com.google.protobuf.Internal.IntList tmp = jpegQualities_;
+    if (!tmp.isModifiable()) {
+      jpegQualities_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @param index The index to set the value at.
+   * @param value The jpegQualities to set.
+   */
+  private void setJpegQualities(
+      int index, int value) {
+    ensureJpegQualitiesIsMutable();
+    jpegQualities_.setInt(index, value);
+  }
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @param value The jpegQualities to add.
+   */
+  private void addJpegQualities(int value) {
+    ensureJpegQualitiesIsMutable();
+    jpegQualities_.addInt(value);
+  }
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @param values The jpegQualities to add.
+   */
+  private void addAllJpegQualities(
+      java.lang.Iterable<? extends java.lang.Integer> values) {
+    ensureJpegQualitiesIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, jpegQualities_);
+  }
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   */
+  private void clearJpegQualities() {
+    jpegQualities_ = emptyIntList();
+  }
+
+  public static final int SHRINK_PERCENT_FIELD_NUMBER = 12;
+  private int shrinkPercent_;
+  /**
+   * <pre>
+   * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+   * </pre>
+   *
+   * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+   * @return The shrinkPercent.
+   */
+  @java.lang.Override
+  public int getShrinkPercent() {
+    return shrinkPercent_;
+  }
+  /**
+   * <pre>
+   * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+   * </pre>
+   *
+   * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+   * @param value The shrinkPercent to set.
+   */
+  private void setShrinkPercent(int value) {
+    
+    shrinkPercent_ = value;
+  }
+  /**
+   * <pre>
+   * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+   * </pre>
+   *
+   * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+   */
+  private void clearShrinkPercent() {
+
+    shrinkPercent_ = 0;
+  }
+
+  public static final int MIN_DIMENSION_PX_FIELD_NUMBER = 13;
+  private int minDimensionPx_;
+  /**
+   * <pre>
+   * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+   * </pre>
+   *
+   * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+   * @return The minDimensionPx.
+   */
+  @java.lang.Override
+  public int getMinDimensionPx() {
+    return minDimensionPx_;
+  }
+  /**
+   * <pre>
+   * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+   * </pre>
+   *
+   * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+   * @param value The minDimensionPx to set.
+   */
+  private void setMinDimensionPx(int value) {
+    
+    minDimensionPx_ = value;
+  }
+  /**
+   * <pre>
+   * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+   * </pre>
+   *
+   * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+   */
+  private void clearMinDimensionPx() {
+
+    minDimensionPx_ = 0;
+  }
+
+  public static final int ORIGINAL_REENCODE_JPEG_QUALITY_FIELD_NUMBER = 14;
+  private int originalReencodeJpegQuality_;
+  /**
+   * <pre>
+   * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+   * </pre>
+   *
+   * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+   * @return The originalReencodeJpegQuality.
+   */
+  @java.lang.Override
+  public int getOriginalReencodeJpegQuality() {
+    return originalReencodeJpegQuality_;
+  }
+  /**
+   * <pre>
+   * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+   * </pre>
+   *
+   * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+   * @param value The originalReencodeJpegQuality to set.
+   */
+  private void setOriginalReencodeJpegQuality(int value) {
+    
+    originalReencodeJpegQuality_ = value;
+  }
+  /**
+   * <pre>
+   * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+   * </pre>
+   *
+   * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+   */
+  private void clearOriginalReencodeJpegQuality() {
+
+    originalReencodeJpegQuality_ = 0;
+  }
+
+  public static final int THUMBNAIL_MAX_DIMENSION_PX_FIELD_NUMBER = 15;
+  private int thumbnailMaxDimensionPx_;
+  /**
+   * <pre>
+   * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+   * </pre>
+   *
+   * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+   * @return The thumbnailMaxDimensionPx.
+   */
+  @java.lang.Override
+  public int getThumbnailMaxDimensionPx() {
+    return thumbnailMaxDimensionPx_;
+  }
+  /**
+   * <pre>
+   * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+   * </pre>
+   *
+   * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+   * @param value The thumbnailMaxDimensionPx to set.
+   */
+  private void setThumbnailMaxDimensionPx(int value) {
+    
+    thumbnailMaxDimensionPx_ = value;
+  }
+  /**
+   * <pre>
+   * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+   * </pre>
+   *
+   * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+   */
+  private void clearThumbnailMaxDimensionPx() {
+
+    thumbnailMaxDimensionPx_ = 0;
+  }
+
+  public static final int THUMBNAIL_JPEG_QUALITY_FIELD_NUMBER = 16;
+  private int thumbnailJpegQuality_;
+  /**
+   * <pre>
+   * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+   * </pre>
+   *
+   * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+   * @return The thumbnailJpegQuality.
+   */
+  @java.lang.Override
+  public int getThumbnailJpegQuality() {
+    return thumbnailJpegQuality_;
+  }
+  /**
+   * <pre>
+   * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+   * </pre>
+   *
+   * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+   * @param value The thumbnailJpegQuality to set.
+   */
+  private void setThumbnailJpegQuality(int value) {
+    
+    thumbnailJpegQuality_ = value;
+  }
+  /**
+   * <pre>
+   * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+   * </pre>
+   *
+   * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+   */
+  private void clearThumbnailJpegQuality() {
+
+    thumbnailJpegQuality_ = 0;
+  }
+
+  public static final int THUMBNAIL_SKIP_BYTES_FIELD_NUMBER = 17;
+  private long thumbnailSkipBytes_;
+  /**
+   * <pre>
+   * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+   * </pre>
+   *
+   * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+   * @return The thumbnailSkipBytes.
+   */
+  @java.lang.Override
+  public long getThumbnailSkipBytes() {
+    return thumbnailSkipBytes_;
+  }
+  /**
+   * <pre>
+   * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+   * </pre>
+   *
+   * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+   * @param value The thumbnailSkipBytes to set.
+   */
+  private void setThumbnailSkipBytes(long value) {
+    
+    thumbnailSkipBytes_ = value;
+  }
+  /**
+   * <pre>
+   * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+   * </pre>
+   *
+   * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+   */
+  private void clearThumbnailSkipBytes() {
+
+    thumbnailSkipBytes_ = 0L;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AttachmentPrepareImageEffect parseFrom(
@@ -821,6 +1187,383 @@ public  final class AttachmentPrepareImageEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+     * </pre>
+     *
+     * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+     * @return The maxSourceReadBytes.
+     */
+    @java.lang.Override
+    public long getMaxSourceReadBytes() {
+      return instance.getMaxSourceReadBytes();
+    }
+    /**
+     * <pre>
+     * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+     * </pre>
+     *
+     * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+     * @param value The maxSourceReadBytes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMaxSourceReadBytes(long value) {
+      copyOnWrite();
+      instance.setMaxSourceReadBytes(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+     * </pre>
+     *
+     * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMaxSourceReadBytes() {
+      copyOnWrite();
+      instance.clearMaxSourceReadBytes();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @return A list containing the jpegQualities.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.Integer>
+        getJpegQualitiesList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getJpegQualitiesList());
+    }
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @return The count of jpegQualities.
+     */
+    @java.lang.Override
+    public int getJpegQualitiesCount() {
+      return instance.getJpegQualitiesCount();
+    }
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @param index The index of the element to return.
+     * @return The jpegQualities at the given index.
+     */
+    @java.lang.Override
+    public int getJpegQualities(int index) {
+      return instance.getJpegQualities(index);
+    }
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @param value The jpegQualities to set.
+     * @return This builder for chaining.
+     */
+    public Builder setJpegQualities(
+        int index, int value) {
+      copyOnWrite();
+      instance.setJpegQualities(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @param value The jpegQualities to add.
+     * @return This builder for chaining.
+     */
+    public Builder addJpegQualities(int value) {
+      copyOnWrite();
+      instance.addJpegQualities(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @param values The jpegQualities to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllJpegQualities(
+        java.lang.Iterable<? extends java.lang.Integer> values) {
+      copyOnWrite();
+      instance.addAllJpegQualities(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+     * </pre>
+     *
+     * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearJpegQualities() {
+      copyOnWrite();
+      instance.clearJpegQualities();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+     * </pre>
+     *
+     * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+     * @return The shrinkPercent.
+     */
+    @java.lang.Override
+    public int getShrinkPercent() {
+      return instance.getShrinkPercent();
+    }
+    /**
+     * <pre>
+     * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+     * </pre>
+     *
+     * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+     * @param value The shrinkPercent to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShrinkPercent(int value) {
+      copyOnWrite();
+      instance.setShrinkPercent(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+     * </pre>
+     *
+     * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShrinkPercent() {
+      copyOnWrite();
+      instance.clearShrinkPercent();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+     * </pre>
+     *
+     * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+     * @return The minDimensionPx.
+     */
+    @java.lang.Override
+    public int getMinDimensionPx() {
+      return instance.getMinDimensionPx();
+    }
+    /**
+     * <pre>
+     * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+     * </pre>
+     *
+     * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+     * @param value The minDimensionPx to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMinDimensionPx(int value) {
+      copyOnWrite();
+      instance.setMinDimensionPx(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+     * </pre>
+     *
+     * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMinDimensionPx() {
+      copyOnWrite();
+      instance.clearMinDimensionPx();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+     * </pre>
+     *
+     * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+     * @return The originalReencodeJpegQuality.
+     */
+    @java.lang.Override
+    public int getOriginalReencodeJpegQuality() {
+      return instance.getOriginalReencodeJpegQuality();
+    }
+    /**
+     * <pre>
+     * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+     * </pre>
+     *
+     * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+     * @param value The originalReencodeJpegQuality to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOriginalReencodeJpegQuality(int value) {
+      copyOnWrite();
+      instance.setOriginalReencodeJpegQuality(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+     * </pre>
+     *
+     * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOriginalReencodeJpegQuality() {
+      copyOnWrite();
+      instance.clearOriginalReencodeJpegQuality();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+     * </pre>
+     *
+     * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+     * @return The thumbnailMaxDimensionPx.
+     */
+    @java.lang.Override
+    public int getThumbnailMaxDimensionPx() {
+      return instance.getThumbnailMaxDimensionPx();
+    }
+    /**
+     * <pre>
+     * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+     * </pre>
+     *
+     * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+     * @param value The thumbnailMaxDimensionPx to set.
+     * @return This builder for chaining.
+     */
+    public Builder setThumbnailMaxDimensionPx(int value) {
+      copyOnWrite();
+      instance.setThumbnailMaxDimensionPx(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+     * </pre>
+     *
+     * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearThumbnailMaxDimensionPx() {
+      copyOnWrite();
+      instance.clearThumbnailMaxDimensionPx();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+     * </pre>
+     *
+     * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+     * @return The thumbnailJpegQuality.
+     */
+    @java.lang.Override
+    public int getThumbnailJpegQuality() {
+      return instance.getThumbnailJpegQuality();
+    }
+    /**
+     * <pre>
+     * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+     * </pre>
+     *
+     * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+     * @param value The thumbnailJpegQuality to set.
+     * @return This builder for chaining.
+     */
+    public Builder setThumbnailJpegQuality(int value) {
+      copyOnWrite();
+      instance.setThumbnailJpegQuality(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+     * </pre>
+     *
+     * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearThumbnailJpegQuality() {
+      copyOnWrite();
+      instance.clearThumbnailJpegQuality();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+     * </pre>
+     *
+     * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+     * @return The thumbnailSkipBytes.
+     */
+    @java.lang.Override
+    public long getThumbnailSkipBytes() {
+      return instance.getThumbnailSkipBytes();
+    }
+    /**
+     * <pre>
+     * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+     * </pre>
+     *
+     * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+     * @param value The thumbnailSkipBytes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setThumbnailSkipBytes(long value) {
+      copyOnWrite();
+      instance.setThumbnailSkipBytes(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+     * </pre>
+     *
+     * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearThumbnailSkipBytes() {
+      copyOnWrite();
+      instance.clearThumbnailSkipBytes();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttachmentPrepareImageEffect)
   }
   @java.lang.Override
@@ -847,10 +1590,20 @@ public  final class AttachmentPrepareImageEffect extends
             "maxOriginalBytes_",
             "maxDimensionPx_",
             "maxCompressedBytes_",
+            "maxSourceReadBytes_",
+            "jpegQualities_",
+            "shrinkPercent_",
+            "minDimensionPx_",
+            "originalReencodeJpegQuality_",
+            "thumbnailMaxDimensionPx_",
+            "thumbnailJpegQuality_",
+            "thumbnailSkipBytes_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0003\u0002\u1009\u0000\u0003" +
-              "\u0208\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u0002\b\u0004\t\u0002";
+              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0001\u0000\u0001\u0003\u0002\u1009" +
+              "\u0000\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u0002\b\u0004\t\u0002" +
+              "\n\u0002\u000b\'\f\u0004\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0002" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

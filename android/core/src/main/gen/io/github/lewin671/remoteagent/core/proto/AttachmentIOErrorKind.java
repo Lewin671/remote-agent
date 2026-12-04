@@ -61,6 +61,10 @@ public enum AttachmentIOErrorKind
    * <code>ATTACHMENT_IO_ERROR_KIND_OTHER = 10;</code>
    */
   ATTACHMENT_IO_ERROR_KIND_OTHER(10),
+  /**
+   * <code>ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE = 11;</code>
+   */
+  ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE(11),
   UNRECOGNIZED(-1),
   ;
 
@@ -108,6 +112,10 @@ public enum AttachmentIOErrorKind
    * <code>ATTACHMENT_IO_ERROR_KIND_OTHER = 10;</code>
    */
   public static final int ATTACHMENT_IO_ERROR_KIND_OTHER_VALUE = 10;
+  /**
+   * <code>ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE = 11;</code>
+   */
+  public static final int ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE_VALUE = 11;
 
 
   @java.lang.Override
@@ -142,6 +150,7 @@ public enum AttachmentIOErrorKind
       case 8: return ATTACHMENT_IO_ERROR_KIND_DIRECTORY;
       case 9: return ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE;
       case 10: return ATTACHMENT_IO_ERROR_KIND_OTHER;
+      case 11: return ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE;
       default: return null;
     }
   }

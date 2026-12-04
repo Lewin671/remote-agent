@@ -455,6 +455,7 @@
     <string name="image_back_message" formatted="false">"Back to message"</string>
     <string name="image_cannot_read_this_image" formatted="false">"Cannot read this image"</string>
     <string name="image_cannot_read_this_image_try_jpeg_or_png_instead" formatted="false">"Cannot read this image. Try JPEG or PNG instead."</string>
+    <string name="image_compressed_too_large" formatted="false">"Image is still too large after compression. Resize or convert it and retry."</string>
     <string name="image_convert_failed" formatted="false">"Conversion failed"</string>
     <string name="image_copy_failed">"Could not copy: %1$s"</string>
     <plurals name="image_count">

@@ -376,17 +376,14 @@ func (c *Core) pumpAttachmentQueues(ctx *sync.StepContext, effects *[]*corev1.Ef
 		it.phase = attPhasePreparing
 		if it.kind == corev1.AttachmentItemKind_ATTACHMENT_ITEM_KIND_IMAGE {
 			*effects = append(*effects, mediaEff(&corev1.MediaEffect{Effect: &corev1.MediaEffect_AttachmentPrepareImage{
-				AttachmentPrepareImage: &corev1.AttachmentPrepareImageEffect{
-					OpId:               opID,
-					Scope:              cloneDraftScope(scope),
-					OutboxRequestId:    outboxReqID,
-					ItemId:             it.id,
-					SourceRef:          it.sourceRef,
-					Original:           original,
-					MaxOriginalBytes:   attachments.OriginalImageMaxBytes,
-					MaxDimensionPx:     attachments.CompressedImageMaxDimensionPx,
-					MaxCompressedBytes: attachments.CompressedImageMaxBytes,
-				},
+				AttachmentPrepareImage: attachments.NewPrepareImageEffect(
+					opID,
+					cloneDraftScope(scope),
+					outboxReqID,
+					it.id,
+					it.sourceRef,
+					original,
+				),
 			}}),
 			)
 		} else {

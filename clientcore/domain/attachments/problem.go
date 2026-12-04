@@ -22,6 +22,8 @@ func ProblemMessage(kind corev1.ImageProblemKind) *corev1.Text {
 	switch kind {
 	case corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE:
 		return text.Msg(text.KeyImageImageExceeds20MbTurnOffOriginalAndSend)
+	case corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE:
+		return text.Msg(text.KeyImageCompressedTooLarge)
 	case corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS:
 		return text.Msg(text.KeyImageImageDimensionsAreTooLargeResizeItAndRetry)
 	case corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING:
@@ -104,6 +106,8 @@ func classifyStableToken(token string) corev1.ImageProblemKind {
 	switch token {
 	case "original_too_large":
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE
+	case "compressed_too_large":
+		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE
 	case "dimensions":
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS
 	case "source_missing":
@@ -129,6 +133,8 @@ func classifyErrorCode(code, rawDiagnostic string) corev1.ImageProblemKind {
 	switch c {
 	case "original_too_large":
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE
+	case "compressed_too_large":
+		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE
 	case "dimensions":
 		return corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS
 	case "resource_exhausted", "enospc", "out_of_space", "disk_full", "storage_exhausted":

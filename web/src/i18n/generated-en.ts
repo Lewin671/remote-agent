@@ -490,6 +490,7 @@ export const messages = {
   "image.back_message": "Back to message",
   "image.cannot_read_this_image": "Cannot read this image",
   "image.cannot_read_this_image_try_jpeg_or_png_instead": "Cannot read this image. Try JPEG or PNG instead.",
+  "image.compressed_too_large": "Image is still too large after compression. Resize or convert it and retry.",
   "image.convert_failed": "Conversion failed",
   "image.copy_failed": "Could not copy: {reason}",
   "image.count": {

@@ -407,6 +407,7 @@ public enum L10n {
     public static func imageBackMessage(locale: String = MessageLocale.current) -> String { f("image_back_message", locale) }
     public static func imageCannotReadThisImage(locale: String = MessageLocale.current) -> String { f("image_cannot_read_this_image", locale) }
     public static func imageCannotReadThisImageTryJpegOrPngInstead(locale: String = MessageLocale.current) -> String { f("image_cannot_read_this_image_try_jpeg_or_png_instead", locale) }
+    public static func imageCompressedTooLarge(locale: String = MessageLocale.current) -> String { f("image_compressed_too_large", locale) }
     public static func imageConvertFailed(locale: String = MessageLocale.current) -> String { f("image_convert_failed", locale) }
     public static func imageCopyFailed(reason: String, locale: String = MessageLocale.current) -> String { f("image_copy_failed", locale, [reason]) }
     public static func imageCount(count: Int, locale: String = MessageLocale.current) -> String { f("image_count", locale, [Int64(count)]) }
@@ -2485,6 +2486,7 @@ public enum L10nMessage {
     public static func imageBackMessage() -> LocalizedMessage { .init(key: "image_back_message") }
     public static func imageCannotReadThisImage() -> LocalizedMessage { .init(key: "image_cannot_read_this_image") }
     public static func imageCannotReadThisImageTryJpegOrPngInstead() -> LocalizedMessage { .init(key: "image_cannot_read_this_image_try_jpeg_or_png_instead") }
+    public static func imageCompressedTooLarge() -> LocalizedMessage { .init(key: "image_compressed_too_large") }
     public static func imageConvertFailed() -> LocalizedMessage { .init(key: "image_convert_failed") }
     public static func imageCopyFailed(reason: String) -> LocalizedMessage { .init(key: "image_copy_failed", arguments: [.string(reason)]) }
     public static func imageCount(count: Int) -> LocalizedMessage { .init(key: "image_count", arguments: [.integer(Int64(count))]) }
@@ -4400,8 +4402,8 @@ home.ios_choose_task,home.ios_new_results,home.ios_open_session,home.live,home.l
 home.new_schedule,home.new_task,home.no_sessions,home.nothing_waiting,home.project_no_sessions
 home.question_answer_in_terminal,home.question_answered_elsewhere,home.schedules_tab,home.sessions_or_schedules
 home.sessions_tab,home.sessions_unavailable,home.start_first,home.update_ready,image.add,image.back_message
-image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead,image.convert_failed
-image.download_retry,image.draft,image.generated,image.image_dimensions_are_too_large
+image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large
+image.convert_failed,image.download_retry,image.draft,image.generated,image.image_dimensions_are_too_large
 image.image_dimensions_are_too_large_resize_it_and_retry,image.image_dimensions_are_too_large_send_a_compressed_version
 image.image_exceeds_20_mb,image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint
 image.ios_cannot_decode_image,image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again

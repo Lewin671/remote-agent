@@ -335,6 +335,7 @@
 "image_back_message" = "回到消息";
 "image_cannot_read_this_image" = "读不出这张图片";
 "image_cannot_read_this_image_try_jpeg_or_png_instead" = "读不出这张图片，换成 JPEG 或 PNG 再试";
+"image_compressed_too_large" = "图片压缩后仍超过上限，缩小或转换格式后再试";
 "image_convert_failed" = "转换失败";
 "image_copy_failed" = "没能复制：%1$@";
 "image_download_retry" = "没能下载 · 点按重试";

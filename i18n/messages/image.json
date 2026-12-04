@@ -1935,5 +1935,21 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "image.compressed_too_large",
+    "zh-CN": "图片压缩后仍超过上限，缩小或转换格式后再试",
+    "en": "Image is still too large after compression. Resize or convert it and retry.",
+    "notes": "图片附件准备失败提示：压缩模式降至最低质量并缩至最小长边后仍超过 900 KiB 编码上限时显示。说明正文允许多行。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

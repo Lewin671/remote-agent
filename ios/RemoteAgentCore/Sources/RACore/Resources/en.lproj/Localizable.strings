@@ -335,6 +335,7 @@
 "image_back_message" = "Back to message";
 "image_cannot_read_this_image" = "Cannot read this image";
 "image_cannot_read_this_image_try_jpeg_or_png_instead" = "Cannot read this image. Try JPEG or PNG instead.";
+"image_compressed_too_large" = "Image is still too large after compression. Resize or convert it and retry.";
 "image_convert_failed" = "Conversion failed";
 "image_copy_failed" = "Could not copy: %1$@";
 "image_download_retry" = "Download failed · Tap to retry";

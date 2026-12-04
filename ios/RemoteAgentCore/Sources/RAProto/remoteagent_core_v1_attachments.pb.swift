@@ -168,6 +168,7 @@ public enum PBAttachmentIOErrorKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case directory // = 8
   case corruptStore // = 9
   case other // = 10
+  case compressedTooLarge // = 11
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -187,6 +188,7 @@ public enum PBAttachmentIOErrorKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 8: self = .directory
     case 9: self = .corruptStore
     case 10: self = .other
+    case 11: self = .compressedTooLarge
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -204,6 +206,7 @@ public enum PBAttachmentIOErrorKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .directory: return 8
     case .corruptStore: return 9
     case .other: return 10
+    case .compressedTooLarge: return 11
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -221,6 +224,7 @@ public enum PBAttachmentIOErrorKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .directory,
     .corruptStore,
     .other,
+    .compressedTooLarge,
   ]
 
 }
@@ -1976,43 +1980,115 @@ public struct PBDraftStorageClearAllEffect: Sendable {
   public init() {}
 }
 
-public struct PBAttachmentPrepareImageEffect: Sendable {
+public struct PBAttachmentPrepareImageEffect: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var opID: UInt64 = 0
+  public var opID: UInt64 {
+    get {return _storage._opID}
+    set {_uniqueStorage()._opID = newValue}
+  }
 
   public var scope: PBDraftScope {
-    get {return _scope ?? PBDraftScope()}
-    set {_scope = newValue}
+    get {return _storage._scope ?? PBDraftScope()}
+    set {_uniqueStorage()._scope = newValue}
   }
   /// Returns true if `scope` has been explicitly set.
-  public var hasScope: Bool {return self._scope != nil}
+  public var hasScope: Bool {return _storage._scope != nil}
   /// Clears the value of `scope`. Subsequent reads from it will return its default value.
-  public mutating func clearScope() {self._scope = nil}
+  public mutating func clearScope() {_uniqueStorage()._scope = nil}
 
-  public var outboxRequestID: String = String()
+  public var outboxRequestID: String {
+    get {return _storage._outboxRequestID}
+    set {_uniqueStorage()._outboxRequestID = newValue}
+  }
 
-  public var itemID: String = String()
+  public var itemID: String {
+    get {return _storage._itemID}
+    set {_uniqueStorage()._itemID = newValue}
+  }
 
-  public var sourceRef: String = String()
+  public var sourceRef: String {
+    get {return _storage._sourceRef}
+    set {_uniqueStorage()._sourceRef = newValue}
+  }
 
-  public var original: Bool = false
+  public var original: Bool {
+    get {return _storage._original}
+    set {_uniqueStorage()._original = newValue}
+  }
 
-  public var maxOriginalBytes: Int64 = 0
+  public var maxOriginalBytes: Int64 {
+    get {return _storage._maxOriginalBytes}
+    set {_uniqueStorage()._maxOriginalBytes = newValue}
+  }
 
   /// Maximum long edge in pixels when original == false (2048 per docs/session-images.md).
-  public var maxDimensionPx: Int32 = 0
+  public var maxDimensionPx: Int32 {
+    get {return _storage._maxDimensionPx}
+    set {_uniqueStorage()._maxDimensionPx = newValue}
+  }
 
   /// Maximum encoded byte budget when original == false (900 KiB so the sealed envelope stays under 1 MiB).
-  public var maxCompressedBytes: Int64 = 0
+  public var maxCompressedBytes: Int64 {
+    get {return _storage._maxCompressedBytes}
+    set {_uniqueStorage()._maxCompressedBytes = newValue}
+  }
+
+  /// Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+  public var maxSourceReadBytes: Int64 {
+    get {return _storage._maxSourceReadBytes}
+    set {_uniqueStorage()._maxSourceReadBytes = newValue}
+  }
+
+  /// Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+  public var jpegQualities: [Int32] {
+    get {return _storage._jpegQualities}
+    set {_uniqueStorage()._jpegQualities = newValue}
+  }
+
+  /// Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+  public var shrinkPercent: Int32 {
+    get {return _storage._shrinkPercent}
+    set {_uniqueStorage()._shrinkPercent = newValue}
+  }
+
+  /// Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+  public var minDimensionPx: Int32 {
+    get {return _storage._minDimensionPx}
+    set {_uniqueStorage()._minDimensionPx = newValue}
+  }
+
+  /// JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+  public var originalReencodeJpegQuality: Int32 {
+    get {return _storage._originalReencodeJpegQuality}
+    set {_uniqueStorage()._originalReencodeJpegQuality = newValue}
+  }
+
+  /// Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+  public var thumbnailMaxDimensionPx: Int32 {
+    get {return _storage._thumbnailMaxDimensionPx}
+    set {_uniqueStorage()._thumbnailMaxDimensionPx = newValue}
+  }
+
+  /// JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+  public var thumbnailJpegQuality: Int32 {
+    get {return _storage._thumbnailJpegQuality}
+    set {_uniqueStorage()._thumbnailJpegQuality = newValue}
+  }
+
+  /// Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+  public var thumbnailSkipBytes: Int64 {
+    get {return _storage._thumbnailSkipBytes}
+    set {_uniqueStorage()._thumbnailSkipBytes = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _scope: PBDraftScope? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBAttachmentHashFileEffect: Sendable {
@@ -2120,7 +2196,7 @@ extension PBAttachmentItemState: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBAttachmentIOErrorKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED\0\u{1}ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL\0\u{1}ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING\0\u{1}ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED\0\u{1}ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE\0\u{1}ATTACHMENT_IO_ERROR_KIND_DIMENSIONS\0\u{1}ATTACHMENT_IO_ERROR_KIND_DECODE\0\u{1}ATTACHMENT_IO_ERROR_KIND_FILE_TOO_LARGE\0\u{1}ATTACHMENT_IO_ERROR_KIND_DIRECTORY\0\u{1}ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE\0\u{1}ATTACHMENT_IO_ERROR_KIND_OTHER\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED\0\u{1}ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL\0\u{1}ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING\0\u{1}ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED\0\u{1}ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE\0\u{1}ATTACHMENT_IO_ERROR_KIND_DIMENSIONS\0\u{1}ATTACHMENT_IO_ERROR_KIND_DECODE\0\u{1}ATTACHMENT_IO_ERROR_KIND_FILE_TOO_LARGE\0\u{1}ATTACHMENT_IO_ERROR_KIND_DIRECTORY\0\u{1}ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE\0\u{1}ATTACHMENT_IO_ERROR_KIND_OTHER\0\u{1}ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE\0")
 }
 
 extension PBDraftStorageBucket: SwiftProtobuf._ProtoNameProviding {
@@ -5113,73 +5189,181 @@ extension PBDraftStorageClearAllEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentPrepareImageEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}scope\0\u{3}outbox_request_id\0\u{3}item_id\0\u{3}source_ref\0\u{1}original\0\u{3}max_original_bytes\0\u{3}max_dimension_px\0\u{3}max_compressed_bytes\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}scope\0\u{3}outbox_request_id\0\u{3}item_id\0\u{3}source_ref\0\u{1}original\0\u{3}max_original_bytes\0\u{3}max_dimension_px\0\u{3}max_compressed_bytes\0\u{3}max_source_read_bytes\0\u{3}jpeg_qualities\0\u{3}shrink_percent\0\u{3}min_dimension_px\0\u{3}original_reencode_jpeg_quality\0\u{3}thumbnail_max_dimension_px\0\u{3}thumbnail_jpeg_quality\0\u{3}thumbnail_skip_bytes\0")
+
+  fileprivate class _StorageClass {
+    var _opID: UInt64 = 0
+    var _scope: PBDraftScope? = nil
+    var _outboxRequestID: String = String()
+    var _itemID: String = String()
+    var _sourceRef: String = String()
+    var _original: Bool = false
+    var _maxOriginalBytes: Int64 = 0
+    var _maxDimensionPx: Int32 = 0
+    var _maxCompressedBytes: Int64 = 0
+    var _maxSourceReadBytes: Int64 = 0
+    var _jpegQualities: [Int32] = []
+    var _shrinkPercent: Int32 = 0
+    var _minDimensionPx: Int32 = 0
+    var _originalReencodeJpegQuality: Int32 = 0
+    var _thumbnailMaxDimensionPx: Int32 = 0
+    var _thumbnailJpegQuality: Int32 = 0
+    var _thumbnailSkipBytes: Int64 = 0
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _opID = source._opID
+      _scope = source._scope
+      _outboxRequestID = source._outboxRequestID
+      _itemID = source._itemID
+      _sourceRef = source._sourceRef
+      _original = source._original
+      _maxOriginalBytes = source._maxOriginalBytes
+      _maxDimensionPx = source._maxDimensionPx
+      _maxCompressedBytes = source._maxCompressedBytes
+      _maxSourceReadBytes = source._maxSourceReadBytes
+      _jpegQualities = source._jpegQualities
+      _shrinkPercent = source._shrinkPercent
+      _minDimensionPx = source._minDimensionPx
+      _originalReencodeJpegQuality = source._originalReencodeJpegQuality
+      _thumbnailMaxDimensionPx = source._thumbnailMaxDimensionPx
+      _thumbnailJpegQuality = source._thumbnailJpegQuality
+      _thumbnailSkipBytes = source._thumbnailSkipBytes
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._scope) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.outboxRequestID) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.itemID) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.sourceRef) }()
-      case 6: try { try decoder.decodeSingularBoolField(value: &self.original) }()
-      case 7: try { try decoder.decodeSingularInt64Field(value: &self.maxOriginalBytes) }()
-      case 8: try { try decoder.decodeSingularInt32Field(value: &self.maxDimensionPx) }()
-      case 9: try { try decoder.decodeSingularInt64Field(value: &self.maxCompressedBytes) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularUInt64Field(value: &_storage._opID) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._scope) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._outboxRequestID) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._itemID) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._sourceRef) }()
+        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._original) }()
+        case 7: try { try decoder.decodeSingularInt64Field(value: &_storage._maxOriginalBytes) }()
+        case 8: try { try decoder.decodeSingularInt32Field(value: &_storage._maxDimensionPx) }()
+        case 9: try { try decoder.decodeSingularInt64Field(value: &_storage._maxCompressedBytes) }()
+        case 10: try { try decoder.decodeSingularInt64Field(value: &_storage._maxSourceReadBytes) }()
+        case 11: try { try decoder.decodeRepeatedInt32Field(value: &_storage._jpegQualities) }()
+        case 12: try { try decoder.decodeSingularInt32Field(value: &_storage._shrinkPercent) }()
+        case 13: try { try decoder.decodeSingularInt32Field(value: &_storage._minDimensionPx) }()
+        case 14: try { try decoder.decodeSingularInt32Field(value: &_storage._originalReencodeJpegQuality) }()
+        case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._thumbnailMaxDimensionPx) }()
+        case 16: try { try decoder.decodeSingularInt32Field(value: &_storage._thumbnailJpegQuality) }()
+        case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._thumbnailSkipBytes) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.opID != 0 {
-      try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 1)
-    }
-    try { if let v = self._scope {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if !self.outboxRequestID.isEmpty {
-      try visitor.visitSingularStringField(value: self.outboxRequestID, fieldNumber: 3)
-    }
-    if !self.itemID.isEmpty {
-      try visitor.visitSingularStringField(value: self.itemID, fieldNumber: 4)
-    }
-    if !self.sourceRef.isEmpty {
-      try visitor.visitSingularStringField(value: self.sourceRef, fieldNumber: 5)
-    }
-    if self.original != false {
-      try visitor.visitSingularBoolField(value: self.original, fieldNumber: 6)
-    }
-    if self.maxOriginalBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.maxOriginalBytes, fieldNumber: 7)
-    }
-    if self.maxDimensionPx != 0 {
-      try visitor.visitSingularInt32Field(value: self.maxDimensionPx, fieldNumber: 8)
-    }
-    if self.maxCompressedBytes != 0 {
-      try visitor.visitSingularInt64Field(value: self.maxCompressedBytes, fieldNumber: 9)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._opID != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._opID, fieldNumber: 1)
+      }
+      try { if let v = _storage._scope {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if !_storage._outboxRequestID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._outboxRequestID, fieldNumber: 3)
+      }
+      if !_storage._itemID.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._itemID, fieldNumber: 4)
+      }
+      if !_storage._sourceRef.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._sourceRef, fieldNumber: 5)
+      }
+      if _storage._original != false {
+        try visitor.visitSingularBoolField(value: _storage._original, fieldNumber: 6)
+      }
+      if _storage._maxOriginalBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxOriginalBytes, fieldNumber: 7)
+      }
+      if _storage._maxDimensionPx != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._maxDimensionPx, fieldNumber: 8)
+      }
+      if _storage._maxCompressedBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxCompressedBytes, fieldNumber: 9)
+      }
+      if _storage._maxSourceReadBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._maxSourceReadBytes, fieldNumber: 10)
+      }
+      if !_storage._jpegQualities.isEmpty {
+        try visitor.visitPackedInt32Field(value: _storage._jpegQualities, fieldNumber: 11)
+      }
+      if _storage._shrinkPercent != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._shrinkPercent, fieldNumber: 12)
+      }
+      if _storage._minDimensionPx != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._minDimensionPx, fieldNumber: 13)
+      }
+      if _storage._originalReencodeJpegQuality != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._originalReencodeJpegQuality, fieldNumber: 14)
+      }
+      if _storage._thumbnailMaxDimensionPx != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._thumbnailMaxDimensionPx, fieldNumber: 15)
+      }
+      if _storage._thumbnailJpegQuality != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._thumbnailJpegQuality, fieldNumber: 16)
+      }
+      if _storage._thumbnailSkipBytes != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._thumbnailSkipBytes, fieldNumber: 17)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBAttachmentPrepareImageEffect, rhs: PBAttachmentPrepareImageEffect) -> Bool {
-    if lhs.opID != rhs.opID {return false}
-    if lhs._scope != rhs._scope {return false}
-    if lhs.outboxRequestID != rhs.outboxRequestID {return false}
-    if lhs.itemID != rhs.itemID {return false}
-    if lhs.sourceRef != rhs.sourceRef {return false}
-    if lhs.original != rhs.original {return false}
-    if lhs.maxOriginalBytes != rhs.maxOriginalBytes {return false}
-    if lhs.maxDimensionPx != rhs.maxDimensionPx {return false}
-    if lhs.maxCompressedBytes != rhs.maxCompressedBytes {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._opID != rhs_storage._opID {return false}
+        if _storage._scope != rhs_storage._scope {return false}
+        if _storage._outboxRequestID != rhs_storage._outboxRequestID {return false}
+        if _storage._itemID != rhs_storage._itemID {return false}
+        if _storage._sourceRef != rhs_storage._sourceRef {return false}
+        if _storage._original != rhs_storage._original {return false}
+        if _storage._maxOriginalBytes != rhs_storage._maxOriginalBytes {return false}
+        if _storage._maxDimensionPx != rhs_storage._maxDimensionPx {return false}
+        if _storage._maxCompressedBytes != rhs_storage._maxCompressedBytes {return false}
+        if _storage._maxSourceReadBytes != rhs_storage._maxSourceReadBytes {return false}
+        if _storage._jpegQualities != rhs_storage._jpegQualities {return false}
+        if _storage._shrinkPercent != rhs_storage._shrinkPercent {return false}
+        if _storage._minDimensionPx != rhs_storage._minDimensionPx {return false}
+        if _storage._originalReencodeJpegQuality != rhs_storage._originalReencodeJpegQuality {return false}
+        if _storage._thumbnailMaxDimensionPx != rhs_storage._thumbnailMaxDimensionPx {return false}
+        if _storage._thumbnailJpegQuality != rhs_storage._thumbnailJpegQuality {return false}
+        if _storage._thumbnailSkipBytes != rhs_storage._thumbnailSkipBytes {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

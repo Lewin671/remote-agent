@@ -188,17 +188,18 @@ func (AttachmentItemState) EnumDescriptor() ([]byte, []int) {
 type AttachmentIOErrorKind int32
 
 const (
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED        AttachmentIOErrorKind = 0
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL       AttachmentIOErrorKind = 1
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING     AttachmentIOErrorKind = 2
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED     AttachmentIOErrorKind = 3
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE AttachmentIOErrorKind = 4
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DIMENSIONS         AttachmentIOErrorKind = 5
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DECODE             AttachmentIOErrorKind = 6
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_FILE_TOO_LARGE     AttachmentIOErrorKind = 7
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DIRECTORY          AttachmentIOErrorKind = 8
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE      AttachmentIOErrorKind = 9
-	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_OTHER              AttachmentIOErrorKind = 10
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED          AttachmentIOErrorKind = 0
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL         AttachmentIOErrorKind = 1
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING       AttachmentIOErrorKind = 2
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED       AttachmentIOErrorKind = 3
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE   AttachmentIOErrorKind = 4
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DIMENSIONS           AttachmentIOErrorKind = 5
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DECODE               AttachmentIOErrorKind = 6
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_FILE_TOO_LARGE       AttachmentIOErrorKind = 7
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_DIRECTORY            AttachmentIOErrorKind = 8
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE        AttachmentIOErrorKind = 9
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_OTHER                AttachmentIOErrorKind = 10
+	AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE AttachmentIOErrorKind = 11
 )
 
 // Enum value maps for AttachmentIOErrorKind.
@@ -215,19 +216,21 @@ var (
 		8:  "ATTACHMENT_IO_ERROR_KIND_DIRECTORY",
 		9:  "ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE",
 		10: "ATTACHMENT_IO_ERROR_KIND_OTHER",
+		11: "ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE",
 	}
 	AttachmentIOErrorKind_value = map[string]int32{
-		"ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED":        0,
-		"ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL":       1,
-		"ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING":     2,
-		"ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED":     3,
-		"ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE": 4,
-		"ATTACHMENT_IO_ERROR_KIND_DIMENSIONS":         5,
-		"ATTACHMENT_IO_ERROR_KIND_DECODE":             6,
-		"ATTACHMENT_IO_ERROR_KIND_FILE_TOO_LARGE":     7,
-		"ATTACHMENT_IO_ERROR_KIND_DIRECTORY":          8,
-		"ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE":      9,
-		"ATTACHMENT_IO_ERROR_KIND_OTHER":              10,
+		"ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED":          0,
+		"ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL":         1,
+		"ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING":       2,
+		"ATTACHMENT_IO_ERROR_KIND_SOURCE_CHANGED":       3,
+		"ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE":   4,
+		"ATTACHMENT_IO_ERROR_KIND_DIMENSIONS":           5,
+		"ATTACHMENT_IO_ERROR_KIND_DECODE":               6,
+		"ATTACHMENT_IO_ERROR_KIND_FILE_TOO_LARGE":       7,
+		"ATTACHMENT_IO_ERROR_KIND_DIRECTORY":            8,
+		"ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE":        9,
+		"ATTACHMENT_IO_ERROR_KIND_OTHER":                10,
+		"ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE": 11,
 	}
 )
 
@@ -4032,6 +4035,22 @@ type AttachmentPrepareImageEffect struct {
 	MaxDimensionPx int32 `protobuf:"varint,8,opt,name=max_dimension_px,json=maxDimensionPx,proto3" json:"max_dimension_px,omitempty"`
 	// Maximum encoded byte budget when original == false (900 KiB so the sealed envelope stays under 1 MiB).
 	MaxCompressedBytes int64 `protobuf:"varint,9,opt,name=max_compressed_bytes,json=maxCompressedBytes,proto3" json:"max_compressed_bytes,omitempty"`
+	// Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+	MaxSourceReadBytes int64 `protobuf:"varint,10,opt,name=max_source_read_bytes,json=maxSourceReadBytes,proto3" json:"max_source_read_bytes,omitempty"`
+	// Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+	JpegQualities []int32 `protobuf:"varint,11,rep,packed,name=jpeg_qualities,json=jpegQualities,proto3" json:"jpeg_qualities,omitempty"`
+	// Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+	ShrinkPercent int32 `protobuf:"varint,12,opt,name=shrink_percent,json=shrinkPercent,proto3" json:"shrink_percent,omitempty"`
+	// Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+	MinDimensionPx int32 `protobuf:"varint,13,opt,name=min_dimension_px,json=minDimensionPx,proto3" json:"min_dimension_px,omitempty"`
+	// JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+	OriginalReencodeJpegQuality int32 `protobuf:"varint,14,opt,name=original_reencode_jpeg_quality,json=originalReencodeJpegQuality,proto3" json:"original_reencode_jpeg_quality,omitempty"`
+	// Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+	ThumbnailMaxDimensionPx int32 `protobuf:"varint,15,opt,name=thumbnail_max_dimension_px,json=thumbnailMaxDimensionPx,proto3" json:"thumbnail_max_dimension_px,omitempty"`
+	// JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+	ThumbnailJpegQuality int32 `protobuf:"varint,16,opt,name=thumbnail_jpeg_quality,json=thumbnailJpegQuality,proto3" json:"thumbnail_jpeg_quality,omitempty"`
+	// Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+	ThumbnailSkipBytes int64 `protobuf:"varint,17,opt,name=thumbnail_skip_bytes,json=thumbnailSkipBytes,proto3" json:"thumbnail_skip_bytes,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -4125,6 +4144,62 @@ func (x *AttachmentPrepareImageEffect) GetMaxDimensionPx() int32 {
 func (x *AttachmentPrepareImageEffect) GetMaxCompressedBytes() int64 {
 	if x != nil {
 		return x.MaxCompressedBytes
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetMaxSourceReadBytes() int64 {
+	if x != nil {
+		return x.MaxSourceReadBytes
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetJpegQualities() []int32 {
+	if x != nil {
+		return x.JpegQualities
+	}
+	return nil
+}
+
+func (x *AttachmentPrepareImageEffect) GetShrinkPercent() int32 {
+	if x != nil {
+		return x.ShrinkPercent
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetMinDimensionPx() int32 {
+	if x != nil {
+		return x.MinDimensionPx
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetOriginalReencodeJpegQuality() int32 {
+	if x != nil {
+		return x.OriginalReencodeJpegQuality
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetThumbnailMaxDimensionPx() int32 {
+	if x != nil {
+		return x.ThumbnailMaxDimensionPx
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetThumbnailJpegQuality() int32 {
+	if x != nil {
+		return x.ThumbnailJpegQuality
+	}
+	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetThumbnailSkipBytes() int64 {
+	if x != nil {
+		return x.ThumbnailSkipBytes
 	}
 	return 0
 }
@@ -4755,7 +4830,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x18DraftStorageDeleteEffect\x12?\n" +
 	"\x06bucket\x18\x01 \x01(\x0e2'.remoteagent.core.v1.DraftStorageBucketR\x06bucket\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\"\x1c\n" +
-	"\x1aDraftStorageClearAllEffect\"\xf4\x02\n" +
+	"\x1aDraftStorageClearAllEffect\"\x89\x06\n" +
 	"\x1cAttachmentPrepareImageEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x125\n" +
 	"\x05scope\x18\x02 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12*\n" +
@@ -4766,7 +4841,16 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\boriginal\x18\x06 \x01(\bR\boriginal\x12,\n" +
 	"\x12max_original_bytes\x18\a \x01(\x03R\x10maxOriginalBytes\x12(\n" +
 	"\x10max_dimension_px\x18\b \x01(\x05R\x0emaxDimensionPx\x120\n" +
-	"\x14max_compressed_bytes\x18\t \x01(\x03R\x12maxCompressedBytes\"\x82\x02\n" +
+	"\x14max_compressed_bytes\x18\t \x01(\x03R\x12maxCompressedBytes\x121\n" +
+	"\x15max_source_read_bytes\x18\n" +
+	" \x01(\x03R\x12maxSourceReadBytes\x12%\n" +
+	"\x0ejpeg_qualities\x18\v \x03(\x05R\rjpegQualities\x12%\n" +
+	"\x0eshrink_percent\x18\f \x01(\x05R\rshrinkPercent\x12(\n" +
+	"\x10min_dimension_px\x18\r \x01(\x05R\x0eminDimensionPx\x12C\n" +
+	"\x1eoriginal_reencode_jpeg_quality\x18\x0e \x01(\x05R\x1boriginalReencodeJpegQuality\x12;\n" +
+	"\x1athumbnail_max_dimension_px\x18\x0f \x01(\x05R\x17thumbnailMaxDimensionPx\x124\n" +
+	"\x16thumbnail_jpeg_quality\x18\x10 \x01(\x05R\x14thumbnailJpegQuality\x120\n" +
+	"\x14thumbnail_skip_bytes\x18\x11 \x01(\x03R\x12thumbnailSkipBytes\"\x82\x02\n" +
 	"\x18AttachmentHashFileEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x125\n" +
 	"\x05scope\x18\x02 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12*\n" +
@@ -4807,7 +4891,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x1cATTACHMENT_ITEM_STATE_PAUSED\x10\x03\x12+\n" +
 	"'ATTACHMENT_ITEM_STATE_WAITING_RECONNECT\x10\x04\x12\x1f\n" +
 	"\x1bATTACHMENT_ITEM_STATE_READY\x10\x05\x12 \n" +
-	"\x1cATTACHMENT_ITEM_STATE_FAILED\x10\x06*\xea\x03\n" +
+	"\x1cATTACHMENT_ITEM_STATE_FAILED\x10\x06*\x9d\x04\n" +
 	"\x15AttachmentIOErrorKind\x12(\n" +
 	"$ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED\x10\x00\x12)\n" +
 	"%ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL\x10\x01\x12+\n" +
@@ -4820,7 +4904,8 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\"ATTACHMENT_IO_ERROR_KIND_DIRECTORY\x10\b\x12*\n" +
 	"&ATTACHMENT_IO_ERROR_KIND_CORRUPT_STORE\x10\t\x12\"\n" +
 	"\x1eATTACHMENT_IO_ERROR_KIND_OTHER\x10\n" +
-	"*{\n" +
+	"\x121\n" +
+	"-ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE\x10\v*{\n" +
 	"\x12DraftStorageBucket\x12$\n" +
 	" DRAFT_STORAGE_BUCKET_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aDRAFT_STORAGE_BUCKET_DRAFT\x10\x01\x12\x1f\n" +

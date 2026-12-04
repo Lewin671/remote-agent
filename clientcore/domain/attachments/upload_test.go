@@ -106,6 +106,9 @@ func TestUploadChunkProgressAndRetryRules(t *testing.T) {
 }
 
 func TestErrorClassifiersAndStatusText(t *testing.T) {
+	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE, "", "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE || p.Retryable || p.Message.GetKey() != text.KeyImageCompressedTooLarge {
+		t.Fatalf("unexpected compressed too large image problem: %+v", p)
+	}
 	if p := ClassifyIOErrorToImageProblem(corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, "", "", false); p.Kind != corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL || !p.Retryable {
 		t.Fatalf("unexpected storage full image problem: %+v", p)
 	}
@@ -143,6 +146,37 @@ func TestErrorClassifiersAndStatusText(t *testing.T) {
 		UploadMadeNoProgressText().GetKey() != text.KeyErrorsUploadMadeNoProgress ||
 		UploadMissingIDText().GetKey() != text.KeyErrorsTheComputerDidNotReturnAnAttachmentId {
 		t.Fatalf("unexpected helper text keys")
+	}
+}
+
+func TestNewPrepareImageEffectParameters(t *testing.T) {
+	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s1"}
+	comp := NewPrepareImageEffect(1, scope, "", "i1", "src1", false)
+	if comp.MaxOriginalBytes != OriginalImageMaxBytes ||
+		comp.MaxDimensionPx != CompressedImageMaxDimensionPx ||
+		comp.MaxCompressedBytes != CompressedImageMaxBytes ||
+		comp.MaxSourceReadBytes != CompressedImageMaxSourceReadBytes ||
+		comp.ShrinkPercent != CompressedImageShrinkPercent ||
+		comp.MinDimensionPx != CompressedImageMinDimensionPx ||
+		comp.OriginalReencodeJpegQuality != OriginalReencodeJPEGQuality ||
+		comp.ThumbnailMaxDimensionPx != ThumbnailMaxDimensionPx ||
+		comp.ThumbnailJpegQuality != ThumbnailJPEGQuality ||
+		comp.ThumbnailSkipBytes != ThumbnailSkipBytes {
+		t.Fatalf("compressed prepare effect params mismatch: %+v", comp)
+	}
+	wantQ := []int32{85, 75, 65, 55}
+	if len(comp.JpegQualities) != len(wantQ) {
+		t.Fatalf("jpeg_qualities = %v, want %v", comp.JpegQualities, wantQ)
+	}
+	for i := range wantQ {
+		if comp.JpegQualities[i] != wantQ[i] {
+			t.Fatalf("jpeg_qualities[%d] = %d, want %d", i, comp.JpegQualities[i], wantQ[i])
+		}
+	}
+
+	orig := NewPrepareImageEffect(2, scope, "req1", "i2", "src2", true)
+	if !orig.Original || orig.MaxSourceReadBytes != OriginalImageMaxBytes*OriginalImageSourceReadMultiplier {
+		t.Fatalf("original prepare effect read cap mismatch: %+v", orig)
 	}
 }
 

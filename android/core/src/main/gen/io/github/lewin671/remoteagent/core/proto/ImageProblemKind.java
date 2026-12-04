@@ -47,6 +47,10 @@ public enum ImageProblemKind
    * <code>IMAGE_PROBLEM_KIND_PROCESSING_FAILED = 7;</code>
    */
   IMAGE_PROBLEM_KIND_PROCESSING_FAILED(7),
+  /**
+   * <code>IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE = 8;</code>
+   */
+  IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE(8),
   UNRECOGNIZED(-1),
   ;
 
@@ -82,6 +86,10 @@ public enum ImageProblemKind
    * <code>IMAGE_PROBLEM_KIND_PROCESSING_FAILED = 7;</code>
    */
   public static final int IMAGE_PROBLEM_KIND_PROCESSING_FAILED_VALUE = 7;
+  /**
+   * <code>IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE = 8;</code>
+   */
+  public static final int IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE_VALUE = 8;
 
 
   @java.lang.Override
@@ -113,6 +121,7 @@ public enum ImageProblemKind
       case 5: return IMAGE_PROBLEM_KIND_STORAGE_FULL;
       case 6: return IMAGE_PROBLEM_KIND_UPLOAD_FAILED;
       case 7: return IMAGE_PROBLEM_KIND_PROCESSING_FAILED;
+      case 8: return IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE;
       default: return null;
     }
   }

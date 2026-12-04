@@ -31,6 +31,7 @@ public enum PBImageProblemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case storageFull // = 5
   case uploadFailed // = 6
   case processingFailed // = 7
+  case compressedTooLarge // = 8
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -47,6 +48,7 @@ public enum PBImageProblemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 5: self = .storageFull
     case 6: self = .uploadFailed
     case 7: self = .processingFailed
+    case 8: self = .compressedTooLarge
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -61,6 +63,7 @@ public enum PBImageProblemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .storageFull: return 5
     case .uploadFailed: return 6
     case .processingFailed: return 7
+    case .compressedTooLarge: return 8
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -75,6 +78,7 @@ public enum PBImageProblemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .storageFull,
     .uploadFailed,
     .processingFailed,
+    .compressedTooLarge,
   ]
 
 }
@@ -546,7 +550,7 @@ public struct PBAttachmentEvalViewModel: @unchecked Sendable {
 fileprivate let _protobuf_package = "remoteagent.core.v1"
 
 extension PBImageProblemKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0IMAGE_PROBLEM_KIND_UNSPECIFIED\0\u{1}IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE\0\u{1}IMAGE_PROBLEM_KIND_DIMENSIONS\0\u{1}IMAGE_PROBLEM_KIND_SOURCE_MISSING\0\u{1}IMAGE_PROBLEM_KIND_DECODE\0\u{1}IMAGE_PROBLEM_KIND_STORAGE_FULL\0\u{1}IMAGE_PROBLEM_KIND_UPLOAD_FAILED\0\u{1}IMAGE_PROBLEM_KIND_PROCESSING_FAILED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0IMAGE_PROBLEM_KIND_UNSPECIFIED\0\u{1}IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE\0\u{1}IMAGE_PROBLEM_KIND_DIMENSIONS\0\u{1}IMAGE_PROBLEM_KIND_SOURCE_MISSING\0\u{1}IMAGE_PROBLEM_KIND_DECODE\0\u{1}IMAGE_PROBLEM_KIND_STORAGE_FULL\0\u{1}IMAGE_PROBLEM_KIND_UPLOAD_FAILED\0\u{1}IMAGE_PROBLEM_KIND_PROCESSING_FAILED\0\u{1}IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE\0")
 }
 
 extension PBAttachmentCandidateRoute: SwiftProtobuf._ProtoNameProviding {

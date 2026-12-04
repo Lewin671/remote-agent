@@ -25,14 +25,15 @@ const (
 type ImageProblemKind int32
 
 const (
-	ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED        ImageProblemKind = 0
-	ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE ImageProblemKind = 1
-	ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS         ImageProblemKind = 2
-	ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING     ImageProblemKind = 3
-	ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE             ImageProblemKind = 4
-	ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL       ImageProblemKind = 5
-	ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED      ImageProblemKind = 6
-	ImageProblemKind_IMAGE_PROBLEM_KIND_PROCESSING_FAILED  ImageProblemKind = 7
+	ImageProblemKind_IMAGE_PROBLEM_KIND_UNSPECIFIED          ImageProblemKind = 0
+	ImageProblemKind_IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE   ImageProblemKind = 1
+	ImageProblemKind_IMAGE_PROBLEM_KIND_DIMENSIONS           ImageProblemKind = 2
+	ImageProblemKind_IMAGE_PROBLEM_KIND_SOURCE_MISSING       ImageProblemKind = 3
+	ImageProblemKind_IMAGE_PROBLEM_KIND_DECODE               ImageProblemKind = 4
+	ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL         ImageProblemKind = 5
+	ImageProblemKind_IMAGE_PROBLEM_KIND_UPLOAD_FAILED        ImageProblemKind = 6
+	ImageProblemKind_IMAGE_PROBLEM_KIND_PROCESSING_FAILED    ImageProblemKind = 7
+	ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE ImageProblemKind = 8
 )
 
 // Enum value maps for ImageProblemKind.
@@ -46,16 +47,18 @@ var (
 		5: "IMAGE_PROBLEM_KIND_STORAGE_FULL",
 		6: "IMAGE_PROBLEM_KIND_UPLOAD_FAILED",
 		7: "IMAGE_PROBLEM_KIND_PROCESSING_FAILED",
+		8: "IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE",
 	}
 	ImageProblemKind_value = map[string]int32{
-		"IMAGE_PROBLEM_KIND_UNSPECIFIED":        0,
-		"IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE": 1,
-		"IMAGE_PROBLEM_KIND_DIMENSIONS":         2,
-		"IMAGE_PROBLEM_KIND_SOURCE_MISSING":     3,
-		"IMAGE_PROBLEM_KIND_DECODE":             4,
-		"IMAGE_PROBLEM_KIND_STORAGE_FULL":       5,
-		"IMAGE_PROBLEM_KIND_UPLOAD_FAILED":      6,
-		"IMAGE_PROBLEM_KIND_PROCESSING_FAILED":  7,
+		"IMAGE_PROBLEM_KIND_UNSPECIFIED":          0,
+		"IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE":   1,
+		"IMAGE_PROBLEM_KIND_DIMENSIONS":           2,
+		"IMAGE_PROBLEM_KIND_SOURCE_MISSING":       3,
+		"IMAGE_PROBLEM_KIND_DECODE":               4,
+		"IMAGE_PROBLEM_KIND_STORAGE_FULL":         5,
+		"IMAGE_PROBLEM_KIND_UPLOAD_FAILED":        6,
+		"IMAGE_PROBLEM_KIND_PROCESSING_FAILED":    7,
+		"IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE": 8,
 	}
 )
 
@@ -989,7 +992,7 @@ const file_remoteagent_core_v1_attachments_view_proto_rawDesc = "" +
 	"\x1aimages_pick_blocked_reason\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x17imagesPickBlockedReason\x12T\n" +
 	"\x19files_pick_blocked_reason\x18\x1a \x01(\v2\x19.remoteagent.core.v1.TextR\x16filesPickBlockedReason\x12R\n" +
 	"\x18original_total_size_text\x18\x1b \x01(\v2\x19.remoteagent.core.v1.TextR\x15originalTotalSizeText\x12V\n" +
-	"\x1adraft_viewer_position_text\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\x17draftViewerPositionText*\xbf\x02\n" +
+	"\x1adraft_viewer_position_text\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\x17draftViewerPositionText*\xec\x02\n" +
 	"\x10ImageProblemKind\x12\"\n" +
 	"\x1eIMAGE_PROBLEM_KIND_UNSPECIFIED\x10\x00\x12)\n" +
 	"%IMAGE_PROBLEM_KIND_ORIGINAL_TOO_LARGE\x10\x01\x12!\n" +
@@ -998,7 +1001,8 @@ const file_remoteagent_core_v1_attachments_view_proto_rawDesc = "" +
 	"\x19IMAGE_PROBLEM_KIND_DECODE\x10\x04\x12#\n" +
 	"\x1fIMAGE_PROBLEM_KIND_STORAGE_FULL\x10\x05\x12$\n" +
 	" IMAGE_PROBLEM_KIND_UPLOAD_FAILED\x10\x06\x12(\n" +
-	"$IMAGE_PROBLEM_KIND_PROCESSING_FAILED\x10\a*\xe5\x01\n" +
+	"$IMAGE_PROBLEM_KIND_PROCESSING_FAILED\x10\a\x12+\n" +
+	"'IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE\x10\b*\xe5\x01\n" +
 	"\x18AttachmentCandidateRoute\x12*\n" +
 	"&ATTACHMENT_CANDIDATE_ROUTE_UNSPECIFIED\x10\x00\x12$\n" +
 	" ATTACHMENT_CANDIDATE_ROUTE_IMAGE\x10\x01\x12)\n" +

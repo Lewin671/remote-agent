@@ -94,4 +94,103 @@ public interface AttachmentPrepareImageEffectOrBuilder extends
    * @return The maxCompressedBytes.
    */
   long getMaxCompressedBytes();
+
+  /**
+   * <pre>
+   * Maximum raw source bytes shells may read into memory before rejecting (60 MiB original / 80 MiB compressed).
+   * </pre>
+   *
+   * <code>int64 max_source_read_bytes = 10 [json_name = "maxSourceReadBytes"];</code>
+   * @return The maxSourceReadBytes.
+   */
+  long getMaxSourceReadBytes();
+
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @return A list containing the jpegQualities.
+   */
+  java.util.List<java.lang.Integer> getJpegQualitiesList();
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @return The count of jpegQualities.
+   */
+  int getJpegQualitiesCount();
+  /**
+   * <pre>
+   * Descending JPEG quality ladder (1..100) tried once at the initial scaled dimension (e.g. [85, 75, 65, 55]).
+   * </pre>
+   *
+   * <code>repeated int32 jpeg_qualities = 11 [json_name = "jpegQualities"];</code>
+   * @param index The index of the element to return.
+   * @return The jpegQualities at the given index.
+   */
+  int getJpegQualities(int index);
+
+  /**
+   * <pre>
+   * Percentage shrink factor applied per resize step once the quality ladder is exhausted (e.g. 80 = 80%).
+   * </pre>
+   *
+   * <code>int32 shrink_percent = 12 [json_name = "shrinkPercent"];</code>
+   * @return The shrinkPercent.
+   */
+  int getShrinkPercent();
+
+  /**
+   * <pre>
+   * Minimum long edge in pixels below which compressed images stop shrinking (e.g. 800).
+   * </pre>
+   *
+   * <code>int32 min_dimension_px = 13 [json_name = "minDimensionPx"];</code>
+   * @return The minDimensionPx.
+   */
+  int getMinDimensionPx();
+
+  /**
+   * <pre>
+   * JPEG quality (1..100) used when re-encoding unsupported original formats such as HEIC (e.g. 95).
+   * </pre>
+   *
+   * <code>int32 original_reencode_jpeg_quality = 14 [json_name = "originalReencodeJpegQuality"];</code>
+   * @return The originalReencodeJpegQuality.
+   */
+  int getOriginalReencodeJpegQuality();
+
+  /**
+   * <pre>
+   * Maximum long edge in pixels for generated preview thumbnails (e.g. 256).
+   * </pre>
+   *
+   * <code>int32 thumbnail_max_dimension_px = 15 [json_name = "thumbnailMaxDimensionPx"];</code>
+   * @return The thumbnailMaxDimensionPx.
+   */
+  int getThumbnailMaxDimensionPx();
+
+  /**
+   * <pre>
+   * JPEG quality (1..100) for generated preview thumbnails (e.g. 80).
+   * </pre>
+   *
+   * <code>int32 thumbnail_jpeg_quality = 16 [json_name = "thumbnailJpegQuality"];</code>
+   * @return The thumbnailJpegQuality.
+   */
+  int getThumbnailJpegQuality();
+
+  /**
+   * <pre>
+   * Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
+   * </pre>
+   *
+   * <code>int64 thumbnail_skip_bytes = 17 [json_name = "thumbnailSkipBytes"];</code>
+   * @return The thumbnailSkipBytes.
+   */
+  long getThumbnailSkipBytes();
 }

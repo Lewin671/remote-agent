@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/attachments"
@@ -2975,6 +2976,12 @@ func TestAttachments_NonRetryablePrepareFailure_DisablesCanRetryAndIgnoresRetryA
 			wantRetry: false,
 		},
 		{
+			name:      "compressed_too_large",
+			errKind:   corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE,
+			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE,
+			wantRetry: false,
+		},
+		{
 			name:      "storage_full",
 			errKind:   corev1.AttachmentIOErrorKind_ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL,
 			wantKind:  corev1.ImageProblemKind_IMAGE_PROBLEM_KIND_STORAGE_FULL,
@@ -3034,6 +3041,74 @@ func TestAttachments_NonRetryablePrepareFailure_DisablesCanRetryAndIgnoresRetryA
 				t.Fatalf("expected retry ignored for non-retryable error %s, got %+v", tc.name, prepAfter)
 			}
 		})
+	}
+}
+
+func TestAttachments_PrepareImageEffect_EmitsAllPolicyParameters(t *testing.T) {
+	h := newAttHarness(t, false, false)
+	scope := h.sessionScope()
+
+	addEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{pickedImage("pic.png", 4096, "src-pic", true)},
+			},
+		}}},
+	})
+	preps := findPrepareEffects(addEff)
+	if len(preps) != 1 {
+		t.Fatalf("expected 1 prepare effect, got %d", len(preps))
+	}
+	comp := preps[0]
+	if comp.Original ||
+		comp.MaxOriginalBytes != attachments.OriginalImageMaxBytes ||
+		comp.MaxDimensionPx != attachments.CompressedImageMaxDimensionPx ||
+		comp.MaxCompressedBytes != attachments.CompressedImageMaxBytes ||
+		comp.MaxSourceReadBytes != attachments.CompressedImageMaxSourceReadBytes ||
+		comp.ShrinkPercent != attachments.CompressedImageShrinkPercent ||
+		comp.MinDimensionPx != attachments.CompressedImageMinDimensionPx ||
+		comp.OriginalReencodeJpegQuality != attachments.OriginalReencodeJPEGQuality ||
+		comp.ThumbnailMaxDimensionPx != attachments.ThumbnailMaxDimensionPx ||
+		comp.ThumbnailJpegQuality != attachments.ThumbnailJPEGQuality ||
+		comp.ThumbnailSkipBytes != attachments.ThumbnailSkipBytes {
+		t.Fatalf("compressed AttachmentPrepareImageEffect mismatch: %+v", comp)
+	}
+	wantQ := []int32{85, 75, 65, 55}
+	if !slices.Equal(comp.JpegQualities, wantQ) {
+		t.Fatalf("compressed JpegQualities = %v, want %v", comp.JpegQualities, wantQ)
+	}
+
+	// Toggle original=true and verify Core re-emits prepare with 60 MiB original read cap.
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentPrepareImageResult{
+			AttachmentPrepareImageResult: &corev1.AttachmentPrepareImageResultEvent{
+				OpId:        comp.OpId,
+				Scope:       scope,
+				ItemId:      comp.ItemId,
+				Ok:          true,
+				PreparedRef: "prep-1",
+				ThumbRef:    "thumb-1",
+				Format:      v1.ImageFormat_IMAGE_FORMAT_JPEG,
+				Width:       800,
+				Height:      600,
+				SizeBytes:   1234,
+				Sha256:      make([]byte, 32),
+			},
+		}}},
+	})
+	origEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetOriginal{
+			DraftSetOriginal: &corev1.DraftSetOriginalAction{Scope: scope, Original: true},
+		}}},
+	})
+	origPreps := findPrepareEffects(origEff)
+	if len(origPreps) != 1 {
+		t.Fatalf("expected 1 original prepare effect, got %d", len(origPreps))
+	}
+	orig := origPreps[0]
+	if !orig.Original || orig.MaxSourceReadBytes != 3*attachments.OriginalImageMaxBytes {
+		t.Fatalf("original AttachmentPrepareImageEffect mismatch: %+v", orig)
 	}
 }
 
