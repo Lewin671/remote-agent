@@ -16,6 +16,8 @@ import Foundation
 import Observation
 import RACore
 import RAProto
+import UIKit
+import UniformTypeIdentifiers
 
 /// Read-only history view state driven by clientcore (`PBCoreTerminalHistoryUpdatedEffect`).
 /// Pages arrive pre-parsed into styled runs once from Core and are prepended oldest-first.
@@ -49,6 +51,13 @@ struct TerminalHistoryState: Equatable {
 @MainActor
 @Observable
 final class RemoteTerminal {
+    struct UnsentInputDraft: Equatable, CustomStringConvertible {
+        let text: String
+        let byteCount: Int
+
+        var description: String { String(byteCount) }
+    }
+
     enum State: Equatable {
         case connecting
         /// The screen shows the remote terminal and what is typed goes to it.
@@ -144,6 +153,7 @@ final class RemoteTerminal {
     }
 
     private(set) var state = State.connecting
+    private(set) var unsentDraft: UnsentInputDraft? = nil
     /// The tmux window's size, from the latest snapshot.
     private(set) var size = TerminalSize(0, 0)
     private(set) var fitted = false
@@ -231,7 +241,34 @@ final class RemoteTerminal {
         openAttempt()
     }
 
+    func receiveUnsentInputDrafts(_ drafts: [Data]) {
+        var joined = Data()
+        for chunk in drafts where !chunk.isEmpty {
+            joined.append(chunk)
+        }
+        guard !joined.isEmpty else { return }
+        unsentDraft = UnsentInputDraft(
+            text: String(decoding: joined, as: UTF8.self),
+            byteCount: joined.count
+        )
+    }
+
+    @discardableResult
+    func copyUnsentDraft(to pasteboard: UIPasteboard = .general) -> Bool {
+        guard let draft = unsentDraft else { return false }
+        pasteboard.setItems(
+            [[UTType.plainText.identifier: draft.text]],
+            options: [.localOnly: true]
+        )
+        return true
+    }
+
+    func dismissUnsentDraft() {
+        unsentDraft = nil
+    }
+
     func connect() {
+        unsentDraft = nil
         active = true
         link?.reportStream(terminalId, .manualReconnect, false)
         openAttempt()
@@ -303,6 +340,13 @@ final class RemoteTerminal {
                     guard let self, gen == self.generation, !self.state.isClosed else { return }
                     self.recovering = false
                     self.goLive()
+                }
+            },
+            onUnsentDrafts: { [weak self] drafts in
+                schedule(0) {
+                    if let self, gen == self.generation {
+                        self.receiveUnsentInputDrafts(drafts)
+                    }
                 }
             }
         )
@@ -452,10 +496,12 @@ final class RemoteTerminal {
     }
 
     func confirmRebuild() {
+        unsentDraft = nil
         conn?.confirmRebuild()
     }
 
     func closeFromConfirm() {
+        unsentDraft = nil
         close()
     }
 
@@ -464,6 +510,7 @@ final class RemoteTerminal {
     }
 
     func close() {
+        unsentDraft = nil
         active = false
         recovering = false
         liveNotified = false
@@ -498,6 +545,10 @@ final class RemoteTerminal {
 
     func show(_ state: State) {
         self.state = state
+    }
+
+    func showUnsentDraft(_ drafts: [Data]) {
+        receiveUnsentInputDrafts(drafts)
     }
 
     /// The reader over sample history, parsed by clientcore with no connection behind it.
@@ -565,6 +616,7 @@ private final class Listener: TermListener {
     private let onRebuild: @Sendable () -> Void
     private let onRecoveringHandler: @Sendable () -> Void
     private let onReconciledHandler: @Sendable () -> Void
+    private let onUnsentDraftsHandler: @Sendable ([Data]) -> Void
 
     init(
         queue: TerminalFrames,
@@ -572,7 +624,8 @@ private final class Listener: TermListener {
         onConfirm: @escaping @Sendable (TermConfirmKind) -> Void = { _ in },
         onRebuild: @escaping @Sendable () -> Void = {},
         onRecovering: @escaping @Sendable () -> Void = {},
-        onReconciled: @escaping @Sendable () -> Void = {}
+        onReconciled: @escaping @Sendable () -> Void = {},
+        onUnsentDrafts: @escaping @Sendable ([Data]) -> Void = { _ in }
     ) {
         self.queue = queue
         self.wake = wake
@@ -580,6 +633,7 @@ private final class Listener: TermListener {
         self.onRebuild = onRebuild
         self.onRecoveringHandler = onRecovering
         self.onReconciledHandler = onReconciled
+        self.onUnsentDraftsHandler = onUnsentDrafts
     }
 
     func onFrame(_ frame: PBTerminalDeliveredFrame) {
@@ -606,5 +660,9 @@ private final class Listener: TermListener {
 
     func onReconciled() {
         onReconciledHandler()
+    }
+
+    func onUnsentInputDrafts(_ drafts: [Data]) {
+        onUnsentDraftsHandler(drafts)
     }
 }

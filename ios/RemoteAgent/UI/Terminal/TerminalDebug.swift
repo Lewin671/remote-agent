@@ -62,6 +62,7 @@ enum TerminalDebug {
         }
         if args.contains("-termRead") { terminal.showHistory(history()) }
         if let state = value("-termOpening") { terminal.showOpening(failed: state == "failed") }
+        if let draft = value("-termDraft"), !draft.isEmpty { terminal.showUnsentDraft([Data(draft.utf8)]) }
         return true
     }
 

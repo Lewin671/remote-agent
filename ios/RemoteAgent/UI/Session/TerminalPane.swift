@@ -31,6 +31,7 @@ struct TerminalPane: View {
     @State private var terminal = RemoteTerminal()
     @State private var font = TerminalFont.preferred
     @State private var details = false
+    @State private var draftCopied = false
 
     private static func readiness(core: CoreScreens, sessionID: String) -> (ready: Bool, waiting: Bool) {
         if let header = core.sessions[sessionID]?.header, header.found {
@@ -55,6 +56,9 @@ struct TerminalPane: View {
         VStack(spacing: 0) {
             toolbar(state)
             fontRow
+            if let draft = terminal.unsentDraft {
+                unsentDraftBanner(draft)
+            }
             ZStack(alignment: .top) {
                 TerminalScreen(terminal: terminal)
                     .overlay(alignment: .top) {
@@ -93,6 +97,9 @@ struct TerminalPane: View {
         }
         .onChange(of: waitingReachability) { _, waiting in
             if !waiting && !online && model.foreground { terminal.handleOffline() }
+        }
+        .onChange(of: terminal.unsentDraft) { _, _ in
+            draftCopied = false
         }
         .task(id: terminal.resizedElsewhere) {
             // The toolbar says it for a while; nothing pops up over the screen.
@@ -274,6 +281,48 @@ struct TerminalPane: View {
         .padding(.horizontal, 12)
         .frame(minHeight: 40)
         .background(TermColors.bar)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    private func unsentDraftBanner(_ draft: RemoteTerminal.UnsentInputDraft) -> some View {
+        HStack(spacing: 8) {
+            Text(L10n.terminalUnsentInputNotice(count: draft.byteCount))
+                .font(.footnote)
+                .ink(TermColors.fg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                if terminal.copyUnsentDraft() {
+                    draftCopied = true
+                }
+            } label: {
+                Text(draftCopied ? L10n.commonCopied() : L10n.commonCopy())
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .background(TermColors.fg, in: Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityIdentifier("terminal.unsentDraft.copy")
+            Button {
+                terminal.dismissUnsentDraft()
+            } label: {
+                Text(L10n.commonClose())
+                    .font(.footnote.weight(.semibold))
+                    .ink(TermColors.fg)
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 32)
+                    .background(TermColors.key, in: Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityIdentifier("terminal.unsentDraft.close")
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(TermColors.bar)
+        .bottomLine(TermColors.rule)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("terminal.unsentDraft.banner")
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 

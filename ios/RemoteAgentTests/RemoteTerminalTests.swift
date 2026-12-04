@@ -1,6 +1,7 @@
 import Foundation
 import RAProto
 import Testing
+import UIKit
 
 @testable import RACore
 @testable import RemoteAgent
@@ -934,5 +935,55 @@ import Testing
         for _ in 0..<40 { streams.listener(0).onFrame(chunk) }
         scheduler.drain()
         #expect(t.state == .closed(L10n.errorsTerminalOutputBacklogReconnectForTheLatestDisplay()))
+    }
+
+    @Test func unsentInputDraftsSurviveRebuildConcatenateUTF8AndClearOnDismissOrLeave() async throws {
+        let streams = Streams(), scheduler = TestMainScheduler()
+        let t = terminal(streams, scheduler: scheduler, autoReopenOnClosed: false)
+        defer { t.close() }
+
+        t.connect()
+        try await streams.waitForCount(1)
+        await t.openTask?.value
+        streams.listener(0).onFrame(snapshot("ready"))
+        scheduler.drain()
+        #expect(t.state == .live)
+
+        // Split multi-byte UTF-8 character '你' across two chunks to verify byte concatenation before decoding.
+        let full = "echo 你好\n"
+        let raw = Data(full.utf8)
+        let chunk1 = raw.prefix(6)
+        let chunk2 = raw.dropFirst(6)
+
+        // Drafts delivered with rebuild must survive the automatic replacement stream open.
+        streams.listener(0).onUnsentInputDrafts([Data(chunk1), Data(chunk2)])
+        streams.listener(0).onRebuildConfirmed()
+        scheduler.drain()
+        try await streams.waitForCount(2)
+        await t.openTask?.value
+
+        let draft = try #require(t.unsentDraft)
+        #expect(draft.byteCount == raw.count)
+        #expect(draft.text == full)
+        #expect(!draft.description.contains("你好"))
+
+        // Copy places the concatenated UTF-8 text on the pasteboard.
+        let pb = UIPasteboard.withUniqueName()
+        #expect(t.copyUnsentDraft(to: pb))
+        #expect(pb.string == full)
+
+        // Dismissing hides the draft.
+        t.dismissUnsentDraft()
+        #expect(t.unsentDraft == nil)
+
+        // Drafts delivered on close remain visible until user reconnects or leaves.
+        streams.listener(1).onUnsentInputDrafts([Data("tail\n".utf8)])
+        streams.listener(1).onClose("dropped")
+        scheduler.drain()
+        #expect(t.unsentDraft?.text == "tail\n")
+        #expect(t.unsentDraft?.byteCount == 5)
+
+        t.connect()
+        #expect(t.unsentDraft == nil)
     }
 }

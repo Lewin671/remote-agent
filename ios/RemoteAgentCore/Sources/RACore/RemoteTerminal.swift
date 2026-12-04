@@ -26,6 +26,8 @@ public protocol TermListener: Sendable {
     func onRecovering()
     /// Called when bounded recovery succeeds and live delivery resumes.
     func onReconciled()
+    /// Called when Core reports ordered plaintext terminal inputs guaranteed not to have been applied.
+    func onUnsentInputDrafts(_ drafts: [Data])
 }
 
 public extension TermListener {
@@ -33,6 +35,7 @@ public extension TermListener {
     func onRebuildConfirmed() {}
     func onRecovering() {}
     func onReconciled() {}
+    func onUnsentInputDrafts(_ drafts: [Data]) {}
 }
 
 private func terminalErrorCode(_ reason: PBTerminalStateReason) -> String {
@@ -440,6 +443,12 @@ extension Remote {
 
         let onStateChanged: @Sendable (PBTerminalStateChangedEffect) -> Void = { eff in
             guard !closed.withLock({ $0 }) else { return }
+            if !eff.unsentInputDrafts.isEmpty {
+                let drafts = eff.unsentInputDrafts.filter { !$0.isEmpty }
+                if !drafts.isEmpty {
+                    listener.onUnsentInputDrafts(drafts)
+                }
+            }
             if eff.openSettled && !openedSettled.withLock({ $0 }) {
                 if eff.openOk {
                     settleOpen(.success(()))

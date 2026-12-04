@@ -1129,4 +1129,73 @@ import os
         _ = try? await remote.image("s1", imageId: "img-closing")
         #expect(cache.images["s1/img-closing"] == nil)
     }
+
+    @Test func unsentInputDraftsDeliveredBeforeRebuildAndClosed() async throws {
+        final class DraftListener: TermListener {
+            let events = OSAllocatedUnfairLock<[String]>(initialState: [])
+            let drafts = OSAllocatedUnfairLock<[[Data]]>(initialState: [])
+            func onFrame(_ frame: PBTerminalDeliveredFrame) {}
+            func onClose(_ reason: String) { events.withLock { $0.append("close") } }
+            func onRebuildConfirmed() { events.withLock { $0.append("rebuild") } }
+            func onUnsentInputDrafts(_ d: [Data]) {
+                events.withLock { $0.append("drafts") }
+                drafts.withLock { $0.append(d) }
+            }
+        }
+
+        let fakePath = FakePath()
+        let remote = try Remote(
+            account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
+            http: HTTP(),
+            cache: MemoryCache(),
+            securityStore: MemorySecurityStoreV4(),
+            relayPath: fakePath
+        )
+        defer { remote.close() }
+
+        let nextStreamNum = OSAllocatedUnfairLock(initialState: 0)
+        await remote.installCoreHooks(Remote.CoreHooks(
+            onRefresh: {},
+            onRefreshDevices: {},
+            onCoreEvent: { [weak remote] ev in
+                if case .transport(let tr)? = ev.domain, case .terminalOpen(let req)? = tr.event {
+                    let idx = nextStreamNum.withLock { n -> Int in n += 1; return n }
+                    let sid = "st-draft-\(idx)"
+                    remote?.handleTerminalOpenSocket(.with {
+                        $0.opID = req.opID
+                        $0.streamID = sid
+                        $0.legID = Data([UInt8(idx)])
+                        $0.helloBytes = Data([0x01])
+                        $0.isInitial = true
+                    })
+                    remote?.handleTerminalStateChanged(.with {
+                        $0.opID = req.opID
+                        $0.streamID = sid
+                        $0.openSettled = true
+                        $0.openOk = true
+                    })
+                }
+            }
+        ))
+
+        let listener1 = DraftListener()
+        _ = try await remote.openTerminal("s-draft", listener: listener1)
+        remote.handleTerminalStateChanged(.with {
+            $0.streamID = "st-draft-1"
+            $0.state = .rebuild
+            $0.unsentInputDrafts = [Data("echo ".utf8), Data("hi\n".utf8)]
+        })
+        #expect(listener1.events.withLock { $0 } == ["drafts", "rebuild"])
+        #expect(listener1.drafts.withLock { $0 } == [[Data("echo ".utf8), Data("hi\n".utf8)]])
+
+        let listener2 = DraftListener()
+        _ = try await remote.openTerminal("s-draft", listener: listener2)
+        remote.handleTerminalStateChanged(.with {
+            $0.streamID = "st-draft-2"
+            $0.state = .closed
+            $0.unsentInputDrafts = [Data("tail".utf8)]
+        })
+        #expect(listener2.events.withLock { $0 } == ["drafts", "close"])
+        #expect(listener2.drafts.withLock { $0 } == [[Data("tail".utf8)]])
+    }
 }
