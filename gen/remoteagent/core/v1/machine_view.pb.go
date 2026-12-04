@@ -2931,14 +2931,11 @@ func (x *QuotaViewModel) GetLoading() bool {
 type MachineStatusWatchEvent struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	MachineId string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	// When watcher_id is non-empty, visible=true registers or updates this watcher's
-	// requested mode (LIVE > OVERVIEW > OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-	// and visible=false removes this watcher (idempotent). Core merges all active watchers per
-	// machine (LIVE > OVERVIEW > OFF) and deduplicates unchanged effective subscriptions.
-	//
-	// Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-	// counts themselves and pass the already-merged (visible, mode) directly.
-	// Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+	// watcher_id is required (events with an empty watcher_id are ignored).
+	// visible=true registers or updates this watcher's requested mode (LIVE > OVERVIEW > OFF)
+	// for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+	// (idempotent). Core merges all active watchers per machine (LIVE > OVERVIEW > OFF) and
+	// deduplicates unchanged effective subscriptions.
 	Visible       bool            `protobuf:"varint,2,opt,name=visible,proto3" json:"visible,omitempty"`
 	Mode          MachinePollMode `protobuf:"varint,3,opt,name=mode,proto3,enum=remoteagent.core.v1.MachinePollMode" json:"mode,omitempty"`
 	WatcherId     string          `protobuf:"bytes,4,opt,name=watcher_id,json=watcherId,proto3" json:"watcher_id,omitempty"`

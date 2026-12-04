@@ -128,7 +128,8 @@
           "machineStatusWatch": {
             "machineId": "m1",
             "mode": "MACHINE_POLL_MODE_LIVE",
-            "visible": true
+            "visible": true,
+            "watcherId": "golden-watcher"
           }
         }
       },

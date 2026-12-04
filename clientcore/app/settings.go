@@ -577,9 +577,8 @@ func (c *Core) handleMachineStatusWatch(
 	extra *screens.SettingsExtra,
 	w *corev1.MachineStatusWatchEvent,
 ) []*corev1.Effect {
-	// Transitional: legacy Android/iOS shells leave watcher_id empty and pass pre-merged (visible, mode).
 	if w.WatcherId == "" {
-		return c.applyMachineStatusWatch(ctx, extra, w.MachineId, w.Visible, w.Mode)
+		return nil
 	}
 	if extra.MachineWatchers == nil {
 		extra.MachineWatchers = make(map[string]screens.MachineStatusWatcher)

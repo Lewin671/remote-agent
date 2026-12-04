@@ -52,6 +52,7 @@ func TestMachineStatusWatchStartsPollOnceMachineBecomesOnline(t *testing.T) {
 		NowMs: 1005,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
 			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-test",
 				MachineId: "m-1",
 				Visible:   true,
 				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_OVERVIEW,
@@ -158,6 +159,7 @@ func TestMachineStatusWatchBeforeConnectedStartsPollOnStreamReady(t *testing.T) 
 		NowMs: 1005,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
 			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-test",
 				MachineId: "m-1",
 				Visible:   true,
 				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_OVERVIEW,
@@ -451,6 +453,7 @@ func TestMachineStatusPhaseLockAndPlaybackOffset(t *testing.T) {
 				NowMs: now,
 				Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
 					MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+						WatcherId: "w-test",
 						MachineId: "m-1",
 						Visible:   true,
 						Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
@@ -511,6 +514,7 @@ func TestMachineStatusVisibilityToggleResetsPlaybackBuffer(t *testing.T) {
 		NowMs: now,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
 			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-test",
 				MachineId: "m-1",
 				Visible:   true,
 				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
@@ -538,6 +542,7 @@ func TestMachineStatusVisibilityToggleResetsPlaybackBuffer(t *testing.T) {
 		NowMs: daemonEpoch + 3000,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
 			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-test",
 				MachineId: "m-1",
 				Visible:   false,
 				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
@@ -563,6 +568,7 @@ func TestMachineStatusVisibilityToggleResetsPlaybackBuffer(t *testing.T) {
 		NowMs: resumeAt,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
 			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-test",
 				MachineId: "m-1",
 				Visible:   true,
 				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,

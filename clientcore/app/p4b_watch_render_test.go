@@ -365,17 +365,15 @@ func TestMachineStatusWatchRefcountingAndModeMerge(t *testing.T) {
 	}
 }
 
-func TestMachineStatusWatchLegacyEmptyWatcherID(t *testing.T) {
+func TestMachineStatusWatchIgnoresEmptyWatcherID(t *testing.T) {
 	c := setupOnlineStatusMachines(t, "m-1")
 	b := dispatchWatch(c, 2_000, "", "m-1", true, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE)
-	starts, _ := countMachineStatusPolls(b, "m-1")
-	if starts != 1 {
-		t.Fatalf("legacy watch expected 1 poll start, got %d", starts)
-	}
-	b = dispatchWatch(c, 2_010, "", "m-1", false, corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE)
 	starts, cancels := countMachineStatusPolls(b, "m-1")
-	if starts != 0 || cancels != 1 {
-		t.Fatalf("legacy unwatch expected starts=0 cancels=1, got starts=%d cancels=%d", starts, cancels)
+	if starts != 0 || cancels != 0 {
+		t.Fatalf("empty watcher_id must be ignored, got starts=%d cancels=%d", starts, cancels)
+	}
+	if feed := c.m.settings.PollFeeds["m-1"]; feed != nil && feed.Visible {
+		t.Fatalf("empty watcher_id mutated feed state: %+v", feed)
 	}
 }
 

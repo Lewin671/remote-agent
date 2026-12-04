@@ -70,14 +70,11 @@ public  final class MachineStatusWatchEvent extends
   private boolean visible_;
   /**
    * <pre>
-   * When watcher_id is non-empty, visible=true registers or updates this watcher's
-   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
-   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
-   *
-   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-   * counts themselves and pass the already-merged (visible, mode) directly.
-   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * watcher_id is required (events with an empty watcher_id are ignored).
+   * visible=true registers or updates this watcher's requested mode (LIVE &gt; OVERVIEW &gt; OFF)
+   * for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+   * (idempotent). Core merges all active watchers per machine (LIVE &gt; OVERVIEW &gt; OFF) and
+   * deduplicates unchanged effective subscriptions.
    * </pre>
    *
    * <code>bool visible = 2 [json_name = "visible"];</code>
@@ -89,14 +86,11 @@ public  final class MachineStatusWatchEvent extends
   }
   /**
    * <pre>
-   * When watcher_id is non-empty, visible=true registers or updates this watcher's
-   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
-   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
-   *
-   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-   * counts themselves and pass the already-merged (visible, mode) directly.
-   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * watcher_id is required (events with an empty watcher_id are ignored).
+   * visible=true registers or updates this watcher's requested mode (LIVE &gt; OVERVIEW &gt; OFF)
+   * for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+   * (idempotent). Core merges all active watchers per machine (LIVE &gt; OVERVIEW &gt; OFF) and
+   * deduplicates unchanged effective subscriptions.
    * </pre>
    *
    * <code>bool visible = 2 [json_name = "visible"];</code>
@@ -108,14 +102,11 @@ public  final class MachineStatusWatchEvent extends
   }
   /**
    * <pre>
-   * When watcher_id is non-empty, visible=true registers or updates this watcher's
-   * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-   * and visible=false removes this watcher (idempotent). Core merges all active watchers per
-   * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
-   *
-   * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-   * counts themselves and pass the already-merged (visible, mode) directly.
-   * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+   * watcher_id is required (events with an empty watcher_id are ignored).
+   * visible=true registers or updates this watcher's requested mode (LIVE &gt; OVERVIEW &gt; OFF)
+   * for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+   * (idempotent). Core merges all active watchers per machine (LIVE &gt; OVERVIEW &gt; OFF) and
+   * deduplicates unchanged effective subscriptions.
    * </pre>
    *
    * <code>bool visible = 2 [json_name = "visible"];</code>
@@ -363,14 +354,11 @@ public  final class MachineStatusWatchEvent extends
 
     /**
      * <pre>
-     * When watcher_id is non-empty, visible=true registers or updates this watcher's
-     * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-     * and visible=false removes this watcher (idempotent). Core merges all active watchers per
-     * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
-     *
-     * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-     * counts themselves and pass the already-merged (visible, mode) directly.
-     * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+     * watcher_id is required (events with an empty watcher_id are ignored).
+     * visible=true registers or updates this watcher's requested mode (LIVE &gt; OVERVIEW &gt; OFF)
+     * for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+     * (idempotent). Core merges all active watchers per machine (LIVE &gt; OVERVIEW &gt; OFF) and
+     * deduplicates unchanged effective subscriptions.
      * </pre>
      *
      * <code>bool visible = 2 [json_name = "visible"];</code>
@@ -382,14 +370,11 @@ public  final class MachineStatusWatchEvent extends
     }
     /**
      * <pre>
-     * When watcher_id is non-empty, visible=true registers or updates this watcher's
-     * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-     * and visible=false removes this watcher (idempotent). Core merges all active watchers per
-     * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
-     *
-     * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-     * counts themselves and pass the already-merged (visible, mode) directly.
-     * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+     * watcher_id is required (events with an empty watcher_id are ignored).
+     * visible=true registers or updates this watcher's requested mode (LIVE &gt; OVERVIEW &gt; OFF)
+     * for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+     * (idempotent). Core merges all active watchers per machine (LIVE &gt; OVERVIEW &gt; OFF) and
+     * deduplicates unchanged effective subscriptions.
      * </pre>
      *
      * <code>bool visible = 2 [json_name = "visible"];</code>
@@ -403,14 +388,11 @@ public  final class MachineStatusWatchEvent extends
     }
     /**
      * <pre>
-     * When watcher_id is non-empty, visible=true registers or updates this watcher's
-     * requested mode (LIVE &gt; OVERVIEW &gt; OFF) for machine_id (mode=OFF/UNSPECIFIED removes it),
-     * and visible=false removes this watcher (idempotent). Core merges all active watchers per
-     * machine (LIVE &gt; OVERVIEW &gt; OFF) and deduplicates unchanged effective subscriptions.
-     *
-     * Transitional: when watcher_id is empty, legacy Android/iOS shells still aggregate
-     * counts themselves and pass the already-merged (visible, mode) directly.
-     * Android/iOS 迁移到传 watcher_id 后删除空 watcher_id 兼容分支。
+     * watcher_id is required (events with an empty watcher_id are ignored).
+     * visible=true registers or updates this watcher's requested mode (LIVE &gt; OVERVIEW &gt; OFF)
+     * for machine_id (mode=OFF/UNSPECIFIED removes it), and visible=false removes this watcher
+     * (idempotent). Core merges all active watchers per machine (LIVE &gt; OVERVIEW &gt; OFF) and
+     * deduplicates unchanged effective subscriptions.
      * </pre>
      *
      * <code>bool visible = 2 [json_name = "visible"];</code>
