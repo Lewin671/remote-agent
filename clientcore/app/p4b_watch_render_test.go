@@ -687,4 +687,137 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
 		},
 	)
+
+	// 11. ConnStep transition (SigningIn -> EstablishingPush while Connection stays ConnConnecting):
+	// must trigger Connection dirty and render CONNECTION + SETTINGS.
+	cStep := New()
+	defer cStep.Close()
+	fxStep := testrelay.New(t, nowMs)
+	fxStep.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return cStep.Dispatch(ev).GetEffects() }, nowMs)
+	bStart := cStep.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	var chalOpID uint64
+	var cacheBootOp uint64
+	for _, eff := range bStart.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+			chalOpID = rpc.OpId
+		}
+		if cr := eff.GetStorage().GetCacheRead().GetBootstrap(); cr != nil {
+			cacheBootOp = cr.OpId
+		}
+	}
+	if chalOpID == 0 && cacheBootOp != 0 {
+		bBoot := cStep.Dispatch(&corev1.Event{
+			NowMs:  nowMs + 11,
+			MonoMs: 1_011,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
+				CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{OpId: cacheBootOp},
+			}}},
+		})
+		for _, eff := range bBoot.GetEffects() {
+			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+				chalOpID = rpc.OpId
+			}
+		}
+		if chalOpID == 0 {
+			if warm := findStorageEffect(bBoot, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP); warm != nil {
+				bWarm := cStep.Dispatch(&corev1.Event{
+					NowMs:  nowMs + 11,
+					MonoMs: 1_011,
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: warm.OpId},
+					}}},
+				})
+				for _, eff := range bWarm.GetEffects() {
+					if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+						chalOpID = rpc.OpId
+					}
+				}
+			}
+		}
+	}
+	if chalOpID == 0 {
+		if warm := findStorageEffect(bStart, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP); warm != nil {
+			bWarm := cStep.Dispatch(&corev1.Event{
+				NowMs:  nowMs + 11,
+				MonoMs: 1_011,
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+					SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: warm.OpId},
+				}}},
+			})
+			for _, eff := range bWarm.GetEffects() {
+				if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE {
+					chalOpID = rpc.OpId
+				}
+			}
+		}
+	}
+	if chalOpID == 0 {
+		t.Fatalf("expected GET_CHALLENGE RelayRpc during SigningIn (start effects=%+v)", bStart.GetEffects())
+	}
+	chalResp, err := proto.Marshal(&v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{0x22}, 32)})
+	if err != nil {
+		t.Fatalf("marshal GetChallengeResponse: %v", err)
+	}
+	bChal := cStep.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 12,
+		MonoMs: 1_012,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: chalOpID, ResponseBytes: chalResp},
+		}}},
+	})
+	var signOpID uint64
+	for _, eff := range bChal.GetEffects() {
+		if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
+			signOpID = ks.OpId
+		}
+	}
+	if signOpID == 0 {
+		t.Fatal("expected SecurityKeySignEffect after GET_CHALLENGE")
+	}
+	bSigned := cStep.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 15,
+		MonoMs: 1_015,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+			SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: signOpID, Signature: bytes.Repeat([]byte{0x11}, 64)},
+		}}},
+	})
+	var loginOpID uint64
+	for _, eff := range bSigned.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN {
+			loginOpID = rpc.OpId
+		}
+	}
+	if loginOpID == 0 {
+		t.Fatal("expected LOGIN RelayRpc during SigningIn")
+	}
+	loginResp, err := proto.Marshal(&v1.LoginResponse{
+		Token:     "tok-step",
+		ExpiresMs: nowMs + 7*86_400_000,
+	})
+	if err != nil {
+		t.Fatalf("marshal LoginResponse: %v", err)
+	}
+	bEst := cStep.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          loginOpID,
+				ResponseBytes: loginResp,
+			},
+		}}},
+	})
+	assertRenderTargets(t, "ConnStep(SigningIn->EstablishingPush)", bEst,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+			corev1.ScreenTarget_SCREEN_TARGET_SETTINGS,
+		},
+		nil,
+	)
 }

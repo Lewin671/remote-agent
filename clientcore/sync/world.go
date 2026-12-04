@@ -146,6 +146,7 @@ func (e *Engine) Run(fn func(ctx *StepContext)) StepResult {
 func (e *Engine) currentConnSnap() connStateSnap {
 	return connStateSnap{
 		conn:                e.w.World.Connection,
+		connStep:            e.connStep,
 		displayGrace:        e.w.DisplayGrace,
 		reachabilityUnknown: e.w.ReachabilityUnknown,
 		unlinked:            e.unlinkedFlag,

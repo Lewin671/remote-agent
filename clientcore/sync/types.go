@@ -661,6 +661,7 @@ type Engine struct {
 
 type connStateSnap struct {
 	conn                lists.ConnectionKind
+	connStep            world.ConnectStep
 	displayGrace        bool
 	reachabilityUnknown bool
 	unlinked            bool
