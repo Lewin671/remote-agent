@@ -74,6 +74,7 @@ class AttachmentShellTest {
                 jpegQualities = listOf(85, 75, 65, 55),
                 shrinkPercent = 80,
                 minDimensionPx = 800,
+                transparentJpegFallback = true,
                 originalReencodeJpegQuality = 95,
             )
 
@@ -101,7 +102,8 @@ class AttachmentShellTest {
             }.exceptionOrNull() as? PrepareImageException
             assertEquals(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE, tooBig?.kind)
 
-            // Transparent PNG stops at Core's minDimensionPx (never shrinks below it) and throws COMPRESSED_TOO_LARGE.
+            // Transparent PNG stops at Core's minDimensionPx (never shrinks below it), then falls back to the JPEG
+            // ladder on white at that size; when that is still over budget it throws COMPRESSED_TOO_LARGE.
             val alphaSrc = File(dir, "alpha.png")
             val alphaBmp = Bitmap.createBitmap(1200, 600, Bitmap.Config.ARGB_8888).apply {
                 setHasAlpha(true)
@@ -110,7 +112,7 @@ class AttachmentShellTest {
             alphaSrc.writeBytes(ByteArrayOutputStream().apply { alphaBmp.compress(Bitmap.CompressFormat.PNG, 100, this) }.toByteArray())
             val alphaAttempts = mutableListOf<Triple<Int, Int, Boolean>>()
             val alphaErr = runCatching {
-                prepareImageFromSource(
+                prepareImageObserved(
                     context = ctx,
                     sourceRef = Uri.fromFile(alphaSrc).toString(),
                     params = baseParams.copy(
@@ -119,12 +121,16 @@ class AttachmentShellTest {
                         minDimensionPx = 800,
                         shrinkPercent = 80,
                     ),
+                    readLocalBlob = { null },
                     onCompressAttempt = { w, _, q, png -> alphaAttempts += Triple(w, q, png) },
                 )
             }.exceptionOrNull() as? PrepareImageException
             assertEquals(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE, alphaErr?.kind)
             assertEquals(
-                listOf(Triple(1200, 100, true), Triple(960, 100, true), Triple(800, 100, true)),
+                listOf(
+                    Triple(1200, 100, true), Triple(960, 100, true), Triple(800, 100, true),
+                    Triple(800, 85, false), Triple(800, 75, false), Triple(800, 65, false), Triple(800, 55, false),
+                ),
                 alphaAttempts,
             )
 
@@ -136,7 +142,7 @@ class AttachmentShellTest {
             jpegSrc.writeBytes(ByteArrayOutputStream().apply { jpegBmp.compress(Bitmap.CompressFormat.JPEG, 90, this) }.toByteArray())
             val jpegAttempts = mutableListOf<Pair<Int, Int>>()
             val jpegErr = runCatching {
-                prepareImageFromSource(
+                prepareImageObserved(
                     context = ctx,
                     sourceRef = Uri.fromFile(jpegSrc).toString(),
                     params = baseParams.copy(
@@ -146,6 +152,7 @@ class AttachmentShellTest {
                         shrinkPercent = 80,
                         minDimensionPx = 800,
                     ),
+                    readLocalBlob = { null },
                     onCompressAttempt = { w, _, q, png ->
                         assertTrue("JPEG must not be encoded as PNG", !png)
                         jpegAttempts += w to q
@@ -172,6 +179,64 @@ class AttachmentShellTest {
             assertEquals(256, maxOf(tb.outWidth, tb.outHeight))
             val skippedThumb = encodeThumbnailBytes(midPng, maxDimensionPx = 256, jpegQuality = 80, skipBytes = midPng.size.toLong())
             assertTrue("Prepared bytes <= skipBytes must skip re-encoding", skippedThumb === midPng)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    private fun noisyBitmap(w: Int, h: Int, alpha: Int): Bitmap {
+        val rng = java.util.Random(7L)
+        val pixels = IntArray(w * h) { android.graphics.Color.argb(alpha, rng.nextInt(256), rng.nextInt(256), rng.nextInt(256)) }
+        return Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888)
+    }
+
+    private fun pngOf(b: Bitmap): ByteArray = ByteArrayOutputStream().apply { b.compress(Bitmap.CompressFormat.PNG, 100, this) }.toByteArray()
+
+    private val fallbackParams = ImagePrepareParams(
+        original = false,
+        maxOriginalBytes = 20L * 1024 * 1024,
+        maxDimensionPx = 2048,
+        maxCompressedBytes = 900L * 1024,
+        maxSourceReadBytes = 80L * 1024 * 1024,
+        jpegQualities = listOf(85, 75, 65, 55),
+        shrinkPercent = 80,
+        minDimensionPx = 800,
+        transparentJpegFallback = true,
+        originalReencodeJpegQuality = 95,
+    )
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun transparentPngOverBudgetAtMinDimensionFallsBackToJpegOnWhite() {
+        val dir = Files.createTempDirectory("ra-img-fallback").toFile()
+        try {
+            val src = File(dir, "noise-alpha.png").apply { writeBytes(pngOf(noisyBitmap(1200, 600, alpha = 128))) }
+            val attempts = mutableListOf<Triple<Int, Int, Boolean>>()
+            val out = prepareImageObserved(
+                RuntimeEnvironment.getApplication(), Uri.fromFile(src).toString(), fallbackParams, { null },
+            ) { w, _, q, png -> attempts += Triple(w, q, png) }
+            assertEquals(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_JPEG, out.format)
+            assertEquals(800, out.width)
+            assertTrue(out.bytes.size <= fallbackParams.maxCompressedBytes)
+            assertEquals(Triple(1200, 100, true), attempts.first())
+            assertTrue("the JPEG rung is the last attempt, at the floor size", attempts.last().let { it.first == 800 && !it.third })
+            assertTrue("PNG attempts stop at the floor", attempts.filter { it.third }.all { it.first >= 800 })
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Test fun alphaChannelPngWithOnlyOpaquePixelsTakesTheJpegPath() {
+        val dir = Files.createTempDirectory("ra-img-opaque-alpha").toFile()
+        try {
+            // An alpha-channel PNG whose pixels are all opaque: hasAlpha() is true on the decoded bitmap.
+            val src = File(dir, "opaque-alpha.png").apply { writeBytes(pngOf(noisyBitmap(1200, 600, alpha = 255))) }
+            val attempts = mutableListOf<Triple<Int, Int, Boolean>>()
+            val out = prepareImageObserved(
+                RuntimeEnvironment.getApplication(), Uri.fromFile(src).toString(), fallbackParams, { null },
+            ) { w, _, q, png -> attempts += Triple(w, q, png) }
+            assertEquals(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_JPEG, out.format)
+            assertTrue("never encoded as PNG", attempts.none { it.third })
         } finally {
             dir.deleteRecursively()
         }

@@ -3,6 +3,8 @@ package io.github.lewin671.remoteagent.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.net.Uri
@@ -48,6 +50,7 @@ data class ImagePrepareParams(
     val jpegQualities: List<Int>,
     val shrinkPercent: Int,
     val minDimensionPx: Int,
+    val transparentJpegFallback: Boolean,
     val originalReencodeJpegQuality: Int,
 )
 
@@ -183,6 +186,31 @@ private fun decodeUpright(data: ByteArray, maxLong: Int): Bitmap {
 /** One image is prepared at a time: several full-size decodes at once could run out of memory. */
 private val preparingLock = Any()
 
+/**
+ * Whether any pixel is not fully opaque. The decoder's `hasAlpha()` only reflects the file's
+ * channel layout, so an alpha-channel PNG with every pixel opaque would be kept as a (larger) PNG;
+ * after that cheap check, the pixels are read back row by row (one `IntArray` row at a time).
+ */
+private fun hasTransparentPixel(b: Bitmap): Boolean {
+    if (!b.hasAlpha()) return false
+    val row = IntArray(b.width)
+    for (y in 0 until b.height) {
+        b.getPixels(row, 0, b.width, 0, y, b.width, 1)
+        for (p in row) if ((p ushr 24) != 0xFF) return true
+    }
+    return false
+}
+
+/** A copy of [src] with its transparent pixels flattened onto white, for JPEG, which has no alpha. */
+private fun flattenOnWhite(src: Bitmap): Bitmap {
+    val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+    Canvas(out).apply {
+        drawColor(Color.WHITE)
+        drawBitmap(src, 0f, 0f, null)
+    }
+    return out
+}
+
 private fun encodeBitmap(b: Bitmap, png: Boolean, quality: Int): ByteArray =
     ByteArrayOutputStream().also { b.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, quality, it) }.toByteArray()
 
@@ -195,7 +223,15 @@ fun prepareImageFromSource(
     sourceRef: String,
     params: ImagePrepareParams,
     readLocalBlob: (String) -> ByteArray? = { null },
-    onCompressAttempt: ((width: Int, height: Int, quality: Int, png: Boolean) -> Unit)? = null,
+): PreparedImageBytes = prepareImageObserved(context, sourceRef, params, readLocalBlob, null)
+
+/** [prepareImageFromSource] that reports every encode attempt; the observer is for tests only. */
+internal fun prepareImageObserved(
+    context: Context,
+    sourceRef: String,
+    params: ImagePrepareParams,
+    readLocalBlob: (String) -> ByteArray?,
+    onCompressAttempt: ((width: Int, height: Int, quality: Int, png: Boolean) -> Unit)?,
 ): PreparedImageBytes = synchronized(preparingLock) {
     try {
         val data = readSourceBytes(context, sourceRef, params.maxSourceReadBytes, params.original, readLocalBlob)
@@ -219,7 +255,7 @@ fun prepareImageFromSource(
             val bmp = decodeUpright(data, maxLong = 0)
             val reencodeQuality = if (turned) 100 else params.originalReencodeJpegQuality.coerceIn(1, 100)
             val (out, png, w, h) = try {
-                val hasAlpha = bmp.hasAlpha()
+                val hasAlpha = hasTransparentPixel(bmp)
                 val encoded = encodeBitmap(bmp, hasAlpha, reencodeQuality)
                 Quadruple(encoded, hasAlpha, bmp.width, bmp.height)
             } finally {
@@ -238,7 +274,7 @@ fun prepareImageFromSource(
 
         var bmp = decodeUpright(data, maxLong = params.maxDimensionPx)
         try {
-            val png = bmp.hasAlpha()
+            val png = hasTransparentPixel(bmp)
             val qualities = params.jpegQualities.ifEmpty { listOf(85) }.map { it.coerceIn(1, 100) }
             val lowestQuality = qualities.last()
             val minDim = params.minDimensionPx.coerceAtLeast(1)
@@ -286,6 +322,21 @@ fun prepareImageFromSource(
                         bmp.width,
                         bmp.height,
                     )
+                }
+            }
+            // Real transparency that no PNG size within the floor could fit: JPEG on white, whole ladder at this size.
+            if (png && params.transparentJpegFallback) {
+                val flat = flattenOnWhite(bmp)
+                try {
+                    for (q in qualities) {
+                        onCompressAttempt?.invoke(flat.width, flat.height, q, false)
+                        val out = encodeBitmap(flat, false, q)
+                        if (out.size <= params.maxCompressedBytes) {
+                            return@synchronized PreparedImageBytes(out, ImageFormat.IMAGE_FORMAT_JPEG, flat.width, flat.height)
+                        }
+                    }
+                } finally {
+                    flat.recycle()
                 }
             }
             throw PrepareImageException(

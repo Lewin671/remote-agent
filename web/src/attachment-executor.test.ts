@@ -162,6 +162,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       jpegQualities: readonly number[];
       shrinkPercent: number;
       minDimensionPx: number;
+      transparentJpegFallback: boolean;
       originalReencodeJpegQuality: number;
     }> = [];
     let failWith: Error | undefined;
@@ -191,6 +192,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         jpegQualities: [85, 75, 65, 55],
         shrinkPercent: 80,
         minDimensionPx: 800,
+        transparentJpegFallback: true,
         originalReencodeJpegQuality: 95,
         thumbnailMaxDimensionPx: 256,
         thumbnailJpegQuality: 80,
@@ -209,6 +211,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         jpegQualities: [85, 75, 65, 55],
         shrinkPercent: 80,
         minDimensionPx: 800,
+        transparentJpegFallback: true,
         originalReencodeJpegQuality: 95,
       },
     ]);
@@ -1334,6 +1337,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
           jpegQualities: opts.jpegQualities,
           shrinkPercent: opts.shrinkPercent,
           minDimensionPx: opts.minDimensionPx,
+          transparentJpegFallback: opts.transparentJpegFallback,
         },
       );
       return { bytes: p.bytes, format: p.format, width: p.width, height: p.height };
@@ -1359,7 +1363,8 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         expect(d?.items[0].problem?.kind).toBe(ImageProblemKind.COMPRESSED_TOO_LARGE);
       });
       // Must stop at Core's minDimensionPx (800), never shrinking below 800.
-      expect(drawnEdges).toEqual([1200, 960, 800]);
+      // The last 800 is the white-flattened JPEG fallback Core asked for.
+      expect(drawnEdges).toEqual([1200, 960, 800, 800]);
       const item = host.viewAttachmentDraft(scope).draft!.items[0];
       expect(item.problem?.message?.key).toBe("image.compressed_too_large");
       expect(item.canRetry).toBe(false);

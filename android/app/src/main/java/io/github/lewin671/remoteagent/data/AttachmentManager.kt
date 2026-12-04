@@ -399,6 +399,7 @@ class AttachmentManager(
                     jpegQualities = eff.jpegQualitiesList,
                     shrinkPercent = eff.shrinkPercent,
                     minDimensionPx = eff.minDimensionPx,
+                    transparentJpegFallback = eff.transparentJpegFallback,
                     originalReencodeJpegQuality = eff.originalReencodeJpegQuality,
                 ),
                 readLocalBlob = { ref -> executor.readEncryptedBlobFull(ref) },

@@ -732,6 +732,59 @@ public  final class AttachmentPrepareImageEffect extends
     thumbnailSkipBytes_ = 0L;
   }
 
+  public static final int TRANSPARENT_JPEG_FALLBACK_FIELD_NUMBER = 18;
+  private boolean transparentJpegFallback_;
+  /**
+   * <pre>
+   * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+   * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+   * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+   * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+   * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+   * transparency always take the JPEG path.
+   * </pre>
+   *
+   * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+   * @return The transparentJpegFallback.
+   */
+  @java.lang.Override
+  public boolean getTransparentJpegFallback() {
+    return transparentJpegFallback_;
+  }
+  /**
+   * <pre>
+   * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+   * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+   * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+   * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+   * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+   * transparency always take the JPEG path.
+   * </pre>
+   *
+   * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+   * @param value The transparentJpegFallback to set.
+   */
+  private void setTransparentJpegFallback(boolean value) {
+    
+    transparentJpegFallback_ = value;
+  }
+  /**
+   * <pre>
+   * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+   * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+   * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+   * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+   * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+   * transparency always take the JPEG path.
+   * </pre>
+   *
+   * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+   */
+  private void clearTransparentJpegFallback() {
+
+    transparentJpegFallback_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AttachmentPrepareImageEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1564,6 +1617,61 @@ public  final class AttachmentPrepareImageEffect extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+     * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+     * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+     * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+     * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+     * transparency always take the JPEG path.
+     * </pre>
+     *
+     * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+     * @return The transparentJpegFallback.
+     */
+    @java.lang.Override
+    public boolean getTransparentJpegFallback() {
+      return instance.getTransparentJpegFallback();
+    }
+    /**
+     * <pre>
+     * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+     * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+     * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+     * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+     * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+     * transparency always take the JPEG path.
+     * </pre>
+     *
+     * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+     * @param value The transparentJpegFallback to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTransparentJpegFallback(boolean value) {
+      copyOnWrite();
+      instance.setTransparentJpegFallback(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+     * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+     * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+     * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+     * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+     * transparency always take the JPEG path.
+     * </pre>
+     *
+     * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTransparentJpegFallback() {
+      copyOnWrite();
+      instance.clearTransparentJpegFallback();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttachmentPrepareImageEffect)
   }
   @java.lang.Override
@@ -1598,12 +1706,13 @@ public  final class AttachmentPrepareImageEffect extends
             "thumbnailMaxDimensionPx_",
             "thumbnailJpegQuality_",
             "thumbnailSkipBytes_",
+            "transparentJpegFallback_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0001\u0000\u0001\u0003\u0002\u1009" +
+              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0001\u0000\u0001\u0003\u0002\u1009" +
               "\u0000\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u0002\b\u0004\t\u0002" +
               "\n\u0002\u000b\'\f\u0004\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0002" +
-              "";
+              "\u0012\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

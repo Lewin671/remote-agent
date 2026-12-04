@@ -43,6 +43,7 @@ export interface ImagePrepareOptions {
   jpegQualities: readonly number[];
   shrinkPercent: number;
   minDimensionPx: number;
+  transparentJpegFallback: boolean;
   originalReencodeJpegQuality: number;
 }
 
@@ -576,6 +577,7 @@ export class AttachmentExecutor {
             jpegQualities: eff.jpegQualities,
             shrinkPercent: eff.shrinkPercent,
             minDimensionPx: eff.minDimensionPx,
+            transparentJpegFallback: eff.transparentJpegFallback,
             originalReencodeJpegQuality: eff.originalReencodeJpegQuality,
           });
           if (this.clearEpoch !== epoch) {

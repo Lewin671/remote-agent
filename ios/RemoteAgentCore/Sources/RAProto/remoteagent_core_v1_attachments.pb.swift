@@ -2037,6 +2037,17 @@ public struct PBAttachmentPrepareImageEffect: @unchecked Sendable {
     set {_uniqueStorage()._thumbnailSkipBytes = newValue}
   }
 
+  /// Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+  /// pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+  /// max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+  /// jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+  /// COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+  /// transparency always take the JPEG path.
+  public var transparentJpegFallback: Bool {
+    get {return _storage._transparentJpegFallback}
+    set {_uniqueStorage()._transparentJpegFallback = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -5071,7 +5082,7 @@ extension PBDraftStorageClearAllEffect: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttachmentPrepareImageEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}scope\0\u{3}outbox_request_id\0\u{3}item_id\0\u{3}source_ref\0\u{1}original\0\u{3}max_original_bytes\0\u{3}max_dimension_px\0\u{3}max_compressed_bytes\0\u{3}max_source_read_bytes\0\u{3}jpeg_qualities\0\u{3}shrink_percent\0\u{3}min_dimension_px\0\u{3}original_reencode_jpeg_quality\0\u{3}thumbnail_max_dimension_px\0\u{3}thumbnail_jpeg_quality\0\u{3}thumbnail_skip_bytes\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{1}scope\0\u{3}outbox_request_id\0\u{3}item_id\0\u{3}source_ref\0\u{1}original\0\u{3}max_original_bytes\0\u{3}max_dimension_px\0\u{3}max_compressed_bytes\0\u{3}max_source_read_bytes\0\u{3}jpeg_qualities\0\u{3}shrink_percent\0\u{3}min_dimension_px\0\u{3}original_reencode_jpeg_quality\0\u{3}thumbnail_max_dimension_px\0\u{3}thumbnail_jpeg_quality\0\u{3}thumbnail_skip_bytes\0\u{3}transparent_jpeg_fallback\0")
 
   fileprivate class _StorageClass {
     var _opID: UInt64 = 0
@@ -5091,6 +5102,7 @@ extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._
     var _thumbnailMaxDimensionPx: Int32 = 0
     var _thumbnailJpegQuality: Int32 = 0
     var _thumbnailSkipBytes: Int64 = 0
+    var _transparentJpegFallback: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5118,6 +5130,7 @@ extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._
       _thumbnailMaxDimensionPx = source._thumbnailMaxDimensionPx
       _thumbnailJpegQuality = source._thumbnailJpegQuality
       _thumbnailSkipBytes = source._thumbnailSkipBytes
+      _transparentJpegFallback = source._transparentJpegFallback
     }
   }
 
@@ -5153,6 +5166,7 @@ extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._
         case 15: try { try decoder.decodeSingularInt32Field(value: &_storage._thumbnailMaxDimensionPx) }()
         case 16: try { try decoder.decodeSingularInt32Field(value: &_storage._thumbnailJpegQuality) }()
         case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._thumbnailSkipBytes) }()
+        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._transparentJpegFallback) }()
         default: break
         }
       }
@@ -5216,6 +5230,9 @@ extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._
       if _storage._thumbnailSkipBytes != 0 {
         try visitor.visitSingularInt64Field(value: _storage._thumbnailSkipBytes, fieldNumber: 17)
       }
+      if _storage._transparentJpegFallback != false {
+        try visitor.visitSingularBoolField(value: _storage._transparentJpegFallback, fieldNumber: 18)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5242,6 +5259,7 @@ extension PBAttachmentPrepareImageEffect: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._thumbnailMaxDimensionPx != rhs_storage._thumbnailMaxDimensionPx {return false}
         if _storage._thumbnailJpegQuality != rhs_storage._thumbnailJpegQuality {return false}
         if _storage._thumbnailSkipBytes != rhs_storage._thumbnailSkipBytes {return false}
+        if _storage._transparentJpegFallback != rhs_storage._transparentJpegFallback {return false}
         return true
       }
       if !storagesAreEqual {return false}

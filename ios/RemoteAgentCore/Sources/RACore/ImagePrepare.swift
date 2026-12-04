@@ -117,6 +117,7 @@ public struct ImagePrepareParams: Equatable, Sendable {
     public var jpegQualities: [Int]
     public var shrinkPercent: Int
     public var minDimensionPx: Int
+    public var transparentJpegFallback: Bool
     public var originalReencodeJpegQuality: Int
 
     public init(
@@ -128,6 +129,7 @@ public struct ImagePrepareParams: Equatable, Sendable {
         jpegQualities: [Int],
         shrinkPercent: Int,
         minDimensionPx: Int,
+        transparentJpegFallback: Bool,
         originalReencodeJpegQuality: Int
     ) {
         self.original = original
@@ -138,6 +140,7 @@ public struct ImagePrepareParams: Equatable, Sendable {
         self.jpegQualities = jpegQualities
         self.shrinkPercent = shrinkPercent
         self.minDimensionPx = minDimensionPx
+        self.transparentJpegFallback = transparentJpegFallback
         self.originalReencodeJpegQuality = originalReencodeJpegQuality
     }
 
@@ -151,6 +154,7 @@ public struct ImagePrepareParams: Equatable, Sendable {
             jpegQualities: effect.jpegQualities.map(Int.init),
             shrinkPercent: Int(effect.shrinkPercent),
             minDimensionPx: Int(effect.minDimensionPx),
+            transparentJpegFallback: effect.transparentJpegFallback,
             originalReencodeJpegQuality: Int(effect.originalReencodeJpegQuality)
         )
     }
@@ -204,6 +208,41 @@ func scaled(_ image: CGImage, width: Int, height: Int) throws -> CGImage {
     guard let ctx = canvas(width: width, height: height, like: image) else { throw undecodable }
     ctx.interpolationQuality = .high
     ctx.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+    guard let out = ctx.makeImage() else { throw undecodable }
+    return out
+}
+
+/// Whether any pixel is not fully opaque. The file's alpha flag only says there is an alpha channel,
+/// so after the cheap layout check the pixels are drawn once into an RGBA bitmap and their alpha bytes read.
+func hasTransparentPixel(_ image: CGImage) -> Bool {
+    guard hasAlpha(image) else { return false }
+    let (w, h) = (image.width, image.height)
+    guard let ctx = CGContext(
+        data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let data = ctx.data
+    else { return true }  // cannot tell: keep the alpha
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+    let px = data.bindMemory(to: UInt8.self, capacity: w * h * 4)
+    var i = 3
+    while i < w * h * 4 {
+        if px[i] != 255 { return true }
+        i += 4
+    }
+    return false
+}
+
+/// The picture with its transparent pixels flattened onto white, as opaque pixels JPEG can take.
+func flattenedOnWhite(_ image: CGImage) throws -> CGImage {
+    let (w, h) = (image.width, image.height)
+    var space = CGColorSpace(name: CGColorSpace.sRGB)!
+    if let own = image.colorSpace, own.model == .rgb, own.supportsOutput { space = own }
+    guard let ctx = CGContext(
+        data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+    else { throw undecodable }
+    ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
+    ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+    ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
     guard let out = ctx.makeImage() else { throw undecodable }
     return out
 }
@@ -296,11 +335,16 @@ func encodeImage(_ image: CGImage, png: Bool, quality: Int) throws -> Data {
 }
 
 /// Prepares one picked image using the exact policy supplied by Core's `AttachmentPrepareImageEffect`.
-public func prepareImageNow(
+public func prepareImageNow(_ data: Data, params: ImagePrepareParams, budget: Int64? = nil) throws -> PreparedImage {
+    try prepareImageObserved(data, params: params, budget: budget, onCompressAttempt: nil)
+}
+
+/// `prepareImageNow` that reports every encode attempt (width, height, quality, isPng); the observer is for tests only.
+func prepareImageObserved(
     _ data: Data,
     params: ImagePrepareParams,
     budget: Int64? = nil,
-    onCompressAttempt: ((Int, Int, Int, Bool) -> Void)? = nil
+    onCompressAttempt: ((Int, Int, Int, Bool) -> Void)?
 ) throws -> PreparedImage {
     try checkSourceReadLimit(bytes: Int64(data.count), original: params.original, maxSourceReadBytes: params.maxSourceReadBytes)
     let tooLarge = ImageTooLarge(
@@ -315,16 +359,18 @@ public func prepareImageNow(
         }
         let turned = detectFormat(data) != nil
         let d = try decodeUpright(data, maxLong: 0, budget: budget)
-        let png = d.alpha
+        let png = d.alpha && hasTransparentPixel(d.image)
         let reencodeQuality = turned ? 100 : max(1, min(100, params.originalReencodeJpegQuality))
-        let out = try encodeImage(d.image, png: png, quality: reencodeQuality)
+        let source = d.alpha && !png ? try flattenedOnWhite(d.image) : d.image
+        let out = try encodeImage(source, png: png, quality: reencodeQuality)
         if Int64(out.count) > params.maxOriginalBytes { throw tooLarge }
         return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: d.image.width, height: d.image.height)
     }
 
     let d = try decodeUpright(data, maxLong: params.maxDimensionPx, budget: budget)
     var image = d.image
-    let png = d.alpha
+    let png = d.alpha && hasTransparentPixel(image)
+    if d.alpha && !png { image = try flattenedOnWhite(image) }
     let qualities = (params.jpegQualities.isEmpty ? [85] : params.jpegQualities).map { max(1, min(100, $0)) }
     let lowestQuality = qualities.last!
     let minDim = max(1, params.minDimensionPx)
@@ -368,6 +414,17 @@ public func prepareImageNow(
         let out = try encodeImage(image, png: png, quality: lowestQuality)
         if out.count <= params.maxCompressedBytes {
             return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: image.width, height: image.height)
+        }
+    }
+    // Real transparency that no PNG size within the floor could fit: JPEG on white, whole ladder at this size.
+    if png && params.transparentJpegFallback {
+        let flat = try flattenedOnWhite(image)
+        for q in qualities {
+            onCompressAttempt?(flat.width, flat.height, q, false)
+            let out = try encodeImage(flat, png: false, quality: q)
+            if out.count <= params.maxCompressedBytes {
+                return PreparedImage(bytes: out, format: .jpeg, width: flat.width, height: flat.height)
+            }
         }
     }
     throw ImageTooLarge(L10nMessage.imageCompressedTooLarge(), ioKind: .compressedTooLarge)

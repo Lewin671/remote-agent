@@ -193,4 +193,19 @@ public interface AttachmentPrepareImageEffectOrBuilder extends
    * @return The thumbnailSkipBytes.
    */
   long getThumbnailSkipBytes();
+
+  /**
+   * <pre>
+   * Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+   * pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+   * max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+   * jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+   * COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+   * transparency always take the JPEG path.
+   * </pre>
+   *
+   * <code>bool transparent_jpeg_fallback = 18 [json_name = "transparentJpegFallback"];</code>
+   * @return The transparentJpegFallback.
+   */
+  boolean getTransparentJpegFallback();
 }

@@ -109,9 +109,10 @@ export interface ImageBackend {
   decode(data: Blob): Promise<DecodedImage>;
   /**
    * Draws img scaled to w x h, then turned upright by orientation; the
-   * surface is h x w for orientations 5..8.
+   * surface is h x w for orientations 5..8. With flattenOnWhite the canvas is
+   * filled white first, so transparent pixels come out white (a JPEG has no alpha).
    */
-  draw(img: DecodedImage, orientation: number, w: number, h: number): Surface;
+  draw(img: DecodedImage, orientation: number, w: number, h: number, flattenOnWhite?: boolean): Surface;
 }
 
 type Canvas = OffscreenCanvas | HTMLCanvasElement;
@@ -143,12 +144,16 @@ export const browserBackend: ImageBackend = {
       throw new ImageError("decode_failed", `createImageBitmap: ${e}`);
     }
   },
-  draw(img, orientation, w, h) {
+  draw(img, orientation, w, h, flattenOnWhite = false) {
     const turned = orientation >= 5;
     const canvas = newCanvas(turned ? h : w, turned ? w : h);
     const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
     if (!ctx) throw new ImageError("decode_failed", "no 2d canvas context");
     ctx.imageSmoothingQuality = "high";
+    if (flattenOnWhite) {
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
     ctx.setTransform(...orientationMatrix(orientation, w, h));
     ctx.drawImage(img as ImageBitmap, 0, 0, w, h);
     return {
@@ -210,6 +215,7 @@ export interface CompressLimits {
   jpegQualities: readonly number[];
   shrinkPercent: number;
   minDimensionPx: number;
+  transparentJpegFallback: boolean;
 }
 
 export interface OriginalLimits {
@@ -223,8 +229,11 @@ export interface OriginalLimits {
  * Core-supplied maxDimensionPx, and encode as PNG when any pixel is transparent,
  * JPEG otherwise. At the initial size JPEG tries Core's quality ladder once
  * (PNG skips quality steps), then both shrink at fixed lowest quality by
- * shrinkPercent down to minDimensionPx. Refuses with compressed_too_large if
- * the budget still cannot be met. Canvas output has no metadata.
+ * shrinkPercent down to minDimensionPx. A transparent PNG still over budget at
+ * minDimensionPx falls back (transparentJpegFallback) to a JPEG flattened on
+ * white that runs the whole quality ladder at that size. Refuses with
+ * compressed_too_large if the budget still cannot be met. Canvas output has no
+ * metadata.
  */
 export async function compressImage(
   file: Blob,
@@ -284,6 +293,15 @@ export async function compressImage(
       const out = transparent ? await surface.encode("image/png") : await surface.encode("image/jpeg", lowestQuality);
       if (out.length <= maxBytes) {
         return { bytes: out, format: transparent ? "png" : "jpeg", width: surface.width, height: surface.height };
+      }
+    }
+    if (transparent && limits.transparentJpegFallback) {
+      surface = backend.draw(img, orientation, w, h, true);
+      for (const q of qualities) {
+        const out = await surface.encode("image/jpeg", q);
+        if (out.length <= maxBytes) {
+          return { bytes: out, format: "jpeg", width: surface.width, height: surface.height };
+        }
       }
     }
     throw new ImageError("too_large", "cannot compress under the budget", l10n.t("image.compressed_too_large"), "compressed_too_large");

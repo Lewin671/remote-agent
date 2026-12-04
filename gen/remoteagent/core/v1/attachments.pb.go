@@ -4043,8 +4043,15 @@ type AttachmentPrepareImageEffect struct {
 	ThumbnailJpegQuality int32 `protobuf:"varint,16,opt,name=thumbnail_jpeg_quality,json=thumbnailJpegQuality,proto3" json:"thumbnail_jpeg_quality,omitempty"`
 	// Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
 	ThumbnailSkipBytes int64 `protobuf:"varint,17,opt,name=thumbnail_skip_bytes,json=thumbnailSkipBytes,proto3" json:"thumbnail_skip_bytes,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+	// pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+	// max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+	// jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+	// COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+	// transparency always take the JPEG path.
+	TransparentJpegFallback bool `protobuf:"varint,18,opt,name=transparent_jpeg_fallback,json=transparentJpegFallback,proto3" json:"transparent_jpeg_fallback,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *AttachmentPrepareImageEffect) Reset() {
@@ -4194,6 +4201,13 @@ func (x *AttachmentPrepareImageEffect) GetThumbnailSkipBytes() int64 {
 		return x.ThumbnailSkipBytes
 	}
 	return 0
+}
+
+func (x *AttachmentPrepareImageEffect) GetTransparentJpegFallback() bool {
+	if x != nil {
+		return x.TransparentJpegFallback
+	}
+	return false
 }
 
 type AttachmentHashFileEffect struct {
@@ -4821,7 +4835,7 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x18DraftStorageDeleteEffect\x12?\n" +
 	"\x06bucket\x18\x01 \x01(\x0e2'.remoteagent.core.v1.DraftStorageBucketR\x06bucket\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\"\x1c\n" +
-	"\x1aDraftStorageClearAllEffect\"\x89\x06\n" +
+	"\x1aDraftStorageClearAllEffect\"\xc5\x06\n" +
 	"\x1cAttachmentPrepareImageEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x125\n" +
 	"\x05scope\x18\x02 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12*\n" +
@@ -4841,7 +4855,8 @@ const file_remoteagent_core_v1_attachments_proto_rawDesc = "" +
 	"\x1eoriginal_reencode_jpeg_quality\x18\x0e \x01(\x05R\x1boriginalReencodeJpegQuality\x12;\n" +
 	"\x1athumbnail_max_dimension_px\x18\x0f \x01(\x05R\x17thumbnailMaxDimensionPx\x124\n" +
 	"\x16thumbnail_jpeg_quality\x18\x10 \x01(\x05R\x14thumbnailJpegQuality\x120\n" +
-	"\x14thumbnail_skip_bytes\x18\x11 \x01(\x03R\x12thumbnailSkipBytes\"\x82\x02\n" +
+	"\x14thumbnail_skip_bytes\x18\x11 \x01(\x03R\x12thumbnailSkipBytes\x12:\n" +
+	"\x19transparent_jpeg_fallback\x18\x12 \x01(\bR\x17transparentJpegFallback\"\x82\x02\n" +
 	"\x18AttachmentHashFileEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x125\n" +
 	"\x05scope\x18\x02 \x01(\v2\x1f.remoteagent.core.v1.DraftScopeR\x05scope\x12*\n" +

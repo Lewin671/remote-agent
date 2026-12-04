@@ -36,6 +36,24 @@ enum TestPictures {
         return ctx.makeImage()!
     }
 
+    /// Deterministic noise that neither PNG nor JPEG squeezes well, all pixels at one `alpha` (premultiplied).
+    static func noise(w: Int, h: Int, alpha: UInt8) -> CGImage {
+        var state: UInt64 = 7
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        for i in 0..<(w * h) {
+            for c in 0..<3 {
+                state = state &* 6364136223846793005 &+ 1442695040888963407
+                px[i * 4 + c] = UInt8((state >> 33) % (UInt64(alpha) + 1))
+            }
+            px[i * 4 + 3] = alpha
+        }
+        let provider = CGDataProvider(data: Data(px) as CFData)!
+        return CGImage(
+            width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil,
+            shouldInterpolate: false, intent: .defaultIntent)!
+    }
+
     /// Encodes with the tags a camera would write: an orientation, and where the photo was taken.
     static func encode(_ image: CGImage, _ type: UTType, orientation: Int = 1, gps: Bool = false, quality: Double = 0.9) -> Data {
         let out = NSMutableData()
@@ -95,6 +113,7 @@ enum TestPictures {
         jpegQualities: [Int] = [85, 75, 65, 55],
         shrinkPercent: Int = 80,
         minDimensionPx: Int = 800,
+        transparentJpegFallback: Bool = true,
         originalReencodeJpegQuality: Int = 95
     ) -> ImagePrepareParams {
         ImagePrepareParams(
@@ -106,6 +125,7 @@ enum TestPictures {
             jpegQualities: jpegQualities,
             shrinkPercent: shrinkPercent,
             minDimensionPx: minDimensionPx,
+            transparentJpegFallback: transparentJpegFallback,
             originalReencodeJpegQuality: originalReencodeJpegQuality
         )
     }
@@ -121,27 +141,54 @@ enum TestPictures {
         8: [P.green, P.blue, P.white, P.red],
     ]
 
-    @Test func transparentPngStopsAtMinDimensionAndThrowsCompressedTooLarge() {
+    @Test func transparentPngOverBudgetFallsBackToJpegLadderOnWhiteAtMinDimensionAndStillFailsCompressedTooLarge() {
         let png = P.encode(P.quarters(w: 1200, h: 600, alpha: true), .png)
         var attempts: [(Int, Int, Bool)] = []
         #expect(throws: ImageTooLarge(L10nMessage.imageCompressedTooLarge(), ioKind: .compressedTooLarge)) {
-            try prepareImageNow(
+            try prepareImageObserved(
                 png,
                 params: Self.makeParams(maxCompressedBytes: 1, minDimensionPx: 800),
                 onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) }
             )
         }
-        #expect(attempts.count == 3)
+        #expect(attempts.count == 7)
         #expect(attempts[0] == (1200, 100, true))
         #expect(attempts[1] == (960, 100, true))
         #expect(attempts[2] == (800, 100, true))
+        #expect(attempts[3] == (800, 85, false))
+        #expect(attempts[4] == (800, 75, false))
+        #expect(attempts[5] == (800, 65, false))
+        #expect(attempts[6] == (800, 55, false))
+    }
+
+    @Test func transparentPngOverBudgetAtMinDimensionSucceedsAsJpegFlattenedOnWhite() throws {
+        let png = P.encode(P.noise(w: 1200, h: 600, alpha: 128), .png)
+        var attempts: [(Int, Int, Bool)] = []
+        let p = try prepareImageObserved(
+            png, params: Self.makeParams(), onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) })
+        #expect(p.format == .jpeg && detectFormat(p.bytes) == .jpeg)
+        #expect(p.width == 800 && p.height == 400)
+        #expect(p.bytes.count <= Self.testMaxCompressedBytes)
+        #expect(attempts.first! == (1200, 100, true))
+        #expect(attempts.last!.0 == 800 && !attempts.last!.2)
+        #expect(attempts.filter { $0.2 }.allSatisfy { $0.0 >= 800 })
+    }
+
+    @Test func alphaChannelPngWithOnlyOpaquePixelsTakesTheJpegPath() throws {
+        let png = P.encode(P.noise(w: 1200, h: 600, alpha: 255), .png)
+        #expect(P.properties(png)[kCGImagePropertyHasAlpha] as? Bool == true)
+        var attempts: [(Int, Int, Bool)] = []
+        let p = try prepareImageObserved(
+            png, params: Self.makeParams(), onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) })
+        #expect(p.format == .jpeg)
+        #expect(attempts.allSatisfy { !$0.2 })
     }
 
     @Test func jpegTriesQualityLadderOnceThenShrinksAtLowestQualityAndFailsCompressedTooLarge() {
         let photo = P.encode(P.quarters(w: 1200, h: 600), .jpeg)
         var attempts: [(Int, Int, Bool)] = []
         #expect(throws: ImageTooLarge(L10nMessage.imageCompressedTooLarge(), ioKind: .compressedTooLarge)) {
-            try prepareImageNow(
+            try prepareImageObserved(
                 photo,
                 params: Self.makeParams(maxCompressedBytes: 1, jpegQualities: [85, 75, 65, 55], shrinkPercent: 80, minDimensionPx: 800),
                 onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) }

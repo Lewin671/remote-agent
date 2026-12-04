@@ -506,6 +506,13 @@ message AttachmentPrepareImageEffect {
   int32 thumbnail_jpeg_quality = 16;
   // Prepared byte threshold at or below which thumbnail re-encoding is skipped (e.g. 65536 = 64 KiB).
   int64 thumbnail_skip_bytes = 17;
+  // Compressed mode only. Images with real transparency (some pixel not fully opaque; judged on the decoded
+  // pixels, never on a file header flag) are encoded as PNG. When true and such a PNG still exceeds
+  // max_compressed_bytes at min_dimension_px, the shell flattens it onto white, encodes JPEG and runs the whole
+  // jpeg_qualities ladder at that size; only if every rung is still over the budget does it fail with
+  // COMPRESSED_TOO_LARGE. When false that failure comes right after the PNG attempts. Images without real
+  // transparency always take the JPEG path.
+  bool transparent_jpeg_fallback = 18;
 }
 
 message AttachmentHashFileEffect {

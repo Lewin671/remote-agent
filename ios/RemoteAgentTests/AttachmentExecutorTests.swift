@@ -411,7 +411,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
             #expect(lockedRes.errorDetail == "vault_locked")
         }
 
-        // 1b) Transparent PNG over compressed budget stops at minDimensionPx and reports COMPRESSED_TOO_LARGE
+        // 1b) An image still over the compressed budget at minDimensionPx (after Core's transparent-PNG JPEG fallback) reports COMPRESSED_TOO_LARGE
         //     (and original read limit overflow reports ORIGINAL_TOO_LARGE, not DIMENSIONS).
         try await withHarness(store: writerStore, persist: false) { hPolicy in
             let compTooLarge = await hPolicy.host.prepareImageForTesting(.with {
@@ -427,6 +427,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
                 $0.jpegQualities = [85, 75, 65, 55]
                 $0.shrinkPercent = 80
                 $0.minDimensionPx = 800
+                $0.transparentJpegFallback = true
                 $0.originalReencodeJpegQuality = 95
                 $0.thumbnailMaxDimensionPx = 256
                 $0.thumbnailJpegQuality = 80

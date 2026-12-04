@@ -264,8 +264,8 @@ function fakeBackend(width: number, height: number, opts: { alpha?: boolean; siz
       calls.push({ op: "decode", args: [] });
       return { width, height, close: () => void closed++ };
     },
-    draw(_img, orientation, w, h) {
-      calls.push({ op: "draw", args: [orientation, w, h] });
+    draw(_img, orientation, w, h, flattenOnWhite) {
+      calls.push({ op: "draw", args: flattenOnWhite ? [orientation, w, h, "white"] : [orientation, w, h] });
       const turned = orientation >= 5;
       return {
         width: turned ? h : w,
@@ -294,6 +294,7 @@ describe("compressImage", () => {
     jpegQualities: [85, 75, 65, 55],
     shrinkPercent: 80,
     minDimensionPx: 800,
+    transparentJpegFallback: true,
   };
 
   it("turns a phone photo upright, fits it in maxDimensionPx and strips it first", async () => {
@@ -331,16 +332,15 @@ describe("compressImage", () => {
     ]);
   });
 
-  it("stops transparent PNG at minDimensionPx and throws compressed_too_large when still over budget", async () => {
-    const png = concat(PNG_SIGNATURE, pngIHDR(), pngIDAT(), pngChunk("IEND", ""));
+  const transparentPng = () => concat(PNG_SIGNATURE, pngIHDR(), pngIDAT(), pngChunk("IEND", ""));
+
+  it("falls back to a white-flattened JPEG quality ladder when a transparent PNG is still over budget at minDimensionPx", async () => {
     const f = fakeBackend(1200, 600, {
       alpha: true,
-      sizeOf: () => TEST_LIMITS.maxCompressedBytes + 1,
+      sizeOf: (t, q) => (t === "image/png" || q! > 0.6 ? TEST_LIMITS.maxCompressedBytes + 1 : TEST_LIMITS.maxCompressedBytes),
     });
-    await expect(compressImage(new Blob([png as Uint8Array<ArrayBuffer>]), f.backend, TEST_LIMITS)).rejects.toMatchObject({
-      problem: "compressed_too_large",
-      message: message("image.compressed_too_large"),
-    });
+    const out = await compressImage(new Blob([transparentPng() as Uint8Array<ArrayBuffer>]), f.backend, TEST_LIMITS);
+    expect(out).toMatchObject({ format: "jpeg", width: 800, height: 400 });
     expect(ops(f.calls)).toEqual([
       ["decode"],
       ["draw", 1, 1200, 600],
@@ -350,6 +350,29 @@ describe("compressImage", () => {
       ["encode", "image/png", undefined],
       ["draw", 1, 800, 400],
       ["encode", "image/png", undefined],
+      ["draw", 1, 800, 400, "white"],
+      ["encode", "image/jpeg", 0.85],
+      ["encode", "image/jpeg", 0.75],
+      ["encode", "image/jpeg", 0.65],
+      ["encode", "image/jpeg", 0.55],
+    ]);
+  });
+
+  it("throws compressed_too_large when the transparent PNG fallback is still over budget", async () => {
+    const f = fakeBackend(1200, 600, {
+      alpha: true,
+      sizeOf: () => TEST_LIMITS.maxCompressedBytes + 1,
+    });
+    await expect(compressImage(new Blob([transparentPng() as Uint8Array<ArrayBuffer>]), f.backend, TEST_LIMITS)).rejects.toMatchObject({
+      problem: "compressed_too_large",
+      message: message("image.compressed_too_large"),
+    });
+    expect(ops(f.calls).slice(-5)).toEqual([
+      ["draw", 1, 800, 400, "white"],
+      ["encode", "image/jpeg", 0.85],
+      ["encode", "image/jpeg", 0.75],
+      ["encode", "image/jpeg", 0.65],
+      ["encode", "image/jpeg", 0.55],
     ]);
   });
 
@@ -504,6 +527,7 @@ describe("oversized images (review B3)", () => {
         jpegQualities: [85, 75, 65, 55],
         shrinkPercent: 80,
         minDimensionPx: 800,
+        transparentJpegFallback: true,
       }),
     ).rejects.toThrow(ImageError);
     const photo = withSegments(huge(), segment(0xe1, exifOrientation(6)));

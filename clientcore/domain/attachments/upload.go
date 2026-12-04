@@ -30,6 +30,10 @@ const (
 	CompressedImageShrinkPercent int32 = 80
 	// CompressedImageMinDimensionPx is the minimum long edge (800px) below which compression stops shrinking.
 	CompressedImageMinDimensionPx int32 = 800
+	// CompressedImageTransparentJPEGFallback makes a PNG with real transparency that still exceeds the byte budget
+	// at CompressedImageMinDimensionPx fall back to a JPEG flattened onto white (full quality ladder at that size)
+	// before the shell reports COMPRESSED_TOO_LARGE.
+	CompressedImageTransparentJPEGFallback = true
 	// OriginalReencodeJPEGQuality is the JPEG quality (95) used when re-encoding unsupported original formats (e.g. HEIC).
 	OriginalReencodeJPEGQuality int32 = 95
 	// ThumbnailMaxDimensionPx is the long edge (256px) for local draft/outbox preview thumbnails.
@@ -98,6 +102,7 @@ func NewPrepareImageEffect(
 		ThumbnailMaxDimensionPx:     ThumbnailMaxDimensionPx,
 		ThumbnailJpegQuality:        ThumbnailJPEGQuality,
 		ThumbnailSkipBytes:          ThumbnailSkipBytes,
+		TransparentJpegFallback:     CompressedImageTransparentJPEGFallback,
 	}
 }
 

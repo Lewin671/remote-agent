@@ -161,7 +161,8 @@ func TestNewPrepareImageEffectParameters(t *testing.T) {
 		comp.OriginalReencodeJpegQuality != OriginalReencodeJPEGQuality ||
 		comp.ThumbnailMaxDimensionPx != ThumbnailMaxDimensionPx ||
 		comp.ThumbnailJpegQuality != ThumbnailJPEGQuality ||
-		comp.ThumbnailSkipBytes != ThumbnailSkipBytes {
+		comp.ThumbnailSkipBytes != ThumbnailSkipBytes ||
+		!comp.TransparentJpegFallback {
 		t.Fatalf("compressed prepare effect params mismatch: %+v", comp)
 	}
 	wantQ := []int32{85, 75, 65, 55}

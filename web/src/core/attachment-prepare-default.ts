@@ -20,6 +20,7 @@ export async function prepareImageDefault(
     jpegQualities: opts.jpegQualities,
     shrinkPercent: opts.shrinkPercent,
     minDimensionPx: opts.minDimensionPx,
+    transparentJpegFallback: opts.transparentJpegFallback,
   });
   return { bytes: p.bytes, format: p.format, width: p.width, height: p.height };
 }
