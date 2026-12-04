@@ -603,6 +603,12 @@ it("stores signed schedule cache via writeScheduleCache and decrypts via readSch
   expect(cached.error).toBe("");
   expect(cached.rawBlob).toEqual(blobBytes);
 
+  // Entry belonging to another account must be ignored instead of returning stale bytes.
+  store.set("schedules:" + r.machine, { blob: blobBytes, deviceId: "other-device", server: "https://other.example.com" });
+  const foreign = await r.readScheduleCache(5n, r.machine);
+  expect(foreign.error).toBe("");
+  expect(foreign.rawBlob).toEqual(new Uint8Array());
+
   await r.deleteScheduleCache(r.machine);
   const cleared = await r.readScheduleCache(4n, r.machine);
   expect(cleared.rawBlob).toEqual(new Uint8Array());

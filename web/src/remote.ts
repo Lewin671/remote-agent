@@ -593,8 +593,18 @@ export class Remote implements CoreExecutor {
       return create(ScheduleCacheLoadedEventSchema, { opId, machineId });
     }
     try {
-      const kept = (await this.cache?.get("schedules:" + machineId)) as { blob?: unknown } | undefined;
-      if (!kept || !(kept.blob instanceof Uint8Array) || kept.blob.byteLength === 0) {
+      const kept = (await this.cache?.get("schedules:" + machineId)) as {
+        blob?: unknown;
+        deviceId?: unknown;
+        server?: unknown;
+      } | undefined;
+      if (
+        !kept ||
+        kept.deviceId !== this.account.deviceId ||
+        kept.server !== this.account.server ||
+        !(kept.blob instanceof Uint8Array) ||
+        kept.blob.byteLength === 0
+      ) {
         return create(ScheduleCacheLoadedEventSchema, { opId, machineId });
       }
       return create(ScheduleCacheLoadedEventSchema, { opId, machineId, rawBlob: new Uint8Array(kept.blob) });
