@@ -2189,6 +2189,46 @@ func (e *Engine) RefreshDirectory(ctx *StepContext) {
 	}
 }
 
+// OnDeviceRemoved immediately removes a server-confirmed removed device from the local
+// device directory and marks any matching machine archived before the async directory refresh completes.
+func (e *Engine) OnDeviceRemoved(ctx *StepContext, deviceID string) {
+	if e == nil || deviceID == "" {
+		return
+	}
+	wasMachine := e.security.TrustedMachines[deviceID]
+	if dev := e.devices[deviceID]; dev != nil && dev.Kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
+		wasMachine = true
+	}
+	delete(e.devices, deviceID)
+	delete(e.security.TrustedClients, deviceID)
+	delete(e.security.TrustedMachines, deviceID)
+	delete(e.directReady, deviceID)
+	if wasMachine {
+		if e.security.ArchiveMachines == nil {
+			e.security.ArchiveMachines = make(map[string]bool)
+		}
+		e.security.ArchiveMachines[deviceID] = true
+		if m := e.machines[deviceID]; m != nil {
+			m.Archived = true
+			m.Online = false
+		}
+		e.machineOrderStale = true
+	}
+	ctx.Dirty.MarkAll()
+}
+
+// OnMachineRecordsDeleted immediately drops a machine whose server-side records were
+// permanently deleted (along with its sessions and local cache entries) before the async refresh completes.
+func (e *Engine) OnMachineRecordsDeleted(ctx *StepContext, machineID string) {
+	if e == nil || machineID == "" {
+		return
+	}
+	delete(e.devices, machineID)
+	delete(e.security.ArchiveMachines, machineID)
+	e.dropMachine(ctx, machineID)
+	ctx.Dirty.MarkAll()
+}
+
 // DemoRenameDevice updates a device's display name in SeedDemoWorld mode.
 func (e *Engine) DemoRenameDevice(ctx *StepContext, deviceID, name string) {
 	if e == nil || !e.demoMode || deviceID == "" {

@@ -1240,6 +1240,11 @@ func (c *Core) startDeviceManagementAction(
 		}
 		extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
 		extra.DeviceAction.ErrorText = nil
+		if kind == corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS {
+			c.m.sync.OnMachineRecordsDeleted(cbCtx, deviceID)
+		} else {
+			c.m.sync.OnDeviceRemoved(cbCtx, deviceID)
+		}
 		c.m.sync.ForceRefreshDevices(cbCtx)
 		c.m.sync.RefreshDirectory(cbCtx)
 		return nil

@@ -836,6 +836,107 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 			t.Fatalf("expected ClearDeviceAction to clear DeviceAction, got %+v", vm.DeviceAction)
 		}
 	})
+
+	t.Run("UpdatesViewModelsImmediatelyBeforePostActionRefreshCompletes", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		rawMach, err := proto.Marshal(&v1.Machine{Id: h.machineID, Online: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
+				CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
+					RawMachines: [][]byte{rawMach},
+				},
+			}}},
+		})
+		holdRefresh := false
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				if holdRefresh {
+					return nil
+				}
+				return okRPC(eff.OpId, &v1.ListDevicesResponse{
+					Devices: []*v1.Device{
+						{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT},
+						{Id: h.machineID, Kind: v1.DeviceKind_DEVICE_KIND_MACHINE},
+					},
+				})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
+				var req v1.PutSecurityStateRequest
+				if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+					t.Fatal(err)
+				}
+				for _, s := range req.States {
+					h.states = append(h.states, s)
+				}
+				if len(req.Lease) > 0 {
+					h.leaseRaw = req.Lease
+				}
+				headBytes := h.states[len(h.states)-1].State
+				headState, err := devicesec.ParseState(headBytes)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return okRPC(eff.OpId, &v1.PutSecurityStateResponse{HeadEpoch: headState.Core.Epoch, Head: headBytes})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS:
+				return okRPC(eff.OpId, &v1.DeleteMachineRecordsResponse{})
+			default:
+				return nil
+			}
+		}
+
+		// Populate initial device directory.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{
+				RefreshDevices: &corev1.RefreshDevicesAction{},
+			}}},
+		}))
+		settingsBefore, err := h.core.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(settingsBefore.GetSettings().Machines) != 1 || !settingsBefore.GetSettings().Machines[0].InDeviceDirectory {
+			t.Fatalf("expected initial machine in device directory, got %+v", settingsBefore.GetSettings().Machines)
+		}
+
+		// Hold post-action LIST_DEVICES refresh so we observe the exact state when SUCCEEDED fires.
+		holdRefresh = true
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+				RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+			}}},
+		}))
+		msAfterRemove := mustViewMachineSettings(t, h.core, h.machineID)
+		if msAfterRemove.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED {
+			t.Fatalf("expected SUCCEEDED, got %+v", msAfterRemove.DeviceAction)
+		}
+		settingsAfterRemove, err := h.core.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(settingsAfterRemove.GetSettings().Machines) != 1 ||
+			settingsAfterRemove.GetSettings().Machines[0].InDeviceDirectory ||
+			settingsAfterRemove.GetSettings().Machines[0].Member {
+			t.Fatalf("removed machine must be marked non-member & out of directory before refresh returns, got %+v", settingsAfterRemove.GetSettings().Machines)
+		}
+
+		// Delete machine records while refresh is still held: machine must vanish immediately.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_DeleteMachineRecords{
+				DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: h.machineID},
+			}}},
+		}))
+		if msAfterDel := mustViewMachineSettings(t, h.core, h.machineID); msAfterDel.Found {
+			t.Fatalf("deleted machine must disappear from MachineSettingsViewModel before refresh returns")
+		}
+		if devAfterDel := mustViewDevices(t, h.core); len(devAfterDel.Computers) != 0 {
+			t.Fatalf("deleted machine must disappear from DevicesViewModel.Computers before refresh returns, got %+v", devAfterDel.Computers)
+		}
+	})
 }
 
 func TestDeleteAccountAction(t *testing.T) {
