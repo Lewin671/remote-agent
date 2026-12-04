@@ -892,7 +892,10 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 				targetID = snap.SelfDeviceID
 			}
 			c.m.sync.DemoRenameDevice(ctx, targetID, name)
+			extra.RenameDeviceID = targetID
 			extra.RenameSaving = false
+			extra.RenameSuccessDeviceID = targetID
+			extra.RenameSuccessSeq++
 			c.m.settingsDirty.ClientDetail = true
 			c.m.settingsDirty.Devices = true
 			c.m.settingsDirty.Settings = true
@@ -914,6 +917,8 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 				return nil
 			}
 			extra.RenameError = nil
+			extra.RenameSuccessDeviceID = u.DeviceId
+			extra.RenameSuccessSeq++
 			c.m.sync.ForceRefreshDevices(cbCtx)
 			return nil
 		})

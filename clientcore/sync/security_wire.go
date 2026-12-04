@@ -742,6 +742,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 		e.w.SessionListError = world.PlainReason(e.demoListError)
 		e.w.World.SessionListError = e.demoListError
 	}
+	e.applyDemoMutations()
 	if ev.Security != nil {
 		e.pruneUntrustedCaches(ctx)
 		ctx.Dirty.MarkSecurity()
@@ -2229,11 +2230,91 @@ func (e *Engine) OnMachineRecordsDeleted(ctx *StepContext, machineID string) {
 	ctx.Dirty.MarkAll()
 }
 
+// applyDemoMutations re-applies Core-owned demo device/machine mutations after a SeedDemoWorld
+// re-sync so stale shell fixtures never overwrite user renames, removals, or record deletions.
+func (e *Engine) applyDemoMutations() {
+	if !e.demoMode {
+		return
+	}
+	if len(e.demoRemovedDevices) > 0 {
+		ids := make([]string, 0, len(e.demoRemovedDevices))
+		for id := range e.demoRemovedDevices {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		for _, id := range ids {
+			wasMachine := e.security.TrustedMachines[id]
+			if dev := e.devices[id]; dev != nil && dev.Kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
+				wasMachine = true
+			}
+			delete(e.devices, id)
+			delete(e.security.TrustedClients, id)
+			delete(e.security.TrustedMachines, id)
+			delete(e.directReady, id)
+			if wasMachine {
+				if e.security.ArchiveMachines == nil {
+					e.security.ArchiveMachines = make(map[string]bool)
+				}
+				e.security.ArchiveMachines[id] = true
+				if m := e.machines[id]; m != nil {
+					m.Archived = true
+					m.Online = false
+				}
+				e.machineOrderStale = true
+			}
+		}
+	}
+	if len(e.demoDeletedMachines) > 0 {
+		mids := make([]string, 0, len(e.demoDeletedMachines))
+		for mid := range e.demoDeletedMachines {
+			mids = append(mids, mid)
+		}
+		slices.Sort(mids)
+		for _, mid := range mids {
+			delete(e.devices, mid)
+			delete(e.machines, mid)
+			delete(e.security.ArchiveMachines, mid)
+			delete(e.directReady, mid)
+			e.machineOrderStale = true
+			for sid, sess := range e.sessions {
+				if sess != nil && sess.MachineID == mid {
+					delete(e.sessions, sid)
+					delete(e.listed, sid)
+					delete(e.buffers, sid)
+					e.sessionOrderStale = true
+				}
+			}
+		}
+	}
+	if len(e.demoRenamedDevices) > 0 {
+		ids := make([]string, 0, len(e.demoRenamedDevices))
+		for id := range e.demoRenamedDevices {
+			ids = append(ids, id)
+		}
+		slices.Sort(ids)
+		for _, id := range ids {
+			dev := e.devices[id]
+			if dev == nil {
+				continue
+			}
+			if dev.Meta == nil {
+				dev.Meta = &v1.DeviceMeta{}
+			}
+			dev.Meta = proto.CloneOf(dev.Meta)
+			dev.Meta.Name = e.demoRenamedDevices[id]
+		}
+	}
+}
+
 // DemoRenameDevice updates a device's display name in SeedDemoWorld mode.
 func (e *Engine) DemoRenameDevice(ctx *StepContext, deviceID, name string) {
 	if e == nil || !e.demoMode || deviceID == "" {
 		return
 	}
+	if e.demoRenamedDevices == nil {
+		e.demoRenamedDevices = make(map[string]string)
+	}
+	e.demoRenamedDevices[deviceID] = name
 	dev := e.devices[deviceID]
 	if dev == nil {
 		return
@@ -2252,24 +2333,11 @@ func (e *Engine) DemoRemoveDevice(ctx *StepContext, deviceID string) {
 	if e == nil || !e.demoMode || deviceID == "" {
 		return
 	}
-	wasMachine := e.security.TrustedMachines[deviceID]
-	if dev := e.devices[deviceID]; dev != nil && dev.Kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
-		wasMachine = true
+	if e.demoRemovedDevices == nil {
+		e.demoRemovedDevices = make(map[string]bool)
 	}
-	delete(e.devices, deviceID)
-	delete(e.security.TrustedClients, deviceID)
-	delete(e.security.TrustedMachines, deviceID)
-	if wasMachine {
-		if e.security.ArchiveMachines == nil {
-			e.security.ArchiveMachines = make(map[string]bool)
-		}
-		e.security.ArchiveMachines[deviceID] = true
-		if m := e.machines[deviceID]; m != nil {
-			m.Archived = true
-			m.Online = false
-		}
-		e.machineOrderStale = true
-	}
+	e.demoRemovedDevices[deviceID] = true
+	e.applyDemoMutations()
 	ctx.Dirty.MarkAll()
 }
 
@@ -2278,17 +2346,11 @@ func (e *Engine) DemoDeleteMachineRecords(ctx *StepContext, machineID string) {
 	if e == nil || !e.demoMode || machineID == "" {
 		return
 	}
-	delete(e.machines, machineID)
-	delete(e.security.ArchiveMachines, machineID)
-	e.machineOrderStale = true
-	for sid, sess := range e.sessions {
-		if sess != nil && sess.MachineID == machineID {
-			delete(e.sessions, sid)
-			delete(e.listed, sid)
-			delete(e.buffers, sid)
-			e.sessionOrderStale = true
-		}
+	if e.demoDeletedMachines == nil {
+		e.demoDeletedMachines = make(map[string]bool)
 	}
+	e.demoDeletedMachines[machineID] = true
+	e.applyDemoMutations()
 	ctx.Dirty.MarkAll()
 }
 

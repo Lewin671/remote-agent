@@ -5544,8 +5544,11 @@ type ClientDetailViewModel struct {
 	CanRemove         bool                         `protobuf:"varint,20,opt,name=can_remove,json=canRemove,proto3" json:"can_remove,omitempty"`
 	ManagementHint    *Text                        `protobuf:"bytes,21,opt,name=management_hint,json=managementHint,proto3" json:"management_hint,omitempty"`
 	DeviceAction      *DeviceManagementActionState `protobuf:"bytes,22,opt,name=device_action,json=deviceAction,proto3" json:"device_action,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Monotonic counter incremented by clientcore on each successful rename for this device,
+	// allowing shells to close rename dialogs deterministically even on instant/demo completion.
+	RenameSuccessSeq uint64 `protobuf:"varint,23,opt,name=rename_success_seq,json=renameSuccessSeq,proto3" json:"rename_success_seq,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ClientDetailViewModel) Reset() {
@@ -5730,6 +5733,13 @@ func (x *ClientDetailViewModel) GetDeviceAction() *DeviceManagementActionState {
 		return x.DeviceAction
 	}
 	return nil
+}
+
+func (x *ClientDetailViewModel) GetRenameSuccessSeq() uint64 {
+	if x != nil {
+		return x.RenameSuccessSeq
+	}
+	return 0
 }
 
 type MachineSettingsOpenEvent struct {
@@ -7542,7 +7552,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\freport_lines\x18\x0e \x03(\v2\x19.remoteagent.core.v1.TextR\vreportLines\x12>\n" +
 	"\x06report\x18\x0f \x01(\v2&.remoteagent.core.v1.DirectRouteReportR\x06report\"8\n" +
 	"\x19ClientDetailScreenRequest\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\xb5\a\n" +
+	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\xe3\a\n" +
 	"\x15ClientDetailViewModel\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x14\n" +
 	"\x05found\x18\x02 \x01(\bR\x05found\x12\x17\n" +
@@ -7571,7 +7581,8 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\n" +
 	"can_remove\x18\x14 \x01(\bR\tcanRemove\x12B\n" +
 	"\x0fmanagement_hint\x18\x15 \x01(\v2\x19.remoteagent.core.v1.TextR\x0emanagementHint\x12U\n" +
-	"\rdevice_action\x18\x16 \x01(\v20.remoteagent.core.v1.DeviceManagementActionStateR\fdeviceAction\"9\n" +
+	"\rdevice_action\x18\x16 \x01(\v20.remoteagent.core.v1.DeviceManagementActionStateR\fdeviceAction\x12,\n" +
+	"\x12rename_success_seq\x18\x17 \x01(\x04R\x10renameSuccessSeq\"9\n" +
 	"\x18MachineSettingsOpenEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"\x7f\n" +

@@ -1189,15 +1189,15 @@ func TestP4ADemoModeActions(t *testing.T) {
 		t.Fatal("expected CanDeleteAccount=false in demo mode")
 	}
 
-	// Rename self succeeds in demo mode; rename non-self fails.
+	// Rename self succeeds in demo mode and increments RenameSuccessSeq; rename non-self fails.
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_010,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
 			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "me", Name: "After", HandledInCore: true},
 		}}},
 	})
-	if vm := mustViewClientDetail(t, c, "me"); vm.CustomName != "After" || vm.DisplayName != "After" {
-		t.Fatalf("demo rename self = (%q, %q), want After", vm.CustomName, vm.DisplayName)
+	if vm := mustViewClientDetail(t, c, "me"); vm.CustomName != "After" || vm.DisplayName != "After" || vm.RenameSuccessSeq != 1 {
+		t.Fatalf("demo rename self = (%q, %q, seq=%d), want (After, After, seq=1)", vm.CustomName, vm.DisplayName, vm.RenameSuccessSeq)
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_020,
@@ -1205,11 +1205,17 @@ func TestP4ADemoModeActions(t *testing.T) {
 			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "peer", Name: "Nope", HandledInCore: true},
 		}}},
 	})
-	if vm := mustViewClientDetail(t, c, "peer"); vm.RenameError.GetKey() != text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice {
-		t.Fatalf("demo rename non-self error = %+v", vm.RenameError)
+	if vm := mustViewClientDetail(t, c, "peer"); vm.RenameError.GetKey() != text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice || vm.RenameSuccessSeq != 0 {
+		t.Fatalf("demo rename non-self = (err=%+v, seq=%d)", vm.RenameError, vm.RenameSuccessSeq)
 	}
 
-	// Remove machine archives it; then delete machine records removes it completely.
+	// Remove peer client and machine; then delete machine records.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_025,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+			RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: "peer"},
+		}}},
+	})
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_030,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
@@ -1227,5 +1233,42 @@ func TestP4ADemoModeActions(t *testing.T) {
 	})
 	if vm := mustViewMachineSettings(t, c, "mini"); vm.Found || vm.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED {
 		t.Fatalf("after demo delete records mini: found=%v action=%+v", vm.Found, vm.DeviceAction)
+	}
+
+	// Subsequent SeedDemoWorld re-sync with stale fixture data (simulating DemoRemote.syncDemoToCore / loadDevices)
+	// MUST preserve Core's demo rename, client removal, and machine record deletion.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_050,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				ReplaceMachines: true,
+				ReplaceDevices:  true,
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "me",
+					AuthorityDeviceId: "me",
+					TrustedClientIds:  []string{"me", "peer"},
+					TrustedMachineIds: []string{"mini"},
+					ArchiveMachineIds: []string{"mini"},
+				},
+				Devices: []*corev1.DemoDevice{
+					{DeviceId: "me", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, RawMeta: metaSelf},
+					{DeviceId: "peer", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT},
+					{DeviceId: "mini", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE},
+				},
+				Machines: []*corev1.DemoMachine{
+					{MachineId: "mini", Online: true, RawMeta: metaMini},
+				},
+			},
+		}}},
+	})
+	if vm := mustViewClientDetail(t, c, "me"); vm.CustomName != "After" || vm.DisplayName != "After" {
+		t.Fatalf("stale SeedDemoWorld reverted demo rename: got (%q, %q), want After", vm.CustomName, vm.DisplayName)
+	}
+	if vm := mustViewDevices(t, c); len(vm.Clients) != 1 || vm.Clients[0].DeviceId != "me" {
+		t.Fatalf("stale SeedDemoWorld resurrected removed demo client: %+v", vm.Clients)
+	}
+	if vm := mustViewMachineSettings(t, c, "mini"); vm.Found {
+		t.Fatalf("stale SeedDemoWorld resurrected deleted demo machine records")
 	}
 }

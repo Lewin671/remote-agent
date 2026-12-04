@@ -686,6 +686,9 @@ message ClientDetailViewModel {
   bool can_remove = 20;
   Text management_hint = 21;
   DeviceManagementActionState device_action = 22;
+  // Monotonic counter incremented by clientcore on each successful rename for this device,
+  // allowing shells to close rename dialogs deterministically even on instant/demo completion.
+  uint64 rename_success_seq = 23;
 }
 
 // ---- Events & Effects (Settings & Devices) ----

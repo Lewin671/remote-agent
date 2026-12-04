@@ -2,7 +2,7 @@
 // state docs/design/client-v8.html draws, and no server. Opened with ?demo
 // on the dev server; builds leave this file out. Options:
 //   ?demo&role=authority|member|machine&recovery=pending&pair=compare  management screens
-//   ?demo&security=fail | archive=1 | public=missing  failure and archive screens
+//   ?demo&archive=1 | public=missing  archive and public-profile screens
 //   ?demo&conn=connecting|reconnecting|nonetwork|noserver|fail|removed   the server link's states
 //   ?demo&term=history                       paged terminal history
 //   ?demo&term=closed                        terminals that drop at once

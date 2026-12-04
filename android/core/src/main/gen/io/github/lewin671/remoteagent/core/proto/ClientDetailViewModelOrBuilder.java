@@ -207,4 +207,15 @@ public interface ClientDetailViewModelOrBuilder extends
    * @return The deviceAction.
    */
   io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction();
+
+  /**
+   * <pre>
+   * Monotonic counter incremented by clientcore on each successful rename for this device,
+   * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+   * </pre>
+   *
+   * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+   * @return The renameSuccessSeq.
+   */
+  long getRenameSuccessSeq();
 }

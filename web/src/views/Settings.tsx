@@ -844,15 +844,19 @@ export function ClientDetailScreenView({
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState("");
   const wasSaving = useRef(false);
+  const handledRenameSeq = useRef(vm.renameSuccessSeq);
   const renameSaving = vm.renameSaving;
   const renameError = renderText(vm.renameError);
 
   useEffect(() => {
-    if (wasSaving.current && !renameSaving && !renameError) {
+    if (vm.renameSuccessSeq > handledRenameSeq.current) {
+      handledRenameSeq.current = vm.renameSuccessSeq;
+      setRenaming(false);
+    } else if (wasSaving.current && !renameSaving && !renameError) {
       setRenaming(false);
     }
     wasSaving.current = renameSaving;
-  }, [renameSaving, renameError]);
+  }, [vm.renameSuccessSeq, renameSaving, renameError]);
 
   if (!vm.found && !vm.isSelf) {
     return (

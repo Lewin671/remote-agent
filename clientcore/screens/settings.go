@@ -108,6 +108,8 @@ type SettingsExtra struct {
 	RenameDeviceID          string
 	RenameSaving            bool
 	RenameError             *corev1.Text
+	RenameSuccessDeviceID   string
+	RenameSuccessSeq        uint64
 	DeviceAction            *corev1.DeviceManagementActionState
 	NextDeviceActionSeq     uint64
 	Notifications           NotificationPrefs
@@ -1602,6 +1604,9 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	if extra.RenameDeviceID == "" || extra.RenameDeviceID == deviceID {
 		vm.RenameSaving = extra.RenameSaving
 		vm.RenameError = extra.RenameError
+	}
+	if extra.RenameSuccessDeviceID == deviceID {
+		vm.RenameSuccessSeq = extra.RenameSuccessSeq
 	}
 	if extra.DeviceAction != nil && extra.DeviceAction.DeviceId == deviceID {
 		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)

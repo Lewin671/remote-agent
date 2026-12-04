@@ -596,6 +596,9 @@ type Engine struct {
 	demoPrefsError          string
 	demoSessionRetired      map[string]bool
 	demoSessionLoadError    map[string]string
+	demoRenamedDevices      map[string]string
+	demoRemovedDevices      map[string]bool
+	demoDeletedMachines     map[string]bool
 	exitingAccount          bool
 	relayEpoch              string
 	nextRelayOpSeq          uint64

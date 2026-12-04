@@ -3710,6 +3710,13 @@ public struct PBClientDetailViewModel: @unchecked Sendable {
   /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
   public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
 
+  /// Monotonic counter incremented by clientcore on each successful rename for this device,
+  /// allowing shells to close rename dialogs deterministically even on instant/demo completion.
+  public var renameSuccessSeq: UInt64 {
+    get {return _storage._renameSuccessSeq}
+    set {_uniqueStorage()._renameSuccessSeq = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -8675,7 +8682,7 @@ extension PBClientDetailScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{3}can_remove\0\u{3}management_hint\0\u{3}device_action\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{3}can_remove\0\u{3}management_hint\0\u{3}device_action\0\u{3}rename_success_seq\0")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
@@ -8700,6 +8707,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _canRemove: Bool = false
     var _managementHint: PBCoreText? = nil
     var _deviceAction: PBDeviceManagementActionState? = nil
+    var _renameSuccessSeq: UInt64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8732,6 +8740,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _canRemove = source._canRemove
       _managementHint = source._managementHint
       _deviceAction = source._deviceAction
+      _renameSuccessSeq = source._renameSuccessSeq
     }
   }
 
@@ -8772,6 +8781,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._managementHint) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
+        case 23: try { try decoder.decodeSingularUInt64Field(value: &_storage._renameSuccessSeq) }()
         default: break
         }
       }
@@ -8850,6 +8860,9 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._deviceAction {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
       } }()
+      if _storage._renameSuccessSeq != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._renameSuccessSeq, fieldNumber: 23)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8881,6 +8894,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._canRemove != rhs_storage._canRemove {return false}
         if _storage._managementHint != rhs_storage._managementHint {return false}
         if _storage._deviceAction != rhs_storage._deviceAction {return false}
+        if _storage._renameSuccessSeq != rhs_storage._renameSuccessSeq {return false}
         return true
       }
       if !storagesAreEqual {return false}

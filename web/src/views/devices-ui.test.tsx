@@ -163,3 +163,32 @@ it("calls this device 当前 in its list and detail", async () => {
   expect(host.querySelector(".navbar")?.textContent).toContain(message("settings.current"));
   expect(host.querySelector(".navbar")?.textContent).not.toContain("当前客户端");
 });
+
+it("closes the rename sheet in demo mode and preserves the renamed name across loadDevices", async () => {
+  const { ClientPage } = await import("./Settings");
+  const r = demo("role=authority");
+  await mount(<ClientPage remote={r} id={r.account.deviceId} onBack={() => {}} />);
+  const nameRow = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
+    b.textContent?.includes(message("settings.name")),
+  )!;
+  await act(async () => nameRow.click());
+  const input = document.querySelector<HTMLInputElement>("input.field")!;
+  expect(input).toBeTruthy();
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+  await act(async () => {
+    setter.call(input, "Demo Desk");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const saveBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet button.pri")].find((b) =>
+    b.textContent === message("common.save"),
+  )!;
+  await act(async () => saveBtn.click());
+  expect(document.querySelector(".sheet")).toBeNull();
+  expect(host.querySelector(".navbar")?.textContent).toContain("Demo Desk");
+
+  // Re-syncing demo fixtures via loadDevices / syncDemoToCore must NOT revert the rename.
+  await act(async () => {
+    await r.loadDevices();
+  });
+  expect(host.querySelector(".navbar")?.textContent).toContain("Demo Desk");
+});

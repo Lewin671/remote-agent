@@ -859,6 +859,47 @@ public  final class ClientDetailViewModel extends
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
+  public static final int RENAME_SUCCESS_SEQ_FIELD_NUMBER = 23;
+  private long renameSuccessSeq_;
+  /**
+   * <pre>
+   * Monotonic counter incremented by clientcore on each successful rename for this device,
+   * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+   * </pre>
+   *
+   * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+   * @return The renameSuccessSeq.
+   */
+  @java.lang.Override
+  public long getRenameSuccessSeq() {
+    return renameSuccessSeq_;
+  }
+  /**
+   * <pre>
+   * Monotonic counter incremented by clientcore on each successful rename for this device,
+   * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+   * </pre>
+   *
+   * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+   * @param value The renameSuccessSeq to set.
+   */
+  private void setRenameSuccessSeq(long value) {
+    
+    renameSuccessSeq_ = value;
+  }
+  /**
+   * <pre>
+   * Monotonic counter incremented by clientcore on each successful rename for this device,
+   * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+   * </pre>
+   *
+   * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+   */
+  private void clearRenameSuccessSeq() {
+
+    renameSuccessSeq_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1812,6 +1853,49 @@ public  final class ClientDetailViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Monotonic counter incremented by clientcore on each successful rename for this device,
+     * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+     * </pre>
+     *
+     * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+     * @return The renameSuccessSeq.
+     */
+    @java.lang.Override
+    public long getRenameSuccessSeq() {
+      return instance.getRenameSuccessSeq();
+    }
+    /**
+     * <pre>
+     * Monotonic counter incremented by clientcore on each successful rename for this device,
+     * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+     * </pre>
+     *
+     * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+     * @param value The renameSuccessSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRenameSuccessSeq(long value) {
+      copyOnWrite();
+      instance.setRenameSuccessSeq(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Monotonic counter incremented by clientcore on each successful rename for this device,
+     * allowing shells to close rename dialogs deterministically even on instant/demo completion.
+     * </pre>
+     *
+     * <code>uint64 rename_success_seq = 23 [json_name = "renameSuccessSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRenameSuccessSeq() {
+      copyOnWrite();
+      instance.clearRenameSuccessSeq();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientDetailViewModel)
   }
   @java.lang.Override
@@ -1851,13 +1935,14 @@ public  final class ClientDetailViewModel extends
             "canRemove_",
             "managementHint_",
             "deviceAction_",
+            "renameSuccessSeq_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u0016\u0016\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0000\u0017\u0000\u0001\u0001\u0017\u0017\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0208\b\u0208\t\u0208\n\u0208" +
               "\u000b\u1009\u0000\f\u1009\u0001\r\u1009\u0002\u000e\u0007\u000f\u0004\u0010\u0007" +
               "\u0011\u0007\u0012\u1009\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0016\u1009" +
-              "\u0005";
+              "\u0005\u0017\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
