@@ -5108,5 +5108,15 @@
     "path": "ios/RemoteAgent/Data/Vault.swift",
     "literal": "vault_locked",
     "reason": "Internal non-localized ASCII diagnostic code sent to clientcore via CoreDiagnosticError; never rendered directly as user UI copy."
+  },
+  {
+    "path": "ios/RemoteAgent/Data/CipherStore.swift",
+    "literal": "cache closed",
+    "reason": "Diagnostic error detail passed to clientcore after the cache is closed; never rendered as a product message."
+  },
+  {
+    "path": "ios/RemoteAgentCore/Sources/RACore/RemoteCommands.swift",
+    "literal": "\\(sid)/\\(imageId)",
+    "reason": "Image cache key built from session and image IDs; not user-visible text."
   }
 ]
