@@ -830,6 +830,7 @@ export function ClientDetailScreenView({
   vm,
   onBack,
   onUpdateName,
+  onClearRenameError,
   onOpenLeave,
   removeSlot,
   leaveOverlaySlot,
@@ -837,6 +838,7 @@ export function ClientDetailScreenView({
   vm: ClientDetailViewModel;
   onBack: () => void;
   onUpdateName: (name: string, clear: boolean) => void;
+  onClearRenameError?: () => void;
   onOpenLeave?: () => void;
   removeSlot?: ReactNode;
   leaveOverlaySlot?: ReactNode;
@@ -847,6 +849,10 @@ export function ClientDetailScreenView({
   const handledRenameSeq = useRef(vm.renameSuccessSeq);
   const renameSaving = vm.renameSaving;
   const renameError = renderText(vm.renameError);
+  const closeRename = () => {
+    setRenaming(false);
+    onClearRenameError?.();
+  };
 
   useEffect(() => {
     if (vm.renameSuccessSeq > handledRenameSeq.current) {
@@ -879,9 +885,10 @@ export function ClientDetailScreenView({
           <button
             type="button"
             className="row"
-            disabled={!vm.canRename}
+            disabled={!vm.canRename || renameSaving}
             onClick={() => {
-              if (!vm.canRename) return;
+              if (!vm.canRename || renameSaving) return;
+              onClearRenameError?.();
               setDraft(vm.customName || vm.defaultName || vm.description);
               setRenaming(true);
             }}
@@ -939,7 +946,7 @@ export function ClientDetailScreenView({
         ) : null}
       </div>
       {renaming && (
-        <Sheet onClose={() => setRenaming(false)} title={l10n.t("settings.client_name")}>
+        <Sheet onClose={closeRename} title={l10n.t("settings.client_name")}>
           <input
             className="field"
             autoFocus
@@ -955,7 +962,7 @@ export function ClientDetailScreenView({
           <div className="hint">{l10n.t("settings.names_sync_encrypted_the_server_cannot_read_them_leave")}</div>
           {renameError && <Banner kind="err">{renameError}</Banner>}
           <div className="btns sheet-foot">
-            <button type="button" className="btn" onClick={() => setRenaming(false)}>{l10n.t("common.cancel")}</button>
+            <button type="button" className="btn" onClick={closeRename}>{l10n.t("common.cancel")}</button>
             <button type="button" className="btn pri" disabled={renameSaving} onClick={() => onUpdateName(draft, false)}>
               {renameSaving ? l10n.t("common.ios_saving") : l10n.t("common.save")}
             </button>
@@ -990,6 +997,7 @@ export function ClientPage({
       vm={vm}
       onBack={onBack}
       onUpdateName={(name, clear) => host.updateClientName(id, name, clear)}
+      onClearRenameError={() => host.clearClientRenameError(id)}
       onOpenLeave={() => setLeaving(true)}
       removeSlot={<DeviceActions remote={remote} id={id} onRemoved={onBack} />}
       leaveOverlaySlot={leaving ? <LeaveAlert remote={remote} onCancel={() => setLeaving(false)} /> : undefined}

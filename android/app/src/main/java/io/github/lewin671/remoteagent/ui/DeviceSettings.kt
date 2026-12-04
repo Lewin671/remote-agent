@@ -62,9 +62,11 @@ fun DeviceScreen(
     val initialVm = remember(remote, id) { remote.coreHost.snapshotMachineSettingsView(id) }
     val rawVm by remote.machineSettingsView.collectAsState()
     val vm = if (rawVm.machineId == id) rawVm else initialVm
+    val devicesVm by remote.devicesView.collectAsState()
     val diagVm by remote.coreHost.directDiagnosticsView.collectAsState()
     LaunchedEffect(remote, id) {
         remote.coreHost.clearDeviceAction(id)
+        remote.coreHost.openDevices()
         remote.coreHost.openMachineSettings(id)
     }
     DisposableEffect(remote, id) {
@@ -95,6 +97,7 @@ fun DeviceScreen(
     }
     DeviceScreenContent(
         vm = vm,
+        globalDeviceAction = devicesVm.deviceAction,
         directDiagnostics = diagVm,
         openDirect = openDirect,
         initialAgent = initialAgent,
@@ -135,6 +138,7 @@ fun DeviceScreen(
 @Composable
 internal fun DeviceScreenContent(
     vm: MachineSettingsViewModel,
+    globalDeviceAction: io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState = vm.deviceAction,
     directDiagnostics: DirectDiagnosticsViewModel = DirectDiagnosticsViewModel.getDefaultInstance(),
     openDirect: Boolean = false,
     initialAgent: Agent? = null,
@@ -164,7 +168,7 @@ internal fun DeviceScreenContent(
     val p = pal
     var confirmRemove by remember(vm.machineId) { mutableStateOf(false) }
     var confirmDeleteRecords by remember(vm.machineId) { mutableStateOf(false) }
-    val (actionBusy, actionError) = rememberDeviceActionState(vm.machineId, vm.deviceAction, onRemoved)
+    val (actionBusy, actionError) = rememberDeviceActionState(vm.machineId, vm.deviceAction, globalDeviceAction, onRemoved)
     var showDirectSheet by remember(vm.machineId, openDirect) { mutableStateOf(openDirect) }
     var openCliAgent by remember(vm.machineId, initialAgent) {
         mutableStateOf(

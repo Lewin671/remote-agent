@@ -798,7 +798,8 @@ describe("golden SessionScreenView layout and interaction", () => {
     if (selfVm.view.case !== "clientDetail") return;
     const selfView = selfVm.view.value;
     const onRename = vi.fn();
-    act(() => root!.render(<ClientDetailScreenView vm={selfView} onBack={vi.fn()} onUpdateName={onRename} />));
+    const onClearRenameError = vi.fn();
+    act(() => root!.render(<ClientDetailScreenView vm={selfView} onBack={vi.fn()} onUpdateName={onRename} onClearRenameError={onClearRenameError} />));
     const selfRenameBtn = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
       b.textContent?.includes(t("settings.name")),
     )!;
@@ -811,6 +812,20 @@ describe("golden SessionScreenView layout and interaction", () => {
     )!;
     act(() => saveBtn.click());
     expect(onRename).toHaveBeenCalledTimes(1);
+
+    const cancelBtn = [...document.querySelectorAll<HTMLButtonElement>(".sheet button.btn")].find((b) =>
+      b.textContent === t("common.cancel"),
+    )!;
+    const clearCallsBeforeCancel = onClearRenameError.mock.calls.length;
+    act(() => cancelBtn.click());
+    expect(onClearRenameError).toHaveBeenCalledTimes(clearCallsBeforeCancel + 1);
+
+    const savingView = { ...selfView, renameSaving: true };
+    act(() => root!.render(<ClientDetailScreenView vm={savingView} onBack={vi.fn()} onUpdateName={onRename} onClearRenameError={onClearRenameError} />));
+    const savingRenameBtn = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
+      b.textContent?.includes(t("settings.name")),
+    )!;
+    expect(savingRenameBtn.disabled).toBe(true);
   });
 
   it("renders machine_settings_edit.golden.pb lifecycle and dispatches agent/daemon updates", () => {

@@ -22,7 +22,7 @@ struct DeviceManagementActions: View {
                     ? context.core.clientDetail.found
                     : context.core.devices.clients.contains(where: { $0.deviceID == id }))
         }
-        let actionState: PBDeviceManagementActionState? = if machine {
+        let detailAction: PBDeviceManagementActionState? = if machine {
             (context.core.machineSettings.machineID == id && context.core.machineSettings.hasDeviceAction)
                 ? context.core.machineSettings.deviceAction
                 : nil
@@ -31,8 +31,12 @@ struct DeviceManagementActions: View {
                 ? context.core.clientDetail.deviceAction
                 : nil
         }
+        let globalAction: PBDeviceManagementActionState? = context.core.devices.hasDeviceAction
+            ? context.core.devices.deviceAction
+            : detailAction
+        let actionState = detailAction ?? (globalAction?.deviceID == id ? globalAction : nil)
         let matchesThis = actionState?.deviceID == id
-        let busy = actionState?.status == .busy
+        let busy = globalAction?.status == .busy || detailAction?.status == .busy
         let errorText = (matchesThis && actionState?.status == .failed)
             ? (actionState?.errorText.rendered() ?? "")
             : ""
@@ -65,6 +69,7 @@ struct DeviceManagementActions: View {
             if !doneText.isEmpty { GroupBanner(doneText) }
         } else if !isManager { GroupNote(addHint) }
         Color.clear.frame(height: 0)
+            .task { await context.coreHost.openDevices() }
             .confirm(isPresented: $removing, title: L10n.securityRemoveDeviceDeviceManagement(),
                 text: incomplete
                     ? L10n.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()

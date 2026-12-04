@@ -49,6 +49,7 @@ class RemovalConfirmationTest {
     fun clientRenameAndRemoveRenderCoreViewModelStates() {
         var removed = 0
         var onRemovedCount = 0
+        var clearRenameErrors = 0
         var renamedTo: Pair<String, Boolean>? = null
         val baseVm = ClientDetailViewModel.newBuilder()
             .setFound(true)
@@ -60,6 +61,7 @@ class RemovalConfirmationTest {
             .setCanRemove(true)
             .build()
         val vmState = mutableStateOf(baseVm)
+        val globalActionState = mutableStateOf(DeviceManagementActionState.getDefaultInstance())
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(
@@ -67,7 +69,9 @@ class RemovalConfirmationTest {
                 ) {
                     ClientScreenContent(
                         vm = vmState.value,
+                        globalDeviceAction = globalActionState.value,
                         onRename = { name, restoreDefault -> renamedTo = name to restoreDefault },
+                        onClearRenameError = { clearRenameErrors++ },
                         onRemove = { removed++ },
                         onRemoved = { onRemovedCount++ },
                     )
@@ -75,7 +79,7 @@ class RemovalConfirmationTest {
             }
         }
 
-        // Rename dialog stays open while saving/failed and closes when rename_success_seq increments.
+        // Rename dialog stays open while saving/failed and renders Core's renameError directly.
         ui.onNodeWithText("名称").performClick()
         ui.onNodeWithText("保存").assertExists().performClick()
         assertEquals("我的 iPad" to false, renamedTo)
@@ -93,13 +97,38 @@ class RemovalConfirmationTest {
         }
         ui.waitForIdle()
         ui.onNodeWithText("保存").assertIsDisplayed()
-        ui.onNodeWithText("没能保存名称：network error").assertIsDisplayed()
+        ui.onNodeWithText("network error").assertIsDisplayed()
 
+        // Canceling rename dialog clears rename error.
+        val clearBeforeCancel = clearRenameErrors
+        ui.onNodeWithText("取消").performClick()
+        assertEquals(clearBeforeCancel + 1, clearRenameErrors)
+
+        // Re-open and succeed.
+        ui.onNodeWithText("名称").performClick()
         ui.runOnUiThread {
             vmState.value = baseVm.toBuilder().setRenameSuccessSeq(1L).build()
         }
         ui.waitForIdle()
         ui.onNodeWithText("保存").assertDoesNotExist()
+
+        // Global device_action busy on another device disables removal here too.
+        ui.runOnUiThread {
+            globalActionState.value = DeviceManagementActionState.newBuilder()
+                .setKind(DeviceManagementActionKind.DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE)
+                .setDeviceId("other-dev")
+                .setStatus(DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_BUSY)
+                .setSeq(1L)
+                .build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("移除这个客户端").performClick()
+        ui.onNodeWithText("移除 我的 iPad？").assertDoesNotExist()
+
+        ui.runOnUiThread {
+            globalActionState.value = DeviceManagementActionState.getDefaultInstance()
+        }
+        ui.waitForIdle()
 
         // Remove confirmation dispatches onRemove; device_action drives busy, failed, and succeeded.
         ui.onNodeWithText("移除这个客户端").performClick()

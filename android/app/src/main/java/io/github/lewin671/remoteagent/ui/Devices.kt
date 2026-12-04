@@ -246,9 +246,11 @@ fun ClientScreen(id: String) {
     val initialVm = remember(remote, id) { remote.coreHost.snapshotClientDetailView(id) }
     val rawVm by remote.clientDetailView.collectAsState()
     val vm = if (rawVm.deviceId == id) rawVm else initialVm
+    val devicesVm by remote.devicesView.collectAsState()
     LaunchedEffect(remote, id) {
         remote.coreHost.clearClientRenameError(id)
         remote.coreHost.clearDeviceAction(id)
+        remote.coreHost.openDevices()
         remote.coreHost.openClientDetail(id)
     }
     DisposableEffect(remote, id) {
@@ -259,9 +261,13 @@ fun ClientScreen(id: String) {
     }
     ClientScreenContent(
         vm = vm,
+        globalDeviceAction = devicesVm.deviceAction,
         onSettings = { nav.settings() },
         onRename = { name, restoreDefault ->
             remote.coreHost.renameClient(id, name, restoreDefault)
+        },
+        onClearRenameError = {
+            remote.coreHost.clearClientRenameError(id)
         },
         onRemove = {
             remote.coreHost.removeDevice(id)
@@ -273,8 +279,10 @@ fun ClientScreen(id: String) {
 @Composable
 internal fun ClientScreenContent(
     vm: ClientDetailViewModel,
+    globalDeviceAction: DeviceManagementActionState = vm.deviceAction,
     onSettings: () -> Unit = {},
     onRename: (name: String, restoreDefault: Boolean) -> Unit = { _, _ -> },
+    onClearRenameError: () -> Unit = {},
     onRemove: () -> Unit = {},
     onRemoved: () -> Unit = {},
 ) {
@@ -295,7 +303,7 @@ internal fun ClientScreenContent(
         }
         wasSaving = renameBusy
     }
-    val (removeBusy, removeError) = rememberDeviceActionState(vm.deviceId, vm.deviceAction, onRemoved)
+    val (removeBusy, removeError) = rememberDeviceActionState(vm.deviceId, vm.deviceAction, globalDeviceAction, onRemoved)
     val canRemoveNow = vm.canRemove && !removeBusy
     PageScaffold(
         vm.displayName,
@@ -323,7 +331,7 @@ internal fun ClientScreenContent(
                             GRow(
                                 copy(UiMessages.settingsName()),
                                 vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
-                                onClick = if (vm.canRename && !renameBusy) ({ editing = true }) else null,
+                                onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
                                 chevron = vm.canRename,
                             )
                         },
@@ -357,7 +365,7 @@ internal fun ClientScreenContent(
             )
             if (renameError.isNotEmpty() && !editing)
                 Notice(
-                    copy(UiMessages.settingsNameSaveError((renameError).toString())),
+                    renameError,
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                     NoticeTone.ERROR,
                 )
@@ -426,8 +434,11 @@ internal fun ClientScreenContent(
             initial = vm.customName,
             placeholder = vm.defaultName,
             confirm = if (renameBusy) copy(UiMessages.commonSaving()) else copy(UiMessages.commonSave()),
-            onDismiss = { editing = false },
-            error = if (renameError.isNotEmpty()) copy(UiMessages.settingsNameSaveError(renameError)) else "",
+            onDismiss = {
+                editing = false
+                onClearRenameError()
+            },
+            error = renameError,
             confirmEnabled = !renameBusy,
             maxLength = vm.maxNameLength.takeIf { it > 0 } ?: 40,
         ) { name ->
@@ -440,11 +451,14 @@ internal fun ClientScreenContent(
 internal fun rememberDeviceActionState(
     deviceId: String,
     action: DeviceManagementActionState,
+    globalAction: DeviceManagementActionState = action,
     onSucceeded: () -> Unit,
 ): Pair<Boolean, String> {
     val currentOnSucceeded by rememberUpdatedState(onSucceeded)
     val matches = action.deviceId.isEmpty() || action.deviceId == deviceId
-    val busy = matches && action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_BUSY
+    val busy =
+        globalAction.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_BUSY ||
+            (matches && action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_BUSY)
     val error =
         if (matches && action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_FAILED) {
             uiText(action.errorText)
