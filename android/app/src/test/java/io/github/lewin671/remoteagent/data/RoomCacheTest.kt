@@ -71,9 +71,9 @@ class RoomCacheTest {
     private val bytes = 64L
     private suspend fun RoomCache.seed(sid: String, openedAt: Long) {
         now = openedAt
-        newestEvents(sid)
         putSession(sid, "machine", "session:$sid".toByteArray())
         putEvents(sid, listOf(event(1), event(2)))
+        newestEvents(sid)
     }
     private fun TestScope.trim() { advanceTimeBy(1000); runCurrent() }
 
@@ -168,9 +168,9 @@ class RoomCacheTest {
         cache.seed("unlisted", 20)
         cache.unlistSession("unlisted")
         now = 30
-        cache.newestEvents("events-only")
         cache.putEvents("events-only", listOf(event(1)))
-        cache.newestEvents("gone")
+        cache.newestEvents("events-only")
+        access.opened("gone", 30)
         cache.setSessionOpen("current", true)
         trim()
         assertEquals(setOf("listed", "unlisted", "events-only", "current"), access.times().keys)
@@ -694,5 +694,58 @@ class RoomCacheTest {
         assertTrue(dao.events("s1").isEmpty())
         assertNull(dao.blob("preferences"))
         assertTrue(access.times().isEmpty())
+    }
+
+    @Test fun setSessionOpenTrueDoesNotScheduleTrimUntilClosed() = runTest {
+        val dao = database().dao()
+        var trimCalls = 0
+        val observed = object : CacheDao by dao {
+            override suspend fun trimEvents(budget: Long, open: Set<String>, openedAt: Map<String, Long>): Boolean {
+                trimCalls++
+                return dao.trimEvents(budget, open, openedAt)
+            }
+        }
+        val cache = cache(observed, Long.MAX_VALUE)
+        // Consume the startup trim pass.
+        trim()
+        assertEquals(1, trimCalls)
+
+        // Pinning a session open must not schedule an extra trim pass.
+        cache.setSessionOpen("s1", true)
+        trim()
+        assertEquals(1, trimCalls)
+
+        // Closing the session schedules a trim pass.
+        cache.setSessionOpen("s1", false)
+        trim()
+        assertEquals(2, trimCalls)
+    }
+
+    @Test fun newestEventsOnEmptySessionDoesNotRecordEventAccess() = runTest {
+        val dao = database().dao()
+        val cache = cache(dao, Long.MAX_VALUE)
+        now = 123L
+        assertTrue(cache.newestEvents("empty-session").isEmpty())
+        assertFalse("empty newestEvents must not pollute EventAccess", access.times().containsKey("empty-session"))
+    }
+
+    @Test fun removeSessionAndRemoveMachineUnpinOpenSessions() = runTest {
+        val dao = database().dao()
+        val cache = cache(dao, bytes)
+        cache.putMachine("m1", "m1".toByteArray())
+        cache.putSession("s1", "m1", "s1".toByteArray())
+        cache.putSession("s2", "m1", "s2".toByteArray())
+        cache.setSessionOpen("s1", true)
+        cache.setSessionOpen("s2", true)
+
+        cache.removeSession("s1")
+        cache.removeMachine("m1")
+
+        // Re-inserting events without re-opening must NOT remain pinned by stale open entries.
+        cache.putEvents("s1", listOf(event(1), event(2)))
+        cache.putEvents("s2", listOf(event(1), event(2)))
+        trim()
+        assertTrue(dao.events("s1").isEmpty())
+        assertTrue(dao.events("s2").isEmpty())
     }
 }

@@ -269,7 +269,10 @@ const idbCache: EventCache = {
         eventStore.put(bytes, [sid, key]);
       }
       if (delta > 0 || !usage) {
-        usageStore.put({ bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: usage?.usedAt ?? Date.now() }, sid);
+        usageStore.put(
+          { bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: usage?.usedAt ?? (openSessions.has(sid) ? Date.now() : 0) },
+          sid,
+        );
       }
     }
     if (hasSnap) {
@@ -368,6 +371,7 @@ const idbCache: EventCache = {
 
   async removeSession(sessionId) {
     if (!sessionId) return;
+    openSessions.delete(sessionId);
     const tx = (await db()).transaction([SESSIONS, EVENTS, USAGE, VALUES], "readwrite");
     forgetEvents(tx, sessionId);
     tx.objectStore(SESSIONS).delete(sessionId);
@@ -392,6 +396,7 @@ const idbCache: EventCache = {
     const sessStore = tx.objectStore(SESSIONS);
     const sids = await result(sessStore.index(SESSION_MACHINE_INDEX).getAllKeys(machineId) as IDBRequest<string[]>);
     for (const sid of sids) {
+      openSessions.delete(sid);
       forgetEvents(tx, sid);
       sessStore.delete(sid);
     }
@@ -416,6 +421,7 @@ const idbCache: EventCache = {
       return { scopeHmacKey, machines: [], sessions: [] };
     }
     if (epoch === dbEpoch) stampedAccountSig = accountSig(account);
+    scheduleTrim();
     const machines = rawMachines.filter((b) => b instanceof Uint8Array && b.byteLength > 0);
     const sessions: Uint8Array[] = [];
     for (const row of allSessions) {

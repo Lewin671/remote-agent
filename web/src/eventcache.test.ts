@@ -42,6 +42,7 @@ it("trims closed sessions over budget, protects open sessions, and serializes ex
   const trim = vi.spyOn(cache, "trim");
   await cache.append("new", [row(1n)]);
   await cache.append("new", [row(2n)]);
+  await cache.readNewest("new");
   expect(trim).not.toHaveBeenCalled();
 
   await vi.advanceTimersByTimeAsync(1000);
@@ -337,4 +338,85 @@ it("readNewest does not create a 0-byte usage row for sessions without cached ev
   });
   db.close();
   expect(usageRow).toBeUndefined();
+});
+
+it("schedules a startup trim on readBootstrap without any append", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const cache = eventCache()!;
+
+  await cache.putMachine("m1", new Uint8Array([1]), ACCOUNT);
+  await cache.append("over", [row(1n)]);
+  await setUsage("over", 300 * 1024 * 1024, 1);
+  // Drain the append-scheduled trim timer and re-seed usage so no timer is pending.
+  await vi.advanceTimersByTimeAsync(1000);
+  await cache.append("over", [row(2n)]);
+  await vi.advanceTimersByTimeAsync(1000);
+  await setUsage("over", 300 * 1024 * 1024, 1);
+
+  const trimSpy = vi.spyOn(cache, "trim");
+  await cache.readBootstrap(ACCOUNT);
+  expect(trimSpy).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(trimSpy).toHaveBeenCalledTimes(1);
+  await trimSpy.mock.results[0].value;
+  expect(await cache.read("over")).toEqual([]);
+});
+
+it("does not let background append refresh usedAt ahead of a more recently opened session", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+
+  // Background append to never-opened session "bg" and opened session "opened".
+  await cache.append("bg", [row(1n)]);
+  await cache.append("opened", [row(1n)]);
+  await setUsage("opened", 200 * 1024 * 1024, 100);
+  // Later background append to "bg" must NOT give it a newer usedAt than "opened".
+  await cache.append("bg", [row(2n)]);
+  await setUsage("bg", 100 * 1024 * 1024, (await (async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const req = indexedDB.open("remote-agent-events", CACHE_DB_VERSION);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const usedAt = await new Promise<number>((resolve, reject) => {
+      const req = db.transaction("usage", "readonly").objectStore("usage").get("bg");
+      req.onsuccess = () => resolve((req.result as { usedAt: number }).usedAt);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return usedAt;
+  })()));
+
+  await cache.trim();
+  // "bg" was never opened so its usedAt must remain below "opened" (100) and be evicted first.
+  expect(await cache.read("bg")).toEqual([]);
+  expect(await cache.read("opened")).toHaveLength(1);
+});
+
+it("removeSession and removeMachine clear in-memory openSessions pins", async () => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  const cache = eventCache()!;
+
+  await cache.putMachine("m1", new Uint8Array([1]), ACCOUNT);
+  await cache.putSession("s1", "m1", new Uint8Array([2]), ACCOUNT);
+  await cache.putSession("s2", "m1", new Uint8Array([3]), ACCOUNT);
+  await cache.setSessionOpen("s1", true);
+  await cache.setSessionOpen("s2", true);
+
+  await cache.removeSession("s1");
+  await cache.removeMachine("m1");
+
+  // Re-adding events under the same session IDs without re-opening must NOT stay pinned.
+  await cache.append("s1", [row(1n)]);
+  await cache.append("s2", [row(1n)]);
+  await setUsage("s1", 300 * 1024 * 1024, 1);
+  await setUsage("s2", 300 * 1024 * 1024, 2);
+  await cache.trim();
+
+  expect(await cache.read("s1")).toEqual([]);
+  expect(await cache.read("s2")).toEqual([]);
 });

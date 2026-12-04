@@ -293,8 +293,10 @@ class RoomCache(
         if (open) {
             this.open.add(sessionId)
             access.opened(sessionId, clock())
-        } else this.open.remove(sessionId)
-        trims.trySend(Unit)
+        } else {
+            this.open.remove(sessionId)
+            trims.trySend(Unit)
+        }
         Unit
     }
 
@@ -310,9 +312,9 @@ class RoomCache(
     override suspend fun newestEvents(sessionId: String, limit: Int): List<ByteArray> = lock.withLock {
         if (closed.get()) return@withLock emptyList()
         val cap = if (limit > 0) limit else CACHE_EVENT_PAGE
-        access.opened(sessionId, clock())
         val rows = dao.newestHigh(sessionId, cap).toMutableList()
         if (rows.size < cap) rows += dao.newestLow(sessionId, cap - rows.size)
+        if (rows.isNotEmpty()) access.opened(sessionId, clock())
         rows.asReversed().mapNotNull { it.data.takeIf { b -> b.isNotEmpty() } }
     }
     override suspend fun eventPage(sessionId: String, afterSeq: Long, limit: Int): List<ByteArray> = lock.withLock {
@@ -368,11 +370,15 @@ class RoomCache(
         if (closed.get()) return@withLock
         val sessions = dao.sessionsOf(id)
         dao.removeMachine(id)
-        sessions.forEach { access.remove(it) }
+        sessions.forEach {
+            this.open.remove(it)
+            access.remove(it)
+        }
     }
     override suspend fun removeSession(id: String) = lock.withLock {
         if (closed.get()) return@withLock
         dao.removeSession(id)
+        this.open.remove(id)
         access.remove(id)
     }
     override suspend fun unlistSession(id: String) = lock.withLock {
