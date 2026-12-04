@@ -799,8 +799,10 @@ export class Remote implements CoreExecutor {
             if (closed) break;
             await onFrame(frame);
           }
-        } catch {
-          // Keep delivery queue alive if a frame consumer throws.
+        } catch (err) {
+          // Keep delivery queue alive while surfacing consumer failures without logging terminal bytes.
+          if (typeof reportError === "function") reportError(err);
+          else console.error(err);
         } finally {
           releaseBackpressure(cf, cb);
         }

@@ -954,3 +954,75 @@ it("forwards unsent_input_drafts before rebuild and closed transitions", async (
   expect(new TextDecoder().decode(events[0].drafts![0])).toBe("tail");
   expect(closedWhy).not.toBe("");
 });
+
+it("terminal deliverQueue reports frame consumer errors via reportError while keeping subsequent frames flowing", async () => {
+  const {
+    TerminalDeliverOutputEffectSchema,
+    TerminalDeliveredFrameSchema,
+    TerminalOpenSocketEffectSchema,
+    TerminalStateChangedEffectSchema,
+  } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
+  const r = await probe();
+  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
+  vi.spyOn(host, "terminalSocket").mockImplementation(() => undefined);
+  vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
+  const reported: unknown[] = [];
+  vi.stubGlobal("reportError", (err: unknown) => { reported.push(err); });
+  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => ({
+    ready: true,
+    send() {},
+    close() {},
+  }));
+
+  const received: string[] = [];
+  let failFirst = true;
+  const boom = new Error("frame consumer boom");
+  try {
+    const opening = r.openTerminal(
+      "s",
+      (f) => {
+        if (failFirst) {
+          failFirst = false;
+          throw boom;
+        }
+        if (f.kind.case === "output") {
+          received.push(new TextDecoder().decode(f.kind.value));
+        }
+      },
+      () => undefined,
+    );
+    r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+      opId: 1n,
+      streamId: "st-err-1",
+      legId: new Uint8Array([1]),
+      helloBytes: new Uint8Array([1]),
+      isInitial: true,
+    }));
+    r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+      opId: 1n,
+      streamId: "st-err-1",
+      openSettled: true,
+      openOk: true,
+    }));
+    await opening;
+
+    r.terminalDeliverOutput(create(TerminalDeliverOutputEffectSchema, {
+      streamId: "st-err-1",
+      frames: [create(TerminalDeliveredFrameSchema, { kind: { case: "output", value: new TextEncoder().encode("first") } })],
+      consumedFrames: 1,
+      consumedBytes: 5,
+    }));
+    r.terminalDeliverOutput(create(TerminalDeliverOutputEffectSchema, {
+      streamId: "st-err-1",
+      frames: [create(TerminalDeliveredFrameSchema, { kind: { case: "output", value: new TextEncoder().encode("second") } })],
+      consumedFrames: 1,
+      consumedBytes: 6,
+    }));
+
+    await vi.waitFor(() => expect(received).toEqual(["second"]));
+    expect(reported).toEqual([boom]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
