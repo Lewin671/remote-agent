@@ -428,5 +428,16 @@ public interface SecurityEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.ExitConfirmAction getExitConfirm();
 
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   * @return Whether the deleteAccount field is set.
+   */
+  boolean hasDeleteAccount();
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   * @return The deleteAccount.
+   */
+  io.github.lewin671.remoteagent.core.proto.DeleteAccountAction getDeleteAccount();
+
   public io.github.lewin671.remoteagent.core.proto.SecurityEvent.EventCase getEventCase();
 }

@@ -835,6 +835,54 @@ public  final class DevicesViewModel extends
     loadFailed_ = false;
   }
 
+  public static final int DEVICE_ACTION_FIELD_NUMBER = 19;
+  private io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState deviceAction_;
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeviceAction() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction() {
+    return deviceAction_ == null ? io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.getDefaultInstance() : deviceAction_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
+    value.getClass();  // minimal bytecode null check
+    deviceAction_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
+    value.getClass();  // minimal bytecode null check
+    if (deviceAction_ != null &&
+        deviceAction_ != io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.getDefaultInstance()) {
+      deviceAction_ =
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.newBuilder(deviceAction_).mergeFrom(value).buildPartial();
+    } else {
+      deviceAction_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+   */
+  private void clearDeviceAction() {
+    deviceAction_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DevicesViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1776,6 +1824,53 @@ public  final class DevicesViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeviceAction() {
+      return instance.hasDeviceAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction() {
+      return instance.getDeviceAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+     */
+    public Builder setDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
+      copyOnWrite();
+      instance.setDeviceAction(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+     */
+    public Builder setDeviceAction(
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeviceAction(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+     */
+    public Builder mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
+      copyOnWrite();
+      instance.mergeDeviceAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
+     */
+    public Builder clearDeviceAction() {  copyOnWrite();
+      instance.clearDeviceAction();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DevicesViewModel)
   }
   @java.lang.Override
@@ -1814,12 +1909,13 @@ public  final class DevicesViewModel extends
             "recoveryPending_",
             "leaseEndMs_",
             "loadFailed_",
+            "deviceAction_",
           };
           java.lang.String info =
-              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
+              "\u0000\u0013\u0000\u0001\u0001\u0013\u0013\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
               "\u0003\u0007\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u1009\u0000\b\u001b\t\u001b" +
               "\n\u001b\u000b\u1009\u0001\f\u0007\r\u1009\u0002\u000e\u1009\u0003\u000f\u0007\u0010" +
-              "\u0007\u0011\u0002\u0012\u0007";
+              "\u0007\u0011\u0002\u0012\u0007\u0013\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

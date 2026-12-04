@@ -57,6 +57,7 @@ public  final class SecurityEvent extends
     EXTERNAL_LOGOUT(36),
     EXIT_REQUEST(37),
     EXIT_CONFIRM(38),
+    DELETE_ACCOUNT(39),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -110,6 +111,7 @@ public  final class SecurityEvent extends
         case 36: return EXTERNAL_LOGOUT;
         case 37: return EXIT_REQUEST;
         case 38: return EXIT_CONFIRM;
+        case 39: return DELETE_ACCOUNT;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -2107,6 +2109,58 @@ public  final class SecurityEvent extends
     }
   }
 
+  public static final int DELETE_ACCOUNT_FIELD_NUMBER = 39;
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteAccount() {
+    return eventCase_ == 39;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DeleteAccountAction getDeleteAccount() {
+    if (eventCase_ == 39) {
+       return (io.github.lewin671.remoteagent.core.proto.DeleteAccountAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DeleteAccountAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteAccount(io.github.lewin671.remoteagent.core.proto.DeleteAccountAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 39;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDeleteAccount(io.github.lewin671.remoteagent.core.proto.DeleteAccountAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 39 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.DeleteAccountAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.DeleteAccountAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DeleteAccountAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 39;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+   */
+  private void clearDeleteAccount() {
+    if (eventCase_ == 39) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SecurityEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -4040,6 +4094,54 @@ public  final class SecurityEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteAccount() {
+      return instance.hasDeleteAccount();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DeleteAccountAction getDeleteAccount() {
+      return instance.getDeleteAccount();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+     */
+    public Builder setDeleteAccount(io.github.lewin671.remoteagent.core.proto.DeleteAccountAction value) {
+      copyOnWrite();
+      instance.setDeleteAccount(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+     */
+    public Builder setDeleteAccount(
+        io.github.lewin671.remoteagent.core.proto.DeleteAccountAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteAccount(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+     */
+    public Builder mergeDeleteAccount(io.github.lewin671.remoteagent.core.proto.DeleteAccountAction value) {
+      copyOnWrite();
+      instance.mergeDeleteAccount(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteAccountAction delete_account = 39 [json_name = "deleteAccount"];</code>
+     */
+    public Builder clearDeleteAccount() {
+      copyOnWrite();
+      instance.clearDeleteAccount();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityEvent)
   }
   @java.lang.Override
@@ -4096,14 +4198,16 @@ public  final class SecurityEvent extends
             io.github.lewin671.remoteagent.core.proto.ExternalLogoutEvent.class,
             io.github.lewin671.remoteagent.core.proto.ExitRequestAction.class,
             io.github.lewin671.remoteagent.core.proto.ExitConfirmAction.class,
+            io.github.lewin671.remoteagent.core.proto.DeleteAccountAction.class,
           };
           java.lang.String info =
-              "\u0000&\u0001\u0000\u0001&&\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
-              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
-              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
-              "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
-              "<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000";
+              "\u0000\'\u0001\u0000\u0001\'\'\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003" +
+              "<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<" +
+              "\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011" +
+              "<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000" +
+              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e" +
+              "<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<" +
+              "\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -288,6 +288,10 @@ message AccountSecurityViewModel {
   bool can_prepare_rotation = 32;
   bool can_publish_rotation = 33;
   bool busy = 34;
+
+  bool can_delete_account = 35;
+  bool delete_account_busy = 36;
+  Text delete_account_error = 37;
 }
 
 // ---- HandoffViewModel (Screen 54) ----
@@ -539,6 +543,11 @@ message ExitRequestAction {
 
 message ExitConfirmAction {
   bool confirm = 1;
+}
+
+message DeleteAccountAction {
+  // When true, clears AccountSecurityViewModel.delete_account_error without starting deletion.
+  bool clear_error = 1;
 }
 
 // ---- Platform Executor Effects (app.proto 146..155) ----

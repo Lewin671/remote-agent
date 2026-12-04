@@ -2174,6 +2174,84 @@ func (e *Engine) RefreshDevices(ctx *StepContext, force bool) {
 	}
 }
 
+// ForceRefreshDevices triggers a device directory refresh whenever the device is not removed
+// (even if live sync is not currently running, matching TransportEvent.RefreshDevicesAction).
+func (e *Engine) ForceRefreshDevices(ctx *StepContext) {
+	if e != nil && !e.removed {
+		e.startRefreshDevices(ctx, true)
+	}
+}
+
+// RefreshDirectory triggers a full machines/sessions/devices directory refresh when sync is running.
+func (e *Engine) RefreshDirectory(ctx *StepContext) {
+	if e != nil && e.running && !e.removed {
+		e.startRefresh(ctx)
+	}
+}
+
+// DemoRenameDevice updates a device's display name in SeedDemoWorld mode.
+func (e *Engine) DemoRenameDevice(ctx *StepContext, deviceID, name string) {
+	if e == nil || !e.demoMode || deviceID == "" {
+		return
+	}
+	dev := e.devices[deviceID]
+	if dev == nil {
+		return
+	}
+	if dev.Meta == nil {
+		dev.Meta = &v1.DeviceMeta{}
+	}
+	dev.Meta = proto.CloneOf(dev.Meta)
+	dev.Meta.Name = name
+	dev.MetaRev++
+	ctx.Dirty.Add(true, true, false)
+}
+
+// DemoRemoveDevice removes a device from the SeedDemoWorld directory (archiving machines).
+func (e *Engine) DemoRemoveDevice(ctx *StepContext, deviceID string) {
+	if e == nil || !e.demoMode || deviceID == "" {
+		return
+	}
+	wasMachine := e.security.TrustedMachines[deviceID]
+	if dev := e.devices[deviceID]; dev != nil && dev.Kind == v1.DeviceKind_DEVICE_KIND_MACHINE {
+		wasMachine = true
+	}
+	delete(e.devices, deviceID)
+	delete(e.security.TrustedClients, deviceID)
+	delete(e.security.TrustedMachines, deviceID)
+	if wasMachine {
+		if e.security.ArchiveMachines == nil {
+			e.security.ArchiveMachines = make(map[string]bool)
+		}
+		e.security.ArchiveMachines[deviceID] = true
+		if m := e.machines[deviceID]; m != nil {
+			m.Archived = true
+			m.Online = false
+		}
+		e.machineOrderStale = true
+	}
+	ctx.Dirty.MarkAll()
+}
+
+// DemoDeleteMachineRecords removes an archived machine and its sessions in SeedDemoWorld mode.
+func (e *Engine) DemoDeleteMachineRecords(ctx *StepContext, machineID string) {
+	if e == nil || !e.demoMode || machineID == "" {
+		return
+	}
+	delete(e.machines, machineID)
+	delete(e.security.ArchiveMachines, machineID)
+	e.machineOrderStale = true
+	for sid, sess := range e.sessions {
+		if sess != nil && sess.MachineID == machineID {
+			delete(e.sessions, sid)
+			delete(e.listed, sid)
+			delete(e.buffers, sid)
+			e.sessionOrderStale = true
+		}
+	}
+	ctx.Dirty.MarkAll()
+}
+
 // SyncRemoved reports whether sync has marked the current device removed.
 func (e *Engine) SyncRemoved() bool {
 	return e != nil && e.removed

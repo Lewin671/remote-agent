@@ -6,6 +6,10 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
+ * <pre>
+ * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+ * </pre>
+ *
  * Protobuf type {@code remoteagent.core.v1.RenameClientEffect}
  */
 @com.google.protobuf.Generated
@@ -198,6 +202,10 @@ public  final class RenameClientEffect extends
   }
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * Protobuf type {@code remoteagent.core.v1.RenameClientEffect}
    */
   public static final class Builder extends

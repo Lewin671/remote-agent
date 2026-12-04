@@ -3120,6 +3120,30 @@ public struct PBCoreSettingsEvent: Sendable {
     set {event = .pushPrefsApplied(newValue)}
   }
 
+  public var removeDevice: PBRemoveDeviceAction {
+    get {
+      if case .removeDevice(let v)? = event {return v}
+      return PBRemoveDeviceAction()
+    }
+    set {event = .removeDevice(newValue)}
+  }
+
+  public var deleteMachineRecords: PBDeleteMachineRecordsAction {
+    get {
+      if case .deleteMachineRecords(let v)? = event {return v}
+      return PBDeleteMachineRecordsAction()
+    }
+    set {event = .deleteMachineRecords(newValue)}
+  }
+
+  public var clearDeviceAction_p: PBClearDeviceActionEvent {
+    get {
+      if case .clearDeviceAction_p(let v)? = event {return v}
+      return PBClearDeviceActionEvent()
+    }
+    set {event = .clearDeviceAction_p(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Event: Equatable, Sendable {
@@ -3150,6 +3174,9 @@ public struct PBCoreSettingsEvent: Sendable {
     case clientUpdateState(PBClientUpdateStateEvent)
     case checkForUpdates(PBCheckForUpdatesEvent)
     case pushPrefsApplied(PBPushPrefsAppliedEvent)
+    case removeDevice(PBRemoveDeviceAction)
+    case deleteMachineRecords(PBDeleteMachineRecordsAction)
+    case clearDeviceAction_p(PBClearDeviceActionEvent)
 
   }
 
@@ -3780,6 +3807,14 @@ public struct PBCoreSecurityEvent: Sendable {
     set {event = .exitConfirm(newValue)}
   }
 
+  public var deleteAccount: PBDeleteAccountAction {
+    get {
+      if case .deleteAccount(let v)? = event {return v}
+      return PBDeleteAccountAction()
+    }
+    set {event = .deleteAccount(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Event: Equatable, Sendable {
@@ -3821,6 +3856,7 @@ public struct PBCoreSecurityEvent: Sendable {
     case externalLogout(PBExternalLogoutEvent)
     case exitRequest(PBExitRequestAction)
     case exitConfirm(PBExitConfirmAction)
+    case deleteAccount(PBDeleteAccountAction)
 
   }
 
@@ -4464,6 +4500,7 @@ public struct PBCoreStorageEffect: Sendable {
     set {effect = .saveHomeScope(newValue)}
   }
 
+  /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
   public var renameClient: PBRenameClientEffect {
     get {
       if case .renameClient(let v)? = effect {return v}
@@ -4575,6 +4612,7 @@ public struct PBCoreStorageEffect: Sendable {
     case cacheWrite(PBCoreCacheWriteEffect)
     case cacheDelete(PBCoreCacheDeleteEffect)
     case saveHomeScope(PBCoreSaveHomeScopeEffect)
+    /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
     case renameClient(PBRenameClientEffect)
     case checkUpdates(PBCheckUpdatesEffect)
     case persistClientPrefs(PBPersistClientPrefsEffect)
@@ -10245,7 +10283,7 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SettingsEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{2}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{3}push_prefs_applied\0\u{b}conn_check_status\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{2}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{3}push_prefs_applied\0\u{3}remove_device\0\u{3}delete_machine_records\0\u{3}clear_device_action\0\u{b}conn_check_status\0\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10604,6 +10642,45 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.event = .pushPrefsApplied(v)
         }
       }()
+      case 29: try {
+        var v: PBRemoveDeviceAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .removeDevice(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .removeDevice(v)
+        }
+      }()
+      case 30: try {
+        var v: PBDeleteMachineRecordsAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .deleteMachineRecords(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .deleteMachineRecords(v)
+        }
+      }()
+      case 31: try {
+        var v: PBClearDeviceActionEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .clearDeviceAction_p(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .clearDeviceAction_p(v)
+        }
+      }()
       default: break
       }
     }
@@ -10722,6 +10799,18 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .pushPrefsApplied?: try {
       guard case .pushPrefsApplied(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
+    }()
+    case .removeDevice?: try {
+      guard case .removeDevice(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 29)
+    }()
+    case .deleteMachineRecords?: try {
+      guard case .deleteMachineRecords(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 30)
+    }()
+    case .clearDeviceAction_p?: try {
+      guard case .clearDeviceAction_p(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
     }()
     case nil: break
     }
@@ -11331,7 +11420,7 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBCoreSecurityEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}security_config\0\u{3}security_key_signed\0\u{3}security_key_agreed\0\u{3}security_crypto_batch_done\0\u{3}seed_demo_world\0\u{3}security_key_generated\0\u{3}security_key_encapsulated\0\u{3}security_storage_result\0\u{3}security_foreground\0\u{3}security_action\0\u{3}security_open_notify\0\u{3}client_init\0\u{3}storage_persist_result\0\u{3}push_unregistered\0\u{3}account_caches_cleared\0\u{3}app_root_retry_bootstrap\0\u{3}app_root_verify_pending_op\0\u{3}app_root_dismiss_upgrade_notice\0\u{3}onboarding_set_mode\0\u{3}onboarding_create_edit\0\u{3}onboarding_create_submit\0\u{3}onboarding_join_edit\0\u{3}onboarding_join_submit\0\u{3}onboarding_join_confirm_sas\0\u{3}onboarding_join_cancel\0\u{3}onboarding_join_banner_action\0\u{3}onboarding_recovery_edit\0\u{3}onboarding_recovery_action\0\u{3}add_device_open\0\u{3}add_device_close\0\u{3}add_device_action\0\u{3}account_security_open\0\u{3}account_security_action\0\u{3}account_security_close\0\u{3}handoff_action\0\u{3}external_logout\0\u{3}exit_request\0\u{3}exit_confirm\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}security_config\0\u{3}security_key_signed\0\u{3}security_key_agreed\0\u{3}security_crypto_batch_done\0\u{3}seed_demo_world\0\u{3}security_key_generated\0\u{3}security_key_encapsulated\0\u{3}security_storage_result\0\u{3}security_foreground\0\u{3}security_action\0\u{3}security_open_notify\0\u{3}client_init\0\u{3}storage_persist_result\0\u{3}push_unregistered\0\u{3}account_caches_cleared\0\u{3}app_root_retry_bootstrap\0\u{3}app_root_verify_pending_op\0\u{3}app_root_dismiss_upgrade_notice\0\u{3}onboarding_set_mode\0\u{3}onboarding_create_edit\0\u{3}onboarding_create_submit\0\u{3}onboarding_join_edit\0\u{3}onboarding_join_submit\0\u{3}onboarding_join_confirm_sas\0\u{3}onboarding_join_cancel\0\u{3}onboarding_join_banner_action\0\u{3}onboarding_recovery_edit\0\u{3}onboarding_recovery_action\0\u{3}add_device_open\0\u{3}add_device_close\0\u{3}add_device_action\0\u{3}account_security_open\0\u{3}account_security_action\0\u{3}account_security_close\0\u{3}handoff_action\0\u{3}external_logout\0\u{3}exit_request\0\u{3}exit_confirm\0\u{3}delete_account\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11833,6 +11922,19 @@ extension PBCoreSecurityEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.event = .exitConfirm(v)
         }
       }()
+      case 39: try {
+        var v: PBDeleteAccountAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .deleteAccount(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .deleteAccount(v)
+        }
+      }()
       default: break
       }
     }
@@ -11995,6 +12097,10 @@ extension PBCoreSecurityEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .exitConfirm?: try {
       guard case .exitConfirm(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
+    }()
+    case .deleteAccount?: try {
+      guard case .deleteAccount(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 39)
     }()
     case nil: break
     }

@@ -154,6 +154,7 @@ func (c *Core) securityViewContext() screens.SecurityViewContext {
 		Devices:             snap.Devices,
 		ManagerDisplay:      screens.ManagerNameText(w),
 		MachineDisplayName:  c.m.sync.MachineDisplayName,
+		IsDemo:              c.m.sync.IsDemoMode(),
 	}
 }
 
@@ -465,6 +466,8 @@ func (c *Core) dispatchSecurityUI(ctx *sync.StepContext, ev *corev1.SecurityEven
 		return c.handleExitRequest(ctx, k.ExitRequest), true
 	case *corev1.SecurityEvent_ExitConfirm:
 		return c.handleExitConfirm(ctx, k.ExitConfirm), true
+	case *corev1.SecurityEvent_DeleteAccount:
+		return c.handleDeleteAccount(ctx, k.DeleteAccount), true
 	default:
 		return nil, false
 	}
@@ -1750,6 +1753,10 @@ func (c *Core) maybeFinishExitPushUnregister(ctx *sync.StepContext) {
 		return
 	}
 	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey)
+	if ui.Exit.SkipClearSecurity {
+		ctx.Raw = append(ctx.Raw, c.emitExitClearAccountCaches()...)
+		return
+	}
 	c.proceedExitClearSecurity(ctx)
 }
 
@@ -1783,8 +1790,22 @@ func (c *Core) handleExitPushUnregisterTimeout(ctx *sync.StepContext) []*corev1.
 	}
 	ui.Exit.PushOpID = 0
 	ui.Exit.PushSyncOpID = 0
+	if ui.Exit.SkipClearSecurity {
+		return c.emitExitClearAccountCaches()
+	}
 	c.proceedExitClearSecurity(ctx)
 	return nil
+}
+
+func (c *Core) emitExitClearAccountCaches() []*corev1.Effect {
+	ui := &c.m.ensureSec().ui
+	cacheOpID := c.allocSecEffectOpID()
+	ui.Exit.CacheOpID = cacheOpID
+	var out []*corev1.Effect
+	if ui.Exit.PreserveServer != "" {
+		out = append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_PersistLastServer{PersistLastServer: &corev1.PersistLastServerEffect{Server: ui.Exit.PreserveServer}}}))
+	}
+	return append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_ClearAccountCaches{ClearAccountCaches: &corev1.ClearAccountCachesEffect{OpId: cacheOpID, PreserveServer: ui.Exit.PreserveServer}}}))
 }
 
 func (c *Core) proceedExitClearSecurity(ctx *sync.StepContext) {
@@ -1799,14 +1820,65 @@ func (c *Core) proceedExitClearSecurity(ctx *sync.StepContext) {
 				ui.Exit.Step, ui.Exit.ErrorText = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, errTxt
 				return nil
 			}
-			cacheOpID := c.allocSecEffectOpID()
-			ui.Exit.CacheOpID = cacheOpID
-			var out []*corev1.Effect
-			if ui.Exit.PreserveServer != "" {
-				out = append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_PersistLastServer{PersistLastServer: &corev1.PersistLastServerEffect{Server: ui.Exit.PreserveServer}}}))
-			}
-			return append(out, securityEff(&corev1.SecurityEffect{Effect: &corev1.SecurityEffect_ClearAccountCaches{ClearAccountCaches: &corev1.ClearAccountCachesEffect{OpId: cacheOpID, PreserveServer: ui.Exit.PreserveServer}}}))
+			return c.emitExitClearAccountCaches()
 		})
+}
+
+func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAccountAction) []*corev1.Effect {
+	if act == nil {
+		return nil
+	}
+	sc := c.m.ensureSec()
+	ui := &sc.ui
+	if act.ClearError {
+		if !ui.DeleteAccountBusy && ui.DeleteAccountError != nil {
+			ui.DeleteAccountError = nil
+			sc.dirty.AccountSecurity = true
+		}
+		return nil
+	}
+	if ui.DeleteAccountBusy || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
+		return nil
+	}
+	if c.m.sync.IsDemoMode() {
+		ui.DeleteAccountError = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
+		sc.dirty.AccountSecurity = true
+		return nil
+	}
+	srv := c.m.sync.SecurityEngine().EffectiveServer()
+	if srv == "" && ui.Status != nil {
+		srv = ui.Status.Server
+	}
+	ui.DeleteAccountBusy = true
+	ui.DeleteAccountError = nil
+	sc.dirty.AccountSecurity = true
+	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowDeleteAccount},
+		func(cbCtx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			sc.dirty.AccountSecurity = true
+			if !res.Ok {
+				ui.DeleteAccountBusy = false
+				ui.DeleteAccountError = errTxt
+				return nil
+			}
+			// WorkflowDeleteAccount has already deleted the relay account and cleared local
+			// security storage; stop sync and run local push/cache cleanup + in-place exit reset.
+			c.m.sync.InvalidateAccountAuthForExit(cbCtx)
+			ui.Exit = screens.SecurityExitState{
+				Intent:            corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
+				Step:              corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING,
+				Server:            srv,
+				PreserveServer:    srv,
+				SkipClearSecurity: true,
+			}
+			if srv != "" {
+				pushOpID := c.allocSecEffectOpID()
+				ui.Exit.PushOpID = pushOpID
+				c.m.sync.ScheduleAppTimer(cbCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey, exitPushUnregisterTimeoutMs)
+				return unregisterPushEffect(pushOpID)
+			}
+			return c.emitExitClearAccountCaches()
+		})
+	return nil
 }
 
 func (c *Core) handleAccountCachesCleared(ctx *sync.StepContext, ev *corev1.AccountCachesClearedEvent) []*corev1.Effect {
@@ -1816,7 +1888,7 @@ func (c *Core) handleAccountCachesCleared(ctx *sync.StepContext, ev *corev1.Acco
 		return nil
 	}
 	ui.Exit.CacheOpID = 0
-	if ev.Error != "" {
+	if ev.Error != "" && !ui.Exit.SkipClearSecurity {
 		ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, text.Msg(text.KeyErrorsCommandFailed), true
 		return nil
 	}

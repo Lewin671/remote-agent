@@ -299,6 +299,10 @@ public  final class StorageEffect extends
 
   public static final int RENAME_CLIENT_FIELD_NUMBER = 5;
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
    */
   @java.lang.Override
@@ -306,6 +310,10 @@ public  final class StorageEffect extends
     return effectCase_ == 5;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
    */
   @java.lang.Override
@@ -316,6 +324,10 @@ public  final class StorageEffect extends
     return io.github.lewin671.remoteagent.core.proto.RenameClientEffect.getDefaultInstance();
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -325,6 +337,10 @@ public  final class StorageEffect extends
     effectCase_ = 5;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
@@ -340,6 +356,10 @@ public  final class StorageEffect extends
     effectCase_ = 5;
   }
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
    */
   private void clearRenameClient() {
@@ -1275,6 +1295,10 @@ public  final class StorageEffect extends
     }
 
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
      */
     @java.lang.Override
@@ -1282,6 +1306,10 @@ public  final class StorageEffect extends
       return instance.hasRenameClient();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
      */
     @java.lang.Override
@@ -1289,6 +1317,10 @@ public  final class StorageEffect extends
       return instance.getRenameClient();
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
      */
     public Builder setRenameClient(io.github.lewin671.remoteagent.core.proto.RenameClientEffect value) {
@@ -1297,6 +1329,10 @@ public  final class StorageEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
      */
     public Builder setRenameClient(
@@ -1306,6 +1342,10 @@ public  final class StorageEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
      */
     public Builder mergeRenameClient(io.github.lewin671.remoteagent.core.proto.RenameClientEffect value) {
@@ -1314,6 +1354,10 @@ public  final class StorageEffect extends
       return this;
     }
     /**
+     * <pre>
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     * </pre>
+     *
      * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
      */
     public Builder clearRenameClient() {

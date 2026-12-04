@@ -239,4 +239,27 @@ public interface AccountSecurityViewModelOrBuilder extends
    * @return The busy.
    */
   boolean getBusy();
+
+  /**
+   * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+   * @return The canDeleteAccount.
+   */
+  boolean getCanDeleteAccount();
+
+  /**
+   * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+   * @return The deleteAccountBusy.
+   */
+  boolean getDeleteAccountBusy();
+
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   * @return Whether the deleteAccountError field is set.
+   */
+  boolean hasDeleteAccountError();
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   * @return The deleteAccountError.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDeleteAccountError();
 }

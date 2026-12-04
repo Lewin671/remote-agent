@@ -1834,6 +1834,25 @@ public struct PBAccountSecurityViewModel: @unchecked Sendable {
     set {_uniqueStorage()._busy = newValue}
   }
 
+  public var canDeleteAccount: Bool {
+    get {return _storage._canDeleteAccount}
+    set {_uniqueStorage()._canDeleteAccount = newValue}
+  }
+
+  public var deleteAccountBusy: Bool {
+    get {return _storage._deleteAccountBusy}
+    set {_uniqueStorage()._deleteAccountBusy = newValue}
+  }
+
+  public var deleteAccountError: PBCoreText {
+    get {return _storage._deleteAccountError ?? PBCoreText()}
+    set {_uniqueStorage()._deleteAccountError = newValue}
+  }
+  /// Returns true if `deleteAccountError` has been explicitly set.
+  public var hasDeleteAccountError: Bool {return _storage._deleteAccountError != nil}
+  /// Clears the value of `deleteAccountError`. Subsequent reads from it will return its default value.
+  public mutating func clearDeleteAccountError() {_uniqueStorage()._deleteAccountError = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2405,6 +2424,19 @@ public struct PBExitConfirmAction: Sendable {
   // methods supported on all messages.
 
   public var confirm: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBDeleteAccountAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// When true, clears AccountSecurityViewModel.delete_account_error without starting deletion.
+  public var clearError_p: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3842,7 +3874,7 @@ extension PBAddDeviceViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AccountSecurityViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}subpage\0\u{3}is_manager\0\u{3}manager_display\0\u{3}lease_end_ms\0\u{3}lease_expiry_text\0\u{3}lease_renewal_advice\0\u{3}can_renew_now\0\u{3}can_open_recovery\0\u{3}can_open_handoff\0\u{4}\u{2}recovery_pending\0\u{3}recovery_takeover_banner\0\u{3}can_veto_recovery\0\u{3}recovery_status_stale\0\u{3}taking_over\0\u{3}needs_rotation_banner\0\u{3}pending_remove_banner\0\u{3}authority_error_banner\0\u{3}success_notice\0\u{3}error_banner\0\u{3}has_pending_op\0\u{3}pending_kind\0\u{3}can_continue_pending\0\u{3}can_discard_pending\0\u{3}discard_requires_confirm\0\u{4}\u{5}prepared_code\0\u{3}code_saved_checked\0\u{3}can_prepare_rotation\0\u{3}can_publish_rotation\0\u{1}busy\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}subpage\0\u{3}is_manager\0\u{3}manager_display\0\u{3}lease_end_ms\0\u{3}lease_expiry_text\0\u{3}lease_renewal_advice\0\u{3}can_renew_now\0\u{3}can_open_recovery\0\u{3}can_open_handoff\0\u{4}\u{2}recovery_pending\0\u{3}recovery_takeover_banner\0\u{3}can_veto_recovery\0\u{3}recovery_status_stale\0\u{3}taking_over\0\u{3}needs_rotation_banner\0\u{3}pending_remove_banner\0\u{3}authority_error_banner\0\u{3}success_notice\0\u{3}error_banner\0\u{3}has_pending_op\0\u{3}pending_kind\0\u{3}can_continue_pending\0\u{3}can_discard_pending\0\u{3}discard_requires_confirm\0\u{4}\u{5}prepared_code\0\u{3}code_saved_checked\0\u{3}can_prepare_rotation\0\u{3}can_publish_rotation\0\u{1}busy\0\u{3}can_delete_account\0\u{3}delete_account_busy\0\u{3}delete_account_error\0")
 
   fileprivate class _StorageClass {
     var _subpage: PBAccountSecuritySubpage = .unspecified
@@ -3874,6 +3906,9 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _canPrepareRotation: Bool = false
     var _canPublishRotation: Bool = false
     var _busy: Bool = false
+    var _canDeleteAccount: Bool = false
+    var _deleteAccountBusy: Bool = false
+    var _deleteAccountError: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3913,6 +3948,9 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _canPrepareRotation = source._canPrepareRotation
       _canPublishRotation = source._canPublishRotation
       _busy = source._busy
+      _canDeleteAccount = source._canDeleteAccount
+      _deleteAccountBusy = source._deleteAccountBusy
+      _deleteAccountError = source._deleteAccountError
     }
   }
 
@@ -3960,6 +3998,9 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 32: try { try decoder.decodeSingularBoolField(value: &_storage._canPrepareRotation) }()
         case 33: try { try decoder.decodeSingularBoolField(value: &_storage._canPublishRotation) }()
         case 34: try { try decoder.decodeSingularBoolField(value: &_storage._busy) }()
+        case 35: try { try decoder.decodeSingularBoolField(value: &_storage._canDeleteAccount) }()
+        case 36: try { try decoder.decodeSingularBoolField(value: &_storage._deleteAccountBusy) }()
+        case 37: try { try decoder.decodeSingularMessageField(value: &_storage._deleteAccountError) }()
         default: break
         }
       }
@@ -4059,6 +4100,15 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if _storage._busy != false {
         try visitor.visitSingularBoolField(value: _storage._busy, fieldNumber: 34)
       }
+      if _storage._canDeleteAccount != false {
+        try visitor.visitSingularBoolField(value: _storage._canDeleteAccount, fieldNumber: 35)
+      }
+      if _storage._deleteAccountBusy != false {
+        try visitor.visitSingularBoolField(value: _storage._deleteAccountBusy, fieldNumber: 36)
+      }
+      try { if let v = _storage._deleteAccountError {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4097,6 +4147,9 @@ extension PBAccountSecurityViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._canPrepareRotation != rhs_storage._canPrepareRotation {return false}
         if _storage._canPublishRotation != rhs_storage._canPublishRotation {return false}
         if _storage._busy != rhs_storage._busy {return false}
+        if _storage._canDeleteAccount != rhs_storage._canDeleteAccount {return false}
+        if _storage._deleteAccountBusy != rhs_storage._deleteAccountBusy {return false}
+        if _storage._deleteAccountError != rhs_storage._deleteAccountError {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -5349,6 +5402,36 @@ extension PBExitConfirmAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
   public static func ==(lhs: PBExitConfirmAction, rhs: PBExitConfirmAction) -> Bool {
     if lhs.confirm != rhs.confirm {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBDeleteAccountAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DeleteAccountAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}clear_error\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.clearError_p) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.clearError_p != false {
+      try visitor.visitSingularBoolField(value: self.clearError_p, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBDeleteAccountAction, rhs: PBDeleteAccountAction) -> Bool {
+    if lhs.clearError_p != rhs.clearError_p {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

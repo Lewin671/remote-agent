@@ -1,0 +1,1036 @@
+package app
+
+import (
+	"crypto/ecdh"
+	"crypto/ed25519"
+	"crypto/rand"
+	"strings"
+	"testing"
+
+	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
+	"github.com/Lewin671/remote-agent/clientcore/security"
+	"github.com/Lewin671/remote-agent/clientcore/text"
+	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
+	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
+	"google.golang.org/protobuf/proto"
+)
+
+func mustViewClientDetail(t *testing.T, c *Core, deviceID string) *corev1.ClientDetailViewModel {
+	t.Helper()
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_ClientDetail{
+		ClientDetail: &corev1.ClientDetailScreenRequest{DeviceId: deviceID},
+	}})
+	if err != nil {
+		t.Fatalf("View(ClientDetail): %v", err)
+	}
+	return vm.GetClientDetail()
+}
+
+func mustViewDevices(t *testing.T, c *Core) *corev1.DevicesViewModel {
+	t.Helper()
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Devices{
+		Devices: &corev1.DevicesScreenRequest{},
+	}})
+	if err != nil {
+		t.Fatalf("View(Devices): %v", err)
+	}
+	return vm.GetDevices()
+}
+
+func mustViewMachineSettings(t *testing.T, c *Core, machineID string) *corev1.MachineSettingsViewModel {
+	t.Helper()
+	vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_MachineSettings{
+		MachineSettings: &corev1.MachineSettingsScreenRequest{MachineId: machineID},
+	}})
+	if err != nil {
+		t.Fatalf("View(MachineSettings): %v", err)
+	}
+	return vm.GetMachineSettings()
+}
+
+// p4aSecHarness is a deterministic in-memory shell driver for Core security/settings workflows
+// (Ed25519 signing, X25519 ECDH, CAS storage, entropy, and scripted RelayRpc replies).
+type p4aSecHarness struct {
+	t            *testing.T
+	core         *Core
+	nowMs        int64
+	server       string
+	selfID       string
+	machineID    string
+	edPub        ed25519.PublicKey
+	edPriv       ed25519.PrivateKey
+	xPub         []byte
+	xPriv        *ecdh.PrivateKey
+	domain       [32]byte
+	states       []*v1.SecurityState
+	leaseRaw     []byte
+	storage      map[string]*corev1.SecurityStorageEntry
+	loginToken   string
+	rpcHandler   func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent
+	observedRPCs []corev1.RelayRpcMethod
+}
+
+func newP4ASecHarness(t *testing.T, withMachine bool) *p4aSecHarness {
+	t.Helper()
+	nowMs := int64(1_760_000_000_000)
+	server := "https://ra.example.com"
+	edPub, edPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	xPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	xPub := xPriv.PublicKey().Bytes()
+	recEdPub, _, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selfMember, err := devicesec.NewMember(edPub, xPub, devicesec.Client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	domain := devicesec.Digest("p4a-test-domain", edPub)
+	var epochSecret [32]byte
+	if _, err := rand.Read(epochSecret[:]); err != nil {
+		t.Fatal(err)
+	}
+	u0, err := devicesec.NewGenesis(selfMember.ID, domain, selfMember, [32]byte(recEdPub), epochSecret[:], uint64(nowMs-2_000), appTestHPKE{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb0, err := u0.SigningBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	u0.Signature = ed25519.Sign(edPriv, sb0)
+	s0Raw, err := u0.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s0, err := devicesec.ParseState(s0Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	states := []*v1.SecurityState{{State: s0Raw}}
+	rawStates := [][]byte{s0Raw}
+	proofs := [][]byte{nil}
+	head := s0
+	var machineID string
+	if withMachine {
+		mEdPub, _, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mXPriv, err := ecdh.X25519().GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		mMember, err := devicesec.NewMember(mEdPub, mXPriv.PublicKey().Bytes(), devicesec.Machine)
+		if err != nil {
+			t.Fatal(err)
+		}
+		machineID = mMember.ID
+		var epoch1 [32]byte
+		if _, err := rand.Read(epoch1[:]); err != nil {
+			t.Fatal(err)
+		}
+		u1, err := devicesec.NewMembershipState(head, []devicesec.Member{selfMember, mMember}, nil, epoch1[:], epoch1[:], uint64(nowMs-1_500), appTestHPKE{}, rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sb1, err := u1.SigningBytes()
+		if err != nil {
+			t.Fatal(err)
+		}
+		u1.Signature = ed25519.Sign(edPriv, sb1)
+		s1Raw, err := u1.MarshalBinary()
+		if err != nil {
+			t.Fatal(err)
+		}
+		s1, err := devicesec.ParseState(s1Raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		states = append(states, &v1.SecurityState{State: s1Raw})
+		rawStates = append(rawStates, s1Raw)
+		proofs = append(proofs, nil)
+		head = s1
+	}
+
+	pin, err := s0.Pin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lease, err := devicesec.NewLease(head, uint64(nowMs-1_000))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lb, err := lease.SigningBytes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lease.Signature = ed25519.Sign(edPriv, lb)
+	leaseRaw, err := lease.MarshalBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rec := &security.PersistedRecord{
+		Server:         server,
+		Pin:            pin,
+		MemberID:       selfMember.ID,
+		Member:         true,
+		States:         rawStates,
+		RecoveryProofs: proofs,
+		Lease:          leaseRaw,
+	}
+	recBytes, err := rec.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	h := &p4aSecHarness{
+		t:          t,
+		core:       New(),
+		nowMs:      nowMs,
+		server:     server,
+		selfID:     selfMember.ID,
+		machineID:  machineID,
+		edPub:      edPub,
+		edPriv:     edPriv,
+		xPub:       xPub,
+		xPriv:      xPriv,
+		domain:     domain,
+		states:     states,
+		leaseRaw:   leaseRaw,
+		loginToken: "tok-initial",
+		storage: map[string]*corev1.SecurityStorageEntry{
+			storageMapKey(corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD, "record"): {
+				Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_RECORD,
+				Key:      "record",
+				Revision: "1",
+				Data:     recBytes,
+			},
+		},
+	}
+
+	// Bootstrap Core via ClientInit.
+	batch := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
+			ClientInit: &corev1.ClientInitEvent{
+				UiLocale:               "zh-CN",
+				Platform:               "web",
+				DeviceDescription:      "Chrome",
+				InlineCrypto:           true,
+				Foreground:             true,
+				NetworkAvailable:       true,
+				DefaultServer:          server,
+				ExitPushUnregisterMode: corev1.ExitPushUnregisterMode_EXIT_PUSH_UNREGISTER_MODE_WEB_PUSH,
+			},
+		}}},
+	})
+	h.pump(batch)
+	if got := mustViewAppRoot(t, h.core).Stage; got != corev1.AppRootStage_APP_ROOT_STAGE_READY {
+		t.Fatalf("bootstrap stage = %v, want READY", got)
+	}
+	return h
+}
+
+func storageMapKey(bucket corev1.SecurityStoreBucket, key string) string {
+	return bucket.String() + ":" + key
+}
+
+func (h *p4aSecHarness) dispatch(ev *corev1.Event) *corev1.EffectBatch {
+	h.nowMs += 10
+	if ev.NowMs == 0 {
+		ev.NowMs = h.nowMs
+	}
+	if ev.MonoMs == 0 {
+		ev.MonoMs = h.nowMs
+	}
+	return h.core.Dispatch(ev)
+}
+
+// pump drives all synchronous shell effects (storage, key sign/agree, entropy, and RPCs)
+// until quiescent or until stopAt returns true for an emitted effect.
+func (h *p4aSecHarness) pump(initial *corev1.EffectBatch) []*corev1.Effect {
+	return h.pumpUntil(initial, nil)
+}
+
+func (h *p4aSecHarness) pumpUntil(initial *corev1.EffectBatch, stopAt func(*corev1.Effect) bool) []*corev1.Effect {
+	h.t.Helper()
+	var collected []*corev1.Effect
+	queue := []*corev1.Effect{}
+	if initial != nil {
+		queue = append(queue, initial.Effects...)
+	}
+	for step := 0; step < 64 && len(queue) > 0; step++ {
+		eff := queue[0]
+		queue = queue[1:]
+		collected = append(collected, eff)
+		if stopAt != nil && stopAt(eff) {
+			return collected
+		}
+		var reply *corev1.Event
+		if req := eff.GetLifecycle().GetRequestEntropy(); req != nil {
+			nBytes := max(int(req.MinRandomBytes), 64)
+			buf := make([]byte, nBytes)
+			if _, err := rand.Read(buf); err != nil {
+				h.t.Fatal(err)
+			}
+			reply = &corev1.Event{
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+					EntropyProvided: &corev1.EntropyProvided{
+						RandomIds:   []string{"id-1", "id-2", "id-3", "id-4"},
+						UnitFloats:  []float64{0.1, 0.2, 0.3, 0.4},
+						RandomBytes: buf,
+					},
+				}}},
+			}
+		} else if st := eff.GetSecurity().GetSecurityStorage(); st != nil {
+			reply = &corev1.Event{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+					SecurityStorageResult: h.execStorage(st),
+				}}},
+			}
+		} else if ks := eff.GetSecurity().GetSecurityKeySign(); ks != nil {
+			sig := ed25519.Sign(h.edPriv, ks.Message)
+			reply = &corev1.Event{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+					SecurityKeySigned: &corev1.SecurityKeySignedEvent{OpId: ks.OpId, Signature: sig},
+				}}},
+			}
+		} else if ka := eff.GetSecurity().GetSecurityKeyAgree(); ka != nil {
+			peerPub, err := ecdh.X25519().NewPublicKey(ka.PeerPublic)
+			if err != nil {
+				h.t.Fatalf("peer pubkey: %v", err)
+			}
+			shared, err := h.xPriv.ECDH(peerPub)
+			if err != nil {
+				h.t.Fatalf("ecdh: %v", err)
+			}
+			reply = &corev1.Event{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyAgreed{
+					SecurityKeyAgreed: &corev1.SecurityKeyAgreedEvent{OpId: ka.OpId, Shared: shared},
+				}}},
+			}
+		} else if ke := eff.GetSecurity().GetSecurityKeyEncapsulate(); ke != nil {
+			pairs := make([]*corev1.SecurityEncapsulatedPair, 0, len(ke.Recipients))
+			for _, rec := range ke.Recipients {
+				ephem, err := ecdh.X25519().GenerateKey(rand.Reader)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+				peerPub, err := ecdh.X25519().NewPublicKey(rec.XPublic)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+				dh, err := ephem.ECDH(peerPub)
+				if err != nil {
+					h.t.Fatal(err)
+				}
+				pairs = append(pairs, &corev1.SecurityEncapsulatedPair{
+					MemberId: rec.MemberId,
+					Enc:      ephem.PublicKey().Bytes(),
+					Dh:       dh,
+				})
+			}
+			reply = &corev1.Event{
+				Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeyEncapsulated{
+					SecurityKeyEncapsulated: &corev1.SecurityKeyEncapsulatedEvent{OpId: ke.OpId, Pairs: pairs},
+				}}},
+			}
+		} else if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil {
+			h.observedRPCs = append(h.observedRPCs, rpc.Method)
+			var res *corev1.RelayRpcResultEvent
+			if h.rpcHandler != nil {
+				res = h.rpcHandler(rpc)
+			}
+			if res == nil {
+				switch rpc.Method {
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+					var chal [32]byte
+					copy(chal[:], "0123456789abcdef0123456789abcdef")
+					res = okRPC(rpc.OpId, &v1.GetChallengeResponse{Challenge: chal[:]})
+				case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN:
+					res = okRPC(rpc.OpId, &v1.LoginResponse{
+						Token:     "tok-fresh",
+						ExpiresMs: h.nowMs + 7*24*3600_000,
+					})
+				}
+			}
+			if res != nil {
+				reply = &corev1.Event{
+					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+						RelayRpcResult: res,
+					}}},
+				}
+			}
+		}
+		if reply != nil {
+			next := h.dispatch(reply)
+			if next != nil {
+				queue = append(queue, next.Effects...)
+			}
+		}
+	}
+	return collected
+}
+
+func (h *p4aSecHarness) execStorage(st *corev1.SecurityStorageEffect) *corev1.SecurityStorageResultEvent {
+	res := &corev1.SecurityStorageResultEvent{OpId: st.OpId}
+	switch st.Op {
+	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP:
+		res.HasDeviceEd = len(h.edPub) > 0
+		res.DeviceEdPub = h.edPub
+		res.HasDeviceX = len(h.xPub) > 0
+		res.DeviceXPub = h.xPub
+		res.LoginToken = h.loginToken
+		res.LoginTokenExpiresMs = h.nowMs + 7*24*3600_000
+		for _, entry := range h.storage {
+			res.Entries = append(res.Entries, proto.CloneOf(entry))
+		}
+	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ:
+		if entry, ok := h.storage[storageMapKey(st.Bucket, st.Key)]; ok {
+			res.Found = true
+			res.Revision = entry.Revision
+			res.Data = append([]byte(nil), entry.Data...)
+		}
+	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS:
+		k := storageMapKey(st.Bucket, st.Key)
+		cur, exists := h.storage[k]
+		if st.CreateOnly && exists {
+			res.Conflict = true
+			return res
+		}
+		if st.ExpectedRevision != "" && (!exists || cur.Revision != st.ExpectedRevision) {
+			res.Conflict = true
+			return res
+		}
+		h.storage[k] = &corev1.SecurityStorageEntry{
+			Bucket: st.Bucket, Key: st.Key, Revision: st.NextRevision, Data: append([]byte(nil), st.Data...),
+		}
+		res.Found = true
+		res.Revision = st.NextRevision
+	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_DELETE_CAS:
+		k := storageMapKey(st.Bucket, st.Key)
+		cur, exists := h.storage[k]
+		if st.ExpectedRevision != "" && exists && cur.Revision != st.ExpectedRevision {
+			res.Conflict = true
+			return res
+		}
+		delete(h.storage, k)
+	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_BATCH_COMMIT:
+		for _, w := range st.Batch {
+			k := storageMapKey(w.Bucket, w.Key)
+			if w.Remove {
+				delete(h.storage, k)
+			} else {
+				h.storage[k] = &corev1.SecurityStorageEntry{
+					Bucket: w.Bucket, Key: w.Key, Revision: w.NextRevision, Data: append([]byte(nil), w.Data...),
+				}
+			}
+		}
+	case corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL:
+		clear(h.storage)
+		h.loginToken = ""
+	}
+	return res
+}
+
+func (h *p4aSecHarness) getStatesResp(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+	var req v1.GetSecurityStatesRequest
+	_ = proto.Unmarshal(eff.RequestBytes, &req)
+	var out []*v1.SecurityState
+	var headEpoch uint64
+	for _, s := range h.states {
+		st, err := devicesec.ParseState(s.State)
+		if err != nil {
+			continue
+		}
+		if st.Core.Epoch > headEpoch {
+			headEpoch = st.Core.Epoch
+		}
+		if st.Core.Epoch > req.AfterEpoch {
+			out = append(out, s)
+		}
+	}
+	return okRPC(eff.OpId, &v1.GetSecurityStatesResponse{
+		States:    out,
+		HeadEpoch: headEpoch,
+		Lease:     h.leaseRaw,
+	})
+}
+
+func okRPC(opID uint64, msg proto.Message) *corev1.RelayRpcResultEvent {
+	raw, err := proto.Marshal(msg)
+	if err != nil {
+		panic(err)
+	}
+	return &corev1.RelayRpcResultEvent{OpId: opID, HttpStatus: 200, ResponseBytes: raw}
+}
+
+func TestUpdateClientNameInCore(t *testing.T) {
+	t.Run("SuccessTrimsTruncatesRefreshesAndNeverEmitsRenameClientEffect", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		var storedMeta *v1.Envelope
+		var storedRev uint64
+		var listCalls int
+		var putCalls int
+		var pendingPut *corev1.RelayRpcEffect
+
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				listCalls++
+				return okRPC(eff.OpId, &v1.ListDevicesResponse{
+					Devices: []*v1.Device{{
+						Id:           h.selfID,
+						Kind:         v1.DeviceKind_DEVICE_KIND_CLIENT,
+						Meta:         storedMeta,
+						MetaRevision: storedRev,
+					}},
+				})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_META:
+				putCalls++
+				// Pause before replying so we can assert saving=true and dedup while in flight.
+				pendingPut = eff
+				return nil
+			default:
+				return nil
+			}
+		}
+
+		longName := "  " + strings.Repeat("名", int(machine.MaxClientNameLength)+5) + "  "
+		batch := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId:      h.selfID,
+					Name:          longName,
+					HandledInCore: true,
+				},
+			}}},
+		})
+		effs := h.pump(batch)
+		for _, eff := range effs {
+			if eff.GetStorage().GetRenameClient() != nil {
+				t.Fatalf("unexpected transitional RenameClientEffect when handled_in_core=true")
+			}
+		}
+		if pendingPut == nil {
+			t.Fatal("expected PUT_DEVICE_META RelayRpcEffect")
+		}
+		if vm := mustViewClientDetail(t, h.core, h.selfID); !vm.RenameSaving || !text.IsEmpty(vm.RenameError) {
+			t.Fatalf("during save: saving=%v err=%+v, want saving=true err=nil", vm.RenameSaving, vm.RenameError)
+		}
+		if otherVM := mustViewClientDetail(t, h.core, h.machineID); otherVM.RenameSaving {
+			t.Fatalf("saving state leaked to another device's ClientDetailViewModel")
+		}
+
+		// Duplicate submission while in flight must be ignored.
+		dupBatch := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId:      h.selfID,
+					Name:          "ignored-dup",
+					HandledInCore: true,
+				},
+			}}},
+		})
+		h.pump(dupBatch)
+		if putCalls != 1 {
+			t.Fatalf("duplicate submission started second PUT_DEVICE_META (putCalls=%d)", putCalls)
+		}
+
+		var putReq v1.PutDeviceMetaRequest
+		if err := proto.Unmarshal(pendingPut.RequestBytes, &putReq); err != nil {
+			t.Fatalf("unmarshal PutDeviceMetaRequest: %v", err)
+		}
+		storedMeta = putReq.Meta
+		storedRev = putReq.ExpectedRevision + 1
+
+		// Complete PUT_DEVICE_META; Core must clear RenameSaving and trigger ForceRefreshDevices.
+		putRes := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: okRPC(pendingPut.OpId, &v1.PutDeviceMetaResponse{Applied: true}),
+			}}},
+		})
+		h.pump(putRes)
+
+		vm := mustViewClientDetail(t, h.core, h.selfID)
+		if vm.RenameSaving || !text.IsEmpty(vm.RenameError) {
+			t.Fatalf("after save: saving=%v err=%+v, want saving=false err=nil", vm.RenameSaving, vm.RenameError)
+		}
+		wantName := strings.Repeat("名", int(machine.MaxClientNameLength))
+		if vm.CustomName != wantName || vm.DisplayName != wantName {
+			t.Fatalf("updated name = (%q, %q), want %q (listCalls=%d)", vm.CustomName, vm.DisplayName, wantName, listCalls)
+		}
+
+		// RestoreDefault clears custom name to "".
+		pendingPut = nil
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				return okRPC(eff.OpId, &v1.ListDevicesResponse{
+					Devices: []*v1.Device{{
+						Id:           h.selfID,
+						Kind:         v1.DeviceKind_DEVICE_KIND_CLIENT,
+						Meta:         storedMeta,
+						MetaRevision: storedRev,
+					}},
+				})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_META:
+				var req v1.PutDeviceMetaRequest
+				if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+					t.Fatal(err)
+				}
+				storedMeta = req.Meta
+				storedRev = req.ExpectedRevision + 1
+				return okRPC(eff.OpId, &v1.PutDeviceMetaResponse{Applied: true})
+			default:
+				return nil
+			}
+		}
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId:       h.selfID,
+					Name:           "ignored-when-restore-default",
+					RestoreDefault: true,
+					HandledInCore:  true,
+				},
+			}}},
+		}))
+		vm = mustViewClientDetail(t, h.core, h.selfID)
+		if vm.CustomName != "" || vm.RenameSaving || !text.IsEmpty(vm.RenameError) {
+			t.Fatalf("after restore default: customName=%q saving=%v err=%+v", vm.CustomName, vm.RenameSaving, vm.RenameError)
+		}
+	})
+
+	t.Run("RejectsNonSelfDeviceAndSupportsClearError", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		effs := h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId:      h.machineID,
+					Name:          "other",
+					HandledInCore: true,
+				},
+			}}},
+		}))
+		for _, eff := range effs {
+			if eff.GetStorage().GetRenameClient() != nil {
+				t.Fatal("unexpected RenameClientEffect on handled_in_core=true")
+			}
+		}
+		vm := mustViewClientDetail(t, h.core, h.machineID)
+		if vm.RenameSaving {
+			t.Fatal("expected RenameSaving=false after non-self rejection")
+		}
+		if vm.RenameError.GetKey() != text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice {
+			t.Fatalf("RenameError = %+v, want %s", vm.RenameError, text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice)
+		}
+
+		// ClearError resets RenameError without starting an RPC.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId:   h.machineID,
+					ClearError: true,
+				},
+			}}},
+		}))
+		if vm := mustViewClientDetail(t, h.core, h.machineID); !text.IsEmpty(vm.RenameError) {
+			t.Fatalf("expected RenameError cleared, got %+v", vm.RenameError)
+		}
+	})
+
+	t.Run("SurfacesRelayFailureInViewModel", func(t *testing.T) {
+		h := newP4ASecHarness(t, false)
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			return &corev1.RelayRpcResultEvent{
+				OpId:               eff.OpId,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+			}
+		}
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId:      h.selfID,
+					Name:          "Desk",
+					HandledInCore: true,
+				},
+			}}},
+		}))
+		vm := mustViewClientDetail(t, h.core, h.selfID)
+		if vm.RenameSaving || text.IsEmpty(vm.RenameError) {
+			t.Fatalf("after RPC failure: saving=%v err=%+v, want saving=false + localized error", vm.RenameSaving, vm.RenameError)
+		}
+	})
+
+	t.Run("TransitionalFallbackEmitsRenameClientEffectWhenNotHandledInCore", func(t *testing.T) {
+		c := New()
+		batch := c.Dispatch(&corev1.Event{
+			NowMs: 1000,
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{
+					DeviceId: "self-client",
+					Name:     "  Desk Phone  ",
+				},
+			}}},
+		})
+		var got *corev1.RenameClientEffect
+		for _, eff := range batch.Effects {
+			if rc := eff.GetStorage().GetRenameClient(); rc != nil {
+				got = rc
+			}
+		}
+		if got == nil || got.DeviceId != "self-client" || got.Name != "Desk Phone" {
+			t.Fatalf("transitional RenameClientEffect = %+v, want (self-client, Desk Phone)", got)
+		}
+	})
+}
+
+func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
+	t.Run("RemoveDeviceSuccessAndDeleteMachineRecordsSuccess", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		var deleteRecordsRPCs int
+		var putStateRPCs int
+
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
+				putStateRPCs++
+				var req v1.PutSecurityStateRequest
+				if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+					t.Fatal(err)
+				}
+				for _, s := range req.States {
+					h.states = append(h.states, s)
+				}
+				if len(req.Lease) > 0 {
+					h.leaseRaw = req.Lease
+				}
+				headBytes := h.states[len(h.states)-1].State
+				headState, err := devicesec.ParseState(headBytes)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return okRPC(eff.OpId, &v1.PutSecurityStateResponse{
+					HeadEpoch: headState.Core.Epoch,
+					Head:      headBytes,
+				})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_MACHINE_RECORDS:
+				deleteRecordsRPCs++
+				var req v1.DeleteMachineRecordsRequest
+				if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+					t.Fatal(err)
+				}
+				if req.MachineId != h.machineID {
+					t.Fatalf("DeleteMachineRecords machine_id = %q, want %q", req.MachineId, h.machineID)
+				}
+				return okRPC(eff.OpId, &v1.DeleteMachineRecordsResponse{})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				return okRPC(eff.OpId, &v1.ListDevicesResponse{
+					Devices: []*v1.Device{{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT}},
+				})
+			default:
+				return nil
+			}
+		}
+
+		// Step 1: Cannot delete records while machine is still an active member.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_DeleteMachineRecords{
+				DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: h.machineID},
+			}}},
+		}))
+		msVM := mustViewMachineSettings(t, h.core, h.machineID)
+		if msVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED ||
+			msVM.DeviceAction.GetKind() != corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS ||
+			text.IsEmpty(msVM.DeviceAction.GetErrorText()) {
+			t.Fatalf("delete records on live machine = %+v, want FAILED with error", msVM.DeviceAction)
+		}
+		if deleteRecordsRPCs != 0 {
+			t.Fatalf("expected 0 DELETE_MACHINE_RECORDS RPCs while live, got %d", deleteRecordsRPCs)
+		}
+
+		// Step 2: Remove the machine via RemoveDeviceAction.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+				RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+			}}},
+		}))
+		if putStateRPCs == 0 {
+			t.Fatal("expected PUT_SECURITY_STATE RPC during RemoveDeviceAction")
+		}
+		msVM = mustViewMachineSettings(t, h.core, h.machineID)
+		if msVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED ||
+			msVM.DeviceAction.GetKind() != corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE {
+			t.Fatalf("after removeDevice: DeviceAction = %+v, want SUCCEEDED REMOVE_DEVICE", msVM.DeviceAction)
+		}
+		if other := mustViewMachineSettings(t, h.core, "other-machine"); other.DeviceAction != nil {
+			t.Fatalf("DeviceAction leaked to unrelated machine: %+v", other.DeviceAction)
+		}
+		if devVM := mustViewDevices(t, h.core); devVM.DeviceAction.GetDeviceId() != h.machineID {
+			t.Fatalf("DevicesViewModel.DeviceAction = %+v, want device_id=%q", devVM.DeviceAction, h.machineID)
+		}
+
+		// Step 3: Now DeleteMachineRecordsAction succeeds on the archived machine.
+		prevSeq := msVM.DeviceAction.GetSeq()
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_DeleteMachineRecords{
+				DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: h.machineID},
+			}}},
+		}))
+		if deleteRecordsRPCs != 1 {
+			t.Fatalf("DELETE_MACHINE_RECORDS RPCs = %d, want 1", deleteRecordsRPCs)
+		}
+		msVM = mustViewMachineSettings(t, h.core, h.machineID)
+		if msVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED ||
+			msVM.DeviceAction.GetKind() != corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS ||
+			msVM.DeviceAction.GetSeq() <= prevSeq {
+			t.Fatalf("after deleteMachineRecords: DeviceAction = %+v (prevSeq=%d)", msVM.DeviceAction, prevSeq)
+		}
+
+		// MachineSettingsOpenEvent clears non-busy DeviceAction.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineSettingsOpen{
+				MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: h.machineID},
+			}}},
+		})
+		if vm := mustViewMachineSettings(t, h.core, h.machineID); vm.DeviceAction != nil {
+			t.Fatalf("expected MachineSettingsOpen to clear non-busy DeviceAction, got %+v", vm.DeviceAction)
+		}
+	})
+
+	t.Run("RejectsSelfRemovalAndClearsWithClearDeviceActionEvent", func(t *testing.T) {
+		h := newP4ASecHarness(t, false)
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			if eff.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
+				return h.getStatesResp(eff)
+			}
+			return nil
+		}
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+				RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.selfID},
+			}}},
+		}))
+		cdVM := mustViewClientDetail(t, h.core, h.selfID)
+		if cdVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED ||
+			cdVM.DeviceAction.GetErrorText().GetKey() != text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement {
+			t.Fatalf("self removal DeviceAction = %+v, want FAILED with manager-cannot-be-removed key", cdVM.DeviceAction)
+		}
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ClearDeviceAction{
+				ClearDeviceAction: &corev1.ClearDeviceActionEvent{DeviceId: h.selfID},
+			}}},
+		})
+		if vm := mustViewClientDetail(t, h.core, h.selfID); vm.DeviceAction != nil {
+			t.Fatalf("expected ClearDeviceAction to clear DeviceAction, got %+v", vm.DeviceAction)
+		}
+	})
+}
+
+func TestDeleteAccountAction(t *testing.T) {
+	t.Run("FailureSurfacesErrorAndCanBeCleared", func(t *testing.T) {
+		h := newP4ASecHarness(t, false)
+		if as := mustViewAccountSecurity(t, h.core); !as.CanDeleteAccount {
+			t.Fatalf("expected CanDeleteAccount=true for authority")
+		}
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+				return &corev1.RelayRpcResultEvent{
+					OpId:               eff.OpId,
+					TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+				}
+			default:
+				return nil
+			}
+		}
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		}))
+		as := mustViewAccountSecurity(t, h.core)
+		if as.DeleteAccountBusy || text.IsEmpty(as.DeleteAccountError) {
+			t.Fatalf("after failed deleteAccount: busy=%v err=%+v", as.DeleteAccountBusy, as.DeleteAccountError)
+		}
+		if mustViewAppRoot(t, h.core).Stage != corev1.AppRootStage_APP_ROOT_STAGE_READY {
+			t.Fatal("failed DeleteAccountAction must keep AppRootStage READY")
+		}
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{ClearError: true},
+			}}},
+		})
+		if as := mustViewAccountSecurity(t, h.core); !text.IsEmpty(as.DeleteAccountError) {
+			t.Fatalf("expected DeleteAccountError cleared, got %+v", as.DeleteAccountError)
+		}
+	})
+
+	t.Run("SuccessDeletesOnRelayUnregistersPushClearsCachesAndResetsToOnboarding", func(t *testing.T) {
+		h := newP4ASecHarness(t, false)
+		var deleteAccountRPCs int
+		var challenge [32]byte
+		copy(challenge[:], "0123456789abcdef0123456789abcdef")
+
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+				return okRPC(eff.OpId, &v1.GetChallengeResponse{Challenge: challenge[:]})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
+				deleteAccountRPCs++
+				var req v1.DeleteAccountRequest
+				if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+					t.Fatal(err)
+				}
+				if len(req.Signature) != ed25519.SignatureSize {
+					t.Fatalf("invalid signature length %d", len(req.Signature))
+				}
+				return okRPC(eff.OpId, &v1.DeleteAccountResponse{})
+			default:
+				return nil
+			}
+		}
+
+		effs := h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		}))
+		if deleteAccountRPCs != 1 {
+			t.Fatalf("DELETE_ACCOUNT RPCs = %d, want 1", deleteAccountRPCs)
+		}
+		// Must emit local push unregister (and NOT call SetPushSubscription on the deleted account).
+		for _, m := range h.observedRPCs {
+			if m == corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_SUBSCRIPTION || m == corev1.RelayRpcMethod_RELAY_RPC_METHOD_SET_PUSH_TARGET {
+				t.Fatalf("DeleteAccount must not issue relay push unregister RPC %v after account deletion", m)
+			}
+		}
+		var unreg *corev1.UnregisterPushOnExitEffect
+		for _, eff := range effs {
+			if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
+				unreg = u
+			}
+		}
+		if unreg == nil {
+			t.Fatal("expected UnregisterPushOnExitEffect after DeleteAccount succeeds")
+		}
+
+		// Reply PushUnregistered -> must emit ClearAccountCachesEffect directly without a second CLEAR_ALL.
+		afterPush := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId},
+			}}},
+		})
+		if findStorageEffect(afterPush, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
+			t.Fatal("DeleteAccount cleanup must not issue a redundant second CLEAR_ALL storage effect")
+		}
+		clearCaches := findClearCachesEffect(afterPush)
+		if clearCaches == nil || clearCaches.PreserveServer != h.server {
+			t.Fatalf("ClearAccountCachesEffect = %+v, want preserve_server=%q", clearCaches, h.server)
+		}
+
+		// Reply AccountCachesCleared -> Core executes in-place exit reset to ONBOARDING.
+		afterClear := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountCachesCleared{
+				AccountCachesCleared: &corev1.AccountCachesClearedEvent{OpId: clearCaches.OpId},
+			}}},
+		})
+		rc := findRuntimeChangedEffect(afterClear)
+		if rc == nil || rc.Active {
+			t.Fatalf("AccountRuntimeChangedEffect = %+v, want active=false", rc)
+		}
+		if stage := mustViewAppRoot(t, h.core).Stage; stage != corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING {
+			t.Fatalf("AppRootStage = %v, want ONBOARDING", stage)
+		}
+		if as := mustViewAccountSecurity(t, h.core); as.DeleteAccountBusy {
+			t.Fatal("DeleteAccountBusy must be false after in-place exit reset")
+		}
+	})
+}
+
+func TestP4ADemoModeActions(t *testing.T) {
+	c := New()
+	metaSelf, _ := proto.Marshal(&v1.DeviceMeta{Name: "Before", Platform: "web"})
+	metaMini, _ := proto.Marshal(&v1.MachineMeta{Hostname: "Mini"})
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "me",
+					AuthorityDeviceId: "me",
+					TrustedClientIds:  []string{"me", "peer"},
+					TrustedMachineIds: []string{"mini"},
+				},
+				Devices: []*corev1.DemoDevice{
+					{DeviceId: "me", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, RawMeta: metaSelf},
+					{DeviceId: "peer", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT},
+					{DeviceId: "mini", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE},
+				},
+				Machines: []*corev1.DemoMachine{
+					{MachineId: "mini", Online: true, RawMeta: metaMini},
+				},
+			},
+		}}},
+	})
+
+	if as := mustViewAccountSecurity(t, c); as.CanDeleteAccount {
+		t.Fatal("expected CanDeleteAccount=false in demo mode")
+	}
+
+	// Rename self succeeds in demo mode; rename non-self fails.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_010,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "me", Name: "After", HandledInCore: true},
+		}}},
+	})
+	if vm := mustViewClientDetail(t, c, "me"); vm.CustomName != "After" || vm.DisplayName != "After" {
+		t.Fatalf("demo rename self = (%q, %q), want After", vm.CustomName, vm.DisplayName)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_020,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "peer", Name: "Nope", HandledInCore: true},
+		}}},
+	})
+	if vm := mustViewClientDetail(t, c, "peer"); vm.RenameError.GetKey() != text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice {
+		t.Fatalf("demo rename non-self error = %+v", vm.RenameError)
+	}
+
+	// Remove machine archives it; then delete machine records removes it completely.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_030,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+			RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: "mini"},
+		}}},
+	})
+	if vm := mustViewMachineSettings(t, c, "mini"); vm.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED || vm.Member {
+		t.Fatalf("after demo remove mini: member=%v action=%+v", vm.Member, vm.DeviceAction)
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_040,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_DeleteMachineRecords{
+			DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: "mini"},
+		}}},
+	})
+	if vm := mustViewMachineSettings(t, c, "mini"); vm.Found || vm.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED {
+		t.Fatalf("after demo delete records mini: found=%v action=%+v", vm.Found, vm.DeviceAction)
+	}
+}

@@ -127,33 +127,57 @@ public interface SecurityWorkflowActionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getAdoptCreationWithoutCode();
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
    * @return Whether the removeDevice field is set.
    */
   boolean hasRemoveDevice();
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
    * @return The removeDevice.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction getRemoveDevice();
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
    * @return Whether the deleteMachineRecords field is set.
    */
   boolean hasDeleteMachineRecords();
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
    * @return The deleteMachineRecords.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityStringAction getDeleteMachineRecords();
 
   /**
+   * <pre>
+   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
    * @return Whether the deleteAccount field is set.
    */
   boolean hasDeleteAccount();
   /**
+   * <pre>
+   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
    * @return The deleteAccount.
    */
@@ -413,11 +437,19 @@ public interface SecurityWorkflowActionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getClearSecurity();
 
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
    * @return Whether the updateDeviceMeta field is set.
    */
   boolean hasUpdateDeviceMeta();
   /**
+   * <pre>
+   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+   * </pre>
+   *
    * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
    * @return The updateDeviceMeta.
    */

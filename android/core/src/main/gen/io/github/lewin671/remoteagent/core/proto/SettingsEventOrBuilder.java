@@ -307,5 +307,38 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent getPushPrefsApplied();
 
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   * @return Whether the removeDevice field is set.
+   */
+  boolean hasRemoveDevice();
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   * @return The removeDevice.
+   */
+  io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction getRemoveDevice();
+
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   * @return Whether the deleteMachineRecords field is set.
+   */
+  boolean hasDeleteMachineRecords();
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   * @return The deleteMachineRecords.
+   */
+  io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction getDeleteMachineRecords();
+
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   * @return Whether the clearDeviceAction field is set.
+   */
+  boolean hasClearDeviceAction();
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   * @return The clearDeviceAction.
+   */
+  io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent getClearDeviceAction();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

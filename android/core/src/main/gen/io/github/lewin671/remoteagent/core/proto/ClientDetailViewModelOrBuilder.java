@@ -196,4 +196,15 @@ public interface ClientDetailViewModelOrBuilder extends
    * @return The managementHint.
    */
   io.github.lewin671.remoteagent.core.proto.Text getManagementHint();
+
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 22 [json_name = "deviceAction"];</code>
+   * @return Whether the deviceAction field is set.
+   */
+  boolean hasDeviceAction();
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 22 [json_name = "deviceAction"];</code>
+   * @return The deviceAction.
+   */
+  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction();
 }

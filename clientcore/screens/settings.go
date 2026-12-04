@@ -15,6 +15,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"google.golang.org/protobuf/proto"
 )
 
 // MachineSettingsExtra holds per-machine transient and UI-owned settings state in Core.
@@ -104,8 +105,11 @@ type SettingsExtra struct {
 	Machines                map[string]*MachineSettingsExtra
 	PollFeeds               map[string]*MachinePollFeed
 	PendingCleanupMachineID string
+	RenameDeviceID          string
 	RenameSaving            bool
 	RenameError             *corev1.Text
+	DeviceAction            *corev1.DeviceManagementActionState
+	NextDeviceActionSeq     uint64
 	Notifications           NotificationPrefs
 	PushPrefsHydrated       bool
 	PushPrefsCommitted      PushPrefTriplet
@@ -954,6 +958,9 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		AppOnline: onlineWorld,
 		IsManager: isMgr,
 	}
+	if extra.DeviceAction != nil && extra.DeviceAction.DeviceId == machineID {
+		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)
+	}
 	if m == nil {
 		vm.Name = machine.ShortID(machineID)
 		vm.ShortId = machine.ShortMachineID(machineID)
@@ -1559,6 +1566,9 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	if !isMgr && authName != "" {
 		vm.AddDeviceHint = text.Msg(text.KeySecurityAddOnAuthority, text.Str("name", authName))
 	}
+	if extra.DeviceAction != nil {
+		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)
+	}
 	return vm
 }
 
@@ -1588,8 +1598,13 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 		IsSelf:        deviceID == selfID,
 		IsAuthority:   deviceID == authID,
 		MaxNameLength: machine.MaxClientNameLength,
-		RenameSaving:  extra.RenameSaving,
-		RenameError:   extra.RenameError,
+	}
+	if extra.RenameDeviceID == "" || extra.RenameDeviceID == deviceID {
+		vm.RenameSaving = extra.RenameSaving
+		vm.RenameError = extra.RenameError
+	}
+	if extra.DeviceAction != nil && extra.DeviceAction.DeviceId == deviceID {
+		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)
 	}
 	if dev == nil {
 		vm.DisplayName = machine.ShortID(deviceID)

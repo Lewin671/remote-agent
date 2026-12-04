@@ -42,9 +42,10 @@ type SecurityExitState struct {
 	ErrorText      *corev1.Text
 	PushOpID       uint64
 	PushRpcOpID    uint64
-	PushSyncOpID   uint64
-	CacheOpID      uint64
-	PreserveServer string
+	PushSyncOpID      uint64
+	CacheOpID         uint64
+	PreserveServer    string
+	SkipClearSecurity bool
 }
 
 // SecurityUIState stores all Core-owned pre-login, pairing, recovery, handoff, and exit UI state.
@@ -127,6 +128,8 @@ type SecurityUIState struct {
 	SecErrorBanner       SecurityBannerState
 	SecRotationCode      string
 	SecRotationCodeSaved bool
+	DeleteAccountBusy    bool
+	DeleteAccountError   *corev1.Text
 
 	// Handoff
 	HandoffCandidates       []*corev1.SecurityHandoffCandidate
@@ -156,6 +159,7 @@ type SecurityViewContext struct {
 	Devices             []*world.SyncDevice
 	ManagerDisplay      *corev1.Text
 	MachineDisplayName  func(id string) string
+	IsDemo              bool
 }
 
 // FormatSpacedPairingCode formats an 8-digit pairing code as "1234 5678" (or returns trimmed partial digits).
@@ -703,6 +707,9 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 		CanPrepareRotation: isManager && ui.SecRotationCode == "" && !ui.SecBusy && pendingOp == nil,
 		CanPublishRotation: isManager && ui.SecRotationCode != "" && ui.SecRotationCodeSaved && !ui.SecBusy,
 		Busy:               ui.SecBusy,
+		CanDeleteAccount:   isManager && !vc.IsDemo,
+		DeleteAccountBusy:  ui.DeleteAccountBusy,
+		DeleteAccountError: ui.DeleteAccountError,
 	}
 
 	recPending := vc.SyncRecoveryPending

@@ -2113,18 +2113,24 @@ export type SecurityWorkflowActionEvent = Message<"remoteagent.core.v1.SecurityW
     case: "adoptCreationWithoutCode";
   } | {
     /**
+     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
+     *
      * @generated from field: remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12;
      */
     value: SecurityRemoveDeviceAction;
     case: "removeDevice";
   } | {
     /**
+     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
+     *
      * @generated from field: remoteagent.core.v1.SecurityStringAction delete_machine_records = 13;
      */
     value: SecurityStringAction;
     case: "deleteMachineRecords";
   } | {
     /**
+     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
+     *
      * @generated from field: remoteagent.core.v1.SecurityActionEmpty delete_account = 14;
      */
     value: SecurityActionEmpty;
@@ -2269,6 +2275,8 @@ export type SecurityWorkflowActionEvent = Message<"remoteagent.core.v1.SecurityW
     case: "clearSecurity";
   } | {
     /**
+     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
+     *
      * @generated from field: remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38;
      */
     value: SecurityUpdateDeviceMetaAction;

@@ -2550,6 +2550,9 @@ type AccountSecurityViewModel struct {
 	CanPrepareRotation     bool                   `protobuf:"varint,32,opt,name=can_prepare_rotation,json=canPrepareRotation,proto3" json:"can_prepare_rotation,omitempty"`
 	CanPublishRotation     bool                   `protobuf:"varint,33,opt,name=can_publish_rotation,json=canPublishRotation,proto3" json:"can_publish_rotation,omitempty"`
 	Busy                   bool                   `protobuf:"varint,34,opt,name=busy,proto3" json:"busy,omitempty"`
+	CanDeleteAccount       bool                   `protobuf:"varint,35,opt,name=can_delete_account,json=canDeleteAccount,proto3" json:"can_delete_account,omitempty"`
+	DeleteAccountBusy      bool                   `protobuf:"varint,36,opt,name=delete_account_busy,json=deleteAccountBusy,proto3" json:"delete_account_busy,omitempty"`
+	DeleteAccountError     *Text                  `protobuf:"bytes,37,opt,name=delete_account_error,json=deleteAccountError,proto3" json:"delete_account_error,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -2785,6 +2788,27 @@ func (x *AccountSecurityViewModel) GetBusy() bool {
 		return x.Busy
 	}
 	return false
+}
+
+func (x *AccountSecurityViewModel) GetCanDeleteAccount() bool {
+	if x != nil {
+		return x.CanDeleteAccount
+	}
+	return false
+}
+
+func (x *AccountSecurityViewModel) GetDeleteAccountBusy() bool {
+	if x != nil {
+		return x.DeleteAccountBusy
+	}
+	return false
+}
+
+func (x *AccountSecurityViewModel) GetDeleteAccountError() *Text {
+	if x != nil {
+		return x.DeleteAccountError
+	}
+	return nil
 }
 
 type HandoffCandidateItemView struct {
@@ -4539,6 +4563,51 @@ func (x *ExitConfirmAction) GetConfirm() bool {
 	return false
 }
 
+type DeleteAccountAction struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// When true, clears AccountSecurityViewModel.delete_account_error without starting deletion.
+	ClearError    bool `protobuf:"varint,1,opt,name=clear_error,json=clearError,proto3" json:"clear_error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAccountAction) Reset() {
+	*x = DeleteAccountAction{}
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountAction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountAction) ProtoMessage() {}
+
+func (x *DeleteAccountAction) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountAction.ProtoReflect.Descriptor instead.
+func (*DeleteAccountAction) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *DeleteAccountAction) GetClearError() bool {
+	if x != nil {
+		return x.ClearError
+	}
+	return false
+}
+
 type RequestStoragePersistEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OpId          uint64                 `protobuf:"varint,1,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
@@ -4548,7 +4617,7 @@ type RequestStoragePersistEffect struct {
 
 func (x *RequestStoragePersistEffect) Reset() {
 	*x = RequestStoragePersistEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4560,7 +4629,7 @@ func (x *RequestStoragePersistEffect) String() string {
 func (*RequestStoragePersistEffect) ProtoMessage() {}
 
 func (x *RequestStoragePersistEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4573,7 +4642,7 @@ func (x *RequestStoragePersistEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestStoragePersistEffect.ProtoReflect.Descriptor instead.
 func (*RequestStoragePersistEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *RequestStoragePersistEffect) GetOpId() uint64 {
@@ -4595,7 +4664,7 @@ type UnregisterPushOnExitEffect struct {
 
 func (x *UnregisterPushOnExitEffect) Reset() {
 	*x = UnregisterPushOnExitEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4607,7 +4676,7 @@ func (x *UnregisterPushOnExitEffect) String() string {
 func (*UnregisterPushOnExitEffect) ProtoMessage() {}
 
 func (x *UnregisterPushOnExitEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4620,7 +4689,7 @@ func (x *UnregisterPushOnExitEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisterPushOnExitEffect.ProtoReflect.Descriptor instead.
 func (*UnregisterPushOnExitEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *UnregisterPushOnExitEffect) GetOpId() uint64 {
@@ -4640,7 +4709,7 @@ type ClearAccountCachesEffect struct {
 
 func (x *ClearAccountCachesEffect) Reset() {
 	*x = ClearAccountCachesEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4652,7 +4721,7 @@ func (x *ClearAccountCachesEffect) String() string {
 func (*ClearAccountCachesEffect) ProtoMessage() {}
 
 func (x *ClearAccountCachesEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4665,7 +4734,7 @@ func (x *ClearAccountCachesEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClearAccountCachesEffect.ProtoReflect.Descriptor instead.
 func (*ClearAccountCachesEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ClearAccountCachesEffect) GetOpId() uint64 {
@@ -4696,7 +4765,7 @@ type AccountRuntimeChangedEffect struct {
 
 func (x *AccountRuntimeChangedEffect) Reset() {
 	*x = AccountRuntimeChangedEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4708,7 +4777,7 @@ func (x *AccountRuntimeChangedEffect) String() string {
 func (*AccountRuntimeChangedEffect) ProtoMessage() {}
 
 func (x *AccountRuntimeChangedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4721,7 +4790,7 @@ func (x *AccountRuntimeChangedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AccountRuntimeChangedEffect.ProtoReflect.Descriptor instead.
 func (*AccountRuntimeChangedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *AccountRuntimeChangedEffect) GetActive() bool {
@@ -4774,7 +4843,7 @@ type DismissUpgradeNoticeEffect struct {
 
 func (x *DismissUpgradeNoticeEffect) Reset() {
 	*x = DismissUpgradeNoticeEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4786,7 +4855,7 @@ func (x *DismissUpgradeNoticeEffect) String() string {
 func (*DismissUpgradeNoticeEffect) ProtoMessage() {}
 
 func (x *DismissUpgradeNoticeEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[53]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4799,7 +4868,7 @@ func (x *DismissUpgradeNoticeEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DismissUpgradeNoticeEffect.ProtoReflect.Descriptor instead.
 func (*DismissUpgradeNoticeEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{53}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{54}
 }
 
 type PersistLastServerEffect struct {
@@ -4811,7 +4880,7 @@ type PersistLastServerEffect struct {
 
 func (x *PersistLastServerEffect) Reset() {
 	*x = PersistLastServerEffect{}
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4823,7 +4892,7 @@ func (x *PersistLastServerEffect) String() string {
 func (*PersistLastServerEffect) ProtoMessage() {}
 
 func (x *PersistLastServerEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_view_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4836,7 +4905,7 @@ func (x *PersistLastServerEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistLastServerEffect.ProtoReflect.Descriptor instead.
 func (*PersistLastServerEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_security_view_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *PersistLastServerEffect) GetServer() string {
@@ -4982,7 +5051,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\tcan_retry\x18\x14 \x01(\bR\bcanRetry\x12\x12\n" +
 	"\x04busy\x18\x15 \x01(\bR\x04busy\x12G\n" +
 	"\x12remove_old_warning\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x10removeOldWarning\x12?\n" +
-	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\xb3\f\n" +
+	"\x06banner\x18\x17 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\"\xde\r\n" +
 	"\x18AccountSecurityViewModel\x12E\n" +
 	"\asubpage\x18\x01 \x01(\x0e2+.remoteagent.core.v1.AccountSecuritySubpageR\asubpage\x12\x1d\n" +
 	"\n" +
@@ -5015,7 +5084,10 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x12code_saved_checked\x18\x1f \x01(\bR\x10codeSavedChecked\x120\n" +
 	"\x14can_prepare_rotation\x18  \x01(\bR\x12canPrepareRotation\x120\n" +
 	"\x14can_publish_rotation\x18! \x01(\bR\x12canPublishRotation\x12\x12\n" +
-	"\x04busy\x18\" \x01(\bR\x04busy\"u\n" +
+	"\x04busy\x18\" \x01(\bR\x04busy\x12,\n" +
+	"\x12can_delete_account\x18# \x01(\bR\x10canDeleteAccount\x12.\n" +
+	"\x13delete_account_busy\x18$ \x01(\bR\x11deleteAccountBusy\x12K\n" +
+	"\x14delete_account_error\x18% \x01(\v2\x19.remoteagent.core.v1.TextR\x12deleteAccountError\"u\n" +
 	"\x18HandoffCandidateItemView\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12<\n" +
 	"\fdisplay_name\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\vdisplayName\"\xf7\x06\n" +
@@ -5144,7 +5216,10 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x06intent\x18\x01 \x01(\x0e2#.remoteagent.core.v1.ExitIntentKindR\x06intent\x12\x16\n" +
 	"\x06server\x18\x02 \x01(\tR\x06server\"-\n" +
 	"\x11ExitConfirmAction\x12\x18\n" +
-	"\aconfirm\x18\x01 \x01(\bR\aconfirm\"2\n" +
+	"\aconfirm\x18\x01 \x01(\bR\aconfirm\"6\n" +
+	"\x13DeleteAccountAction\x12\x1f\n" +
+	"\vclear_error\x18\x01 \x01(\bR\n" +
+	"clearError\"2\n" +
 	"\x1bRequestStoragePersistEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\"t\n" +
 	"\x1aUnregisterPushOnExitEffect\x12\x13\n" +
@@ -5305,7 +5380,7 @@ func file_remoteagent_core_v1_security_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_security_view_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
-var file_remoteagent_core_v1_security_view_proto_msgTypes = make([]protoimpl.MessageInfo, 55)
+var file_remoteagent_core_v1_security_view_proto_msgTypes = make([]protoimpl.MessageInfo, 56)
 var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(SecurityBannerTone)(0),                   // 0: remoteagent.core.v1.SecurityBannerTone
 	(SecurityBannerAction)(0),                 // 1: remoteagent.core.v1.SecurityBannerAction
@@ -5374,21 +5449,22 @@ var file_remoteagent_core_v1_security_view_proto_goTypes = []any{
 	(*HandoffAction)(nil),                     // 64: remoteagent.core.v1.HandoffAction
 	(*ExitRequestAction)(nil),                 // 65: remoteagent.core.v1.ExitRequestAction
 	(*ExitConfirmAction)(nil),                 // 66: remoteagent.core.v1.ExitConfirmAction
-	(*RequestStoragePersistEffect)(nil),       // 67: remoteagent.core.v1.RequestStoragePersistEffect
-	(*UnregisterPushOnExitEffect)(nil),        // 68: remoteagent.core.v1.UnregisterPushOnExitEffect
-	(*ClearAccountCachesEffect)(nil),          // 69: remoteagent.core.v1.ClearAccountCachesEffect
-	(*AccountRuntimeChangedEffect)(nil),       // 70: remoteagent.core.v1.AccountRuntimeChangedEffect
-	(*DismissUpgradeNoticeEffect)(nil),        // 71: remoteagent.core.v1.DismissUpgradeNoticeEffect
-	(*PersistLastServerEffect)(nil),           // 72: remoteagent.core.v1.PersistLastServerEffect
-	(*Text)(nil),                              // 73: remoteagent.core.v1.Text
-	(v1.DeviceKind)(0),                        // 74: remoteagent.v1.DeviceKind
+	(*DeleteAccountAction)(nil),               // 67: remoteagent.core.v1.DeleteAccountAction
+	(*RequestStoragePersistEffect)(nil),       // 68: remoteagent.core.v1.RequestStoragePersistEffect
+	(*UnregisterPushOnExitEffect)(nil),        // 69: remoteagent.core.v1.UnregisterPushOnExitEffect
+	(*ClearAccountCachesEffect)(nil),          // 70: remoteagent.core.v1.ClearAccountCachesEffect
+	(*AccountRuntimeChangedEffect)(nil),       // 71: remoteagent.core.v1.AccountRuntimeChangedEffect
+	(*DismissUpgradeNoticeEffect)(nil),        // 72: remoteagent.core.v1.DismissUpgradeNoticeEffect
+	(*PersistLastServerEffect)(nil),           // 73: remoteagent.core.v1.PersistLastServerEffect
+	(*Text)(nil),                              // 74: remoteagent.core.v1.Text
+	(v1.DeviceKind)(0),                        // 75: remoteagent.v1.DeviceKind
 }
 var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	73, // 1: remoteagent.core.v1.SecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	74, // 1: remoteagent.core.v1.SecurityBannerView.text:type_name -> remoteagent.core.v1.Text
 	1,  // 2: remoteagent.core.v1.SecurityBannerView.action:type_name -> remoteagent.core.v1.SecurityBannerAction
-	73, // 3: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
-	73, // 4: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
+	74, // 3: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
+	74, // 4: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
 	2,  // 5: remoteagent.core.v1.AppRootViewModel.stage:type_name -> remoteagent.core.v1.AppRootStage
 	25, // 6: remoteagent.core.v1.AppRootViewModel.bootstrap_error:type_name -> remoteagent.core.v1.BootstrapErrorView
 	26, // 7: remoteagent.core.v1.AppRootViewModel.retained_denied:type_name -> remoteagent.core.v1.RetainedDeniedView
@@ -5399,57 +5475,58 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	5,  // 12: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
 	24, // 13: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	6,  // 14: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	73, // 15: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
+	74, // 15: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
 	24, // 16: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	3,  // 17: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
 	30, // 18: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
 	31, // 19: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
 	32, // 20: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
-	73, // 21: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
+	74, // 21: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
 	7,  // 22: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
-	73, // 23: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
-	73, // 24: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
-	73, // 25: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
-	74, // 26: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	73, // 27: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
-	73, // 28: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	74, // 23: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
+	74, // 24: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
+	74, // 25: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
+	75, // 26: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	74, // 27: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
+	74, // 28: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
 	34, // 29: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
-	73, // 30: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
+	74, // 30: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
 	24, // 31: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	8,  // 32: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	73, // 33: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
-	73, // 34: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
-	73, // 35: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	73, // 36: remoteagent.core.v1.AccountSecurityViewModel.recovery_takeover_banner:type_name -> remoteagent.core.v1.Text
-	73, // 37: remoteagent.core.v1.AccountSecurityViewModel.pending_remove_banner:type_name -> remoteagent.core.v1.Text
-	73, // 38: remoteagent.core.v1.AccountSecurityViewModel.authority_error_banner:type_name -> remoteagent.core.v1.Text
-	73, // 39: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
+	74, // 33: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
+	74, // 34: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
+	74, // 35: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	74, // 36: remoteagent.core.v1.AccountSecurityViewModel.recovery_takeover_banner:type_name -> remoteagent.core.v1.Text
+	74, // 37: remoteagent.core.v1.AccountSecurityViewModel.pending_remove_banner:type_name -> remoteagent.core.v1.Text
+	74, // 38: remoteagent.core.v1.AccountSecurityViewModel.authority_error_banner:type_name -> remoteagent.core.v1.Text
+	74, // 39: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
 	24, // 40: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
 	9,  // 41: remoteagent.core.v1.AccountSecurityViewModel.pending_kind:type_name -> remoteagent.core.v1.PendingSecurityOpKind
-	73, // 42: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
-	10, // 43: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
-	37, // 44: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
-	73, // 45: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
-	73, // 46: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
-	24, // 47: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	11, // 48: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	12, // 49: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
-	73, // 50: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
-	73, // 51: remoteagent.core.v1.ExitConfirmView.error_text:type_name -> remoteagent.core.v1.Text
-	13, // 52: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
-	3,  // 53: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	14, // 54: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	15, // 55: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 56: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 57: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 58: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	17, // 59: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 60: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	61, // [61:61] is the sub-list for method output_type
-	61, // [61:61] is the sub-list for method input_type
-	61, // [61:61] is the sub-list for extension type_name
-	61, // [61:61] is the sub-list for extension extendee
-	0,  // [0:61] is the sub-list for field type_name
+	74, // 42: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
+	74, // 43: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
+	10, // 44: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
+	37, // 45: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
+	74, // 46: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
+	74, // 47: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
+	24, // 48: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	11, // 49: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	12, // 50: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
+	74, // 51: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
+	74, // 52: remoteagent.core.v1.ExitConfirmView.error_text:type_name -> remoteagent.core.v1.Text
+	13, // 53: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
+	3,  // 54: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 55: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 56: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 57: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 58: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 59: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 60: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 61: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	62, // [62:62] is the sub-list for method output_type
+	62, // [62:62] is the sub-list for method input_type
+	62, // [62:62] is the sub-list for extension type_name
+	62, // [62:62] is the sub-list for extension extendee
+	0,  // [0:62] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }
@@ -5464,7 +5541,7 @@ func file_remoteagent_core_v1_security_view_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_security_view_proto_rawDesc), len(file_remoteagent_core_v1_security_view_proto_rawDesc)),
 			NumEnums:      18,
-			NumMessages:   55,
+			NumMessages:   56,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

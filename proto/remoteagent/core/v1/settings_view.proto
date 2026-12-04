@@ -563,9 +563,31 @@ message MachineSettingsViewModel {
   bool app_online = 52;
   bool is_manager = 53;
   Text usage_tokens_text = 54;
+  DeviceManagementActionState device_action = 55;
 }
 
 // ---- Devices & Client Detail Screens ----
+
+enum DeviceManagementActionKind {
+  DEVICE_MANAGEMENT_ACTION_KIND_UNSPECIFIED = 0;
+  DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE = 1;
+  DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS = 2;
+}
+
+enum DeviceManagementActionStatus {
+  DEVICE_MANAGEMENT_ACTION_STATUS_IDLE = 0;
+  DEVICE_MANAGEMENT_ACTION_STATUS_BUSY = 1;
+  DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED = 2;
+  DEVICE_MANAGEMENT_ACTION_STATUS_FAILED = 3;
+}
+
+message DeviceManagementActionState {
+  DeviceManagementActionKind kind = 1;
+  string device_id = 2;
+  DeviceManagementActionStatus status = 3;
+  Text error_text = 4;
+  uint64 seq = 5;
+}
 
 message DevicesScreenRequest {}
 
@@ -588,6 +610,7 @@ message DevicesViewModel {
   bool recovery_pending = 16;
   int64 lease_end_ms = 17;
   bool load_failed = 18;
+  DeviceManagementActionState device_action = 19;
 }
 
 enum DiagCheckMark {
@@ -662,6 +685,7 @@ message ClientDetailViewModel {
   bool show_exit_action = 19;
   bool can_remove = 20;
   Text management_hint = 21;
+  DeviceManagementActionState device_action = 22;
 }
 
 // ---- Events & Effects (Settings & Devices) ----
@@ -706,6 +730,26 @@ message UpdateClientNameEvent {
   string device_id = 1;
   string name = 2;
   bool restore_default = 3;
+  // Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
+  // directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
+  // instead of emitting RenameClientEffect.
+  // Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
+  bool handled_in_core = 4;
+  // When true, clears ClientDetailViewModel.rename_error without starting a rename.
+  bool clear_error = 5;
+}
+
+message RemoveDeviceAction {
+  string device_id = 1;
+}
+
+message DeleteMachineRecordsAction {
+  string machine_id = 1;
+}
+
+message ClearDeviceActionEvent {
+  // Optional: when non-empty, only clears if the current non-busy action targets this device.
+  string device_id = 1;
 }
 
 message SetNotificationPrefEvent {
@@ -771,6 +815,7 @@ message DirectPreferenceEffect {
   bool enabled = 2;
 }
 
+// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
 message RenameClientEffect {
   string device_id = 1;
   string name = 2;

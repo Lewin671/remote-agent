@@ -46,6 +46,9 @@ public  final class SettingsEvent extends
     CLIENT_UPDATE_STATE(26),
     CHECK_FOR_UPDATES(27),
     PUSH_PREFS_APPLIED(28),
+    REMOVE_DEVICE(29),
+    DELETE_MACHINE_RECORDS(30),
+    CLEAR_DEVICE_ACTION(31),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -88,6 +91,9 @@ public  final class SettingsEvent extends
         case 26: return CLIENT_UPDATE_STATE;
         case 27: return CHECK_FOR_UPDATES;
         case 28: return PUSH_PREFS_APPLIED;
+        case 29: return REMOVE_DEVICE;
+        case 30: return DELETE_MACHINE_RECORDS;
+        case 31: return CLEAR_DEVICE_ACTION;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1513,6 +1519,162 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int REMOVE_DEVICE_FIELD_NUMBER = 29;
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveDevice() {
+    return eventCase_ == 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction getRemoveDevice() {
+    if (eventCase_ == 29) {
+       return (io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveDevice(io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeRemoveDevice(io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 29 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction.newBuilder((io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 29;
+  }
+  /**
+   * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+   */
+  private void clearRemoveDevice() {
+    if (eventCase_ == 29) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
+  public static final int DELETE_MACHINE_RECORDS_FIELD_NUMBER = 30;
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteMachineRecords() {
+    return eventCase_ == 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction getDeleteMachineRecords() {
+    if (eventCase_ == 30) {
+       return (io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 30 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+   */
+  private void clearDeleteMachineRecords() {
+    if (eventCase_ == 30) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
+  public static final int CLEAR_DEVICE_ACTION_FIELD_NUMBER = 31;
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   */
+  @java.lang.Override
+  public boolean hasClearDeviceAction() {
+    return eventCase_ == 31;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent getClearDeviceAction() {
+    if (eventCase_ == 31) {
+       return (io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setClearDeviceAction(io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 31;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeClearDeviceAction(io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 31 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 31;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+   */
+  private void clearClearDeviceAction() {
+    if (eventCase_ == 31) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2918,6 +3080,150 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveDevice() {
+      return instance.hasRemoveDevice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction getRemoveDevice() {
+      return instance.getRemoveDevice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+     */
+    public Builder setRemoveDevice(io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction value) {
+      copyOnWrite();
+      instance.setRemoveDevice(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+     */
+    public Builder setRemoveDevice(
+        io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveDevice(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+     */
+    public Builder mergeRemoveDevice(io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction value) {
+      copyOnWrite();
+      instance.mergeRemoveDevice(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.RemoveDeviceAction remove_device = 29 [json_name = "removeDevice"];</code>
+     */
+    public Builder clearRemoveDevice() {
+      copyOnWrite();
+      instance.clearRemoveDevice();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteMachineRecords() {
+      return instance.hasDeleteMachineRecords();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction getDeleteMachineRecords() {
+      return instance.getDeleteMachineRecords();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+     */
+    public Builder setDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction value) {
+      copyOnWrite();
+      instance.setDeleteMachineRecords(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+     */
+    public Builder setDeleteMachineRecords(
+        io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteMachineRecords(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+     */
+    public Builder mergeDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction value) {
+      copyOnWrite();
+      instance.mergeDeleteMachineRecords(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeleteMachineRecordsAction delete_machine_records = 30 [json_name = "deleteMachineRecords"];</code>
+     */
+    public Builder clearDeleteMachineRecords() {
+      copyOnWrite();
+      instance.clearDeleteMachineRecords();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+     */
+    @java.lang.Override
+    public boolean hasClearDeviceAction() {
+      return instance.hasClearDeviceAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent getClearDeviceAction() {
+      return instance.getClearDeviceAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+     */
+    public Builder setClearDeviceAction(io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent value) {
+      copyOnWrite();
+      instance.setClearDeviceAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+     */
+    public Builder setClearDeviceAction(
+        io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setClearDeviceAction(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+     */
+    public Builder mergeClearDeviceAction(io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent value) {
+      copyOnWrite();
+      instance.mergeClearDeviceAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ClearDeviceActionEvent clear_device_action = 31 [json_name = "clearDeviceAction"];</code>
+     */
+    public Builder clearClearDeviceAction() {
+      copyOnWrite();
+      instance.clearClearDeviceAction();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -2963,13 +3269,17 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.ClientUpdateStateEvent.class,
             io.github.lewin671.remoteagent.core.proto.CheckForUpdatesEvent.class,
             io.github.lewin671.remoteagent.core.proto.PushPrefsAppliedEvent.class,
+            io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction.class,
+            io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction.class,
+            io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.class,
           };
           java.lang.String info =
-              "\u0000\u001b\u0001\u0000\u0001\u001c\u001b\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001e\u0001\u0000\u0001\u001f\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
               "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000" +
-              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000";
+              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e" +
+              "<\u0000\u001f<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

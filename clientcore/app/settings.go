@@ -7,6 +7,7 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
+	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -678,6 +679,11 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		id := a.MachineSettingsOpen.MachineId
 		me := extra.EnsureMachine(id)
 		me.ToggleBanner = nil
+		if extra.DeviceAction != nil && extra.DeviceAction.Status != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY {
+			extra.DeviceAction = nil
+			c.m.settingsDirty.Devices = true
+			c.m.settingsDirty.ClientDetail = true
+		}
 		if mac := c.m.findMachine(id); mac != nil {
 			installed := lists.MachineInstalledAgents(mac.Meta)
 			for _, ag := range installed {
@@ -839,6 +845,13 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			return nil, true
 		}
 		u := a.UpdateClientName
+		if u.ClearError {
+			if !extra.RenameSaving && (u.DeviceId == "" || extra.RenameDeviceID == u.DeviceId) && extra.RenameError != nil {
+				extra.RenameError = nil
+				c.m.settingsDirty.ClientDetail = true
+			}
+			break
+		}
 		name := strings.TrimSpace(u.Name)
 		if u.RestoreDefault {
 			name = ""
@@ -846,16 +859,100 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if runes := []rune(name); len(runes) > int(machine.MaxClientNameLength) {
 			name = string(runes[:machine.MaxClientNameLength])
 		}
+		if !u.HandledInCore {
+			// Transitional path for unmigrated Android/iOS shells; removed after migration.
+			extra.RenameDeviceID = u.DeviceId
+			extra.RenameError = nil
+			extra.RenameSaving = false
+			c.m.settingsDirty.ClientDetail = true
+			effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_RenameClient{
+				RenameClient: &corev1.RenameClientEffect{
+					DeviceId: u.DeviceId,
+					Name:     name,
+				},
+			}}),
+			)
+			break
+		}
+		if extra.RenameSaving {
+			break
+		}
+		extra.RenameDeviceID = u.DeviceId
 		extra.RenameError = nil
-		extra.RenameSaving = false
+		if c.m.sync.IsDemoMode() {
+			snap := c.m.sync.SecuritySnapshot()
+			if u.DeviceId != "" && snap.SelfDeviceID != "" && u.DeviceId != snap.SelfDeviceID {
+				extra.RenameSaving = false
+				extra.RenameError = text.Msg(text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice)
+				c.m.settingsDirty.ClientDetail = true
+				break
+			}
+			targetID := u.DeviceId
+			if targetID == "" {
+				targetID = snap.SelfDeviceID
+			}
+			c.m.sync.DemoRenameDevice(ctx, targetID, name)
+			extra.RenameSaving = false
+			c.m.settingsDirty.ClientDetail = true
+			c.m.settingsDirty.Devices = true
+			c.m.settingsDirty.Settings = true
+			break
+		}
+		extra.RenameSaving = true
 		c.m.settingsDirty.ClientDetail = true
-		effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_RenameClient{
-			RenameClient: &corev1.RenameClientEffect{
-				DeviceId: u.DeviceId,
-				Name:     name,
-			},
-		}}),
+		c.runSecOp(ctx, security.WorkflowRequest{
+			Kind:     security.WorkflowUpdateDeviceMeta,
+			DeviceID: u.DeviceId,
+			Name:     name,
+		}, func(cbCtx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			extra.RenameSaving = false
+			c.m.settingsDirty.ClientDetail = true
+			c.m.settingsDirty.Devices = true
+			c.m.settingsDirty.Settings = true
+			if !res.Ok {
+				extra.RenameError = errTxt
+				return nil
+			}
+			extra.RenameError = nil
+			c.m.sync.ForceRefreshDevices(cbCtx)
+			return nil
+		})
+
+	case *corev1.SettingsEvent_RemoveDevice:
+		if a.RemoveDevice == nil || a.RemoveDevice.DeviceId == "" {
+			return nil, true
+		}
+		c.startDeviceManagementAction(
+			ctx,
+			extra,
+			corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE,
+			a.RemoveDevice.DeviceId,
 		)
+
+	case *corev1.SettingsEvent_DeleteMachineRecords:
+		if a.DeleteMachineRecords == nil || a.DeleteMachineRecords.MachineId == "" {
+			return nil, true
+		}
+		c.startDeviceManagementAction(
+			ctx,
+			extra,
+			corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS,
+			a.DeleteMachineRecords.MachineId,
+		)
+
+	case *corev1.SettingsEvent_ClearDeviceAction:
+		if a.ClearDeviceAction == nil {
+			return nil, true
+		}
+		id := a.ClearDeviceAction.DeviceId
+		if extra.DeviceAction != nil &&
+			extra.DeviceAction.Status != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY &&
+			(id == "" || extra.DeviceAction.DeviceId == id) {
+			extra.DeviceAction = nil
+			c.m.settingsDirty.Devices = true
+			c.m.settingsDirty.ClientDetail = true
+			c.m.settingsDirty.MachineSettings = true
+		}
 
 	case *corev1.SettingsEvent_SetNotificationPref:
 		if a.SetNotificationPref == nil {
@@ -1060,6 +1157,93 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		extra.Active = true
 	}
 	return effects, handled
+}
+
+func (c *Core) startDeviceManagementAction(
+	ctx *sync.StepContext,
+	extra *screens.SettingsExtra,
+	kind corev1.DeviceManagementActionKind,
+	deviceID string,
+) {
+	if deviceID == "" {
+		return
+	}
+	if extra.DeviceAction != nil && extra.DeviceAction.Status == corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY {
+		return
+	}
+	extra.NextDeviceActionSeq++
+	seq := extra.NextDeviceActionSeq
+	extra.DeviceAction = &corev1.DeviceManagementActionState{
+		Kind:     kind,
+		DeviceId: deviceID,
+		Status:   corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY,
+		Seq:      seq,
+	}
+	c.m.settingsDirty.Devices = true
+	c.m.settingsDirty.ClientDetail = true
+	c.m.settingsDirty.MachineSettings = true
+	c.m.settingsDirty.Settings = true
+
+	if c.m.sync.IsDemoMode() {
+		snap := c.m.sync.SecuritySnapshot()
+		if !snap.IsManager {
+			extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+			extra.DeviceAction.ErrorText = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
+			return
+		}
+		switch kind {
+		case corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE:
+			if deviceID == snap.SelfDeviceID {
+				extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+				extra.DeviceAction.ErrorText = text.Msg(text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement)
+				return
+			}
+			c.m.sync.DemoRemoveDevice(ctx, deviceID)
+		case corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS:
+			var liveInDir bool
+			for _, d := range snap.Devices {
+				if d != nil && d.DeviceID == deviceID {
+					liveInDir = true
+					break
+				}
+			}
+			if liveInDir {
+				extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+				extra.DeviceAction.ErrorText = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
+				return
+			}
+			c.m.sync.DemoDeleteMachineRecords(ctx, deviceID)
+		}
+		extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
+		return
+	}
+
+	wfKind := security.WorkflowRemoveDevice
+	if kind == corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS {
+		wfKind = security.WorkflowDeleteMachineRecords
+	}
+	c.runSecOp(ctx, security.WorkflowRequest{
+		Kind:     wfKind,
+		DeviceID: deviceID,
+	}, func(cbCtx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+		if extra.DeviceAction == nil || extra.DeviceAction.Seq != seq {
+			return nil
+		}
+		c.m.settingsDirty.Devices = true
+		c.m.settingsDirty.ClientDetail = true
+		c.m.settingsDirty.MachineSettings = true
+		c.m.settingsDirty.Settings = true
+		if !res.Ok {
+			extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+			extra.DeviceAction.ErrorText = errTxt
+			return nil
+		}
+		extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
+		extra.DeviceAction.ErrorText = nil
+		c.m.sync.ForceRefreshDevices(cbCtx)
+		c.m.sync.RefreshDirectory(cbCtx)
+		return nil
+	})
 }
 
 func (c *Core) dispatchUpdateSettings(ctx *sync.StepContext, machineID string, next *v1.DaemonSettings, cleanImages bool) {

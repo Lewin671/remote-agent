@@ -5034,14 +5034,17 @@ type SecurityWorkflowActionEvent_AdoptCreationWithoutCode struct {
 }
 
 type SecurityWorkflowActionEvent_RemoveDevice struct {
+	// Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
 	RemoveDevice *SecurityRemoveDeviceAction `protobuf:"bytes,12,opt,name=remove_device,json=removeDevice,proto3,oneof"`
 }
 
 type SecurityWorkflowActionEvent_DeleteMachineRecords struct {
+	// Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
 	DeleteMachineRecords *SecurityStringAction `protobuf:"bytes,13,opt,name=delete_machine_records,json=deleteMachineRecords,proto3,oneof"`
 }
 
 type SecurityWorkflowActionEvent_DeleteAccount struct {
+	// Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
 	DeleteAccount *SecurityActionEmpty `protobuf:"bytes,14,opt,name=delete_account,json=deleteAccount,proto3,oneof"`
 }
 
@@ -5138,6 +5141,7 @@ type SecurityWorkflowActionEvent_ClearSecurity struct {
 }
 
 type SecurityWorkflowActionEvent_UpdateDeviceMeta struct {
+	// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
 	UpdateDeviceMeta *SecurityUpdateDeviceMetaAction `protobuf:"bytes,38,opt,name=update_device_meta,json=updateDeviceMeta,proto3,oneof"`
 }
 

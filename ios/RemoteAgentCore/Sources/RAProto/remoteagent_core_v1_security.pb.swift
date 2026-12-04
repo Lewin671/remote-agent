@@ -1793,6 +1793,7 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .adoptCreationWithoutCode(newValue)}
   }
 
+  /// Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
   public var removeDevice: PBSecurityRemoveDeviceAction {
     get {
       if case .removeDevice(let v)? = action {return v}
@@ -1801,6 +1802,7 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .removeDevice(newValue)}
   }
 
+  /// Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
   public var deleteMachineRecords: PBSecurityStringAction {
     get {
       if case .deleteMachineRecords(let v)? = action {return v}
@@ -1809,6 +1811,7 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .deleteMachineRecords(newValue)}
   }
 
+  /// Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
   public var deleteAccount: PBSecurityActionEmpty {
     get {
       if case .deleteAccount(let v)? = action {return v}
@@ -2001,6 +2004,7 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .clearSecurity_p(newValue)}
   }
 
+  /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
   public var updateDeviceMeta: PBSecurityUpdateDeviceMetaAction {
     get {
       if case .updateDeviceMeta(let v)? = action {return v}
@@ -2054,8 +2058,11 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     case confirmCreationCodeSaved(PBSecurityActionEmpty)
     case continueCreation(PBSecurityStringAction)
     case adoptCreationWithoutCode(PBSecurityActionEmpty)
+    /// Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
     case removeDevice(PBSecurityRemoveDeviceAction)
+    /// Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
     case deleteMachineRecords(PBSecurityStringAction)
+    /// Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
     case deleteAccount(PBSecurityActionEmpty)
     case prepareRecoveryRotation(PBSecurityActionEmpty)
     case confirmRecoveryRotation(PBSecurityActionEmpty)
@@ -2080,6 +2087,7 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     case discardRejectedRecovery(PBSecurityActionEmpty)
     case checkExitAdvice(PBSecurityActionEmpty)
     case clearSecurity_p(PBSecurityActionEmpty)
+    /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
     case updateDeviceMeta(PBSecurityUpdateDeviceMetaAction)
     case listHandoffCandidates(PBSecurityActionEmpty)
     case getStatus(PBSecurityActionEmpty)

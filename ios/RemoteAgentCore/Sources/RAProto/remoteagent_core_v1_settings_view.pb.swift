@@ -676,6 +676,86 @@ public enum PBClientIconKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBDeviceManagementActionKind: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case removeDevice // = 1
+  case deleteMachineRecords // = 2
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .removeDevice
+    case 2: self = .deleteMachineRecords
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .removeDevice: return 1
+    case .deleteMachineRecords: return 2
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBDeviceManagementActionKind] = [
+    .unspecified,
+    .removeDevice,
+    .deleteMachineRecords,
+  ]
+
+}
+
+public enum PBDeviceManagementActionStatus: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case idle // = 0
+  case busy // = 1
+  case succeeded // = 2
+  case failed // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .idle
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .idle
+    case 1: self = .busy
+    case 2: self = .succeeded
+    case 3: self = .failed
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .idle: return 0
+    case .busy: return 1
+    case .succeeded: return 2
+    case .failed: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBDeviceManagementActionStatus] = [
+    .idle,
+    .busy,
+    .succeeded,
+    .failed,
+  ]
+
+}
+
 public enum PBDiagCheckMark: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -3080,11 +3160,49 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
   /// Clears the value of `usageTokensText`. Subsequent reads from it will return its default value.
   public mutating func clearUsageTokensText() {_uniqueStorage()._usageTokensText = nil}
 
+  public var deviceAction: PBDeviceManagementActionState {
+    get {return _storage._deviceAction ?? PBDeviceManagementActionState()}
+    set {_uniqueStorage()._deviceAction = newValue}
+  }
+  /// Returns true if `deviceAction` has been explicitly set.
+  public var hasDeviceAction: Bool {return _storage._deviceAction != nil}
+  /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
+  public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+public struct PBDeviceManagementActionState: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var kind: PBDeviceManagementActionKind = .unspecified
+
+  public var deviceID: String = String()
+
+  public var status: PBDeviceManagementActionStatus = .idle
+
+  public var errorText: PBCoreText {
+    get {return _errorText ?? PBCoreText()}
+    set {_errorText = newValue}
+  }
+  /// Returns true if `errorText` has been explicitly set.
+  public var hasErrorText: Bool {return self._errorText != nil}
+  /// Clears the value of `errorText`. Subsequent reads from it will return its default value.
+  public mutating func clearErrorText() {self._errorText = nil}
+
+  public var seq: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _errorText: PBCoreText? = nil
 }
 
 public struct PBDevicesScreenRequest: Sendable {
@@ -3207,6 +3325,15 @@ public struct PBDevicesViewModel: @unchecked Sendable {
     get {return _storage._loadFailed}
     set {_uniqueStorage()._loadFailed = newValue}
   }
+
+  public var deviceAction: PBDeviceManagementActionState {
+    get {return _storage._deviceAction ?? PBDeviceManagementActionState()}
+    set {_uniqueStorage()._deviceAction = newValue}
+  }
+  /// Returns true if `deviceAction` has been explicitly set.
+  public var hasDeviceAction: Bool {return _storage._deviceAction != nil}
+  /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
+  public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3574,6 +3701,15 @@ public struct PBClientDetailViewModel: @unchecked Sendable {
   /// Clears the value of `managementHint`. Subsequent reads from it will return its default value.
   public mutating func clearManagementHint() {_uniqueStorage()._managementHint = nil}
 
+  public var deviceAction: PBDeviceManagementActionState {
+    get {return _storage._deviceAction ?? PBDeviceManagementActionState()}
+    set {_uniqueStorage()._deviceAction = newValue}
+  }
+  /// Returns true if `deviceAction` has been explicitly set.
+  public var hasDeviceAction: Bool {return _storage._deviceAction != nil}
+  /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
+  public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3737,6 +3873,52 @@ public struct PBUpdateClientNameEvent: Sendable {
   public var name: String = String()
 
   public var restoreDefault: Bool = false
+
+  /// Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
+  /// directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
+  /// instead of emitting RenameClientEffect.
+  /// Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
+  public var handledInCore: Bool = false
+
+  /// When true, clears ClientDetailViewModel.rename_error without starting a rename.
+  public var clearError_p: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBRemoveDeviceAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var deviceID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBDeleteMachineRecordsAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machineID: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBClearDeviceActionEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// Optional: when non-empty, only clears if the current non-busy action targets this device.
+  public var deviceID: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3959,6 +4141,7 @@ public struct PBDirectPreferenceEffect: Sendable {
   public init() {}
 }
 
+/// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
 public struct PBRenameClientEffect: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4065,6 +4248,14 @@ extension PBMachineCardMetaIcon: SwiftProtobuf._ProtoNameProviding {
 
 extension PBClientIconKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0CLIENT_ICON_KIND_UNSPECIFIED\0\u{1}CLIENT_ICON_KIND_PHONE\0\u{1}CLIENT_ICON_KIND_TABLET\0\u{1}CLIENT_ICON_KIND_BROWSER\0\u{1}CLIENT_ICON_KIND_DESKTOP\0")
+}
+
+extension PBDeviceManagementActionKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DEVICE_MANAGEMENT_ACTION_KIND_UNSPECIFIED\0\u{1}DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE\0\u{1}DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS\0")
+}
+
+extension PBDeviceManagementActionStatus: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0DEVICE_MANAGEMENT_ACTION_STATUS_IDLE\0\u{1}DEVICE_MANAGEMENT_ACTION_STATUS_BUSY\0\u{1}DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED\0\u{1}DEVICE_MANAGEMENT_ACTION_STATUS_FAILED\0")
 }
 
 extension PBDiagCheckMark: SwiftProtobuf._ProtoNameProviding {
@@ -7370,7 +7561,7 @@ extension PBMachineManagementActionsView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{1}unlinked\0\u{3}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{3}has_unverified_cli\0\u{3}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{3}available_agents\0\u{3}selected_agent\0\u{3}agent_defaults\0\u{3}approval_timeout_choices\0\u{3}selected_approval_timeout_seconds\0\u{3}idle_close_choices\0\u{3}selected_idle_close_minutes\0\u{3}attachment_storage\0\u{1}projects\0\u{1}management\0\u{1}loading\0\u{3}show_cli_switches\0\u{3}cli_switches_editable\0\u{3}cli_switches_lease_expired\0\u{3}cli_switches_disabled_reason\0\u{3}cli_switches_conflict_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{3}usage_total_tokens\0\u{3}usage_fallback_thirty_days\0\u{3}usage_cached_offline\0\u{3}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{1}unlinked\0\u{3}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{3}has_unverified_cli\0\u{3}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{3}available_agents\0\u{3}selected_agent\0\u{3}agent_defaults\0\u{3}approval_timeout_choices\0\u{3}selected_approval_timeout_seconds\0\u{3}idle_close_choices\0\u{3}selected_idle_close_minutes\0\u{3}attachment_storage\0\u{1}projects\0\u{1}management\0\u{1}loading\0\u{3}show_cli_switches\0\u{3}cli_switches_editable\0\u{3}cli_switches_lease_expired\0\u{3}cli_switches_disabled_reason\0\u{3}cli_switches_conflict_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{3}usage_total_tokens\0\u{3}usage_fallback_thirty_days\0\u{3}usage_cached_offline\0\u{3}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0\u{3}device_action\0")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -7427,6 +7618,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _appOnline: Bool = false
     var _isManager: Bool = false
     var _usageTokensText: PBCoreText? = nil
+    var _deviceAction: PBDeviceManagementActionState? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7491,6 +7683,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _appOnline = source._appOnline
       _isManager = source._isManager
       _usageTokensText = source._usageTokensText
+      _deviceAction = source._deviceAction
     }
   }
 
@@ -7563,6 +7756,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 52: try { try decoder.decodeSingularBoolField(value: &_storage._appOnline) }()
         case 53: try { try decoder.decodeSingularBoolField(value: &_storage._isManager) }()
         case 54: try { try decoder.decodeSingularMessageField(value: &_storage._usageTokensText) }()
+        case 55: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
         default: break
         }
       }
@@ -7737,6 +7931,9 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._usageTokensText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 54)
       } }()
+      try { if let v = _storage._deviceAction {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 55)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7800,10 +7997,65 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._appOnline != rhs_storage._appOnline {return false}
         if _storage._isManager != rhs_storage._isManager {return false}
         if _storage._usageTokensText != rhs_storage._usageTokensText {return false}
+        if _storage._deviceAction != rhs_storage._deviceAction {return false}
         return true
       }
       if !storagesAreEqual {return false}
     }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBDeviceManagementActionState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DeviceManagementActionState"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}device_id\0\u{1}status\0\u{3}error_text\0\u{1}seq\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
+      case 3: try { try decoder.decodeSingularEnumField(value: &self.status) }()
+      case 4: try { try decoder.decodeSingularMessageField(value: &self._errorText) }()
+      case 5: try { try decoder.decodeSingularUInt64Field(value: &self.seq) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.kind != .unspecified {
+      try visitor.visitSingularEnumField(value: self.kind, fieldNumber: 1)
+    }
+    if !self.deviceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 2)
+    }
+    if self.status != .idle {
+      try visitor.visitSingularEnumField(value: self.status, fieldNumber: 3)
+    }
+    try { if let v = self._errorText {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+    } }()
+    if self.seq != 0 {
+      try visitor.visitSingularUInt64Field(value: self.seq, fieldNumber: 5)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBDeviceManagementActionState, rhs: PBDeviceManagementActionState) -> Bool {
+    if lhs.kind != rhs.kind {return false}
+    if lhs.deviceID != rhs.deviceID {return false}
+    if lhs.status != rhs.status {return false}
+    if lhs._errorText != rhs._errorText {return false}
+    if lhs.seq != rhs.seq {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -7830,7 +8082,7 @@ extension PBDevicesScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DevicesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{3}device_action\0")
 
   fileprivate class _StorageClass {
     var _isManager: Bool = false
@@ -7851,6 +8103,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _recoveryPending: Bool = false
     var _leaseEndMs: Int64 = 0
     var _loadFailed: Bool = false
+    var _deviceAction: PBDeviceManagementActionState? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7879,6 +8132,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _recoveryPending = source._recoveryPending
       _leaseEndMs = source._leaseEndMs
       _loadFailed = source._loadFailed
+      _deviceAction = source._deviceAction
     }
   }
 
@@ -7915,6 +8169,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._recoveryPending) }()
         case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._leaseEndMs) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._loadFailed) }()
+        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
         default: break
         }
       }
@@ -7981,6 +8236,9 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       if _storage._loadFailed != false {
         try visitor.visitSingularBoolField(value: _storage._loadFailed, fieldNumber: 18)
       }
+      try { if let v = _storage._deviceAction {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8008,6 +8266,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._recoveryPending != rhs_storage._recoveryPending {return false}
         if _storage._leaseEndMs != rhs_storage._leaseEndMs {return false}
         if _storage._loadFailed != rhs_storage._loadFailed {return false}
+        if _storage._deviceAction != rhs_storage._deviceAction {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8416,7 +8675,7 @@ extension PBClientDetailScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{3}can_remove\0\u{3}management_hint\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{3}can_remove\0\u{3}management_hint\0\u{3}device_action\0")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
@@ -8440,6 +8699,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _showExitAction: Bool = false
     var _canRemove: Bool = false
     var _managementHint: PBCoreText? = nil
+    var _deviceAction: PBDeviceManagementActionState? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8471,6 +8731,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _showExitAction = source._showExitAction
       _canRemove = source._canRemove
       _managementHint = source._managementHint
+      _deviceAction = source._deviceAction
     }
   }
 
@@ -8510,6 +8771,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._showExitAction) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._managementHint) }()
+        case 22: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
         default: break
         }
       }
@@ -8585,6 +8847,9 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._managementHint {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
       } }()
+      try { if let v = _storage._deviceAction {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8615,6 +8880,7 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._showExitAction != rhs_storage._showExitAction {return false}
         if _storage._canRemove != rhs_storage._canRemove {return false}
         if _storage._managementHint != rhs_storage._managementHint {return false}
+        if _storage._deviceAction != rhs_storage._deviceAction {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8874,7 +9140,7 @@ extension PBUpdateDirectPreferenceEvent: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UpdateClientNameEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}name\0\u{3}restore_default\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}name\0\u{3}restore_default\0\u{3}handled_in_core\0\u{3}clear_error\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8885,6 +9151,8 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.restoreDefault) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.handledInCore) }()
+      case 5: try { try decoder.decodeSingularBoolField(value: &self.clearError_p) }()
       default: break
       }
     }
@@ -8900,6 +9168,12 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.restoreDefault != false {
       try visitor.visitSingularBoolField(value: self.restoreDefault, fieldNumber: 3)
     }
+    if self.handledInCore != false {
+      try visitor.visitSingularBoolField(value: self.handledInCore, fieldNumber: 4)
+    }
+    if self.clearError_p != false {
+      try visitor.visitSingularBoolField(value: self.clearError_p, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8907,6 +9181,98 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.name != rhs.name {return false}
     if lhs.restoreDefault != rhs.restoreDefault {return false}
+    if lhs.handledInCore != rhs.handledInCore {return false}
+    if lhs.clearError_p != rhs.clearError_p {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBRemoveDeviceAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".RemoveDeviceAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.deviceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBRemoveDeviceAction, rhs: PBRemoveDeviceAction) -> Bool {
+    if lhs.deviceID != rhs.deviceID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBDeleteMachineRecordsAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DeleteMachineRecordsAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machineID.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBDeleteMachineRecordsAction, rhs: PBDeleteMachineRecordsAction) -> Bool {
+    if lhs.machineID != rhs.machineID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBClearDeviceActionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ClearDeviceActionEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.deviceID.isEmpty {
+      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBClearDeviceActionEvent, rhs: PBClearDeviceActionEvent) -> Bool {
+    if lhs.deviceID != rhs.deviceID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

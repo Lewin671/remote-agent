@@ -1002,6 +1002,106 @@ public  final class AccountSecurityViewModel extends
     busy_ = false;
   }
 
+  public static final int CAN_DELETE_ACCOUNT_FIELD_NUMBER = 35;
+  private boolean canDeleteAccount_;
+  /**
+   * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+   * @return The canDeleteAccount.
+   */
+  @java.lang.Override
+  public boolean getCanDeleteAccount() {
+    return canDeleteAccount_;
+  }
+  /**
+   * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+   * @param value The canDeleteAccount to set.
+   */
+  private void setCanDeleteAccount(boolean value) {
+    
+    canDeleteAccount_ = value;
+  }
+  /**
+   * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+   */
+  private void clearCanDeleteAccount() {
+
+    canDeleteAccount_ = false;
+  }
+
+  public static final int DELETE_ACCOUNT_BUSY_FIELD_NUMBER = 36;
+  private boolean deleteAccountBusy_;
+  /**
+   * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+   * @return The deleteAccountBusy.
+   */
+  @java.lang.Override
+  public boolean getDeleteAccountBusy() {
+    return deleteAccountBusy_;
+  }
+  /**
+   * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+   * @param value The deleteAccountBusy to set.
+   */
+  private void setDeleteAccountBusy(boolean value) {
+    
+    deleteAccountBusy_ = value;
+  }
+  /**
+   * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+   */
+  private void clearDeleteAccountBusy() {
+
+    deleteAccountBusy_ = false;
+  }
+
+  public static final int DELETE_ACCOUNT_ERROR_FIELD_NUMBER = 37;
+  private io.github.lewin671.remoteagent.core.proto.Text deleteAccountError_;
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteAccountError() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDeleteAccountError() {
+    return deleteAccountError_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deleteAccountError_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteAccountError(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    deleteAccountError_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeleteAccountError(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (deleteAccountError_ != null &&
+        deleteAccountError_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      deleteAccountError_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deleteAccountError_).mergeFrom(value).buildPartial();
+    } else {
+      deleteAccountError_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+   */
+  private void clearDeleteAccountError() {
+    deleteAccountError_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2120,6 +2220,109 @@ public  final class AccountSecurityViewModel extends
       return this;
     }
 
+    /**
+     * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+     * @return The canDeleteAccount.
+     */
+    @java.lang.Override
+    public boolean getCanDeleteAccount() {
+      return instance.getCanDeleteAccount();
+    }
+    /**
+     * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+     * @param value The canDeleteAccount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanDeleteAccount(boolean value) {
+      copyOnWrite();
+      instance.setCanDeleteAccount(value);
+      return this;
+    }
+    /**
+     * <code>bool can_delete_account = 35 [json_name = "canDeleteAccount"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanDeleteAccount() {
+      copyOnWrite();
+      instance.clearCanDeleteAccount();
+      return this;
+    }
+
+    /**
+     * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+     * @return The deleteAccountBusy.
+     */
+    @java.lang.Override
+    public boolean getDeleteAccountBusy() {
+      return instance.getDeleteAccountBusy();
+    }
+    /**
+     * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+     * @param value The deleteAccountBusy to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDeleteAccountBusy(boolean value) {
+      copyOnWrite();
+      instance.setDeleteAccountBusy(value);
+      return this;
+    }
+    /**
+     * <code>bool delete_account_busy = 36 [json_name = "deleteAccountBusy"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDeleteAccountBusy() {
+      copyOnWrite();
+      instance.clearDeleteAccountBusy();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteAccountError() {
+      return instance.hasDeleteAccountError();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDeleteAccountError() {
+      return instance.getDeleteAccountError();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+     */
+    public Builder setDeleteAccountError(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDeleteAccountError(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+     */
+    public Builder setDeleteAccountError(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteAccountError(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+     */
+    public Builder mergeDeleteAccountError(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDeleteAccountError(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
+     */
+    public Builder clearDeleteAccountError() {  copyOnWrite();
+      instance.clearDeleteAccountError();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AccountSecurityViewModel)
   }
   @java.lang.Override
@@ -2166,14 +2369,17 @@ public  final class AccountSecurityViewModel extends
             "canPrepareRotation_",
             "canPublishRotation_",
             "busy_",
+            "canDeleteAccount_",
+            "deleteAccountBusy_",
+            "deleteAccountError_",
           };
           java.lang.String info =
-              "\u0000\u001d\u0000\u0001\u0001\"\u001d\u0000\u0000\u0000\u0001\f\u0002\u0007\u0003" +
-              "\u1009\u0000\u0004\u0002\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u0007\b\u0007" +
-              "\t\u0007\u000b\u0007\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u0007\u0010\u0007\u0011" +
-              "\u1009\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u1009\u0007\u0015\u0007\u0016" +
-              "\f\u0017\u0007\u0018\u0007\u0019\u0007\u001e\u0208\u001f\u0007 \u0007!\u0007\"\u0007" +
-              "";
+              "\u0000 \u0000\u0001\u0001% \u0000\u0000\u0000\u0001\f\u0002\u0007\u0003\u1009\u0000" +
+              "\u0004\u0002\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u0007\b\u0007\t\u0007\u000b" +
+              "\u0007\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u0007\u0010\u0007\u0011\u1009\u0004" +
+              "\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u1009\u0007\u0015\u0007\u0016\f\u0017" +
+              "\u0007\u0018\u0007\u0019\u0007\u001e\u0208\u001f\u0007 \u0007!\u0007\"\u0007#\u0007" +
+              "$\u0007%\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
