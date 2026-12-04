@@ -481,9 +481,9 @@ class RaApp : Application() {
             io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
             io.github.lewin671.remoteagent.ui.HomeScopes.clear(this@RaApp)
             getSystemService(NotificationManager::class.java).cancelAll()
-            leaving?.clearAllDraftsAndWait()
-            leaving?.clearAllSharedFilesAndWait()
             leaving?.closeAndDrainCache()
+            host.clearAllDraftsAndWait()
+            host.clearAllSharedFilesAndWait()
             try {
                 withContext(Dispatchers.IO) {
                     if (testSecurityStore == null) vault.clear()
