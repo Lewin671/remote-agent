@@ -6,8 +6,8 @@ import Testing
 
 @testable import RemoteAgent
 
-/// Shell-side tests for 电脑状态 demo fixtures and watch ref-counting.
-/// Poll scheduling, hysteresis, scrub math, and cleanup routing live in `clientcore`.
+/// Shell-side tests for 电脑状态 demo fixtures and chart rendering.
+/// Poll scheduling, watch ref-counting/mode merge, hysteresis, scrub math, and cleanup routing live in `clientcore`.
 @MainActor
 @Suite struct MachineStatusScreenTests {
     @Test func demoFixturesKeepExpectedSampleShapes() throws {
@@ -50,22 +50,6 @@ import Testing
         await host.releaseMachineStatusWatch(token)
         #expect(ms.found && ms.showStatusEntry)
         #expect(labelsZh == ["CPU，23%", "内存，70%", "磁盘可用，42 GB"])
-    }
-
-    @Test func watchTokensRefCountAndPreferLiveMode() async {
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-watch-\(UUID())")!)
-        let model = AppModel(settings: settings)
-        model.showDemo(account: Demo.account, remote: Demo.remote(), world: Demo.world(.everyday))
-        defer { model.closeSyncForTest() }
-        let host = model.context!.coreHost
-
-        let overview = await host.acquireMachineStatusWatch("mac", mode: .overview)
-        let live = await host.acquireMachineStatusWatch("mac", mode: .live)
-        // Release overview while live remains active.
-        await host.releaseMachineStatusWatch(overview)
-        let machineID = model.context?.core.machineStatus.machineID ?? ""
-        #expect(machineID.isEmpty || machineID == "mac")
-        await host.releaseMachineStatusWatch(live)
     }
 
     @Test func localeChangedEventUpdatesCoreFormattedNumbers() async throws {

@@ -127,13 +127,19 @@ extension CoreHost {
     }
 
     func acquireMachineStatusWatch(_ machineID: String, mode: PBMachinePollMode) async -> UUID? {
-        guard !closed, !machineID.isEmpty else { return nil }
+        guard !closed, !machineID.isEmpty, mode != .off, mode != .unspecified else { return nil }
         let token = UUID()
-        machineStatusWatches[token] = MachineStatusWatchEntry(token: token, machineID: machineID, mode: mode)
         if mode == .live {
             activeMachineStatusID = machineID
         }
-        await syncMachineStatusWatch(machineID: machineID)
+        await dispatch {
+            $0.settings.machineStatusWatch = .with {
+                $0.machineID = machineID
+                $0.visible = true
+                $0.mode = mode
+                $0.watcherID = token.uuidString
+            }
+        }
         if mode == .live {
             await renderTargets([.machineStatus])
         }
@@ -141,20 +147,12 @@ extension CoreHost {
     }
 
     func releaseMachineStatusWatch(_ token: UUID?) async {
-        guard let token, let entry = machineStatusWatches.removeValue(forKey: token) else { return }
-        guard !closed else { return }
-        await syncMachineStatusWatch(machineID: entry.machineID)
-    }
-
-    func syncMachineStatusWatch(machineID: String) async {
-        let active = machineStatusWatches.values.filter { $0.machineID == machineID }
-        let visible = !active.isEmpty
-        let mode: PBMachinePollMode = active.contains(where: { $0.mode == .live }) ? .live : .overview
+        guard let token, !closed else { return }
         await dispatch {
             $0.settings.machineStatusWatch = .with {
-                $0.machineID = machineID
-                $0.visible = visible
-                $0.mode = mode
+                $0.visible = false
+                $0.mode = .off
+                $0.watcherID = token.uuidString
             }
         }
     }

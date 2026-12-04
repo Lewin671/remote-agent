@@ -159,12 +159,6 @@ actor CoreHost {
         var window: PBSessionWindowRequest
     }
 
-    struct MachineStatusWatchEntry {
-        let token: UUID
-        let machineID: String
-        let mode: PBMachinePollMode
-    }
-
     let client: CoreClient
     var executor: (any CoreHostExecutor)?
     let accountBox: OSAllocatedUnfairLock<Account>
@@ -224,7 +218,6 @@ actor CoreHost {
     var activeScheduleDetail: (machineID: String, taskID: String)?
     var scheduleStripWatches: [UUID: String] = [:]
     var activeDirPickers: [UUID: String] = [:]
-    var machineStatusWatches: [UUID: MachineStatusWatchEntry] = [:]
     var activeDirectDiagnosticsID = ""
     var activeSubscreens: Set<PBCoreScreenTarget> = []
     var accountDeletionOpen = false
@@ -358,7 +351,6 @@ actor CoreHost {
         sessionWatchOrder.removeAll()
         scheduleStripWatches.removeAll()
         activeDirPickers.removeAll()
-        machineStatusWatches.removeAll()
         activeProjectKey = ""
         activeNewSessionProjectKey = ""
         activeManageMachineID = ""
