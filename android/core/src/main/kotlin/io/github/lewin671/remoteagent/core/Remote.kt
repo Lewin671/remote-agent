@@ -957,7 +957,7 @@ class Remote(
     fun pauseSharedFileDownload(sessionId: String, fileId: String) = coreHost.pauseSharedFileDownload(sessionId, fileId)
     fun cancelSharedFileDownload(sessionId: String, fileId: String) = coreHost.cancelSharedFileDownload(sessionId, fileId)
     fun deleteSharedFileLocal(sessionId: String, fileId: String) = coreHost.deleteSharedFileLocal(sessionId, fileId)
-    fun setSharedFileVisibleSession(sessionId: String) = coreHost.setSharedFileVisibleSession(sessionId)
+    fun setVisibleSession(ownerId: String, sessionId: String) = coreHost.setVisibleSession(ownerId, sessionId)
     fun forgetSharedFileSession(sessionId: String) = coreHost.forgetSharedFileSession(sessionId)
     fun clearAllSharedFiles() = coreHost.clearAllSharedFiles()
     suspend fun clearAllSharedFilesAndWait() = coreHost.clearAllSharedFilesAndWait()

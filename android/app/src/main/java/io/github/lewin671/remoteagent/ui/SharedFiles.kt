@@ -13,7 +13,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -35,9 +34,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionSharedFileItem
@@ -233,26 +229,6 @@ internal fun SharedFileHost(
     }
     liveHost.requestStoragePermission = {
         permLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-    }
-
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(manager, sessionId, lifecycle) {
-        val token = Any()
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            manager.enterVisibleSession(token, sessionId)
-        }
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> manager.enterVisibleSession(token, sessionId)
-                Lifecycle.Event.ON_PAUSE -> manager.leaveVisibleSession(token)
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            manager.leaveVisibleSession(token)
-        }
     }
 
     LaunchedEffect(manager, sessionId) {

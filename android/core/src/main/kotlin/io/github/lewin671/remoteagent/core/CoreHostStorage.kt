@@ -619,10 +619,6 @@ sealed interface CoreHostStorageOps {
         setSchedules(ScheduleEvent.newBuilder().setScheduleRefresh(ScheduleStringAction.newBuilder().setValue(machineId)))
     }
 
-    fun setScheduleVisibleSession(sessionId: String) = host.send {
-        setSchedules(ScheduleEvent.newBuilder().setScheduleSetVisibleSession(ScheduleStringAction.newBuilder().setValue(sessionId)))
-    }
-
     fun openScheduleList(open: Boolean? = null) = host.send {
         val b = ScheduleBoolAction.newBuilder()
         open?.let { b.setValue(it) }

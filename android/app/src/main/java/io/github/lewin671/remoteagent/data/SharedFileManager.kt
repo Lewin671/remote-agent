@@ -56,10 +56,6 @@ class SharedFileManager(
     private val _completions = MutableSharedFlow<SharedFileCompletedEffect>(extraBufferCapacity = 32)
     val completions: SharedFlow<SharedFileCompletedEffect> = _completions.asSharedFlow()
 
-    private val visibleLock = Any()
-    private var visibleToken: Any? = null
-    private var visibleSessionId: String = ""
-
     val executor = SharedFileIoExecutor(
         rootDir = rootDir,
         availableBytesProvider = { dir ->
@@ -82,34 +78,6 @@ class SharedFileManager(
             storageFullKind = SharedFileFailureKind.SHARED_FILE_FAILURE_KIND_PHONE_STORAGE_FULL,
             scanLocal = true,
         )
-        val activeSid = synchronized(visibleLock) { visibleSessionId }
-        if (activeSid.isNotEmpty()) {
-            remote.setSharedFileVisibleSession(activeSid)
-        }
-    }
-
-    fun enterVisibleSession(token: Any, sessionId: String) {
-        if (sessionId.isEmpty()) return
-        synchronized(visibleLock) {
-            visibleToken = token
-            visibleSessionId = sessionId
-        }
-        remoteProvider()?.setSharedFileVisibleSession(sessionId)
-    }
-
-    fun leaveVisibleSession(token: Any) {
-        val cleared = synchronized(visibleLock) {
-            if (visibleToken === token) {
-                visibleToken = null
-                visibleSessionId = ""
-                true
-            } else {
-                false
-            }
-        }
-        if (cleared) {
-            remoteProvider()?.setSharedFileVisibleSession("")
-        }
     }
 
     fun startDownload(sessionId: String, fileId: String, autoOpenIfStaying: Boolean = true) {

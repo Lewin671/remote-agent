@@ -43,6 +43,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -103,6 +104,7 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
 import io.github.lewin671.remoteagent.proto.SendMode
 import io.github.lewin671.remoteagent.term.TerminalPane
+import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -151,6 +153,13 @@ fun SessionScreen(sid: String) {
         }.build()
     }
     LaunchedEffect(remote, sid) { remote.openSession(sid) }
+    val visibleOwnerId = remember { UUID.randomUUID().toString() }
+    if (sid.isNotEmpty()) {
+        DisposableEffect(remote, sid) {
+            remote.setVisibleSession(visibleOwnerId, sid)
+            onDispose { remote.setVisibleSession(visibleOwnerId, "") }
+        }
+    }
     LaunchedEffect(remote, sid, windowLimit, revealSeq) {
         remote.updateSessionWindow(
             sid,

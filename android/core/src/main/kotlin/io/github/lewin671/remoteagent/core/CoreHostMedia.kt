@@ -87,10 +87,6 @@ sealed interface CoreHostMediaOps {
         ))
     }
 
-    fun setSharedFileVisibleSession(sessionId: String) = host.send {
-        setMedia(MediaEvent.newBuilder().setSharedFileSetVisibleSession(SharedFileSetVisibleSessionAction.newBuilder().setSessionId(sessionId)))
-    }
-
     fun forgetSharedFileSession(sessionId: String) = host.send {
         setMedia(MediaEvent.newBuilder().setSharedFileForgetSession(SharedFileForgetSessionAction.newBuilder().setSessionId(sessionId)))
     }
@@ -292,6 +288,14 @@ sealed interface CoreHostMediaOps {
                 .setSessionId(sessionId)
                 .setRefreshModels(refreshModels)
                 .setRefreshSettings(refreshSettings),
+        ))
+    }
+
+    fun setVisibleSession(ownerId: String, sessionId: String) = host.send {
+        setSession(SessionEvent.newBuilder().setSetVisibleSession(
+            SetVisibleSessionAction.newBuilder()
+                .setOwnerId(ownerId)
+                .setSessionId(sessionId),
         ))
     }
 

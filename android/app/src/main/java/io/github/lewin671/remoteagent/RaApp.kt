@@ -140,10 +140,6 @@ class RaApp : Application() {
 
     /** The session page currently visible; cleared when its activity stops or leaves it. */
     @Volatile internal var visibleSession: String? = null
-        set(value) {
-            field = value
-            _remote.value?.coreHost?.setScheduleVisibleSession(value.orEmpty())
-        }
     @Volatile private var foreground = false
     internal val isForeground: Boolean
         get() = foreground
