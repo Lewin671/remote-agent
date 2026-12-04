@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
@@ -10,17 +11,25 @@ type visibleSessionEntry struct {
 	sessionID string
 }
 
-// effectiveVisibleSessionID returns the active top-of-stack visible session ID only while
-// the app is foregrounded and not stopped; in BACKGROUND or STOP it returns "" so neither
-// schedule read-tracking nor shared-file auto-open treats a backgrounded session as visible.
-func (c *Core) effectiveVisibleSessionID() string {
-	if !c.m.sync.IsForeground() || c.m.sync.IsStopped() {
-		return ""
-	}
+func (c *Core) stackVisibleSessionID() string {
 	if n := len(c.m.visibleSessionStack); n > 0 {
 		return c.m.visibleSessionStack[n-1].sessionID
 	}
 	return ""
+}
+
+func (c *Core) visibleSessionPaused() bool {
+	return !c.m.sync.IsForeground() || c.m.sync.IsStopped()
+}
+
+// effectiveVisibleSessionID returns the active top-of-stack visible session ID only while
+// the app is foregrounded and not stopped; in BACKGROUND or STOP it returns "" so neither
+// schedule read-tracking nor shared-file auto-open treats a backgrounded session as visible.
+func (c *Core) effectiveVisibleSessionID() string {
+	if c.visibleSessionPaused() {
+		return ""
+	}
+	return c.stackVisibleSessionID()
 }
 
 // setVisibleSession updates the single Core-owned visible session state used by both
@@ -47,16 +56,20 @@ func (c *Core) setVisibleSession(ownerID, sessionID string, activateSchedules bo
 }
 
 func (c *Core) reconcileEffectiveVisibleSession(activateSchedules bool) []*corev1.Effect {
-	return c.applyEffectiveVisibleSession(c.effectiveVisibleSessionID(), activateSchedules)
+	return c.applyVisibleSessionState(c.stackVisibleSessionID(), c.visibleSessionPaused(), activateSchedules)
 }
 
-func (c *Core) applyEffectiveVisibleSession(nextID string, activateSchedules bool) []*corev1.Effect {
+func (c *Core) applyVisibleSessionState(stackID string, paused bool, activateSchedules bool) []*corev1.Effect {
+	nextEffective := ""
+	if !paused {
+		nextEffective = stackID
+	}
 	prev := c.m.visibleSessionID
-	c.m.visibleSessionID = nextID
+	c.m.visibleSessionID = nextEffective
 
 	if mgr := c.m.sharedFiles; mgr != nil {
 		for _, entry := range mgr.entries {
-			if entry != nil && entry.autoOpen && (nextID == "" || entry.key.sessionID != nextID) {
+			if entry != nil && entry.autoOpen && (nextEffective == "" || entry.key.sessionID != nextEffective) {
 				entry.autoOpen = false
 			}
 		}
@@ -66,10 +79,23 @@ func (c *Core) applyEffectiveVisibleSession(nextID string, activateSchedules boo
 		c.m.schedActive = true
 	}
 	ss := ensureSchedState(c.m.state)
-	out := ss.Seen.SetVisibleSession(nextID)
+	// Update pause state separately from the logical visible session so BACKGROUND/STOP
+	// suspends read-marking without clearing manuallyUnread / unreadReturnSession guards;
+	// only genuinely changing or leaving the session clears those guards.
+	var out schedule.SeenOutcome
+	if paused {
+		ss.Seen.SetVisibleSessionPaused(true)
+		out = ss.Seen.SetVisibleSession(stackID)
+	} else {
+		out = ss.Seen.SetVisibleSession(stackID)
+		if resumeOut := ss.Seen.SetVisibleSessionPaused(false); len(resumeOut.SaveMachines) > 0 || len(resumeOut.Dismiss) > 0 {
+			out.SaveMachines = append(out.SaveMachines, resumeOut.SaveMachines...)
+			out.Dismiss = append(out.Dismiss, resumeOut.Dismiss...)
+		}
+	}
 	effects := seenOutcomeEffects(ss, out)
 	if activateSchedules || c.m.schedActive || len(ss.Machines) > 0 || len(out.SaveMachines) > 0 || len(out.Dismiss) > 0 {
-		if activateSchedules || prev != nextID || len(out.SaveMachines) > 0 || len(out.Dismiss) > 0 {
+		if activateSchedules || prev != nextEffective || len(out.SaveMachines) > 0 || len(out.Dismiss) > 0 {
 			c.m.markScheduleDirty(
 				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULES,
 				corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
@@ -84,16 +110,19 @@ func (c *Core) onVisibleSessionUnwatched(sid string, effects *[]*corev1.Effect) 
 	if sid == "" {
 		return
 	}
+	removed := false
 	if len(c.m.visibleSessionStack) > 0 {
 		dst := c.m.visibleSessionStack[:0]
 		for _, entry := range c.m.visibleSessionStack {
 			if entry.sessionID != sid {
 				dst = append(dst, entry)
+			} else {
+				removed = true
 			}
 		}
 		c.m.visibleSessionStack = dst
 	}
-	if c.m.visibleSessionID == sid {
+	if removed || c.m.visibleSessionID == sid {
 		*effects = append(*effects, c.reconcileEffectiveVisibleSession(false)...)
 	}
 	if mgr := c.m.sharedFiles; mgr != nil {

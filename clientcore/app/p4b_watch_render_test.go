@@ -1433,6 +1433,123 @@ func TestBackgroundAndStopPauseVisibleSessionAndMachinePolls(t *testing.T) {
 	}
 }
 
+func TestBackgroundAndForegroundPreserveManuallyUnreadScheduleGuard(t *testing.T) {
+	c, _ := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+	t.Cleanup(c.Close)
+	const (
+		machineID = "m-1"
+		sessionID = "s-run-1"
+	)
+	nowMs := int64(1791633600100)
+	dispatch := func(ev *corev1.Event) *corev1.EffectBatch {
+		nowMs += 10
+		ev.NowMs = nowMs
+		return c.Dispatch(ev)
+	}
+
+	ss := ensureSchedState(c.m.state)
+	snap := ensureSchedMachine(ss, machineID)
+	snap.Tasks = []*schedule.Task{{
+		ID:     "t-unread",
+		Status: "active",
+		Runs: []schedule.Run{{
+			ID:                    "r-manual",
+			Status:                "completed",
+			Notified:              true,
+			SessionID:             sessionID,
+			NotificationSessionID: sessionID,
+			NotificationSeq:       11,
+		}},
+	}}
+	ss.Seen.LoadSeen(machineID, []schedule.SeenToken{{TaskID: "t-unread", RunID: "r-manual"}}, true)
+	ss.Seen.Observe(machineID, snap.Tasks, true)
+
+	// Open detail, mark unread (sets manuallyUnread + unreadReturnSession and closes detail), then open session.
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleDetailOpen{
+			ScheduleDetailOpen: &corev1.ScheduleTaskRef{MachineId: machineID, TaskId: "t-unread"},
+		}}},
+	})
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleMarkUnread{
+			ScheduleMarkUnread: &corev1.ScheduleTaskBoolAction{MachineId: machineID, TaskId: "t-unread", Value: true},
+		}}},
+	})
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "o-unread", SessionId: sessionID},
+		}}},
+	})
+	if !ss.Seen.UnreadIDs(machineID, snap.Tasks[0])["r-manual"] {
+		t.Fatal("expected manually-unread run to remain unread immediately after opening its session")
+	}
+
+	// Move to BACKGROUND, observe an additional unguarded notified run, then return to FOREGROUND.
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+		}}},
+	})
+	if c.m.visibleSessionID != "" {
+		t.Fatalf("expected visibleSessionID empty in BACKGROUND, got %q", c.m.visibleSessionID)
+	}
+	snap.Tasks[0].Runs = append(snap.Tasks[0].Runs, schedule.Run{
+		ID:                    "r-new",
+		Status:                "completed",
+		Notified:              true,
+		SessionID:             sessionID,
+		NotificationSessionID: sessionID,
+		NotificationSeq:       12,
+	})
+	ss.Seen.Observe(machineID, snap.Tasks, true)
+	if !ss.Seen.UnreadIDs(machineID, snap.Tasks[0])["r-new"] {
+		t.Fatal("expected newly arrived run to remain unread while in BACKGROUND")
+	}
+
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+		}}},
+	})
+	unread := ss.Seen.UnreadIDs(machineID, snap.Tasks[0])
+	if !unread["r-manual"] {
+		t.Fatalf("expected manually-unread r-manual to stay unread after BACKGROUND -> FOREGROUND, got unread=%+v", unread)
+	}
+	if unread["r-new"] {
+		t.Fatalf("expected unguarded r-new to be marked read on FOREGROUND, got unread=%+v", unread)
+	}
+
+	// STOP -> START also preserves the manually-unread guard.
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	if !ss.Seen.UnreadIDs(machineID, snap.Tasks[0])["r-manual"] {
+		t.Fatal("expected manually-unread r-manual to survive STOP -> START")
+	}
+
+	// Genuinely leaving the session clears the guard; re-opening it marks r-manual read.
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "o-unread", SessionId: ""},
+		}}},
+	})
+	dispatch(&corev1.Event{
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+			SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "o-unread", SessionId: sessionID},
+		}}},
+	})
+	if ss.Seen.HasNewResult(machineID, snap.Tasks[0]) {
+		t.Fatalf("expected r-manual marked read after leaving and re-opening session, got unread=%+v", ss.Seen.UnreadIDs(machineID, snap.Tasks[0]))
+	}
+}
+
 func TestRemovedMachineSessionAndDemoReplaceCleanWatchesAndVisibleStack(t *testing.T) {
 	// Part A: Removing a watched machine via RemoveDevice immediately cancels its machine poll in the same step.
 	h := newP4ASecHarness(t, true)

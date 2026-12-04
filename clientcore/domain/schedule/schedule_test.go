@@ -349,6 +349,38 @@ func TestSeenTrackerLifecycle(t *testing.T) {
 		t.Fatalf("expected read after CloseTask")
 	}
 
+	// SetVisibleSessionPaused preserves manuallyUnread and unreadReturnSession guards across background/foreground,
+	// while still marking unguarded runs read on resume; genuinely leaving the session clears the guards.
+	tr.OpenTask("m1", "t1")
+	tr.MarkUnread("m1", t1)
+	tr.CloseTask("m1", "t1")
+	// Returning to r2's session consumes unreadReturnSession but keeps manuallyUnread.
+	tr.SetVisibleSession("s2")
+	if !tr.HasNewResult("m1", t1) {
+		t.Fatalf("expected r2 to stay unread after returning to its session")
+	}
+	tr.SetVisibleSessionPaused(true)
+	// A new notified run arriving on s2 while paused must NOT be marked read yet.
+	t1.Runs = append(t1.Runs, Run{ID: "r3", Status: "completed", Notified: true, SessionID: "s2", NotificationSessionID: "s2", NotificationSeq: 9})
+	tr.Observe("m1", []*Task{t1}, true)
+	if !tr.UnreadIDs("m1", t1)["r2"] || !tr.UnreadIDs("m1", t1)["r3"] {
+		t.Fatalf("expected both r2 and r3 unread while paused, got %+v", tr.UnreadIDs("m1", t1))
+	}
+	// Resuming marks r3 read while preserving manually-unread r2.
+	out = tr.SetVisibleSessionPaused(false)
+	if !tr.UnreadIDs("m1", t1)["r2"] {
+		t.Fatalf("expected manually-unread r2 to survive pause/resume, got %+v", tr.UnreadIDs("m1", t1))
+	}
+	if tr.UnreadIDs("m1", t1)["r3"] || len(out.SaveMachines) != 1 {
+		t.Fatalf("expected unguarded r3 marked read on resume, unread=%+v out=%+v", tr.UnreadIDs("m1", t1), out)
+	}
+	// Genuinely leaving s2 clears manuallyUnread so re-opening s2 marks r2 read.
+	tr.SetVisibleSession("")
+	tr.SetVisibleSession("s2")
+	if tr.HasNewResult("m1", t1) {
+		t.Fatalf("expected r2 marked read after leaving and re-opening s2, got %+v", tr.UnreadIDs("m1", t1))
+	}
+
 	// Forget clears machine.
 	tr.Forget("m1")
 	if len(tr.TokensFor("m1")) != 0 {

@@ -56,6 +56,7 @@ type SeenTracker struct {
 	entryUnread    map[string]bool
 	entryCaptured  bool
 	visibleSession string
+	sessionPaused  bool
 }
 
 // NewSeenTracker creates an empty SeenTracker.
@@ -293,8 +294,28 @@ func (s *SeenTracker) SetVisibleSession(sessionID string) SeenOutcome {
 	}
 	s.visibleSession = sessionID
 	var out SeenOutcome
+	if s.sessionPaused {
+		return out
+	}
 	for machineID := range s.loaded {
 		s.markViewed(machineID, &out)
+	}
+	return out
+}
+
+// SetVisibleSessionPaused suspends or resumes visible-session read tracking across app
+// lifecycle transitions (BACKGROUND/STOP vs FOREGROUND/START) without clearing
+// manuallyUnread or unreadReturnSession guards.
+func (s *SeenTracker) SetVisibleSessionPaused(paused bool) SeenOutcome {
+	if s.sessionPaused == paused {
+		return SeenOutcome{}
+	}
+	s.sessionPaused = paused
+	var out SeenOutcome
+	if !paused && s.visibleSession != "" {
+		for machineID := range s.loaded {
+			s.markViewed(machineID, &out)
+		}
 	}
 	return out
 }
@@ -450,7 +471,7 @@ func (s *SeenTracker) markViewed(machineID string, out *SeenOutcome) {
 			if s.manuallyUnread[unreadGuard{machine: machineID, task: t.ID, run: r.ID}] {
 				continue
 			}
-			onSession := s.visibleSession != "" && r.SessionID == s.visibleSession
+			onSession := !s.sessionPaused && s.visibleSession != "" && r.SessionID == s.visibleSession
 			if onDetail || onSession {
 				toRead = append(toRead, struct {
 					taskID string
