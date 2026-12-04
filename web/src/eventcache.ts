@@ -244,7 +244,8 @@ const idbCache: EventCache = {
     const bySeq = new Map<string, Uint8Array>();
     for (const e of events) {
       if (e.seq <= 0n || e.seq > MAX_UINT64 || e.raw.byteLength === 0) continue;
-      bySeq.set(encodeUint64SeqKey(e.seq), e.raw);
+      const key = encodeUint64SeqKey(e.seq);
+      if (!bySeq.has(key)) bySeq.set(key, e.raw);
     }
     const entries = [...bySeq.entries()];
     const hasSnap = rawSnapshot !== undefined && rawSnapshot.byteLength > 0;
@@ -263,10 +264,13 @@ const idbCache: EventCache = {
       for (let i = 0; i < entries.length; i++) {
         const [key, bytes] = entries[i];
         const prev = existing[i];
-        delta += bytes.byteLength - (prev instanceof Uint8Array ? prev.byteLength : 0);
+        if (prev instanceof Uint8Array && prev.byteLength > 0) continue;
+        delta += bytes.byteLength;
         eventStore.put(bytes, [sid, key]);
       }
-      usageStore.put({ bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: Date.now() }, sid);
+      if (delta > 0 || !usage) {
+        usageStore.put({ bytes: Math.max(0, (usage?.bytes ?? 0) + delta), usedAt: usage?.usedAt ?? Date.now() }, sid);
+      }
     }
     if (hasSnap) {
       tx.objectStore(VALUES).put(rawSnapshot, "snapshot:" + sid);

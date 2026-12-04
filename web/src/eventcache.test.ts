@@ -118,7 +118,7 @@ it("reads forward and before pages via readonly transactions without touching se
   expect(txSpy).toHaveBeenCalledWith(["events"], "readonly");
 });
 
-it("does not inflate session usage bytes when overwriting existing seqs", async () => {
+it("keeps first write on duplicate seq (INSERT OR IGNORE) and does not inflate usage bytes", async () => {
   vi.stubGlobal("indexedDB", new IDBFactory());
   vi.stubGlobal("IDBKeyRange", IDBKeyRange);
   const cache = eventCache()!;
@@ -136,20 +136,20 @@ it("does not inflate session usage bytes when overwriting existing seqs", async 
     db.close();
     return bytes;
   };
-  const small = { seq: 1n, raw: new Uint8Array([1, 2, 3, 4]) };
-  const larger = { seq: 1n, raw: new Uint8Array(64) };
-  await cache.append("dup", [small, row(2n)]);
+  const first = { seq: 1n, raw: new Uint8Array([1, 2, 3, 4]) };
+  const duplicateInBatch = { seq: 1n, raw: new Uint8Array(32).fill(9) };
+  const laterOverwrite = { seq: 1n, raw: new Uint8Array(64).fill(7) };
+
+  // Within a single batch, keep the first occurrence for a seq.
+  await cache.append("dup", [first, duplicateInBatch, row(2n)]);
   const initial = await readBytes("dup");
   expect(initial).toBe(8);
+  expect((await cache.read("dup", 0n, 10))[0]).toEqual(first.raw);
 
-  await cache.append("dup", [small, row(2n)]);
+  // Subsequent appends for an existing seq must keep the first stored bytes and keep usage unchanged.
+  await cache.append("dup", [laterOverwrite, row(2n)]);
   expect(await readBytes("dup")).toBe(initial);
-
-  await cache.append("dup", [small, larger]);
-  expect(await readBytes("dup")).toBe(68);
-
-  await cache.append("dup", [small]);
-  expect(await readBytes("dup")).toBe(initial);
+  expect((await cache.read("dup", 0n, 10))[0]).toEqual(first.raw);
 });
 
 it("stores machines/sessions per key, preserves events on unlist, and drops owner-only sessions on machine prune", async () => {
