@@ -92,7 +92,7 @@ class TerminalOpenCleanupTest {
             if (!opening.isCancelled) assertTrue(opening.await().isFailure)
             assertEquals("reader retained after $mode", baseline, children(remote))
             socket?.let { assertTrue(it.cancelled) }
-            assertTrue(closes <= 1)
+            assertEquals("open failure ($mode) must not invoke listener.onClose", 0, closes)
         } finally { remote.close(); runCurrent() }
     }
 
@@ -144,7 +144,7 @@ class TerminalOpenCleanupTest {
             val err = opening.await().exceptionOrNull()
             assertTrue("expected TerminalOpenException(TIMEOUT), got $err", err is TerminalOpenException && err.reason == TerminalStateReason.TERMINAL_STATE_REASON_TIMEOUT)
             assertTrue(socket.cancelled)
-            assertEquals(1, closes)
+            assertEquals(0, closes)
             assertEquals(baseline, children(remote))
             assertTrue(runCatching { remote.deviceLink.closeStreams() }.isSuccess)
         } finally { remote.close(); runCurrent() }
@@ -500,6 +500,51 @@ class TerminalOpenCleanupTest {
             )
             assertEquals(listOf("drafts", "close"), events)
             assertEquals(listOf("tail"), receivedDrafts.single().map { String(it, Charsets.UTF_8) })
+        } finally { remote.close(); runCurrent() }
+    }
+
+    @Test fun openFailureRejectsWithoutCallingOnClose() = runTest {
+        val peer = ColdOpenPeer(ColdOpenFixture(2), this)
+        peer.before = { name, _ -> if (name == "Forward") awaitCancellation() }
+        val sockets = mutableListOf<Pair<Socket, WebSocketListener>>()
+        val factory = WebSocket.Factory { request, listener ->
+            if (request.url.encodedPath != "/v1/term") peer.newWebSocket(request, listener)
+            else Socket(request).also { sockets.add(it to listener) }
+        }
+        val remote = peer.remote(sockets = factory)
+        val openEffects = mutableListOf<TerminalOpenSocketEffect>()
+        val origOpen = remote.coreHost.onTerminalOpenSocket
+        remote.coreHost.onTerminalOpenSocket = { eff ->
+            openEffects.add(eff)
+            origOpen(eff)
+        }
+        try {
+            remote.start(); runCurrent()
+            var closes = 0
+            val opening = async {
+                runCatching {
+                    remote.openTerminal("short", object : TermListener {
+                        override fun onFrame(frame: TerminalDeliveredFrame) { fail("unexpected frame") }
+                        override fun onClose(reason: MessageText) { closes++ }
+                    })
+                }
+            }
+            runCurrent()
+            val openEff = openEffects.last()
+            remote.coreHost.onTerminalStateChanged(
+                TerminalStateChangedEffect.newBuilder()
+                    .setOpId(openEff.opId)
+                    .setStreamId(openEff.streamId)
+                    .setState(TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_CLOSED)
+                    .setReason(TerminalStateReason.TERMINAL_STATE_REASON_NOT_FOUND)
+                    .setOpenSettled(true)
+                    .setOpenOk(false)
+                    .setOpenError(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("session missing"))
+                    .build(),
+            )
+            val err = opening.await().exceptionOrNull()
+            assertTrue("expected TerminalOpenException(NOT_FOUND), got $err", err is TerminalOpenException && err.reason == TerminalStateReason.TERMINAL_STATE_REASON_NOT_FOUND)
+            assertEquals("open failure must not trigger listener.onClose", 0, closes)
         } finally { remote.close(); runCurrent() }
     }
 

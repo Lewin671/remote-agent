@@ -1318,7 +1318,7 @@ class Remote(
                 else if (eff.hasReasonText()) coreTextToMessageText(eff.reasonText)
                 else UiMessages.errorsTerminalConnectionClosed().messageText()
                 opened.completeExceptionally(TerminalOpenException(eff.reason, msg))
-                finish(msg)
+                finish()
                 return
             }
             when (eff.state) {
