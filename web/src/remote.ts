@@ -921,24 +921,6 @@ export class Remote implements CoreExecutor {
       this.changed();
     }
   }
-
-  async removeDevice(id: string) {
-    await this.ensureHost().securityClient.removeDevice(id);
-    await this.loadDevices(false);
-    this.hostBridge?.retryList();
-  }
-
-  async deleteMachineRecords(id: string) {
-    await this.ensureHost().securityClient.deleteMachineRecords(id);
-    this.hostBridge?.retryList();
-  }
-
-  renameDevice(id: string, name: string): Promise<void> {
-    if (id !== this.account.deviceId) throw new Error(l10n.t("errors.names_can_only_be_changed_on_that_device"));
-    return this.ensureHost().securityClient.updateDeviceMeta({ deviceId: id, name: name.trim() }).then(async () => {
-      if (!this.closed) await this.loadDevices(false);
-    });
-  }
 }
 
 export { translateSecurityErrorMessage };

@@ -8,10 +8,7 @@ import {
 import {
   SecurityActionEmptySchema,
   SecurityErrorCode,
-  SecurityRemoveDeviceActionSchema,
-  SecurityStringActionSchema,
   SecuritySyncNowActionSchema,
-  SecurityUpdateDeviceMetaActionSchema,
   SecurityWorkflowActionEventSchema,
   type SecurityWorkflowActionEvent,
   type SecurityWorkflowResultEffect,
@@ -62,7 +59,6 @@ export interface SecurityWorkflowDispatcher {
 
 type Action = SecurityWorkflowActionEvent["action"];
 type EmptyCase = Extract<Action, { value: { $typeName: "remoteagent.core.v1.SecurityActionEmpty" } }>["case"];
-type StringCase = Extract<Action, { value: { $typeName: "remoteagent.core.v1.SecurityStringAction" } }>["case"];
 
 export class SecurityClient {
   private nextActionId = 1n;
@@ -135,36 +131,11 @@ export class SecurityClient {
   private empty(c: EmptyCase) {
     return this.run({ case: c, value: create(SecurityActionEmptySchema, {}) } as Action);
   }
-  private str(c: StringCase, value: string) {
-    return this.run({ case: c, value: create(SecurityStringActionSchema, { value }) } as Action);
-  }
 
   bootstrap = async (): Promise<SecurityWorkflowStatus> => (await this.empty("bootstrap")).status!;
   getStatus = async (): Promise<SecurityWorkflowStatus> => (await this.empty("getStatus")).status!;
   async syncNow(touch = false, authToken = ""): Promise<SecurityWorkflowStatus> {
     return (await this.run({ case: "syncNow", value: create(SecuritySyncNowActionSchema, { touch, authToken }) })).status!;
-  }
-  async removeDevice(deviceId: string): Promise<void> {
-    await this.run({ case: "removeDevice", value: create(SecurityRemoveDeviceActionSchema, { deviceId }) });
-  }
-  async deleteMachineRecords(machineId: string): Promise<void> { await this.str("deleteMachineRecords", machineId); }
-  async updateDeviceMeta(params: {
-    deviceId?: string;
-    name?: string;
-    platform?: string;
-    description?: string;
-    describeSelfOnly?: boolean;
-  }): Promise<void> {
-    await this.run({
-      case: "updateDeviceMeta",
-      value: create(SecurityUpdateDeviceMetaActionSchema, {
-        deviceId: params.deviceId ?? "",
-        name: params.name ?? "",
-        platform: params.platform ?? "",
-        description: params.description ?? "",
-        describeSelfOnly: !!params.describeSelfOnly,
-      }),
-    });
   }
 }
 

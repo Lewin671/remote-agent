@@ -2397,14 +2397,6 @@ export class DemoRemote extends Remote {
   private demoLeaseEndMs = 0n;
   private authorityDeviceId = "";
 
-  private async demoWork() {
-    await this.pause(200);
-    if (this.opts.get("security") === "fail") throw new Error("没能保存安全操作，请重试");
-  }
-
-  override async removeDevice(id: string) { await this.demoWork(); this.removedDemoDevices.add(id); await this.loadDevices(); }
-  override async deleteMachineRecords(id: string) { await this.demoWork(); this.demoMachines.delete(id); this.syncDemoToCore(); }
-
   private seedAuthority() {
     this.authorityDeviceId = this.opts.get("role") === "authority" ? ME : ANDROID;
     this.demoRecoveryPending = this.opts.get("recovery") === "pending";
@@ -3807,17 +3799,6 @@ export class DemoRemote extends Remote {
     for (const id of this.removedDemoDevices) this.demoDevices.delete(id);
     if (this.opts.get("role") === "machine" && this.demoDevices.get(ME)) this.demoDevices.get(ME)!.kind = DeviceKind.MACHINE;
     this.syncDemoToCore();
-  }
-
-  override async renameDevice(id: string, name: string) {
-    await this.pause(500);
-    const cur = this.metas.get(id);
-    const meta = create(DeviceMetaSchema, {
-      ...(cur?.meta ?? { platform: "web" }),
-      name: name.trim(),
-    });
-    this.metas.set(id, { rev: (cur?.rev ?? 0n) + 1n, meta });
-    await this.loadDevices();
   }
 
   private stored: { revision: bigint; prefs: ProjectPrefs } = {

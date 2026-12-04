@@ -2,10 +2,11 @@ import * as l10n from "../i18n";
 import { t } from "../i18n";
 import { pairingQRCode } from "../qr-code";
 import { LoaderCircle, Plus } from "../icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AddDeviceActionKind,
   AddDeviceStep,
+  DeviceManagementActionStatus,
   SecurityBannerTone,
   useAddDeviceView,
   useCoreHost,
@@ -58,8 +59,26 @@ export function DeviceActions({
   const vm = useDevicesView(host);
   const settingsVm = useSettingsView(host);
   const [confirm, setConfirm] = useState<"remove" | "delete" | undefined>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const actionState = vm.deviceAction;
+  const matchesThis = actionState?.deviceId === id;
+  const busy = actionState?.status === DeviceManagementActionStatus.BUSY;
+  const error = matchesThis && actionState.status === DeviceManagementActionStatus.FAILED
+    ? fmt(actionState.errorText)
+    : "";
+  const handledSeq = useRef(
+    matchesThis && actionState.status === DeviceManagementActionStatus.SUCCEEDED ? actionState.seq : 0n,
+  );
+  useEffect(() => {
+    if (
+      matchesThis
+      && actionState.status === DeviceManagementActionStatus.SUCCEEDED
+      && actionState.seq > handledSeq.current
+    ) {
+      handledSeq.current = actionState.seq;
+      onRemoved?.();
+    }
+  }, [matchesThis, actionState?.status, actionState?.seq, onRemoved]);
+  useEffect(() => () => host.clearDeviceAction(id), [host, id]);
   const active = machine
     ? (settingsVm.machines.find((m) => m.machineId === id)?.inDeviceDirectory ?? false)
     : vm.clients.some((c) => c.deviceId === id);
@@ -125,18 +144,10 @@ export function DeviceActions({
           danger
           onCancel={() => setConfirm(undefined)}
           onOk={() => {
-            const action = confirm;
+            const pending = confirm;
             setConfirm(undefined);
-            setBusy(true);
-            setError("");
-            void (
-              action === "remove"
-                ? remote.removeDevice(id)
-                : remote.deleteMachineRecords(id)
-            )
-              .then(() => onRemoved?.())
-              .catch((e) => setError(errorText(e)))
-              .finally(() => setBusy(false));
+            if (pending === "remove") host.removeDevice(id);
+            else host.deleteMachineRecords(id);
           }}
         />
       )}

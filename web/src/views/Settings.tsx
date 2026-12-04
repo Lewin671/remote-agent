@@ -33,7 +33,6 @@ import {
   routeForMachineSettings,
   useAppRootView,
   useClientDetailView,
-  useClientRenameState,
   useCoreHost,
   useDevicesView,
   useQuotaView,
@@ -829,7 +828,6 @@ export const DevicesPage = ClientsPage;
 
 export function ClientDetailScreenView({
   vm,
-  rename,
   onBack,
   onUpdateName,
   onOpenLeave,
@@ -837,7 +835,6 @@ export function ClientDetailScreenView({
   leaveOverlaySlot,
 }: {
   vm: ClientDetailViewModel;
-  rename: { saving: boolean; error: string };
   onBack: () => void;
   onUpdateName: (name: string, clear: boolean) => void;
   onOpenLeave?: () => void;
@@ -847,13 +844,15 @@ export function ClientDetailScreenView({
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState("");
   const wasSaving = useRef(false);
+  const renameSaving = vm.renameSaving;
+  const renameError = renderText(vm.renameError);
 
   useEffect(() => {
-    if (wasSaving.current && !rename.saving && !rename.error) {
+    if (wasSaving.current && !renameSaving && !renameError) {
       setRenaming(false);
     }
-    wasSaving.current = rename.saving;
-  }, [rename.saving, rename.error]);
+    wasSaving.current = renameSaving;
+  }, [renameSaving, renameError]);
 
   if (!vm.found && !vm.isSelf) {
     return (
@@ -891,7 +890,7 @@ export function ClientDetailScreenView({
             <button
               type="button"
               className="row act"
-              disabled={rename.saving}
+              disabled={renameSaving}
               onClick={() => onUpdateName("", true)}
             >
               <span className="row-name">{l10n.t("settings.restore_default_name")}</span>
@@ -920,9 +919,9 @@ export function ClientDetailScreenView({
           </div>
         </div>
         <div className="gf">{renderText(vm.managementHint)}</div>
-        {rename.error && !renaming && (
+        {renameError && !renaming && (
           <div className="set-banners">
-            <Banner kind="err">{rename.error}</Banner>
+            <Banner kind="err">{renameError}</Banner>
           </div>
         )}
         {vm.showExitAction ? (
@@ -950,11 +949,11 @@ export function ClientDetailScreenView({
             }}
           />
           <div className="hint">{l10n.t("settings.names_sync_encrypted_the_server_cannot_read_them_leave")}</div>
-          {rename.error && <Banner kind="err">{rename.error}</Banner>}
+          {renameError && <Banner kind="err">{renameError}</Banner>}
           <div className="btns sheet-foot">
             <button type="button" className="btn" onClick={() => setRenaming(false)}>{l10n.t("common.cancel")}</button>
-            <button type="button" className="btn pri" disabled={rename.saving} onClick={() => onUpdateName(draft, false)}>
-              {rename.saving ? l10n.t("common.ios_saving") : l10n.t("common.save")}
+            <button type="button" className="btn pri" disabled={renameSaving} onClick={() => onUpdateName(draft, false)}>
+              {renameSaving ? l10n.t("common.ios_saving") : l10n.t("common.save")}
             </button>
           </div>
         </Sheet>
@@ -975,17 +974,16 @@ export function ClientPage({
 }) {
   const host = useCoreHost(remote);
   const vm = useClientDetailView(host, id);
-  const rename = useClientRenameState(host, id);
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     void remote.loadDevices(false);
-  }, [remote]);
+    return () => host.clearClientRenameError(id);
+  }, [remote, host, id]);
 
   return (
     <ClientDetailScreenView
       vm={vm}
-      rename={rename}
       onBack={onBack}
       onUpdateName={(name, clear) => host.updateClientName(id, name, clear)}
       onOpenLeave={() => setLeaving(true)}

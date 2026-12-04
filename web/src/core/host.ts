@@ -570,8 +570,12 @@ export class CoreHost {
   setNotificationPref(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">): void { this.storage.setNotificationPref(patch); }
   enablePushNotifications(): void { this.storage.enablePushNotifications(); }
   setAppearancePref(theme: ThemePreference): void { this.storage.setAppearancePref(theme); }
-  clientRenameState(deviceId: string) { return this.storage.clientRenameState(deviceId); }
   updateClientName(deviceId: string, name: string, restoreDefault = false): void { this.storage.updateClientName(deviceId, name, restoreDefault); }
+  clearClientRenameError(deviceId: string): void { this.storage.clearClientRenameError(deviceId); }
+  removeDevice(deviceId: string): void { this.storage.removeDevice(deviceId); }
+  deleteMachineRecords(machineId: string): void { this.storage.deleteMachineRecords(machineId); }
+  clearDeviceAction(deviceId = ""): void { this.storage.clearDeviceAction(deviceId); }
+  deleteAccount(clearError = false): void { this.storage.deleteAccount(clearError); }
   reportClientUpdateState(ev: Omit<Partial<ClientUpdateStateEvent>, "$typeName">): void { this.storage.reportClientUpdateState(ev); }
   checkForUpdates(): void { this.storage.checkForUpdates(); }
   openUsageScreen(machineId: string, preset = UsageRangePreset.UNSPECIFIED, customStartMs = 0n, customEndMs = 0n, opts?: { applyFocus?: boolean; focusAgent?: Agent; focusModel?: string }): void {
@@ -1206,11 +1210,6 @@ export function useUsageView(
 export function useDirectError(host: CoreHost, machineId: string): string {
   useExtraVersion(host);
   return host.directError(machineId);
-}
-
-export function useClientRenameState(host: CoreHost, deviceId: string): { saving: boolean; error: string } {
-  const ver = useExtraVersion(host);
-  return useMemo(() => host.clientRenameState(deviceId), [host, ver, deviceId]);
 }
 
 export function useDirectDiagnosticsView(host: CoreHost, machineId: string): DirectDiagnosticsViewModel {

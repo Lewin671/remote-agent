@@ -787,7 +787,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     expect(authVm.view.case).toBe("clientDetail");
     if (authVm.view.case !== "clientDetail") return;
     const authView = authVm.view.value;
-    act(() => root!.render(<ClientDetailScreenView vm={authView} rename={{ saving: false, error: "" }} onBack={vi.fn()} onUpdateName={vi.fn()} />));
+    act(() => root!.render(<ClientDetailScreenView vm={authView} onBack={vi.fn()} onUpdateName={vi.fn()} />));
     const renameBtn = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
       b.textContent?.includes(t("settings.name")),
     )!;
@@ -798,7 +798,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     if (selfVm.view.case !== "clientDetail") return;
     const selfView = selfVm.view.value;
     const onRename = vi.fn();
-    act(() => root!.render(<ClientDetailScreenView vm={selfView} rename={{ saving: false, error: "" }} onBack={vi.fn()} onUpdateName={onRename} />));
+    act(() => root!.render(<ClientDetailScreenView vm={selfView} onBack={vi.fn()} onUpdateName={onRename} />));
     const selfRenameBtn = [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
       b.textContent?.includes(t("settings.name")),
     )!;

@@ -158,13 +158,42 @@ it.each(["authority", "member", "machine"])(
 );
 
 it("separates device removal from archive deletion and retains the actions after an error", async () => {
+  const {
+    DeviceManagementActionKind,
+    DeviceManagementActionStateSchema,
+    DeviceManagementActionStatus,
+    DevicesViewModelSchema,
+  } = await import("../gen/remoteagent/core/v1/settings_view_pb");
+  const { TextSchema } = await import("../gen/remoteagent/core/v1/text_pb");
   const r = demo("role=authority");
-  const remove = vi.spyOn(r, "removeDevice").mockRejectedValue(new Error("storage failed"));
-  const deletion = vi.spyOn(r, "deleteMachineRecords");
+  const coreHost = getCoreHost(r);
+  const baseDevices = coreHost.viewDevices();
+  let failed = false;
+  const origVersion = coreHost.version.bind(coreHost);
+  vi.spyOn(coreHost, "version").mockImplementation((target) => origVersion(target) + (failed ? 1 : 0));
+  vi.spyOn(coreHost, "viewDevices").mockImplementation(() =>
+    failed
+      ? create(DevicesViewModelSchema, {
+          ...baseDevices,
+          deviceAction: create(DeviceManagementActionStateSchema, {
+            kind: DeviceManagementActionKind.REMOVE_DEVICE,
+            deviceId: "mini",
+            status: DeviceManagementActionStatus.FAILED,
+            errorText: create(TextSchema, { literal: "storage failed" }),
+            seq: 1n,
+          }),
+        })
+      : baseDevices,
+  );
+  const remove = vi.spyOn(coreHost, "removeDevice").mockImplementation(() => {
+    failed = true;
+  });
+  const deletion = vi.spyOn(coreHost, "deleteMachineRecords").mockImplementation(() => undefined);
   await mount(<DeviceActions remote={r} id="mini" machine />);
   await click(message("settings.remove_computer_ellipsis"));
   expect(hostEl.textContent).toContain("历史档案仍保留");
   await click(message("common.remove"));
+  await act(async () => root.render(<DeviceActions remote={r} id="mini" machine />));
   expect(remove).toHaveBeenCalledWith("mini");
   expect(deletion).not.toHaveBeenCalled();
   expect(hostEl.textContent).toContain("storage failed");

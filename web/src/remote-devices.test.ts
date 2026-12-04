@@ -3,6 +3,7 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { afterEach, expect, it, vi } from "vitest";
 import { getCoreHost } from "./core/host";
+import { renderText } from "./core/text";
 import { DeviceMetaSchema } from "./gen/remoteagent/v1/remote_pb";
 import { DeviceKind, DeviceSchema, MachineSchema } from "./gen/remoteagent/v1/relay_pb";
 import type { Envelope } from "./gen/remoteagent/v1/envelope_pb";
@@ -71,14 +72,20 @@ it("preserves a verified handoff offer when renaming this device", async () => {
       return { applied: true };
     },
   };
-  await r.renameDevice(self, "after");
-  await r.loadDevices(false);
+  const host = getCoreHost(r);
+  host.updateClientName(self, "after");
+  await vi.waitFor(() => {
+    expect(host.viewClientDetail(self).displayName).toBe("after");
+    expect(host.viewClientDetail(self).renameSaving).toBe(false);
+  });
   const opened = await r.world.fixture.open(self, envelope);
   const decoded = fromBinary(DeviceMetaSchema, opened.plaintext);
   expect(decoded.name).toBe("after");
   expect(decoded.handoffRecoveryEd).toEqual(handoffRecoveryEd);
-  expect(getCoreHost(r).viewClientDetail(self).displayName).toBe("after");
-  expect(() => r.renameDevice(r.machine, "other")).toThrow("名称只能在那台设备上修改");
+  host.updateClientName(r.machine, "other");
+  await vi.waitFor(() => {
+    expect(renderText(host.viewClientDetail(r.machine).renameError)).toContain("名称只能在那台设备上修改");
+  });
 }, 20000);
 
 it("always fetches a fresh device directory without caching stale entries", async () => {

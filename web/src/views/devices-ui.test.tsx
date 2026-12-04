@@ -147,7 +147,8 @@ it("labels an unfinished candidate and offers explicit removal to pair again", a
   expect(host.textContent).toContain(message("settings.unfinished_pairing"));
   expect(host.textContent).toContain("移除后重新配对");
   expect(host.querySelectorAll(".row.client")).toHaveLength(3);
-  const remove = vi.spyOn(r, "removeDevice").mockResolvedValue();
+  const { getCoreHost } = await import("../core/host");
+  const remove = vi.spyOn(getCoreHost(r), "removeDevice").mockImplementation(() => undefined);
   await click(message("security.remove_unfinished_pairing"));
   await act(async () => [...document.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === message("common.remove"))!.click());
   expect(remove).toHaveBeenCalledWith("candidate");

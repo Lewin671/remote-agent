@@ -30,7 +30,8 @@ import {
   AddDeviceActionKind, AddDeviceActionSchema, AddDeviceCloseActionSchema, AddDeviceOpenActionSchema,
   AddDeviceStep, AppRootDismissUpgradeNoticeActionSchema, AppRootRetryBootstrapActionSchema,
   AppRootStage, AppRootVerifyPendingOpActionSchema, ClientInitEventSchema, CreateAccountStep,
-  ExitConfirmActionSchema, ExitConfirmStep, ExitIntentKind, ExitPushUnregisterMode, ExitRequestActionSchema,
+  DeleteAccountActionSchema, ExitConfirmActionSchema, ExitConfirmStep, ExitIntentKind,
+  ExitPushUnregisterMode, ExitRequestActionSchema,
   ExternalLogoutEventSchema, HandoffActionKind, HandoffActionSchema, HandoffRole, JoinPairingStep,
   OnboardingCreateEditActionSchema, OnboardingCreateSubmitActionSchema,
   OnboardingJoinBannerActionSchema, OnboardingJoinCancelActionSchema,
@@ -53,10 +54,12 @@ import {
   type ScheduleOperationKind, type SchedulesViewModel,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
-  CheckForUpdatesEventSchema, ClientUpdateStateEventSchema, NotificationPermissionState,
-  PushPrefsAppliedEventSchema, PushRegistrationState, SetAppearancePrefEventSchema,
-  SetNotificationPrefEventSchema, ThemePreference, UpdateClientNameEventSchema,
-  type ClientUpdateStateEvent, type SetNotificationPrefEvent,
+  CheckForUpdatesEventSchema, ClearDeviceActionEventSchema, ClientUpdateStateEventSchema,
+  DeleteMachineRecordsActionSchema, DeviceManagementActionKind, DeviceManagementActionStatus,
+  NotificationPermissionState, PushPrefsAppliedEventSchema, PushRegistrationState,
+  RemoveDeviceActionSchema, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
+  ThemePreference, UpdateClientNameEventSchema, type ClientUpdateStateEvent,
+  type DeviceManagementActionState, type SetNotificationPrefEvent,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   UsageCacheLoadedEventSchema, UsageCacheWrittenEventSchema, UsageScreenOpenEventSchema,
@@ -209,7 +212,6 @@ export class HostStorageBridge {
   private readonly scheduleFocus = new Map<string, { runId: string; seq: bigint }>();
   private readonly openFormKeys = new Set<string>();
   private readonly usageHydratedMachines = new Set<string>();
-  private readonly clientRenameStates = new Map<string, { saving: boolean; error: string }>();
 
   constructor(private readonly ctx: HostStorageContext, opts: HostStorageInitOptions) {
     this.onAccountRuntimeChanged = opts.onAccountRuntimeChanged;
@@ -279,7 +281,6 @@ export class HostStorageBridge {
     this.bootstrapped = false;
     this.usageHydratedMachines.clear();
     this.openFormKeys.clear();
-    this.clientRenameStates.clear();
   }
 
   dispose(): void {
@@ -292,7 +293,6 @@ export class HostStorageBridge {
     this.scheduleFormTimingListeners.clear();
     this.scheduleFocus.clear();
     this.openFormKeys.clear();
-    this.clientRenameStates.clear();
     this.securityClient.rejectAll();
     this.ownSecExec?.close();
   }
@@ -638,24 +638,42 @@ export class HostStorageBridge {
     return false;
   }
 
-  // --- Client Preferences, Rename, Updates & Usage Cache ---
-
-  clientRenameState(deviceId: string): { saving: boolean; error: string } {
-    return this.clientRenameStates.get(deviceId) ?? { saving: false, error: "" };
-  }
-
-  private setClientRenameState(deviceId: string, next: { saving: boolean; error: string }): void {
-    const prev = this.clientRenameState(deviceId);
-    if (prev.saving === next.saving && prev.error === next.error) return;
-    if (!next.saving && !next.error) this.clientRenameStates.delete(deviceId);
-    else this.clientRenameStates.set(deviceId, next);
-    this.ctx.bumpExtra();
-  }
+  // --- Client Preferences, Rename, Device Management, Updates & Usage Cache ---
 
   updateClientName(deviceId: string, name: string, restoreDefault = false): void {
     if (!deviceId || this.ctx.isClosed()) return;
-    this.setClientRenameState(deviceId, { saving: false, error: "" });
-    this.ctx.dispatchSettings({ case: "updateClientName", value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault }) });
+    this.ctx.dispatchSettings({
+      case: "updateClientName",
+      value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault, handledInCore: true }),
+    });
+  }
+
+  clearClientRenameError(deviceId: string): void {
+    if (this.ctx.isClosed()) return;
+    this.ctx.dispatchSettings({
+      case: "updateClientName",
+      value: create(UpdateClientNameEventSchema, { deviceId, clearError: true }),
+    });
+  }
+
+  removeDevice(deviceId: string): void {
+    if (!deviceId || this.ctx.isClosed()) return;
+    this.ctx.dispatchSettings({ case: "removeDevice", value: create(RemoveDeviceActionSchema, { deviceId }) });
+  }
+
+  deleteMachineRecords(machineId: string): void {
+    if (!machineId || this.ctx.isClosed()) return;
+    this.ctx.dispatchSettings({ case: "deleteMachineRecords", value: create(DeleteMachineRecordsActionSchema, { machineId }) });
+  }
+
+  clearDeviceAction(deviceId = ""): void {
+    if (this.ctx.isClosed()) return;
+    this.ctx.dispatchSettings({ case: "clearDeviceAction", value: create(ClearDeviceActionEventSchema, { deviceId }) });
+  }
+
+  deleteAccount(clearError = false): void {
+    if (this.ctx.isClosed()) return;
+    this.ctx.dispatchSecurity({ case: "deleteAccount", value: create(DeleteAccountActionSchema, { clearError }) });
   }
 
   syncBrowserPrefs(): void {
@@ -922,17 +940,9 @@ export class HostStorageBridge {
         });
         return true;
 
-      case "renameClient": {
-        const { deviceId, name } = val.value;
-        const remote = this.ctx.getRemote();
-        if (!remote) return true;
-        this.setClientRenameState(deviceId, { saving: true, error: "" });
-        void Promise.resolve()
-          .then(() => remote.renameDevice(deviceId, name))
-          .then(() => { if (!this.ctx.isClosed()) this.setClientRenameState(deviceId, { saving: false, error: "" }); })
-          .catch((err) => { if (!this.ctx.isClosed()) this.setClientRenameState(deviceId, { saving: false, error: errorMessage(err) }); });
+      case "renameClient":
+        // Transitional effect only emitted for unmigrated Android/iOS shells.
         return true;
-      }
 
       case "checkUpdates":
         void checkUpdate(true);
@@ -1128,7 +1138,8 @@ export class HostStorageBridge {
 
 export {
   AccountSecurityActionKind, AccountSecuritySubpage, AddDeviceActionKind, AddDeviceStep,
-  AppRootStage, CreateAccountStep, ExitConfirmStep, ExitIntentKind, HandoffActionKind,
+  AppRootStage, CreateAccountStep, DeviceManagementActionKind, DeviceManagementActionStatus,
+  ExitConfirmStep, ExitIntentKind, HandoffActionKind,
   HandoffRole, JoinPairingStep, NotificationPermissionState, OnboardingMode,
   OnboardingRecoveryActionKind, PendingSecurityOpKind, PushRegistrationState,
   SecurityBannerAction, SecurityBannerTone, SecurityRecoveryPhase, ThemePreference,
@@ -1136,5 +1147,5 @@ export {
 };
 export type {
   AccountRuntimeChangedEffect, AccountSecurityViewModel, AddDeviceViewModel,
-  AppRootViewModel, ExitConfirmView, HandoffViewModel, OnboardingViewModel,
+  AppRootViewModel, DeviceManagementActionState, ExitConfirmView, HandoffViewModel, OnboardingViewModel,
 };
