@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -28,69 +29,70 @@ func (b *directIdleBackend) MachineMeta() *pb.MachineMeta {
 }
 
 func TestDirectManagerIdleMaintenanceAndCapabilityLoop(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	dir := t.TempDir()
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
 
-	backend := &directIdleBackend{dir: t.TempDir()}
-	r := New(backend)
-	ep := &endpoint{r: r}
-	d := &dispatcher{endpoint: ep}
-	m := &directManager{
-		d:         d,
-		ctx:       ctx,
-		cancel:    cancel,
-		sessions:  map[string]*directPeer{},
-		active:    map[string]*directPeer{},
-		tailers:   map[string]*directTailer{},
-		queued:    map[string]*directedUsage{},
-		maintWake: make(chan struct{}, 1),
-		capWake:   make(chan struct{}, 1),
-		keyCache:  map[string]cachedSessionKey{},
-	}
-	m.workers.Go(m.maintenance)
-	m.workers.Go(m.capabilityLoop)
-	defer func() {
-		cancel()
-		m.workers.Wait()
-	}()
+		backend := &directIdleBackend{dir: dir}
+		r := New(backend)
+		ep := &endpoint{r: r}
+		d := &dispatcher{endpoint: ep}
+		m := &directManager{
+			d:         d,
+			ctx:       ctx,
+			cancel:    cancel,
+			sessions:  map[string]*directPeer{},
+			active:    map[string]*directPeer{},
+			tailers:   map[string]*directTailer{},
+			queued:    map[string]*directedUsage{},
+			maintWake: make(chan struct{}, 1),
+			capWake:   make(chan struct{}, 1),
+			keyCache:  map[string]cachedSessionKey{},
+		}
+		m.workers.Go(m.maintenance)
+		m.workers.Go(m.capabilityLoop)
+		defer func() {
+			cancel()
+			m.workers.Wait()
+		}()
 
-	// Let the initial 25ms maintenance tick complete and enter idle backoff (1s).
-	time.Sleep(60 * time.Millisecond)
-	ticksAfterWarmup := m.maintTicks.Load()
+		// Let the initial 25ms maintenance tick complete and enter idle backoff (1s).
+		time.Sleep(directMaintActiveInterval)
+		synctest.Wait()
+		ticksAfterWarmup := m.maintTicks.Load()
+		if ticksAfterWarmup != 1 {
+			t.Fatalf("expected 1 warmup maintenance tick, got %d", ticksAfterWarmup)
+		}
 
-	// Stay idle for 250ms: at 40Hz this would be ~10 ticks; with 1s idle backoff it must be 0.
-	time.Sleep(250 * time.Millisecond)
-	idleDelta := m.maintTicks.Load() - ticksAfterWarmup
-	if idleDelta > 1 {
-		t.Fatalf("idle maintenance spun %d times in 250ms (expected <= 1)", idleDelta)
-	}
-	if calls := backend.metaCalls.Load(); calls != 0 {
-		t.Fatalf("idle capabilityLoop called MachineMeta %d times with 0 peers, want 0", calls)
-	}
+		// Stay idle for 250ms: at 40Hz this would be 10 ticks; with 1s idle backoff it must be 0.
+		time.Sleep(250 * time.Millisecond)
+		synctest.Wait()
+		if idleDelta := m.maintTicks.Load() - ticksAfterWarmup; idleDelta != 0 {
+			t.Fatalf("idle maintenance spun %d times in 250ms (expected 0)", idleDelta)
+		}
+		if calls := backend.metaCalls.Load(); calls != 0 {
+			t.Fatalf("idle capabilityLoop called MachineMeta %d times with 0 peers, want 0", calls)
+		}
 
-	// Wake maintenance via maintWake and verify prompt wakeup without waiting 1s.
-	beforeWake := m.maintTicks.Load()
-	notify(m.maintWake)
-	deadline := time.Now().Add(200 * time.Millisecond)
-	for m.maintTicks.Load() == beforeWake && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
-	if m.maintTicks.Load() == beforeWake {
-		t.Fatal("maintenance did not wake promptly on maintWake")
-	}
+		// Wake maintenance via maintWake and verify prompt wakeup without waiting 1s.
+		beforeWake := m.maintTicks.Load()
+		notify(m.maintWake)
+		synctest.Wait()
+		if m.maintTicks.Load() != beforeWake+1 {
+			t.Fatalf("maintenance did not wake promptly on maintWake: got %d, want %d", m.maintTicks.Load(), beforeWake+1)
+		}
 
-	// Adding an active peer and signalling capWake must fetch capabilities promptly.
-	m.mu.Lock()
-	m.active["peer-1"] = &directPeer{}
-	m.mu.Unlock()
-	notify(m.capWake)
-	deadline = time.Now().Add(200 * time.Millisecond)
-	for backend.metaCalls.Load() == 0 && time.Now().Before(deadline) {
-		time.Sleep(5 * time.Millisecond)
-	}
-	if backend.metaCalls.Load() == 0 {
-		t.Fatal("capabilityLoop did not refresh capabilities when an active peer connected")
-	}
+		// Adding an active peer and signalling capWake must fetch capabilities promptly.
+		m.mu.Lock()
+		m.active["peer-1"] = &directPeer{}
+		m.mu.Unlock()
+		notify(m.capWake)
+		synctest.Wait()
+		if backend.metaCalls.Load() == 0 {
+			t.Fatal("capabilityLoop did not refresh capabilities when an active peer connected")
+		}
+	})
 }
 
 func TestDirectManagerReadSessionKeyCachesAndReloadsOnChange(t *testing.T) {
