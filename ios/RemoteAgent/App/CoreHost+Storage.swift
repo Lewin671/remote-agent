@@ -676,7 +676,7 @@ extension CoreHost {
         case .bootstrap(let req):
             event.lifecycle.cacheBootstrapLoaded = .with {
                 $0.opID = req.opID
-                $0.error = "cache cleared"
+                $0.error = "cache_cleared"
             }
             return event
         case .events(let req):

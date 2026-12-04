@@ -734,7 +734,7 @@ class Remote(
                         LifecycleEvent.newBuilder().setCacheBootstrapLoaded(
                             CacheBootstrapLoadedEvent.newBuilder()
                                 .setOpId(eff.bootstrap.opId)
-                                .setError("cache cleared"),
+                                .setError("cache_cleared"),
                         ),
                     )
                 }

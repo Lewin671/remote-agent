@@ -264,7 +264,6 @@
     <string name="errors_android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or">"Remote control authorization expired. Cannot save changes, control sessions, or upload new content. %1$s and retry. History remains viewable"</string>
     <string name="errors_android_secure_connection_failed">"Secure connection failed: %1$s"</string>
     <string name="errors_android_security_state_unavailable" formatted="false">"Security state unavailable"</string>
-    <string name="errors_android_terminal_output_backlog_reception_stopped" formatted="false">"Terminal output backlog. Reception stopped"</string>
     <string name="errors_android_the_phone_clock_is_ahead_of_the_server_membership_state" formatted="false">"The phone clock is ahead of the server. Membership state is temporarily unavailable. Correct the system time"</string>
     <string name="errors_cannot_connect_to_terminal" formatted="false">"Cannot connect to terminal"</string>
     <string name="errors_client_out_of_date" formatted="false">"This client version is out of date. Update and retry."</string>

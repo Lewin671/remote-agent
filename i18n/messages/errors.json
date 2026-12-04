@@ -133,20 +133,6 @@
     "zh-CN": "终端输入积压过多，请重新连接后再输入"
   },
   {
-    "en": "Terminal output backlog. Reception stopped",
-    "key": "errors.android_terminal_output_backlog_reception_stopped",
-    "notes": "Android Remote 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "终端输出积压，已停止接收"
-  },
-  {
     "en": "The phone clock is ahead of the server. Membership state is temporarily unavailable. Correct the system time",
     "key": "errors.android_the_phone_clock_is_ahead_of_the_server_membership_state",
     "notes": "Android Api 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",

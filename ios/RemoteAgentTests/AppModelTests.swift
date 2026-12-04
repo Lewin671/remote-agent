@@ -1085,7 +1085,7 @@ final class Harness {
 
         try await repliesDone.wait(atLeast: 4)
         #expect(bootReplies.withLock { $0.map(\.0) } == [101])
-        #expect(bootReplies.withLock { $0.first?.1 } == "cache cleared")
+        #expect(bootReplies.withLock { $0.first?.1 } == "cache_cleared")
         #expect(eventReplies.withLock { $0.map(\.0) }.sorted() == [202, 404])
         #expect(schedReplies.withLock { $0.map(\.0) } == [303])
     }

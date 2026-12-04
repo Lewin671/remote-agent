@@ -237,7 +237,6 @@ object UiMessages {
     fun errorsAndroidRemoteControlAuthorizationExpiredCannotSaveChangesControlSessionsOr(value1: String): UiMessage = UiMessage("errors.android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or", mapOf("value1" to value1))
     fun errorsAndroidSecureConnectionFailed(reason: String): UiMessage = UiMessage("errors.android_secure_connection_failed", mapOf("reason" to reason))
     fun errorsAndroidSecurityStateUnavailable(): UiMessage = UiMessage("errors.android_security_state_unavailable")
-    fun errorsAndroidTerminalOutputBacklogReceptionStopped(): UiMessage = UiMessage("errors.android_terminal_output_backlog_reception_stopped")
     fun errorsAndroidThePhoneClockIsAheadOfTheServerMembershipState(): UiMessage = UiMessage("errors.android_the_phone_clock_is_ahead_of_the_server_membership_state")
     fun errorsCannotConnectToTerminal(): UiMessage = UiMessage("errors.cannot_connect_to_terminal")
     fun errorsClientOutOfDate(): UiMessage = UiMessage("errors.client_out_of_date")

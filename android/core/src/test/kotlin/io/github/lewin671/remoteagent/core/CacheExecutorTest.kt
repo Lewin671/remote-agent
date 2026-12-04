@@ -327,7 +327,7 @@ class CacheExecutorTest {
             drain.join()
             runCurrent()
 
-            assertEquals(listOf(101L to "cache cleared"), bootReplies)
+            assertEquals(listOf(101L to "cache_cleared"), bootReplies)
             assertEquals(listOf(202L to "s-drop", 404L to "s-late"), eventReplies)
             assertEquals(listOf(303L to "m-drop"), scheduleReplies)
         } finally {

@@ -254,7 +254,6 @@
     <string name="errors_android_remote_control_authorization_expired_cannot_save_changes_control_sessions_or">"远程控制有效期已过，无法保存更改、控制会话或上传新内容；%1$s后重试。历史仍可查看"</string>
     <string name="errors_android_secure_connection_failed">"安全连接失败：%1$s"</string>
     <string name="errors_android_security_state_unavailable" formatted="false">"安全状态不可用"</string>
-    <string name="errors_android_terminal_output_backlog_reception_stopped" formatted="false">"终端输出积压，已停止接收"</string>
     <string name="errors_android_the_phone_clock_is_ahead_of_the_server_membership_state" formatted="false">"手机时钟比服务器快，成员状态暂不可用；请校准系统时间"</string>
     <string name="errors_cannot_connect_to_terminal" formatted="false">"连不上终端"</string>
     <string name="errors_client_out_of_date" formatted="false">"这个客户端版本较旧，请更新后再试"</string>
