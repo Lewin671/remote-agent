@@ -1392,11 +1392,18 @@ func TestDecorateTerminalStateEffectsReasonTexts(t *testing.T) {
 			}
 			if tc.literal != "" {
 				st.ReasonText = &corev1.Text{Literal: tc.literal}
+				st.OpenSettled = true
+				st.OpenError = &corev1.Text{Literal: tc.literal}
 			}
 			effs := []*corev1.Effect{{Domain: &corev1.Effect_Transport{Transport: &corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalStateChanged{TerminalStateChanged: st}}}}}
 			decorateTerminalStateEffects(effs)
 			if st.ReasonText == nil || st.ReasonText.Key != tc.wantKey {
 				t.Fatalf("Reason=%v -> ReasonText=%+v, want key %q", tc.reason, st.ReasonText, tc.wantKey)
+			}
+			if tc.literal != "" {
+				if st.OpenError == nil || st.OpenError.Key != tc.wantKey {
+					t.Fatalf("Reason=%v -> OpenError=%+v, want decorated key %q", tc.reason, st.OpenError, tc.wantKey)
+				}
 			}
 			if tc.wantArg != "" {
 				if len(st.ReasonText.Args) != 1 || st.ReasonText.Args[0].GetStrValue() != tc.wantArg {

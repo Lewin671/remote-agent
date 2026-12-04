@@ -459,7 +459,10 @@ extension Remote {
                     : (eff.hasReasonText ? renderCoreText(eff.reasonText) : "")
                 let err: Error
                 if eff.reason == .socketError || eff.reason == .closed {
-                    err = UserError(L10nMessage.errorsCannotConnectToTerminal())
+                    let fallback = eff.reason == .socketError
+                        ? L10nMessage.errorsCannotConnectToTerminal()
+                        : L10nMessage.errorsTerminalConnectionClosed()
+                    err = UserError(rendered.isEmpty ? fallback : LocalizedMessage(raw: rendered))
                 } else {
                     err = CommandError(
                         terminalErrorCode(eff.reason),

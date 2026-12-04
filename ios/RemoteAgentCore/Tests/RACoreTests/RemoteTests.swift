@@ -237,7 +237,9 @@ extension SyncServerTests {
                     _ = try await r.openTerminal("s1", listener: heard)
                     Issue.record("expected the terminal not to open")
                 } catch {
-                    #expect(errorText(error) == L10n.errorsCannotConnectToTerminal())
+                    let msg = errorText(error)
+                    let prefix = L10n.errorsTerminalConnectionDroppedReason(reason: "")
+                    #expect(msg.hasPrefix(prefix) && msg.count > prefix.count)
                 }
                 #expect(heard.closes.all.isEmpty)
             }

@@ -843,8 +843,16 @@ import os
         #expect(listener.closes.all.isEmpty)
         conn.close()
 
-        // Structured reason == .socketError / .closed maps to cannotConnectToTerminal without reasonCode.
-        for reason in [PBTerminalStateReason.socketError, .closed] {
+        // Structured reason == .socketError / .closed renders Core's openError/reasonText when present,
+        // and falls back to cannotConnectToTerminal / terminalConnectionClosed when Core omits text.
+        for (reason, openError, reasonText, expected) in [
+            (PBTerminalStateReason.socketError, "dial refused", "", "dial refused"),
+            (PBTerminalStateReason.socketError, "", "socket dropped: reset", "socket dropped: reset"),
+            (PBTerminalStateReason.closed, "daemon closed stream", "", "daemon closed stream"),
+            (PBTerminalStateReason.closed, "", "stream closed cleanly", "stream closed cleanly"),
+            (PBTerminalStateReason.socketError, "", "", L10n.errorsCannotConnectToTerminal()),
+            (PBTerminalStateReason.closed, "", "", L10n.errorsTerminalConnectionClosed()),
+        ] {
             let errRemote = try Remote(
                 account: Account(server: "https://example.com", deviceId: "dev-1", accountId: "acc-1"),
                 http: HTTP(),
@@ -872,6 +880,12 @@ import os
                                 $0.openSettled = true
                                 $0.openOk = false
                                 $0.reason = reason
+                                if !openError.isEmpty {
+                                    $0.openError = .with { $0.literal = openError }
+                                }
+                                if !reasonText.isEmpty {
+                                    $0.reasonText = .with { $0.literal = reasonText }
+                                }
                             })
                         }
                     default:
@@ -883,7 +897,7 @@ import os
                 _ = try await errRemote.openTerminal("s-err", listener: RecordingListener())
                 Issue.record("expected openTerminal to fail for \(reason)")
             } catch {
-                #expect(errorText(error) == L10n.errorsCannotConnectToTerminal())
+                #expect(errorText(error) == expected)
             }
         }
     }

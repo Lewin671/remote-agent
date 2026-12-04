@@ -328,7 +328,11 @@ func decorateTerminalStateEffects(effects []*corev1.Effect) {
 			}
 		} else if st.State == corev1.TerminalLifecycleState_TERMINAL_LIFECYCLE_STATE_CLOSED &&
 			reason == corev1.TerminalStateReason_TERMINAL_STATE_REASON_SOCKET_ERROR && st.ReasonText.Key == "" && st.ReasonText.Literal != "" {
-			st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionDroppedReason, text.Str("reason", st.ReasonText.Literal))
+			rawLiteral := st.ReasonText.Literal
+			st.ReasonText = text.Msg(text.KeyErrorsTerminalConnectionDroppedReason, text.Str("reason", rawLiteral))
+			if st.OpenError != nil && st.OpenError.Key == "" && st.OpenError.Literal == rawLiteral {
+				st.OpenError = st.ReasonText
+			}
 		}
 		if st.OpenSettled && !st.OpenOk && st.OpenError == nil {
 			st.OpenError = st.ReasonText
