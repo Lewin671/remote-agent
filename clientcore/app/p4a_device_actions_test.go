@@ -961,6 +961,100 @@ func TestDeleteAccountAction(t *testing.T) {
 			t.Fatal("DeleteAccountBusy must be false after in-place exit reset")
 		}
 	})
+
+	t.Run("ConcurrentExitDuringDeleteAccountDoesNotBreakReset", func(t *testing.T) {
+		h := newP4ASecHarness(t, false)
+		var challenge [32]byte
+		copy(challenge[:], "0123456789abcdef0123456789abcdef")
+		var pendingDelete *corev1.RelayRpcEffect
+
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+				return okRPC(eff.OpId, &v1.GetChallengeResponse{Challenge: challenge[:]})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
+				// Hold DELETE_ACCOUNT RPC in flight so ExitRequest arrives concurrently.
+				pendingDelete = eff
+				return nil
+			default:
+				return nil
+			}
+		}
+
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		}))
+		if pendingDelete == nil {
+			t.Fatal("expected in-flight DELETE_ACCOUNT RPC")
+		}
+		if as := mustViewAccountSecurity(t, h.core); !as.DeleteAccountBusy {
+			t.Fatal("expected DeleteAccountBusy=true while DELETE_ACCOUNT is in flight")
+		}
+
+		// User triggers ExitRequest (and ExitConfirm) while DeleteAccount is in flight: must be rejected.
+		exitBatch := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitRequest{
+				ExitRequest: &corev1.ExitRequestAction{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT},
+			}}},
+		})
+		h.pump(exitBatch)
+		if ec := mustViewExitConfirm(t, h.core); ec.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED {
+			t.Fatalf("ExitRequest during DeleteAccount must be ignored; got ExitConfirmStep=%v", ec.Step)
+		}
+
+		// Now DELETE_ACCOUNT succeeds on the server; local security is wiped and cleanup MUST reach ONBOARDING.
+		afterDelete := h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: okRPC(pendingDelete.OpId, &v1.DeleteAccountResponse{}),
+			}}},
+		}))
+		var unreg *corev1.UnregisterPushOnExitEffect
+		for _, eff := range afterDelete {
+			if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
+				unreg = u
+			}
+		}
+		if unreg == nil {
+			t.Fatal("expected UnregisterPushOnExitEffect after DELETE_ACCOUNT completes")
+		}
+
+		// Even if an ExitConfirm(false) arrives during post-delete cleanup, it must not abort reset.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExitConfirm{
+				ExitConfirm: &corev1.ExitConfirmAction{Confirm: false},
+			}}},
+		})
+
+		afterPush := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId},
+			}}},
+		})
+		clearCaches := findClearCachesEffect(afterPush)
+		if clearCaches == nil {
+			t.Fatal("expected ClearAccountCachesEffect after PushUnregistered")
+		}
+
+		// Even if local cache deletion reports an error after server deletion, Core MUST still reset.
+		afterClear := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountCachesCleared{
+				AccountCachesCleared: &corev1.AccountCachesClearedEvent{OpId: clearCaches.OpId, Error: "disk error"},
+			}}},
+		})
+		if rc := findRuntimeChangedEffect(afterClear); rc == nil || rc.Active {
+			t.Fatalf("expected AccountRuntimeChangedEffect{active: false}, got %+v", rc)
+		}
+		if stage := mustViewAppRoot(t, h.core).Stage; stage != corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING {
+			t.Fatalf("AppRootStage = %v, want ONBOARDING", stage)
+		}
+		if as := mustViewAccountSecurity(t, h.core); as.DeleteAccountBusy {
+			t.Fatal("DeleteAccountBusy must be false after reset")
+		}
+	})
 }
 
 func TestP4ADemoModeActions(t *testing.T) {

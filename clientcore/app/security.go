@@ -1572,7 +1572,7 @@ func (c *Core) handleExitRequest(ctx *sync.StepContext, act *corev1.ExitRequestA
 	}
 	sc := c.m.ensureSec()
 	ui := &sc.ui
-	if ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
+	if ui.DeleteAccountBusy || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
 		return nil
 	}
 	srv := strings.TrimSpace(act.Server)
@@ -1594,6 +1594,9 @@ func (c *Core) handleExitRequest(ctx *sync.StepContext, act *corev1.ExitRequestA
 	sc.dirty.ExitConfirm = true
 	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCheckExitAdvice},
 		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			if ui.DeleteAccountBusy || ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING {
+				return nil
+			}
 			sc.dirty.ExitConfirm = true
 			if !res.Ok && ui.Exit.Intent != corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET {
 				ui.Exit.Step, ui.Exit.ErrorText = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, errTxt
@@ -1619,6 +1622,9 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 	}
 	sc := c.m.ensureSec()
 	ui := &sc.ui
+	if ui.DeleteAccountBusy {
+		return nil
+	}
 	if !act.Confirm {
 		if ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
 			return nil
@@ -1637,6 +1643,9 @@ func (c *Core) handleExitConfirm(ctx *sync.StepContext, act *corev1.ExitConfirmA
 	ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING, nil, true
 	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCheckExitAdvice},
 		func(ctx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
+			if ui.DeleteAccountBusy || ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING {
+				return nil
+			}
 			sc.dirty.ExitConfirm = true
 			if !res.Ok {
 				ui.Exit.Step, ui.Exit.ErrorText = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, errTxt
@@ -1837,13 +1846,17 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 		}
 		return nil
 	}
-	if ui.DeleteAccountBusy || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
+	if ui.DeleteAccountBusy || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
 		return nil
 	}
 	if c.m.sync.IsDemoMode() {
 		ui.DeleteAccountError = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
 		sc.dirty.AccountSecurity = true
 		return nil
+	}
+	if ui.Exit.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED {
+		ui.Exit = screens.SecurityExitState{Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED}
+		sc.dirty.ExitConfirm = true
 	}
 	srv := c.m.sync.SecurityEngine().EffectiveServer()
 	if srv == "" && ui.Status != nil {
@@ -1888,6 +1901,10 @@ func (c *Core) handleAccountCachesCleared(ctx *sync.StepContext, ev *corev1.Acco
 		return nil
 	}
 	ui.Exit.CacheOpID = 0
+	// On the DeleteAccount path (SkipClearSecurity=true), the server account is already
+	// permanently deleted and local security keys are already cleared, so retrying local
+	// cache cleanup has no recovery value; intentionally proceed with in-place reset even
+	// when ev.Error is non-empty.
 	if ev.Error != "" && !ui.Exit.SkipClearSecurity {
 		ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, text.Msg(text.KeyErrorsCommandFailed), true
 		return nil
