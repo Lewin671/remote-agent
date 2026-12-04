@@ -6107,11 +6107,6 @@ type UpdateClientNameEvent struct {
 	DeviceId       string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
 	Name           string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	RestoreDefault bool                   `protobuf:"varint,3,opt,name=restore_default,json=restoreDefault,proto3" json:"restore_default,omitempty"`
-	// Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-	// directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-	// instead of emitting RenameClientEffect.
-	// Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-	HandledInCore bool `protobuf:"varint,4,opt,name=handled_in_core,json=handledInCore,proto3" json:"handled_in_core,omitempty"`
 	// When true, clears ClientDetailViewModel.rename_error without starting a rename.
 	ClearError    bool `protobuf:"varint,5,opt,name=clear_error,json=clearError,proto3" json:"clear_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -6165,13 +6160,6 @@ func (x *UpdateClientNameEvent) GetName() string {
 func (x *UpdateClientNameEvent) GetRestoreDefault() bool {
 	if x != nil {
 		return x.RestoreDefault
-	}
-	return false
-}
-
-func (x *UpdateClientNameEvent) GetHandledInCore() bool {
-	if x != nil {
-		return x.HandledInCore
 	}
 	return false
 }
@@ -6849,59 +6837,6 @@ func (x *DirectPreferenceEffect) GetEnabled() bool {
 	return false
 }
 
-// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-type RenameClientEffect struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeviceId      string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RenameClientEffect) Reset() {
-	*x = RenameClientEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RenameClientEffect) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RenameClientEffect) ProtoMessage() {}
-
-func (x *RenameClientEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RenameClientEffect.ProtoReflect.Descriptor instead.
-func (*RenameClientEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{60}
-}
-
-func (x *RenameClientEffect) GetDeviceId() string {
-	if x != nil {
-		return x.DeviceId
-	}
-	return ""
-}
-
-func (x *RenameClientEffect) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
 type CheckUpdatesEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -6910,7 +6845,7 @@ type CheckUpdatesEffect struct {
 
 func (x *CheckUpdatesEffect) Reset() {
 	*x = CheckUpdatesEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6922,7 +6857,7 @@ func (x *CheckUpdatesEffect) String() string {
 func (*CheckUpdatesEffect) ProtoMessage() {}
 
 func (x *CheckUpdatesEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6935,7 +6870,7 @@ func (x *CheckUpdatesEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckUpdatesEffect.ProtoReflect.Descriptor instead.
 func (*CheckUpdatesEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{61}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{60}
 }
 
 type PersistClientPrefsEffect struct {
@@ -6954,7 +6889,7 @@ type PersistClientPrefsEffect struct {
 
 func (x *PersistClientPrefsEffect) Reset() {
 	*x = PersistClientPrefsEffect{}
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[62]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6966,7 +6901,7 @@ func (x *PersistClientPrefsEffect) String() string {
 func (*PersistClientPrefsEffect) ProtoMessage() {}
 
 func (x *PersistClientPrefsEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[62]
+	mi := &file_remoteagent_core_v1_settings_view_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6979,7 +6914,7 @@ func (x *PersistClientPrefsEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PersistClientPrefsEffect.ProtoReflect.Descriptor instead.
 func (*PersistClientPrefsEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{62}
+	return file_remoteagent_core_v1_settings_view_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *PersistClientPrefsEffect) GetNotifyAttention() bool {
@@ -7618,14 +7553,13 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x1bUpdateDirectPreferenceEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xba\x01\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xa9\x01\n" +
 	"\x15UpdateClientNameEvent\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12'\n" +
-	"\x0frestore_default\x18\x03 \x01(\bR\x0erestoreDefault\x12&\n" +
-	"\x0fhandled_in_core\x18\x04 \x01(\bR\rhandledInCore\x12\x1f\n" +
+	"\x0frestore_default\x18\x03 \x01(\bR\x0erestoreDefault\x12\x1f\n" +
 	"\vclear_error\x18\x05 \x01(\bR\n" +
-	"clearError\"1\n" +
+	"clearErrorJ\x04\b\x04\x10\x05R\x0fhandled_in_core\"1\n" +
 	"\x12RemoveDeviceAction\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\";\n" +
 	"\x1aDeleteMachineRecordsAction\x12\x1d\n" +
@@ -7687,10 +7621,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x16DirectPreferenceEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"E\n" +
-	"\x12RenameClientEffect\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x14\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"\x14\n" +
 	"\x12CheckUpdatesEffect\"\xa4\x02\n" +
 	"\x18PersistClientPrefsEffect\x12)\n" +
 	"\x10notify_attention\x18\x01 \x01(\bR\x0fnotifyAttention\x12*\n" +
@@ -7816,7 +7747,7 @@ func file_remoteagent_core_v1_settings_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_settings_view_proto_enumTypes = make([]protoimpl.EnumInfo, 17)
-var file_remoteagent_core_v1_settings_view_proto_msgTypes = make([]protoimpl.MessageInfo, 63)
+var file_remoteagent_core_v1_settings_view_proto_msgTypes = make([]protoimpl.MessageInfo, 62)
 var file_remoteagent_core_v1_settings_view_proto_goTypes = []any{
 	(DirectRouteState)(0),                    // 0: remoteagent.core.v1.DirectRouteState
 	(DirectRouteReason)(0),                   // 1: remoteagent.core.v1.DirectRouteReason
@@ -7895,93 +7826,92 @@ var file_remoteagent_core_v1_settings_view_proto_goTypes = []any{
 	(*ClientUpdateStateEvent)(nil),           // 74: remoteagent.core.v1.ClientUpdateStateEvent
 	(*CheckForUpdatesEvent)(nil),             // 75: remoteagent.core.v1.CheckForUpdatesEvent
 	(*DirectPreferenceEffect)(nil),           // 76: remoteagent.core.v1.DirectPreferenceEffect
-	(*RenameClientEffect)(nil),               // 77: remoteagent.core.v1.RenameClientEffect
-	(*CheckUpdatesEffect)(nil),               // 78: remoteagent.core.v1.CheckUpdatesEffect
-	(*PersistClientPrefsEffect)(nil),         // 79: remoteagent.core.v1.PersistClientPrefsEffect
-	(*Text)(nil),                             // 80: remoteagent.core.v1.Text
-	(v1.Agent)(0),                            // 81: remoteagent.v1.Agent
-	(MachineStatusDot)(0),                    // 82: remoteagent.core.v1.MachineStatusDot
-	(v1.DeviceKind)(0),                       // 83: remoteagent.v1.DeviceKind
-	(ConnState)(0),                           // 84: remoteagent.core.v1.ConnState
-	(*DiskReminderView)(nil),                 // 85: remoteagent.core.v1.DiskReminderView
-	(*QuotaBannerView)(nil),                  // 86: remoteagent.core.v1.QuotaBannerView
-	(v1.ApprovalMode)(0),                     // 87: remoteagent.v1.ApprovalMode
-	(*MachineRingView)(nil),                  // 88: remoteagent.core.v1.MachineRingView
-	(*QuotaCliSection)(nil),                  // 89: remoteagent.core.v1.QuotaCliSection
+	(*CheckUpdatesEffect)(nil),               // 77: remoteagent.core.v1.CheckUpdatesEffect
+	(*PersistClientPrefsEffect)(nil),         // 78: remoteagent.core.v1.PersistClientPrefsEffect
+	(*Text)(nil),                             // 79: remoteagent.core.v1.Text
+	(v1.Agent)(0),                            // 80: remoteagent.v1.Agent
+	(MachineStatusDot)(0),                    // 81: remoteagent.core.v1.MachineStatusDot
+	(v1.DeviceKind)(0),                       // 82: remoteagent.v1.DeviceKind
+	(ConnState)(0),                           // 83: remoteagent.core.v1.ConnState
+	(*DiskReminderView)(nil),                 // 84: remoteagent.core.v1.DiskReminderView
+	(*QuotaBannerView)(nil),                  // 85: remoteagent.core.v1.QuotaBannerView
+	(v1.ApprovalMode)(0),                     // 86: remoteagent.v1.ApprovalMode
+	(*MachineRingView)(nil),                  // 87: remoteagent.core.v1.MachineRingView
+	(*QuotaCliSection)(nil),                  // 88: remoteagent.core.v1.QuotaCliSection
 }
 var file_remoteagent_core_v1_settings_view_proto_depIdxs = []int32{
-	80,  // 0: remoteagent.core.v1.MachineLatencySegment.label_text:type_name -> remoteagent.core.v1.Text
-	80,  // 1: remoteagent.core.v1.MachineLatencySegment.value_text:type_name -> remoteagent.core.v1.Text
-	80,  // 2: remoteagent.core.v1.MachineLatencySegment.detail_text:type_name -> remoteagent.core.v1.Text
-	80,  // 3: remoteagent.core.v1.MachineLatencySegment.slow_label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 0: remoteagent.core.v1.MachineLatencySegment.label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 1: remoteagent.core.v1.MachineLatencySegment.value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 2: remoteagent.core.v1.MachineLatencySegment.detail_text:type_name -> remoteagent.core.v1.Text
+	79,  // 3: remoteagent.core.v1.MachineLatencySegment.slow_label_text:type_name -> remoteagent.core.v1.Text
 	9,   // 4: remoteagent.core.v1.MachineLatencyView.state:type_name -> remoteagent.core.v1.MachineLatencyState
-	80,  // 5: remoteagent.core.v1.MachineLatencyView.value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 5: remoteagent.core.v1.MachineLatencyView.value_text:type_name -> remoteagent.core.v1.Text
 	17,  // 6: remoteagent.core.v1.MachineLatencyView.segments:type_name -> remoteagent.core.v1.MachineLatencySegment
-	80,  // 7: remoteagent.core.v1.MachineLatencyView.summary_override_text:type_name -> remoteagent.core.v1.Text
-	80,  // 8: remoteagent.core.v1.MachineLatencyView.note_text:type_name -> remoteagent.core.v1.Text
-	80,  // 9: remoteagent.core.v1.MachineLatencyView.a11y_text:type_name -> remoteagent.core.v1.Text
-	80,  // 10: remoteagent.core.v1.MachineCardMetaSegment.text:type_name -> remoteagent.core.v1.Text
+	79,  // 7: remoteagent.core.v1.MachineLatencyView.summary_override_text:type_name -> remoteagent.core.v1.Text
+	79,  // 8: remoteagent.core.v1.MachineLatencyView.note_text:type_name -> remoteagent.core.v1.Text
+	79,  // 9: remoteagent.core.v1.MachineLatencyView.a11y_text:type_name -> remoteagent.core.v1.Text
+	79,  // 10: remoteagent.core.v1.MachineCardMetaSegment.text:type_name -> remoteagent.core.v1.Text
 	12,  // 11: remoteagent.core.v1.MachineCardMetaSegment.icon:type_name -> remoteagent.core.v1.MachineCardMetaIcon
 	10,  // 12: remoteagent.core.v1.MachineCardAlert.kind:type_name -> remoteagent.core.v1.MachineAlertKind
-	80,  // 13: remoteagent.core.v1.MachineCardAlert.text:type_name -> remoteagent.core.v1.Text
-	81,  // 14: remoteagent.core.v1.MachineCardQuotaItem.agent:type_name -> remoteagent.v1.Agent
-	80,  // 15: remoteagent.core.v1.MachineCardQuotaItem.value_text:type_name -> remoteagent.core.v1.Text
-	80,  // 16: remoteagent.core.v1.MachineListCardView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 13: remoteagent.core.v1.MachineCardAlert.text:type_name -> remoteagent.core.v1.Text
+	80,  // 14: remoteagent.core.v1.MachineCardQuotaItem.agent:type_name -> remoteagent.v1.Agent
+	79,  // 15: remoteagent.core.v1.MachineCardQuotaItem.value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 16: remoteagent.core.v1.MachineListCardView.status_text:type_name -> remoteagent.core.v1.Text
 	35,  // 17: remoteagent.core.v1.MachineListCardView.direct_row:type_name -> remoteagent.core.v1.ConnCheckDirectRowView
-	82,  // 18: remoteagent.core.v1.MachineListCardView.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	81,  // 18: remoteagent.core.v1.MachineListCardView.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
 	21,  // 19: remoteagent.core.v1.MachineListCardView.alerts:type_name -> remoteagent.core.v1.MachineCardAlert
 	22,  // 20: remoteagent.core.v1.MachineListCardView.quota_items:type_name -> remoteagent.core.v1.MachineCardQuotaItem
-	80,  // 21: remoteagent.core.v1.MachineListCardView.secondary_note:type_name -> remoteagent.core.v1.Text
+	79,  // 21: remoteagent.core.v1.MachineListCardView.secondary_note:type_name -> remoteagent.core.v1.Text
 	11,  // 22: remoteagent.core.v1.MachineListCardView.appearance:type_name -> remoteagent.core.v1.MachineCardAppearance
 	20,  // 23: remoteagent.core.v1.MachineListCardView.meta_segments:type_name -> remoteagent.core.v1.MachineCardMetaSegment
-	80,  // 24: remoteagent.core.v1.MachineListCardView.disambiguator_a11y:type_name -> remoteagent.core.v1.Text
+	79,  // 24: remoteagent.core.v1.MachineListCardView.disambiguator_a11y:type_name -> remoteagent.core.v1.Text
 	18,  // 25: remoteagent.core.v1.MachineListCardView.latency:type_name -> remoteagent.core.v1.MachineLatencyView
-	80,  // 26: remoteagent.core.v1.ClientRowView.role_label:type_name -> remoteagent.core.v1.Text
-	80,  // 27: remoteagent.core.v1.ClientRowView.last_used_text:type_name -> remoteagent.core.v1.Text
-	80,  // 28: remoteagent.core.v1.ClientRowView.added_text:type_name -> remoteagent.core.v1.Text
-	83,  // 29: remoteagent.core.v1.ClientRowView.kind:type_name -> remoteagent.v1.DeviceKind
+	79,  // 26: remoteagent.core.v1.ClientRowView.role_label:type_name -> remoteagent.core.v1.Text
+	79,  // 27: remoteagent.core.v1.ClientRowView.last_used_text:type_name -> remoteagent.core.v1.Text
+	79,  // 28: remoteagent.core.v1.ClientRowView.added_text:type_name -> remoteagent.core.v1.Text
+	82,  // 29: remoteagent.core.v1.ClientRowView.kind:type_name -> remoteagent.v1.DeviceKind
 	13,  // 30: remoteagent.core.v1.ClientRowView.icon_kind:type_name -> remoteagent.core.v1.ClientIconKind
-	80,  // 31: remoteagent.core.v1.HandoffCandidateView.display_name_text:type_name -> remoteagent.core.v1.Text
-	80,  // 32: remoteagent.core.v1.SecuritySummaryView.summary_text:type_name -> remoteagent.core.v1.Text
-	80,  // 33: remoteagent.core.v1.SecuritySummaryView.recovery_notice:type_name -> remoteagent.core.v1.Text
+	79,  // 31: remoteagent.core.v1.HandoffCandidateView.display_name_text:type_name -> remoteagent.core.v1.Text
+	79,  // 32: remoteagent.core.v1.SecuritySummaryView.summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 33: remoteagent.core.v1.SecuritySummaryView.recovery_notice:type_name -> remoteagent.core.v1.Text
 	25,  // 34: remoteagent.core.v1.SecuritySummaryView.handoff_candidates:type_name -> remoteagent.core.v1.HandoffCandidateView
-	80,  // 35: remoteagent.core.v1.SecuritySummaryView.authority_name_text:type_name -> remoteagent.core.v1.Text
-	80,  // 36: remoteagent.core.v1.SecuritySummaryView.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	79,  // 35: remoteagent.core.v1.SecuritySummaryView.authority_name_text:type_name -> remoteagent.core.v1.Text
+	79,  // 36: remoteagent.core.v1.SecuritySummaryView.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
 	6,   // 37: remoteagent.core.v1.NotificationsView.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
 	7,   // 38: remoteagent.core.v1.NotificationsView.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
-	80,  // 39: remoteagent.core.v1.NotificationsView.status_text:type_name -> remoteagent.core.v1.Text
-	80,  // 40: remoteagent.core.v1.NotificationsView.hint_text:type_name -> remoteagent.core.v1.Text
-	80,  // 41: remoteagent.core.v1.NotificationsView.summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 39: remoteagent.core.v1.NotificationsView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 40: remoteagent.core.v1.NotificationsView.hint_text:type_name -> remoteagent.core.v1.Text
+	79,  // 41: remoteagent.core.v1.NotificationsView.summary_text:type_name -> remoteagent.core.v1.Text
 	5,   // 42: remoteagent.core.v1.AppearanceView.theme:type_name -> remoteagent.core.v1.ThemePreference
-	80,  // 43: remoteagent.core.v1.AppearanceView.label:type_name -> remoteagent.core.v1.Text
-	80,  // 44: remoteagent.core.v1.ClientUpdateView.status_text:type_name -> remoteagent.core.v1.Text
-	80,  // 45: remoteagent.core.v1.ClientUpdateView.error_text:type_name -> remoteagent.core.v1.Text
+	79,  // 43: remoteagent.core.v1.AppearanceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 44: remoteagent.core.v1.ClientUpdateView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 45: remoteagent.core.v1.ClientUpdateView.error_text:type_name -> remoteagent.core.v1.Text
 	8,   // 46: remoteagent.core.v1.ConnCheckSummaryView.server_state:type_name -> remoteagent.core.v1.ConnProbeState
-	80,  // 47: remoteagent.core.v1.ConnCheckSummaryView.status_word:type_name -> remoteagent.core.v1.Text
-	80,  // 48: remoteagent.core.v1.ConnCheckSummaryView.summary_text:type_name -> remoteagent.core.v1.Text
-	80,  // 49: remoteagent.core.v1.ConnCheckSummaryView.last_failure_text:type_name -> remoteagent.core.v1.Text
-	84,  // 50: remoteagent.core.v1.ConnCheckSummaryView.conn_state:type_name -> remoteagent.core.v1.ConnState
-	80,  // 51: remoteagent.core.v1.ConnCheckSummaryView.conn_step:type_name -> remoteagent.core.v1.Text
-	80,  // 52: remoteagent.core.v1.ConnCheckSummaryView.banner_text:type_name -> remoteagent.core.v1.Text
-	80,  // 53: remoteagent.core.v1.ConnCheckSummaryView.footer_text:type_name -> remoteagent.core.v1.Text
-	80,  // 54: remoteagent.core.v1.ConnCheckSummaryView.server_failure_text:type_name -> remoteagent.core.v1.Text
-	80,  // 55: remoteagent.core.v1.SettingsViewModel.recovery_banner_text:type_name -> remoteagent.core.v1.Text
-	80,  // 56: remoteagent.core.v1.SettingsViewModel.unlinked_banner_text:type_name -> remoteagent.core.v1.Text
-	80,  // 57: remoteagent.core.v1.SettingsViewModel.clock_skew_banner_text:type_name -> remoteagent.core.v1.Text
+	79,  // 47: remoteagent.core.v1.ConnCheckSummaryView.status_word:type_name -> remoteagent.core.v1.Text
+	79,  // 48: remoteagent.core.v1.ConnCheckSummaryView.summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 49: remoteagent.core.v1.ConnCheckSummaryView.last_failure_text:type_name -> remoteagent.core.v1.Text
+	83,  // 50: remoteagent.core.v1.ConnCheckSummaryView.conn_state:type_name -> remoteagent.core.v1.ConnState
+	79,  // 51: remoteagent.core.v1.ConnCheckSummaryView.conn_step:type_name -> remoteagent.core.v1.Text
+	79,  // 52: remoteagent.core.v1.ConnCheckSummaryView.banner_text:type_name -> remoteagent.core.v1.Text
+	79,  // 53: remoteagent.core.v1.ConnCheckSummaryView.footer_text:type_name -> remoteagent.core.v1.Text
+	79,  // 54: remoteagent.core.v1.ConnCheckSummaryView.server_failure_text:type_name -> remoteagent.core.v1.Text
+	79,  // 55: remoteagent.core.v1.SettingsViewModel.recovery_banner_text:type_name -> remoteagent.core.v1.Text
+	79,  // 56: remoteagent.core.v1.SettingsViewModel.unlinked_banner_text:type_name -> remoteagent.core.v1.Text
+	79,  // 57: remoteagent.core.v1.SettingsViewModel.clock_skew_banner_text:type_name -> remoteagent.core.v1.Text
 	23,  // 58: remoteagent.core.v1.SettingsViewModel.machines:type_name -> remoteagent.core.v1.MachineListCardView
-	80,  // 59: remoteagent.core.v1.SettingsViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
-	80,  // 60: remoteagent.core.v1.SettingsViewModel.empty_machines_text:type_name -> remoteagent.core.v1.Text
+	79,  // 59: remoteagent.core.v1.SettingsViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
+	79,  // 60: remoteagent.core.v1.SettingsViewModel.empty_machines_text:type_name -> remoteagent.core.v1.Text
 	24,  // 61: remoteagent.core.v1.SettingsViewModel.recent_clients:type_name -> remoteagent.core.v1.ClientRowView
 	26,  // 62: remoteagent.core.v1.SettingsViewModel.security:type_name -> remoteagent.core.v1.SecuritySummaryView
 	27,  // 63: remoteagent.core.v1.SettingsViewModel.notifications:type_name -> remoteagent.core.v1.NotificationsView
 	28,  // 64: remoteagent.core.v1.SettingsViewModel.appearance:type_name -> remoteagent.core.v1.AppearanceView
 	30,  // 65: remoteagent.core.v1.SettingsViewModel.update:type_name -> remoteagent.core.v1.ClientUpdateView
 	31,  // 66: remoteagent.core.v1.SettingsViewModel.conn_check:type_name -> remoteagent.core.v1.ConnCheckSummaryView
-	85,  // 67: remoteagent.core.v1.SettingsViewModel.disk_reminders:type_name -> remoteagent.core.v1.DiskReminderView
-	86,  // 68: remoteagent.core.v1.SettingsViewModel.quota_banner:type_name -> remoteagent.core.v1.QuotaBannerView
-	80,  // 69: remoteagent.core.v1.SettingsViewModel.machine_count_text:type_name -> remoteagent.core.v1.Text
-	80,  // 70: remoteagent.core.v1.SettingsViewModel.clients_summary_text:type_name -> remoteagent.core.v1.Text
-	80,  // 71: remoteagent.core.v1.SettingsViewModel.empty_machines_body:type_name -> remoteagent.core.v1.Text
+	84,  // 67: remoteagent.core.v1.SettingsViewModel.disk_reminders:type_name -> remoteagent.core.v1.DiskReminderView
+	85,  // 68: remoteagent.core.v1.SettingsViewModel.quota_banner:type_name -> remoteagent.core.v1.QuotaBannerView
+	79,  // 69: remoteagent.core.v1.SettingsViewModel.machine_count_text:type_name -> remoteagent.core.v1.Text
+	79,  // 70: remoteagent.core.v1.SettingsViewModel.clients_summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 71: remoteagent.core.v1.SettingsViewModel.empty_machines_body:type_name -> remoteagent.core.v1.Text
 	0,   // 72: remoteagent.core.v1.DirectRouteReport.state:type_name -> remoteagent.core.v1.DirectRouteState
 	1,   // 73: remoteagent.core.v1.DirectRouteReport.reason:type_name -> remoteagent.core.v1.DirectRouteReason
 	2,   // 74: remoteagent.core.v1.DirectRouteReport.file_route:type_name -> remoteagent.core.v1.DirectPathChoice
@@ -7989,119 +7919,119 @@ var file_remoteagent_core_v1_settings_view_proto_depIdxs = []int32{
 	2,   // 76: remoteagent.core.v1.DirectRouteReport.terminal_route:type_name -> remoteagent.core.v1.DirectPathChoice
 	3,   // 77: remoteagent.core.v1.ConnCheckDirectRowView.stage:type_name -> remoteagent.core.v1.ConnectionGroupStage
 	4,   // 78: remoteagent.core.v1.ConnCheckDirectRowView.tone:type_name -> remoteagent.core.v1.ConnectionGroupTone
-	80,  // 79: remoteagent.core.v1.ConnCheckDirectRowView.label_text:type_name -> remoteagent.core.v1.Text
-	80,  // 80: remoteagent.core.v1.ConnCheckDirectRowView.status_text:type_name -> remoteagent.core.v1.Text
-	80,  // 81: remoteagent.core.v1.ConnCheckDirectRowView.detail_text:type_name -> remoteagent.core.v1.Text
-	80,  // 82: remoteagent.core.v1.ConnCheckDirectRowView.metric_text:type_name -> remoteagent.core.v1.Text
+	79,  // 79: remoteagent.core.v1.ConnCheckDirectRowView.label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 80: remoteagent.core.v1.ConnCheckDirectRowView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 81: remoteagent.core.v1.ConnCheckDirectRowView.detail_text:type_name -> remoteagent.core.v1.Text
+	79,  // 82: remoteagent.core.v1.ConnCheckDirectRowView.metric_text:type_name -> remoteagent.core.v1.Text
 	3,   // 83: remoteagent.core.v1.ConnectionGroupView.stage:type_name -> remoteagent.core.v1.ConnectionGroupStage
 	4,   // 84: remoteagent.core.v1.ConnectionGroupView.tone:type_name -> remoteagent.core.v1.ConnectionGroupTone
-	80,  // 85: remoteagent.core.v1.ConnectionGroupView.status_text:type_name -> remoteagent.core.v1.Text
-	80,  // 86: remoteagent.core.v1.ConnectionGroupView.metric_text:type_name -> remoteagent.core.v1.Text
-	80,  // 87: remoteagent.core.v1.ConnectionGroupView.detail_text:type_name -> remoteagent.core.v1.Text
-	80,  // 88: remoteagent.core.v1.ConnectionGroupView.file_speed_text:type_name -> remoteagent.core.v1.Text
-	80,  // 89: remoteagent.core.v1.ConnectionGroupView.read_latency_text:type_name -> remoteagent.core.v1.Text
-	80,  // 90: remoteagent.core.v1.ConnectionGroupView.footer_text:type_name -> remoteagent.core.v1.Text
-	82,  // 91: remoteagent.core.v1.ConnectionGroupView.row_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	80,  // 92: remoteagent.core.v1.ConnectionGroupView.row_value_text:type_name -> remoteagent.core.v1.Text
-	80,  // 93: remoteagent.core.v1.ConnectionGroupView.row_subtitle_text:type_name -> remoteagent.core.v1.Text
-	81,  // 94: remoteagent.core.v1.CliVersionView.agent:type_name -> remoteagent.v1.Agent
-	80,  // 95: remoteagent.core.v1.CliVersionView.unverified_label:type_name -> remoteagent.core.v1.Text
-	80,  // 96: remoteagent.core.v1.CliVersionView.default_model_label:type_name -> remoteagent.core.v1.Text
-	80,  // 97: remoteagent.core.v1.CliVersionView.default_mode_label:type_name -> remoteagent.core.v1.Text
-	80,  // 98: remoteagent.core.v1.CliVersionView.disabled_label:type_name -> remoteagent.core.v1.Text
+	79,  // 85: remoteagent.core.v1.ConnectionGroupView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 86: remoteagent.core.v1.ConnectionGroupView.metric_text:type_name -> remoteagent.core.v1.Text
+	79,  // 87: remoteagent.core.v1.ConnectionGroupView.detail_text:type_name -> remoteagent.core.v1.Text
+	79,  // 88: remoteagent.core.v1.ConnectionGroupView.file_speed_text:type_name -> remoteagent.core.v1.Text
+	79,  // 89: remoteagent.core.v1.ConnectionGroupView.read_latency_text:type_name -> remoteagent.core.v1.Text
+	79,  // 90: remoteagent.core.v1.ConnectionGroupView.footer_text:type_name -> remoteagent.core.v1.Text
+	81,  // 91: remoteagent.core.v1.ConnectionGroupView.row_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	79,  // 92: remoteagent.core.v1.ConnectionGroupView.row_value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 93: remoteagent.core.v1.ConnectionGroupView.row_subtitle_text:type_name -> remoteagent.core.v1.Text
+	80,  // 94: remoteagent.core.v1.CliVersionView.agent:type_name -> remoteagent.v1.Agent
+	79,  // 95: remoteagent.core.v1.CliVersionView.unverified_label:type_name -> remoteagent.core.v1.Text
+	79,  // 96: remoteagent.core.v1.CliVersionView.default_model_label:type_name -> remoteagent.core.v1.Text
+	79,  // 97: remoteagent.core.v1.CliVersionView.default_mode_label:type_name -> remoteagent.core.v1.Text
+	79,  // 98: remoteagent.core.v1.CliVersionView.disabled_label:type_name -> remoteagent.core.v1.Text
 	41,  // 99: remoteagent.core.v1.CliVersionView.defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
-	80,  // 100: remoteagent.core.v1.ModelChoiceView.label:type_name -> remoteagent.core.v1.Text
-	80,  // 101: remoteagent.core.v1.EffortChoiceView.label:type_name -> remoteagent.core.v1.Text
-	87,  // 102: remoteagent.core.v1.ModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
-	80,  // 103: remoteagent.core.v1.ModeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	80,  // 104: remoteagent.core.v1.ModeChoiceView.disabled_reason:type_name -> remoteagent.core.v1.Text
-	81,  // 105: remoteagent.core.v1.MachineAgentDefaultsView.agent:type_name -> remoteagent.v1.Agent
-	80,  // 106: remoteagent.core.v1.MachineAgentDefaultsView.selected_model_label:type_name -> remoteagent.core.v1.Text
+	79,  // 100: remoteagent.core.v1.ModelChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 101: remoteagent.core.v1.EffortChoiceView.label:type_name -> remoteagent.core.v1.Text
+	86,  // 102: remoteagent.core.v1.ModeChoiceView.mode:type_name -> remoteagent.v1.ApprovalMode
+	79,  // 103: remoteagent.core.v1.ModeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 104: remoteagent.core.v1.ModeChoiceView.disabled_reason:type_name -> remoteagent.core.v1.Text
+	80,  // 105: remoteagent.core.v1.MachineAgentDefaultsView.agent:type_name -> remoteagent.v1.Agent
+	79,  // 106: remoteagent.core.v1.MachineAgentDefaultsView.selected_model_label:type_name -> remoteagent.core.v1.Text
 	38,  // 107: remoteagent.core.v1.MachineAgentDefaultsView.model_choices:type_name -> remoteagent.core.v1.ModelChoiceView
 	39,  // 108: remoteagent.core.v1.MachineAgentDefaultsView.effort_choices:type_name -> remoteagent.core.v1.EffortChoiceView
-	87,  // 109: remoteagent.core.v1.MachineAgentDefaultsView.selected_mode:type_name -> remoteagent.v1.ApprovalMode
+	86,  // 109: remoteagent.core.v1.MachineAgentDefaultsView.selected_mode:type_name -> remoteagent.v1.ApprovalMode
 	40,  // 110: remoteagent.core.v1.MachineAgentDefaultsView.mode_choices:type_name -> remoteagent.core.v1.ModeChoiceView
-	80,  // 111: remoteagent.core.v1.MachineAgentDefaultsView.auto_unavailable_notice:type_name -> remoteagent.core.v1.Text
-	80,  // 112: remoteagent.core.v1.MachineAgentDefaultsView.footer_text:type_name -> remoteagent.core.v1.Text
-	80,  // 113: remoteagent.core.v1.TimeoutChoiceView.label:type_name -> remoteagent.core.v1.Text
-	80,  // 114: remoteagent.core.v1.IdleCloseChoiceView.label:type_name -> remoteagent.core.v1.Text
-	80,  // 115: remoteagent.core.v1.QuotaSizeChoiceView.label:type_name -> remoteagent.core.v1.Text
-	80,  // 116: remoteagent.core.v1.AttachmentStorageView.uploaded_text:type_name -> remoteagent.core.v1.Text
-	80,  // 117: remoteagent.core.v1.AttachmentStorageView.uploaded_detail:type_name -> remoteagent.core.v1.Text
+	79,  // 111: remoteagent.core.v1.MachineAgentDefaultsView.auto_unavailable_notice:type_name -> remoteagent.core.v1.Text
+	79,  // 112: remoteagent.core.v1.MachineAgentDefaultsView.footer_text:type_name -> remoteagent.core.v1.Text
+	79,  // 113: remoteagent.core.v1.TimeoutChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 114: remoteagent.core.v1.IdleCloseChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 115: remoteagent.core.v1.QuotaSizeChoiceView.label:type_name -> remoteagent.core.v1.Text
+	79,  // 116: remoteagent.core.v1.AttachmentStorageView.uploaded_text:type_name -> remoteagent.core.v1.Text
+	79,  // 117: remoteagent.core.v1.AttachmentStorageView.uploaded_detail:type_name -> remoteagent.core.v1.Text
 	44,  // 118: remoteagent.core.v1.AttachmentStorageView.quota_choices:type_name -> remoteagent.core.v1.QuotaSizeChoiceView
-	80,  // 119: remoteagent.core.v1.AttachmentStorageView.preview_cache_text:type_name -> remoteagent.core.v1.Text
-	80,  // 120: remoteagent.core.v1.AttachmentStorageView.emergency_reserve_text:type_name -> remoteagent.core.v1.Text
-	80,  // 121: remoteagent.core.v1.AttachmentStorageView.clear_button_label:type_name -> remoteagent.core.v1.Text
-	80,  // 122: remoteagent.core.v1.AttachmentStorageView.footer_text:type_name -> remoteagent.core.v1.Text
-	80,  // 123: remoteagent.core.v1.AttachmentStorageView.summary_text:type_name -> remoteagent.core.v1.Text
-	80,  // 124: remoteagent.core.v1.AttachmentStorageView.used_total_text:type_name -> remoteagent.core.v1.Text
-	80,  // 125: remoteagent.core.v1.AttachmentStorageView.limit_label:type_name -> remoteagent.core.v1.Text
-	80,  // 126: remoteagent.core.v1.MachineProjectView.last_active_text:type_name -> remoteagent.core.v1.Text
-	80,  // 127: remoteagent.core.v1.MachineManagementActionsView.explanation_text:type_name -> remoteagent.core.v1.Text
-	80,  // 128: remoteagent.core.v1.MachineSettingsViewModel.offline_or_mismatch_banner:type_name -> remoteagent.core.v1.Text
-	80,  // 129: remoteagent.core.v1.MachineSettingsViewModel.removed_banner:type_name -> remoteagent.core.v1.Text
-	88,  // 130: remoteagent.core.v1.MachineSettingsViewModel.status_rings:type_name -> remoteagent.core.v1.MachineRingView
-	89,  // 131: remoteagent.core.v1.MachineSettingsViewModel.quota_rows:type_name -> remoteagent.core.v1.QuotaCliSection
+	79,  // 119: remoteagent.core.v1.AttachmentStorageView.preview_cache_text:type_name -> remoteagent.core.v1.Text
+	79,  // 120: remoteagent.core.v1.AttachmentStorageView.emergency_reserve_text:type_name -> remoteagent.core.v1.Text
+	79,  // 121: remoteagent.core.v1.AttachmentStorageView.clear_button_label:type_name -> remoteagent.core.v1.Text
+	79,  // 122: remoteagent.core.v1.AttachmentStorageView.footer_text:type_name -> remoteagent.core.v1.Text
+	79,  // 123: remoteagent.core.v1.AttachmentStorageView.summary_text:type_name -> remoteagent.core.v1.Text
+	79,  // 124: remoteagent.core.v1.AttachmentStorageView.used_total_text:type_name -> remoteagent.core.v1.Text
+	79,  // 125: remoteagent.core.v1.AttachmentStorageView.limit_label:type_name -> remoteagent.core.v1.Text
+	79,  // 126: remoteagent.core.v1.MachineProjectView.last_active_text:type_name -> remoteagent.core.v1.Text
+	79,  // 127: remoteagent.core.v1.MachineManagementActionsView.explanation_text:type_name -> remoteagent.core.v1.Text
+	79,  // 128: remoteagent.core.v1.MachineSettingsViewModel.offline_or_mismatch_banner:type_name -> remoteagent.core.v1.Text
+	79,  // 129: remoteagent.core.v1.MachineSettingsViewModel.removed_banner:type_name -> remoteagent.core.v1.Text
+	87,  // 130: remoteagent.core.v1.MachineSettingsViewModel.status_rings:type_name -> remoteagent.core.v1.MachineRingView
+	88,  // 131: remoteagent.core.v1.MachineSettingsViewModel.quota_rows:type_name -> remoteagent.core.v1.QuotaCliSection
 	36,  // 132: remoteagent.core.v1.MachineSettingsViewModel.connection:type_name -> remoteagent.core.v1.ConnectionGroupView
 	37,  // 133: remoteagent.core.v1.MachineSettingsViewModel.cli_versions:type_name -> remoteagent.core.v1.CliVersionView
-	80,  // 134: remoteagent.core.v1.MachineSettingsViewModel.settings_error:type_name -> remoteagent.core.v1.Text
-	80,  // 135: remoteagent.core.v1.MachineSettingsViewModel.save_error:type_name -> remoteagent.core.v1.Text
-	81,  // 136: remoteagent.core.v1.MachineSettingsViewModel.available_agents:type_name -> remoteagent.v1.Agent
-	81,  // 137: remoteagent.core.v1.MachineSettingsViewModel.selected_agent:type_name -> remoteagent.v1.Agent
+	79,  // 134: remoteagent.core.v1.MachineSettingsViewModel.settings_error:type_name -> remoteagent.core.v1.Text
+	79,  // 135: remoteagent.core.v1.MachineSettingsViewModel.save_error:type_name -> remoteagent.core.v1.Text
+	80,  // 136: remoteagent.core.v1.MachineSettingsViewModel.available_agents:type_name -> remoteagent.v1.Agent
+	80,  // 137: remoteagent.core.v1.MachineSettingsViewModel.selected_agent:type_name -> remoteagent.v1.Agent
 	41,  // 138: remoteagent.core.v1.MachineSettingsViewModel.agent_defaults:type_name -> remoteagent.core.v1.MachineAgentDefaultsView
 	42,  // 139: remoteagent.core.v1.MachineSettingsViewModel.approval_timeout_choices:type_name -> remoteagent.core.v1.TimeoutChoiceView
 	43,  // 140: remoteagent.core.v1.MachineSettingsViewModel.idle_close_choices:type_name -> remoteagent.core.v1.IdleCloseChoiceView
 	45,  // 141: remoteagent.core.v1.MachineSettingsViewModel.attachment_storage:type_name -> remoteagent.core.v1.AttachmentStorageView
 	46,  // 142: remoteagent.core.v1.MachineSettingsViewModel.projects:type_name -> remoteagent.core.v1.MachineProjectView
 	47,  // 143: remoteagent.core.v1.MachineSettingsViewModel.management:type_name -> remoteagent.core.v1.MachineManagementActionsView
-	80,  // 144: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_disabled_reason:type_name -> remoteagent.core.v1.Text
-	80,  // 145: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_conflict_banner:type_name -> remoteagent.core.v1.Text
-	80,  // 146: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_footer:type_name -> remoteagent.core.v1.Text
-	82,  // 147: remoteagent.core.v1.MachineSettingsViewModel.header_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	80,  // 148: remoteagent.core.v1.MachineSettingsViewModel.header_subtitle:type_name -> remoteagent.core.v1.Text
-	82,  // 149: remoteagent.core.v1.MachineSettingsViewModel.status_card_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	80,  // 150: remoteagent.core.v1.MachineSettingsViewModel.status_card_badge:type_name -> remoteagent.core.v1.Text
-	80,  // 151: remoteagent.core.v1.MachineSettingsViewModel.usage_empty_text:type_name -> remoteagent.core.v1.Text
-	80,  // 152: remoteagent.core.v1.MachineSettingsViewModel.project_count_text:type_name -> remoteagent.core.v1.Text
-	80,  // 153: remoteagent.core.v1.MachineSettingsViewModel.usage_tokens_text:type_name -> remoteagent.core.v1.Text
+	79,  // 144: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_disabled_reason:type_name -> remoteagent.core.v1.Text
+	79,  // 145: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_conflict_banner:type_name -> remoteagent.core.v1.Text
+	79,  // 146: remoteagent.core.v1.MachineSettingsViewModel.cli_switches_footer:type_name -> remoteagent.core.v1.Text
+	81,  // 147: remoteagent.core.v1.MachineSettingsViewModel.header_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	79,  // 148: remoteagent.core.v1.MachineSettingsViewModel.header_subtitle:type_name -> remoteagent.core.v1.Text
+	81,  // 149: remoteagent.core.v1.MachineSettingsViewModel.status_card_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	79,  // 150: remoteagent.core.v1.MachineSettingsViewModel.status_card_badge:type_name -> remoteagent.core.v1.Text
+	79,  // 151: remoteagent.core.v1.MachineSettingsViewModel.usage_empty_text:type_name -> remoteagent.core.v1.Text
+	79,  // 152: remoteagent.core.v1.MachineSettingsViewModel.project_count_text:type_name -> remoteagent.core.v1.Text
+	79,  // 153: remoteagent.core.v1.MachineSettingsViewModel.usage_tokens_text:type_name -> remoteagent.core.v1.Text
 	49,  // 154: remoteagent.core.v1.MachineSettingsViewModel.device_action:type_name -> remoteagent.core.v1.DeviceManagementActionState
 	14,  // 155: remoteagent.core.v1.DeviceManagementActionState.kind:type_name -> remoteagent.core.v1.DeviceManagementActionKind
 	15,  // 156: remoteagent.core.v1.DeviceManagementActionState.status:type_name -> remoteagent.core.v1.DeviceManagementActionStatus
-	80,  // 157: remoteagent.core.v1.DeviceManagementActionState.error_text:type_name -> remoteagent.core.v1.Text
-	80,  // 158: remoteagent.core.v1.DevicesViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
+	79,  // 157: remoteagent.core.v1.DeviceManagementActionState.error_text:type_name -> remoteagent.core.v1.Text
+	79,  // 158: remoteagent.core.v1.DevicesViewModel.add_device_hint:type_name -> remoteagent.core.v1.Text
 	23,  // 159: remoteagent.core.v1.DevicesViewModel.computers:type_name -> remoteagent.core.v1.MachineListCardView
 	24,  // 160: remoteagent.core.v1.DevicesViewModel.clients:type_name -> remoteagent.core.v1.ClientRowView
 	24,  // 161: remoteagent.core.v1.DevicesViewModel.unfinished_pairings:type_name -> remoteagent.core.v1.ClientRowView
-	80,  // 162: remoteagent.core.v1.DevicesViewModel.error_text:type_name -> remoteagent.core.v1.Text
-	80,  // 163: remoteagent.core.v1.DevicesViewModel.empty_computers_text:type_name -> remoteagent.core.v1.Text
-	80,  // 164: remoteagent.core.v1.DevicesViewModel.client_count_text:type_name -> remoteagent.core.v1.Text
+	79,  // 162: remoteagent.core.v1.DevicesViewModel.error_text:type_name -> remoteagent.core.v1.Text
+	79,  // 163: remoteagent.core.v1.DevicesViewModel.empty_computers_text:type_name -> remoteagent.core.v1.Text
+	79,  // 164: remoteagent.core.v1.DevicesViewModel.client_count_text:type_name -> remoteagent.core.v1.Text
 	49,  // 165: remoteagent.core.v1.DevicesViewModel.device_action:type_name -> remoteagent.core.v1.DeviceManagementActionState
 	16,  // 166: remoteagent.core.v1.PlainDiagCheckView.mark:type_name -> remoteagent.core.v1.DiagCheckMark
-	80,  // 167: remoteagent.core.v1.PlainDiagCheckView.label_text:type_name -> remoteagent.core.v1.Text
-	80,  // 168: remoteagent.core.v1.PlainDiagCheckView.detail_text:type_name -> remoteagent.core.v1.Text
-	80,  // 169: remoteagent.core.v1.PlainDiagCheckView.status_text:type_name -> remoteagent.core.v1.Text
-	80,  // 170: remoteagent.core.v1.DiagRowView.label_text:type_name -> remoteagent.core.v1.Text
-	80,  // 171: remoteagent.core.v1.DiagRowView.value_text:type_name -> remoteagent.core.v1.Text
-	80,  // 172: remoteagent.core.v1.DiagGroupView.title_text:type_name -> remoteagent.core.v1.Text
+	79,  // 167: remoteagent.core.v1.PlainDiagCheckView.label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 168: remoteagent.core.v1.PlainDiagCheckView.detail_text:type_name -> remoteagent.core.v1.Text
+	79,  // 169: remoteagent.core.v1.PlainDiagCheckView.status_text:type_name -> remoteagent.core.v1.Text
+	79,  // 170: remoteagent.core.v1.DiagRowView.label_text:type_name -> remoteagent.core.v1.Text
+	79,  // 171: remoteagent.core.v1.DiagRowView.value_text:type_name -> remoteagent.core.v1.Text
+	79,  // 172: remoteagent.core.v1.DiagGroupView.title_text:type_name -> remoteagent.core.v1.Text
 	54,  // 173: remoteagent.core.v1.DiagGroupView.rows:type_name -> remoteagent.core.v1.DiagRowView
-	80,  // 174: remoteagent.core.v1.DirectDiagnosticsViewModel.title_text:type_name -> remoteagent.core.v1.Text
-	80,  // 175: remoteagent.core.v1.DirectDiagnosticsViewModel.body_text:type_name -> remoteagent.core.v1.Text
-	80,  // 176: remoteagent.core.v1.DirectDiagnosticsViewModel.verdict_text:type_name -> remoteagent.core.v1.Text
+	79,  // 174: remoteagent.core.v1.DirectDiagnosticsViewModel.title_text:type_name -> remoteagent.core.v1.Text
+	79,  // 175: remoteagent.core.v1.DirectDiagnosticsViewModel.body_text:type_name -> remoteagent.core.v1.Text
+	79,  // 176: remoteagent.core.v1.DirectDiagnosticsViewModel.verdict_text:type_name -> remoteagent.core.v1.Text
 	53,  // 177: remoteagent.core.v1.DirectDiagnosticsViewModel.checks:type_name -> remoteagent.core.v1.PlainDiagCheckView
 	55,  // 178: remoteagent.core.v1.DirectDiagnosticsViewModel.groups:type_name -> remoteagent.core.v1.DiagGroupView
 	55,  // 179: remoteagent.core.v1.DirectDiagnosticsViewModel.result_group:type_name -> remoteagent.core.v1.DiagGroupView
-	80,  // 180: remoteagent.core.v1.DirectDiagnosticsViewModel.report_lines:type_name -> remoteagent.core.v1.Text
+	79,  // 180: remoteagent.core.v1.DirectDiagnosticsViewModel.report_lines:type_name -> remoteagent.core.v1.Text
 	34,  // 181: remoteagent.core.v1.DirectDiagnosticsViewModel.report:type_name -> remoteagent.core.v1.DirectRouteReport
-	80,  // 182: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
-	80,  // 183: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
-	80,  // 184: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
-	80,  // 185: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
-	80,  // 186: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
+	79,  // 182: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
+	79,  // 183: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
+	79,  // 184: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
+	79,  // 185: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
+	79,  // 186: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
 	49,  // 187: remoteagent.core.v1.ClientDetailViewModel.device_action:type_name -> remoteagent.core.v1.DeviceManagementActionState
-	81,  // 188: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	81,  // 189: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	81,  // 190: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
-	87,  // 191: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
+	80,  // 188: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	80,  // 189: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	80,  // 190: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
+	86,  // 191: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
 	6,   // 192: remoteagent.core.v1.SetNotificationPrefEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
 	7,   // 193: remoteagent.core.v1.SetNotificationPrefEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
 	6,   // 194: remoteagent.core.v1.PushPrefsAppliedEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
@@ -8133,7 +8063,7 @@ func file_remoteagent_core_v1_settings_view_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_settings_view_proto_rawDesc), len(file_remoteagent_core_v1_settings_view_proto_rawDesc)),
 			NumEnums:      17,
-			NumMessages:   63,
+			NumMessages:   62,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -727,11 +727,9 @@ class CoreHostSmokeTest {
             val rename = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && !it.settings.updateClientName.restoreDefault && !it.settings.updateClientName.clearError }.settings.updateClientName
             assertEquals("self-1", rename.deviceId)
             assertEquals("Pixel 9", rename.name)
-            assertTrue(rename.handledInCore)
 
             val restore = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && it.settings.updateClientName.restoreDefault }.settings.updateClientName
             assertEquals("self-1", restore.deviceId)
-            assertTrue(restore.handledInCore)
 
             val clearRename = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && it.settings.updateClientName.clearError }.settings.updateClientName
             assertEquals("self-1", clearRename.deviceId)

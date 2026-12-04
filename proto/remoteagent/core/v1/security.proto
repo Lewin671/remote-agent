@@ -504,12 +504,6 @@ message SecurityPrepareCreationAction {
   bool storage_persisted = 2;
 }
 
-message SecurityRemoveDeviceAction {
-  string device_id = 1;
-  reserved 2;
-  reserved "abandon_pair_delivery";
-}
-
 message SecurityServerCodeAction {
   string server = 1;
   string code = 2;
@@ -537,15 +531,9 @@ message SecurityStartJoinPairingAction {
   string description = 8;
 }
 
-message SecurityUpdateDeviceMetaAction {
-  string device_id = 1;
-  string name = 2;
-  string platform = 3;
-  string description = 4;
-  bool describe_self_only = 5;
-}
-
 message SecurityWorkflowActionEvent {
+  reserved 12, 13, 14, 38;
+  reserved "remove_device", "delete_machine_records", "delete_account", "update_device_meta";
   uint64 action_id = 1;
   oneof action {
     SecurityActionEmpty bootstrap = 2;
@@ -558,12 +546,6 @@ message SecurityWorkflowActionEvent {
     SecurityActionEmpty confirm_creation_code_saved = 9;
     SecurityStringAction continue_creation = 10;
     SecurityActionEmpty adopt_creation_without_code = 11;
-    // Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-    SecurityRemoveDeviceAction remove_device = 12;
-    // Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-    SecurityStringAction delete_machine_records = 13;
-    // Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-    SecurityActionEmpty delete_account = 14;
     SecurityActionEmpty prepare_recovery_rotation = 15;
     SecurityActionEmpty confirm_recovery_rotation = 16;
     SecurityBoolAction prepare_handoff_code = 17;
@@ -587,8 +569,6 @@ message SecurityWorkflowActionEvent {
     SecurityActionEmpty discard_rejected_recovery = 35;
     SecurityActionEmpty check_exit_advice = 36;
     SecurityActionEmpty clear_security = 37;
-    // Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-    SecurityUpdateDeviceMetaAction update_device_meta = 38;
     SecurityActionEmpty list_handoff_candidates = 39;
     SecurityActionEmpty get_status = 40;
     SecurityActionEmpty check_retained_denied = 41;

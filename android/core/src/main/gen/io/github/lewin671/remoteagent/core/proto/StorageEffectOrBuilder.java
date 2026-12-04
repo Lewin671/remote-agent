@@ -55,25 +55,6 @@ public interface StorageEffectOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SaveHomeScopeEffect getSaveHomeScope();
 
   /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   * @return Whether the renameClient field is set.
-   */
-  boolean hasRenameClient();
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   * @return The renameClient.
-   */
-  io.github.lewin671.remoteagent.core.proto.RenameClientEffect getRenameClient();
-
-  /**
    * <code>.remoteagent.core.v1.CheckUpdatesEffect check_updates = 6 [json_name = "checkUpdates"];</code>
    * @return Whether the checkUpdates field is set.
    */

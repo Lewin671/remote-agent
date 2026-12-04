@@ -169,14 +169,6 @@ func WorkflowRequestFromProto(ev *corev1.SecurityWorkflowActionEvent) WorkflowRe
 		req.SetupToken = a.ContinueCreation.GetValue()
 	case *corev1.SecurityWorkflowActionEvent_AdoptCreationWithoutCode:
 		req.Kind = WorkflowAdoptCreationWithoutCode
-	case *corev1.SecurityWorkflowActionEvent_RemoveDevice:
-		req.Kind = WorkflowRemoveDevice
-		req.DeviceID = a.RemoveDevice.GetDeviceId()
-	case *corev1.SecurityWorkflowActionEvent_DeleteMachineRecords:
-		req.Kind = WorkflowDeleteMachineRecords
-		req.DeviceID = a.DeleteMachineRecords.GetValue()
-	case *corev1.SecurityWorkflowActionEvent_DeleteAccount:
-		req.Kind = WorkflowDeleteAccount
 	case *corev1.SecurityWorkflowActionEvent_PrepareRecoveryRotation:
 		req.Kind = WorkflowPrepareRecoveryRotation
 	case *corev1.SecurityWorkflowActionEvent_ConfirmRecoveryRotation:
@@ -252,15 +244,6 @@ func WorkflowRequestFromProto(ev *corev1.SecurityWorkflowActionEvent) WorkflowRe
 		req.Kind = WorkflowCheckExitAdvice
 	case *corev1.SecurityWorkflowActionEvent_ClearSecurity:
 		req.Kind = WorkflowClearSecurity
-	case *corev1.SecurityWorkflowActionEvent_UpdateDeviceMeta:
-		if u := a.UpdateDeviceMeta; u != nil {
-			req.Kind = WorkflowUpdateDeviceMeta
-			req.DeviceID = u.DeviceId
-			req.Name = u.Name
-			req.Platform = u.Platform
-			req.Description = u.Description
-			req.DescribeSelfOnly = u.DescribeSelfOnly
-		}
 	case *corev1.SecurityWorkflowActionEvent_CheckRetainedDenied:
 		req.Kind = WorkflowCheckRetainedDenied
 	case *corev1.SecurityWorkflowActionEvent_RepublishRecoveryObjects:

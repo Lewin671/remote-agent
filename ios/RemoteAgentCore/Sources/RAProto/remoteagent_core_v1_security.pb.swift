@@ -1602,18 +1602,6 @@ public struct PBSecurityPrepareCreationAction: Sendable {
   public init() {}
 }
 
-public struct PBSecurityRemoveDeviceAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var deviceID: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBSecurityServerCodeAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1678,26 +1666,6 @@ public struct PBSecurityStartJoinPairingAction: Sendable {
   public var platform: String = String()
 
   public var description_p: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-public struct PBSecurityUpdateDeviceMetaAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var deviceID: String = String()
-
-  public var name: String = String()
-
-  public var platform: String = String()
-
-  public var description_p: String = String()
-
-  public var describeSelfOnly: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1791,33 +1759,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
       return PBSecurityActionEmpty()
     }
     set {action = .adoptCreationWithoutCode(newValue)}
-  }
-
-  /// Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-  public var removeDevice: PBSecurityRemoveDeviceAction {
-    get {
-      if case .removeDevice(let v)? = action {return v}
-      return PBSecurityRemoveDeviceAction()
-    }
-    set {action = .removeDevice(newValue)}
-  }
-
-  /// Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-  public var deleteMachineRecords: PBSecurityStringAction {
-    get {
-      if case .deleteMachineRecords(let v)? = action {return v}
-      return PBSecurityStringAction()
-    }
-    set {action = .deleteMachineRecords(newValue)}
-  }
-
-  /// Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-  public var deleteAccount: PBSecurityActionEmpty {
-    get {
-      if case .deleteAccount(let v)? = action {return v}
-      return PBSecurityActionEmpty()
-    }
-    set {action = .deleteAccount(newValue)}
   }
 
   public var prepareRecoveryRotation: PBSecurityActionEmpty {
@@ -2004,15 +1945,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     set {action = .clearSecurity_p(newValue)}
   }
 
-  /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-  public var updateDeviceMeta: PBSecurityUpdateDeviceMetaAction {
-    get {
-      if case .updateDeviceMeta(let v)? = action {return v}
-      return PBSecurityUpdateDeviceMetaAction()
-    }
-    set {action = .updateDeviceMeta(newValue)}
-  }
-
   public var listHandoffCandidates: PBSecurityActionEmpty {
     get {
       if case .listHandoffCandidates(let v)? = action {return v}
@@ -2058,12 +1990,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     case confirmCreationCodeSaved(PBSecurityActionEmpty)
     case continueCreation(PBSecurityStringAction)
     case adoptCreationWithoutCode(PBSecurityActionEmpty)
-    /// Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-    case removeDevice(PBSecurityRemoveDeviceAction)
-    /// Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-    case deleteMachineRecords(PBSecurityStringAction)
-    /// Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-    case deleteAccount(PBSecurityActionEmpty)
     case prepareRecoveryRotation(PBSecurityActionEmpty)
     case confirmRecoveryRotation(PBSecurityActionEmpty)
     case prepareHandoffCode(PBSecurityBoolAction)
@@ -2087,8 +2013,6 @@ public struct PBSecurityWorkflowActionEvent: Sendable {
     case discardRejectedRecovery(PBSecurityActionEmpty)
     case checkExitAdvice(PBSecurityActionEmpty)
     case clearSecurity_p(PBSecurityActionEmpty)
-    /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-    case updateDeviceMeta(PBSecurityUpdateDeviceMetaAction)
     case listHandoffCandidates(PBSecurityActionEmpty)
     case getStatus(PBSecurityActionEmpty)
     case checkRetainedDenied(PBSecurityActionEmpty)
@@ -5201,36 +5125,6 @@ extension PBSecurityPrepareCreationAction: SwiftProtobuf.Message, SwiftProtobuf.
   }
 }
 
-extension PBSecurityRemoveDeviceAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityRemoveDeviceAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{b}abandon_pair_delivery\0\u{c}\u{2}\u{1}")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityRemoveDeviceAction, rhs: PBSecurityRemoveDeviceAction) -> Bool {
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSecurityServerCodeAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityServerCodeAction"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}server\0\u{1}code\0")
@@ -5406,59 +5300,9 @@ extension PBSecurityStartJoinPairingAction: SwiftProtobuf.Message, SwiftProtobuf
   }
 }
 
-extension PBSecurityUpdateDeviceMetaAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".SecurityUpdateDeviceMetaAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}name\0\u{1}platform\0\u{1}description\0\u{3}describe_self_only\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.platform) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.description_p) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.describeSelfOnly) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
-    }
-    if !self.name.isEmpty {
-      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
-    }
-    if !self.platform.isEmpty {
-      try visitor.visitSingularStringField(value: self.platform, fieldNumber: 3)
-    }
-    if !self.description_p.isEmpty {
-      try visitor.visitSingularStringField(value: self.description_p, fieldNumber: 4)
-    }
-    if self.describeSelfOnly != false {
-      try visitor.visitSingularBoolField(value: self.describeSelfOnly, fieldNumber: 5)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBSecurityUpdateDeviceMetaAction, rhs: PBSecurityUpdateDeviceMetaAction) -> Bool {
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs.name != rhs.name {return false}
-    if lhs.platform != rhs.platform {return false}
-    if lhs.description_p != rhs.description_p {return false}
-    if lhs.describeSelfOnly != rhs.describeSelfOnly {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SecurityWorkflowActionEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}action_id\0\u{1}bootstrap\0\u{3}dismiss_upgrade_notice\0\u{3}sync_now\0\u{3}renew_lease\0\u{3}resume_pending_op\0\u{3}discard_pending_op\0\u{3}prepare_creation\0\u{3}confirm_creation_code_saved\0\u{3}continue_creation\0\u{3}adopt_creation_without_code\0\u{3}remove_device\0\u{3}delete_machine_records\0\u{3}delete_account\0\u{3}prepare_recovery_rotation\0\u{3}confirm_recovery_rotation\0\u{3}prepare_handoff_code\0\u{3}publish_handoff_offer\0\u{3}handoff_authority\0\u{3}complete_account_public_profile\0\u{3}start_pairing\0\u{3}poll_pairing\0\u{3}approve_pairing\0\u{3}finish_pairing_delivery\0\u{3}cancel_pairing\0\u{3}start_join_pairing\0\u{3}confirm_join_sas\0\u{3}cancel_join_pairing\0\u{3}prepare_emergency_recovery\0\u{3}continue_recovery_signing\0\u{3}confirm_recovery_code_saved\0\u{3}resume_recovery\0\u{3}complete_recovery\0\u{3}discard_unsigned_recovery\0\u{3}discard_rejected_recovery\0\u{3}check_exit_advice\0\u{3}clear_security\0\u{3}update_device_meta\0\u{3}list_handoff_candidates\0\u{3}get_status\0\u{3}check_retained_denied\0\u{3}republish_recovery_objects\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}action_id\0\u{1}bootstrap\0\u{3}dismiss_upgrade_notice\0\u{3}sync_now\0\u{3}renew_lease\0\u{3}resume_pending_op\0\u{3}discard_pending_op\0\u{3}prepare_creation\0\u{3}confirm_creation_code_saved\0\u{3}continue_creation\0\u{3}adopt_creation_without_code\0\u{4}\u{4}prepare_recovery_rotation\0\u{3}confirm_recovery_rotation\0\u{3}prepare_handoff_code\0\u{3}publish_handoff_offer\0\u{3}handoff_authority\0\u{3}complete_account_public_profile\0\u{3}start_pairing\0\u{3}poll_pairing\0\u{3}approve_pairing\0\u{3}finish_pairing_delivery\0\u{3}cancel_pairing\0\u{3}start_join_pairing\0\u{3}confirm_join_sas\0\u{3}cancel_join_pairing\0\u{3}prepare_emergency_recovery\0\u{3}continue_recovery_signing\0\u{3}confirm_recovery_code_saved\0\u{3}resume_recovery\0\u{3}complete_recovery\0\u{3}discard_unsigned_recovery\0\u{3}discard_rejected_recovery\0\u{3}check_exit_advice\0\u{3}clear_security\0\u{4}\u{2}list_handoff_candidates\0\u{3}get_status\0\u{3}check_retained_denied\0\u{3}republish_recovery_objects\0\u{b}remove_device\0\u{b}delete_machine_records\0\u{b}delete_account\0\u{b}update_device_meta\0\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}&\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -5595,45 +5439,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.action = .adoptCreationWithoutCode(v)
-        }
-      }()
-      case 12: try {
-        var v: PBSecurityRemoveDeviceAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .removeDevice(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .removeDevice(v)
-        }
-      }()
-      case 13: try {
-        var v: PBSecurityStringAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .deleteMachineRecords(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .deleteMachineRecords(v)
-        }
-      }()
-      case 14: try {
-        var v: PBSecurityActionEmpty?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .deleteAccount(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .deleteAccount(v)
         }
       }()
       case 15: try {
@@ -5935,19 +5740,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
           self.action = .clearSecurity_p(v)
         }
       }()
-      case 38: try {
-        var v: PBSecurityUpdateDeviceMetaAction?
-        var hadOneofValue = false
-        if let current = self.action {
-          hadOneofValue = true
-          if case .updateDeviceMeta(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.action = .updateDeviceMeta(v)
-        }
-      }()
       case 39: try {
         var v: PBSecurityActionEmpty?
         var hadOneofValue = false
@@ -6054,18 +5846,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
       guard case .adoptCreationWithoutCode(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
     }()
-    case .removeDevice?: try {
-      guard case .removeDevice(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
-    }()
-    case .deleteMachineRecords?: try {
-      guard case .deleteMachineRecords(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-    }()
-    case .deleteAccount?: try {
-      guard case .deleteAccount(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
-    }()
     case .prepareRecoveryRotation?: try {
       guard case .prepareRecoveryRotation(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
@@ -6157,10 +5937,6 @@ extension PBSecurityWorkflowActionEvent: SwiftProtobuf.Message, SwiftProtobuf._M
     case .clearSecurity_p?: try {
       guard case .clearSecurity_p(let v)? = self.action else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 37)
-    }()
-    case .updateDeviceMeta?: try {
-      guard case .updateDeviceMeta(let v)? = self.action else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 38)
     }()
     case .listHandoffCandidates?: try {
       guard case .listHandoffCandidates(let v)? = self.action else { preconditionFailure() }

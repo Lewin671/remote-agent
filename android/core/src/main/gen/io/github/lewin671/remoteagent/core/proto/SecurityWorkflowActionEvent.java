@@ -29,9 +29,6 @@ public  final class SecurityWorkflowActionEvent extends
     CONFIRM_CREATION_CODE_SAVED(9),
     CONTINUE_CREATION(10),
     ADOPT_CREATION_WITHOUT_CODE(11),
-    REMOVE_DEVICE(12),
-    DELETE_MACHINE_RECORDS(13),
-    DELETE_ACCOUNT(14),
     PREPARE_RECOVERY_ROTATION(15),
     CONFIRM_RECOVERY_ROTATION(16),
     PREPARE_HANDOFF_CODE(17),
@@ -55,7 +52,6 @@ public  final class SecurityWorkflowActionEvent extends
     DISCARD_REJECTED_RECOVERY(35),
     CHECK_EXIT_ADVICE(36),
     CLEAR_SECURITY(37),
-    UPDATE_DEVICE_META(38),
     LIST_HANDOFF_CANDIDATES(39),
     GET_STATUS(40),
     CHECK_RETAINED_DENIED(41),
@@ -85,9 +81,6 @@ public  final class SecurityWorkflowActionEvent extends
         case 9: return CONFIRM_CREATION_CODE_SAVED;
         case 10: return CONTINUE_CREATION;
         case 11: return ADOPT_CREATION_WITHOUT_CODE;
-        case 12: return REMOVE_DEVICE;
-        case 13: return DELETE_MACHINE_RECORDS;
-        case 14: return DELETE_ACCOUNT;
         case 15: return PREPARE_RECOVERY_ROTATION;
         case 16: return CONFIRM_RECOVERY_ROTATION;
         case 17: return PREPARE_HANDOFF_CODE;
@@ -111,7 +104,6 @@ public  final class SecurityWorkflowActionEvent extends
         case 35: return DISCARD_REJECTED_RECOVERY;
         case 36: return CHECK_EXIT_ADVICE;
         case 37: return CLEAR_SECURITY;
-        case 38: return UPDATE_DEVICE_META;
         case 39: return LIST_HANDOFF_CANDIDATES;
         case 40: return GET_STATUS;
         case 41: return CHECK_RETAINED_DENIED;
@@ -678,222 +670,6 @@ public  final class SecurityWorkflowActionEvent extends
    */
   private void clearAdoptCreationWithoutCode() {
     if (actionCase_ == 11) {
-      actionCase_ = 0;
-      action_ = null;
-    }
-  }
-
-  public static final int REMOVE_DEVICE_FIELD_NUMBER = 12;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRemoveDevice() {
-    return actionCase_ == 12;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction getRemoveDevice() {
-    if (actionCase_ == 12) {
-       return (io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction) action_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRemoveDevice(io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction value) {
-    value.getClass();  // minimal bytecode null check
-    action_ = value;
-    actionCase_ = 12;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeRemoveDevice(io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (actionCase_ == 12 &&
-        action_ != io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction.getDefaultInstance()) {
-      action_ = io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction) action_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      action_ = value;
-    }
-    actionCase_ = 12;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-   */
-  private void clearRemoveDevice() {
-    if (actionCase_ == 12) {
-      actionCase_ = 0;
-      action_ = null;
-    }
-  }
-
-  public static final int DELETE_MACHINE_RECORDS_FIELD_NUMBER = 13;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDeleteMachineRecords() {
-    return actionCase_ == 13;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityStringAction getDeleteMachineRecords() {
-    if (actionCase_ == 13) {
-       return (io.github.lewin671.remoteagent.core.proto.SecurityStringAction) action_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SecurityStringAction.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.SecurityStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    action_ = value;
-    actionCase_ = 13;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.SecurityStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (actionCase_ == 13 &&
-        action_ != io.github.lewin671.remoteagent.core.proto.SecurityStringAction.getDefaultInstance()) {
-      action_ = io.github.lewin671.remoteagent.core.proto.SecurityStringAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SecurityStringAction) action_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      action_ = value;
-    }
-    actionCase_ = 13;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-   */
-  private void clearDeleteMachineRecords() {
-    if (actionCase_ == 13) {
-      actionCase_ = 0;
-      action_ = null;
-    }
-  }
-
-  public static final int DELETE_ACCOUNT_FIELD_NUMBER = 14;
-  /**
-   * <pre>
-   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDeleteAccount() {
-    return actionCase_ == 14;
-  }
-  /**
-   * <pre>
-   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getDeleteAccount() {
-    if (actionCase_ == 14) {
-       return (io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty) action_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeleteAccount(io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty value) {
-    value.getClass();  // minimal bytecode null check
-    action_ = value;
-    actionCase_ = 14;
-  }
-  /**
-   * <pre>
-   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDeleteAccount(io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty value) {
-    value.getClass();  // minimal bytecode null check
-    if (actionCase_ == 14 &&
-        action_ != io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.getDefaultInstance()) {
-      action_ = io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.newBuilder((io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty) action_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      action_ = value;
-    }
-    actionCase_ = 14;
-  }
-  /**
-   * <pre>
-   * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-   */
-  private void clearDeleteAccount() {
-    if (actionCase_ == 14) {
       actionCase_ = 0;
       action_ = null;
     }
@@ -2095,78 +1871,6 @@ public  final class SecurityWorkflowActionEvent extends
     }
   }
 
-  public static final int UPDATE_DEVICE_META_FIELD_NUMBER = 38;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-   */
-  @java.lang.Override
-  public boolean hasUpdateDeviceMeta() {
-    return actionCase_ == 38;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction getUpdateDeviceMeta() {
-    if (actionCase_ == 38) {
-       return (io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction) action_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUpdateDeviceMeta(io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction value) {
-    value.getClass();  // minimal bytecode null check
-    action_ = value;
-    actionCase_ = 38;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeUpdateDeviceMeta(io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (actionCase_ == 38 &&
-        action_ != io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction.getDefaultInstance()) {
-      action_ = io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction) action_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      action_ = value;
-    }
-    actionCase_ = 38;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-   */
-  private void clearUpdateDeviceMeta() {
-    if (actionCase_ == 38) {
-      actionCase_ = 0;
-      action_ = null;
-    }
-  }
-
   public static final int LIST_HANDOFF_CANDIDATES_FIELD_NUMBER = 39;
   /**
    * <code>.remoteagent.core.v1.SecurityActionEmpty list_handoff_candidates = 39 [json_name = "listHandoffCandidates"];</code>
@@ -2989,222 +2693,6 @@ public  final class SecurityWorkflowActionEvent extends
     public Builder clearAdoptCreationWithoutCode() {
       copyOnWrite();
       instance.clearAdoptCreationWithoutCode();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRemoveDevice() {
-      return instance.hasRemoveDevice();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction getRemoveDevice() {
-      return instance.getRemoveDevice();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-     */
-    public Builder setRemoveDevice(io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction value) {
-      copyOnWrite();
-      instance.setRemoveDevice(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-     */
-    public Builder setRemoveDevice(
-        io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRemoveDevice(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-     */
-    public Builder mergeRemoveDevice(io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction value) {
-      copyOnWrite();
-      instance.mergeRemoveDevice(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityRemoveDeviceAction remove_device = 12 [json_name = "removeDevice"];</code>
-     */
-    public Builder clearRemoveDevice() {
-      copyOnWrite();
-      instance.clearRemoveDevice();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDeleteMachineRecords() {
-      return instance.hasDeleteMachineRecords();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityStringAction getDeleteMachineRecords() {
-      return instance.getDeleteMachineRecords();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-     */
-    public Builder setDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.SecurityStringAction value) {
-      copyOnWrite();
-      instance.setDeleteMachineRecords(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-     */
-    public Builder setDeleteMachineRecords(
-        io.github.lewin671.remoteagent.core.proto.SecurityStringAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDeleteMachineRecords(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-     */
-    public Builder mergeDeleteMachineRecords(io.github.lewin671.remoteagent.core.proto.SecurityStringAction value) {
-      copyOnWrite();
-      instance.mergeDeleteMachineRecords(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityStringAction delete_machine_records = 13 [json_name = "deleteMachineRecords"];</code>
-     */
-    public Builder clearDeleteMachineRecords() {
-      copyOnWrite();
-      instance.clearDeleteMachineRecords();
-      return this;
-    }
-
-    /**
-     * <pre>
-     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDeleteAccount() {
-      return instance.hasDeleteAccount();
-    }
-    /**
-     * <pre>
-     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty getDeleteAccount() {
-      return instance.getDeleteAccount();
-    }
-    /**
-     * <pre>
-     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-     */
-    public Builder setDeleteAccount(io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty value) {
-      copyOnWrite();
-      instance.setDeleteAccount(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-     */
-    public Builder setDeleteAccount(
-        io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDeleteAccount(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-     */
-    public Builder mergeDeleteAccount(io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty value) {
-      copyOnWrite();
-      instance.mergeDeleteAccount(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityActionEmpty delete_account = 14 [json_name = "deleteAccount"];</code>
-     */
-    public Builder clearDeleteAccount() {
-      copyOnWrite();
-      instance.clearDeleteAccount();
       return this;
     }
 
@@ -4313,78 +3801,6 @@ public  final class SecurityWorkflowActionEvent extends
     }
 
     /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-     */
-    @java.lang.Override
-    public boolean hasUpdateDeviceMeta() {
-      return instance.hasUpdateDeviceMeta();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction getUpdateDeviceMeta() {
-      return instance.getUpdateDeviceMeta();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-     */
-    public Builder setUpdateDeviceMeta(io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction value) {
-      copyOnWrite();
-      instance.setUpdateDeviceMeta(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-     */
-    public Builder setUpdateDeviceMeta(
-        io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setUpdateDeviceMeta(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-     */
-    public Builder mergeUpdateDeviceMeta(io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction value) {
-      copyOnWrite();
-      instance.mergeUpdateDeviceMeta(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.SecurityUpdateDeviceMetaAction update_device_meta = 38 [json_name = "updateDeviceMeta"];</code>
-     */
-    public Builder clearUpdateDeviceMeta() {
-      copyOnWrite();
-      instance.clearUpdateDeviceMeta();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SecurityActionEmpty list_handoff_candidates = 39 [json_name = "listHandoffCandidates"];</code>
      */
     @java.lang.Override
@@ -4605,9 +4021,6 @@ public  final class SecurityWorkflowActionEvent extends
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityStringAction.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
-            io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction.class,
-            io.github.lewin671.remoteagent.core.proto.SecurityStringAction.class,
-            io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityBoolAction.class,
@@ -4631,20 +4044,18 @@ public  final class SecurityWorkflowActionEvent extends
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
-            io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty.class,
             io.github.lewin671.remoteagent.core.proto.SecurityBoolAction.class,
           };
           java.lang.String info =
-              "\u0000*\u0001\u0000\u0001**\u0000\u0000\u0000\u0001\u0003\u0002<\u0000\u0003<\u0000" +
+              "\u0000&\u0001\u0000\u0001*&\u0000\u0000\u0000\u0001\u0003\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
-              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
-              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000" +
-              "\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f" +
-              "<\u0000 <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000%<\u0000&<\u0000\'<\u0000(<\u0000" +
-              ")<\u0000*<\u0000";
+              "<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000" +
+              "\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b" +
+              "<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000" +
+              "#<\u0000$<\u0000%<\u0000\'<\u0000(<\u0000)<\u0000*<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

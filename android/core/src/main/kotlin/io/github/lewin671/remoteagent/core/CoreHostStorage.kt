@@ -371,8 +371,7 @@ sealed interface CoreHostStorageOps {
                     UpdateClientNameEvent.newBuilder()
                         .setDeviceId(deviceId)
                         .setName(name)
-                        .setRestoreDefault(restoreDefault)
-                        .setHandledInCore(true),
+                        .setRestoreDefault(restoreDefault),
                 ),
             )
         }
@@ -679,7 +678,6 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         StorageEffect.EffectCase.CACHE_WRITE -> onCacheWrite(effect.cacheWrite)
         StorageEffect.EffectCase.CACHE_DELETE -> onCacheDelete(effect.cacheDelete)
         StorageEffect.EffectCase.SAVE_HOME_SCOPE -> onSaveHomeScope(effect.saveHomeScope)
-        StorageEffect.EffectCase.RENAME_CLIENT -> Unit
         StorageEffect.EffectCase.CHECK_UPDATES -> onCheckUpdates(effect.checkUpdates)
         StorageEffect.EffectCase.PERSIST_CLIENT_PREFS -> onPersistClientPrefs(effect.persistClientPrefs)
         StorageEffect.EffectCase.SCHEDULE_READ_CACHE -> onScheduleReadCache(effect.scheduleReadCache)

@@ -42,19 +42,6 @@ public interface UpdateClientNameEventOrBuilder extends
 
   /**
    * <pre>
-   * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-   * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-   * instead of emitting RenameClientEffect.
-   * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-   * </pre>
-   *
-   * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-   * @return The handledInCore.
-   */
-  boolean getHandledInCore();
-
-  /**
-   * <pre>
    * When true, clears ClientDetailViewModel.rename_error without starting a rename.
    * </pre>
    *

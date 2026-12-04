@@ -140,53 +140,6 @@ public  final class UpdateClientNameEvent extends
     restoreDefault_ = false;
   }
 
-  public static final int HANDLED_IN_CORE_FIELD_NUMBER = 4;
-  private boolean handledInCore_;
-  /**
-   * <pre>
-   * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-   * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-   * instead of emitting RenameClientEffect.
-   * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-   * </pre>
-   *
-   * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-   * @return The handledInCore.
-   */
-  @java.lang.Override
-  public boolean getHandledInCore() {
-    return handledInCore_;
-  }
-  /**
-   * <pre>
-   * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-   * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-   * instead of emitting RenameClientEffect.
-   * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-   * </pre>
-   *
-   * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-   * @param value The handledInCore to set.
-   */
-  private void setHandledInCore(boolean value) {
-    
-    handledInCore_ = value;
-  }
-  /**
-   * <pre>
-   * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-   * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-   * instead of emitting RenameClientEffect.
-   * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-   * </pre>
-   *
-   * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-   */
-  private void clearHandledInCore() {
-
-    handledInCore_ = false;
-  }
-
   public static final int CLEAR_ERROR_FIELD_NUMBER = 5;
   private boolean clearError_;
   /**
@@ -450,55 +403,6 @@ public  final class UpdateClientNameEvent extends
 
     /**
      * <pre>
-     * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-     * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-     * instead of emitting RenameClientEffect.
-     * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-     * </pre>
-     *
-     * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-     * @return The handledInCore.
-     */
-    @java.lang.Override
-    public boolean getHandledInCore() {
-      return instance.getHandledInCore();
-    }
-    /**
-     * <pre>
-     * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-     * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-     * instead of emitting RenameClientEffect.
-     * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-     * </pre>
-     *
-     * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-     * @param value The handledInCore to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHandledInCore(boolean value) {
-      copyOnWrite();
-      instance.setHandledInCore(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-     * directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-     * instead of emitting RenameClientEffect.
-     * Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-     * </pre>
-     *
-     * <code>bool handled_in_core = 4 [json_name = "handledInCore"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHandledInCore() {
-      copyOnWrite();
-      instance.clearHandledInCore();
-      return this;
-    }
-
-    /**
-     * <pre>
      * When true, clears ClientDetailViewModel.rename_error without starting a rename.
      * </pre>
      *
@@ -556,12 +460,11 @@ public  final class UpdateClientNameEvent extends
             "deviceId_",
             "name_",
             "restoreDefault_",
-            "handledInCore_",
             "clearError_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007";
+              "\u0000\u0004\u0000\u0000\u0001\u0005\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0005\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

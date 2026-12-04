@@ -447,7 +447,6 @@ extension CoreHost {
                 $0.deviceID = deviceID
                 $0.name = name
                 $0.restoreDefault = restoreDefault
-                $0.handledInCore = true
             }
         }
     }

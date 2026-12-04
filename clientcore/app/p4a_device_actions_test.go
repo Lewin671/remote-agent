@@ -474,7 +474,7 @@ func okRPC(opID uint64, msg proto.Message) *corev1.RelayRpcResultEvent {
 }
 
 func TestUpdateClientNameInCore(t *testing.T) {
-	t.Run("SuccessTrimsTruncatesRefreshesAndNeverEmitsRenameClientEffect", func(t *testing.T) {
+	t.Run("SuccessTrimsTruncatesAndRefreshes", func(t *testing.T) {
 		h := newP4ASecHarness(t, true)
 		var storedMeta *v1.Envelope
 		var storedRev uint64
@@ -508,18 +508,12 @@ func TestUpdateClientNameInCore(t *testing.T) {
 		batch := h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
 				UpdateClientName: &corev1.UpdateClientNameEvent{
-					DeviceId:      h.selfID,
-					Name:          longName,
-					HandledInCore: true,
+					DeviceId: h.selfID,
+					Name:     longName,
 				},
 			}}},
 		})
-		effs := h.pump(batch)
-		for _, eff := range effs {
-			if eff.GetStorage().GetRenameClient() != nil {
-				t.Fatalf("unexpected transitional RenameClientEffect when handled_in_core=true")
-			}
-		}
+		h.pump(batch)
 		if pendingPut == nil {
 			t.Fatal("expected PUT_DEVICE_META RelayRpcEffect")
 		}
@@ -534,9 +528,8 @@ func TestUpdateClientNameInCore(t *testing.T) {
 		dupBatch := h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
 				UpdateClientName: &corev1.UpdateClientNameEvent{
-					DeviceId:      h.selfID,
-					Name:          "ignored-dup",
-					HandledInCore: true,
+					DeviceId: h.selfID,
+					Name:     "ignored-dup",
 				},
 			}}},
 		})
@@ -600,7 +593,6 @@ func TestUpdateClientNameInCore(t *testing.T) {
 					DeviceId:       h.selfID,
 					Name:           "ignored-when-restore-default",
 					RestoreDefault: true,
-					HandledInCore:  true,
 				},
 			}}},
 		}))
@@ -612,20 +604,14 @@ func TestUpdateClientNameInCore(t *testing.T) {
 
 	t.Run("RejectsNonSelfDeviceAndSupportsClearError", func(t *testing.T) {
 		h := newP4ASecHarness(t, true)
-		effs := h.pump(h.dispatch(&corev1.Event{
+		h.pump(h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
 				UpdateClientName: &corev1.UpdateClientNameEvent{
-					DeviceId:      h.machineID,
-					Name:          "other",
-					HandledInCore: true,
+					DeviceId: h.machineID,
+					Name:     "other",
 				},
 			}}},
 		}))
-		for _, eff := range effs {
-			if eff.GetStorage().GetRenameClient() != nil {
-				t.Fatal("unexpected RenameClientEffect on handled_in_core=true")
-			}
-		}
 		vm := mustViewClientDetail(t, h.core, h.machineID)
 		if vm.RenameSaving {
 			t.Fatal("expected RenameSaving=false after non-self rejection")
@@ -659,37 +645,14 @@ func TestUpdateClientNameInCore(t *testing.T) {
 		h.pump(h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
 				UpdateClientName: &corev1.UpdateClientNameEvent{
-					DeviceId:      h.selfID,
-					Name:          "Desk",
-					HandledInCore: true,
+					DeviceId: h.selfID,
+					Name:     "Desk",
 				},
 			}}},
 		}))
 		vm := mustViewClientDetail(t, h.core, h.selfID)
 		if vm.RenameSaving || text.IsEmpty(vm.RenameError) {
 			t.Fatalf("after RPC failure: saving=%v err=%+v, want saving=false + localized error", vm.RenameSaving, vm.RenameError)
-		}
-	})
-
-	t.Run("TransitionalFallbackEmitsRenameClientEffectWhenNotHandledInCore", func(t *testing.T) {
-		c := New()
-		batch := c.Dispatch(&corev1.Event{
-			NowMs: 1000,
-			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
-				UpdateClientName: &corev1.UpdateClientNameEvent{
-					DeviceId: "self-client",
-					Name:     "  Desk Phone  ",
-				},
-			}}},
-		})
-		var got *corev1.RenameClientEffect
-		for _, eff := range batch.Effects {
-			if rc := eff.GetStorage().GetRenameClient(); rc != nil {
-				got = rc
-			}
-		}
-		if got == nil || got.DeviceId != "self-client" || got.Name != "Desk Phone" {
-			t.Fatalf("transitional RenameClientEffect = %+v, want (self-client, Desk Phone)", got)
 		}
 	})
 }
@@ -1193,7 +1156,7 @@ func TestP4ADemoModeActions(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_010,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
-			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "me", Name: "After", HandledInCore: true},
+			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "me", Name: "After"},
 		}}},
 	})
 	if vm := mustViewClientDetail(t, c, "me"); vm.CustomName != "After" || vm.DisplayName != "After" || vm.RenameSuccessSeq != 1 {
@@ -1202,7 +1165,7 @@ func TestP4ADemoModeActions(t *testing.T) {
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_020,
 		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
-			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "peer", Name: "Nope", HandledInCore: true},
+			UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "peer", Name: "Nope"},
 		}}},
 	})
 	if vm := mustViewClientDetail(t, c, "peer"); vm.RenameError.GetKey() != text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice || vm.RenameSuccessSeq != 0 {

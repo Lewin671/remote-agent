@@ -661,19 +661,12 @@ private enum SwiftUIViewInspector {
         )
         try await createReadyAccount(host: host, screens: screens)
 
-        let observed = OSAllocatedUnfairLock<(events: [PBCoreEvent], sawRenameEffect: Bool)>(initialState: ([], false))
+        let observed = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
         await host.setDebugEventObserver { ev in
-            observed.withLock { $0.events.append(ev) }
-        }
-        await host.setDebugEffectObserver { effects in
-            for eff in effects {
-                if case .storage(let s)? = eff.domain, case .renameClient? = s.effect {
-                    observed.withLock { $0.sawRenameEffect = true }
-                }
-            }
+            observed.withLock { $0.append(ev) }
         }
 
-        // 1. Rename client dispatches UpdateClientNameEvent(handledInCore=true) with no RenameClientEffect.
+        // 1. Rename client dispatches UpdateClientNameEvent and runs directly in Core.
         let selfID = screens.appRoot.deviceID
         await host.openClientDetail(deviceID: selfID)
         await host.renameClient(deviceID: selfID, name: "Work Phone")
@@ -682,11 +675,10 @@ private enum SwiftUIViewInspector {
                 && !screens.clientDetail.renameSaving
                 && screens.clientDetail.renameSuccessSeq == 1
         }
-        let renameSnapshot = observed.withLock { $0 }
-        #expect(!renameSnapshot.sawRenameEffect)
-        #expect(renameSnapshot.events.contains { ev in
+        let renameEvents = observed.withLock { $0 }
+        #expect(renameEvents.contains { ev in
             if case .settings(let s)? = ev.domain, case .updateClientName(let u)? = s.event {
-                return u.deviceID == selfID && u.name == "Work Phone" && u.handledInCore
+                return u.deviceID == selfID && u.name == "Work Phone"
             }
             return false
         })
@@ -751,7 +743,7 @@ private enum SwiftUIViewInspector {
         let counts = lifecycleCounts.withLock { $0 }
         #expect(counts.push >= 1)
         #expect(counts.caches >= 1)
-        let finalEvents = observed.withLock { $0.events }
+        let finalEvents = observed.withLock { $0 }
         #expect(finalEvents.contains { ev in
             if case .security(let s)? = ev.domain, case .deleteAccount(let d)? = s.event {
                 return !d.clearError_p

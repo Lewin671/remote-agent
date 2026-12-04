@@ -644,7 +644,7 @@ export class HostStorageBridge {
     if (!deviceId || this.ctx.isClosed()) return;
     this.ctx.dispatchSettings({
       case: "updateClientName",
-      value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault, handledInCore: true }),
+      value: create(UpdateClientNameEventSchema, { deviceId, name, restoreDefault }),
     });
   }
 
@@ -938,10 +938,6 @@ export class HostStorageBridge {
           scheduleFormTimingListeners: this.scheduleFormTimingListeners,
           scheduleFormCloseListeners: this.scheduleFormCloseListeners,
         });
-        return true;
-
-      case "renameClient":
-        // Transitional effect only emitted for unmigrated Android/iOS shells.
         return true;
 
       case "checkUpdates":

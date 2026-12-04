@@ -3881,12 +3881,6 @@ public struct PBUpdateClientNameEvent: Sendable {
 
   public var restoreDefault: Bool = false
 
-  /// Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-  /// directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-  /// instead of emitting RenameClientEffect.
-  /// Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-  public var handledInCore: Bool = false
-
   /// When true, clears ClientDetailViewModel.rename_error without starting a rename.
   public var clearError_p: Bool = false
 
@@ -4142,21 +4136,6 @@ public struct PBDirectPreferenceEffect: Sendable {
   public var machineID: String = String()
 
   public var enabled: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
-/// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-public struct PBRenameClientEffect: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var deviceID: String = String()
-
-  public var name: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -9154,7 +9133,7 @@ extension PBUpdateDirectPreferenceEvent: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UpdateClientNameEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}name\0\u{3}restore_default\0\u{3}handled_in_core\0\u{3}clear_error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}name\0\u{3}restore_default\0\u{4}\u{2}clear_error\0\u{b}handled_in_core\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9165,7 +9144,6 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.restoreDefault) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.handledInCore) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.clearError_p) }()
       default: break
       }
@@ -9182,9 +9160,6 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.restoreDefault != false {
       try visitor.visitSingularBoolField(value: self.restoreDefault, fieldNumber: 3)
     }
-    if self.handledInCore != false {
-      try visitor.visitSingularBoolField(value: self.handledInCore, fieldNumber: 4)
-    }
     if self.clearError_p != false {
       try visitor.visitSingularBoolField(value: self.clearError_p, fieldNumber: 5)
     }
@@ -9195,7 +9170,6 @@ extension PBUpdateClientNameEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if lhs.deviceID != rhs.deviceID {return false}
     if lhs.name != rhs.name {return false}
     if lhs.restoreDefault != rhs.restoreDefault {return false}
-    if lhs.handledInCore != rhs.handledInCore {return false}
     if lhs.clearError_p != rhs.clearError_p {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -9618,41 +9592,6 @@ extension PBDirectPreferenceEffect: SwiftProtobuf.Message, SwiftProtobuf._Messag
   public static func ==(lhs: PBDirectPreferenceEffect, rhs: PBDirectPreferenceEffect) -> Bool {
     if lhs.machineID != rhs.machineID {return false}
     if lhs.enabled != rhs.enabled {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension PBRenameClientEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".RenameClientEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}name\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.deviceID) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.name) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.deviceID.isEmpty {
-      try visitor.visitSingularStringField(value: self.deviceID, fieldNumber: 1)
-    }
-    if !self.name.isEmpty {
-      try visitor.visitSingularStringField(value: self.name, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBRenameClientEffect, rhs: PBRenameClientEffect) -> Bool {
-    if lhs.deviceID != rhs.deviceID {return false}
-    if lhs.name != rhs.name {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

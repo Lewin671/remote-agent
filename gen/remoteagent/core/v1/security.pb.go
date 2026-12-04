@@ -4141,50 +4141,6 @@ func (x *SecurityPrepareCreationAction) GetStoragePersisted() bool {
 	return false
 }
 
-type SecurityRemoveDeviceAction struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeviceId      string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SecurityRemoveDeviceAction) Reset() {
-	*x = SecurityRemoveDeviceAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityRemoveDeviceAction) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityRemoveDeviceAction) ProtoMessage() {}
-
-func (x *SecurityRemoveDeviceAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityRemoveDeviceAction.ProtoReflect.Descriptor instead.
-func (*SecurityRemoveDeviceAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{48}
-}
-
-func (x *SecurityRemoveDeviceAction) GetDeviceId() string {
-	if x != nil {
-		return x.DeviceId
-	}
-	return ""
-}
-
 type SecurityServerCodeAction struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Server        string                 `protobuf:"bytes,1,opt,name=server,proto3" json:"server,omitempty"`
@@ -4195,7 +4151,7 @@ type SecurityServerCodeAction struct {
 
 func (x *SecurityServerCodeAction) Reset() {
 	*x = SecurityServerCodeAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4207,7 +4163,7 @@ func (x *SecurityServerCodeAction) String() string {
 func (*SecurityServerCodeAction) ProtoMessage() {}
 
 func (x *SecurityServerCodeAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4220,7 +4176,7 @@ func (x *SecurityServerCodeAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityServerCodeAction.ProtoReflect.Descriptor instead.
 func (*SecurityServerCodeAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{49}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *SecurityServerCodeAction) GetServer() string {
@@ -4247,7 +4203,7 @@ type SecurityStartPairingAction struct {
 
 func (x *SecurityStartPairingAction) Reset() {
 	*x = SecurityStartPairingAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4259,7 +4215,7 @@ func (x *SecurityStartPairingAction) String() string {
 func (*SecurityStartPairingAction) ProtoMessage() {}
 
 func (x *SecurityStartPairingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4272,7 +4228,7 @@ func (x *SecurityStartPairingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStartPairingAction.ProtoReflect.Descriptor instead.
 func (*SecurityStartPairingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{50}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *SecurityStartPairingAction) GetWebOrigin() string {
@@ -4300,7 +4256,7 @@ type SecurityApprovePairingAction struct {
 
 func (x *SecurityApprovePairingAction) Reset() {
 	*x = SecurityApprovePairingAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4312,7 +4268,7 @@ func (x *SecurityApprovePairingAction) String() string {
 func (*SecurityApprovePairingAction) ProtoMessage() {}
 
 func (x *SecurityApprovePairingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4325,7 +4281,7 @@ func (x *SecurityApprovePairingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityApprovePairingAction.ProtoReflect.Descriptor instead.
 func (*SecurityApprovePairingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{51}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *SecurityApprovePairingAction) GetPairingId() string {
@@ -4365,7 +4321,7 @@ type SecurityStartJoinPairingAction struct {
 
 func (x *SecurityStartJoinPairingAction) Reset() {
 	*x = SecurityStartJoinPairingAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4377,7 +4333,7 @@ func (x *SecurityStartJoinPairingAction) String() string {
 func (*SecurityStartJoinPairingAction) ProtoMessage() {}
 
 func (x *SecurityStartJoinPairingAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[52]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4390,7 +4346,7 @@ func (x *SecurityStartJoinPairingAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStartJoinPairingAction.ProtoReflect.Descriptor instead.
 func (*SecurityStartJoinPairingAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{52}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *SecurityStartJoinPairingAction) GetServer() string {
@@ -4449,82 +4405,6 @@ func (x *SecurityStartJoinPairingAction) GetDescription() string {
 	return ""
 }
 
-type SecurityUpdateDeviceMetaAction struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	DeviceId         string                 `protobuf:"bytes,1,opt,name=device_id,json=deviceId,proto3" json:"device_id,omitempty"`
-	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Platform         string                 `protobuf:"bytes,3,opt,name=platform,proto3" json:"platform,omitempty"`
-	Description      string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
-	DescribeSelfOnly bool                   `protobuf:"varint,5,opt,name=describe_self_only,json=describeSelfOnly,proto3" json:"describe_self_only,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *SecurityUpdateDeviceMetaAction) Reset() {
-	*x = SecurityUpdateDeviceMetaAction{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[53]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityUpdateDeviceMetaAction) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityUpdateDeviceMetaAction) ProtoMessage() {}
-
-func (x *SecurityUpdateDeviceMetaAction) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[53]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityUpdateDeviceMetaAction.ProtoReflect.Descriptor instead.
-func (*SecurityUpdateDeviceMetaAction) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{53}
-}
-
-func (x *SecurityUpdateDeviceMetaAction) GetDeviceId() string {
-	if x != nil {
-		return x.DeviceId
-	}
-	return ""
-}
-
-func (x *SecurityUpdateDeviceMetaAction) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *SecurityUpdateDeviceMetaAction) GetPlatform() string {
-	if x != nil {
-		return x.Platform
-	}
-	return ""
-}
-
-func (x *SecurityUpdateDeviceMetaAction) GetDescription() string {
-	if x != nil {
-		return x.Description
-	}
-	return ""
-}
-
-func (x *SecurityUpdateDeviceMetaAction) GetDescribeSelfOnly() bool {
-	if x != nil {
-		return x.DescribeSelfOnly
-	}
-	return false
-}
-
 type SecurityWorkflowActionEvent struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	ActionId uint64                 `protobuf:"varint,1,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
@@ -4540,9 +4420,6 @@ type SecurityWorkflowActionEvent struct {
 	//	*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved
 	//	*SecurityWorkflowActionEvent_ContinueCreation
 	//	*SecurityWorkflowActionEvent_AdoptCreationWithoutCode
-	//	*SecurityWorkflowActionEvent_RemoveDevice
-	//	*SecurityWorkflowActionEvent_DeleteMachineRecords
-	//	*SecurityWorkflowActionEvent_DeleteAccount
 	//	*SecurityWorkflowActionEvent_PrepareRecoveryRotation
 	//	*SecurityWorkflowActionEvent_ConfirmRecoveryRotation
 	//	*SecurityWorkflowActionEvent_PrepareHandoffCode
@@ -4566,7 +4443,6 @@ type SecurityWorkflowActionEvent struct {
 	//	*SecurityWorkflowActionEvent_DiscardRejectedRecovery
 	//	*SecurityWorkflowActionEvent_CheckExitAdvice
 	//	*SecurityWorkflowActionEvent_ClearSecurity
-	//	*SecurityWorkflowActionEvent_UpdateDeviceMeta
 	//	*SecurityWorkflowActionEvent_ListHandoffCandidates
 	//	*SecurityWorkflowActionEvent_GetStatus
 	//	*SecurityWorkflowActionEvent_CheckRetainedDenied
@@ -4578,7 +4454,7 @@ type SecurityWorkflowActionEvent struct {
 
 func (x *SecurityWorkflowActionEvent) Reset() {
 	*x = SecurityWorkflowActionEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4590,7 +4466,7 @@ func (x *SecurityWorkflowActionEvent) String() string {
 func (*SecurityWorkflowActionEvent) ProtoMessage() {}
 
 func (x *SecurityWorkflowActionEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[54]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4603,7 +4479,7 @@ func (x *SecurityWorkflowActionEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityWorkflowActionEvent.ProtoReflect.Descriptor instead.
 func (*SecurityWorkflowActionEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{54}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *SecurityWorkflowActionEvent) GetActionId() uint64 {
@@ -4705,33 +4581,6 @@ func (x *SecurityWorkflowActionEvent) GetAdoptCreationWithoutCode() *SecurityAct
 	if x != nil {
 		if x, ok := x.Action.(*SecurityWorkflowActionEvent_AdoptCreationWithoutCode); ok {
 			return x.AdoptCreationWithoutCode
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetRemoveDevice() *SecurityRemoveDeviceAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_RemoveDevice); ok {
-			return x.RemoveDevice
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetDeleteMachineRecords() *SecurityStringAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_DeleteMachineRecords); ok {
-			return x.DeleteMachineRecords
-		}
-	}
-	return nil
-}
-
-func (x *SecurityWorkflowActionEvent) GetDeleteAccount() *SecurityActionEmpty {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_DeleteAccount); ok {
-			return x.DeleteAccount
 		}
 	}
 	return nil
@@ -4944,15 +4793,6 @@ func (x *SecurityWorkflowActionEvent) GetClearSecurity() *SecurityActionEmpty {
 	return nil
 }
 
-func (x *SecurityWorkflowActionEvent) GetUpdateDeviceMeta() *SecurityUpdateDeviceMetaAction {
-	if x != nil {
-		if x, ok := x.Action.(*SecurityWorkflowActionEvent_UpdateDeviceMeta); ok {
-			return x.UpdateDeviceMeta
-		}
-	}
-	return nil
-}
-
 func (x *SecurityWorkflowActionEvent) GetListHandoffCandidates() *SecurityActionEmpty {
 	if x != nil {
 		if x, ok := x.Action.(*SecurityWorkflowActionEvent_ListHandoffCandidates); ok {
@@ -5031,21 +4871,6 @@ type SecurityWorkflowActionEvent_ContinueCreation struct {
 
 type SecurityWorkflowActionEvent_AdoptCreationWithoutCode struct {
 	AdoptCreationWithoutCode *SecurityActionEmpty `protobuf:"bytes,11,opt,name=adopt_creation_without_code,json=adoptCreationWithoutCode,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_RemoveDevice struct {
-	// Transitional: Android/iOS 迁移到 SettingsEvent.remove_device 后删除。
-	RemoveDevice *SecurityRemoveDeviceAction `protobuf:"bytes,12,opt,name=remove_device,json=removeDevice,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_DeleteMachineRecords struct {
-	// Transitional: Android/iOS 迁移到 SettingsEvent.delete_machine_records 后删除。
-	DeleteMachineRecords *SecurityStringAction `protobuf:"bytes,13,opt,name=delete_machine_records,json=deleteMachineRecords,proto3,oneof"`
-}
-
-type SecurityWorkflowActionEvent_DeleteAccount struct {
-	// Transitional: iOS 迁移到 SecurityEvent.delete_account 后删除。
-	DeleteAccount *SecurityActionEmpty `protobuf:"bytes,14,opt,name=delete_account,json=deleteAccount,proto3,oneof"`
 }
 
 type SecurityWorkflowActionEvent_PrepareRecoveryRotation struct {
@@ -5140,11 +4965,6 @@ type SecurityWorkflowActionEvent_ClearSecurity struct {
 	ClearSecurity *SecurityActionEmpty `protobuf:"bytes,37,opt,name=clear_security,json=clearSecurity,proto3,oneof"`
 }
 
-type SecurityWorkflowActionEvent_UpdateDeviceMeta struct {
-	// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-	UpdateDeviceMeta *SecurityUpdateDeviceMetaAction `protobuf:"bytes,38,opt,name=update_device_meta,json=updateDeviceMeta,proto3,oneof"`
-}
-
 type SecurityWorkflowActionEvent_ListHandoffCandidates struct {
 	ListHandoffCandidates *SecurityActionEmpty `protobuf:"bytes,39,opt,name=list_handoff_candidates,json=listHandoffCandidates,proto3,oneof"`
 }
@@ -5180,12 +5000,6 @@ func (*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved) isSecurityWorkflowA
 func (*SecurityWorkflowActionEvent_ContinueCreation) isSecurityWorkflowActionEvent_Action() {}
 
 func (*SecurityWorkflowActionEvent_AdoptCreationWithoutCode) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_RemoveDevice) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_DeleteMachineRecords) isSecurityWorkflowActionEvent_Action() {}
-
-func (*SecurityWorkflowActionEvent_DeleteAccount) isSecurityWorkflowActionEvent_Action() {}
 
 func (*SecurityWorkflowActionEvent_PrepareRecoveryRotation) isSecurityWorkflowActionEvent_Action() {}
 
@@ -5234,8 +5048,6 @@ func (*SecurityWorkflowActionEvent_CheckExitAdvice) isSecurityWorkflowActionEven
 
 func (*SecurityWorkflowActionEvent_ClearSecurity) isSecurityWorkflowActionEvent_Action() {}
 
-func (*SecurityWorkflowActionEvent_UpdateDeviceMeta) isSecurityWorkflowActionEvent_Action() {}
-
 func (*SecurityWorkflowActionEvent_ListHandoffCandidates) isSecurityWorkflowActionEvent_Action() {}
 
 func (*SecurityWorkflowActionEvent_GetStatus) isSecurityWorkflowActionEvent_Action() {}
@@ -5270,7 +5082,7 @@ type SecurityWorkflowResultEffect struct {
 
 func (x *SecurityWorkflowResultEffect) Reset() {
 	*x = SecurityWorkflowResultEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5282,7 +5094,7 @@ func (x *SecurityWorkflowResultEffect) String() string {
 func (*SecurityWorkflowResultEffect) ProtoMessage() {}
 
 func (x *SecurityWorkflowResultEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[55]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5295,7 +5107,7 @@ func (x *SecurityWorkflowResultEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityWorkflowResultEffect.ProtoReflect.Descriptor instead.
 func (*SecurityWorkflowResultEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{55}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *SecurityWorkflowResultEffect) GetActionId() uint64 {
@@ -5433,7 +5245,7 @@ type SecurityStatusChangedEffect struct {
 
 func (x *SecurityStatusChangedEffect) Reset() {
 	*x = SecurityStatusChangedEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5445,7 +5257,7 @@ func (x *SecurityStatusChangedEffect) String() string {
 func (*SecurityStatusChangedEffect) ProtoMessage() {}
 
 func (x *SecurityStatusChangedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[56]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5458,7 +5270,7 @@ func (x *SecurityStatusChangedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityStatusChangedEffect.ProtoReflect.Descriptor instead.
 func (*SecurityStatusChangedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{56}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *SecurityStatusChangedEffect) GetStatus() *SecurityWorkflowStatus {
@@ -5487,7 +5299,7 @@ type SecurityOpenNotifyEvent struct {
 
 func (x *SecurityOpenNotifyEvent) Reset() {
 	*x = SecurityOpenNotifyEvent{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5499,7 +5311,7 @@ func (x *SecurityOpenNotifyEvent) String() string {
 func (*SecurityOpenNotifyEvent) ProtoMessage() {}
 
 func (x *SecurityOpenNotifyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[57]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5512,7 +5324,7 @@ func (x *SecurityOpenNotifyEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityOpenNotifyEvent.ProtoReflect.Descriptor instead.
 func (*SecurityOpenNotifyEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{57}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *SecurityOpenNotifyEvent) GetOpId() uint64 {
@@ -5617,7 +5429,7 @@ type SecurityNotifyDisplay struct {
 
 func (x *SecurityNotifyDisplay) Reset() {
 	*x = SecurityNotifyDisplay{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[58]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5629,7 +5441,7 @@ func (x *SecurityNotifyDisplay) String() string {
 func (*SecurityNotifyDisplay) ProtoMessage() {}
 
 func (x *SecurityNotifyDisplay) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[58]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5642,7 +5454,7 @@ func (x *SecurityNotifyDisplay) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityNotifyDisplay.ProtoReflect.Descriptor instead.
 func (*SecurityNotifyDisplay) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{58}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *SecurityNotifyDisplay) GetValid() bool {
@@ -5776,7 +5588,7 @@ type SecurityNotifyOpenedEffect struct {
 
 func (x *SecurityNotifyOpenedEffect) Reset() {
 	*x = SecurityNotifyOpenedEffect{}
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[59]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5788,7 +5600,7 @@ func (x *SecurityNotifyOpenedEffect) String() string {
 func (*SecurityNotifyOpenedEffect) ProtoMessage() {}
 
 func (x *SecurityNotifyOpenedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_security_proto_msgTypes[59]
+	mi := &file_remoteagent_core_v1_security_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5801,7 +5613,7 @@ func (x *SecurityNotifyOpenedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityNotifyOpenedEffect.ProtoReflect.Descriptor instead.
 func (*SecurityNotifyOpenedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{59}
+	return file_remoteagent_core_v1_security_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SecurityNotifyOpenedEffect) GetOpId() uint64 {
@@ -6198,9 +6010,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"auth_token\x18\x02 \x01(\tR\tauthToken\"d\n" +
 	"\x1dSecurityPrepareCreationAction\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12+\n" +
-	"\x11storage_persisted\x18\x02 \x01(\bR\x10storagePersisted\"V\n" +
-	"\x1aSecurityRemoveDeviceAction\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceIdJ\x04\b\x02\x10\x03R\x15abandon_pair_delivery\"F\n" +
+	"\x11storage_persisted\x18\x02 \x01(\bR\x10storagePersisted\"F\n" +
 	"\x18SecurityServerCodeAction\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x12\x12\n" +
 	"\x04code\x18\x02 \x01(\tR\x04code\"i\n" +
@@ -6222,13 +6032,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x0fexisting_server\x18\x05 \x01(\tR\x0eexistingServer\x12\x19\n" +
 	"\braw_link\x18\x06 \x01(\tR\arawLink\x12\x1a\n" +
 	"\bplatform\x18\a \x01(\tR\bplatform\x12 \n" +
-	"\vdescription\x18\b \x01(\tR\vdescription\"\xbd\x01\n" +
-	"\x1eSecurityUpdateDeviceMetaAction\x12\x1b\n" +
-	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
-	"\bplatform\x18\x03 \x01(\tR\bplatform\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\x12,\n" +
-	"\x12describe_self_only\x18\x05 \x01(\bR\x10describeSelfOnly\"\xd5\x1e\n" +
+	"\vdescription\x18\b \x01(\tR\vdescription\"\xc5\x1c\n" +
 	"\x1bSecurityWorkflowActionEvent\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\x04R\bactionId\x12H\n" +
 	"\tbootstrap\x18\x02 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\tbootstrap\x12`\n" +
@@ -6242,10 +6046,7 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x1bconfirm_creation_code_saved\x18\t \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18confirmCreationCodeSaved\x12X\n" +
 	"\x11continue_creation\x18\n" +
 	" \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x10continueCreation\x12i\n" +
-	"\x1badopt_creation_without_code\x18\v \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18adoptCreationWithoutCode\x12V\n" +
-	"\rremove_device\x18\f \x01(\v2/.remoteagent.core.v1.SecurityRemoveDeviceActionH\x00R\fremoveDevice\x12a\n" +
-	"\x16delete_machine_records\x18\r \x01(\v2).remoteagent.core.v1.SecurityStringActionH\x00R\x14deleteMachineRecords\x12Q\n" +
-	"\x0edelete_account\x18\x0e \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\rdeleteAccount\x12f\n" +
+	"\x1badopt_creation_without_code\x18\v \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x18adoptCreationWithoutCode\x12f\n" +
 	"\x19prepare_recovery_rotation\x18\x0f \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17prepareRecoveryRotation\x12f\n" +
 	"\x19confirm_recovery_rotation\x18\x10 \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17confirmRecoveryRotation\x12[\n" +
 	"\x14prepare_handoff_code\x18\x11 \x01(\v2'.remoteagent.core.v1.SecurityBoolActionH\x00R\x12prepareHandoffCode\x12^\n" +
@@ -6268,14 +6069,13 @@ const file_remoteagent_core_v1_security_proto_rawDesc = "" +
 	"\x19discard_unsigned_recovery\x18\" \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17discardUnsignedRecovery\x12f\n" +
 	"\x19discard_rejected_recovery\x18# \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x17discardRejectedRecovery\x12V\n" +
 	"\x11check_exit_advice\x18$ \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x0fcheckExitAdvice\x12Q\n" +
-	"\x0eclear_security\x18% \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\rclearSecurity\x12c\n" +
-	"\x12update_device_meta\x18& \x01(\v23.remoteagent.core.v1.SecurityUpdateDeviceMetaActionH\x00R\x10updateDeviceMeta\x12b\n" +
+	"\x0eclear_security\x18% \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\rclearSecurity\x12b\n" +
 	"\x17list_handoff_candidates\x18' \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x15listHandoffCandidates\x12I\n" +
 	"\n" +
 	"get_status\x18( \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\tgetStatus\x12^\n" +
 	"\x15check_retained_denied\x18) \x01(\v2(.remoteagent.core.v1.SecurityActionEmptyH\x00R\x13checkRetainedDenied\x12g\n" +
 	"\x1arepublish_recovery_objects\x18* \x01(\v2'.remoteagent.core.v1.SecurityBoolActionH\x00R\x18republishRecoveryObjectsB\b\n" +
-	"\x06action\"\xe2\a\n" +
+	"\x06actionJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b&\x10'R\rremove_deviceR\x16delete_machine_recordsR\x0edelete_accountR\x12update_device_meta\"\xe2\a\n" +
 	"\x1cSecurityWorkflowResultEffect\x12\x1b\n" +
 	"\taction_id\x18\x01 \x01(\x04R\bactionId\x12\x0e\n" +
 	"\x02ok\x18\x02 \x01(\bR\x02ok\x12\x1c\n" +
@@ -6419,7 +6219,7 @@ func file_remoteagent_core_v1_security_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_security_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
+var file_remoteagent_core_v1_security_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_remoteagent_core_v1_security_proto_goTypes = []any{
 	(SecurityKeyKind)(0),                        // 0: remoteagent.core.v1.SecurityKeyKind
 	(SecurityErrorCode)(0),                      // 1: remoteagent.core.v1.SecurityErrorCode
@@ -6474,23 +6274,21 @@ var file_remoteagent_core_v1_security_proto_goTypes = []any{
 	(*SecurityStringAction)(nil),                // 50: remoteagent.core.v1.SecurityStringAction
 	(*SecuritySyncNowAction)(nil),               // 51: remoteagent.core.v1.SecuritySyncNowAction
 	(*SecurityPrepareCreationAction)(nil),       // 52: remoteagent.core.v1.SecurityPrepareCreationAction
-	(*SecurityRemoveDeviceAction)(nil),          // 53: remoteagent.core.v1.SecurityRemoveDeviceAction
-	(*SecurityServerCodeAction)(nil),            // 54: remoteagent.core.v1.SecurityServerCodeAction
-	(*SecurityStartPairingAction)(nil),          // 55: remoteagent.core.v1.SecurityStartPairingAction
-	(*SecurityApprovePairingAction)(nil),        // 56: remoteagent.core.v1.SecurityApprovePairingAction
-	(*SecurityStartJoinPairingAction)(nil),      // 57: remoteagent.core.v1.SecurityStartJoinPairingAction
-	(*SecurityUpdateDeviceMetaAction)(nil),      // 58: remoteagent.core.v1.SecurityUpdateDeviceMetaAction
-	(*SecurityWorkflowActionEvent)(nil),         // 59: remoteagent.core.v1.SecurityWorkflowActionEvent
-	(*SecurityWorkflowResultEffect)(nil),        // 60: remoteagent.core.v1.SecurityWorkflowResultEffect
-	(*SecurityStatusChangedEffect)(nil),         // 61: remoteagent.core.v1.SecurityStatusChangedEffect
-	(*SecurityOpenNotifyEvent)(nil),             // 62: remoteagent.core.v1.SecurityOpenNotifyEvent
-	(*SecurityNotifyDisplay)(nil),               // 63: remoteagent.core.v1.SecurityNotifyDisplay
-	(*SecurityNotifyOpenedEffect)(nil),          // 64: remoteagent.core.v1.SecurityNotifyOpenedEffect
-	(v1.DeviceKind)(0),                          // 65: remoteagent.v1.DeviceKind
-	(*DirectRouteReport)(nil),                   // 66: remoteagent.core.v1.DirectRouteReport
-	(*Text)(nil),                                // 67: remoteagent.core.v1.Text
-	(SecurityRecoveryPhase)(0),                  // 68: remoteagent.core.v1.SecurityRecoveryPhase
-	(v1.NotifyKind)(0),                          // 69: remoteagent.v1.NotifyKind
+	(*SecurityServerCodeAction)(nil),            // 53: remoteagent.core.v1.SecurityServerCodeAction
+	(*SecurityStartPairingAction)(nil),          // 54: remoteagent.core.v1.SecurityStartPairingAction
+	(*SecurityApprovePairingAction)(nil),        // 55: remoteagent.core.v1.SecurityApprovePairingAction
+	(*SecurityStartJoinPairingAction)(nil),      // 56: remoteagent.core.v1.SecurityStartJoinPairingAction
+	(*SecurityWorkflowActionEvent)(nil),         // 57: remoteagent.core.v1.SecurityWorkflowActionEvent
+	(*SecurityWorkflowResultEffect)(nil),        // 58: remoteagent.core.v1.SecurityWorkflowResultEffect
+	(*SecurityStatusChangedEffect)(nil),         // 59: remoteagent.core.v1.SecurityStatusChangedEffect
+	(*SecurityOpenNotifyEvent)(nil),             // 60: remoteagent.core.v1.SecurityOpenNotifyEvent
+	(*SecurityNotifyDisplay)(nil),               // 61: remoteagent.core.v1.SecurityNotifyDisplay
+	(*SecurityNotifyOpenedEffect)(nil),          // 62: remoteagent.core.v1.SecurityNotifyOpenedEffect
+	(v1.DeviceKind)(0),                          // 63: remoteagent.v1.DeviceKind
+	(*DirectRouteReport)(nil),                   // 64: remoteagent.core.v1.DirectRouteReport
+	(*Text)(nil),                                // 65: remoteagent.core.v1.Text
+	(SecurityRecoveryPhase)(0),                  // 66: remoteagent.core.v1.SecurityRecoveryPhase
+	(v1.NotifyKind)(0),                          // 67: remoteagent.v1.NotifyKind
 }
 var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.SecurityKeySignEffect.key_kind:type_name -> remoteagent.core.v1.SecurityKeyKind
@@ -6501,8 +6299,8 @@ var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	14, // 5: remoteagent.core.v1.SecurityCryptoBatchItem.sha256:type_name -> remoteagent.core.v1.CryptoBatchSha256Item
 	15, // 6: remoteagent.core.v1.SecurityCryptoBatchEffect.items:type_name -> remoteagent.core.v1.SecurityCryptoBatchItem
 	17, // 7: remoteagent.core.v1.SecurityCryptoBatchDoneEvent.results:type_name -> remoteagent.core.v1.SecurityCryptoBatchResult
-	65, // 8: remoteagent.core.v1.DemoDevice.kind:type_name -> remoteagent.v1.DeviceKind
-	66, // 9: remoteagent.core.v1.DemoDirectReport.report:type_name -> remoteagent.core.v1.DirectRouteReport
+	63, // 8: remoteagent.core.v1.DemoDevice.kind:type_name -> remoteagent.v1.DeviceKind
+	64, // 9: remoteagent.core.v1.DemoDirectReport.report:type_name -> remoteagent.core.v1.DirectRouteReport
 	19, // 10: remoteagent.core.v1.SeedDemoWorldEvent.machines:type_name -> remoteagent.core.v1.DemoMachine
 	20, // 11: remoteagent.core.v1.SeedDemoWorldEvent.sessions:type_name -> remoteagent.core.v1.DemoSession
 	21, // 12: remoteagent.core.v1.SeedDemoWorldEvent.devices:type_name -> remoteagent.core.v1.DemoDevice
@@ -6522,16 +6320,16 @@ var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	35, // 26: remoteagent.core.v1.SecurityStorageResultEvent.entries:type_name -> remoteagent.core.v1.SecurityStorageEntry
 	4,  // 27: remoteagent.core.v1.SecurityWorkflowStatus.bootstrap:type_name -> remoteagent.core.v1.SecurityBootstrapKind
 	40, // 28: remoteagent.core.v1.SecurityWorkflowStatus.pending_op:type_name -> remoteagent.core.v1.SecurityPendingOpSummary
-	67, // 29: remoteagent.core.v1.SecurityWorkflowStatus.error_text:type_name -> remoteagent.core.v1.Text
-	67, // 30: remoteagent.core.v1.SecurityWorkflowStatus.pending_remove_notice:type_name -> remoteagent.core.v1.Text
-	67, // 31: remoteagent.core.v1.SecurityPairingReplacementCandidate.last_active_text:type_name -> remoteagent.core.v1.Text
-	65, // 32: remoteagent.core.v1.SecurityPairingInfo.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	65, // 29: remoteagent.core.v1.SecurityWorkflowStatus.error_text:type_name -> remoteagent.core.v1.Text
+	65, // 30: remoteagent.core.v1.SecurityWorkflowStatus.pending_remove_notice:type_name -> remoteagent.core.v1.Text
+	65, // 31: remoteagent.core.v1.SecurityPairingReplacementCandidate.last_active_text:type_name -> remoteagent.core.v1.Text
+	63, // 32: remoteagent.core.v1.SecurityPairingInfo.joiner_kind:type_name -> remoteagent.v1.DeviceKind
 	42, // 33: remoteagent.core.v1.SecurityPairingInfo.replacement_candidates:type_name -> remoteagent.core.v1.SecurityPairingReplacementCandidate
-	67, // 34: remoteagent.core.v1.SecurityPairingInfo.replace_old_label:type_name -> remoteagent.core.v1.Text
-	67, // 35: remoteagent.core.v1.SecurityPairingInfo.replace_old_hint:type_name -> remoteagent.core.v1.Text
-	67, // 36: remoteagent.core.v1.SecurityPairingInfo.remove_old_notice:type_name -> remoteagent.core.v1.Text
-	68, // 37: remoteagent.core.v1.SecurityRecoveryInfo.recovery_phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	67, // 38: remoteagent.core.v1.SecurityExitAdvice.message_text:type_name -> remoteagent.core.v1.Text
+	65, // 34: remoteagent.core.v1.SecurityPairingInfo.replace_old_label:type_name -> remoteagent.core.v1.Text
+	65, // 35: remoteagent.core.v1.SecurityPairingInfo.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	65, // 36: remoteagent.core.v1.SecurityPairingInfo.remove_old_notice:type_name -> remoteagent.core.v1.Text
+	66, // 37: remoteagent.core.v1.SecurityRecoveryInfo.recovery_phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
+	65, // 38: remoteagent.core.v1.SecurityExitAdvice.message_text:type_name -> remoteagent.core.v1.Text
 	48, // 39: remoteagent.core.v1.SecurityWorkflowActionEvent.bootstrap:type_name -> remoteagent.core.v1.SecurityActionEmpty
 	48, // 40: remoteagent.core.v1.SecurityWorkflowActionEvent.dismiss_upgrade_notice:type_name -> remoteagent.core.v1.SecurityActionEmpty
 	51, // 41: remoteagent.core.v1.SecurityWorkflowActionEvent.sync_now:type_name -> remoteagent.core.v1.SecuritySyncNowAction
@@ -6542,59 +6340,55 @@ var file_remoteagent_core_v1_security_proto_depIdxs = []int32{
 	48, // 46: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_creation_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
 	50, // 47: remoteagent.core.v1.SecurityWorkflowActionEvent.continue_creation:type_name -> remoteagent.core.v1.SecurityStringAction
 	48, // 48: remoteagent.core.v1.SecurityWorkflowActionEvent.adopt_creation_without_code:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	53, // 49: remoteagent.core.v1.SecurityWorkflowActionEvent.remove_device:type_name -> remoteagent.core.v1.SecurityRemoveDeviceAction
-	50, // 50: remoteagent.core.v1.SecurityWorkflowActionEvent.delete_machine_records:type_name -> remoteagent.core.v1.SecurityStringAction
-	48, // 51: remoteagent.core.v1.SecurityWorkflowActionEvent.delete_account:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 52: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_recovery_rotation:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 53: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_recovery_rotation:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	49, // 54: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_handoff_code:type_name -> remoteagent.core.v1.SecurityBoolAction
-	48, // 55: remoteagent.core.v1.SecurityWorkflowActionEvent.publish_handoff_offer:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	50, // 56: remoteagent.core.v1.SecurityWorkflowActionEvent.handoff_authority:type_name -> remoteagent.core.v1.SecurityStringAction
-	54, // 57: remoteagent.core.v1.SecurityWorkflowActionEvent.complete_account_public_profile:type_name -> remoteagent.core.v1.SecurityServerCodeAction
-	55, // 58: remoteagent.core.v1.SecurityWorkflowActionEvent.start_pairing:type_name -> remoteagent.core.v1.SecurityStartPairingAction
-	50, // 59: remoteagent.core.v1.SecurityWorkflowActionEvent.poll_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	56, // 60: remoteagent.core.v1.SecurityWorkflowActionEvent.approve_pairing:type_name -> remoteagent.core.v1.SecurityApprovePairingAction
-	50, // 61: remoteagent.core.v1.SecurityWorkflowActionEvent.finish_pairing_delivery:type_name -> remoteagent.core.v1.SecurityStringAction
-	50, // 62: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	57, // 63: remoteagent.core.v1.SecurityWorkflowActionEvent.start_join_pairing:type_name -> remoteagent.core.v1.SecurityStartJoinPairingAction
-	50, // 64: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_join_sas:type_name -> remoteagent.core.v1.SecurityStringAction
-	50, // 65: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_join_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
-	54, // 66: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_emergency_recovery:type_name -> remoteagent.core.v1.SecurityServerCodeAction
-	50, // 67: remoteagent.core.v1.SecurityWorkflowActionEvent.continue_recovery_signing:type_name -> remoteagent.core.v1.SecurityStringAction
-	48, // 68: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_recovery_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 69: remoteagent.core.v1.SecurityWorkflowActionEvent.resume_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 70: remoteagent.core.v1.SecurityWorkflowActionEvent.complete_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 71: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_unsigned_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 72: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_rejected_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 73: remoteagent.core.v1.SecurityWorkflowActionEvent.check_exit_advice:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 74: remoteagent.core.v1.SecurityWorkflowActionEvent.clear_security:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	58, // 75: remoteagent.core.v1.SecurityWorkflowActionEvent.update_device_meta:type_name -> remoteagent.core.v1.SecurityUpdateDeviceMetaAction
-	48, // 76: remoteagent.core.v1.SecurityWorkflowActionEvent.list_handoff_candidates:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 77: remoteagent.core.v1.SecurityWorkflowActionEvent.get_status:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	48, // 78: remoteagent.core.v1.SecurityWorkflowActionEvent.check_retained_denied:type_name -> remoteagent.core.v1.SecurityActionEmpty
-	49, // 79: remoteagent.core.v1.SecurityWorkflowActionEvent.republish_recovery_objects:type_name -> remoteagent.core.v1.SecurityBoolAction
-	41, // 80: remoteagent.core.v1.SecurityWorkflowResultEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
-	43, // 81: remoteagent.core.v1.SecurityWorkflowResultEffect.pairing:type_name -> remoteagent.core.v1.SecurityPairingInfo
-	44, // 82: remoteagent.core.v1.SecurityWorkflowResultEffect.recovery:type_name -> remoteagent.core.v1.SecurityRecoveryInfo
-	45, // 83: remoteagent.core.v1.SecurityWorkflowResultEffect.handoff_candidates:type_name -> remoteagent.core.v1.SecurityHandoffCandidate
-	46, // 84: remoteagent.core.v1.SecurityWorkflowResultEffect.exit_advice:type_name -> remoteagent.core.v1.SecurityExitAdvice
-	47, // 85: remoteagent.core.v1.SecurityWorkflowResultEffect.account_adopted:type_name -> remoteagent.core.v1.SecurityAccountAdopted
-	1,  // 86: remoteagent.core.v1.SecurityWorkflowResultEffect.structured_error_code:type_name -> remoteagent.core.v1.SecurityErrorCode
-	67, // 87: remoteagent.core.v1.SecurityWorkflowResultEffect.error_text:type_name -> remoteagent.core.v1.Text
-	41, // 88: remoteagent.core.v1.SecurityStatusChangedEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
-	69, // 89: remoteagent.core.v1.SecurityOpenNotifyEvent.expected_kind:type_name -> remoteagent.v1.NotifyKind
-	69, // 90: remoteagent.core.v1.SecurityNotifyDisplay.kind:type_name -> remoteagent.v1.NotifyKind
-	67, // 91: remoteagent.core.v1.SecurityNotifyDisplay.title:type_name -> remoteagent.core.v1.Text
-	67, // 92: remoteagent.core.v1.SecurityNotifyDisplay.body:type_name -> remoteagent.core.v1.Text
-	67, // 93: remoteagent.core.v1.SecurityNotifyDisplay.sub_text:type_name -> remoteagent.core.v1.Text
-	67, // 94: remoteagent.core.v1.SecurityNotifyDisplay.big_text:type_name -> remoteagent.core.v1.Text
-	67, // 95: remoteagent.core.v1.SecurityNotifyDisplay.full_generic_body:type_name -> remoteagent.core.v1.Text
-	63, // 96: remoteagent.core.v1.SecurityNotifyOpenedEffect.display:type_name -> remoteagent.core.v1.SecurityNotifyDisplay
-	97, // [97:97] is the sub-list for method output_type
-	97, // [97:97] is the sub-list for method input_type
-	97, // [97:97] is the sub-list for extension type_name
-	97, // [97:97] is the sub-list for extension extendee
-	0,  // [0:97] is the sub-list for field type_name
+	48, // 49: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_recovery_rotation:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 50: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_recovery_rotation:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	49, // 51: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_handoff_code:type_name -> remoteagent.core.v1.SecurityBoolAction
+	48, // 52: remoteagent.core.v1.SecurityWorkflowActionEvent.publish_handoff_offer:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	50, // 53: remoteagent.core.v1.SecurityWorkflowActionEvent.handoff_authority:type_name -> remoteagent.core.v1.SecurityStringAction
+	53, // 54: remoteagent.core.v1.SecurityWorkflowActionEvent.complete_account_public_profile:type_name -> remoteagent.core.v1.SecurityServerCodeAction
+	54, // 55: remoteagent.core.v1.SecurityWorkflowActionEvent.start_pairing:type_name -> remoteagent.core.v1.SecurityStartPairingAction
+	50, // 56: remoteagent.core.v1.SecurityWorkflowActionEvent.poll_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	55, // 57: remoteagent.core.v1.SecurityWorkflowActionEvent.approve_pairing:type_name -> remoteagent.core.v1.SecurityApprovePairingAction
+	50, // 58: remoteagent.core.v1.SecurityWorkflowActionEvent.finish_pairing_delivery:type_name -> remoteagent.core.v1.SecurityStringAction
+	50, // 59: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	56, // 60: remoteagent.core.v1.SecurityWorkflowActionEvent.start_join_pairing:type_name -> remoteagent.core.v1.SecurityStartJoinPairingAction
+	50, // 61: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_join_sas:type_name -> remoteagent.core.v1.SecurityStringAction
+	50, // 62: remoteagent.core.v1.SecurityWorkflowActionEvent.cancel_join_pairing:type_name -> remoteagent.core.v1.SecurityStringAction
+	53, // 63: remoteagent.core.v1.SecurityWorkflowActionEvent.prepare_emergency_recovery:type_name -> remoteagent.core.v1.SecurityServerCodeAction
+	50, // 64: remoteagent.core.v1.SecurityWorkflowActionEvent.continue_recovery_signing:type_name -> remoteagent.core.v1.SecurityStringAction
+	48, // 65: remoteagent.core.v1.SecurityWorkflowActionEvent.confirm_recovery_code_saved:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 66: remoteagent.core.v1.SecurityWorkflowActionEvent.resume_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 67: remoteagent.core.v1.SecurityWorkflowActionEvent.complete_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 68: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_unsigned_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 69: remoteagent.core.v1.SecurityWorkflowActionEvent.discard_rejected_recovery:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 70: remoteagent.core.v1.SecurityWorkflowActionEvent.check_exit_advice:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 71: remoteagent.core.v1.SecurityWorkflowActionEvent.clear_security:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 72: remoteagent.core.v1.SecurityWorkflowActionEvent.list_handoff_candidates:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 73: remoteagent.core.v1.SecurityWorkflowActionEvent.get_status:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	48, // 74: remoteagent.core.v1.SecurityWorkflowActionEvent.check_retained_denied:type_name -> remoteagent.core.v1.SecurityActionEmpty
+	49, // 75: remoteagent.core.v1.SecurityWorkflowActionEvent.republish_recovery_objects:type_name -> remoteagent.core.v1.SecurityBoolAction
+	41, // 76: remoteagent.core.v1.SecurityWorkflowResultEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
+	43, // 77: remoteagent.core.v1.SecurityWorkflowResultEffect.pairing:type_name -> remoteagent.core.v1.SecurityPairingInfo
+	44, // 78: remoteagent.core.v1.SecurityWorkflowResultEffect.recovery:type_name -> remoteagent.core.v1.SecurityRecoveryInfo
+	45, // 79: remoteagent.core.v1.SecurityWorkflowResultEffect.handoff_candidates:type_name -> remoteagent.core.v1.SecurityHandoffCandidate
+	46, // 80: remoteagent.core.v1.SecurityWorkflowResultEffect.exit_advice:type_name -> remoteagent.core.v1.SecurityExitAdvice
+	47, // 81: remoteagent.core.v1.SecurityWorkflowResultEffect.account_adopted:type_name -> remoteagent.core.v1.SecurityAccountAdopted
+	1,  // 82: remoteagent.core.v1.SecurityWorkflowResultEffect.structured_error_code:type_name -> remoteagent.core.v1.SecurityErrorCode
+	65, // 83: remoteagent.core.v1.SecurityWorkflowResultEffect.error_text:type_name -> remoteagent.core.v1.Text
+	41, // 84: remoteagent.core.v1.SecurityStatusChangedEffect.status:type_name -> remoteagent.core.v1.SecurityWorkflowStatus
+	67, // 85: remoteagent.core.v1.SecurityOpenNotifyEvent.expected_kind:type_name -> remoteagent.v1.NotifyKind
+	67, // 86: remoteagent.core.v1.SecurityNotifyDisplay.kind:type_name -> remoteagent.v1.NotifyKind
+	65, // 87: remoteagent.core.v1.SecurityNotifyDisplay.title:type_name -> remoteagent.core.v1.Text
+	65, // 88: remoteagent.core.v1.SecurityNotifyDisplay.body:type_name -> remoteagent.core.v1.Text
+	65, // 89: remoteagent.core.v1.SecurityNotifyDisplay.sub_text:type_name -> remoteagent.core.v1.Text
+	65, // 90: remoteagent.core.v1.SecurityNotifyDisplay.big_text:type_name -> remoteagent.core.v1.Text
+	65, // 91: remoteagent.core.v1.SecurityNotifyDisplay.full_generic_body:type_name -> remoteagent.core.v1.Text
+	61, // 92: remoteagent.core.v1.SecurityNotifyOpenedEffect.display:type_name -> remoteagent.core.v1.SecurityNotifyDisplay
+	93, // [93:93] is the sub-list for method output_type
+	93, // [93:93] is the sub-list for method input_type
+	93, // [93:93] is the sub-list for extension type_name
+	93, // [93:93] is the sub-list for extension extendee
+	0,  // [0:93] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_proto_init() }
@@ -6612,7 +6406,7 @@ func file_remoteagent_core_v1_security_proto_init() {
 		(*SecurityCryptoBatchItem_Sha256)(nil),
 	}
 	file_remoteagent_core_v1_security_proto_msgTypes[20].OneofWrappers = []any{}
-	file_remoteagent_core_v1_security_proto_msgTypes[54].OneofWrappers = []any{
+	file_remoteagent_core_v1_security_proto_msgTypes[52].OneofWrappers = []any{
 		(*SecurityWorkflowActionEvent_Bootstrap)(nil),
 		(*SecurityWorkflowActionEvent_DismissUpgradeNotice)(nil),
 		(*SecurityWorkflowActionEvent_SyncNow)(nil),
@@ -6623,9 +6417,6 @@ func file_remoteagent_core_v1_security_proto_init() {
 		(*SecurityWorkflowActionEvent_ConfirmCreationCodeSaved)(nil),
 		(*SecurityWorkflowActionEvent_ContinueCreation)(nil),
 		(*SecurityWorkflowActionEvent_AdoptCreationWithoutCode)(nil),
-		(*SecurityWorkflowActionEvent_RemoveDevice)(nil),
-		(*SecurityWorkflowActionEvent_DeleteMachineRecords)(nil),
-		(*SecurityWorkflowActionEvent_DeleteAccount)(nil),
 		(*SecurityWorkflowActionEvent_PrepareRecoveryRotation)(nil),
 		(*SecurityWorkflowActionEvent_ConfirmRecoveryRotation)(nil),
 		(*SecurityWorkflowActionEvent_PrepareHandoffCode)(nil),
@@ -6649,20 +6440,19 @@ func file_remoteagent_core_v1_security_proto_init() {
 		(*SecurityWorkflowActionEvent_DiscardRejectedRecovery)(nil),
 		(*SecurityWorkflowActionEvent_CheckExitAdvice)(nil),
 		(*SecurityWorkflowActionEvent_ClearSecurity)(nil),
-		(*SecurityWorkflowActionEvent_UpdateDeviceMeta)(nil),
 		(*SecurityWorkflowActionEvent_ListHandoffCandidates)(nil),
 		(*SecurityWorkflowActionEvent_GetStatus)(nil),
 		(*SecurityWorkflowActionEvent_CheckRetainedDenied)(nil),
 		(*SecurityWorkflowActionEvent_RepublishRecoveryObjects)(nil),
 	}
-	file_remoteagent_core_v1_security_proto_msgTypes[57].OneofWrappers = []any{}
+	file_remoteagent_core_v1_security_proto_msgTypes[55].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_security_proto_rawDesc), len(file_remoteagent_core_v1_security_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   60,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

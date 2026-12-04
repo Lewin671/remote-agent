@@ -23,7 +23,6 @@ public  final class StorageEffect extends
     CACHE_WRITE(2),
     CACHE_DELETE(3),
     SAVE_HOME_SCOPE(4),
-    RENAME_CLIENT(5),
     CHECK_UPDATES(6),
     PERSIST_CLIENT_PREFS(7),
     USAGE_CACHE_WRITE(8),
@@ -55,7 +54,6 @@ public  final class StorageEffect extends
         case 2: return CACHE_WRITE;
         case 3: return CACHE_DELETE;
         case 4: return SAVE_HOME_SCOPE;
-        case 5: return RENAME_CLIENT;
         case 6: return CHECK_UPDATES;
         case 7: return PERSIST_CLIENT_PREFS;
         case 8: return USAGE_CACHE_WRITE;
@@ -292,78 +290,6 @@ public  final class StorageEffect extends
    */
   private void clearSaveHomeScope() {
     if (effectCase_ == 4) {
-      effectCase_ = 0;
-      effect_ = null;
-    }
-  }
-
-  public static final int RENAME_CLIENT_FIELD_NUMBER = 5;
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRenameClient() {
-    return effectCase_ == 5;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.RenameClientEffect getRenameClient() {
-    if (effectCase_ == 5) {
-       return (io.github.lewin671.remoteagent.core.proto.RenameClientEffect) effect_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.RenameClientEffect.getDefaultInstance();
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRenameClient(io.github.lewin671.remoteagent.core.proto.RenameClientEffect value) {
-    value.getClass();  // minimal bytecode null check
-    effect_ = value;
-    effectCase_ = 5;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeRenameClient(io.github.lewin671.remoteagent.core.proto.RenameClientEffect value) {
-    value.getClass();  // minimal bytecode null check
-    if (effectCase_ == 5 &&
-        effect_ != io.github.lewin671.remoteagent.core.proto.RenameClientEffect.getDefaultInstance()) {
-      effect_ = io.github.lewin671.remoteagent.core.proto.RenameClientEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.RenameClientEffect) effect_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      effect_ = value;
-    }
-    effectCase_ = 5;
-  }
-  /**
-   * <pre>
-   * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-   * </pre>
-   *
-   * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-   */
-  private void clearRenameClient() {
-    if (effectCase_ == 5) {
       effectCase_ = 0;
       effect_ = null;
     }
@@ -1295,78 +1221,6 @@ public  final class StorageEffect extends
     }
 
     /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRenameClient() {
-      return instance.hasRenameClient();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.RenameClientEffect getRenameClient() {
-      return instance.getRenameClient();
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-     */
-    public Builder setRenameClient(io.github.lewin671.remoteagent.core.proto.RenameClientEffect value) {
-      copyOnWrite();
-      instance.setRenameClient(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-     */
-    public Builder setRenameClient(
-        io.github.lewin671.remoteagent.core.proto.RenameClientEffect.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRenameClient(builderForValue.build());
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-     */
-    public Builder mergeRenameClient(io.github.lewin671.remoteagent.core.proto.RenameClientEffect value) {
-      copyOnWrite();
-      instance.mergeRenameClient(value);
-      return this;
-    }
-    /**
-     * <pre>
-     * Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-     * </pre>
-     *
-     * <code>.remoteagent.core.v1.RenameClientEffect rename_client = 5 [json_name = "renameClient"];</code>
-     */
-    public Builder clearRenameClient() {
-      copyOnWrite();
-      instance.clearRenameClient();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.CheckUpdatesEffect check_updates = 6 [json_name = "checkUpdates"];</code>
      */
     @java.lang.Override
@@ -1964,7 +1818,6 @@ public  final class StorageEffect extends
             io.github.lewin671.remoteagent.core.proto.CacheWriteEffect.class,
             io.github.lewin671.remoteagent.core.proto.CacheDeleteEffect.class,
             io.github.lewin671.remoteagent.core.proto.SaveHomeScopeEffect.class,
-            io.github.lewin671.remoteagent.core.proto.RenameClientEffect.class,
             io.github.lewin671.remoteagent.core.proto.CheckUpdatesEffect.class,
             io.github.lewin671.remoteagent.core.proto.PersistClientPrefsEffect.class,
             io.github.lewin671.remoteagent.core.proto.UsageCacheWriteEffect.class,
@@ -1979,10 +1832,10 @@ public  final class StorageEffect extends
             io.github.lewin671.remoteagent.core.proto.ScheduleNavigateEffect.class,
           };
           java.lang.String info =
-              "\u0000\u0011\u0001\u0000\u0001\u0011\u0011\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
-              "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
-              "<\u0000\u0011<\u0000";
+              "\u0000\u0010\u0001\u0000\u0001\u0011\u0010\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0003<\u0000\u0004<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000" +
+              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

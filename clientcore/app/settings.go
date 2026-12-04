@@ -859,21 +859,6 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if runes := []rune(name); len(runes) > int(machine.MaxClientNameLength) {
 			name = string(runes[:machine.MaxClientNameLength])
 		}
-		if !u.HandledInCore {
-			// Transitional path for unmigrated Android/iOS shells; removed after migration.
-			extra.RenameDeviceID = u.DeviceId
-			extra.RenameError = nil
-			extra.RenameSaving = false
-			c.m.settingsDirty.ClientDetail = true
-			effects = append(effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_RenameClient{
-				RenameClient: &corev1.RenameClientEffect{
-					DeviceId: u.DeviceId,
-					Name:     name,
-				},
-			}}),
-			)
-			break
-		}
 		if extra.RenameSaving {
 			break
 		}

@@ -4496,15 +4496,6 @@ public struct PBCoreStorageEffect: Sendable {
     set {effect = .saveHomeScope(newValue)}
   }
 
-  /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-  public var renameClient: PBRenameClientEffect {
-    get {
-      if case .renameClient(let v)? = effect {return v}
-      return PBRenameClientEffect()
-    }
-    set {effect = .renameClient(newValue)}
-  }
-
   public var checkUpdates: PBCheckUpdatesEffect {
     get {
       if case .checkUpdates(let v)? = effect {return v}
@@ -4608,8 +4599,6 @@ public struct PBCoreStorageEffect: Sendable {
     case cacheWrite(PBCoreCacheWriteEffect)
     case cacheDelete(PBCoreCacheDeleteEffect)
     case saveHomeScope(PBCoreSaveHomeScopeEffect)
-    /// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-    case renameClient(PBRenameClientEffect)
     case checkUpdates(PBCheckUpdatesEffect)
     case persistClientPrefs(PBPersistClientPrefsEffect)
     case usageCacheWrite(PBCoreUsageCacheWriteEffect)
@@ -13358,7 +13347,7 @@ extension PBCoreLifecycleEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StorageEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}cache_read\0\u{3}cache_write\0\u{3}cache_delete\0\u{3}save_home_scope\0\u{3}rename_client\0\u{3}check_updates\0\u{3}persist_client_prefs\0\u{3}usage_cache_write\0\u{3}usage_cache_request\0\u{3}sync_push_subscription\0\u{3}schedule_read_cache\0\u{3}schedule_write_cache\0\u{3}schedule_delete_cache\0\u{3}schedule_load_seen\0\u{3}schedule_save_seen\0\u{3}schedule_dismiss_notifications\0\u{3}schedule_navigate\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}cache_read\0\u{3}cache_write\0\u{3}cache_delete\0\u{3}save_home_scope\0\u{4}\u{2}check_updates\0\u{3}persist_client_prefs\0\u{3}usage_cache_write\0\u{3}usage_cache_request\0\u{3}sync_push_subscription\0\u{3}schedule_read_cache\0\u{3}schedule_write_cache\0\u{3}schedule_delete_cache\0\u{3}schedule_load_seen\0\u{3}schedule_save_seen\0\u{3}schedule_dismiss_notifications\0\u{3}schedule_navigate\0\u{b}rename_client\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -13416,19 +13405,6 @@ extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.effect = .saveHomeScope(v)
-        }
-      }()
-      case 5: try {
-        var v: PBRenameClientEffect?
-        var hadOneofValue = false
-        if let current = self.effect {
-          hadOneofValue = true
-          if case .renameClient(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.effect = .renameClient(v)
         }
       }()
       case 6: try {
@@ -13613,10 +13589,6 @@ extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .saveHomeScope?: try {
       guard case .saveHomeScope(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    }()
-    case .renameClient?: try {
-      guard case .renameClient(let v)? = self.effect else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
     case .checkUpdates?: try {
       guard case .checkUpdates(let v)? = self.effect else { preconditionFailure() }

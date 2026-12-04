@@ -860,13 +860,13 @@ message LifecycleEffect {
 }
 
 message StorageEffect {
+  reserved 5;
+  reserved "rename_client";
   oneof effect {
     CacheReadEffect cache_read = 1;
     CacheWriteEffect cache_write = 2;
     CacheDeleteEffect cache_delete = 3;
     SaveHomeScopeEffect save_home_scope = 4;
-    // Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-    RenameClientEffect rename_client = 5;
     CheckUpdatesEffect check_updates = 6;
     PersistClientPrefsEffect persist_client_prefs = 7;
     UsageCacheWriteEffect usage_cache_write = 8;

@@ -730,14 +730,11 @@ message UpdateDirectPreferenceEvent {
 }
 
 message UpdateClientNameEvent {
+  reserved 4;
+  reserved "handled_in_core";
   string device_id = 1;
   string name = 2;
   bool restore_default = 3;
-  // Transitional: migrated shells set true so clientcore runs WorkflowUpdateDeviceMeta
-  // directly (emitting RelayRpc and updating ClientDetailViewModel.rename_saving/rename_error)
-  // instead of emitting RenameClientEffect.
-  // Android/iOS 迁移后删除此字段与 RenameClientEffect，默认在核心内直办。
-  bool handled_in_core = 4;
   // When true, clears ClientDetailViewModel.rename_error without starting a rename.
   bool clear_error = 5;
 }
@@ -816,12 +813,6 @@ message CheckForUpdatesEvent {}
 message DirectPreferenceEffect {
   string machine_id = 1;
   bool enabled = 2;
-}
-
-// Transitional: Android/iOS 迁移到 UpdateClientNameEvent.handled_in_core 后删除。
-message RenameClientEffect {
-  string device_id = 1;
-  string name = 2;
 }
 
 message CheckUpdatesEffect {}

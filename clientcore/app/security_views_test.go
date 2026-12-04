@@ -1865,8 +1865,8 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 			t.Fatal("expected in-flight shared LOGIN RelayRpcEffect")
 		}
 
-		// 2. Also start a foreground DeleteAccount action: first let its syncStates complete with a temporary token,
-		// clear the token right before GET_SECURITY_STATES returns, so delAcctChallenge calls callAuthedProtoRPC(..., fgGen)
+		// 2. Also start a foreground HandoffAuthority action: first let its syncStates complete with a temporary token,
+		// clear the token right before GET_SECURITY_STATES returns, so handoffList calls callAuthedProtoRPC(..., fgGen)
 		// which invokes forceLoginToken(..., fgCheck=true, cacheResult=true) -> a NON-SHARED loginTokenTask on the P2-5 pipe.
 		// Because it is non-shared, InvalidateAccountAuth() does NOT cancel/unregister its op from e.tasks:
 		// when the late LOGIN response arrives, loginTokenTask.step() executes and ONLY accountGen stops it.
@@ -1880,23 +1880,23 @@ func TestExitInvalidatesRelayPipeAuthAndDropsLateLogin(t *testing.T) {
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityForeground{SecurityForeground: &corev1.SecurityForegroundEvent{Foreground: true}}}},
 		})
 		c.m.sync.SecurityEngine().SetAuthToken("tmp-sync-tok", 999_999_999)
-		delBatch := c.Dispatch(&corev1.Event{
+		fgBatch := c.Dispatch(&corev1.Event{
 			NowMs: 50_135,
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityAction{SecurityAction: &corev1.SecurityWorkflowActionEvent{
 				ActionId: 76,
-				Action:   &corev1.SecurityWorkflowActionEvent_DeleteAccount{DeleteAccount: &corev1.SecurityActionEmpty{}},
+				Action:   &corev1.SecurityWorkflowActionEvent_HandoffAuthority{HandoffAuthority: &corev1.SecurityStringAction{Value: "target-dev"}},
 			}}}},
 		})
 		var syncStatesOpID uint64
-		for _, eff := range delBatch.Effects {
+		for _, eff := range fgBatch.Effects {
 			if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES {
 				syncStatesOpID = rpc.OpId
 			}
 		}
 		if syncStatesOpID == 0 {
-			t.Fatalf("expected GET_SECURITY_STATES from DeleteAccount, got %+v", delBatch.Effects)
+			t.Fatalf("expected GET_SECURITY_STATES from HandoffAuthority, got %+v", fgBatch.Effects)
 		}
-		// Clear cached token before GET_SECURITY_STATES finishes so delAcctChallenge takes the non-shared forceLoginToken path.
+		// Clear cached token before GET_SECURITY_STATES finishes so handoffList takes the non-shared forceLoginToken path.
 		c.m.sync.SecurityEngine().SetAuthToken("", 0)
 		statesBytes, _ := proto.Marshal(&v1.GetSecurityStatesResponse{HeadEpoch: 1})
 		nsChalBatch := c.Dispatch(&corev1.Event{
