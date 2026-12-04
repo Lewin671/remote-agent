@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -595,15 +596,19 @@ func TestPushAndRemoveDevice(t *testing.T) {
 	var mu sync.Mutex
 	var got []string
 	gone := false
+	delivered := make(chan string, 8)
 	pushSvc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		enc := r.Header.Get("Content-Encoding")
 		mu.Lock()
-		defer mu.Unlock()
-		got = append(got, r.Header.Get("Content-Encoding"))
-		if gone {
+		got = append(got, enc)
+		isGone := gone
+		mu.Unlock()
+		if isGone {
 			w.WriteHeader(http.StatusGone)
-			return
+		} else {
+			w.WriteHeader(http.StatusCreated)
 		}
-		w.WriteHeader(http.StatusCreated)
+		delivered <- enc
 	}))
 	defer pushSvc.Close()
 	// The fake delivery transport is local; production rejects private hosts.
@@ -613,6 +618,15 @@ func TestPushAndRemoveDevice(t *testing.T) {
 		return http.DefaultTransport.RoundTrip(r)
 	})}
 	count := func() int { mu.Lock(); defer mu.Unlock(); return len(got) }
+	waitPushIdle := func() {
+		t.Helper()
+		for len(ts.srv.push.deliveries) > 0 {
+			if t.Context().Err() != nil {
+				t.Fatal("timed out waiting for push delivery to finish")
+			}
+			runtime.Gosched()
+		}
+	}
 
 	key, err := c.GetPushKey(ctx, connect.NewRequest(&pb.GetPushKeyRequest{}))
 	if err != nil || key.Msg.PublicKey == "" {
@@ -630,19 +644,20 @@ func TestPushAndRemoveDevice(t *testing.T) {
 	}
 	notify(pb.NotifyKind_NOTIFY_KIND_TURN_ENDED) // not subscribed
 	notify(pb.NotifyKind_NOTIFY_KIND_ATTENTION)
-	notify(pb.NotifyKind_NOTIFY_KIND_ATTENTION) // coalesced
-	deadline := time.Now().Add(5 * time.Second)
-	for count() < 1 && time.Now().Before(deadline) {
-		time.Sleep(20 * time.Millisecond)
+	notify(pb.NotifyKind_NOTIFY_KIND_ATTENTION) // coalesced synchronously inside Notify
+	select {
+	case enc := <-delivered:
+		if enc != "aes128gcm" {
+			t.Fatalf("payload encoding %q", enc)
+		}
+	case <-t.Context().Done():
+		t.Fatal("timed out waiting for first push delivery")
 	}
-	time.Sleep(200 * time.Millisecond)
+	waitPushIdle()
 	if n := count(); n != 1 {
 		t.Fatalf("%d pushes, want 1", n)
 	}
-	if got[0] != "aes128gcm" {
-		t.Fatalf("payload encoding %q", got[0])
-	}
-	// A subscription the push service dropped is deleted.
+	// A subscription the push service dropped is deleted before the delivery slot releases.
 	mu.Lock()
 	gone = true
 	mu.Unlock()
@@ -650,13 +665,15 @@ func TestPushAndRemoveDevice(t *testing.T) {
 	clear(ts.srv.push.recent)
 	ts.srv.push.mu.Unlock()
 	notify(pb.NotifyKind_NOTIFY_KIND_ATTENTION)
+	select {
+	case <-delivered:
+	case <-t.Context().Done():
+		t.Fatal("timed out waiting for 410 Gone push delivery")
+	}
+	waitPushIdle()
 	var n int
-	for i := 0; i < 100; i++ {
-		ts.srv.store.db.QueryRow(`SELECT COUNT(*) FROM push_subs`).Scan(&n)
-		if n == 0 {
-			break
-		}
-		time.Sleep(20 * time.Millisecond)
+	if err := ts.srv.store.db.QueryRow(`SELECT COUNT(*) FROM push_subs`).Scan(&n); err != nil {
+		t.Fatal(err)
 	}
 	if n != 0 {
 		t.Fatal("dropped subscription kept")

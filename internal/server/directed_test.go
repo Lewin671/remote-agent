@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -411,8 +412,7 @@ func TestMultiConnClientClosingNewerSocketRestoresOlderDirectReceiver(t *testing
 
 	// Close tab2 and wait until hub.remove(tab2) has processed.
 	tab2.ws.CloseNow()
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
+	for {
 		ts.srv.hub.mu.Lock()
 		n := 0
 		for _, peers := range ts.srv.hub.clients {
@@ -426,7 +426,11 @@ func TestMultiConnClientClosingNewerSocketRestoresOlderDirectReceiver(t *testing
 		if n <= 1 {
 			break
 		}
-		time.Sleep(10 * time.Millisecond)
+		select {
+		case <-t.Context().Done():
+			t.Fatalf("hub.remove(tab2) did not complete: remaining=%d", n)
+		case <-time.After(10 * time.Millisecond):
+		}
 	}
 
 	// tab1 -> machine must deliver (not OFFLINE).
@@ -492,28 +496,22 @@ func TestDirectedQueueDrainResetsSliceAndRateLimitRetryAfterIsShort(t *testing.T
 	}
 
 	// On-demand directedExpiryLoop expires queued frame promptly without busy polling.
-	h3, c3, m3 := directedFixture(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		h3.directedExpiryLoop(ctx, m3)
-	}()
-	h3.directed(c3, directedRequest(m3, 1, pb.FrameClass_SIGNAL), time.Now().Add(-directedResidence+40*time.Millisecond))
-	deadline := time.Now().Add(time.Second)
-	for time.Now().Before(deadline) {
-		h3.direct.mu.Lock()
-		n := c3.direct.count[2]
-		h3.direct.mu.Unlock()
-		if n > 0 {
-			break
+	synctest.Test(t, func(t *testing.T) {
+		h3, c3, m3 := directedFixture(t)
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			h3.directedExpiryLoop(ctx, m3)
+		}()
+		h3.directed(c3, directedRequest(m3, 1, pb.FrameClass_SIGNAL), time.Now().Add(-directedResidence+40*time.Millisecond))
+		time.Sleep(40 * time.Millisecond)
+		synctest.Wait()
+		res3 := popDirected(t, h3, c3, 2).GetPeerFrameResult()
+		if res3.Status != pb.PeerFrameResult_LIMITED {
+			t.Fatalf("expired frame status = %v, want LIMITED", res3.Status)
 		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	res3 := popDirected(t, h3, c3, 2).GetPeerFrameResult()
-	if res3.Status != pb.PeerFrameResult_LIMITED {
-		t.Fatalf("expired frame status = %v, want LIMITED", res3.Status)
-	}
-	cancel()
-	<-done
+		cancel()
+		<-done
+	})
 }
