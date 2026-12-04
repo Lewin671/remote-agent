@@ -2037,6 +2037,13 @@ export const messages = {
   "terminal.right": "Right",
   "terminal.size_changed": "Remote size changed",
   "terminal.size_note": "The window size changed, possibly from the computer or another client. The latest size is shown here; opening the keyboard does not resize the remote terminal.",
+  "terminal.unsent_input_notice": {
+    "forms": {
+      "one": "{count} byte of input wasn’t sent and won’t be resent automatically",
+      "other": "{count} bytes of input weren’t sent and won’t be resent automatically"
+    },
+    "plural": "count"
+  },
   "terminal.up": "Up",
   "terminal.view_details": "View details",
   "time.calendar_date_year": "{year}/{month}/{day}",

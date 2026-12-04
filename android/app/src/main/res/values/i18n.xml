@@ -1954,6 +1954,9 @@
     <string name="terminal_right" formatted="false">"右"</string>
     <string name="terminal_size_changed" formatted="false">"远端尺寸已变化"</string>
     <string name="terminal_size_note" formatted="false">"窗口尺寸已变化，可能来自电脑或另一客户端。这里按最新尺寸显示；打开键盘不改远端尺寸。"</string>
+    <plurals name="terminal_unsent_input_notice">
+        <item quantity="other">"有 %1$d 字节输入未发送，不会自动重发"</item>
+    </plurals>
     <string name="terminal_up" formatted="false">"上"</string>
     <string name="terminal_view_details" formatted="false">"查看详情"</string>
     <string name="time_android_day_clock">"%2$s %1$s"</string>

@@ -1540,6 +1540,7 @@ export interface MessageArgs {
   "terminal.right": { [name: string]: never };
   "terminal.size_changed": { [name: string]: never };
   "terminal.size_note": { [name: string]: never };
+  "terminal.unsent_input_notice": { count: number };
   "terminal.up": { [name: string]: never };
   "terminal.view_details": { [name: string]: never };
   "time.calendar_date_year": { day: number; month: number; year: number };
@@ -3814,6 +3815,12 @@ export const defaultMessages = {
   "terminal.right": "右",
   "terminal.size_changed": "远端尺寸已变化",
   "terminal.size_note": "窗口尺寸已变化，可能来自电脑或另一客户端。这里按最新尺寸显示；打开键盘不改远端尺寸。",
+  "terminal.unsent_input_notice": {
+    "forms": {
+      "other": "有 {count} 字节输入未发送，不会自动重发"
+    },
+    "plural": "count"
+  },
   "terminal.up": "上",
   "terminal.view_details": "查看详情",
   "time.calendar_date_year": "{year}年{month}月{day}日",

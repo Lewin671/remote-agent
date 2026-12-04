@@ -2044,6 +2044,10 @@
     <string name="terminal_right" formatted="false">"Right"</string>
     <string name="terminal_size_changed" formatted="false">"Remote size changed"</string>
     <string name="terminal_size_note" formatted="false">"The window size changed, possibly from the computer or another client. The latest size is shown here; opening the keyboard does not resize the remote terminal."</string>
+    <plurals name="terminal_unsent_input_notice">
+        <item quantity="one">"%1$d byte of input wasn’t sent and won’t be resent automatically"</item>
+        <item quantity="other">"%1$d bytes of input weren’t sent and won’t be resent automatically"</item>
+    </plurals>
     <string name="terminal_up" formatted="false">"Up"</string>
     <string name="terminal_view_details" formatted="false">"View details"</string>
     <string name="time_android_day_clock">"%2$s %1$s"</string>

@@ -1019,6 +1019,38 @@
     }
   },
   {
+    "key": "terminal.unsent_input_notice",
+    "zh-CN": {
+      "plural": "count",
+      "forms": {
+        "other": "有 {count} 字节输入未发送，不会自动重发"
+      }
+    },
+    "en": {
+      "plural": "count",
+      "forms": {
+        "one": "{count} byte of input wasn’t sent and won’t be resent automatically",
+        "other": "{count} bytes of input weren’t sent and won’t be resent automatically"
+      }
+    },
+    "notes": "终端重建或断开时存在确知未发出的输入，在终端界面顶部显示的提示条幅。紧接「复制」和「关闭」按钮，允许多行换行，保持简短清晰；不自动重发以免在重建后的终端重复或误执行命令。参数：count 为按原顺序拼接后的未发送输入字节数（正整数）。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 24
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
     "key": "terminal.up",
     "zh-CN": "上",
     "en": "Up",

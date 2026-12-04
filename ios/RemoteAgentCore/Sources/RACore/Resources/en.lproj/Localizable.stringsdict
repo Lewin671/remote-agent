@@ -1522,6 +1522,22 @@
 			<string>%1$lld files attached</string>
 		</dict>
 	</dict>
+	<key>terminal_unsent_input_notice</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>one</key>
+			<string>%1$lld byte of input wasn’t sent and won’t be resent automatically</string>
+			<key>other</key>
+			<string>%1$lld bytes of input weren’t sent and won’t be resent automatically</string>
+		</dict>
+	</dict>
 	<key>time_duration_seconds</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

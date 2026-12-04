@@ -1798,6 +1798,7 @@ public enum L10n {
     public static func terminalRight(locale: String = MessageLocale.current) -> String { f("terminal_right", locale) }
     public static func terminalSizeChanged(locale: String = MessageLocale.current) -> String { f("terminal_size_changed", locale) }
     public static func terminalSizeNote(locale: String = MessageLocale.current) -> String { f("terminal_size_note", locale) }
+    public static func terminalUnsentInputNotice(count: Int, locale: String = MessageLocale.current) -> String { f("terminal_unsent_input_notice", locale, [Int64(count)]) }
     public static func terminalUp(locale: String = MessageLocale.current) -> String { f("terminal_up", locale) }
     public static func terminalViewDetails(locale: String = MessageLocale.current) -> String { f("terminal_view_details", locale) }
     public static func timeCalendarDateYear(day: Int, month: Int, year: Int, locale: String = MessageLocale.current) -> String { f("time_calendar_date_year", locale, [Int64(day), Int64(month), Int64(year)]) }
@@ -3877,6 +3878,7 @@ public enum L10nMessage {
     public static func terminalRight() -> LocalizedMessage { .init(key: "terminal_right") }
     public static func terminalSizeChanged() -> LocalizedMessage { .init(key: "terminal_size_changed") }
     public static func terminalSizeNote() -> LocalizedMessage { .init(key: "terminal_size_note") }
+    public static func terminalUnsentInputNotice(count: Int) -> LocalizedMessage { .init(key: "terminal_unsent_input_notice", arguments: [.integer(Int64(count))]) }
     public static func terminalUp() -> LocalizedMessage { .init(key: "terminal_up") }
     public static func terminalViewDetails() -> LocalizedMessage { .init(key: "terminal_view_details") }
     public static func timeCalendarDateYear(day: Int, month: Int, year: Int) -> LocalizedMessage { .init(key: "time_calendar_date_year", arguments: [.integer(Int64(day)), .integer(Int64(month)), .integer(Int64(year))]) }
@@ -5235,6 +5237,7 @@ terminal.fitted_size=i:cols,i:rows
 terminal.ios_font_value=i:size
 terminal.ios_size_changed=s:size
 terminal.remote_dimensions=i:cols,i:rows
+terminal.unsent_input_notice=i:count
 time.calendar_date_year=i:day,i:month,i:year
 time.day_clock=s:clock,s:day
 time.duration_hours_minutes=i:hours,i:minutes

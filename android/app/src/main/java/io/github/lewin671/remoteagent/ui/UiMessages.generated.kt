@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(665).apply {
+    HashMap<String, UiMessageSpec>(666).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -2151,6 +2151,7 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["terminal.computer_dimensions"] = UiMessageSpec(R.string.terminal_computer_dimensions, arrayOf("cols", "rows"))
     m["terminal.fitted_size"] = UiMessageSpec(R.string.terminal_fitted_size, arrayOf("cols", "rows"))
     m["terminal.remote_dimensions"] = UiMessageSpec(R.string.terminal_remote_dimensions, arrayOf("cols", "rows"))
+    m["terminal.unsent_input_notice"] = UiMessageSpec(R.plurals.terminal_unsent_input_notice, arrayOf("count"), pluralParam = "count")
     m["time.android_day_clock"] = UiMessageSpec(R.string.time_android_day_clock, arrayOf("clock", "day"))
     m["time.calendar_date_year"] = UiMessageSpec(R.string.time_calendar_date_year, arrayOf("day", "month", "year"))
     m["time.day_clock"] = UiMessageSpec(R.string.time_day_clock, arrayOf("clock", "day"))
@@ -2192,10 +2193,10 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_probe_ontime"] = UiMessageSpec(R.string.transport_diag_probe_ontime, arrayOf("count"))
     m["transport.diag_probe_ontime_max"] = UiMessageSpec(R.string.transport_diag_probe_ontime_max, arrayOf("count", "max"))
     m["transport.diag_probe_sent"] = UiMessageSpec(R.string.transport_diag_probe_sent, arrayOf("count"))
-    m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
 }
 
 private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
+    m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
     m["transport.diag_rej_value"] = UiMessageSpec(R.string.transport_diag_rej_value, arrayOf("count", "kind", "reason"))
     m["transport.diag_report_browser"] = UiMessageSpec(R.string.transport_diag_report_browser, arrayOf("value"))
     m["transport.diag_report_round"] = UiMessageSpec(R.string.transport_diag_report_round, arrayOf("age", "n"))

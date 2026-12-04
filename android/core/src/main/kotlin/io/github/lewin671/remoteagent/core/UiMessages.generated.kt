@@ -1777,6 +1777,7 @@ object UiMessages {
     fun terminalRight(): UiMessage = UiMessage("terminal.right")
     fun terminalSizeChanged(): UiMessage = UiMessage("terminal.size_changed")
     fun terminalSizeNote(): UiMessage = UiMessage("terminal.size_note")
+    fun terminalUnsentInputNotice(count: Int): UiMessage = UiMessage("terminal.unsent_input_notice", mapOf("count" to count))
     fun terminalUp(): UiMessage = UiMessage("terminal.up")
     fun terminalViewDetails(): UiMessage = UiMessage("terminal.view_details")
     fun timeAndroidDayClock(clock: String, day: String): UiMessage = UiMessage("time.android_day_clock", mapOf("clock" to clock, "day" to day))
