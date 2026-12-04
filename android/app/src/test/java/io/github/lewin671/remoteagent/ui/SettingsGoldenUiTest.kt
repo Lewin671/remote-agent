@@ -28,7 +28,6 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.DeviceKind
 import io.github.lewin671.remoteagent.proto.DeviceMeta
 import io.github.lewin671.remoteagent.proto.MachineMeta
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -115,7 +114,7 @@ class SettingsGoldenUiTest {
 
         val showDevices = mutableStateOf(true)
         val clientState = mutableStateOf(authClientVm)
-        var renamedTo: String? = null
+        var renamedTo: Pair<String, Boolean>? = null
         val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
@@ -125,7 +124,7 @@ class SettingsGoldenUiTest {
                     } else {
                         ClientScreenContent(
                             vm = clientState.value,
-                            onRename = { renamedTo = it },
+                            onRename = { name, restoreDefault -> renamedTo = name to restoreDefault },
                         )
                     }
                 }
@@ -149,7 +148,7 @@ class SettingsGoldenUiTest {
         ui.onNodeWithText("…self").assertIsDisplayed()
         ui.onAllNodesWithText("……self", substring = true).assertCountEquals(0)
         ui.onNodeWithText("恢复默认名称").performClick()
-        assertEquals("", renamedTo)
+        assertEquals("" to true, renamedTo)
     }
 
     @Test
@@ -320,14 +319,20 @@ class SettingsGoldenUiTest {
             }
             assertEquals("m1" to false, directPref)
 
-            val renameDeferred = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).async {
-                remote.coreHost.renameClientEvents.first()
-            }
             remote.coreHost.openClientDetail("self-client")
             remote.coreHost.renameClient("self-client", "Desk Phone")
-            val renameEff = withTimeout(3000) { renameDeferred.await() }
-            assertEquals("self-client", renameEff.deviceId)
-            assertEquals("Desk Phone", renameEff.name)
+            val renamedVm = withTimeout(3000) {
+                remote.clientDetailView.first {
+                    it.deviceId == "self-client" && (it.renameSaving || it.hasRenameError() || it.renameSuccessSeq > 0L)
+                }
+            }
+            assertEquals("self-client", renamedVm.deviceId)
+            if (renamedVm.hasRenameError()) {
+                remote.coreHost.clearClientRenameError("self-client")
+                withTimeout(3000) {
+                    remote.clientDetailView.first { it.deviceId == "self-client" && !it.hasRenameError() }
+                }
+            }
         } finally {
             remote.close()
         }

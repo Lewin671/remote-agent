@@ -181,7 +181,15 @@ class RemoteTest {
             writer.awaitUntil("writer pinned") { !writer.projectListing().loading && writer.isProjectPinned("/stored") }
             val admin = fixtureRemote(daemon.phone, http)
             closers += AutoCloseable { admin.close() }
-            admin.removeDevice(writer.account.deviceId)
+            admin.ensureSecurityBootstrapped()
+            admin.coreHost.openDevices()
+            admin.coreHost.removeDevice(writer.account.deviceId)
+            withTimeout(15_000) {
+                admin.coreHost.devicesView.first {
+                    it.deviceAction.deviceId == writer.account.deviceId &&
+                        it.deviceAction.status == io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
+                }
+            }
             reader.start()
             reader.coreHost.connectionView.first { it.isOnline }
             reader.coreHost.toggleProjectHide("/next")
@@ -760,7 +768,13 @@ class RemoteTest {
                 a.conn.isOnline && a.clientRow(a.account.deviceId) != null
             }
             b.awaitUntil("b sees a") { b.clientRow(a.account.deviceId) != null }
-            a.renameDevice(a.account.deviceId, "我的手机")
+            a.coreHost.openClientDetail(a.account.deviceId)
+            a.coreHost.renameClient(a.account.deviceId, "我的手机")
+            withTimeout(15_000) {
+                a.coreHost.clientDetailView.first {
+                    it.deviceId == a.account.deviceId && it.renameSuccessSeq > 0L
+                }
+            }
             b.awaitUntil("b sees the name") {
                 b.clientRow(a.account.deviceId)?.displayName == "我的手机"
             }

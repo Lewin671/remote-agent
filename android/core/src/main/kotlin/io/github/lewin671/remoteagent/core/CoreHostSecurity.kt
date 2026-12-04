@@ -302,6 +302,10 @@ sealed interface CoreHostSecurityOps {
     fun exitConfirm(confirm: Boolean) = host.send {
         setSecurity(SecurityEvent.newBuilder().setExitConfirm(ExitConfirmAction.newBuilder().setConfirm(confirm)))
     }
+
+    fun deleteAccount(clearError: Boolean = false) = host.send {
+        setSecurity(SecurityEvent.newBuilder().setDeleteAccount(DeleteAccountAction.newBuilder().setClearError(clearError)))
+    }
 }
 
 internal fun CoreHost.handleSecurityEffect(outer: Effect): Boolean {

@@ -414,9 +414,6 @@ class CoreHost(
     internal val _scheduleNavigationEvents = Channel<ScheduleNavigateEffect>(capacity = 16)
     val scheduleNavigationEvents: Flow<ScheduleNavigateEffect> = _scheduleNavigationEvents.receiveAsFlow()
 
-    internal val _renameClientEvents = MutableSharedFlow<RenameClientEffect>(extraBufferCapacity = 8)
-    val renameClientEvents: SharedFlow<RenameClientEffect> = _renameClientEvents.asSharedFlow()
-
     internal val _prepareCleanupEvents = MutableSharedFlow<PrepareCleanupSessionEffect>(extraBufferCapacity = 8)
     val prepareCleanupEvents: SharedFlow<PrepareCleanupSessionEffect> = _prepareCleanupEvents.asSharedFlow()
 

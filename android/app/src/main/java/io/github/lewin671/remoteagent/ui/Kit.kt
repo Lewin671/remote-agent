@@ -559,15 +559,28 @@ fun FieldBox(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> 
 internal val WIDE_WINDOW_MIN_WIDTH = 840.dp
 
 @Composable
-fun InputAlert(title: String, initial: String, placeholder: String, confirm: String, onDismiss: () -> Unit, dismiss: String = uiText(UiMessages.commonCancel()), text: String? = null, onConfirm: (String) -> Unit) {
+fun InputAlert(
+    title: String,
+    initial: String,
+    placeholder: String,
+    confirm: String,
+    onDismiss: () -> Unit,
+    dismiss: String = uiText(UiMessages.commonCancel()),
+    text: String? = null,
+    error: String = "",
+    confirmEnabled: Boolean = true,
+    maxLength: Int = 40,
+    onConfirm: (String) -> Unit,
+) {
     var value by remember(initial) { androidx.compose.runtime.mutableStateOf(initial) }
     DialogCard(onDismiss) {
         Text(title, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp))
-        InputField(value, { value = it.take(40) }, placeholder)
+        InputField(value, { value = it.take(maxLength) }, placeholder)
         if (text != null) Text(text, style = T.s13, color = pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        if (error.isNotEmpty()) Notice(error, Modifier.padding(top = 10.dp), NoticeTone.ERROR)
         Btns(Modifier.padding(top = 14.dp)) {
             PillButton(dismiss, onDismiss, Modifier.weight(1f))
-            PillButton(confirm, { onConfirm(value) }, Modifier.weight(1f), ButtonKind.INK)
+            PillButton(confirm, { onConfirm(value) }, Modifier.weight(1f), ButtonKind.INK, enabled = confirmEnabled)
         }
     }
 }

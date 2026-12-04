@@ -5,10 +5,7 @@ import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityActionEmpty
 import io.github.lewin671.remoteagent.core.proto.SecurityBoolAction
 import io.github.lewin671.remoteagent.core.proto.SecurityErrorCode
-import io.github.lewin671.remoteagent.core.proto.SecurityRemoveDeviceAction
-import io.github.lewin671.remoteagent.core.proto.SecurityStringAction
 import io.github.lewin671.remoteagent.core.proto.SecuritySyncNowAction
-import io.github.lewin671.remoteagent.core.proto.SecurityUpdateDeviceMetaAction
 import io.github.lewin671.remoteagent.core.proto.SecurityWorkflowActionEvent
 import io.github.lewin671.remoteagent.core.proto.SecurityWorkflowResultEffect
 import io.github.lewin671.remoteagent.core.proto.SecurityWorkflowStatus
@@ -150,9 +147,6 @@ class SecurityClient(
     private suspend fun bool(v: Boolean, set: SecurityWorkflowActionEvent.Builder.(SecurityBoolAction) -> Unit) =
         run { set(SecurityBoolAction.newBuilder().setFlag(v).build()) }
 
-    private suspend fun str(v: String, set: SecurityWorkflowActionEvent.Builder.(SecurityStringAction) -> Unit) =
-        run { set(SecurityStringAction.newBuilder().setValue(v).build()) }
-
     suspend fun bootstrap(): SecurityWorkflowStatus = empty { setBootstrap(it) }.status
 
     suspend fun getStatus(): SecurityWorkflowStatus = empty { setGetStatus(it) }.status
@@ -161,30 +155,4 @@ class SecurityClient(
         run { setSyncNow(SecuritySyncNowAction.newBuilder().setTouch(touch).setAuthToken(authToken).build()) }.status
 
     suspend fun renewLease(force: Boolean = true): SecurityWorkflowStatus = bool(force) { setRenewLease(it) }.status
-
-    suspend fun removeDevice(deviceId: String) {
-        run {
-            setRemoveDevice(
-                SecurityRemoveDeviceAction.newBuilder().setDeviceId(deviceId).build(),
-            )
-        }
-    }
-
-    suspend fun deleteMachineRecords(machineId: String) { str(machineId) { setDeleteMachineRecords(it) } }
-
-    suspend fun updateDeviceMeta(
-        deviceId: String = "",
-        name: String = "",
-        platform: String = "",
-        description: String = "",
-        describeSelfOnly: Boolean = false,
-    ) {
-        run {
-            setUpdateDeviceMeta(
-                SecurityUpdateDeviceMetaAction.newBuilder()
-                    .setDeviceId(deviceId).setName(name).setPlatform(platform)
-                    .setDescription(description).setDescribeSelfOnly(describeSelfOnly).build(),
-            )
-        }
-    }
 }

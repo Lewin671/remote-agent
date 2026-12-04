@@ -708,4 +708,47 @@ class CoreHostSmokeTest {
             h.close()
         }
     }
+
+    @Test
+    fun coreHostDispatchesP4AScreenActionsWithCoreHandling() {
+        val h = host()
+        val seen = mutableListOf<CoreEvent>()
+        h.debugEventObserverForTest = { seen += it }
+        try {
+            h.renameClient("self-1", "Pixel 9")
+            h.renameClient("self-1", "", restoreDefault = true)
+            h.clearClientRenameError("self-1")
+            h.removeDevice("dev-2")
+            h.deleteMachineRecords("mac-1")
+            h.clearDeviceAction("mac-1")
+            h.deleteAccount()
+            h.deleteAccount(clearError = true)
+
+            val rename = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && !it.settings.updateClientName.restoreDefault && !it.settings.updateClientName.clearError }.settings.updateClientName
+            assertEquals("self-1", rename.deviceId)
+            assertEquals("Pixel 9", rename.name)
+            assertTrue(rename.handledInCore)
+
+            val restore = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && it.settings.updateClientName.restoreDefault }.settings.updateClientName
+            assertEquals("self-1", restore.deviceId)
+            assertTrue(restore.handledInCore)
+
+            val clearRename = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && it.settings.updateClientName.clearError }.settings.updateClientName
+            assertEquals("self-1", clearRename.deviceId)
+
+            val rm = seen.first { it.settings.eventCase == SettingsEvent.EventCase.REMOVE_DEVICE }.settings.removeDevice
+            assertEquals("dev-2", rm.deviceId)
+
+            val delRec = seen.first { it.settings.eventCase == SettingsEvent.EventCase.DELETE_MACHINE_RECORDS }.settings.deleteMachineRecords
+            assertEquals("mac-1", delRec.machineId)
+
+            val clearAct = seen.first { it.settings.eventCase == SettingsEvent.EventCase.CLEAR_DEVICE_ACTION }.settings.clearDeviceAction
+            assertEquals("mac-1", clearAct.deviceId)
+
+            val delAcc = seen.filter { it.security.eventCase == SecurityEvent.EventCase.DELETE_ACCOUNT }.map { it.security.deleteAccount }
+            assertEquals(listOf(false, true), delAcc.map { it.clearError })
+        } finally {
+            h.close()
+        }
+    }
 }

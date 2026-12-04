@@ -363,8 +363,60 @@ sealed interface CoreHostStorageOps {
         host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_CLIENT_DETAIL)
     }
 
-    fun renameClient(deviceId: String, name: String) =
-        host.send { setSettings(SettingsEvent.newBuilder().setUpdateClientName(UpdateClientNameEvent.newBuilder().setDeviceId(deviceId).setName(name))) }
+    fun renameClient(deviceId: String, name: String, restoreDefault: Boolean = false) {
+        if (deviceId.isEmpty()) return
+        host.send {
+            setSettings(
+                SettingsEvent.newBuilder().setUpdateClientName(
+                    UpdateClientNameEvent.newBuilder()
+                        .setDeviceId(deviceId)
+                        .setName(name)
+                        .setRestoreDefault(restoreDefault)
+                        .setHandledInCore(true),
+                ),
+            )
+        }
+    }
+
+    fun clearClientRenameError(deviceId: String = "") = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setUpdateClientName(
+                UpdateClientNameEvent.newBuilder()
+                    .setDeviceId(deviceId)
+                    .setClearError(true),
+            ),
+        )
+    }
+
+    fun removeDevice(deviceId: String) {
+        if (deviceId.isEmpty()) return
+        host.send {
+            setSettings(
+                SettingsEvent.newBuilder().setRemoveDevice(
+                    RemoveDeviceAction.newBuilder().setDeviceId(deviceId),
+                ),
+            )
+        }
+    }
+
+    fun deleteMachineRecords(machineId: String) {
+        if (machineId.isEmpty()) return
+        host.send {
+            setSettings(
+                SettingsEvent.newBuilder().setDeleteMachineRecords(
+                    DeleteMachineRecordsAction.newBuilder().setMachineId(machineId),
+                ),
+            )
+        }
+    }
+
+    fun clearDeviceAction(deviceId: String = "") = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setClearDeviceAction(
+                ClearDeviceActionEvent.newBuilder().setDeviceId(deviceId),
+            ),
+        )
+    }
 
     fun openQuota(machineId: String = "", filterAgent: Agent = Agent.AGENT_UNSPECIFIED) = host.dispatchAction {
         host.quotaMachineId = machineId
@@ -627,9 +679,7 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         StorageEffect.EffectCase.CACHE_WRITE -> onCacheWrite(effect.cacheWrite)
         StorageEffect.EffectCase.CACHE_DELETE -> onCacheDelete(effect.cacheDelete)
         StorageEffect.EffectCase.SAVE_HOME_SCOPE -> onSaveHomeScope(effect.saveHomeScope)
-        StorageEffect.EffectCase.RENAME_CLIENT -> {
-            _renameClientEvents.tryEmit(effect.renameClient)
-        }
+        StorageEffect.EffectCase.RENAME_CLIENT -> Unit
         StorageEffect.EffectCase.CHECK_UPDATES -> onCheckUpdates(effect.checkUpdates)
         StorageEffect.EffectCase.PERSIST_CLIENT_PREFS -> onPersistClientPrefs(effect.persistClientPrefs)
         StorageEffect.EffectCase.SCHEDULE_READ_CACHE -> onScheduleReadCache(effect.scheduleReadCache)

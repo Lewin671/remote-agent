@@ -8,7 +8,6 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.HandoffActionKind
 import io.github.lewin671.remoteagent.core.proto.HandoffViewModel
-import kotlinx.coroutines.launch
 
 /** The successor client only offers its public recovery key after explicit backup confirmation. */
 @Composable
@@ -139,46 +138,4 @@ internal fun HandoffControlsContent(
             onConfirmTransfer(targetId)
         }
     }
-}
-
-@Composable
-fun DeleteMachineRecordsAction(id: String, canDelete: Boolean) {
-    val copy = uiText()
-    if (!canDelete) return
-    val remote = LocalRemote.current
-    val scope = rememberAuthorityScope()
-    var confirm by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf("") }
-    Group(
-        rows =
-            listOf(
-                {
-                    // It asks first, as every row that ends in an ellipsis does (design-system §8).
-                    GRow(copy(UiMessages.securityDeleteThisComputerSRecords()), onClick = { confirm = true }, danger = true, enabled = !busy)
-                },
-            ),
-    )
-    if (error.isNotEmpty()) Notice(error, Modifier.padding(16.dp), NoticeTone.ERROR)
-    if (confirm)
-        Alert(
-            copy(UiMessages.securityDeleteThisComputerSRecordsDeviceManagement()),
-            copy(UiMessages.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe()),
-            copy(UiMessages.securityDeleteRecords()),
-            danger = true,
-            onDismiss = { confirm = false },
-        ) {
-            confirm = false
-            busy = true
-            scope.launch {
-                try {
-                    remote.deleteMachineRecords(id)
-                } catch (e: Exception) {
-                    val advice = remote.coreHost.connectionView.value.takeIf { it.hasLeaseRenewalAdvice() }?.leaseRenewalAdvice
-                    error = displayError(e, advice)
-                } finally {
-                    busy = false
-                }
-            }
-        }
 }

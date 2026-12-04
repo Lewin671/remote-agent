@@ -1129,17 +1129,6 @@ class Remote(
             }
         }
 
-    suspend fun renameDevice(id: String, name: String) {
-        if (id != account.deviceId) throw MessageArgumentException(UiMessages.errorsNamesCanOnlyBeChangedOnThatDevice().messageText())
-        withSecurity { updateDeviceMeta(deviceId = id, name = name.trim()) }
-        if (!closed) refreshDevices()
-    }
-    suspend fun removeDevice(deviceId: String) { withSecurity { removeDevice(deviceId) }; if (!closed) refreshDevices() }
-    suspend fun deleteMachineRecords(machineId: String) {
-        withSecurity { deleteMachineRecords(machineId) }
-        coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RECONNECT_NOW)
-    }
-
     // --- Media & Terminal ---
 
     sealed interface ImageResult {

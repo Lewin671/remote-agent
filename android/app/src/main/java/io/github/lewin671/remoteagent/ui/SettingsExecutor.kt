@@ -22,19 +22,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-
-/** State of an in-flight or failed client rename effect for [ClientScreen]. */
-data class RenameClientUiState(
-    val savingDeviceId: String? = null,
-    val error: String = "",
-)
 
 internal data class PushEnvSnapshot(
     val supported: Boolean,
@@ -48,12 +39,10 @@ internal sealed interface PushWork {
 }
 
 /**
- * Bridges Core's Settings / Update / Prefs / Push / Client Rename effects to Android executors
- * ([Prefs], [Push], [Updater], [Remote.renameDevice]) for the active [Remote].
+ * Bridges Core's Settings / Update / Prefs / Push effects to Android executors
+ * ([Prefs], [Push], [Updater]) for the active [Remote].
  */
 object SettingsExecutor {
-    private val _renameState = MutableStateFlow(RenameClientUiState())
-    val renameState: StateFlow<RenameClientUiState> = _renameState.asStateFlow()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var activeJob: Job? = null
     private var attachedCore: CoreHost? = null
@@ -63,7 +52,6 @@ object SettingsExecutor {
         detach()
         val core = remote.coreHost
         attachedCore = core
-        _renameState.value = RenameClientUiState()
 
         core.onCheckUpdates = {
             Updater.check(app, manual = true)
@@ -92,20 +80,6 @@ object SettingsExecutor {
             }
 
             launch {
-                core.renameClientEvents.collect { eff ->
-                    _renameState.value = RenameClientUiState(savingDeviceId = eff.deviceId, error = "")
-                    try {
-                        remote.renameDevice(eff.deviceId, eff.name)
-                        _renameState.value = RenameClientUiState()
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        _renameState.value = RenameClientUiState(error = displayError(e))
-                    }
-                }
-            }
-
-            launch {
                 combine(Updater.state, Updater.checking) { state, check -> state to check }
                     .collect { (state, check) ->
                         core.reportClientUpdateState(buildUpdateStateEvent(app, state, check))
@@ -130,13 +104,6 @@ object SettingsExecutor {
         pushQueue = null
         activeJob?.cancel()
         activeJob = null
-        _renameState.value = RenameClientUiState()
-    }
-
-    fun clearRenameError() {
-        if (_renameState.value.error.isNotEmpty()) {
-            _renameState.value = _renameState.value.copy(error = "")
-        }
     }
 
     internal suspend fun runPushPrefsLoop(

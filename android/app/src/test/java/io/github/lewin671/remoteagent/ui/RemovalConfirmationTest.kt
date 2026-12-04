@@ -1,12 +1,22 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
 import io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel
+import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionKind
+import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState
+import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus
+import io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView
+import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind
+import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,10 +46,11 @@ class RemovalConfirmationTest {
     }
 
     @Test
-    fun localStateClientRemoveAndRenameDialogsCloseOnConfirm() {
+    fun clientRenameAndRemoveRenderCoreViewModelStates() {
         var removed = 0
-        var renamedTo: String? = null
-        val vm = ClientDetailViewModel.newBuilder()
+        var onRemovedCount = 0
+        var renamedTo: Pair<String, Boolean>? = null
+        val baseVm = ClientDetailViewModel.newBuilder()
             .setFound(true)
             .setDeviceId("cli-1")
             .setDisplayName("我的 iPad")
@@ -48,29 +59,154 @@ class RemovalConfirmationTest {
             .setCanRename(true)
             .setCanRemove(true)
             .build()
+        val vmState = mutableStateOf(baseVm)
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(
                     LocalNav provides Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}),
                 ) {
                     ClientScreenContent(
-                        vm = vm,
-                        onRename = { renamedTo = it },
+                        vm = vmState.value,
+                        onRename = { name, restoreDefault -> renamedTo = name to restoreDefault },
                         onRemove = { removed++ },
+                        onRemoved = { onRemovedCount++ },
                     )
                 }
             }
         }
+
+        // Rename dialog stays open while saving/failed and closes when rename_success_seq increments.
+        ui.onNodeWithText("名称").performClick()
+        ui.onNodeWithText("保存").assertExists().performClick()
+        assertEquals("我的 iPad" to false, renamedTo)
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setRenameSaving(true).build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("保存中…").assertIsDisplayed().assertIsNotEnabled()
+
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder()
+                .setRenameSaving(false)
+                .setRenameError(CoreText.newBuilder().setLiteral("network error"))
+                .build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("保存").assertIsDisplayed()
+        ui.onNodeWithText("没能保存名称：network error").assertIsDisplayed()
+
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setRenameSuccessSeq(1L).build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("保存").assertDoesNotExist()
+
+        // Remove confirmation dispatches onRemove; device_action drives busy, failed, and succeeded.
         ui.onNodeWithText("移除这个客户端").performClick()
         ui.onNodeWithText("移除 我的 iPad？").assertExists()
         ui.onNodeWithText("移除").performClick()
         assertEquals(1, removed)
         ui.onNodeWithText("移除 我的 iPad？").assertDoesNotExist()
 
-        ui.onNodeWithText("名称").performClick()
-        ui.onNodeWithText("保存").assertExists().performClick()
-        assertEquals("我的 iPad", renamedTo)
-        ui.onNodeWithText("保存").assertDoesNotExist()
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setDeviceAction(
+                DeviceManagementActionState.newBuilder()
+                    .setKind(DeviceManagementActionKind.DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE)
+                    .setDeviceId("cli-1")
+                    .setStatus(DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_BUSY)
+                    .setSeq(1L),
+            ).build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("移除这个客户端").performClick()
+        ui.onNodeWithText("移除 我的 iPad？").assertDoesNotExist()
+
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setDeviceAction(
+                DeviceManagementActionState.newBuilder()
+                    .setKind(DeviceManagementActionKind.DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE)
+                    .setDeviceId("cli-1")
+                    .setStatus(DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_FAILED)
+                    .setErrorText(CoreText.newBuilder().setLiteral("remove failed"))
+                    .setSeq(1L),
+            ).build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("remove failed").performScrollTo().assertIsDisplayed()
+
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setDeviceAction(
+                DeviceManagementActionState.newBuilder()
+                    .setKind(DeviceManagementActionKind.DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE)
+                    .setDeviceId("cli-1")
+                    .setStatus(DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED)
+                    .setSeq(1L),
+            ).build()
+        }
+        ui.waitForIdle()
+        assertEquals(1, onRemovedCount)
+    }
+
+    @Test
+    fun machineDeleteRecordsAndRemoveRenderDeviceActionState() {
+        var deletedRecords = 0
+        var onRemovedCount = 0
+        val baseVm = MachineSettingsViewModel.newBuilder()
+            .setFound(true)
+            .setMachineId("mac-1")
+            .setName("工作站")
+            .setShortId("…mac1")
+            .setIsManager(true)
+            .setAppOnline(true)
+            .setManagement(MachineManagementActionsView.newBuilder().setCanDeleteRecords(true))
+            .build()
+        val vmState = mutableStateOf(baseVm)
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                CompositionLocalProvider(
+                    LocalNav provides Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}),
+                ) {
+                    DeviceScreenContent(
+                        vm = vmState.value,
+                        isAuthority = true,
+                        appOnline = true,
+                        onDeleteRecords = { deletedRecords++ },
+                        onRemoved = { onRemovedCount++ },
+                    )
+                }
+            }
+        }
+
+        ui.onNodeWithText("删除这台电脑的记录…").performScrollTo().performClick()
+        ui.onNodeWithText("删除这台电脑的记录？").assertIsDisplayed()
+        ui.onNodeWithText("删除记录").performClick()
+        assertEquals(1, deletedRecords)
+        ui.onNodeWithText("删除这台电脑的记录？").assertDoesNotExist()
+
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setDeviceAction(
+                DeviceManagementActionState.newBuilder()
+                    .setKind(DeviceManagementActionKind.DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS)
+                    .setDeviceId("mac-1")
+                    .setStatus(DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_FAILED)
+                    .setErrorText(CoreText.newBuilder().setLiteral("delete failed"))
+                    .setSeq(2L),
+            ).build()
+        }
+        ui.waitForIdle()
+        ui.onNodeWithText("delete failed").performScrollTo().assertIsDisplayed()
+
+        ui.runOnUiThread {
+            vmState.value = baseVm.toBuilder().setDeviceAction(
+                DeviceManagementActionState.newBuilder()
+                    .setKind(DeviceManagementActionKind.DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS)
+                    .setDeviceId("mac-1")
+                    .setStatus(DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED)
+                    .setSeq(2L),
+            ).build()
+        }
+        ui.waitForIdle()
+        assertEquals(1, onRemovedCount)
     }
 
     @Test

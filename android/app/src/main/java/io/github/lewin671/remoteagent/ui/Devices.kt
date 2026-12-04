@@ -2,7 +2,6 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,29 +14,27 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel
 import io.github.lewin671.remoteagent.core.proto.ClientRowView
+import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState
+import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus
 import io.github.lewin671.remoteagent.core.proto.DevicesViewModel
-import kotlinx.coroutines.launch
 
 /**
  * 客户端: paired clients and unfinished pairings on this account. Computers are managed from Settings.
@@ -249,44 +246,57 @@ fun ClientScreen(id: String) {
     val initialVm = remember(remote, id) { remote.coreHost.snapshotClientDetailView(id) }
     val rawVm by remote.clientDetailView.collectAsState()
     val vm = if (rawVm.deviceId == id) rawVm else initialVm
-    val rename by SettingsExecutor.renameState.collectAsState()
-    val remove = rememberAction(authority = true)
-    LaunchedEffect(id) {
-        SettingsExecutor.clearRenameError()
+    LaunchedEffect(remote, id) {
+        remote.coreHost.clearClientRenameError(id)
+        remote.coreHost.clearDeviceAction(id)
         remote.coreHost.openClientDetail(id)
+    }
+    DisposableEffect(remote, id) {
+        onDispose {
+            remote.coreHost.clearClientRenameError(id)
+            remote.coreHost.clearDeviceAction(id)
+        }
     }
     ClientScreenContent(
         vm = vm,
-        rename = rename,
-        canRemoveNow = vm.canRemove && !remove.running,
-        removeError = remove.error,
         onSettings = { nav.settings() },
-        onRename = { name ->
-            SettingsExecutor.clearRenameError()
-            remote.coreHost.renameClient(id, name)
+        onRename = { name, restoreDefault ->
+            remote.coreHost.renameClient(id, name, restoreDefault)
         },
         onRemove = {
-            remove.run({ remote.removeDevice(id) })
+            remote.coreHost.removeDevice(id)
         },
+        onRemoved = { nav.back() },
     )
 }
 
 @Composable
 internal fun ClientScreenContent(
     vm: ClientDetailViewModel,
-    rename: RenameClientUiState = RenameClientUiState(),
-    canRemoveNow: Boolean = vm.canRemove,
-    removeError: String = "",
     onSettings: () -> Unit = {},
-    onRename: (String) -> Unit = {},
+    onRename: (name: String, restoreDefault: Boolean) -> Unit = { _, _ -> },
     onRemove: () -> Unit = {},
+    onRemoved: () -> Unit = {},
 ) {
     val copy = uiText()
     val p = pal
     var editing by remember(vm.deviceId) { mutableStateOf(false) }
     var confirmRemove by remember(vm.deviceId) { mutableStateOf(false) }
-    val renameBusy = vm.renameSaving || (rename.savingDeviceId != null && rename.savingDeviceId == vm.deviceId)
-    val renameError = rename.error.ifEmpty { uiText(vm.renameError) }
+    var handledRenameSeq by remember(vm.deviceId) { mutableLongStateOf(vm.renameSuccessSeq) }
+    var wasSaving by remember(vm.deviceId) { mutableStateOf(false) }
+    val renameBusy = vm.renameSaving
+    val renameError = uiText(vm.renameError)
+    LaunchedEffect(vm.deviceId, vm.renameSuccessSeq, renameBusy, renameError) {
+        if (vm.renameSuccessSeq > handledRenameSeq) {
+            handledRenameSeq = vm.renameSuccessSeq
+            editing = false
+        } else if (wasSaving && !renameBusy && renameError.isEmpty()) {
+            editing = false
+        }
+        wasSaving = renameBusy
+    }
+    val (removeBusy, removeError) = rememberDeviceActionState(vm.deviceId, vm.deviceAction, onRemoved)
+    val canRemoveNow = vm.canRemove && !removeBusy
     PageScaffold(
         vm.displayName,
         subtitle =
@@ -322,7 +332,7 @@ internal fun ClientScreenContent(
                                 GRow(
                                     copy(UiMessages.settingsRestoreDefaultName()),
                                     vm.defaultName,
-                                    onClick = { onRename("") },
+                                    onClick = { onRename("", true) },
                                     action = true,
                                     enabled = vm.canRename && !renameBusy,
                                 )
@@ -345,7 +355,7 @@ internal fun ClientScreenContent(
                         },
                     ),
             )
-            if (renameError.isNotEmpty())
+            if (renameError.isNotEmpty() && !editing)
                 Notice(
                     copy(UiMessages.settingsNameSaveError((renameError).toString())),
                     Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
@@ -375,7 +385,11 @@ internal fun ClientScreenContent(
                         .clickable(enabled = canRemoveNow) { confirmRemove = true },
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Text(copy(UiMessages.securityAndroidRemoveThisClient()), style = T.s15, color = p.red)
+                    Text(
+                        copy(UiMessages.securityAndroidRemoveThisClient()),
+                        style = T.s15,
+                        color = p.red.copy(alpha = if (canRemoveNow) 1f else 0.4f),
+                    )
                 }
                 Text(
                     copy(UiMessages.securityAndroidRemovalDisconnectsItsLoginAndClearsPushSubscriptionsComputerSessions()),
@@ -408,15 +422,51 @@ internal fun ClientScreenContent(
     }
     if (editing && vm.canRename)
         InputAlert(
-            copy(UiMessages.settingsClientName()),
-            vm.customName,
-            vm.defaultName,
-            copy(UiMessages.commonSave()),
+            title = copy(UiMessages.settingsClientName()),
+            initial = vm.customName,
+            placeholder = vm.defaultName,
+            confirm = if (renameBusy) copy(UiMessages.commonSaving()) else copy(UiMessages.commonSave()),
             onDismiss = { editing = false },
+            error = if (renameError.isNotEmpty()) copy(UiMessages.settingsNameSaveError(renameError)) else "",
+            confirmEnabled = !renameBusy,
+            maxLength = vm.maxNameLength.takeIf { it > 0 } ?: 40,
         ) { name ->
-            editing = false
-            onRename(name.trim())
+            onRename(name, false)
         }
+}
+
+/** Maps Core's [DeviceManagementActionState] into `(busy, error)` and fires [onSucceeded] once per sequence. */
+@Composable
+internal fun rememberDeviceActionState(
+    deviceId: String,
+    action: DeviceManagementActionState,
+    onSucceeded: () -> Unit,
+): Pair<Boolean, String> {
+    val currentOnSucceeded by rememberUpdatedState(onSucceeded)
+    val matches = action.deviceId.isEmpty() || action.deviceId == deviceId
+    val busy = matches && action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_BUSY
+    val error =
+        if (matches && action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_FAILED) {
+            uiText(action.errorText)
+        } else {
+            ""
+        }
+    var handledSeq by remember(deviceId) {
+        mutableLongStateOf(
+            if (matches && action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED) action.seq else 0L,
+        )
+    }
+    LaunchedEffect(deviceId, matches, action.status, action.seq) {
+        if (
+            matches &&
+            action.status == DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED &&
+            action.seq > handledSeq
+        ) {
+            handledSeq = action.seq
+            currentOnSucceeded()
+        }
+    }
+    return busy to error
 }
 
 /** The one confirmation before removal: names the device and says what happens to it. */

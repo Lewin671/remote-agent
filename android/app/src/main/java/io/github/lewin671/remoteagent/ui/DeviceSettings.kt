@@ -62,8 +62,13 @@ fun DeviceScreen(
     val rawVm by remote.machineSettingsView.collectAsState()
     val vm = if (rawVm.machineId == id) rawVm else initialVm
     val diagVm by remote.coreHost.directDiagnosticsView.collectAsState()
-    val remove = rememberAction(authority = true)
-    LaunchedEffect(id) { remote.coreHost.openMachineSettings(id) }
+    LaunchedEffect(remote, id) {
+        remote.coreHost.clearDeviceAction(id)
+        remote.coreHost.openMachineSettings(id)
+    }
+    DisposableEffect(remote, id) {
+        onDispose { remote.coreHost.clearDeviceAction(id) }
+    }
     if (vm.showStatusEntry) {
         val watchOwner = remember { Any() }
         val owner = LocalLifecycleOwner.current
@@ -94,8 +99,6 @@ fun DeviceScreen(
         initialAgent = initialAgent,
         isAuthority = vm.isManager,
         appOnline = vm.appOnline,
-        removeRunning = remove.running,
-        removeError = remove.error,
         onOpenStatus = { nav.machineStatus(id) },
         onOpenQuota = { nav.quota(id) },
         onOpenUsage = { nav.openUsage(id, Agent.AGENT_UNSPECIFIED, "") },
@@ -122,9 +125,9 @@ fun DeviceScreen(
             )
         },
         onRejoin = { nav.rejoin(id) },
-        onRemove = {
-            remove.run({ remote.removeDevice(id) })
-        },
+        onRemove = { remote.coreHost.removeDevice(id) },
+        onDeleteRecords = { remote.coreHost.deleteMachineRecords(id) },
+        onRemoved = { nav.back() },
     )
 }
 
@@ -136,8 +139,6 @@ internal fun DeviceScreenContent(
     initialAgent: Agent? = null,
     isAuthority: Boolean = false,
     appOnline: Boolean = true,
-    removeRunning: Boolean = false,
-    removeError: String = "",
     onOpenStatus: () -> Unit = {},
     onOpenQuota: () -> Unit = {},
     onOpenUsage: () -> Unit = {},
@@ -154,12 +155,15 @@ internal fun DeviceScreenContent(
     onUpdateDaemonSettings: (approvalTimeoutSeconds: Int?, idleCloseMinutes: Int?, imageUploadQuotaBytes: Long?, cleanImages: Boolean) -> Unit = { _, _, _, _ -> },
     onRejoin: () -> Unit = {},
     onRemove: () -> Unit = {},
-    onDeleteRecords: (() -> Unit)? = null,
+    onDeleteRecords: () -> Unit = {},
+    onRemoved: () -> Unit = {},
     onToggleAgent: ((Agent, Boolean) -> Unit)? = null,
 ) {
     val copy = uiText()
     val p = pal
     var confirmRemove by remember(vm.machineId) { mutableStateOf(false) }
+    var confirmDeleteRecords by remember(vm.machineId) { mutableStateOf(false) }
+    val (actionBusy, actionError) = rememberDeviceActionState(vm.machineId, vm.deviceAction, onRemoved)
     var showDirectSheet by remember(vm.machineId, openDirect) { mutableStateOf(openDirect) }
     var openCliAgent by remember(vm.machineId, initialAgent) {
         mutableStateOf(
@@ -599,23 +603,23 @@ internal fun DeviceScreenContent(
                         GRow(
                             copy(UiMessages.settingsAndroidRejoinThisComputerAndResumeSessions()),
                             onClick = onRejoin,
-                            enabled = appOnline,
+                            enabled = !actionBusy && appOnline,
                         )
                     },
                 )
             }
-            if (onDeleteRecords != null && mgmt.canDeleteRecords) {
+            if (mgmt.canDeleteRecords) {
                 Group(
                     rows = listOf {
+                        // It asks first, as every row that ends in an ellipsis does (design-system §8).
                         GRow(
-                            copy(UiMessages.settingsDeleteComputerRecordsEllipsis()),
-                            onClick = onDeleteRecords,
+                            copy(UiMessages.securityDeleteThisComputerSRecords()),
+                            onClick = { confirmDeleteRecords = true },
                             danger = true,
+                            enabled = !actionBusy,
                         )
                     },
                 )
-            } else {
-                DeleteMachineRecordsAction(vm.machineId, mgmt.canDeleteRecords)
             }
             if (mgmt.canRemove) {
                 Group(
@@ -624,7 +628,7 @@ internal fun DeviceScreenContent(
                             copy(UiMessages.settingsRemoveComputerEllipsis()),
                             onClick = { confirmRemove = true },
                             danger = true,
-                            enabled = !removeRunning && appOnline,
+                            enabled = !actionBusy && appOnline,
                         )
                     },
                 )
@@ -633,8 +637,8 @@ internal fun DeviceScreenContent(
             if (expHint.isNotEmpty()) {
                 Hint(expHint, Modifier.padding(bottom = 8.dp), inset = 32.dp)
             }
-            if (removeError.isNotEmpty()) {
-                Notice(removeError, Modifier.padding(16.dp), NoticeTone.ERROR)
+            if (actionError.isNotEmpty()) {
+                Notice(actionError, Modifier.padding(16.dp), NoticeTone.ERROR)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -651,6 +655,18 @@ internal fun DeviceScreenContent(
         ) {
             confirmRemove = false
             onRemove()
+        }
+    }
+    if (confirmDeleteRecords && vm.management.canDeleteRecords) {
+        Alert(
+            copy(UiMessages.securityDeleteThisComputerSRecordsDeviceManagement()),
+            copy(UiMessages.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe()),
+            copy(UiMessages.securityDeleteRecords()),
+            danger = true,
+            onDismiss = { confirmDeleteRecords = false },
+        ) {
+            confirmDeleteRecords = false
+            onDeleteRecords()
         }
     }
 
