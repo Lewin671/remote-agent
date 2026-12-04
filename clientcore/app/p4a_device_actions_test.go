@@ -985,16 +985,25 @@ func TestDeleteAccountAction(t *testing.T) {
 			}
 		}
 		var unreg *corev1.UnregisterPushOnExitEffect
+		var clearCaches *corev1.ClearAccountCachesEffect
 		for _, eff := range effs {
 			if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
 				unreg = u
+			}
+			if cc := eff.GetSecurity().GetClearAccountCaches(); cc != nil {
+				clearCaches = cc
 			}
 		}
 		if unreg == nil {
 			t.Fatal("expected UnregisterPushOnExitEffect after DeleteAccount succeeds")
 		}
+		// C-2①: ClearAccountCachesEffect must be emitted immediately alongside UnregisterPushOnExitEffect
+		// without waiting up to 3s for push unregistration.
+		if clearCaches == nil || clearCaches.PreserveServer != h.server {
+			t.Fatalf("C-2①: expected immediate ClearAccountCachesEffect alongside UnregisterPushOnExitEffect, got %+v (want preserve_server=%q)", clearCaches, h.server)
+		}
 
-		// Reply PushUnregistered -> must emit ClearAccountCachesEffect directly without a second CLEAR_ALL.
+		// Reply PushUnregistered first -> waits for AccountCachesCleared before resetting, no second CLEAR_ALL or ClearAccountCaches.
 		afterPush := h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
 				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId},
@@ -1003,9 +1012,11 @@ func TestDeleteAccountAction(t *testing.T) {
 		if findStorageEffect(afterPush, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL) != nil {
 			t.Fatal("DeleteAccount cleanup must not issue a redundant second CLEAR_ALL storage effect")
 		}
-		clearCaches := findClearCachesEffect(afterPush)
-		if clearCaches == nil || clearCaches.PreserveServer != h.server {
-			t.Fatalf("ClearAccountCachesEffect = %+v, want preserve_server=%q", clearCaches, h.server)
+		if findClearCachesEffect(afterPush) != nil {
+			t.Fatal("DeleteAccount cleanup must not emit a duplicate ClearAccountCachesEffect")
+		}
+		if findRuntimeChangedEffect(afterPush) != nil {
+			t.Fatal("DeleteAccount must wait for AccountCachesCleared before in-place reset")
 		}
 
 		// Reply AccountCachesCleared -> Core executes in-place exit reset to ONBOARDING.
@@ -1023,6 +1034,63 @@ func TestDeleteAccountAction(t *testing.T) {
 		}
 		if as := mustViewAccountSecurity(t, h.core); as.DeleteAccountBusy {
 			t.Fatal("DeleteAccountBusy must be false after in-place exit reset")
+		}
+	})
+
+	t.Run("CachesClearedBeforePushTimeoutResetsOnTimeout", func(t *testing.T) {
+		h := newP4ASecHarness(t, false)
+		var challenge [32]byte
+		copy(challenge[:], "0123456789abcdef0123456789abcdef")
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+				return okRPC(eff.OpId, &v1.GetChallengeResponse{Challenge: challenge[:]})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
+				return okRPC(eff.OpId, &v1.DeleteAccountResponse{})
+			default:
+				return nil
+			}
+		}
+		effs := h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		}))
+		var clearCaches *corev1.ClearAccountCachesEffect
+		var pushTimer *corev1.ScheduleTimerEffect
+		for _, eff := range effs {
+			if cc := eff.GetSecurity().GetClearAccountCaches(); cc != nil {
+				clearCaches = cc
+			}
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Key == exitPushUnregisterTimerKey {
+				pushTimer = st
+			}
+		}
+		if clearCaches == nil || pushTimer == nil {
+			t.Fatalf("expected parallel ClearAccountCachesEffect and push timeout timer, got clear=%+v timer=%+v", clearCaches, pushTimer)
+		}
+		// Caches finish first -> must wait for push unregister / timeout before resetting.
+		afterClear := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountCachesCleared{
+				AccountCachesCleared: &corev1.AccountCachesClearedEvent{OpId: clearCaches.OpId},
+			}}},
+		})
+		if findRuntimeChangedEffect(afterClear) != nil {
+			t.Fatal("must not reset before push unregistration settles or times out")
+		}
+		// Push timeout fires -> now both settled, must reset in place to ONBOARDING.
+		afterTimeout := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: pushTimer.TimerId, Kind: pushTimer.Kind, Key: pushTimer.Key},
+			}}},
+		})
+		if rc := findRuntimeChangedEffect(afterTimeout); rc == nil || rc.Active {
+			t.Fatalf("expected AccountRuntimeChangedEffect{active:false} after timeout, got %+v", rc)
+		}
+		if stage := mustViewAppRoot(t, h.core).Stage; stage != corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING {
+			t.Fatalf("AppRootStage = %v, want ONBOARDING", stage)
 		}
 	})
 
@@ -1077,13 +1145,20 @@ func TestDeleteAccountAction(t *testing.T) {
 			}}},
 		}))
 		var unreg *corev1.UnregisterPushOnExitEffect
+		var clearCaches *corev1.ClearAccountCachesEffect
 		for _, eff := range afterDelete {
 			if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
 				unreg = u
 			}
+			if cc := eff.GetSecurity().GetClearAccountCaches(); cc != nil {
+				clearCaches = cc
+			}
 		}
 		if unreg == nil {
 			t.Fatal("expected UnregisterPushOnExitEffect after DELETE_ACCOUNT completes")
+		}
+		if clearCaches == nil {
+			t.Fatal("expected ClearAccountCachesEffect immediately after DELETE_ACCOUNT completes")
 		}
 
 		// Even if an ExitConfirm(false) arrives during post-delete cleanup, it must not abort reset.
@@ -1093,15 +1168,11 @@ func TestDeleteAccountAction(t *testing.T) {
 			}}},
 		})
 
-		afterPush := h.dispatch(&corev1.Event{
+		h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
 				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId},
 			}}},
 		})
-		clearCaches := findClearCachesEffect(afterPush)
-		if clearCaches == nil {
-			t.Fatal("expected ClearAccountCachesEffect after PushUnregistered")
-		}
 
 		// Even if local cache deletion reports an error after server deletion, Core MUST still reset.
 		afterClear := h.dispatch(&corev1.Event{

@@ -1763,7 +1763,9 @@ func (c *Core) maybeFinishExitPushUnregister(ctx *sync.StepContext) {
 	}
 	c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey)
 	if ui.Exit.SkipClearSecurity {
-		ctx.Raw = append(ctx.Raw, c.emitExitClearAccountCaches()...)
+		if ui.Exit.CacheOpID == 0 {
+			ctx.Raw = append(ctx.Raw, c.executeInPlaceExitReset(ctx, ui.Exit.Intent, ui.Exit.PreserveServer)...)
+		}
 		return
 	}
 	c.proceedExitClearSecurity(ctx)
@@ -1800,7 +1802,10 @@ func (c *Core) handleExitPushUnregisterTimeout(ctx *sync.StepContext) []*corev1.
 	ui.Exit.PushOpID = 0
 	ui.Exit.PushSyncOpID = 0
 	if ui.Exit.SkipClearSecurity {
-		return c.emitExitClearAccountCaches()
+		if ui.Exit.CacheOpID == 0 {
+			return c.executeInPlaceExitReset(ctx, ui.Exit.Intent, ui.Exit.PreserveServer)
+		}
+		return nil
 	}
 	c.proceedExitClearSecurity(ctx)
 	return nil
@@ -1874,7 +1879,9 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 				return nil
 			}
 			// WorkflowDeleteAccount has already deleted the relay account and cleared local
-			// security storage; stop sync and run local push/cache cleanup + in-place exit reset.
+			// security storage; emit ClearAccountCachesEffect immediately in parallel with
+			// local push unregistration so closing the page during the 3s push window cannot
+			// leave orphan caches. Both must settle before executeInPlaceExitReset runs.
 			c.m.sync.InvalidateAccountAuthForExit(cbCtx)
 			ui.Exit = screens.SecurityExitState{
 				Intent:            corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
@@ -1883,13 +1890,14 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 				PreserveServer:    srv,
 				SkipClearSecurity: true,
 			}
+			out := c.emitExitClearAccountCaches()
 			if srv != "" {
 				pushOpID := c.allocSecEffectOpID()
 				ui.Exit.PushOpID = pushOpID
 				c.m.sync.ScheduleAppTimer(cbCtx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, exitPushUnregisterTimerKey, exitPushUnregisterTimeoutMs)
-				return unregisterPushEffect(pushOpID)
+				out = append(out, unregisterPushEffect(pushOpID)...)
 			}
-			return c.emitExitClearAccountCaches()
+			return out
 		})
 	return nil
 }
@@ -1907,6 +1915,9 @@ func (c *Core) handleAccountCachesCleared(ctx *sync.StepContext, ev *corev1.Acco
 	// when ev.Error is non-empty.
 	if ev.Error != "" && !ui.Exit.SkipClearSecurity {
 		ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, text.Msg(text.KeyErrorsCommandFailed), true
+		return nil
+	}
+	if ui.Exit.SkipClearSecurity && (ui.Exit.PushOpID != 0 || ui.Exit.PushRpcOpID != 0 || ui.Exit.PushSyncOpID != 0) {
 		return nil
 	}
 	return c.executeInPlaceExitReset(ctx, ui.Exit.Intent, ui.Exit.PreserveServer)
