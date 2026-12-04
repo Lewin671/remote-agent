@@ -675,13 +675,25 @@ func (e *Engine) ended(now int64, ev RoundEnded) {
 		return
 	}
 	p.ended = true
-	if p.failure == FailureNone {
+	if p.failure == FailureNone && !(ev.Failure == FailureNoTraversal && e.pairAnswered(p.id)) {
 		p.failure = ev.Failure
 	}
 	p.paths = [3]pathState{}
 	delete(e.rounds, p.id)
 	e.finished(now, p, ev.TimedOut, CloseNone)
 	e.closed(now, p, UseBoth)
+}
+
+// pairAnswered reports that a connectivity check of the round was answered:
+// the two sides did reach each other, so a round that still ended without a
+// path did not fail for want of an address, whatever candidates were missing.
+func (e *Engine) pairAnswered(id RoundID) bool {
+	r := e.diag.round(id)
+	if r == nil {
+		return false
+	}
+	_, a, _ := LeadPc(r)
+	return anyPairOK(a)
 }
 
 // closed handles a path (or, for UseBoth, the whole round) going away.

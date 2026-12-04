@@ -128,3 +128,18 @@ func TestStatusReasons(t *testing.T) {
 		t.Fatalf("once retry is due, RetryScheduled must be false while ReasonLost remains, got %+v", s2)
 	}
 }
+
+// Guards the reason of a round whose checks were answered but that never chose
+// a path: the two sides reached each other, so it is not 「网络隔开了」.
+func TestStatusReasonWhenChecksWereAnswered(t *testing.T) {
+	r := newRig(t, 0.5)
+	id := r.started("m1")
+	r.do(DiagMark{Round: id, Use: UseRead, Mark: MarkBoot})
+	r.do(DiagAttempt{Round: id, Use: UseRead})
+	report := knownReport(StatsPair{Local: "L6", Remote: "R6", State: "succeeded", Sent: 8, Got: 5})
+	r.do(DiagStats{Round: id, Use: UseRead, Report: &report})
+	r.fail(id, FailureNoTraversal)
+	if s := r.e.Status(r.now, "m1"); s.Reason != ReasonFailed {
+		t.Fatalf("reason %d", s.Reason)
+	}
+}
