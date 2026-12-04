@@ -336,4 +336,94 @@ class CacheExecutorTest {
             runCurrent()
         }
     }
+
+    @Test
+    fun setSessionOpenPinsSynchronouslyAndScheduleLoadSeenIsQueuedAndOpenTerminalRejectsWhenClosed() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val sharedHost = CoreHost(workerDispatcher = dispatcher)
+        val memory = MemoryCache()
+        val pinned = mutableListOf<String>()
+        val writeEntered = CompletableDeferred<Unit>()
+        val releaseWrite = CompletableDeferred<Unit>()
+        val cache = object : CipherCache by memory {
+            override fun pinSessionOpen(sessionId: String) {
+                pinned += sessionId
+            }
+            override suspend fun putMachine(id: String, raw: ByteArray) {
+                if (id == "m-block") {
+                    writeEntered.complete(Unit)
+                    releaseWrite.await()
+                }
+                memory.putMachine(id, raw)
+            }
+        }
+        val seenReplies = mutableListOf<Pair<String, Boolean>>()
+        sharedHost.debugEventObserverForTest = { ev ->
+            if (ev.hasSchedules() && ev.schedules.hasScheduleSeenLoaded()) {
+                val sl = ev.schedules.scheduleSeenLoaded
+                seenReplies += sl.machineId to sl.found
+            }
+        }
+        val remote = Remote(
+            account = Account("http://127.0.0.1:1", "dev-1"),
+            http = Api.defaultHttp(),
+            cache = cache,
+            dispatcher = dispatcher,
+            sharedCoreHost = sharedHost,
+        )
+        try {
+            // G10-6: pinSessionOpen runs synchronously on onCacheWrite before the queued write executes.
+            sharedHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-block").setRaw(ByteString.copyFrom(byteArrayOf(1))))
+                    .build(),
+            )
+            sharedHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setSetSessionOpen(
+                        io.github.lewin671.remoteagent.core.proto.CacheSessionOpen.newBuilder()
+                            .setSessionId("s-pin")
+                            .setOpen(true),
+                    )
+                    .build(),
+            )
+            assertEquals(listOf("s-pin"), pinned)
+
+            // G10-9: onScheduleLoadSeen runs on the cache queue and replies cleanly when dropped on close.
+            sharedHost.onScheduleLoadSeen(
+                io.github.lewin671.remoteagent.core.proto.ScheduleLoadSeenEffect.newBuilder()
+                    .setMachineId("m-seen")
+                    .build(),
+            )
+            runCurrent()
+            assertTrue(writeEntered.isCompleted)
+            assertTrue(seenReplies.isEmpty())
+
+            val drain = launch(dispatcher) { remote.closeAndDrainCache() }
+            runCurrent()
+            releaseWrite.complete(Unit)
+            drain.join()
+            runCurrent()
+            assertEquals(listOf("m-seen" to false), seenReplies)
+
+            // G5-7: openTerminal on a closed Remote throws immediately without leaking pendingTerminalOpens.
+            var threw = false
+            try {
+                remote.openTerminal(
+                    "s1",
+                    object : TermListener {
+                        override fun onFrame(frame: io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame) {}
+                        override fun onClose(reason: MessageText) {}
+                    },
+                )
+            } catch (_: MessageException) {
+                threw = true
+            }
+            assertTrue("openTerminal on closed Remote must fail fast", threw)
+        } finally {
+            releaseWrite.complete(Unit)
+            sharedHost.close()
+            runCurrent()
+        }
+    }
 }

@@ -34,6 +34,7 @@ object CacheBlobKeys {
 
 /** Where envelopes are cached between runs. Only ciphertext is stored. */
 interface CipherCache {
+    fun pinSessionOpen(sessionId: String) {}
     suspend fun setSessionOpen(sessionId: String, open: Boolean) {}
     fun close() {}
     suspend fun closeAndDrain() { close() }
@@ -465,7 +466,12 @@ class Remote(
             }
         }
         coreHost.onCacheWrite = { eff ->
-            extractCacheWrite(eff)?.let { payload -> enqueueCacheOp { writeCachePayload(payload) } }
+            extractCacheWrite(eff)?.let { payload ->
+                if (payload is CacheWritePayload.SessionOpenWrite && payload.open && !closed) {
+                    cache?.pinSessionOpen(payload.sessionId)
+                }
+                enqueueCacheOp { writeCachePayload(payload) }
+            }
         }
         coreHost.onCacheDelete = { eff ->
             if (cache != null || eff.kindCase == CacheDeleteEffect.KindCase.REMOVE_SESSION_ID || eff.kindCase == CacheDeleteEffect.KindCase.REMOVE_MACHINE_ID) {
@@ -505,7 +511,9 @@ class Remote(
             }
         }
         coreHost.onScheduleLoadSeen = { eff ->
-            scope.launch {
+            enqueueCacheOp(onDrop = {
+                coreHost.deliverScheduleSeenLoaded(eff.machineId, emptyList(), found = false, error = "")
+            }) {
                 val (tokens, err) = try {
                     scheduleSeenStore?.load(eff.machineId) to ""
                 } catch (e: Exception) {
@@ -973,6 +981,7 @@ class Remote(
     fun setDraftOriginal(scope: DraftScope, original: Boolean) = coreHost.setDraftOriginal(scope, original)
     fun forgetDraftSession(sessionId: String) = coreHost.forgetDraftSession(sessionId)
     fun clearAllDrafts() = coreHost.clearAllDrafts()
+    suspend fun clearAllDraftsAndWait() = coreHost.clearAllDraftsAndWait()
     fun dismissDraftNotice(scope: DraftScope) = coreHost.dismissDraftNotice(scope)
     fun pauseAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.pauseAttachmentUpload(scope, itemId)
     fun resumeAttachmentUpload(scope: DraftScope, itemId: String) = coreHost.resumeAttachmentUpload(scope, itemId)
@@ -1151,7 +1160,16 @@ class Remote(
         when (res.status) {
             SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK -> {
                 if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
-                    runCatching { cache?.putImage(cacheKey, res.cacheEnvelopeBytes.toByteArray()) }
+                    val envBytes = res.cacheEnvelopeBytes.toByteArray()
+                    val done = CompletableDeferred<Unit>()
+                    enqueueCacheOp(onDrop = { done.complete(Unit) }) {
+                        try {
+                            runCatching { cache?.putImage(cacheKey, envBytes) }
+                        } finally {
+                            done.complete(Unit)
+                        }
+                    }
+                    done.await()
                 }
                 ImageResult.Loaded(
                     ImagePayload.newBuilder()
@@ -1182,7 +1200,9 @@ class Remote(
     }
 
     suspend fun openTerminal(sid: String, listener: TermListener, terminalId: String = ""): TermConn {
+        if (this.closed) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
         ensureSecurityConfigured()
+        if (this.closed) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
         val sessionMachineId = sessionMachineId(sid)
         val opId = nextTerminalOpId.getAndIncrement()
         val opened = CompletableDeferred<Unit>()
@@ -1190,6 +1210,7 @@ class Remote(
         val streamIdRef = java.util.concurrent.atomic.AtomicReference("")
         class LegEntry {
             @Volatile var stream: FrameStream? = null
+            @Volatile var onReportClose: ((String, Boolean, Boolean) -> Unit)? = null
             val ended = AtomicBoolean(false)
             fun closeNow() {
                 if (ended.compareAndSet(false, true)) {
@@ -1273,6 +1294,7 @@ class Remote(
                     transportError = transportError,
                 )
             }
+            entry.onReportClose = ::reportClose
             val nextWs = try {
                 deviceLink.path.openStream(
                     url,
@@ -1287,6 +1309,7 @@ class Remote(
                                 stream.send(helloBytes)
                                 coreHost.terminalSocket(sidStr, legBytes, opened = true)
                             } catch (e: Throwable) {
+                                runCatching { stream.cancel() }
                                 reportClose(error = e.message.orEmpty(), transportError = true)
                             }
                         }
@@ -1378,6 +1401,10 @@ class Remote(
             }
         }
 
+        if (closed.get() || this.closed) {
+            finish(UiMessages.terminalAndroidClosed().messageText())
+            throw MessageException(UiMessages.terminalAndroidClosed().messageText())
+        }
         pendingTerminalOpens[opId] = PendingTerminalOpen(
             onOpenSocket = { eff ->
                 if (!closed.get()) {
@@ -1386,7 +1413,16 @@ class Remote(
                     activeTerminals[eff.streamId] = ActiveTerminalStream(
                         onRelaySend = { sendEff ->
                             if (!closed.get()) {
-                                sockets[sendEff.legId]?.stream?.send(sendEff.sealedEnvelope.toByteArray())
+                                val entry = sockets[sendEff.legId]
+                                val ws = entry?.stream
+                                if (entry != null && ws != null) {
+                                    try {
+                                        ws.send(sendEff.sealedEnvelope.toByteArray())
+                                    } catch (e: Throwable) {
+                                        runCatching { entry.closeNow() }
+                                        entry.onReportClose?.invoke(e.message.orEmpty(), true, false)
+                                    }
+                                }
                             }
                         },
                         onOpenSocket = ::openSocket,
@@ -1399,6 +1435,11 @@ class Remote(
             },
             onStateChanged = ::onStateChanged,
         )
+        if (closed.get() || this.closed) {
+            pendingTerminalOpens.remove(opId)
+            finish(UiMessages.terminalAndroidClosed().messageText())
+            throw MessageException(UiMessages.terminalAndroidClosed().messageText())
+        }
 
         try {
             coreHost.terminalOpen(opId, sid, sessionMachineId, terminalId)

@@ -481,8 +481,8 @@ class RaApp : Application() {
             io.github.lewin671.remoteagent.ui.SettingsExecutor.detach()
             io.github.lewin671.remoteagent.ui.HomeScopes.clear(this@RaApp)
             getSystemService(NotificationManager::class.java).cancelAll()
-            leaving?.clearAllDrafts()
-            leaving?.clearAllSharedFiles()
+            leaving?.clearAllDraftsAndWait()
+            leaving?.clearAllSharedFilesAndWait()
             leaving?.closeAndDrainCache()
             try {
                 withContext(Dispatchers.IO) {

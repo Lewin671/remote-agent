@@ -207,6 +207,14 @@ sealed interface CoreHostMediaOps {
         setMedia(MediaEvent.newBuilder().setDraftClearAll(DraftClearAllAction.getDefaultInstance()))
     }
 
+    suspend fun clearAllDraftsAndWait() {
+        host.dispatchAndWait(
+            CoreEvent.newBuilder()
+                .setMedia(MediaEvent.newBuilder().setDraftClearAll(DraftClearAllAction.getDefaultInstance()))
+                .build(),
+        )
+    }
+
     fun dismissDraftNotice(scope: DraftScope) = host.send {
         setMedia(MediaEvent.newBuilder().setDraftDismissNotice(DraftDismissNoticeAction.newBuilder().setScope(scope)))
     }
