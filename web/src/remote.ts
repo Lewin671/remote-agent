@@ -96,7 +96,8 @@ export type TermStateEvent =
   | { kind: "confirm"; confirmKind: TermConfirmKind }
   | { kind: "rebuild" }
   | { kind: "reconnecting" }
-  | { kind: "live" };
+  | { kind: "live" }
+  | { kind: "unsentDrafts"; drafts: Uint8Array[] };
 export interface TermConn {
   sendInput(data: Uint8Array<ArrayBuffer>): void;
   sendResize(cols: number, rows: number, fit: boolean): void;
@@ -792,6 +793,10 @@ export class Remote implements CoreExecutor {
 
     const onStateChanged = (eff: TerminalStateChangedEffect) => {
       if (closed) return;
+      if (eff.unsentInputDrafts.length > 0) {
+        const drafts = eff.unsentInputDrafts.filter((d) => d.byteLength > 0);
+        if (drafts.length > 0) onStateChange?.({ kind: "unsentDrafts", drafts });
+      }
       if (eff.openSettled && !settled) {
         settled = true;
         if (eff.openOk) { resolveOpening(); return; }

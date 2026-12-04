@@ -26,6 +26,20 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, CornerDownLeft, Keyboard, Ma
 let nextTerminalStreamId = 0;
 
 const enc = new TextEncoder();
+const dec = new TextDecoder();
+
+function decodeUnsentDrafts(drafts: Uint8Array[]): { text: string; bytes: number } | null {
+  let total = 0;
+  for (const chunk of drafts) total += chunk.byteLength;
+  if (total === 0) return null;
+  const joined = new Uint8Array(total);
+  let off = 0;
+  for (const chunk of drafts) {
+    joined.set(chunk, off);
+    off += chunk.byteLength;
+  }
+  return { text: dec.decode(joined), bytes: total };
+}
 
 /** Width of a monospace character as a fraction of the font size. */
 function charRatio(): number {
@@ -113,6 +127,8 @@ export function TerminalView({
   };
   const [reason, setReason] = useState("");
   const [confirmKind, setConfirmKind] = useState(TermConfirmKind.Input as TermConfirmKind);
+  const [unsentDraft, setUnsentDraft] = useState<{ text: string; bytes: number } | null>(null);
+  const [draftCopied, setDraftCopied] = useState(false);
   const [details, setDetails] = useState(false);
   const hostBridge = coreHost;
   const terminalIdRef = useRef("");
@@ -313,6 +329,11 @@ export function TerminalView({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    setUnsentDraft(null);
+    setDraftCopied(false);
+  }, [session.id]);
+
   const nextAttemptRef = useRef(0);
   const allowedAttemptRef = useRef(0);
   useEffect(() => {
@@ -473,7 +494,13 @@ export function TerminalView({
         opening.signal,
         (ev) => {
           if (!alive || ended) return;
-          if (ev.kind === "confirm") {
+          if (ev.kind === "unsentDrafts") {
+            const next = decodeUnsentDrafts(ev.drafts);
+            if (next) {
+              setUnsentDraft(next);
+              setDraftCopied(false);
+            }
+          } else if (ev.kind === "confirm") {
             reconnectingRef.current = false;
             setConfirmKind(ev.confirmKind);
             setTerminalState("confirm");
@@ -596,6 +623,14 @@ export function TerminalView({
   const confirmBody = confirmKind === TermConfirmKind.Restart
     ? i18n.t("terminal.confirm_rebuild_restart_body")
     : i18n.t("terminal.confirm_rebuild_input_body");
+  const copyUnsentDraft = () => {
+    if (!unsentDraft || typeof navigator === "undefined" || !navigator.clipboard) return;
+    void navigator.clipboard.writeText(unsentDraft.text).then(() => setDraftCopied(true)).catch(() => undefined);
+  };
+  const dismissUnsentDraft = () => {
+    setUnsentDraft(null);
+    setDraftCopied(false);
+  };
   return (
     <div className={"termview" + (compact ? " compact" : "")}>
       {/* The size capsule, dark glass over the terminal in either theme. */}
@@ -607,6 +642,19 @@ export function TerminalView({
           {live && !reading && <button onClick={toggleFit}>{fitted ? i18n.t("terminal.restore") : <><Maximize2 /> {wide ? i18n.t("terminal.fit_short") : i18n.t("terminal.fit")}</>}</button>}
         </div>
       </div>
+      {unsentDraft && (
+        <div className="tdraft glass" role="status">
+          <span>{i18n.t("terminal.unsent_input_notice", { count: unsentDraft.bytes })}</span>
+          <div className="tdraft-acts">
+            <button type="button" className="btn pri" onClick={copyUnsentDraft}>
+              {draftCopied ? i18n.t("common.copied") : i18n.t("common.copy")}
+            </button>
+            <button type="button" className="btn" onClick={dismissUnsentDraft}>
+              {i18n.t("common.close")}
+            </button>
+          </div>
+        </div>
+      )}
       <div className={"term" + (reading ? " reading" : "")} ref={box} onClick={() => !reading && live && term.current?.focus()}>
         <div className={"tpan" + (shown || state === "closed" || state === "confirm" ? "" : " unfit")} ref={pan}>
           <div ref={host} className={state === "closed" || state === "confirm" ? "stale" : ""} />
@@ -630,6 +678,7 @@ export function TerminalView({
             <p>{confirmBody}</p>
             <div className="btns">
               <button className="btn" onClick={() => {
+                dismissUnsentDraft();
                 conn.current?.close();
                 conn.current = null;
                 setTerminalState("closed");
@@ -637,7 +686,10 @@ export function TerminalView({
                 hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, true);
               }}>
                 {i18n.t("terminal.confirm_close_action")}</button>
-              <button className="btn pri" onClick={() => conn.current?.confirmRebuild?.()}>
+              <button className="btn pri" onClick={() => {
+                dismissUnsentDraft();
+                conn.current?.confirmRebuild?.();
+              }}>
                 {i18n.t("terminal.confirm_rebuild_action")}</button>
             </div>
           </div>
@@ -648,6 +700,7 @@ export function TerminalView({
             <p>{running ? i18n.t("terminal.closed_running_note") : i18n.t("terminal.closed_ended_note")}</p>
             <div className="btns">
               <button className="btn pri" onClick={() => {
+                dismissUnsentDraft();
                 hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.MANUAL_RECONNECT, false);
               }}>
                 {i18n.t("terminal.reconnect")}</button>

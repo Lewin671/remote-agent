@@ -718,6 +718,11 @@ h1, h2, h3 { font-weight: var(--w7); }
 .tchip { flex: 1; min-width: 0; height: 38px; border-radius: 19px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; font-size: 13px; color: rgba(245,245,247,.75); white-space: nowrap; }
 .tchip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tchip button { margin-left: auto; color: var(--tc-link); display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 8px; flex: none; }
+.tdraft { flex: none; margin: 0 16px 8px; padding: 8px 10px 8px 14px; border-radius: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; line-height: 1.4; color: #f5f5f7; }
+.tdraft > span { flex: 1 1 180px; min-width: 0; }
+.tdraft-acts { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.tdraft .btn { min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; background: rgba(255,255,255,.13); color: #f5f5f7; }
+.tdraft .btn.pri { background: #f5f5f7; color: #000; }
 .term { flex: 1; min-height: 0; position: relative; padding: 6px 12px; overflow: hidden; }
 .term .xterm { height: auto; }
 .tpan { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }

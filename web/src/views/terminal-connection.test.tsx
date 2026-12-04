@@ -426,3 +426,54 @@ it("updates active DirectPath terminal immediately on relay disconnect without s
   });
   expect(vm.open).toHaveBeenCalledTimes(2);
 });
+
+it("shows unsent input banner on drafts, copies concatenated UTF-8 text, and dismisses cleanly", async () => {
+  const vm = await mount();
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+
+  // Split a multi-byte UTF-8 string across two chunks to verify byte-level concatenation before decoding.
+  const full = "echo 你好\n";
+  const raw = new TextEncoder().encode(full);
+  const split = 6; // right in the middle of '你' (3 bytes at offset 5..7)
+  const chunk1 = raw.slice(0, split);
+  const chunk2 = raw.slice(split);
+
+  // Deliver drafts on REBUILD: banner must survive the automatic stream reopen.
+  await act(async () => {
+    vm.onStateChange?.({ kind: "unsentDrafts", drafts: [chunk1, chunk2] });
+    vm.onStateChange?.({ kind: "rebuild" });
+  });
+  expect(vm.open).toHaveBeenCalledTimes(2);
+
+  const banner = host.querySelector(".tdraft");
+  expect(banner).not.toBeNull();
+  expect(banner!.textContent).toContain(`${raw.byteLength}`);
+
+  const copyBtn = banner!.querySelector<HTMLButtonElement>("button.pri");
+  const closeBtn = banner!.querySelector<HTMLButtonElement>("button:not(.pri)");
+  expect(copyBtn).not.toBeNull();
+  expect(closeBtn).not.toBeNull();
+
+  await act(async () => { copyBtn!.click(); });
+  expect(writeText).toHaveBeenCalledTimes(1);
+  expect(writeText).toHaveBeenCalledWith(full);
+
+  // Dismissing hides the banner.
+  await act(async () => { closeBtn!.click(); });
+  expect(host.querySelector(".tdraft")).toBeNull();
+
+  // Delivering drafts on CLOSED keeps the banner visible, and a subsequent user rebuild clears it.
+  await act(async () => {
+    vm.onStateChange?.({ kind: "unsentDrafts", drafts: [new TextEncoder().encode("ls\n")] });
+    vm.end("dropped");
+  });
+  expect(host.querySelector(".tdraft")).not.toBeNull();
+  await act(async () => {
+    vm.onStateChange?.({ kind: "confirm", confirmKind: TermConfirmKind.Input });
+  });
+  const rebuildBtn = host.querySelector<HTMLButtonElement>(".tstate button.btn.pri")!;
+  expect(rebuildBtn).not.toBeNull();
+  await act(async () => { rebuildBtn.click(); });
+  expect(host.querySelector(".tdraft")).toBeNull();
+});

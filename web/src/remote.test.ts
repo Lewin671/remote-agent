@@ -853,3 +853,98 @@ it("closes existing terminal socket before overwriting duplicate leg_id without 
   conn.close();
   expect(openedSockets[1].closed).toBe(true);
 });
+
+it("forwards unsent_input_drafts before rebuild and closed transitions", async () => {
+  const {
+    TerminalLifecycleState,
+    TerminalOpenSocketEffectSchema,
+    TerminalStateChangedEffectSchema,
+  } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
+
+  const r = await probe();
+  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
+  vi.spyOn(host, "terminalSocket").mockImplementation(() => undefined);
+  vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
+  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => {
+    const sock: import("./transport/path").FrameStream = {
+      ready: true,
+      send() {},
+      close() {},
+    };
+    return sock;
+  });
+
+  const events: Array<{ kind: string; drafts?: Uint8Array[] }> = [];
+  let closedWhy = "";
+  const opening = r.openTerminal(
+    "s",
+    () => undefined,
+    (why) => { closedWhy = why; events.push({ kind: "onClose" }); },
+    undefined,
+    (ev) => { events.push(ev as { kind: string; drafts?: Uint8Array[] }); },
+  );
+  r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+    opId: 1n,
+    streamId: "st-draft-1",
+    legId: new Uint8Array([1]),
+    helloBytes: new Uint8Array([1]),
+    isInitial: true,
+  }));
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 1n,
+    streamId: "st-draft-1",
+    openSettled: true,
+    openOk: true,
+  }));
+  await opening;
+
+  const part1 = new TextEncoder().encode("echo ");
+  const part2 = new TextEncoder().encode("hello\n");
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 1n,
+    streamId: "st-draft-1",
+    state: TerminalLifecycleState.REBUILD,
+    unsentInputDrafts: [part1, part2],
+  }));
+  expect(events.map((e) => e.kind)).toEqual(["unsentDrafts", "rebuild"]);
+  expect(events[0].drafts).toHaveLength(2);
+  expect(new TextDecoder().decode(events[0].drafts![0])).toBe("echo ");
+  expect(new TextDecoder().decode(events[0].drafts![1])).toBe("hello\n");
+
+  // Also test CLOSED with unsent_input_drafts: drafts must be delivered before onClose!
+  events.length = 0;
+  closedWhy = "";
+  const opening2 = r.openTerminal(
+    "s",
+    () => undefined,
+    (why) => { closedWhy = why; events.push({ kind: "onClose" }); },
+    undefined,
+    (ev) => { events.push(ev as { kind: string; drafts?: Uint8Array[] }); },
+  );
+  r.terminalOpenSocket(create(TerminalOpenSocketEffectSchema, {
+    opId: 2n,
+    streamId: "st-draft-2",
+    legId: new Uint8Array([2]),
+    helloBytes: new Uint8Array([2]),
+    isInitial: true,
+  }));
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 2n,
+    streamId: "st-draft-2",
+    openSettled: true,
+    openOk: true,
+  }));
+  await opening2;
+
+  const tail = new TextEncoder().encode("tail");
+  r.terminalStateChanged(create(TerminalStateChangedEffectSchema, {
+    opId: 2n,
+    streamId: "st-draft-2",
+    state: TerminalLifecycleState.CLOSED,
+    unsentInputDrafts: [tail],
+  }));
+  expect(events.map((e) => e.kind)).toEqual(["unsentDrafts", "onClose"]);
+  expect(new TextDecoder().decode(events[0].drafts![0])).toBe("tail");
+  expect(closedWhy).not.toBe("");
+});
