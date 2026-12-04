@@ -52,6 +52,10 @@ var settleWait = 500 * time.Millisecond
 // it is not sending on loses everything the computer says (seen with a phone
 // whose IPv6 source address differs from its host candidate, so that IPv6
 // only ever pairs as peer-reflexive and ranked below the IPv4 host pair).
+// An IPv4 pair Pion first learns from the peer's own check, before the
+// candidate arrives, keeps the peer-reflexive priority that check carried;
+// there the order rests on the peer ranking its IPv6 addresses above its IPv4
+// ones, as libwebrtc does.
 const ipv4Demotion = 40
 
 // preferIPv6 returns the candidate line Pion is given for a remote candidate:

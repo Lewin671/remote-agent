@@ -287,11 +287,13 @@ func TestComputerNominatesIPv6ThoughIPv4AnswersFirst(t *testing.T) {
 	// Pion gathers no host candidate on ::1 by itself; the shared port does.
 	port := NewPortMux(0, true)
 	t.Cleanup(port.Close)
-	computer, err := New(ctx, Config{Use: 1, Owner: "test", Peer: "phone", Generation: 1, Pool: NewPool(8), Allow: func() bool { return true }, LoopbackOnly: true, Port: port, Candidate: func(c *webrtc.ICECandidateInit) {
-		if c != nil {
-			_ = phone.AddICECandidate(*c)
-		}
-	}})
+	// Held until the computer has the phone's IPv4 candidate, so the phone
+	// cannot check before that: a pair first learned from the peer's check
+	// keeps its peer-reflexive priority when the candidate arrives later, and
+	// between two Pion agents, which rank both families alike, that is a tie.
+	candidates := make(chan *webrtc.ICECandidateInit, 65)
+	gathered := make(chan struct{})
+	computer, err := New(ctx, Config{Use: 1, Owner: "test", Peer: "phone", Generation: 1, Pool: NewPool(8), Allow: func() bool { return true }, LoopbackOnly: true, Port: port, Candidate: func(c *webrtc.ICECandidateInit) { candidates <- c }})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +310,9 @@ func TestComputerNominatesIPv6ThoughIPv4AnswersFirst(t *testing.T) {
 	// IPv6 pair from the phone's checks alone, as a peer-reflexive candidate
 	// that ranks below the IPv4 host one.
 	phone.OnICECandidate(func(c *webrtc.ICECandidate) {
-		if c != nil && !strings.Contains(c.Address, ":") {
+		if c == nil {
+			close(gathered)
+		} else if !strings.Contains(c.Address, ":") {
 			_ = computer.AddCandidate(c.ToJSON())
 		}
 	})
@@ -330,6 +334,26 @@ func TestComputerNominatesIPv6ThoughIPv4AnswersFirst(t *testing.T) {
 	if err = phone.SetLocalDescription(answer); err != nil {
 		t.Fatal(err)
 	}
+	go func() {
+		select {
+		case <-ctx.Done():
+			return
+		case <-gathered:
+		}
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case c := <-candidates:
+				if c == nil {
+					return
+				}
+				if err := phone.AddICECandidate(*c); err != nil {
+					t.Errorf("the phone refused a candidate: %v", err)
+				}
+			}
+		}
+	}()
 	// The phone follows the computer's nomination, so its transport connects
 	// on the pair the computer chose.
 	select {
