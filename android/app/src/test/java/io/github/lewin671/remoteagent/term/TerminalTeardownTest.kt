@@ -337,4 +337,102 @@ class TerminalTeardownTest {
         }
     }
 
+    @Test fun terminalFramesOverflowReportsBacklogReason() {
+        val dispatcher = kotlinx.coroutines.test.StandardTestDispatcher()
+        val dummySockets = okhttp3.WebSocket.Factory { req, _ ->
+            object : okhttp3.WebSocket {
+                override fun request() = req
+                override fun queueSize() = 0L
+                override fun send(text: String) = true
+                override fun send(bytes: okio.ByteString) = true
+                override fun close(code: Int, reason: String?) = true
+                override fun cancel() {}
+            }
+        }
+        val remote = Remote(
+            Account("https://example.com", "fixture-device"),
+            Api.defaultHttp(),
+            socketFactory = dummySockets,
+        )
+        remote.showForTest(
+            RemoteState(
+                conn = ConnState.ONLINE,
+                machines = mapOf("machine" to MachineView("machine", true, 0)),
+                sessions = mapOf("session" to SessionView("session", "machine")),
+            ),
+        )
+        val scope = CoroutineScope(SupervisorJob() + dispatcher)
+        val terminal = RemoteTerminal(remote, "session", scope)
+        try {
+            val origOpenSocket = remote.coreHost.onTerminalOpenSocket
+            val origStateChanged = remote.coreHost.onTerminalStateChanged
+            // Intercept Core's own rejection (no live server in this unit test) so we drive the stream deterministically.
+            remote.coreHost.onTerminalStateChanged = {}
+            terminal.connect()
+            dispatcher.scheduler.runCurrent()
+            remote.coreHost.flushMailboxForTest()
+            // Disable automatic reopen on closed so the closed state from overflow stays observable.
+            val unsubField = RemoteTerminal::class.java.getDeclaredField("unsubReopen").apply { isAccessible = true }
+            (unsubField.get(terminal) as? (() -> Unit))?.invoke()
+            unsubField.set(terminal, null)
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+            dispatcher.scheduler.runCurrent()
+            val pendingField = Remote::class.java.getDeclaredField("pendingTerminalOpens").apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val pendingMap = pendingField.get(remote) as java.util.concurrent.ConcurrentHashMap<Long, Any>
+            val opId = pendingMap.keys.single()
+            val streamId = "stream-overflow-1"
+            origOpenSocket(
+                io.github.lewin671.remoteagent.core.proto.TerminalOpenSocketEffect.newBuilder()
+                    .setOpId(opId)
+                    .setStreamId(streamId)
+                    .setLegId(com.google.protobuf.ByteString.copyFromUtf8("leg-1"))
+                    .build(),
+            )
+            origStateChanged(
+                io.github.lewin671.remoteagent.core.proto.TerminalStateChangedEffect.newBuilder()
+                    .setOpId(opId)
+                    .setStreamId(streamId)
+                    .setOpenSettled(true)
+                    .setOpenOk(true)
+                    .build(),
+            )
+            dispatcher.scheduler.runCurrent()
+            remote.coreHost.onTerminalDeliverOutput(
+                io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.newBuilder()
+                    .setStreamId(streamId)
+                    .addFrames(
+                        TerminalDeliveredFrame.newBuilder().setSnapshot(
+                            io.github.lewin671.remoteagent.core.proto.TerminalSnapshotFrame.newBuilder()
+                                .setCols(80)
+                                .setRows(24),
+                        ),
+                    )
+                    .build(),
+            )
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
+            assertEquals(RemoteTerminal.State.Live, terminal.state.value)
+
+            val chunk = com.google.protobuf.ByteString.copyFrom(ByteArray(64 * 1024) { 'x'.code.toByte() })
+            val batch = io.github.lewin671.remoteagent.core.proto.TerminalDeliverOutputEffect.newBuilder()
+                .setStreamId(streamId)
+            repeat(40) {
+                batch.addFrames(TerminalDeliveredFrame.newBuilder().setOutput(chunk))
+            }
+            remote.coreHost.onTerminalDeliverOutput(batch.build())
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
+            val closed = terminal.state.value as? RemoteTerminal.State.Closed
+            assertNotNull("expected State.Closed on overflow, got ${terminal.state.value}", closed)
+            assertEquals(
+                io.github.lewin671.remoteagent.ui.sessionText(
+                    UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText(),
+                ),
+                io.github.lewin671.remoteagent.ui.sessionText(closed!!.reason),
+            )
+        } finally {
+            terminal.close(); scope.cancel(); remote.close()
+        }
+    }
+
 }

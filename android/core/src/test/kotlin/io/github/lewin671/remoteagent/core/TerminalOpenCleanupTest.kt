@@ -359,10 +359,14 @@ class TerminalOpenCleanupTest {
         try {
             remote.start(); runCurrent()
             var closes = 0
+            var closeReason: MessageText? = null
             val opening = async {
                 remote.openTerminal("short", object : TermListener {
                     override fun onFrame(frame: TerminalDeliveredFrame) {}
-                    override fun onClose(reason: MessageText) { closes++ }
+                    override fun onClose(reason: MessageText) {
+                        closes++
+                        closeReason = reason
+                    }
                 })
             }
             runCurrent()
@@ -402,6 +406,10 @@ class TerminalOpenCleanupTest {
             sockets[1].second.onOpen(sockets[1].first, okResp)
             sockets[1].second.onMessage(sockets[1].first, okio.ByteString.of(1, 2, 3, 4, 5))
             assertEquals("exceeding Core maxInboundFrameBytes must close stream", 1, closes)
+            assertEquals(
+                UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText(),
+                closeReason,
+            )
             conn.close(); runCurrent()
         } finally { remote.close(); runCurrent() }
     }

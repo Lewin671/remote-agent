@@ -222,12 +222,7 @@ class RemoteTerminal(
                 TerminalFrames.Offer.SCHEDULE -> main.postDelayed({ flush() }, FRAME_INTERVAL_MS)
                 TerminalFrames.Offer.OVERFLOW -> main.post {
                     if (gen == generation) {
-                        val wasOpened = conn != null
-                        remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
-                        conn?.close()
-                        conn = null
-                        _state.value = State.Closed(UiMessages.terminalAndroidClosed().messageText())
-                        reportClosed(wasOpened)
+                        closeDisconnected(UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText())
                     }
                 }
                 else -> {}

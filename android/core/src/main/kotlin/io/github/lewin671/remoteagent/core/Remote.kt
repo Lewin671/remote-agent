@@ -1204,7 +1204,7 @@ class Remote(
                 inPendingFrames.incrementAndGet() > maxInboundFrames.get() ||
                 inPendingBytes.addAndGet(size.toLong()) > maxInboundBytes.get()
             ) {
-                finish(UiMessages.errorsAndroidTerminalOutputBacklogReceptionStopped().messageText())
+                finish(UiMessages.errorsTerminalOutputBacklogReconnectForTheLatestDisplay().messageText())
                 return false
             }
             return true
