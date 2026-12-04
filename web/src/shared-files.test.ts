@@ -737,7 +737,7 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
     }
   });
 
-  it("routes logout CLEAR_ALL through active CoreHost FIFO queue once and waits for in-flight writes before resolving", async () => {
+  it("routes logout ClearAccountCachesEffect through active CoreHost FIFO queue once (not CLEAR_ALL) and waits for in-flight writes before resolving", async () => {
     const baseStore = new MemorySharedFileStore();
     const order: string[] = [];
     let releaseWrite!: () => void;
@@ -760,6 +760,18 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
 
     const host = new CoreHost(undefined, { sharedFileStore: baseStore });
     try {
+      const storage = (host as unknown as {
+        storage: { handleSecurityEffect(eff: unknown): boolean };
+      }).storage;
+      const clearedOps: bigint[] = [];
+      const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
+      vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
+        if (ev.case === "accountCachesCleared" && ev.value) {
+          clearedOps.push((ev.value as { opId: bigint }).opId);
+        }
+        origDispatchSec(ev);
+      });
+
       const payload = new Uint8Array([1, 2, 3, 4]);
       const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", payload));
       // Enqueue a slow WriteChunk onto the host's FIFO queue.
@@ -780,20 +792,22 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       );
       await vi.waitFor(() => expect(order).toEqual(["write:start"]));
 
-      // Logout triggers CLEAR_ALL: must wait for the in-flight WriteChunk, then run ClearAll ONCE.
+      // Step 1: CLEAR_ALL clears security storage only and must NOT clear shared files.
       const secStore = new SecurityStoreV4(() => new IDBFactory());
-      let logoutResolved = false;
-      const logoutPromise = secStore
-        .executeStorage(create(SecurityStorageEffectSchema, { opId: 0n, op: SecurityStorageOp.CLEAR_ALL }))
-        .then(() => { logoutResolved = true; });
+      await secStore.executeStorage(create(SecurityStorageEffectSchema, { opId: 0n, op: SecurityStorageOp.CLEAR_ALL }));
+      expect(clearAllCount).toBe(0);
+
+      // Step 2: ClearAccountCachesEffect must wait for the in-flight WriteChunk, then run ClearAll ONCE.
+      storage.handleSecurityEffect({
+        effect: { case: "clearAccountCaches", value: { opId: 55n, preserveServer: "" } },
+      });
       await Promise.resolve();
       await Promise.resolve();
-      expect(logoutResolved).toBe(false);
+      expect(clearedOps).toEqual([]);
 
       releaseWrite();
-      await logoutPromise;
+      await vi.waitFor(() => expect(clearedOps).toEqual([55n]));
 
-      expect(logoutResolved).toBe(true);
       expect(clearAllCount).toBe(1);
       expect(order).toEqual(["write:start", "write:done", "clearAll"]);
       expect(await baseStore.scanLocal()).toEqual([]);

@@ -156,32 +156,36 @@ function broadcastLogout(): void {
 }
 
 const activeEventCacheClearers = new Set<(opts: { blockWrites: boolean }) => Promise<void>>();
+const activeCacheWriteBlockers = new Set<() => void>();
 const activeSharedFileClearers = new Set<() => Promise<void>>();
 const activeAttachmentClearers = new Set<() => Promise<void>>();
 
-/** Registers an active CoreHost's queued event-cache drain+clear barrier for logout coordination. */
+/** Registers an active CoreHost's queued event-cache drain+clear barrier for legacy v3 wipe coordination. */
 export function registerActiveEventCacheClearer(fn: (opts: { blockWrites: boolean }) => Promise<void>): () => void {
   activeEventCacheClearers.add(fn);
   return () => { activeEventCacheClearers.delete(fn); };
 }
 
-/** Registers an active CoreHost's queued shared-file ClearAll handler for logout coordination. */
+/** Registers an active CoreHost's synchronous write barrier invoked once CLEAR_ALL wipes security storage. */
+export function registerActiveCacheWriteBlocker(fn: () => void): () => void {
+  activeCacheWriteBlockers.add(fn);
+  return () => { activeCacheWriteBlockers.delete(fn); };
+}
+
+/** Registers an active CoreHost's queued shared-file ClearAll handler for logout/legacy wipe coordination. */
 export function registerActiveSharedFileClearer(fn: () => Promise<void>): () => void {
   activeSharedFileClearers.add(fn);
   return () => { activeSharedFileClearers.delete(fn); };
 }
 
-/** Registers an active CoreHost's queued attachment/draft ClearAll handler for logout coordination. */
+/** Registers an active CoreHost's queued attachment/draft ClearAll handler for logout/legacy wipe coordination. */
 export function registerActiveAttachmentClearer(fn: () => Promise<void>): () => void {
   activeAttachmentClearers.add(fn);
   return () => { activeAttachmentClearers.delete(fn); };
 }
 
-async function clearAccountCaches(blockWrites: boolean): Promise<void> {
-  const eventClear =
-    activeEventCacheClearers.size > 0
-      ? Promise.all([...activeEventCacheClearers].map((fn) => fn({ blockWrites }).catch(() => undefined)))
-      : clearEventCache().catch(() => undefined);
+/** Drains and clears shared-file and attachment/draft storage through active CoreHosts (or default stores). */
+export async function clearAccountMediaCaches(): Promise<void> {
   const sharedClear =
     activeSharedFileClearers.size > 0
       ? Promise.all([...activeSharedFileClearers].map((fn) => fn().catch(() => undefined)))
@@ -190,7 +194,15 @@ async function clearAccountCaches(blockWrites: boolean): Promise<void> {
     activeAttachmentClearers.size > 0
       ? Promise.all([...activeAttachmentClearers].map((fn) => fn().catch(() => undefined)))
       : import("../attachment-store").then((m) => m.clearDefaultAttachmentOpfs()).catch(() => undefined);
-  await Promise.all([eventClear, sharedClear, attClear]);
+  await Promise.all([sharedClear, attClear]);
+}
+
+async function clearLegacyAccountCaches(): Promise<void> {
+  const eventClear =
+    activeEventCacheClearers.size > 0
+      ? Promise.all([...activeEventCacheClearers].map((fn) => fn({ blockWrites: false }).catch(() => undefined)))
+      : clearEventCache().catch(() => undefined);
+  await Promise.all([eventClear, clearAccountMediaCaches()]);
 }
 
 function isCasConflict(cur: StoredBucketRow | undefined, expectedRevision: string, createOnly: boolean, remove = false): boolean {
@@ -341,7 +353,7 @@ export class SecurityStoreV4 {
     if (foundLegacy) {
       this.legacyClearedFlag = true;
       trySetLocalFlag(true);
-      await clearAccountCaches(false);
+      await clearLegacyAccountCaches();
     }
     return this.legacyClearedFlag || tryGetLocalFlag();
   }
@@ -453,7 +465,9 @@ export class SecurityStoreV4 {
           return () => undefined;
         }),
       );
-      await clearAccountCaches(true);
+      for (const block of activeCacheWriteBlockers) {
+        try { block(); } catch { /* ignore */ }
+      }
       broadcastLogout();
       return create(SecurityStorageResultEventSchema, { opId: eff.opId });
     }

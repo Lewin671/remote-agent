@@ -11,7 +11,13 @@ import { getTheme, setTheme, type Theme } from "../theme";
 import { checkUpdate } from "../update";
 import { requestAuthorityPersistence, SecurityClient } from "./security-client";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./security-executor";
-import { registerActiveEventCacheClearer, securityStoreV4, type SecurityStoreV4 } from "./security-store-v4";
+import {
+  clearAccountMediaCaches,
+  registerActiveCacheWriteBlocker,
+  registerActiveEventCacheClearer,
+  securityStoreV4,
+  type SecurityStoreV4,
+} from "./security-store-v4";
 import {
   decodeBytesBase64, defaultRaceTimeout, dispatchScheduleNavigate,
   encodeBytesBase64, errorMessage, localTimeZoneId, parseWarmTaskRoute, USAGE_CACHE_PRESETS, type Go,
@@ -200,7 +206,9 @@ export class HostStorageBridge {
   private cacheQueue: Promise<void> = Promise.resolve();
   private cacheEpoch = 0;
   private cacheWritesBlocked = false;
+  private eventCacheCleared = false;
   private readonly unregisterEventCacheClearer: () => void;
+  private readonly unregisterCacheWriteBlocker: () => void;
   private bootstrapped = false;
   private preloadedBootstrap?: CacheBootstrapLoadedEvent;
   private securityConfigured = false;
@@ -227,10 +235,18 @@ export class HostStorageBridge {
       isClosed: () => this.ctx.isClosed(),
     });
     this.unregisterEventCacheClearer = registerActiveEventCacheClearer(({ blockWrites }) => this.drainAndClearEventCache(blockWrites));
+    this.unregisterCacheWriteBlocker = registerActiveCacheWriteBlocker(() => this.blockCacheWrites());
   }
 
   allowCacheWrites(): void {
     this.cacheWritesBlocked = false;
+    this.eventCacheCleared = false;
+  }
+
+  blockCacheWrites(): void {
+    this.cacheWritesBlocked = true;
+    this.cacheEpoch++;
+    this.preloadedBootstrap = undefined;
   }
 
   private enqueueCache<T>(fn: () => Promise<T>, epoch = this.cacheEpoch): Promise<T | undefined> {
@@ -248,6 +264,12 @@ export class HostStorageBridge {
     }
     this.cacheEpoch++;
     this.preloadedBootstrap = undefined;
+    if (blockWrites && this.eventCacheCleared) {
+      return this.cacheQueue;
+    }
+    if (blockWrites) {
+      this.eventCacheCleared = true;
+    }
     const clear = this.cacheQueue.then(async () => {
       await clearEventCache().catch(() => undefined);
     });
@@ -289,6 +311,7 @@ export class HostStorageBridge {
     this.cacheEpoch++;
     this.preloadedBootstrap = undefined;
     this.unregisterEventCacheClearer();
+    this.unregisterCacheWriteBlocker();
     this.scheduleFormCloseListeners.clear();
     this.scheduleFormTimingListeners.clear();
     this.scheduleFocus.clear();
@@ -798,11 +821,15 @@ export class HostStorageBridge {
           const opId = kind.value.opId;
           const boot = this.preloadedBootstrap;
           this.preloadedBootstrap = undefined;
-          const read = boot
-            ? Promise.resolve(create(CacheBootstrapLoadedEventSchema, { ...boot, opId }))
-            : this.ensureSecurityBootstrapped().then(() =>
-                this.enqueueCache(async () => this.ctx.getExecutor()?.readBootstrapCache(opId), this.cacheEpoch),
-              );
+          const read = this.cacheWritesBlocked
+            ? Promise.resolve(undefined)
+            : boot
+              ? Promise.resolve(create(CacheBootstrapLoadedEventSchema, { ...boot, opId }))
+              : this.ensureSecurityBootstrapped().then(() =>
+                  this.cacheWritesBlocked
+                    ? undefined
+                    : this.enqueueCache(async () => this.ctx.getExecutor()?.readBootstrapCache(opId), this.cacheEpoch),
+                );
           void read.then(
             (value) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({
               case: "cacheBootstrapLoaded",
@@ -813,10 +840,13 @@ export class HostStorageBridge {
         } else if (kind.case === "events") {
           const { opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq } = kind.value;
           const epoch = this.cacheEpoch;
-          void this.enqueueCache(
-            async () => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq),
-            epoch,
-          ).then(
+          const read = this.cacheWritesBlocked
+            ? Promise.resolve(undefined)
+            : this.enqueueCache(
+                async () => this.ctx.getExecutor()?.readEventsCache(opId, sessionId, newest, afterSeq, limit, includeSnapshot, beforeSeq),
+                epoch,
+              );
+          void read.then(
             (value) => !this.ctx.isClosed() && this.ctx.dispatchLifecycle({
               case: "cacheEventsLoaded",
               value: value ?? create(CacheEventsLoadedEventSchema, { opId, sessionId }),
@@ -853,7 +883,7 @@ export class HostStorageBridge {
       case "scheduleReadCache": {
         const { opId, machineId } = val.value;
         const epoch = this.cacheEpoch;
-        if (exec?.readScheduleCache) {
+        if (exec?.readScheduleCache && !this.cacheWritesBlocked) {
           const p = this.enqueueCache(() => exec.readScheduleCache!(opId, machineId), epoch)
             .then(
               (value) => {
@@ -1036,7 +1066,7 @@ export class HostStorageBridge {
 
       case "usageCacheRequest":
         if (val.value.deleteCache) this.deleteUsageCache(val.value.machineId);
-        else this.hydrateUsageCache(val.value.machineId);
+        else if (!this.cacheWritesBlocked) this.hydrateUsageCache(val.value.machineId);
         return true;
 
       case "syncPushSubscription": {
@@ -1095,6 +1125,8 @@ export class HostStorageBridge {
         void (async () => {
           let errMsg = "";
           try {
+            this.blockCacheWrites();
+            await clearAccountMediaCaches();
             this.ctx.detachRemote();
             await this.drainAndClearEventCache(true);
             clearAccountLocalStorage(preserveServer);

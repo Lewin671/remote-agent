@@ -928,7 +928,7 @@ test("CoreHost.dispose clears module-level openSessions so disposed hosts never 
   }
 });
 
-test("SecurityStoreV4 CLEAR_ALL drains in-flight writes and blocks stale old-account cache writes until a new account starts", async () => {
+test("SecurityStoreV4 CLEAR_ALL blocks stale old-account cache writes before ClearAccountCachesEffect drains and wipes until a new account starts", async () => {
   const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
   const { clearEventCache, eventCache } = await import("../eventcache");
   const { SecurityStoreV4 } = await import("./security-store-v4");
@@ -963,8 +963,20 @@ test("SecurityStoreV4 CLEAR_ALL drains in-flight writes and blocks stale old-acc
     const host = new CoreHost(undefined, { executor: exec });
     hosts.push(host);
     const storage = (host as unknown as {
-      storage: { handleStorageEffect(eff: unknown): boolean };
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        handleSecurityEffect(eff: unknown): boolean;
+      };
     }).storage;
+
+    const clearedOps: bigint[] = [];
+    const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
+    vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
+      if (ev.case === "accountCachesCleared" && ev.value) {
+        clearedOps.push((ev.value as { opId: bigint }).opId);
+      }
+      origDispatchSec(ev);
+    });
 
     // Enqueue in-flight write #1 for old account.
     storage.handleStorageEffect({
@@ -977,15 +989,12 @@ test("SecurityStoreV4 CLEAR_ALL drains in-flight writes and blocks stale old-acc
     });
     await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
 
-    // Run SecurityStoreV4 CLEAR_ALL before ClearAccountCachesEffect arrives.
+    // Run SecurityStoreV4 CLEAR_ALL before ClearAccountCachesEffect arrives:
+    // CLEAR_ALL resolves after wiping security storage and activates the write barrier.
     const store = new SecurityStoreV4();
-    const clearPromise = store.executeStorage(
+    await store.executeStorage(
       create(SecurityStorageEffectSchema, { opId: 1n, op: SecurityStorageOp.CLEAR_ALL }),
     );
-
-    // Release write #1 and wait for CLEAR_ALL to finish.
-    releaseFirst();
-    await clearPromise;
 
     // A stray old-account write arriving after CLEAR_ALL (before ClearAccountCachesEffect / new account)
     // must be dropped and NEVER resurrect old data in IndexedDB.
@@ -997,7 +1006,14 @@ test("SecurityStoreV4 CLEAR_ALL drains in-flight writes and blocks stale old-acc
         }),
       },
     });
-    await new Promise((r) => setTimeout(r, 20));
+
+    // ClearAccountCachesEffect drains write #1 and wipes IndexedDB.
+    storage.handleSecurityEffect({
+      effect: { case: "clearAccountCaches", value: { opId: 10n, preserveServer: "" } },
+    });
+    releaseFirst();
+    await vi.waitFor(() => expect(clearedOps).toEqual([10n]));
+    await flushPromises();
 
     expect(trace).toEqual(["write1:start", "write1:end"]);
     expect((await cache.readBootstrap(oldAcct)).machines).toEqual([]);
@@ -1164,6 +1180,153 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
     expect(localStorage.getItem("ra-theme")).toBe("dark");
     expect(localStorage.getItem("ra-view")).toBe("terminal");
     expect(localStorage.getItem("ra.language")).toBe("en");
+  } finally {
+    localStorage.clear();
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});
+
+test("CLEAR_ALL only wipes security store and blocks cache writes/reads; ClearAccountCachesEffect clears event cache, shared files, and attachments exactly once", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache, eventCache } = await import("../eventcache");
+  const { SecurityStoreV4 } = await import("./security-store-v4");
+  const { SecurityStorageEffectSchema, SecurityStorageOp } = await import("../gen/remoteagent/core/v1/security_pb");
+  const { MemorySharedFileStore } = await import("../shared-file-store");
+  const { MemoryAttachmentStore } = await import("../attachment-store");
+  const { UsageRangePreset } = await import("../gen/remoteagent/v1/local_pb");
+
+  const idb = new IDBFactory();
+  const deleteDbSpy = vi.spyOn(idb, "deleteDatabase");
+  vi.stubGlobal("indexedDB", idb);
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  localStorage.clear();
+  try {
+    const cache = eventCache()!;
+    const oldAcct = { deviceId: "old-dev", server: "https://example.com" };
+    const sfStore = new MemorySharedFileStore();
+    const attStore = new MemoryAttachmentStore();
+    const sfClearSpy = vi.spyOn(sfStore, "clearAll");
+    const attClearSpy = vi.spyOn(attStore, "clearAll");
+
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    const trace: string[] = [];
+    let readEventsCalls = 0;
+
+    const exec = makeExecutor();
+    let idx = 0;
+    exec.prepareCacheWrite = () => {
+      const n = ++idx;
+      return async () => {
+        trace.push(`write${n}:start`);
+        if (n === 1) {
+          await firstGate;
+          await cache.putMachine("m-inflight", new Uint8Array([1, 2]), oldAcct);
+        } else {
+          await cache.putMachine("m-stale", new Uint8Array([9, 9]), oldAcct);
+        }
+        trace.push(`write${n}:end`);
+      };
+    };
+    exec.readEventsCache = async (opId, sessionId) => {
+      readEventsCalls++;
+      return create(CacheEventsLoadedEventSchema, { opId, sessionId });
+    };
+
+    const host = new CoreHost(undefined, { executor: exec, sharedFileStore: sfStore, attachmentStore: attStore });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        handleSecurityEffect(eff: unknown): boolean;
+      };
+    }).storage;
+
+    const clearedOps: bigint[] = [];
+    const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
+    vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
+      if (ev.case === "accountCachesCleared" && ev.value) {
+        clearedOps.push((ev.value as { opId: bigint }).opId);
+      }
+      origDispatchSec(ev);
+    });
+
+    // Queue write #1 (in-flight) and write #2 (queued behind #1).
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-inflight", raw: new Uint8Array([1, 2]) } },
+        }),
+      },
+    });
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-queued", raw: new Uint8Array([3, 4]) } },
+        }),
+      },
+    });
+    await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
+
+    // Step 1: CLEAR_ALL clears security DB ONLY and immediately blocks further cache writes/reads.
+    const secStore = new SecurityStoreV4(() => idb);
+    await secStore.executeStorage(
+      create(SecurityStorageEffectSchema, { opId: 1n, op: SecurityStorageOp.CLEAR_ALL }),
+    );
+    const eventCacheDeletes = () =>
+      deleteDbSpy.mock.calls.filter(([name]) => name === "remote-agent-events").length;
+    expect(eventCacheDeletes()).toBe(0);
+    expect(sfClearSpy).toHaveBeenCalledTimes(0);
+    expect(attClearSpy).toHaveBeenCalledTimes(0);
+
+    // Step 2: Stray old-account writes and reads between CLEAR_ALL and ClearAccountCachesEffect are blocked.
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheWrite",
+        value: create(CacheWriteEffectSchema, {
+          kind: { case: "putMachine", value: { machineId: "m-between", raw: new Uint8Array([5]) } },
+        }),
+      },
+    });
+    storage.handleStorageEffect({
+      effect: {
+        case: "cacheRead",
+        value: { kind: { case: "events", value: { opId: 9n, sessionId: "s-between", newest: true, afterSeq: 0n, limit: 10, includeSnapshot: false, beforeSeq: 0n } } },
+      },
+    });
+    storage.handleStorageEffect({ effect: { case: "saveHomeScope", value: { scopeToken: "stale-scope" } } });
+    storage.handleStorageEffect({
+      effect: {
+        case: "usageCacheWrite",
+        value: { machineId: "m1", preset: UsageRangePreset.TODAY, rawSnapshot: new Uint8Array([1, 2, 3]) },
+      },
+    });
+    expect(readEventsCalls).toBe(0);
+    expect(localStorage.getItem("ra-scope")).toBeNull();
+
+    // Step 3: ClearAccountCachesEffect drains write #1, skips write #2, and wipes every cache ONCE.
+    storage.handleSecurityEffect({
+      effect: { case: "clearAccountCaches", value: { opId: 99n, preserveServer: "" } },
+    });
+    await flushPromises();
+    expect(clearedOps).toEqual([]);
+
+    releaseFirst();
+    await vi.waitFor(() => expect(clearedOps).toEqual([99n]));
+
+    // Step 4: Follow-up AccountRuntimeChanged(active=false) -> detachRemote() must NOT wipe a second time.
+    host.detachRemote();
+    await flushPromises();
+
+    expect(trace).toEqual(["write1:start", "write1:end"]);
+    expect(readEventsCalls).toBe(0);
+    expect(eventCacheDeletes()).toBe(1);
+    expect(sfClearSpy).toHaveBeenCalledTimes(1);
+    expect(attClearSpy).toHaveBeenCalledTimes(1);
+    expect((await cache.readBootstrap(oldAcct)).machines).toEqual([]);
   } finally {
     localStorage.clear();
     await clearEventCache();
