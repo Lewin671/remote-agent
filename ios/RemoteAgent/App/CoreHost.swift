@@ -229,6 +229,7 @@ actor CoreHost {
     var machineStatusWatches: [UUID: MachineStatusWatchEntry] = [:]
     var activeDirectDiagnosticsID = ""
     var activeSubscreens: Set<PBCoreScreenTarget> = []
+    var accountDeletionOpen = false
     var hasRenderedSettings = false
     var pendingRenderTargets: Set<PBCoreScreenTarget> = []
     var renderInFlight = false
@@ -343,6 +344,7 @@ actor CoreHost {
         started = false
         hooksInstalled = false
         attachmentConfigured = false
+        accountDeletionOpen = false
         accountGeneration &+= 1
         let leavingExecutor = executor
         executor = nil
@@ -922,7 +924,7 @@ actor CoreHost {
             }
         }
         if targets.contains(.accountSecurity) {
-            if shouldRenderLazy(.accountSecurity, active: activeSubscreens.contains(.accountSecurity), fromRender: fromRender) {
+            if shouldRenderLazy(.accountSecurity, active: activeSubscreens.contains(.accountSecurity) || accountDeletionOpen, fromRender: fromRender) {
                 accountSecurityVM = try? client.view(PBCoreScreen.with { $0.accountSecurity = PBAccountSecurityScreenRequest() }).accountSecurity
             }
         }

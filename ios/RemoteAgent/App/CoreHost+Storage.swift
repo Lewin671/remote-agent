@@ -439,30 +439,53 @@ extension CoreHost {
         await renderTargets([.usage])
     }
 
-    func renameClient(deviceID: String, name: String, restoreDefault: Bool = false) async throws {
-        guard !closed else { throw CoreClientError.unavailable }
-        let envelope = PBCoreEvent.with {
+    func renameClient(deviceID: String, name: String, restoreDefault: Bool = false) async {
+        guard !closed, !deviceID.isEmpty else { return }
+        activeClientDetailID = deviceID
+        await dispatch {
             $0.settings.updateClientName = .with {
                 $0.deviceID = deviceID
                 $0.name = name
                 $0.restoreDefault = restoreDefault
+                $0.handledInCore = true
             }
         }
-        let batch = try dispatchCoreEnvelope(envelope)
-        var renameEffect: PBRenameClientEffect?
-        var remaining: [PBCoreEffect] = []
-        for eff in batch.effects {
-            if case .storage(let s)? = eff.domain, case .renameClient(let r)? = s.effect {
-                renameEffect = r
-            } else {
-                remaining.append(eff)
+    }
+
+    func clearClientRenameError(deviceID: String = "") async {
+        guard !closed else { return }
+        await dispatch {
+            $0.settings.updateClientName = .with {
+                $0.deviceID = deviceID
+                $0.clearError_p = true
             }
         }
-        enqueueSharedFileStorageEffects(remaining)
-        enqueueDraftStorageEffects(remaining)
-        await handleEffects(remaining)
-        if let r = renameEffect {
-            try await executor?.renameDevice(r.deviceID, name: r.name)
+    }
+
+    func removeDevice(deviceID: String) async {
+        guard !closed, !deviceID.isEmpty else { return }
+        await dispatch {
+            $0.settings.removeDevice = .with {
+                $0.deviceID = deviceID
+            }
+        }
+    }
+
+    func deleteMachineRecords(machineID: String) async {
+        guard !closed, !machineID.isEmpty else { return }
+        await dispatch {
+            $0.settings.deleteMachineRecords = .with {
+                $0.machineID = machineID
+            }
+        }
+    }
+
+    func clearDeviceAction(deviceID: String = "") async {
+        guard !closed else { return }
+        await dispatch {
+            $0.settings.clearDeviceAction_p = .with {
+                $0.deviceID = deviceID
+            }
         }
     }
 
@@ -845,13 +868,6 @@ extension CoreHost {
             return true
 
         case .scheduleDismissNotifications:
-            return true
-
-        case .renameClient(let r):
-            guard let exec = executor else { return true }
-            spawnIO { _ in
-                try? await exec.renameDevice(r.deviceID, name: r.name)
-            }
             return true
 
         case .checkUpdates:

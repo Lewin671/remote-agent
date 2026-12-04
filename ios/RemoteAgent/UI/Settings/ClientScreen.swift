@@ -10,8 +10,8 @@ struct ClientScreen: View {
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @Environment(\.page) private var page
-    @State private var save = ActionRunner()
     @State private var editing = false
+    @State private var initialRenameSuccessSeq: UInt64?
 
     /// Pulling down reads the device list again, while there is a server to ask.
     private func refresh(_ online: Bool) -> (@MainActor @Sendable () async -> Void)? {
@@ -24,12 +24,16 @@ struct ClientScreen: View {
         let vm = context.core.clientDetail
         let online = context.core.settings.online
         let incomplete = context.core.devices.unfinishedPairings.contains(where: { $0.deviceID == id })
+        let renameMatches = vm.deviceID == id
+        let renameSaving = renameMatches && vm.renameSaving
+        let renameErr = (renameMatches && !renameSaving) ? vm.renameError.rendered() : ""
+        let renameSuccessSeq = renameMatches ? vm.renameSuccessSeq : 0
         SettingsPage(refresh: refresh(online)) {
             if !vm.found && online && !context.core.devices.clients.isEmpty {
                 // The list is read and it is not in it.
                 PageNote(L10n.settingsIosThisClientIsNotInTheCurrentTrustedDirectory())
             } else {
-                details(vm)
+                details(vm, renameSaving: renameSaving, renameErr: renameErr)
             }
         }
         .navBar(
@@ -41,19 +45,53 @@ struct ClientScreen: View {
             if online && !model.isDemo { await context.remote.refreshDevices() }
         }
         .inputAlert(
-            isPresented: $editing, title: L10n.settingsClientName(), initial: vm.customName,
-            placeholder: vm.defaultName, text: L10n.settingsIosLeaveBlankForTheDefaultName()
+            isPresented: $editing,
+            title: L10n.settingsClientName(),
+            initial: vm.customName,
+            placeholder: vm.defaultName,
+            text: L10n.settingsIosLeaveBlankForTheDefaultName(),
+            limit: vm.maxNameLength > 0 ? Int(vm.maxNameLength) : 40,
+            running: renameSaving,
+            error: renameErr
         ) { name in
-            // The dialog stays until the name is stored, and says so when it is not.
-            try await context.coreHost.renameClient(deviceID: id, name: name)
+            if initialRenameSuccessSeq == nil { initialRenameSuccessSeq = renameSuccessSeq }
+            let host = context.coreHost
+            let deviceID = id
+            Task { await host.renameClient(deviceID: deviceID, name: name) }
+        }
+        .onChange(of: editing) { _, _ in
+            initialRenameSuccessSeq = nil
+            let host = context.coreHost
+            let deviceID = id
+            Task { await host.clearClientRenameError(deviceID: deviceID) }
+        }
+        .onChange(of: renameSuccessSeq) { _, newSeq in
+            guard editing, shouldCloseAfterCommandSuccess(baseline: initialRenameSuccessSeq, current: newSeq) else { return }
+            initialRenameSuccessSeq = newSeq
+            Haptics.confirm()
+            editing = false
+        }
+        .onChange(of: id) { oldID, _ in
+            initialRenameSuccessSeq = nil
+            let host = context.coreHost
+            Task { await host.clearClientRenameError(deviceID: oldID) }
+        }
+        .onDisappear {
+            let host = context.coreHost
+            let deviceID = id
+            Task { await host.clearClientRenameError(deviceID: deviceID) }
         }
 
         // What 保存 in the name dialog, 恢复默认名称 and 移除 in the confirmation do (debug builds).
         .debugSignal("client.rename") {
-            save.run { try await context.coreHost.renameClient(deviceID: id, name: L10n.settingsIosNameSetInSettings()) }
+            let host = context.coreHost
+            let deviceID = id
+            Task { await host.renameClient(deviceID: deviceID, name: L10n.settingsIosNameSetInSettings()) }
         }
         .debugSignal("client.reset") {
-            save.run { try await context.coreHost.renameClient(deviceID: id, name: "", restoreDefault: true) }
+            let host = context.coreHost
+            let deviceID = id
+            Task { await host.renameClient(deviceID: deviceID, name: "", restoreDefault: true) }
         }
         .onAppear {
             #if DEBUG
@@ -62,22 +100,23 @@ struct ClientScreen: View {
         }
     }
 
-    @ViewBuilder private func details(_ vm: PBClientDetailViewModel) -> some View {
-        let busy = save.running || vm.renameSaving
+    @ViewBuilder private func details(_ vm: PBClientDetailViewModel, renameSaving: Bool, renameErr: String) -> some View {
         GroupLabel(L10n.securityClient())
         GroupCard {
             GRow(
                 L10n.settingsName(),
-                value: busy ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
+                value: renameSaving ? L10n.commonIosSaving() : vm.customName.or(L10n.settingsUnnamed()),
                 chevron: vm.isSelf,
-                enabled: vm.canRename && !busy
+                enabled: vm.canRename && !renameSaving
             ) { if vm.canRename { editing = true } }
             if vm.canRestoreDefault {
                 GRow(
                     L10n.settingsRestoreDefaultName(), value: vm.defaultName, action: true,
-                    enabled: vm.canRename && !busy
+                    enabled: vm.canRename && !renameSaving
                 ) {
-                    save.run { try await context.coreHost.renameClient(deviceID: id, name: "", restoreDefault: true) }
+                    let host = context.coreHost
+                    let deviceID = id
+                    Task { await host.renameClient(deviceID: deviceID, name: "", restoreDefault: true) }
                 }
             }
             if !vm.description_p.isEmpty {
@@ -90,11 +129,8 @@ struct ClientScreen: View {
             }
             GRow(L10n.settingsDeviceId(), value: vm.shortID)
         }
-        let renameErr = vm.renameError.rendered()
-        if !renameErr.isEmpty {
+        if !editing && !renameErr.isEmpty {
             GroupBanner(renameErr, tone: .error)
-        } else if !save.error.isEmpty {
-            GroupBanner(L10n.settingsNameSaveError(reason: String(describing: save.error)), tone: .error)
         }
         let hint = vm.managementHint.rendered()
         if !hint.isEmpty {

@@ -185,17 +185,16 @@ final class AppModel {
                 root: root,
                 account: CipherStore.accountKey(server: account.server, deviceId: account.deviceId))
         }
-        /// Builds the account's `Remote` sharing the single `CoreHost`'s `SecurityExecutor` & `SecurityClient`.
+        /// Builds the account's `Remote` sharing the single `CoreHost`'s `SecurityExecutor`.
         var makeRemote:
             @MainActor (
                 _ account: Account,
                 _ cache: (any CipherCache)?,
                 _ securityStore: any SecurityStoreV4,
                 _ securityExecutor: SecurityExecutor,
-                _ securityClient: SecurityClient,
                 _ defaults: UserDefaults,
                 _ allowPlainHttp: Bool
-            ) throws -> Remote = { account, cache, securityStore, securityExecutor, securityClient, defaults, allowPlainHttp in
+            ) throws -> Remote = { account, cache, securityStore, securityExecutor, defaults, allowPlainHttp in
                 let log = Logger(subsystem: "io.github.lewin671.remoteagent", category: "sync")
                 // The engine hands over error texts only, never content or keys.
                 return try Remote(
@@ -205,7 +204,6 @@ final class AppModel {
                     log: { log.info("\($0, privacy: .public)") },
                     securityStore: securityStore,
                     securityExecutor: securityExecutor,
-                    securityClient: securityClient,
                     allowPlainHttp: allowPlainHttp,
                     rtc: WebRtcFactory(),
                     directPreferences: UserDefaultsDirectPreferences(defaults)
@@ -599,11 +597,11 @@ final class AppModel {
             if let makeExec = parts.makeExecutor {
                 (executor, remote) = try makeExec(acct, store, parts.storage.vault)
             } else {
-                guard let secExec = host.sharedSecurityExecutor, let secClient = host.sharedSecurityClient else {
+                guard let secExec = host.sharedSecurityExecutor else {
                     try? store?.close()
                     return
                 }
-                let built = try parts.makeRemote(acct, store, parts.storage.vault, secExec, secClient, parts.defaults, parts.allowPlainHttp)
+                let built = try parts.makeRemote(acct, store, parts.storage.vault, secExec, parts.defaults, parts.allowPlainHttp)
                 executor = built
                 remote = built
             }
@@ -685,7 +683,7 @@ final class AppModel {
         _coreHost?.retryLogin()
     }
 
-    /// Unconditional Core in-place logout + local wipe (used by `-resetAccount` launch arg and post-AccountDeletion).
+    /// Unconditional Core in-place logout + local wipe (used by `-resetAccount` launch arg and `logout`).
     func resetLocalAccountAndLogout() async {
         if isDemo {
             await logout()

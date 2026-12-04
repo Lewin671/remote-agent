@@ -100,7 +100,7 @@ func awaitWaiter<R: Sendable>(
 }
 
 /// Async promise/continuation wrapper over `SecurityWorkflowActionEvent` / `SecurityWorkflowResultEffect`
-/// for the remaining device/account management mutations driven through `Remote`.
+/// retained for test harnesses that drive security workflows directly against `CoreClient`.
 public final class SecurityClient: @unchecked Sendable {
     private let lock = NSLock()
     private let dispatchEvent: @Sendable (PBCoreEvent) -> Void
@@ -168,39 +168,5 @@ public final class SecurityClient: @unchecked Sendable {
                 dispatchEvent(PBCoreEvent.with { $0.security.securityAction = action })
             }
         )
-    }
-
-    private func empty(_ set: @Sendable (inout PBSecurityWorkflowActionEvent, PBSecurityActionEmpty) -> Void) async throws -> PBSecurityWorkflowResultEffect {
-        try await runAction { set(&$0, PBSecurityActionEmpty()) }
-    }
-
-    private func str(_ value: String, _ set: @Sendable (inout PBSecurityWorkflowActionEvent, PBSecurityStringAction) -> Void) async throws -> PBSecurityWorkflowResultEffect {
-        try await runAction { set(&$0, .with { $0.value = value }) }
-    }
-
-    public func removeDevice(_ deviceId: String) async throws {
-        _ = try await runAction { $0.removeDevice = .with { $0.deviceID = deviceId } }
-    }
-
-    public func deleteMachineRecords(_ machineId: String) async throws { _ = try await str(machineId) { $0.deleteMachineRecords = $1 } }
-
-    public func deleteAccount() async throws { _ = try await empty { $0.deleteAccount = $1 } }
-
-    public func updateDeviceMeta(
-        deviceId: String = "",
-        name: String? = nil,
-        platform: String? = nil,
-        description: String? = nil,
-        describeSelfOnly: Bool = false
-    ) async throws {
-        _ = try await runAction {
-            $0.updateDeviceMeta = .with {
-                $0.deviceID = deviceId
-                if let name { $0.name = name }
-                if let platform { $0.platform = platform }
-                if let description { $0.description_p = description }
-                $0.describeSelfOnly = describeSelfOnly
-            }
-        }
     }
 }

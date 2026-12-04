@@ -22,7 +22,12 @@ private actor SecurityMockRelay {
     var lease = Data()
     var devicePubs: [String: Data] = [:]
     var approverPub = Data()
+    var failPutDeviceMeta = false
+    var failDeleteAccount = false
     let nowMs: Int64 = 1_791_000_000_000
+
+    func setFailPutDeviceMeta(_ fail: Bool) { failPutDeviceMeta = fail }
+    func setFailDeleteAccount(_ fail: Bool) { failDeleteAccount = fail }
 
     func handle(_ eff: PBRelayRpcEffect) -> PBRelayRpcResultEvent {
         var res = PBRelayRpcResultEvent()
@@ -68,8 +73,24 @@ private actor SecurityMockRelay {
                     $0.headEpoch = UInt64(states.count)
                     $0.lease = lease
                 }.serializedData()
+            case .listDevices:
+                res.responseBytes = try PBListDevicesResponse().serializedData()
             case .putDeviceMeta:
-                res.responseBytes = try PBPutDeviceMetaResponse.with { $0.applied = true }.serializedData()
+                if failPutDeviceMeta {
+                    res.httpStatus = 403
+                    res.diagnosticMessage = "putDeviceMeta failed"
+                } else {
+                    res.responseBytes = try PBPutDeviceMetaResponse.with { $0.applied = true }.serializedData()
+                }
+            case .deleteMachineRecords:
+                res.responseBytes = try PBDeleteMachineRecordsResponse().serializedData()
+            case .deleteAccount:
+                if failDeleteAccount {
+                    res.httpStatus = 403
+                    res.diagnosticMessage = "deleteAccount failed"
+                } else {
+                    res.responseBytes = try PBDeleteAccountResponse().serializedData()
+                }
             default:
                 res.httpStatus = 501
                 res.diagnosticMessage = "unhandled rpc \(eff.method)"
@@ -601,6 +622,229 @@ private enum SwiftUIViewInspector {
         let readyAttached = inspectStage(.with { $0.stage = .ready }, context: ctx)
         #expect(readyAttached.types.contains("MainView"))
         #expect(!readyAttached.types.contains("StartupShell"))
+    }
+
+    @Test func p4aCoreHostActionsDriveRenameDeviceManagementAndAccountDeletion() async throws {
+        let relay = SecurityMockRelay()
+        let lifecycleCounts = OSAllocatedUnfairLock<(push: Int, caches: Int)>(initialState: (0, 0))
+        let screens = CoreScreens()
+        let box = HostBox()
+        let callbacks = CoreHost.SecurityHostCallbacks(
+            onUnregisterPushOnExit: { eff in
+                lifecycleCounts.withLock { $0.push += 1 }
+                await box.host?.pushUnregistered(opID: eff.opID)
+            },
+            onClearAccountCaches: { eff in
+                lifecycleCounts.withLock { $0.caches += 1 }
+                await box.host?.accountCachesCleared(opID: eff.opID, error: "")
+            }
+        )
+        let host = try CoreHost.singleCore(
+            store: MemorySecurityStoreV4(),
+            http: HTTP(),
+            allowPlainHttp: true,
+            screens: screens,
+            clock: { 1_791_000_000_000 },
+            sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
+            relayRpcOverride: { eff in await relay.handle(eff) },
+            callbacks: callbacks
+        )
+        defer { host.close() }
+        box.host = host
+        await host.clientInit(
+            platform: "ios",
+            deviceDescription: "iOS 26.0 · iPhone",
+            foreground: true,
+            networkAvailable: true,
+            networkSignature: "wifi",
+            defaultServer: "https://relay.example.com"
+        )
+        try await createReadyAccount(host: host, screens: screens)
+
+        let observed = OSAllocatedUnfairLock<(events: [PBCoreEvent], sawRenameEffect: Bool)>(initialState: ([], false))
+        await host.setDebugEventObserver { ev in
+            observed.withLock { $0.events.append(ev) }
+        }
+        await host.setDebugEffectObserver { effects in
+            for eff in effects {
+                if case .storage(let s)? = eff.domain, case .renameClient? = s.effect {
+                    observed.withLock { $0.sawRenameEffect = true }
+                }
+            }
+        }
+
+        // 1. Rename client dispatches UpdateClientNameEvent(handledInCore=true) with no RenameClientEffect.
+        let selfID = screens.appRoot.deviceID
+        await host.openClientDetail(deviceID: selfID)
+        await host.renameClient(deviceID: selfID, name: "Work Phone")
+        try await waitFor("rename succeeds in core") {
+            screens.clientDetail.deviceID == selfID
+                && !screens.clientDetail.renameSaving
+                && screens.clientDetail.renameSuccessSeq == 1
+        }
+        let renameSnapshot = observed.withLock { $0 }
+        #expect(!renameSnapshot.sawRenameEffect)
+        #expect(renameSnapshot.events.contains { ev in
+            if case .settings(let s)? = ev.domain, case .updateClientName(let u)? = s.event {
+                return u.deviceID == selfID && u.name == "Work Phone" && u.handledInCore
+            }
+            return false
+        })
+
+        await relay.setFailPutDeviceMeta(true)
+        await host.renameClient(deviceID: selfID, name: "Will Fail")
+        try await waitFor("rename failure surfaces in ClientDetailViewModel") {
+            !screens.clientDetail.renameSaving && !renderCoreText(screens.clientDetail.renameError).isEmpty
+        }
+        await host.clearClientRenameError(deviceID: selfID)
+        try await waitFor("clearClientRenameError clears error") {
+            renderCoreText(screens.clientDetail.renameError).isEmpty
+        }
+
+        // 2. RemoveDeviceAction / DeleteMachineRecordsAction / ClearDeviceActionEvent route through Core.
+        await host.openDevices()
+        await host.removeDevice(deviceID: "missing-device-1")
+        try await waitFor("removeDevice updates DevicesViewModel.deviceAction") {
+            screens.devices.hasDeviceAction
+                && screens.devices.deviceAction.kind == .removeDevice
+                && screens.devices.deviceAction.deviceID == "missing-device-1"
+                && screens.devices.deviceAction.status == .succeeded
+        }
+        await host.clearDeviceAction(deviceID: "missing-device-1")
+        try await waitFor("clearDeviceAction clears state") { !screens.devices.hasDeviceAction }
+
+        await host.deleteMachineRecords(machineID: "missing-machine-1")
+        try await waitFor("deleteMachineRecords updates DevicesViewModel.deviceAction") {
+            screens.devices.hasDeviceAction
+                && screens.devices.deviceAction.kind == .deleteMachineRecords
+                && screens.devices.deviceAction.deviceID == "missing-machine-1"
+                && screens.devices.deviceAction.status == .failed
+        }
+        await host.clearDeviceAction(deviceID: "missing-machine-1")
+        try await waitFor("clearDeviceAction clears deleteMachineRecords state") { !screens.devices.hasDeviceAction }
+
+        // 3. DeleteAccountAction renders AccountSecurityViewModel lazily when opened from Settings,
+        // surfaces errors, clears them on close, and drives push/cache cleanup + onboarding reset on success.
+        #expect(!screens.accountSecurity.canDeleteAccount)
+        await host.openAccountDeletion()
+        try await waitFor("openAccountDeletion renders canDeleteAccount") {
+            screens.accountSecurity.canDeleteAccount
+        }
+
+        await relay.setFailDeleteAccount(true)
+        await host.deleteAccount()
+        try await waitFor("deleteAccount error surfaces in AccountSecurityViewModel") {
+            !screens.accountSecurity.deleteAccountBusy
+                && !renderCoreText(screens.accountSecurity.deleteAccountError).isEmpty
+        }
+        await host.closeAccountDeletion()
+        try await waitFor("closeAccountDeletion clears error") {
+            renderCoreText(screens.accountSecurity.deleteAccountError).isEmpty
+        }
+
+        await relay.setFailDeleteAccount(false)
+        await host.openAccountDeletion()
+        await host.deleteAccount()
+        try await waitFor("deleteAccount resets in place to onboarding") {
+            screens.appRoot.stage == .onboarding
+        }
+        let counts = lifecycleCounts.withLock { $0 }
+        #expect(counts.push >= 1)
+        #expect(counts.caches >= 1)
+        let finalEvents = observed.withLock { $0.events }
+        #expect(finalEvents.contains { ev in
+            if case .security(let s)? = ev.domain, case .deleteAccount(let d)? = s.event {
+                return !d.clearError_p
+            }
+            return false
+        })
+    }
+
+    @Test func p4aViewsRenderCoreRenameDeviceActionAndAccountDeletionStates() throws {
+        let suite = "p4a-views-\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
+        let model = AppModel(settings: settings)
+        model.showDemo(account: Demo.account, remote: Demo.remote(), world: Demo.world(.everyday))
+        defer { model.closeSyncForTest() }
+        let context = try #require(model.context)
+
+        func hostAndCheck<V: View>(_ view: V) {
+            let vc = UIHostingController(
+                rootView: view
+                    .environment(model)
+                    .environment(context)
+                    .environment(settings)
+                    .environment(Navigator())
+            )
+            let size = vc.sizeThatFits(in: CGSize(width: 390, height: 2400))
+            #expect(size.width <= 390.5 && size.height > 0)
+            vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            vc.view.setNeedsLayout()
+            vc.view.layoutIfNeeded()
+        }
+
+        // ClientScreen renders renameSaving and renameError from ClientDetailViewModel.
+        context.core.settings = .with {
+            $0.online = true
+            $0.security = .with { $0.isManager = true }
+            $0.machines = [.with { $0.machineID = "mac"; $0.inDeviceDirectory = false }]
+        }
+        context.core.clientDetail = .with {
+            $0.deviceID = context.me
+            $0.found = true
+            $0.isSelf = true
+            $0.canRename = true
+            $0.canRestoreDefault = true
+            $0.displayName = "iPhone"
+            $0.defaultName = "iPhone"
+            $0.renameSaving = true
+        }
+        hostAndCheck(ClientScreen(id: context.me))
+        context.core.clientDetail.renameSaving = false
+        context.core.clientDetail.renameError = .with { $0.literal = "rename failed" }
+        hostAndCheck(ClientScreen(id: context.me))
+
+        // DeviceManagementActions renders failed & succeeded states from MachineSettingsViewModel.deviceAction.
+        context.core.machineSettings = .with {
+            $0.machineID = "mac"
+            $0.deviceAction = .with {
+                $0.kind = .deleteMachineRecords
+                $0.deviceID = "mac"
+                $0.status = .failed
+                $0.errorText = .with { $0.literal = "delete failed" }
+                $0.seq = 1
+            }
+        }
+        hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
+        context.core.machineSettings.deviceAction.status = .succeeded
+        context.core.machineSettings.deviceAction.clearErrorText()
+        hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
+
+        // DevicesScreen renders failed deviceAction banner.
+        context.core.devices = .with {
+            $0.online = true
+            $0.isManager = true
+            $0.deviceAction = .with {
+                $0.kind = .removeDevice
+                $0.deviceID = "peer-1"
+                $0.status = .failed
+                $0.errorText = .with { $0.literal = "remove failed" }
+                $0.seq = 2
+            }
+        }
+        hostAndCheck(DevicesScreen())
+
+        // AccountDeletionScreen renders canDeleteAccount / busy / error states from AccountSecurityViewModel.
+        context.core.accountSecurity = .with {
+            $0.canDeleteAccount = true
+            $0.deleteAccountBusy = true
+        }
+        hostAndCheck(AccountDeletionScreen())
+        context.core.accountSecurity.deleteAccountBusy = false
+        context.core.accountSecurity.deleteAccountError = .with { $0.literal = "delete account failed" }
+        hostAndCheck(AccountDeletionScreen())
     }
 }
 #endif

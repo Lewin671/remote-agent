@@ -11,7 +11,7 @@ struct DevicesScreen: View {
     @Environment(Navigator.self) private var nav
     @State private var renaming: PBClientRowView?
     @State private var removing: PBClientRowView?
-    @State private var removeAction = ActionRunner()
+    @State private var initialRenameSuccessSeq: UInt64?
 
     /// Pulling down reads the device list again, while there is a server to ask.
     private func refresh(_ online: Bool) -> (@MainActor @Sendable () async -> Void)? {
@@ -24,6 +24,12 @@ struct DevicesScreen: View {
         let vm = context.core.devices
         let remote = context.remote
         let subtitle = vm.clientCountText.rendered()
+        let detail = context.core.clientDetail
+        let renameID = renaming?.deviceID ?? ""
+        let renameMatches = !renameID.isEmpty && detail.deviceID == renameID
+        let renameSaving = renameMatches && detail.renameSaving
+        let renameErr = (renameMatches && !renameSaving) ? detail.renameError.rendered() : ""
+        let renameSuccessSeq = renameMatches ? detail.renameSuccessSeq : 0
         SettingsPage(refresh: refresh(vm.online)) {
             list(vm)
         }
@@ -34,11 +40,37 @@ struct DevicesScreen: View {
         }
         .inputAlert(
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
-            title: L10n.settingsClientName(), initial: renaming?.displayName ?? "",
-            placeholder: renaming?.description_p ?? "", text: L10n.settingsIosLeaveBlankForTheDefaultName()
-        ) { [renaming] name in
+            title: L10n.settingsClientName(),
+            initial: renaming?.displayName ?? "",
+            placeholder: renaming?.description_p ?? "",
+            text: L10n.settingsIosLeaveBlankForTheDefaultName(),
+            limit: detail.maxNameLength > 0 ? Int(detail.maxNameLength) : 40,
+            running: renameSaving,
+            error: renameErr
+        ) { name in
             guard let id = renaming?.deviceID else { return }
-            try await context.coreHost.renameClient(deviceID: id, name: name)
+            if initialRenameSuccessSeq == nil { initialRenameSuccessSeq = renameSuccessSeq }
+            let host = context.coreHost
+            Task { await host.renameClient(deviceID: id, name: name) }
+        }
+        .onChange(of: renameID) { oldID, newID in
+            initialRenameSuccessSeq = nil
+            let host = context.coreHost
+            if !oldID.isEmpty {
+                Task { await host.clearClientRenameError(deviceID: oldID) }
+            }
+            if !newID.isEmpty {
+                Task {
+                    await host.openClientDetail(deviceID: newID)
+                    await host.clearClientRenameError(deviceID: newID)
+                }
+            }
+        }
+        .onChange(of: renameSuccessSeq) { _, newSeq in
+            guard renaming != nil, shouldCloseAfterCommandSuccess(baseline: initialRenameSuccessSeq, current: newSeq) else { return }
+            initialRenameSuccessSeq = newSeq
+            Haptics.confirm()
+            renaming = nil
         }
         .confirm(
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
@@ -51,10 +83,13 @@ struct DevicesScreen: View {
         ) {
             guard let target = removing else { return }
             removing = nil
-            removeAction.run {
-                try await context.remote.removeDevice(target.deviceID)
-                await context.remote.refreshDevices()
-            }
+            let host = context.coreHost
+            let deviceID = target.deviceID
+            Task { await host.removeDevice(deviceID: deviceID) }
+        }
+        .onDisappear {
+            let host = context.coreHost
+            Task { await host.clearDeviceAction() }
         }
         .onAppear {
             #if DEBUG
@@ -67,8 +102,12 @@ struct DevicesScreen: View {
 
     @ViewBuilder private func list(_ vm: PBDevicesViewModel) -> some View {
         let err = vm.errorText.rendered()
+        let actionBusy = vm.hasDeviceAction && vm.deviceAction.status == .busy
+        let actionErr = (vm.hasDeviceAction && vm.deviceAction.status == .failed)
+            ? vm.deviceAction.errorText.rendered()
+            : ""
         if !err.isEmpty { GroupBanner(err, tone: .error) }
-        if !removeAction.error.isEmpty { GroupBanner(removeAction.error, tone: .error) }
+        if !actionErr.isEmpty { GroupBanner(actionErr, tone: .error) }
 
         let selfClients = vm.clients.filter(\.isSelf)
         let pairedClients = vm.clients.filter { !$0.isSelf }
@@ -79,7 +118,7 @@ struct DevicesScreen: View {
                 ForEach(vm.unfinishedPairings, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
-                        onRemove: vm.isManager ? { removing = c } : nil
+                        onRemove: vm.isManager && !actionBusy ? { removing = c } : nil
                     )
                 }
             }
@@ -104,7 +143,7 @@ struct DevicesScreen: View {
                     ClientRow(
                         client: c,
                         onRename: vm.online ? { renaming = c } : nil,
-                        onRemove: vm.isManager && !c.isSelf ? { removing = c } : nil
+                        onRemove: vm.isManager && !c.isSelf && !actionBusy ? { removing = c } : nil
                     )
                 }
                 if vm.canAddDevice {

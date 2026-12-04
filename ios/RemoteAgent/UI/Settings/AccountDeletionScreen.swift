@@ -6,11 +6,12 @@ struct AccountDeletionScreen: View {
     @Environment(AccountContext.self) private var context
     @Environment(\.dismiss) private var dismiss
     @State private var confirmation = ""
-    @State private var working = false
-    @State private var failure = ""
     @State private var asking = false
 
     var body: some View {
+        let vm = context.core.accountSecurity
+        let working = vm.deleteAccountBusy
+        let failure = vm.deleteAccountError.rendered()
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -18,7 +19,7 @@ struct AccountDeletionScreen: View {
                     Text(L10n.securityIosThisDeletesTheEntireAccountOnTheCurrentRelay())
                     Text(L10n.securityIosOriginalCliSessionsAndProjectFilesOnComputersAnd())
                         .foregroundStyle(.secondary)
-                    if !model.isDemo && context.core.settings.isManager {
+                    if vm.canDeleteAccount {
                         TextField(L10n.securityIosEnterDeleteAccountToConfirm(), text: $confirmation)
                             .textFieldStyle(.roundedBorder)
                             .accessibilityLabel(L10n.securityIosEnterDeleteAccountToConfirm136())
@@ -39,20 +40,17 @@ struct AccountDeletionScreen: View {
             .navigationTitle(L10n.securityIosDeleteAccount())
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(L10n.commonClose()) { dismiss() }.disabled(working) } }
             .interactiveDismissDisabled(working)
+            .task {
+                await context.coreHost.openAccountDeletion()
+            }
+            .onDisappear {
+                let host = context.coreHost
+                Task { await host.closeAccountDeletion() }
+            }
             .confirmationDialog(L10n.securityIosPermanentlyDeleteTheEntireAccount(), isPresented: $asking, titleVisibility: .visible) {
                 Button(L10n.securityIosConfirmPermanentDeletion(), role: .destructive) {
-                    working = true
-                    failure = ""
-                    Task {
-                        do {
-                            try await context.remote.deleteAccount()
-                            dismiss()
-                            await model.resetLocalAccountAndLogout()
-                        } catch {
-                            failure = errorText(error)
-                            working = false
-                        }
-                    }
+                    let host = context.coreHost
+                    Task { await host.deleteAccount() }
                 }
                 Button(L10n.commonCancel(), role: .cancel) {}
             } message: { Text(L10n.securityIosAllDevicesWillDisconnectDataOnTheRelayCannot()) }

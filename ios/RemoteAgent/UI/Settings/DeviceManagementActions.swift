@@ -1,16 +1,14 @@
 import RACore
+import RAProto
 import SwiftUI
 
 struct DeviceManagementActions: View {
     let id: String
     let machine: Bool
-    @Environment(AppModel.self) private var app
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @State private var removing = false
     @State private var deleting = false
-    @State private var action = ActionRunner()
-    @State private var done = ""
 
     var body: some View {
         let settings = context.core.settings
@@ -24,6 +22,27 @@ struct DeviceManagementActions: View {
                     ? context.core.clientDetail.found
                     : context.core.devices.clients.contains(where: { $0.deviceID == id }))
         }
+        let actionState: PBDeviceManagementActionState? = if machine {
+            (context.core.machineSettings.machineID == id && context.core.machineSettings.hasDeviceAction)
+                ? context.core.machineSettings.deviceAction
+                : nil
+        } else {
+            (context.core.clientDetail.deviceID == id && context.core.clientDetail.hasDeviceAction)
+                ? context.core.clientDetail.deviceAction
+                : nil
+        }
+        let matchesThis = actionState?.deviceID == id
+        let busy = actionState?.status == .busy
+        let errorText = (matchesThis && actionState?.status == .failed)
+            ? (actionState?.errorText.rendered() ?? "")
+            : ""
+        let doneText: String = if matchesThis, let state = actionState, state.status == .succeeded {
+            state.kind == .deleteMachineRecords
+                ? L10n.securityIosComputerRecordsDeleted()
+                : L10n.securityIosDeviceRemoved()
+        } else {
+            ""
+        }
         let addHint = settings.addDeviceHint.rendered().or(L10n.securityAddOnAuthority(name: settings.security.authorityName))
         if isManager && id != context.me {
             GroupCard {
@@ -33,17 +52,17 @@ struct DeviceManagementActions: View {
                             ? L10n.securityRemoveUnfinishedPairing()
                             : (machine ? L10n.settingsRemoveComputerEllipsis() : L10n.securityRemoveDevice()),
                         danger: true,
-                        enabled: !action.running
+                        enabled: !busy
                     ) { removing = true }
                 } else if machine {
-                    GRow(L10n.securityIosRejoinFromOriginalRecords(), chevron: true, enabled: !action.running) {
+                    GRow(L10n.securityIosRejoinFromOriginalRecords(), chevron: true, enabled: !busy) {
                         nav.open(.addDevice(replacing: id))
                     }
-                    GRow(L10n.settingsDeleteComputerRecordsEllipsis(), danger: true, enabled: !action.running) { deleting = true }
+                    GRow(L10n.settingsDeleteComputerRecordsEllipsis(), danger: true, enabled: !busy) { deleting = true }
                 }
             }
-            if !action.error.isEmpty { GroupBanner(action.error, tone: .error) }
-            if !done.isEmpty { GroupBanner(done) }
+            if !errorText.isEmpty { GroupBanner(errorText, tone: .error) }
+            if !doneText.isEmpty { GroupBanner(doneText) }
         } else if !isManager { GroupNote(addHint) }
         Color.clear.frame(height: 0)
             .confirm(isPresented: $removing, title: L10n.securityRemoveDeviceDeviceManagement(),
@@ -51,14 +70,25 @@ struct DeviceManagementActions: View {
                     ? L10n.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()
                     : L10n.securityIosAfterRemovalThisDeviceCanNoLongerOperateThe(),
                 confirm: L10n.commonRemove(), danger: true) {
-                    done = ""
-                    action.run { try await context.remote.removeDevice(id) } onDone: { done = L10n.securityIosDeviceRemoved() }
+                    let host = context.coreHost
+                    let targetID = id
+                    Task { await host.removeDevice(deviceID: targetID) }
                 }
             .confirm(isPresented: $deleting, title: L10n.securityIosDeleteThisComputerSRecords(),
                 text: L10n.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe(),
                 confirm: L10n.securityDeleteRecords(), danger: true) {
-                    done = ""
-                    action.run { try await context.remote.deleteMachineRecords(id) } onDone: { done = L10n.securityIosComputerRecordsDeleted() }
+                    let host = context.coreHost
+                    let targetID = id
+                    Task { await host.deleteMachineRecords(machineID: targetID) }
                 }
+            .onChange(of: id) { oldID, _ in
+                let host = context.coreHost
+                Task { await host.clearDeviceAction(deviceID: oldID) }
+            }
+            .onDisappear {
+                let host = context.coreHost
+                let targetID = id
+                Task { await host.clearDeviceAction(deviceID: targetID) }
+            }
     }
 }

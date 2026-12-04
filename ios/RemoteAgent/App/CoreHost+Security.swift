@@ -18,7 +18,6 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func readScheduleCacheBlob(_ machineId: String) async throws -> Data?
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async
     func deleteScheduleCache(_ machineId: String) async
-    func renameDevice(_ id: String, name: String) async throws
     func loadDirectPreferences() -> [String: Bool]
     func persistDirectPreference(_ machineId: String, enabled: Bool)
     func detachDirectStreams()
@@ -74,7 +73,6 @@ extension CoreHostExecutor {
     func handleTerminalDeliverOutput(_ eff: PBTerminalDeliverOutputEffect) {}
     func handleTerminalStateChanged(_ eff: PBTerminalStateChangedEffect) {}
     func handleSessionImageLoaded(_ eff: PBSessionImageLoadedEffect) {}
-    func renameDevice(_ id: String, name: String) async throws {}
 }
 
 extension Remote: CoreHostExecutor {}
@@ -429,6 +427,28 @@ extension CoreHost {
 
     func exitConfirm(_ confirm: Bool) async {
         await dispatch { $0.security.exitConfirm = .with { $0.confirm = confirm } }
+    }
+
+    func openAccountDeletion() async {
+        guard !closed else { return }
+        accountDeletionOpen = true
+        await dispatch { $0.security.deleteAccount = .with { $0.clearError_p = true } }
+        await renderTargets([.accountSecurity])
+    }
+
+    func closeAccountDeletion() async {
+        guard !closed else {
+            accountDeletionOpen = false
+            return
+        }
+        await dispatch { $0.security.deleteAccount = .with { $0.clearError_p = true } }
+        accountDeletionOpen = false
+    }
+
+    func deleteAccount(clearError: Bool = false) async {
+        guard !closed else { return }
+        if !clearError { accountDeletionOpen = true }
+        await dispatch { $0.security.deleteAccount = .with { $0.clearError_p = clearError } }
     }
 
     // MARK: - Security & Account Lifecycle Effect Handler
