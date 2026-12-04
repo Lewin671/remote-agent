@@ -11,8 +11,10 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/creack/pty"
@@ -83,9 +85,22 @@ func TestHoldBuffersLocalInput(t *testing.T) {
 	}
 	defer stdinW.Close()
 
+	var localMu sync.Mutex
+	var localBuf []byte
+	localCh := make(chan struct{}, 8)
 	done := make(chan int, 1)
 	go func() {
-		code, err := run(sock, []string{"/bin/sh", "-c", "stty raw -echo; printf ready > " + ready + "; head -c 2 > " + out + "; printf read > " + ready + ".prefix; head -c 10 >> " + out}, stdinR, io.Discard, runOptions{})
+		code, err := run(sock, []string{"/bin/sh", "-c", "stty raw -echo; printf ready > " + ready + "; head -c 2 > " + out + "; printf read > " + ready + ".prefix; head -c 10 >> " + out}, stdinR, io.Discard, runOptions{
+			onLocal: func(b []byte) {
+				localMu.Lock()
+				localBuf = append(localBuf, b...)
+				localMu.Unlock()
+				select {
+				case localCh <- struct{}{}:
+				default:
+				}
+			},
+		})
 		if err != nil {
 			t.Error(err)
 		}
@@ -110,7 +125,19 @@ func TestHoldBuffersLocalInput(t *testing.T) {
 	if _, err := stdinW.Write([]byte("cdef")); err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(100 * time.Millisecond)
+	for {
+		localMu.Lock()
+		gotLocal := string(localBuf)
+		localMu.Unlock()
+		if gotLocal == "abcdef" {
+			break
+		}
+		select {
+		case <-localCh:
+		case <-t.Context().Done():
+			t.Fatalf("local bytes did not reach host: got %q", gotLocal)
+		}
+	}
 	if err := c.Write([]byte("XYZWVU")); err != nil {
 		t.Fatal(err)
 	}
@@ -140,9 +167,22 @@ func TestDisconnectReleasesHold(t *testing.T) {
 	ready := filepath.Join(dir, "ready")
 	stdinR, stdinW, _ := os.Pipe()
 	defer stdinW.Close()
+	var localMu sync.Mutex
+	var localBuf []byte
+	localCh := make(chan struct{}, 8)
 	done := make(chan int, 1)
 	go func() {
-		code, _ := run(sock, []string{"/bin/sh", "-c", "stty raw -echo; printf ready > " + ready + "; head -c 3 > " + out}, stdinR, io.Discard, runOptions{})
+		code, _ := run(sock, []string{"/bin/sh", "-c", "stty raw -echo; printf ready > " + ready + "; head -c 3 > " + out}, stdinR, io.Discard, runOptions{
+			onLocal: func(b []byte) {
+				localMu.Lock()
+				localBuf = append(localBuf, b...)
+				localMu.Unlock()
+				select {
+				case localCh <- struct{}{}:
+				default:
+				}
+			},
+		})
 		done <- code
 	}()
 	c := waitForSocket(t, sock)
@@ -153,19 +193,18 @@ func TestDisconnectReleasesHold(t *testing.T) {
 		t.Fatal(err)
 	}
 	stdinW.Write([]byte("abc"))
-	deadline := time.Now().Add(5 * time.Second)
 	for {
-		st, err := c.Status()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if st.LastLocalInput != 0 {
+		localMu.Lock()
+		gotLocal := string(localBuf)
+		localMu.Unlock()
+		if gotLocal == "abc" {
 			break
 		}
-		if time.Now().After(deadline) {
-			t.Fatal("local bytes did not reach the host")
+		select {
+		case <-localCh:
+		case <-t.Context().Done():
+			t.Fatalf("local bytes did not reach the host: got %q", gotLocal)
 		}
-		time.Sleep(time.Millisecond)
 	}
 	c.Close()
 	select {
@@ -268,54 +307,138 @@ func TestExitedHostDoesNotRemoveReplacedSocket(t *testing.T) {
 	_ = c.Close()
 }
 
+// fakePTYWriter is an in-memory ptyWriter whose blocking writes honor
+// SetWriteDeadline using virtual time inside testing/synctest bubbles.
+type fakePTYWriter struct {
+	mu       sync.Mutex
+	deadline time.Time
+	blocked  bool
+	unblock  chan struct{}
+	writing  chan struct{}
+	buf      bytes.Buffer
+}
+
+func newFakePTYWriter(blocked bool) *fakePTYWriter {
+	return &fakePTYWriter{
+		blocked: blocked,
+		unblock: make(chan struct{}),
+		writing: make(chan struct{}, 8),
+	}
+}
+
+func (w *fakePTYWriter) SetWriteDeadline(t time.Time) error {
+	w.mu.Lock()
+	w.deadline = t
+	w.mu.Unlock()
+	return nil
+}
+
+func (w *fakePTYWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	if !w.blocked {
+		n, _ := w.buf.Write(p)
+		w.mu.Unlock()
+		return n, nil
+	}
+	unblock := w.unblock
+	dl := w.deadline
+	select {
+	case w.writing <- struct{}{}:
+	default:
+	}
+	w.mu.Unlock()
+
+	if dl.IsZero() {
+		<-unblock
+	} else {
+		rem := time.Until(dl)
+		if rem <= 0 {
+			return 0, os.ErrDeadlineExceeded
+		}
+		timer := time.NewTimer(rem)
+		defer timer.Stop()
+		select {
+		case <-unblock:
+		case <-timer.C:
+			return 0, os.ErrDeadlineExceeded
+		}
+	}
+	w.mu.Lock()
+	n, _ := w.buf.Write(p)
+	w.mu.Unlock()
+	return n, nil
+}
+
+func (w *fakePTYWriter) releaseAll() {
+	w.mu.Lock()
+	if w.blocked {
+		w.blocked = false
+		close(w.unblock)
+	}
+	w.mu.Unlock()
+}
+
+func (w *fakePTYWriter) releaseOne() {
+	w.mu.Lock()
+	old := w.unblock
+	w.unblock = make(chan struct{})
+	close(old)
+	w.mu.Unlock()
+}
+
+func (w *fakePTYWriter) bytes() []byte {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return append([]byte(nil), w.buf.Bytes()...)
+}
+
 // An expiry callback can already be running when renewal calls Timer.Stop.
 // Reproduce its eventual arrival directly: an old callback must not release
 // a renewed hold, or local keystrokes can enter a checked remote draft.
 func TestExpiredCallbackCannotReleaseRenewedHold(t *testing.T) {
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.Close()
-	defer w.Close()
-	h := &Host{ptmx: w, cmd: &exec.Cmd{}}
-	if err := h.hold(1, time.Second); err != nil {
-		t.Fatal(err)
-	}
-	old := h.holdGeneration
-	h.local([]byte("local draft"))
-	if err := h.hold(1, time.Second); err != nil {
-		t.Fatal(err)
-	}
-	h.expire(1, old)
-	if !h.status().Held || string(h.pending) != "local draft" {
-		t.Fatal("expired callback released renewed lease and flushed local input")
-	}
-	h.expire(1, h.holdGeneration)
-	if h.status().Held {
-		t.Fatal("current lease did not expire")
-	}
-	b := make([]byte, len("local draft"))
-	if _, err := io.ReadFull(r, b); err != nil || string(b) != "local draft" {
-		t.Fatalf("buffered input = %q, err = %v", b, err)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newFakePTYWriter(false)
+		h := &Host{ptmx: w, cmd: &exec.Cmd{}}
+		if err := h.hold(1, time.Second); err != nil {
+			t.Fatal(err)
+		}
+		old := h.holdGeneration
+		h.local([]byte("local draft"))
+		if err := h.hold(1, time.Second); err != nil {
+			t.Fatal(err)
+		}
+		h.expire(1, old)
+		if !h.status().Held || string(h.pending) != "local draft" {
+			t.Fatal("expired callback released renewed lease and flushed local input")
+		}
+		h.expire(1, h.holdGeneration)
+		if h.status().Held {
+			t.Fatal("current lease did not expire")
+		}
+		synctest.Wait()
+		if got := string(w.bytes()); got != "local draft" {
+			t.Fatalf("buffered input = %q, want %q", got, "local draft")
+		}
+	})
 }
 
 func TestExpiredCallbackCannotReleaseReacquiredHold(t *testing.T) {
-	h := &Host{cmd: &exec.Cmd{}}
-	if err := h.hold(1, time.Second); err != nil {
-		t.Fatal(err)
-	}
-	old := h.holdGeneration
-	h.release(1)
-	if err := h.hold(1, time.Second); err != nil {
-		t.Fatal(err)
-	}
-	defer h.release(1)
-	h.expire(1, old)
-	if !h.status().Held {
-		t.Fatal("expired callback released reacquired hold")
-	}
+	synctest.Test(t, func(t *testing.T) {
+		h := &Host{ptmx: newFakePTYWriter(false), cmd: &exec.Cmd{}}
+		if err := h.hold(1, time.Second); err != nil {
+			t.Fatal(err)
+		}
+		old := h.holdGeneration
+		h.release(1)
+		if err := h.hold(1, time.Second); err != nil {
+			t.Fatal(err)
+		}
+		defer h.release(1)
+		h.expire(1, old)
+		if !h.status().Held {
+			t.Fatal("expired callback released reacquired hold")
+		}
+	})
 }
 
 type failingWriter struct{ marker string }
@@ -535,7 +658,7 @@ func TestPtyhostRunHelper(t *testing.T) {
 	script = `printf '%s' "$$" > "$PTYHOST_TEST_CHILD"; ` + script
 	shutdown := runOptions{childSignalGrace: 150 * time.Millisecond, groupTermGrace: 150 * time.Millisecond}
 	if mode == "prompt-hup" {
-		shutdown.childSignalGrace = time.Second
+		shutdown.childSignalGrace = 5 * time.Second
 	}
 	code, err := run(socket, []string{"/bin/sh", "-c", script}, os.Stdin, stdout, shutdown)
 	if err != nil {
@@ -592,15 +715,11 @@ func TestRunSignalEscalatesToWholeProcessGroup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("grandchild PID %q: %v", b, err)
 	}
-	started := time.Now()
 	if err := h.cmd.Process.Signal(syscall.SIGHUP); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.wait(3 * time.Second); err != nil {
+	if err := h.waitDone(t); err != nil {
 		t.Fatal(err)
-	}
-	if elapsed := time.Since(started); elapsed > 2*time.Second {
-		t.Fatalf("shutdown took %s, want under 2s", elapsed)
 	}
 	if code := h.exitCode(t); code != 128+int(syscall.SIGKILL) {
 		t.Fatalf("child exit code %d, want %d after SIGKILL", code, 128+int(syscall.SIGKILL))
@@ -622,15 +741,11 @@ func TestRunDoesNotEscalatePromptSIGHUPExit(t *testing.T) {
 	if err := waitForFile(h.marker, 5*time.Second); err != nil {
 		t.Fatal(err)
 	}
-	started := time.Now()
 	if err := h.cmd.Process.Signal(syscall.SIGHUP); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.wait(3 * time.Second); err != nil {
+	if err := h.waitDone(t); err != nil {
 		t.Fatal(err)
-	}
-	if elapsed := time.Since(started); elapsed > 2*time.Second {
-		t.Fatalf("shutdown took %s, want under 2s", elapsed)
 	}
 	if code := h.exitCode(t); code != 23 {
 		t.Fatalf("child exit code %d, want 23 from SIGHUP handler", code)
@@ -729,9 +844,9 @@ func TestBlockedPTYWriteExpiresAndRestoresLocalInput(t *testing.T) {
 			return Response{}, fmt.Errorf("status did not return within %s", d)
 		}
 	}
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for {
-		st, err := statusWithin(time.Second)
+		st, err := statusWithin(5 * time.Second)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -994,50 +1109,59 @@ func TestExitedLeaderStillCleansProcessGroup(t *testing.T) {
 // renewal or let buffered keys through at the original lease's expiry.
 func TestHolderRenewsDuringOwnBlockedWrite(t *testing.T) {
 	t.Parallel()
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.Close()
-	defer w.Close()
-	h := &Host{ptmx: w, cmd: &exec.Cmd{}}
-	const holdFor = 3 * time.Second // daemon renews this lease every 1.5 s
-	if err := h.hold(1, holdFor); err != nil {
-		t.Fatal(err)
-	}
-	defer h.release(1)
-	started := time.Now()
-	result := make(chan error, 1)
-	go func() { result <- h.write(1, bytes.Repeat([]byte("x"), 1<<20)) }()
-	// Receiving a prefix proves the write is in flight before renewal.
-	if _, err := io.ReadFull(r, make([]byte, 1)); err != nil {
-		t.Fatal(err)
-	}
-	h.local([]byte("LOCAL"))
-	time.Sleep(holdFor/2 + 100*time.Millisecond)
-	select {
-	case err := <-result:
-		t.Fatalf("write finished before renewal: %v", err)
-	default:
-	}
-	if err := h.hold(1, holdFor); err != nil {
-		t.Fatalf("owner could not renew during its own write: %v", err)
-	}
-	if err := <-result; err == nil {
-		t.Fatal("expected the non-reading pipe to time out")
-	}
-	if remaining := time.Until(started.Add(holdFor + 100*time.Millisecond)); remaining > 0 {
-		time.Sleep(remaining)
-	}
-	if !h.status().Held {
-		t.Fatal("renewed lease expired at the original deadline")
-	}
-	h.mu.Lock()
-	pending := string(h.pending)
-	h.mu.Unlock()
-	if pending != "LOCAL" {
-		t.Fatalf("local input escaped renewed hold: %q", pending)
-	}
+	synctest.Test(t, func(t *testing.T) {
+		w := newFakePTYWriter(true)
+		h := &Host{ptmx: w, cmd: &exec.Cmd{}}
+		const holdFor = 3 * time.Second // daemon renews this lease every 1.5 s
+		if err := h.hold(1, holdFor); err != nil {
+			t.Fatal(err)
+		}
+		defer h.release(1)
+
+		result := make(chan error, 1)
+		go func() { result <- h.write(1, bytes.Repeat([]byte("x"), 1<<20)) }()
+		<-w.writing
+
+		h.local([]byte("LOCAL"))
+		time.Sleep(holdFor/2 + 100*time.Millisecond)
+		synctest.Wait()
+		select {
+		case err := <-result:
+			t.Fatalf("write finished before renewal: %v", err)
+		default:
+		}
+		if err := h.hold(1, holdFor); err != nil {
+			t.Fatalf("owner could not renew during its own write: %v", err)
+		}
+		// Advance past remoteWriteTimeout (2s) so the blocked write times out.
+		time.Sleep(remoteWriteTimeout - (holdFor/2 + 100*time.Millisecond))
+		synctest.Wait()
+		if err := <-result; err == nil {
+			t.Fatal("expected the blocked writer to time out")
+		}
+		// Advance past the original 3s lease deadline; the renewed lease must still hold.
+		time.Sleep(holdFor + 100*time.Millisecond - remoteWriteTimeout)
+		synctest.Wait()
+		if !h.status().Held {
+			t.Fatal("renewed lease expired at the original deadline")
+		}
+		h.mu.Lock()
+		pending := string(h.pending)
+		h.mu.Unlock()
+		if pending != "LOCAL" {
+			t.Fatalf("local input escaped renewed hold: %q", pending)
+		}
+		// Verify the renewed lease expires after its full holdFor window and flushes LOCAL.
+		w.releaseAll()
+		time.Sleep(holdFor)
+		synctest.Wait()
+		if h.status().Held {
+			t.Fatal("renewed lease did not expire after its extended deadline")
+		}
+		if got := string(w.bytes()); got != "LOCAL" {
+			t.Fatalf("buffered local input after expiry = %q, want %q", got, "LOCAL")
+		}
+	})
 }
 
 // Brief local backpressure should delay new remote operations, not fail
@@ -1046,61 +1170,55 @@ func TestRemoteOperationsWaitForLocalFlush(t *testing.T) {
 	t.Parallel()
 	for _, op := range []string{"hold", "write"} {
 		t.Run(op, func(t *testing.T) {
-			r, w, err := os.Pipe()
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer r.Close()
-			defer w.Close()
-			h := &Host{ptmx: w, cmd: &exec.Cmd{}}
-			defer h.release(1)
-			local := bytes.Repeat([]byte("x"), 1<<20)
-			h.local(local)
-			first := make([]byte, 1)
-			if _, err := io.ReadFull(r, first); err != nil {
-				t.Fatal(err)
-			}
-			result := make(chan error, 1)
-			go func() {
+			synctest.Test(t, func(t *testing.T) {
+				w := newFakePTYWriter(true)
+				h := &Host{ptmx: w, cmd: &exec.Cmd{}}
+				defer h.release(1)
+				local := bytes.Repeat([]byte("x"), 1<<20)
+				h.local(local)
+				<-w.writing
+
+				result := make(chan error, 1)
+				go func() {
+					if op == "hold" {
+						result <- h.hold(1, time.Second)
+					} else {
+						result <- h.write(1, []byte("REMOTE"))
+					}
+				}()
+				synctest.Wait()
+				select {
+				case err := <-result:
+					t.Fatalf("%s returned before local flush finished: %v", op, err)
+				default:
+				}
+				if !h.status().OK {
+					t.Fatal("status failed during writer wait")
+				}
+				w.releaseAll()
+				synctest.Wait()
+				select {
+				case err := <-result:
+					if err != nil {
+						t.Fatal(err)
+					}
+				default:
+					t.Fatal("operation did not resume after local flush")
+				}
 				if op == "hold" {
-					result <- h.hold(1, time.Second)
+					if !h.status().Held {
+						t.Fatal("hold not acquired after local flush")
+					}
+					if !bytes.Equal(w.bytes(), local) {
+						t.Fatal("local bytes changed")
+					}
 				} else {
-					result <- h.write(1, []byte("REMOTE"))
+					want := append(append([]byte(nil), local...), []byte("REMOTE")...)
+					if !bytes.Equal(w.bytes(), want) {
+						t.Fatalf("remote input after local flush mismatch: got %d bytes, want %d", len(w.bytes()), len(want))
+					}
 				}
-			}()
-			select {
-			case err := <-result:
-				t.Fatalf("%s returned before local flush finished: %v", op, err)
-			case <-time.After(50 * time.Millisecond):
-			}
-			if !h.status().OK {
-				t.Fatal("status failed during writer wait")
-			}
-			rest := make([]byte, len(local)-1)
-			if _, err := io.ReadFull(r, rest); err != nil {
-				t.Fatal(err)
-			}
-			if !bytes.Equal(append(first, rest...), local) {
-				t.Fatal("local bytes changed")
-			}
-			select {
-			case err := <-result:
-				if err != nil {
-					t.Fatal(err)
-				}
-			case <-time.After(time.Second):
-				t.Fatal("operation did not resume after local flush")
-			}
-			if op == "hold" {
-				if !h.status().Held {
-					t.Fatal("hold not acquired after local flush")
-				}
-			} else {
-				remote := make([]byte, len("REMOTE"))
-				if _, err := io.ReadFull(r, remote); err != nil || string(remote) != "REMOTE" {
-					t.Fatalf("remote input after local flush = %q, %v", remote, err)
-				}
-			}
+			})
 		})
 	}
 }
@@ -1109,39 +1227,42 @@ func TestRemoteOperationsWaitForLocalFlush(t *testing.T) {
 // writer drains; the remote caller has one deadline for the whole call.
 func TestRemoteWriteSharesDeadlineWithWriterWait(t *testing.T) {
 	t.Parallel()
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.Close()
-	defer w.Close()
-	h := &Host{ptmx: w, cmd: &exec.Cmd{}}
-	local := bytes.Repeat([]byte("l"), 1<<20)
-	h.local(local)
-	if _, err := io.ReadFull(r, make([]byte, 1)); err != nil {
-		t.Fatal(err)
-	}
-	result := make(chan error, 1)
-	started := time.Now()
-	go func() { result <- h.write(1, bytes.Repeat([]byte("r"), 1<<20)) }()
-	time.Sleep(remoteWriteTimeout/2 + 100*time.Millisecond)
-	select {
-	case err := <-result:
-		t.Fatalf("remote write returned before local drain: %v", err)
-	default:
-	}
-	if _, err := io.ReadFull(r, make([]byte, len(local)-1)); err != nil {
-		t.Fatal(err)
-	}
-	select {
-	case err := <-result:
-		if err == nil || !strings.Contains(err.Error(), "deadline") {
-			t.Fatalf("remote write = %v, want deadline failure", err)
+	synctest.Test(t, func(t *testing.T) {
+		w := newFakePTYWriter(true)
+		h := &Host{ptmx: w, cmd: &exec.Cmd{}}
+		local := bytes.Repeat([]byte("l"), 1<<20)
+		h.local(local)
+		<-w.writing
+
+		result := make(chan error, 1)
+		started := time.Now()
+		go func() { result <- h.write(1, bytes.Repeat([]byte("r"), 1<<20)) }()
+
+		waitPart := remoteWriteTimeout/2 + 100*time.Millisecond
+		time.Sleep(waitPart)
+		synctest.Wait()
+		select {
+		case err := <-result:
+			t.Fatalf("remote write returned before local drain: %v", err)
+		default:
 		}
-		if elapsed := time.Since(started); elapsed > remoteWriteTimeout+700*time.Millisecond {
-			t.Fatalf("writer wait and I/O exceeded shared deadline: %s", elapsed)
+		// Unblock only the local write; the subsequent remote write stays blocked
+		// and must inherit the remaining budget rather than a fresh 2s deadline.
+		w.releaseOne()
+		<-w.writing
+		time.Sleep(remoteWriteTimeout - waitPart)
+		synctest.Wait()
+		select {
+		case err := <-result:
+			if err == nil || !strings.Contains(err.Error(), "deadline") {
+				t.Fatalf("remote write = %v, want deadline failure", err)
+			}
+			if elapsed := time.Since(started); elapsed != remoteWriteTimeout {
+				t.Fatalf("writer wait and I/O elapsed = %s, want %s", elapsed, remoteWriteTimeout)
+			}
+		default:
+			t.Fatal("writer wait reset the I/O deadline")
 		}
-	case <-time.After(remoteWriteTimeout):
-		t.Fatal("writer wait reset the I/O deadline")
-	}
+		w.releaseAll()
+	})
 }

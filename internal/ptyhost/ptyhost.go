@@ -42,6 +42,11 @@ const (
 	groupTermGrace = 2 * time.Second
 )
 
+type ptyWriter interface {
+	io.Writer
+	SetWriteDeadline(time.Time) error
+}
+
 type runOptions struct {
 	childSignalGrace time.Duration
 	groupTermGrace   time.Duration
@@ -50,6 +55,8 @@ type runOptions struct {
 	env []string
 	// after overrides grace-period timers in tests; nil uses time.NewTimer.
 	after func(time.Duration) <-chan time.Time
+	// onLocal is called after local input is recorded (tests only).
+	onLocal func([]byte)
 }
 
 // Request is one control message, sent as a JSON line.
@@ -71,8 +78,9 @@ type Response struct {
 
 // Host owns the child process and its PTY.
 type Host struct {
-	ptmx *os.File
-	cmd  *exec.Cmd
+	ptmx    ptyWriter
+	cmd     *exec.Cmd
+	onLocal func([]byte)
 
 	mu             sync.Mutex    // guards the fields below, never held during PTY I/O
 	writing        chan struct{} // nil when idle; closed when the active writer finishes
@@ -130,7 +138,7 @@ func run(socketPath string, argv []string, stdin *os.File, stdout io.Writer, shu
 	ptmx = pollable
 	defer ptmx.Close()
 
-	h := &Host{ptmx: ptmx, cmd: cmd}
+	h := &Host{ptmx: ptmx, cmd: cmd, onLocal: shutdown.onLocal}
 
 	if isTTY {
 		old, err := term.MakeRaw(stdinFD)
@@ -360,10 +368,14 @@ func (h *Host) pumpStdin(r io.Reader) {
 // them outside mu; input arriving during a hold or a write stays ordered.
 func (h *Host) local(b []byte) {
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	h.lastLocal = time.Now()
 	h.pending = append(h.pending, b...)
 	h.flushLocalLocked()
+	onLocal := h.onLocal
+	h.mu.Unlock()
+	if onLocal != nil {
+		onLocal(b)
+	}
 }
 
 // flushLocalLocked starts at most one writer. Local bytes have no expiry:
