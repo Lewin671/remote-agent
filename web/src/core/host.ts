@@ -199,6 +199,7 @@ export class CoreHost {
         enqueueEvent: (ev) => this.pendingEvents.push({ ev }),
         dispatch: (ev, onProcessed) => this.dispatch(ev, onProcessed),
         detachRemote: () => this.detachRemote(),
+        blockMediaWrites: () => this.media?.blockCacheWrites(),
         bumpExtra: () => this.bumpExtra(),
         acquireAndProbeMediaStorage: () => this.media.acquireAndProbeStorage(),
         forgetSessionMedia: (sid) => {
@@ -343,6 +344,7 @@ export class CoreHost {
     hosts.set(remote, this);
     this.transport.bindRemoteBridge(remote);
     this.storage.allowCacheWrites();
+    this.media.allowCacheWrites();
     this.storage.markSecurityReadyIfActive();
   }
 
@@ -372,6 +374,7 @@ export class CoreHost {
     if (this.closed || this.started) return;
     this.started = true;
     this.storage.allowCacheWrites();
+    this.media.allowCacheWrites();
     const gen = ++this.startGen;
     clearInterval(this.clockTimer);
     this.clockTimer = setInterval(() => {

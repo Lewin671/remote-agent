@@ -179,6 +179,7 @@ export interface HostStorageContext {
   enqueueEvent(ev: Event): void;
   dispatch(ev: Event, onProcessed?: () => void): void;
   detachRemote(): void;
+  blockMediaWrites(): void;
   bumpExtra(): void;
   acquireAndProbeMediaStorage(): Promise<void>;
   forgetSessionMedia(sessionId: string): void;
@@ -247,6 +248,7 @@ export class HostStorageBridge {
     this.cacheWritesBlocked = true;
     this.cacheEpoch++;
     this.preloadedBootstrap = undefined;
+    this.ctx.blockMediaWrites();
   }
 
   private enqueueCache<T>(fn: () => Promise<T>, epoch = this.cacheEpoch): Promise<T | undefined> {
@@ -522,9 +524,7 @@ export class HostStorageBridge {
   accountSecurityClose(): void { this.ctx.dispatchSecurity({ case: "accountSecurityClose", value: create(AccountSecurityCloseActionSchema, {}) }); }
 
   externalLogout(): void {
-    this.cacheWritesBlocked = true;
-    this.cacheEpoch++;
-    this.preloadedBootstrap = undefined;
+    this.blockCacheWrites();
     this.ownSecExec?.clearKeyCache();
     this.ctx.dispatchSecurity({ case: "externalLogout", value: create(ExternalLogoutEventSchema, {}) });
   }
@@ -986,16 +986,17 @@ export class HostStorageBridge {
         };
         const curPrefs = pushPrefs();
         if (
-          curPrefs.attention !== nextPrefs.attention
-          || curPrefs.turns !== nextPrefs.turns
-          || (curPrefs.scheduled !== false) !== (nextPrefs.scheduled !== false)
+          !this.cacheWritesBlocked
+          && (curPrefs.attention !== nextPrefs.attention
+            || curPrefs.turns !== nextPrefs.turns
+            || (curPrefs.scheduled !== false) !== (nextPrefs.scheduled !== false))
         ) {
           writeStoredPushPrefs(nextPrefs);
         }
         const opId = eff.pushApplyOpId;
         if (opId > 0n) {
           const remote = this.ctx.getRemote();
-          if (!remote) {
+          if (!remote || this.cacheWritesBlocked) {
             const ns = readNotificationState();
             this.ctx.enqueueEvent(create(EventSchema, {
               nowMs: BigInt(Date.now()),
@@ -1018,7 +1019,7 @@ export class HostStorageBridge {
               },
             }));
           } else {
-            void setPushPrefs(remote, nextPrefs).then(
+            void setPushPrefs(remote, nextPrefs, () => !this.cacheWritesBlocked && !this.ctx.isClosed()).then(
               () => {
                 if (this.ctx.isClosed()) return;
                 const ns = readNotificationState();

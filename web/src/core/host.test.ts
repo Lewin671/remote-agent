@@ -1334,3 +1334,228 @@ test("CLEAR_ALL only wipes security store and blocks cache writes/reads; ClearAc
     vi.unstubAllGlobals();
   }
 });
+
+test("externalLogout -> detachRemote -> media.resetOnDetach blocks, drains, and wipes sharedFiles and attachments (C-2 ②)", async () => {
+  const { MemorySharedFileStore } = await import("../shared-file-store");
+  const { MemoryAttachmentStore } = await import("../attachment-store");
+  const { SharedFileWriteChunkEffectSchema } = await import("../gen/remoteagent/core/v1/shared_files_pb");
+  const { DraftStorageBucket, DraftStorageWriteEffectSchema } = await import("../gen/remoteagent/core/v1/attachments_pb");
+
+  const sfStore = new MemorySharedFileStore();
+  const attStore = new MemoryAttachmentStore();
+
+  let releaseSfFirst!: () => void;
+  const sfFirstGate = new Promise<void>((r) => { releaseSfFirst = r; });
+  const sfTrace: string[] = [];
+  let sfWriteCount = 0;
+  const origSfWrite = sfStore.writeChunk.bind(sfStore);
+  vi.spyOn(sfStore, "writeChunk").mockImplementation(async (eff) => {
+    const n = ++sfWriteCount;
+    sfTrace.push(`sf${n}:start`);
+    if (n === 1) await sfFirstGate;
+    await origSfWrite(eff);
+    sfTrace.push(`sf${n}:end`);
+  });
+
+  let releaseAttFirst!: () => void;
+  const attFirstGate = new Promise<void>((r) => { releaseAttFirst = r; });
+  const attTrace: string[] = [];
+  let attWriteCount = 0;
+  const origAttWrite = attStore.write.bind(attStore);
+  vi.spyOn(attStore, "write").mockImplementation(async (bucket, key, data) => {
+    const n = ++attWriteCount;
+    attTrace.push(`att${n}:start`);
+    if (n === 1) await attFirstGate;
+    await origAttWrite(bucket, key, data);
+    attTrace.push(`att${n}:end`);
+  });
+
+  const host = new CoreHost(undefined, { executor: makeExecutor(), sharedFileStore: sfStore, attachmentStore: attStore });
+  hosts.push(host);
+  const media = (host as unknown as {
+    media: {
+      handleEffect(eff: unknown): boolean;
+      sharedFiles: { whenIdle(): Promise<void> };
+      attachments: { whenIdle(): Promise<void> };
+    };
+  }).media;
+
+  // Start in-flight write #1 and queue write #2 for both sharedFiles and attachments.
+  media.handleEffect({
+    effect: {
+      case: "sharedFileWriteChunk",
+      value: create(SharedFileWriteChunkEffectSchema, {
+        opId: 1n, sessionId: "s1", fileId: "f1", offset: 0n, data: new Uint8Array([1, 2, 3]), totalSizeBytes: 3n,
+      }),
+    },
+  });
+  media.handleEffect({
+    effect: {
+      case: "sharedFileWriteChunk",
+      value: create(SharedFileWriteChunkEffectSchema, {
+        opId: 2n, sessionId: "s1", fileId: "f2", offset: 0n, data: new Uint8Array([4, 5, 6]), totalSizeBytes: 3n,
+      }),
+    },
+  });
+  media.handleEffect({
+    effect: {
+      case: "draftStorageWrite",
+      value: create(DraftStorageWriteEffectSchema, {
+        opId: 1n, bucket: DraftStorageBucket.DRAFT, key: "session:s1", data: new Uint8Array([7, 8]),
+      }),
+    },
+  });
+  media.handleEffect({
+    effect: {
+      case: "draftStorageWrite",
+      value: create(DraftStorageWriteEffectSchema, {
+        opId: 2n, bucket: DraftStorageBucket.DRAFT, key: "session:s2", data: new Uint8Array([9, 10]),
+      }),
+    },
+  });
+
+  await vi.waitFor(() => {
+    expect(sfTrace).toEqual(["sf1:start"]);
+    expect(attTrace).toEqual(["att1:start"]);
+  });
+
+  // Tab A cleared media and broadcast logout -> Tab B runs externalLogout + detachRemote.
+  await sfStore.clearAll();
+  await attStore.clearAll();
+  host.externalLogout();
+  host.detachRemote();
+
+  // Stray writes after detach must be blocked.
+  media.handleEffect({
+    effect: {
+      case: "sharedFileWriteChunk",
+      value: create(SharedFileWriteChunkEffectSchema, {
+        opId: 3n, sessionId: "s1", fileId: "f3", offset: 0n, data: new Uint8Array([11]), totalSizeBytes: 1n,
+      }),
+    },
+  });
+  media.handleEffect({
+    effect: {
+      case: "draftStorageWrite",
+      value: create(DraftStorageWriteEffectSchema, {
+        opId: 3n, bucket: DraftStorageBucket.DRAFT, key: "session:s3", data: new Uint8Array([12]),
+      }),
+    },
+  });
+
+  releaseSfFirst();
+  releaseAttFirst();
+  await Promise.all([media.sharedFiles.whenIdle(), media.attachments.whenIdle()]);
+
+  expect(sfTrace).toEqual(["sf1:start", "sf1:end"]);
+  expect(attTrace).toEqual(["att1:start", "att1:end"]);
+  expect(await sfStore.readPartialBlob("s1", "f1")).toBeUndefined();
+  expect(await sfStore.readPartialBlob("s1", "f2")).toBeUndefined();
+  expect(await sfStore.readPartialBlob("s1", "f3")).toBeUndefined();
+  expect((await attStore.list()).entries).toEqual([]);
+});
+
+test("clearAccountCaches blocks new HostMediaBridge writes while clearing media caches and persistClientPrefs skips ra-push when blocked (C-2 ③)", async () => {
+  const { IDBFactory, IDBKeyRange } = await import("fake-indexeddb");
+  const { clearEventCache } = await import("../eventcache");
+  const { MemorySharedFileStore } = await import("../shared-file-store");
+  const { MemoryAttachmentStore } = await import("../attachment-store");
+  const { SharedFileWriteChunkEffectSchema } = await import("../gen/remoteagent/core/v1/shared_files_pb");
+  const { DraftStorageBucket, DraftStorageWriteEffectSchema } = await import("../gen/remoteagent/core/v1/attachments_pb");
+  const { PersistClientPrefsEffectSchema, ThemePreference } = await import("../gen/remoteagent/core/v1/settings_view_pb");
+
+  vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
+  localStorage.clear();
+  try {
+    const sfStore = new MemorySharedFileStore();
+    const attStore = new MemoryAttachmentStore();
+
+    let releaseClear!: () => void;
+    const clearGate = new Promise<void>((r) => { releaseClear = r; });
+    const origSfClear = sfStore.clearAll.bind(sfStore);
+    let sfClearStarted = false;
+    vi.spyOn(sfStore, "clearAll").mockImplementation(async () => {
+      sfClearStarted = true;
+      await clearGate;
+      await origSfClear();
+    });
+
+    const host = new CoreHost(undefined, { executor: makeExecutor(), sharedFileStore: sfStore, attachmentStore: attStore });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        handleSecurityEffect(eff: unknown): boolean;
+      };
+    }).storage;
+    const media = (host as unknown as {
+      media: { handleEffect(eff: unknown): boolean };
+    }).media;
+
+    const clearedOps: bigint[] = [];
+    const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
+    vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
+      if (ev.case === "accountCachesCleared" && ev.value) clearedOps.push((ev.value as { opId: bigint }).opId);
+      origDispatchSec(ev);
+    });
+
+    storage.handleSecurityEffect({
+      effect: { case: "clearAccountCaches", value: { opId: 77n, preserveServer: "" } },
+    });
+    await vi.waitFor(() => expect(sfClearStarted).toBe(true));
+
+    // While clearAccountMediaCaches() is suspended, HostMediaBridge must reject new writes and persistClientPrefs must not write ra-push.
+    media.handleEffect({
+      effect: {
+        case: "sharedFileWriteChunk",
+        value: create(SharedFileWriteChunkEffectSchema, {
+          opId: 10n, sessionId: "s-race", fileId: "f-race", offset: 0n, data: new Uint8Array([1, 2]), totalSizeBytes: 2n,
+        }),
+      },
+    });
+    media.handleEffect({
+      effect: {
+        case: "draftStorageWrite",
+        value: create(DraftStorageWriteEffectSchema, {
+          opId: 10n, bucket: DraftStorageBucket.DRAFT, key: "session:s-race", data: new Uint8Array([3, 4]),
+        }),
+      },
+    });
+    storage.handleStorageEffect({
+      effect: {
+        case: "persistClientPrefs",
+        value: create(PersistClientPrefsEffectSchema, {
+          theme: ThemePreference.UNSPECIFIED,
+          notifyAttention: true,
+          notifyTurnEnded: true,
+          notifyScheduled: true,
+        }),
+      },
+    });
+    expect(localStorage.getItem("ra-push")).toBeNull();
+
+    releaseClear();
+    await vi.waitFor(() => expect(clearedOps).toEqual([77n]));
+
+    // Post-clear persistClientPrefs must still not write ra-push while cacheWritesBlocked is set.
+    storage.handleStorageEffect({
+      effect: {
+        case: "persistClientPrefs",
+        value: create(PersistClientPrefsEffectSchema, {
+          theme: ThemePreference.UNSPECIFIED,
+          notifyAttention: true,
+          notifyTurnEnded: false,
+          notifyScheduled: true,
+        }),
+      },
+    });
+    expect(localStorage.getItem("ra-push")).toBeNull();
+    expect(await sfStore.readPartialBlob("s-race", "f-race")).toBeUndefined();
+    expect((await attStore.list()).entries).toEqual([]);
+  } finally {
+    localStorage.clear();
+    await clearEventCache();
+    vi.unstubAllGlobals();
+  }
+});

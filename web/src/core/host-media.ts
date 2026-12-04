@@ -6,7 +6,11 @@ import * as l10n from "../i18n";
 import { SharedFileExecutor, WEB_LOCAL_CACHE_MAX_BYTES } from "../shared-files";
 import { sharedFileStore, type SharedFileStore } from "../shared-file-store";
 import type { Remote } from "../remote";
-import { registerActiveAttachmentClearer, registerActiveSharedFileClearer } from "./security-store-v4";
+import {
+  registerActiveAttachmentClearer,
+  registerActiveCacheWriteBlocker,
+  registerActiveSharedFileClearer,
+} from "./security-store-v4";
 import {
   SessionWatchEventSchema,
   type MediaEffect,
@@ -145,8 +149,10 @@ export class HostMediaBridge {
     bigint,
     { resolve: (eff: SessionImageLoadedEffect) => void; reject: (err: Error) => void }
   >();
+  private writesBlocked = false;
   private unregisterSharedFileClearer?: () => void;
   private unregisterAttachmentClearer?: () => void;
+  private unregisterCacheWriteBlocker?: () => void;
 
   constructor(
     private readonly ctx: HostMediaContext,
@@ -190,6 +196,27 @@ export class HostMediaBridge {
     });
     this.unregisterSharedFileClearer = registerActiveSharedFileClearer(() => this.sharedFileClearAllAndWait());
     this.unregisterAttachmentClearer = registerActiveAttachmentClearer(() => this.draftClearAllAndWait());
+    this.unregisterCacheWriteBlocker = registerActiveCacheWriteBlocker(() => this.blockCacheWrites());
+  }
+
+  allowCacheWrites(): void {
+    this.writesBlocked = false;
+    this.sharedFiles.allowWrites();
+    this.attachments.allowWrites();
+  }
+
+  blockCacheWrites(): void {
+    this.writesBlocked = true;
+    this.sharedFiles.blockWrites();
+    this.attachments.blockWrites();
+  }
+
+  drainAndClearCaches(blockWrites = true): Promise<void> {
+    if (blockWrites) this.writesBlocked = true;
+    return Promise.all([
+      this.sharedFiles.drainAndClear(blockWrites),
+      this.attachments.drainAndClear(blockWrites),
+    ]).then(() => undefined);
   }
 
   get watchedSessionCount(): number {
@@ -262,13 +289,17 @@ export class HostMediaBridge {
     this.attachmentConfigured = false;
     this.knownDraftScopes.clear();
     this.watchCounts.clear();
+    void this.drainAndClearCaches(true);
   }
 
   dispose(): void {
+    this.blockCacheWrites();
     this.unregisterSharedFileClearer?.();
     this.unregisterSharedFileClearer = undefined;
     this.unregisterAttachmentClearer?.();
     this.unregisterAttachmentClearer = undefined;
+    this.unregisterCacheWriteBlocker?.();
+    this.unregisterCacheWriteBlocker = undefined;
     this.sharedFiles.setAutoOpenHandler(undefined);
     this.knownDraftScopes.clear();
     this.watchCounts.clear();
@@ -356,6 +387,7 @@ export class HostMediaBridge {
 
   async sharedFileClearAllAndWait(): Promise<void> {
     if (!this.ctx.isClosed()) this.sharedFileClearAll();
+    else await this.sharedFiles.drainAndClear(this.writesBlocked);
     await this.sharedFiles.whenIdle();
   }
 
@@ -532,14 +564,14 @@ export class HostMediaBridge {
   }
 
   draftClearAll(): void {
-    this.ensureAttachmentConfigured();
+    if (!this.writesBlocked) this.ensureAttachmentConfigured();
     this.knownDraftScopes.clear();
     this.ctx.dispatchMedia({ case: "draftClearAll", value: create(DraftClearAllActionSchema, {}) });
   }
 
   async draftClearAllAndWait(): Promise<void> {
     if (!this.ctx.isClosed()) this.draftClearAll();
-    else this.attachments.handleDraftStorageClearAll();
+    else await this.attachments.drainAndClear(this.writesBlocked);
     await this.attachments.whenIdle();
   }
 
@@ -802,31 +834,31 @@ export class HostMediaBridge {
       }
 
       case "sharedFileScanLocal":
-        this.sharedFiles.handleScanLocal(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleScanLocal(val.value);
         return true;
 
       case "sharedFileInspectDisk":
-        this.sharedFiles.handleInspectDisk(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleInspectDisk(val.value);
         return true;
 
       case "sharedFileWriteChunk":
-        this.sharedFiles.handleWriteChunk(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleWriteChunk(val.value);
         return true;
 
       case "sharedFileVerifyAndCommit":
-        this.sharedFiles.handleVerifyAndCommit(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleVerifyAndCommit(val.value);
         return true;
 
       case "sharedFileDeletePartial":
-        this.sharedFiles.handleDeletePartial(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleDeletePartial(val.value);
         return true;
 
       case "sharedFileDeleteLocal":
-        this.sharedFiles.handleDeleteLocal(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleDeleteLocal(val.value);
         return true;
 
       case "sharedFileDeleteSession":
-        this.sharedFiles.handleDeleteSession(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleDeleteSession(val.value);
         return true;
 
       case "sharedFileClearAll":
@@ -834,39 +866,39 @@ export class HostMediaBridge {
         return true;
 
       case "sharedFileCompleted":
-        this.sharedFiles.handleCompleted(val.value);
+        if (!this.writesBlocked) this.sharedFiles.handleCompleted(val.value);
         return true;
 
       case "attachmentPrepareImage":
-        this.attachments.handlePrepareImage(val.value);
+        if (!this.writesBlocked) this.attachments.handlePrepareImage(val.value);
         return true;
 
       case "attachmentHashFile":
-        this.attachments.handleHashFile(val.value);
+        if (!this.writesBlocked) this.attachments.handleHashFile(val.value);
         return true;
 
       case "attachmentReadChunk":
-        this.attachments.handleReadChunk(val.value);
+        if (!this.writesBlocked) this.attachments.handleReadChunk(val.value);
         return true;
 
       case "attachmentReleaseLocal":
-        this.attachments.handleReleaseLocal(val.value);
+        if (!this.writesBlocked) this.attachments.handleReleaseLocal(val.value);
         return true;
 
       case "draftStorageList":
-        this.attachments.handleDraftStorageList(val.value);
+        if (!this.writesBlocked) this.attachments.handleDraftStorageList(val.value);
         return true;
 
       case "draftStorageRead":
-        this.attachments.handleDraftStorageRead(val.value);
+        if (!this.writesBlocked) this.attachments.handleDraftStorageRead(val.value);
         return true;
 
       case "draftStorageWrite":
-        this.attachments.handleDraftStorageWrite(val.value);
+        if (!this.writesBlocked) this.attachments.handleDraftStorageWrite(val.value);
         return true;
 
       case "draftStorageDelete":
-        this.attachments.handleDraftStorageDelete(val.value);
+        if (!this.writesBlocked) this.attachments.handleDraftStorageDelete(val.value);
         return true;
 
       case "draftStorageClearAll":

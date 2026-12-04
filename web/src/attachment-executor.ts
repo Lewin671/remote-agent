@@ -226,7 +226,10 @@ export class AttachmentExecutor {
   private readonly probeVideoDurationFn: (blob: Blob) => Promise<number | undefined>;
   private storageQueue: Promise<void> = Promise.resolve();
   private readonly activeIO = new Set<Promise<void>>();
+  private writesBlocked = false;
+  private blockEpoch = 0;
   private clearEpoch = 0;
+  private clearedWhileBlocked = false;
   private readonly blobCache = new Map<string, Blob>();
   private readonly blobLoads = new Map<string, Promise<Blob | undefined>>();
   private readonly blobListeners = new Set<() => void>();
@@ -239,9 +242,47 @@ export class AttachmentExecutor {
     this.probeVideoDurationFn = opts.probeVideoDurationMs ?? defaultProbeVideoDurationMs;
   }
 
-  private enqueueStorage(work: () => Promise<void>): Promise<void> {
+  allowWrites(): void {
+    this.writesBlocked = false;
+    this.clearedWhileBlocked = false;
+  }
+
+  blockWrites(): void {
+    this.writesBlocked = true;
+    this.blockEpoch++;
+    this.clearEpoch++;
+  }
+
+  drainAndClear(blockWrites = false): Promise<void> {
+    if (blockWrites) {
+      this.writesBlocked = true;
+      this.blockEpoch++;
+    }
+    this.clearEpoch++;
+    if (blockWrites && this.clearedWhileBlocked) return this.storageQueue;
+    if (blockWrites) this.clearedWhileBlocked = true;
+    const clear = this.storageQueue.then(async () => {
+      for (;;) {
+        const io = [...this.activeIO];
+        if (io.length === 0) break;
+        await Promise.all(io);
+      }
+      this.clearEpoch++;
+      await this.store.clearAll().catch(() => undefined);
+      if (this.blobCache.size > 0) {
+        this.blobCache.clear();
+        this.emitBlobs();
+      }
+    });
+    this.storageQueue = clear;
+    return clear;
+  }
+
+  private enqueueStorage(work: () => Promise<void>, epoch = this.blockEpoch): Promise<void> {
     const run = async () => {
+      if (epoch !== this.blockEpoch) return;
       if (this.ensureStorageReady) await this.ensureStorageReady().catch(() => undefined);
+      if (epoch !== this.blockEpoch) return;
       await work();
     };
     const next = this.storageQueue.then(run, run);
@@ -316,6 +357,7 @@ export class AttachmentExecutor {
   // --- Global FIFO storage-class Effects (Contract §0.3 & §2.4-2.6) ---
 
   handleDraftStorageList(eff: DraftStorageListEffect) {
+    if (this.writesBlocked) return;
     void this.enqueueStorage(async () => {
       let ev: MediaEvent["event"];
       try {
@@ -351,6 +393,7 @@ export class AttachmentExecutor {
   }
 
   handleDraftStorageRead(eff: DraftStorageReadEffect) {
+    if (this.writesBlocked) return;
     void this.enqueueStorage(async () => {
       let ev: MediaEvent["event"];
       try {
@@ -397,6 +440,7 @@ export class AttachmentExecutor {
   }
 
   handleDraftStorageWrite(eff: DraftStorageWriteEffect) {
+    if (this.writesBlocked) return;
     void this.enqueueStorage(async () => {
       let ev: MediaEvent["event"];
       try {
@@ -429,14 +473,24 @@ export class AttachmentExecutor {
   }
 
   handleDraftStorageDelete(eff: DraftStorageDeleteEffect) {
+    if (this.writesBlocked) return;
     void this.enqueueStorage(async () => {
       await this.store.delete(eff.bucket, eff.key).catch(() => undefined);
     });
   }
 
   handleDraftStorageClearAll() {
+    if (this.writesBlocked) {
+      void this.drainAndClear(true);
+      return;
+    }
     this.clearEpoch++;
     void this.enqueueStorage(async () => {
+      for (;;) {
+        const io = [...this.activeIO];
+        if (io.length === 0) break;
+        await Promise.all(io);
+      }
       this.clearEpoch++;
       await this.store.clearAll().catch(() => undefined);
       if (this.blobCache.size > 0) {
@@ -447,6 +501,7 @@ export class AttachmentExecutor {
   }
 
   handleReleaseLocal(eff: AttachmentReleaseLocalEffect) {
+    if (this.writesBlocked) return;
     void this.enqueueStorage(async () => {
       if (!eff.refs.length) return;
       await this.store.deleteLocalRefs(eff.refs).catch(() => undefined);
@@ -461,6 +516,7 @@ export class AttachmentExecutor {
   // --- Prepare / Hash / ReadChunk Effects (Contract §2.1-2.3) ---
 
   handlePrepareImage(eff: AttachmentPrepareImageEffect) {
+    if (this.writesBlocked) return;
     const epoch = this.clearEpoch;
     const work = (async () => {
       const base = {
@@ -599,6 +655,7 @@ export class AttachmentExecutor {
   }
 
   handleHashFile(eff: AttachmentHashFileEffect) {
+    if (this.writesBlocked) return;
     const work = (async () => {
       const base = {
         opId: eff.opId,
@@ -677,6 +734,7 @@ export class AttachmentExecutor {
   }
 
   handleReadChunk(eff: AttachmentReadChunkEffect) {
+    if (this.writesBlocked) return;
     const work = (async () => {
       const base = {
         opId: eff.opId,

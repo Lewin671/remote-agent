@@ -100,7 +100,7 @@ export function restorePushPrefs(remote: Remote, isCurrent?: () => boolean): Pro
 }
 
 /** Subscribes or unsubscribes to match prefs. */
-export function setPushPrefs(remote: Remote, prefs: PushPrefs): Promise<void> {
+export function setPushPrefs(remote: Remote, prefs: PushPrefs, shouldPersist: () => boolean = () => true): Promise<void> {
   return inTurn(async () => {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
@@ -111,7 +111,7 @@ export function setPushPrefs(remote: Remote, prefs: PushPrefs): Promise<void> {
       sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
     }
     await remote.setPushSubscription(JSON.stringify(sub), kinds);
-    localStorage.setItem(KEY, JSON.stringify(prefs));
+    if (shouldPersist()) localStorage.setItem(KEY, JSON.stringify(prefs));
   });
 }
 

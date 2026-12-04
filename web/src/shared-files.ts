@@ -58,6 +58,10 @@ export class SharedFileExecutor {
   private readonly onEvent: (ev: MediaEvent["event"]) => void;
   private readonly onDeliverOnly: (blob: Blob, displayName: string) => void;
   private queue: Promise<void> = Promise.resolve();
+  private writesBlocked = false;
+  private blockEpoch = 0;
+  private clearEpoch = 0;
+  private clearedWhileBlocked = false;
   private readonly blobCache = new Map<string, Blob>();
   private readonly blobListeners = new Set<() => void>();
   private readonly pendingReads = new Map<string, Promise<Blob | undefined>>();
@@ -73,8 +77,40 @@ export class SharedFileExecutor {
     return `${sessionId}\0${fileId}`;
   }
 
-  private enqueue(work: () => Promise<void>): Promise<void> {
-    const next = this.queue.then(work, work);
+  allowWrites(): void {
+    this.writesBlocked = false;
+    this.clearedWhileBlocked = false;
+  }
+
+  blockWrites(): void {
+    this.writesBlocked = true;
+    this.blockEpoch++;
+    this.clearEpoch++;
+  }
+
+  drainAndClear(blockWrites = false): Promise<void> {
+    if (blockWrites) {
+      this.writesBlocked = true;
+      this.blockEpoch++;
+    }
+    this.clearEpoch++;
+    if (blockWrites && this.clearedWhileBlocked) return this.queue;
+    if (blockWrites) this.clearedWhileBlocked = true;
+    const clear = this.queue.then(async () => {
+      this.clearEpoch++;
+      await this.store.clearAll().catch(() => undefined);
+      if (this.blobCache.size > 0) {
+        this.blobCache.clear();
+        this.emitBlobs();
+      }
+    });
+    this.queue = clear;
+    return clear;
+  }
+
+  private enqueue(work: () => Promise<void>, epoch = this.blockEpoch): Promise<void> {
+    const run = () => (epoch !== this.blockEpoch ? undefined : work());
+    const next = this.queue.then(run, run);
     this.queue = next.catch(() => undefined);
     return next;
   }
@@ -107,11 +143,14 @@ export class SharedFileExecutor {
     const inflight = this.pendingReads.get(k);
     if (inflight) return inflight;
 
+    const epoch = this.clearEpoch;
     const job = (async () => {
       await this.queue;
+      if (this.writesBlocked || epoch !== this.clearEpoch) return undefined;
       const again = this.blobCache.get(k);
       if (again) return again;
       const blob = await this.store.getCompletedBlob(sessionId, fileId).catch(() => undefined);
+      if (this.writesBlocked || epoch !== this.clearEpoch) return undefined;
       if (blob) {
         this.blobCache.set(k, blob);
         this.emitBlobs();
@@ -135,6 +174,7 @@ export class SharedFileExecutor {
   }
 
   handleScanLocal(eff: SharedFileScanLocalEffect) {
+    if (this.writesBlocked) return;
     void this.enqueue(async () => {
       let ev: MediaEvent["event"];
       try {
@@ -158,6 +198,7 @@ export class SharedFileExecutor {
   }
 
   handleInspectDisk(eff: SharedFileInspectDiskEffect) {
+    if (this.writesBlocked) return;
     void this.enqueue(async () => {
       const res = await this.store.inspectDisk().catch(() => ({ known: false, availableBytes: 0n }));
       this.onEvent({
@@ -174,6 +215,7 @@ export class SharedFileExecutor {
   }
 
   handleWriteChunk(eff: SharedFileWriteChunkEffect) {
+    if (this.writesBlocked) return;
     void this.enqueue(async () => {
       let ok = false;
       let errorKind = SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_UNSPECIFIED;
@@ -191,6 +233,8 @@ export class SharedFileExecutor {
   }
 
   handleVerifyAndCommit(eff: SharedFileVerifyAndCommitEffect) {
+    if (this.writesBlocked) return;
+    const epoch = this.blockEpoch;
     void this.enqueue(async () => {
       let ok = false;
       let errorKind = SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_UNSPECIFIED;
@@ -223,6 +267,8 @@ export class SharedFileExecutor {
           if (errorKind === SharedFileIOErrorKind.SHARED_FILE_IO_ERROR_KIND_UNSPECIFIED) {
             if (!equalBytes(digest, eff.expectedSha256)) {
               await markChecksumFail();
+            } else if (epoch !== this.blockEpoch || this.writesBlocked) {
+              return;
             } else if (eff.deliverOnly) {
               const deliverBlob =
                 totalSize === 0 || !partial
@@ -256,10 +302,12 @@ export class SharedFileExecutor {
   }
 
   handleDeletePartial(eff: SharedFileDeletePartialEffect) {
+    if (this.writesBlocked) return;
     void this.enqueue(async () => { await this.store.deletePartial(eff.sessionId, eff.fileId).catch(() => undefined); });
   }
 
   handleDeleteLocal(eff: SharedFileDeleteLocalEffect) {
+    if (this.writesBlocked) return;
     void this.enqueue(async () => {
       await this.store.deleteLocal(eff.sessionId, eff.fileId).catch(() => undefined);
       if (this.blobCache.delete(this.key(eff.sessionId, eff.fileId))) this.emitBlobs();
@@ -267,6 +315,7 @@ export class SharedFileExecutor {
   }
 
   handleDeleteSession(eff: SharedFileDeleteSessionEffect) {
+    if (this.writesBlocked) return;
     void this.enqueue(async () => {
       await this.store.dropSession(eff.sessionId).catch(() => undefined);
       const prefix = eff.sessionId + "\0";
@@ -279,7 +328,12 @@ export class SharedFileExecutor {
   }
 
   handleClearAll() {
+    if (this.writesBlocked) {
+      void this.drainAndClear(true);
+      return;
+    }
     void this.enqueue(async () => {
+      this.clearEpoch++;
       await this.store.clearAll().catch(() => undefined);
       if (this.blobCache.size > 0) { this.blobCache.clear(); this.emitBlobs(); }
     });
