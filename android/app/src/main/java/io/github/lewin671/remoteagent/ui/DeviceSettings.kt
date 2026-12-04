@@ -43,6 +43,7 @@ import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
+import java.util.UUID
 import kotlinx.coroutines.launch
 
 /**
@@ -70,25 +71,25 @@ fun DeviceScreen(
         onDispose { remote.coreHost.clearDeviceAction(id) }
     }
     if (vm.showStatusEntry) {
-        val watchOwner = remember { Any() }
+        val watcherId = remember { UUID.randomUUID().toString() }
         val owner = LocalLifecycleOwner.current
         DisposableEffect(id, owner) {
             val obs = LifecycleEventObserver { _, ev ->
                 when (ev) {
                     Lifecycle.Event.ON_START ->
-                        remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                        remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
                     Lifecycle.Event.ON_STOP ->
-                        remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                        remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
                     else -> {}
                 }
             }
             owner.lifecycle.addObserver(obs)
             if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
             }
             onDispose {
                 owner.lifecycle.removeObserver(obs)
-                remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+                remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
             }
         }
     }

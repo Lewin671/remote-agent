@@ -81,6 +81,7 @@ import io.github.lewin671.remoteagent.core.proto.MachineStatusViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineUsageRow
 import io.github.lewin671.remoteagent.core.proto.MachineUsageTab
 import io.github.lewin671.remoteagent.proto.Agent
+import java.util.UUID
 
 /*
  * 电脑状态 (machine-status.md): the computer's settings entrance card, and the full page with CPU/内存 hero chart swap,
@@ -812,18 +813,18 @@ fun MachineStatusScreen(id: String) {
     var visible by remember(owner) {
         mutableStateOf(owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
     }
-    val watchOwner = remember { Any() }
+    val watcherId = remember { UUID.randomUUID().toString() }
 
     DisposableEffect(id, owner) {
         val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
             when (ev) {
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
                     visible = true
-                    remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+                    remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
                     visible = false
-                    remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+                    remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
                 }
                 else -> {}
             }
@@ -832,12 +833,12 @@ fun MachineStatusScreen(id: String) {
         val started = owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
         visible = started
         if (started) {
-            remote.coreHost.watchMachineStatus(watchOwner, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
         onDispose {
             visible = false
             owner.lifecycle.removeObserver(obs)
-            remote.coreHost.watchMachineStatus(watchOwner, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+            remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
     }
 
