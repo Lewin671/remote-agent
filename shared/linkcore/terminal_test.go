@@ -614,3 +614,61 @@ func TestTerminalStreamStateMachineBoundaryBugs(t *testing.T) {
 		}
 	})
 }
+
+func TestConfirmRebuild_ReturnsBlockedAndPostFailStopInputs(t *testing.T) {
+	base := uint64(1_700_000_000_000)
+
+	t.Run("final_fail_stop_returns_blocked_and_unprocessed_post_fail_stop_inputs", func(t *testing.T) {
+		s := NewTerminalStream("st-cr-1", "sess", "m1", "inst", base)
+		for seq := uint64(1); seq <= 4; seq++ {
+			if err := s.CacheInput(base+seq, mkTermFrame(seq, fmt.Sprintf("cmd-%d\n", seq), base+60_000, true)); err != nil {
+				t.Fatalf("CacheInput seq=%d: %v", seq, err)
+			}
+		}
+		wm := TermWatermark{
+			Processed:      3,
+			InputSuccess:   1,
+			FailedInputSeq: 2,
+			Details: []TermFrameStatus{
+				{Seq: 2, PayloadHash: sha256.Sum256([]byte("cmd-2\n")), Outcome: TermOutcomeInputPartialUnknown},
+				{Seq: 3, PayloadHash: sha256.Sum256([]byte("cmd-3\n")), Outcome: TermOutcomeInputBlocked},
+			},
+		}
+		if !s.ApplyInputAck(wm) {
+			t.Fatal("expected fail-stop on ApplyInputAck")
+		}
+		drafts := s.ConfirmRebuild(&TermStatusSnapshot{
+			Available: true,
+			Final:     true,
+			State:     TermFlowState{ToDaemon: wm},
+		})
+		if len(drafts) != 2 || drafts[0].Seq != 3 || drafts[1].Seq != 4 {
+			t.Fatalf("expected unsent drafts [seq=3 (InputBlocked), seq=4 (>Processed & >FailedInputSeq)], got %+v", drafts)
+		}
+	})
+
+	t.Run("non_final_status_returns_only_explicit_blocked_or_expired_not_applied_details", func(t *testing.T) {
+		s := NewTerminalStream("st-cr-2", "sess", "m1", "inst", base)
+		for seq := uint64(1); seq <= 3; seq++ {
+			if err := s.CacheInput(base+seq, mkTermFrame(seq, fmt.Sprintf("cmd-%d\n", seq), base+60_000, true)); err != nil {
+				t.Fatalf("CacheInput seq=%d: %v", seq, err)
+			}
+		}
+		snap := TermStatusSnapshot{
+			Available: true,
+			Final:     false,
+			State: TermFlowState{
+				ToDaemon: TermWatermark{
+					Processed: 2,
+					Details: []TermFrameStatus{
+						{Seq: 2, PayloadHash: sha256.Sum256([]byte("cmd-2\n")), Outcome: TermOutcomeInputBlocked},
+					},
+				},
+			},
+		}
+		drafts := s.ConfirmRebuild(&snap)
+		if len(drafts) != 1 || drafts[0].Seq != 2 {
+			t.Fatalf("expected only explicit InputBlocked seq=2 when Final=false (not unknown seq=1 or in-flight seq=3), got %+v", drafts)
+		}
+	})
+}

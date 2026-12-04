@@ -1197,3 +1197,151 @@ func TestCoordinatorTermStreamsDeterministicOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestConfirmRebuild_FinalStatusByConfirmTrigger(t *testing.T) {
+	setupStream := func(t *testing.T, streamID string) (*Coordinator, *coordRound, int64, [4][32]byte) {
+		t.Helper()
+		coord, _, daemon, now, _, rid, readPC := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		r := coord.rounds[rid]
+		capBody := peerwire.PB(
+			peerwire.B(1, bytes.Repeat([]byte{0x44}, 16)),
+			peerwire.U(2, 1), peerwire.U(2, 2), peerwire.U(2, 3), peerwire.U(2, 4),
+			peerwire.U(2, 5), peerwire.U(2, 6), peerwire.U(2, 7), peerwire.U(2, 8),
+			peerwire.U(2, 11), peerwire.U(2, 12), peerwire.U(2, 15),
+			peerwire.U(4, uint64(now+60_000)), peerwire.U(5, 1), peerwire.U(6, 1048576),
+		)
+		_, _ = coord.decodeControl(now, r, linkcore.HandleControl{
+			Frame: peerwire.Opened{
+				Context: peerwire.Context{Class: 2, Seq: 10, Issued: uint64(now), Deadline: uint64(now + 55_000)},
+				Type:    1,
+				Payload: capBody,
+				Hash:    bytes.Repeat([]byte{0xaa}, 32),
+			},
+		})
+		now += 400
+		_ = coord.TerminalDirectOpen(now, streamID, daemon.id, "sess-fs", []byte("relay-"+streamID))
+		_ = coord.TerminalDirectLeg(now+1, streamID, []byte("relay-"+streamID), false, true, 0)
+		_ = coord.TerminalDirectLeg(now+2, streamID, nil, true, true, readPC)
+		var hashes [4][32]byte
+		for seq := uint64(1); seq <= 4; seq++ {
+			env := []byte{byte('a' + seq)}
+			hashes[seq-1] = sha256.Sum256(env)
+			_ = coord.TerminalDirectInput(now+int64(seq)*10, streamID, seq, true, 0, env, hashes[seq-1][:])
+		}
+		return coord, r, now + 100, hashes
+	}
+
+	t.Run("stream_failed_returns_blocked_and_unprocessed_post_fail_stop_seqs", func(t *testing.T) {
+		coord, r, now, hashes := setupStream(t, "fs000123456789abcdef0123456789ab")
+		sfBody := linkcore.EncodeStreamFailed(linkcore.StreamFailedMsg{
+			Stream: "fs000123456789abcdef0123456789ab",
+			InputFailure: linkcore.TermFrameStatus{
+				Seq:         2,
+				PayloadHash: hashes[1],
+				Outcome:     linkcore.TermOutcomeInputPartialUnknown,
+			},
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed:      3,
+					InputSuccess:   1,
+					FailedInputSeq: 2,
+					Details: []linkcore.TermFrameStatus{
+						{Seq: 2, PayloadHash: hashes[1], Outcome: linkcore.TermOutcomeInputPartialUnknown},
+						{Seq: 3, PayloadHash: hashes[2], Outcome: linkcore.TermOutcomeInputBlocked},
+					},
+				},
+			},
+		})
+		coord.handleInboundTerminalControl(now, r, peerwire.Opened{Type: linkcore.ControlStreamFailed, Payload: sfBody})
+		_ = coord.take()
+		rebuildEffs := coord.TerminalDirectConfirmRebuild(now+10, "fs000123456789abcdef0123456789ab")
+		var got []uint64
+		for _, e := range rebuildEffs {
+			if st, ok := e.(CoordTerminalState); ok && st.Reason == "rebuild_confirmed" {
+				got = st.UnsentSeqs
+			}
+		}
+		if len(got) != 2 || got[0] != 3 || got[1] != 4 {
+			t.Fatalf("expected UnsentSeqs=[3,4] after ControlStreamFailed, got %v", got)
+		}
+	})
+
+	t.Run("reconcile_confirm_with_input_blocked_detail_returns_blocked_seq", func(t *testing.T) {
+		streamID := "fs000223456789abcdef0123456789ab"
+		coord, r, now, hashes := setupStream(t, streamID)
+		ct := coord.termStreams[streamID]
+		qid := bytes.Repeat([]byte{0x42}, 16)
+		ct.queryInFlight = true
+		ct.queryID = qid
+		ct.querySentAt = now - 10
+		// Reply carries TermOutcomeInputBlocked without FailedInputSeq set.
+		repBody := linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
+			Stream:        streamID,
+			QueryID:       qid,
+			Available:     true,
+			SnapshotToken: bytes.Repeat([]byte{0x55}, 32),
+			Complete:      true,
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed:    3,
+					InputSuccess: 1,
+					Details: []linkcore.TermFrameStatus{
+						{Seq: 3, PayloadHash: hashes[2], Outcome: linkcore.TermOutcomeInputBlocked},
+					},
+				},
+			},
+		})
+		coord.handleInboundTerminalControl(now, r, peerwire.Opened{Type: linkcore.ControlInputStatusReply, Payload: repBody})
+		_ = coord.take()
+		if !ct.needsConfirm {
+			t.Fatal("expected needsConfirm=true")
+		}
+		rebuildEffs := coord.TerminalDirectConfirmRebuild(now+10, streamID)
+		var got []uint64
+		for _, e := range rebuildEffs {
+			if st, ok := e.(CoordTerminalState); ok && st.Reason == "rebuild_confirmed" {
+				got = st.UnsentSeqs
+			}
+		}
+		if len(got) != 1 || got[0] != 3 {
+			t.Fatalf("expected UnsentSeqs=[3] for explicit InputBlocked detail when Final=false, got %v", got)
+		}
+	})
+
+	t.Run("reconcile_confirm_hash_mismatch_keeps_final_status_nil", func(t *testing.T) {
+		streamID := "fs000323456789abcdef0123456789ab"
+		coord, r, now, _ := setupStream(t, streamID)
+		ct := coord.termStreams[streamID]
+		qid := bytes.Repeat([]byte{0x43}, 16)
+		ct.queryInFlight = true
+		ct.queryID = qid
+		ct.querySentAt = now - 10
+		wrongHash := sha256.Sum256([]byte("tampered"))
+		repBody := linkcore.EncodeInputStatusReply(linkcore.InputStatusReplyMsg{
+			Stream:        streamID,
+			QueryID:       qid,
+			Available:     true,
+			SnapshotToken: bytes.Repeat([]byte{0x55}, 32),
+			Complete:      true,
+			State: linkcore.TermFlowState{
+				ToDaemon: linkcore.TermWatermark{
+					Processed: 2,
+					Details: []linkcore.TermFrameStatus{
+						{Seq: 2, PayloadHash: wrongHash, Outcome: linkcore.TermOutcomeInputBlocked},
+					},
+				},
+			},
+		})
+		coord.handleInboundTerminalControl(now, r, peerwire.Opened{Type: linkcore.ControlInputStatusReply, Payload: repBody})
+		_ = coord.take()
+		if !ct.needsConfirm || ct.finalStatus != nil {
+			t.Fatalf("expected needsConfirm=true and finalStatus=nil on hash mismatch, got needsConfirm=%v finalStatus=%+v", ct.needsConfirm, ct.finalStatus)
+		}
+		rebuildEffs := coord.TerminalDirectConfirmRebuild(now+10, streamID)
+		for _, e := range rebuildEffs {
+			if st, ok := e.(CoordTerminalState); ok && st.Reason == "rebuild_confirmed" && len(st.UnsentSeqs) != 0 {
+				t.Fatalf("expected no UnsentSeqs on hash mismatch, got %v", st.UnsentSeqs)
+			}
+		}
+	})
+}

@@ -1111,6 +1111,29 @@ func (s *TerminalStream) OnInstanceChanged() {
 	s.NeedsUserConfirm = true
 }
 
+// HasVerifiedUnappliedDetail reports whether snap contains at least one
+// permanently unapplied cached input detail (InputBlocked or ExpiredNotApplied)
+// and zero payload hash conflicts against s.inputCache.
+func (s *TerminalStream) HasVerifiedUnappliedDetail(snap TermStatusSnapshot) bool {
+	if !snap.Available {
+		return false
+	}
+	hasUnapplied := false
+	for _, d := range snap.State.ToDaemon.Details {
+		item, ok := s.inputCache[d.Seq]
+		if !ok {
+			continue
+		}
+		if d.PayloadHash != item.frame.PayloadHash {
+			return false
+		}
+		if d.Outcome == TermOutcomeInputBlocked || d.Outcome == TermOutcomeExpiredNotApplied {
+			hasUnapplied = true
+		}
+	}
+	return hasUnapplied
+}
+
 // ConfirmRebuild records explicit user confirmation after inspecting screen and ordered input statuses.
 // Drops old queue; returns ONLY frames explicitly known to be unsent/not-applied as editable drafts.
 func (s *TerminalStream) ConfirmRebuild(finalStatus *TermStatusSnapshot) (unsentDrafts []TermFrame) {
@@ -1129,17 +1152,21 @@ func (s *TerminalStream) ConfirmRebuild(finalStatus *TermStatusSnapshot) (unsent
 			seqs[j], seqs[j-1] = seqs[j-1], seqs[j]
 		}
 	}
-	if finalStatus != nil && finalStatus.Available && finalStatus.Final {
+	if finalStatus != nil && finalStatus.Available {
+		var zeroHash [32]byte
 		for _, seq := range seqs {
 			item := s.inputCache[seq]
 			if d, ok := bySeq[seq]; ok {
-				if d.Outcome == TermOutcomeNotApplied || d.Outcome == TermOutcomeExpiredNotApplied {
+				if d.PayloadHash != zeroHash && d.PayloadHash != item.frame.PayloadHash {
+					continue
+				}
+				if d.Outcome == TermOutcomeInputBlocked || d.Outcome == TermOutcomeExpiredNotApplied {
+					unsentDrafts = append(unsentDrafts, item.frame)
+				} else if finalStatus.Final && d.Outcome == TermOutcomeNotApplied {
 					unsentDrafts = append(unsentDrafts, item.frame)
 				}
-			} else if seq > finalStatus.State.ToDaemon.Processed && (s.failedInputSeq == 0 || seq > s.failedInputSeq) {
-				if s.failedInputSeq == 0 {
-					unsentDrafts = append(unsentDrafts, item.frame)
-				}
+			} else if finalStatus.Final && seq > finalStatus.State.ToDaemon.Processed && (s.failedInputSeq == 0 || seq > s.failedInputSeq) {
+				unsentDrafts = append(unsentDrafts, item.frame)
 			}
 		}
 	}

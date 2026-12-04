@@ -1204,6 +1204,10 @@ func (c *Coordinator) handleInboundTerminalControl(now int64, r *coordRound, o p
 				snapFinal := snap
 				snapFinal.Final = true
 				ct.finalStatus = &snapFinal
+			} else if ct.stream.HasVerifiedUnappliedDetail(snap) {
+				snapAvail := snap
+				snapAvail.Final = false
+				ct.finalStatus = &snapAvail
 			}
 			c.emit(CoordTerminalState{
 				StreamID:          ct.streamID,
