@@ -63,6 +63,7 @@ public func attachmentIOErrorKind(for error: Error) -> PBAttachmentIOErrorKind {
     if let e = error as? UserError, let kind = e.problemKind {
         switch kind {
         case .originalTooLarge: return .originalTooLarge
+        case .compressedTooLarge: return .compressedTooLarge
         case .dimensions: return .dimensions
         case .sourceMissing: return .sourceMissing
         case .decode: return .decode
@@ -103,48 +104,76 @@ public func isMissingFileError(_ error: Error) -> Bool {
     }
 }
 
-/// The most bytes read of what was picked: three times an original's limit
-/// for an original (metadata may be most of it), 80 MB for one to compress.
-public func pickedReadLimit(original: Bool, originalMaxBytes: Int64) -> Int64 {
-    original ? originalMaxBytes * 3 : 80 * 1024 * 1024
-}
+/// OS picker / pasteboard safety cap (80 MiB) to avoid OOM before Core receives a candidate.
+public let maxPickerReadBytes: Int64 = 80 * 1024 * 1024
 
-/// Refuses a picked file larger than what is read of one.
-public func checkPicked(bytes: Int64, original: Bool, originalMaxBytes: Int64) throws {
-    let limit = pickedReadLimit(original: original, originalMaxBytes: originalMaxBytes)
-    if bytes > limit {
-        throw ImageTooLarge(L10nMessage.imageIosImageExceedsMb(count: Int(limit / 1024 / 1024)), ioKind: .dimensions)
+/// Core-supplied image preparation policy from `AttachmentPrepareImageEffect`.
+public struct ImagePrepareParams: Equatable, Sendable {
+    public var original: Bool
+    public var maxOriginalBytes: Int64
+    public var maxDimensionPx: Int
+    public var maxCompressedBytes: Int
+    public var maxSourceReadBytes: Int64
+    public var jpegQualities: [Int]
+    public var shrinkPercent: Int
+    public var minDimensionPx: Int
+    public var originalReencodeJpegQuality: Int
+
+    public init(
+        original: Bool,
+        maxOriginalBytes: Int64,
+        maxDimensionPx: Int,
+        maxCompressedBytes: Int,
+        maxSourceReadBytes: Int64,
+        jpegQualities: [Int],
+        shrinkPercent: Int,
+        minDimensionPx: Int,
+        originalReencodeJpegQuality: Int
+    ) {
+        self.original = original
+        self.maxOriginalBytes = maxOriginalBytes
+        self.maxDimensionPx = maxDimensionPx
+        self.maxCompressedBytes = maxCompressedBytes
+        self.maxSourceReadBytes = maxSourceReadBytes
+        self.jpegQualities = jpegQualities
+        self.shrinkPercent = shrinkPercent
+        self.minDimensionPx = minDimensionPx
+        self.originalReencodeJpegQuality = originalReencodeJpegQuality
+    }
+
+    public init(effect: PBAttachmentPrepareImageEffect) {
+        self.init(
+            original: effect.original,
+            maxOriginalBytes: effect.maxOriginalBytes,
+            maxDimensionPx: Int(effect.maxDimensionPx),
+            maxCompressedBytes: Int(effect.maxCompressedBytes),
+            maxSourceReadBytes: effect.maxSourceReadBytes,
+            jpegQualities: effect.jpegQualities.map(Int.init),
+            shrinkPercent: Int(effect.shrinkPercent),
+            minDimensionPx: Int(effect.minDimensionPx),
+            originalReencodeJpegQuality: Int(effect.originalReencodeJpegQuality)
+        )
     }
 }
 
-/// Reads a picked file, unless it is larger than the most that is ever read
-/// of one: its size is asked for first, so that such a file never comes
-/// into memory.
-public func readPicked(_ file: URL) throws -> Data {
+/// Refuses a source payload larger than `maxSourceReadBytes`.
+/// Reports `.originalTooLarge` in original mode and `.dimensions` in compressed mode.
+public func checkSourceReadLimit(bytes: Int64, original: Bool, maxSourceReadBytes: Int64) throws {
+    guard maxSourceReadBytes > 0, bytes > maxSourceReadBytes else { return }
+    let mb = max(1, Int(maxSourceReadBytes / 1024 / 1024))
+    throw ImageTooLarge(
+        L10nMessage.imageIosImageExceedsMb(count: mb),
+        ioKind: original ? .originalTooLarge : .dimensions
+    )
+}
+
+/// Reads a picked file, unless it is larger than `maxBytes`: its size is asked for first,
+/// so that such a file never comes into memory.
+public func readPicked(_ file: URL, maxBytes: Int64 = maxPickerReadBytes) throws -> Data {
     let size = try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int64 ?? 0
-    try checkPicked(bytes: size, original: false, originalMaxBytes: 0)
+    try checkSourceReadLimit(bytes: size, original: false, maxSourceReadBytes: maxBytes)
     return try Data(contentsOf: file)
 }
-
-/// What to try next when a compressed image came out at `bytes`.
-public enum CompressStep: Equatable, Sendable {
-    /// Encode again at this JPEG quality.
-    case quality(Int)
-    /// Shrink both sides to 80% and encode again.
-    case shrink
-}
-
-/// The next step towards `targetBytes`, or nil when the image is
-/// small enough or nothing more is to be tried: the quality goes down from
-/// 85 in tens while it is above 60, then the picture shrinks until its long
-/// side is 800. A PNG, which has no quality, only shrinks.
-public func nextCompressStep(bytes: Int, quality: Int, longSide: Int, png: Bool, targetBytes: Int) -> CompressStep? {
-    guard bytes > targetBytes, quality > 60 || longSide > 800 else { return nil }
-    return !png && quality > 60 ? .quality(quality - 10) : .shrink
-}
-
-/// One side after shrinking to 80%, never under a pixel.
-public func shrunkSide(_ n: Int) -> Int { max(1, Int(Double(n) * 0.8)) }
 
 /// Pixels this process may decode at once: the fixed cap, and a share of
 /// the memory that leaves room for a second copy and the encoded bytes.
@@ -266,49 +295,82 @@ func encodeImage(_ image: CGImage, png: Bool, quality: Int) throws -> Data {
     return png ? try stripPng(out as Data) : try stripJpeg(out as Data)
 }
 
-/// Prepares one picked image using the exact limits supplied by Core's `AttachmentPrepareImageEffect`.
+/// Prepares one picked image using the exact policy supplied by Core's `AttachmentPrepareImageEffect`.
 public func prepareImageNow(
     _ data: Data,
-    original: Bool,
-    originalMaxBytes: Int64,
-    maxDimensionPx: Int,
-    maxCompressedBytes: Int,
-    budget: Int64? = nil
+    params: ImagePrepareParams,
+    budget: Int64? = nil,
+    onCompressAttempt: ((Int, Int, Int, Bool) -> Void)? = nil
 ) throws -> PreparedImage {
-    try checkPicked(bytes: Int64(data.count), original: original, originalMaxBytes: originalMaxBytes)
-    let tooLarge = ImageTooLarge(L10nMessage.imageIosOriginalExceedsMb(count: Int(originalMaxBytes / 1024 / 1024)), ioKind: .originalTooLarge)
-    if original {
+    try checkSourceReadLimit(bytes: Int64(data.count), original: params.original, maxSourceReadBytes: params.maxSourceReadBytes)
+    let tooLarge = ImageTooLarge(
+        L10nMessage.imageIosOriginalExceedsMb(count: max(1, Int(params.maxOriginalBytes / 1024 / 1024))),
+        ioKind: .originalTooLarge
+    )
+    if params.original {
         if let clean = try stripOriginal(data), let format = detectFormat(clean) {
-            if Int64(clean.count) > originalMaxBytes { throw tooLarge }
+            if Int64(clean.count) > params.maxOriginalBytes { throw tooLarge }
             let size = imagePixelSize(clean)
             return PreparedImage(bytes: clean, format: format, width: size?.w ?? 0, height: size?.h ?? 0)
         }
         let turned = detectFormat(data) != nil
         let d = try decodeUpright(data, maxLong: 0, budget: budget)
         let png = d.alpha
-        let out = try encodeImage(d.image, png: png, quality: turned ? 100 : 95)
-        if Int64(out.count) > originalMaxBytes { throw tooLarge }
+        let reencodeQuality = turned ? 100 : max(1, min(100, params.originalReencodeJpegQuality))
+        let out = try encodeImage(d.image, png: png, quality: reencodeQuality)
+        if Int64(out.count) > params.maxOriginalBytes { throw tooLarge }
         return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: d.image.width, height: d.image.height)
     }
-    let d = try decodeUpright(data, maxLong: maxDimensionPx, budget: budget)
+
+    let d = try decodeUpright(data, maxLong: params.maxDimensionPx, budget: budget)
     var image = d.image
     let png = d.alpha
-    var quality = 85
-    var out = try encodeImage(image, png: png, quality: quality)
-    while let step = nextCompressStep(
-        bytes: out.count,
-        quality: quality,
-        longSide: max(image.width, image.height),
-        png: png,
-        targetBytes: maxCompressedBytes
-    ) {
-        switch step {
-        case .quality(let q): quality = q
-        case .shrink: image = try scaled(image, width: shrunkSide(image.width), height: shrunkSide(image.height))
+    let qualities = (params.jpegQualities.isEmpty ? [85] : params.jpegQualities).map { max(1, min(100, $0)) }
+    let lowestQuality = qualities.last!
+    let minDim = max(1, params.minDimensionPx)
+    let shrinkPct = (1...99).contains(params.shrinkPercent) ? params.shrinkPercent : 80
+    let initW = image.width
+    let initH = image.height
+
+    // Phase 1: try the quality ladder once at the initial scaled size (PNG skips quality loop).
+    if png {
+        onCompressAttempt?(image.width, image.height, 100, true)
+        let out = try encodeImage(image, png: true, quality: 100)
+        if out.count <= params.maxCompressedBytes {
+            return PreparedImage(bytes: out, format: .png, width: image.width, height: image.height)
         }
-        out = try encodeImage(image, png: png, quality: quality)
+    } else {
+        for q in qualities {
+            onCompressAttempt?(image.width, image.height, q, false)
+            let out = try encodeImage(image, png: false, quality: q)
+            if out.count <= params.maxCompressedBytes {
+                return PreparedImage(bytes: out, format: .jpeg, width: image.width, height: image.height)
+            }
+        }
     }
-    return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: image.width, height: image.height)
+
+    // Phase 2: shrink at fixed lowest quality (or PNG) down to minDimensionPx.
+    var longSide = max(image.width, image.height)
+    while longSide > minDim {
+        var nextLong = max(minDim, (longSide * shrinkPct) / 100)
+        if nextLong >= longSide { nextLong = longSide - 1 }
+        let (nextW, nextH): (Int, Int)
+        if initW >= initH {
+            nextW = nextLong
+            nextH = max(1, Int((Double(initH) * Double(nextLong) / Double(initW)).rounded()))
+        } else {
+            nextH = nextLong
+            nextW = max(1, Int((Double(initW) * Double(nextLong) / Double(initH)).rounded()))
+        }
+        image = try scaled(image, width: nextW, height: nextH)
+        longSide = max(image.width, image.height)
+        onCompressAttempt?(image.width, image.height, png ? 100 : lowestQuality, png)
+        let out = try encodeImage(image, png: png, quality: lowestQuality)
+        if out.count <= params.maxCompressedBytes {
+            return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: image.width, height: image.height)
+        }
+    }
+    throw ImageTooLarge(L10nMessage.imageCompressedTooLarge(), ioKind: .compressedTooLarge)
 }
 
 /// One image is prepared at a time, off whatever thread asked.
@@ -317,22 +379,13 @@ private let preparing = DispatchQueue(label: "remote-agent.image-prepare", qos: 
 /// Prepares one picked image (`prepareImageNow`) after the ones asked for before it.
 public func prepareImage(
     _ data: Data,
-    original: Bool,
-    originalMaxBytes: Int64,
-    maxDimensionPx: Int,
-    maxCompressedBytes: Int
+    params: ImagePrepareParams
 ) async throws -> PreparedImage {
     try await withCheckedThrowingContinuation { done in
         preparing.async {
             done.resume(with: Result {
                 try autoreleasepool {
-                    try prepareImageNow(
-                        data,
-                        original: original,
-                        originalMaxBytes: originalMaxBytes,
-                        maxDimensionPx: maxDimensionPx,
-                        maxCompressedBytes: maxCompressedBytes
-                    )
+                    try prepareImageNow(data, params: params)
                 }
             })
         }
@@ -340,7 +393,7 @@ public func prepareImage(
 }
 
 /// A small picture of encoded image bytes, upright, for a thumbnail: decoded at that size, not from the whole picture.
-public func thumbnailImage(_ data: Data, maxLong: Int = 256) -> CGImage? {
+public func thumbnailImage(_ data: Data, maxLong: Int) -> CGImage? {
     guard let (src, _, _, _, _) = source(data) else { return nil }
     let options: [CFString: Any] = [
         kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -351,8 +404,14 @@ public func thumbnailImage(_ data: Data, maxLong: Int = 256) -> CGImage? {
     return CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary)
 }
 
-/// Encodes a stripped upright thumbnail (JPEG) for compact persistence under `thumb_ref`.
-public func thumbnailData(_ data: Data, maxLong: Int = 256) -> Data? {
+/// Encodes a stripped upright thumbnail (JPEG) for compact persistence under `thumb_ref`,
+/// honoring Core's `thumbnail_max_dimension_px`, `thumbnail_jpeg_quality`, and `thumbnail_skip_bytes`.
+public func thumbnailData(_ data: Data, maxLong: Int, jpegQuality: Int, skipBytes: Int64) -> Data? {
+    if skipBytes > 0, Int64(data.count) <= skipBytes { return data }
+    guard maxLong > 0 else { return data }
+    if let size = imagePixelSize(data), max(size.w, size.h) <= maxLong { return data }
     guard let cg = thumbnailImage(data, maxLong: maxLong) else { return nil }
-    return try? encodeImage(cg, png: false, quality: 80)
+    let q = max(1, min(100, jpegQuality))
+    guard let encoded = try? encodeImage(cg, png: false, quality: q), !encoded.isEmpty else { return data }
+    return encoded.count < data.count ? encoded : data
 }

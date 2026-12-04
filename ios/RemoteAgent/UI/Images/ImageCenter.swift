@@ -662,7 +662,7 @@ final class ImageCenter {
                         }
                     }
                 }
-                try checkPicked(bytes: Int64(data.count), original: false, originalMaxBytes: 0)
+                try checkSourceReadLimit(bytes: Int64(data.count), original: false, maxSourceReadBytes: maxPickerReadBytes)
                 return data
             } catch let tooLarge as ImageTooLarge {
                 throw tooLarge

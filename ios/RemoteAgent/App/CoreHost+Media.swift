@@ -878,19 +878,18 @@ extension CoreHost {
                 let raw = try store.readBlob(eff.sourceRef)
                 readingSource = false
                 try Task.checkCancellation()
-                let prepared = try await prepareImage(
-                    raw,
-                    original: eff.original,
-                    originalMaxBytes: eff.maxOriginalBytes,
-                    maxDimensionPx: Int(eff.maxDimensionPx),
-                    maxCompressedBytes: Int(eff.maxCompressedBytes)
-                )
+                let prepared = try await prepareImage(raw, params: ImagePrepareParams(effect: eff))
                 try Task.checkCancellation()
                 let digest = Data(SHA256.hash(data: prepared.bytes))
                 let prepRef = try store.storeBlob(prepared.bytes, prefix: "prep")
                 storedPreparedRef = prepRef
                 var thumbRef = ""
-                if let thumbBytes = thumbnailData(prepared.bytes, maxLong: 256) {
+                if let thumbBytes = thumbnailData(
+                    prepared.bytes,
+                    maxLong: Int(eff.thumbnailMaxDimensionPx),
+                    jpegQuality: Int(eff.thumbnailJpegQuality),
+                    skipBytes: eff.thumbnailSkipBytes
+                ) {
                     thumbRef = try store.storeBlob(thumbBytes, prefix: "thumb")
                     storedThumbRef = thumbRef
                 }

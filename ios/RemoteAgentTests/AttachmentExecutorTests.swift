@@ -396,11 +396,60 @@ private final class FakeUploadDaemon: @unchecked Sendable {
                 $0.maxOriginalBytes = 20 * 1024 * 1024
                 $0.maxDimensionPx = 2048
                 $0.maxCompressedBytes = 900 * 1024
+                $0.maxSourceReadBytes = 80 * 1024 * 1024
+                $0.jpegQualities = [85, 75, 65, 55]
+                $0.shrinkPercent = 80
+                $0.minDimensionPx = 800
+                $0.originalReencodeJpegQuality = 95
+                $0.thumbnailMaxDimensionPx = 256
+                $0.thumbnailJpegQuality = 80
+                $0.thumbnailSkipBytes = 64 * 1024
             })
             #expect(!lockedRes.ok)
             #expect(lockedRes.errorKind == .other)
             #expect(!lockedRes.isReadingSource)
             #expect(lockedRes.errorDetail == "vault_locked")
+        }
+
+        // 1b) Transparent PNG over compressed budget stops at minDimensionPx and reports COMPRESSED_TOO_LARGE
+        //     (and original read limit overflow reports ORIGINAL_TOO_LARGE, not DIMENSIONS).
+        try await withHarness(store: writerStore, persist: false) { hPolicy in
+            let compTooLarge = await hPolicy.host.prepareImageForTesting(.with {
+                $0.opID = 103
+                $0.scope = .session("s1")
+                $0.itemID = "img-comp-too-large"
+                $0.sourceRef = srcRef
+                $0.original = false
+                $0.maxOriginalBytes = 20 * 1024 * 1024
+                $0.maxDimensionPx = 2048
+                $0.maxCompressedBytes = 1
+                $0.maxSourceReadBytes = 80 * 1024 * 1024
+                $0.jpegQualities = [85, 75, 65, 55]
+                $0.shrinkPercent = 80
+                $0.minDimensionPx = 800
+                $0.originalReencodeJpegQuality = 95
+                $0.thumbnailMaxDimensionPx = 256
+                $0.thumbnailJpegQuality = 80
+                $0.thumbnailSkipBytes = 64 * 1024
+            })
+            #expect(!compTooLarge.ok)
+            #expect(compTooLarge.errorKind == .compressedTooLarge)
+
+            let origReadTooLarge = await hPolicy.host.prepareImageForTesting(.with {
+                $0.opID = 104
+                $0.scope = .session("s1")
+                $0.itemID = "img-orig-read-too-large"
+                $0.sourceRef = srcRef
+                $0.original = true
+                $0.maxOriginalBytes = 1
+                $0.maxSourceReadBytes = 1
+                $0.originalReencodeJpegQuality = 95
+                $0.thumbnailMaxDimensionPx = 256
+                $0.thumbnailJpegQuality = 80
+                $0.thumbnailSkipBytes = 64 * 1024
+            })
+            #expect(!origReadTooLarge.ok)
+            #expect(origReadTooLarge.errorKind == .originalTooLarge)
         }
 
         // 2) Cancelling the parent task must propagate into the detached worker (`canceled` instead of proceeding).
@@ -591,7 +640,7 @@ private final class FakeUploadDaemon: @unchecked Sendable {
         let hugeURL = tmpDir.appending(path: "huge.tiff")
         FileManager.default.createFile(atPath: hugeURL.path, contents: nil)
         let fh = try FileHandle(forWritingTo: hugeURL)
-        try fh.truncate(atOffset: UInt64(pickedReadLimit(original: false, originalMaxBytes: 0)) + 1)
+        try fh.truncate(atOffset: UInt64(maxPickerReadBytes) + 1)
         try fh.close()
 
         let hugeProvider = NSItemProvider()
