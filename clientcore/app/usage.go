@@ -308,7 +308,7 @@ func (c *Core) viewUsage(req *corev1.UsageScreenRequest) (*corev1.ViewModel, err
 }
 
 func (c *Core) appendUsageRender(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
-	want := c.m.usageDirty || (c.m.usageActive && (syncDirty.SyncState || syncDirty.Home))
+	want := c.m.usageDirty || syncDirty.Connection || syncDirty.Machines || syncDirty.Security || syncDirty.Calendar
 	c.m.usageDirty = false
 	if !want {
 		return effects
@@ -491,16 +491,10 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		entry := c.m.ensureUsageEntry(key)
 		entry.Cached = proto.CloneOf(snap)
 		entry.CachedAtMs = snap.GeneratedAtMs
-		if c.m.usageActive {
-			c.m.usageDirty = true
-		}
-		if c.m.settings != nil && c.m.settings.Active {
-			c.m.settingsDirty.MachineStatus = true
-			c.m.settingsDirty.MachineSettings = true
-		}
-		if c.hasSessionListeners() {
-			c.m.ensureSessionStore().pendingDirty = true
-		}
+		c.m.usageDirty = true
+		c.m.settingsDirty.MachineStatus = true
+		c.m.settingsDirty.MachineSettings = true
+		c.m.ensureSessionStore().pendingDirty = true
 
 	case *corev1.SettingsEvent_UsageCacheWritten:
 		if k.UsageCacheWritten == nil || k.UsageCacheWritten.MachineId == "" {
@@ -687,16 +681,10 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 		}
 	}
 
-	if c.m.usageActive {
-		c.m.usageDirty = true
-	}
-	if c.m.settings != nil && c.m.settings.Active {
-		c.m.settingsDirty.MachineStatus = true
-		c.m.settingsDirty.MachineSettings = true
-	}
-	if c.hasSessionListeners() {
-		c.m.ensureSessionStore().pendingDirty = true
-	}
+	c.m.usageDirty = true
+	c.m.settingsDirty.MachineStatus = true
+	c.m.settingsDirty.MachineSettings = true
+	c.m.ensureSessionStore().pendingDirty = true
 	dirty.MarkSessionData()
 	return out
 }

@@ -1334,12 +1334,18 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 
 func (c *Core) appendSessionRenderTarget(dirty sync.DirtyFlags, effects []*corev1.Effect) []*corev1.Effect {
 	store := c.m.sessions
-	hasSessionListeners := c.hasSessionListeners()
 	pendingDirty := store != nil && store.pendingDirty
 	if store != nil {
 		store.pendingDirty = false
 	}
-	wantSession := pendingDirty || (hasSessionListeners && (dirty.Connection || dirty.SessionData || dirty.Home || dirty.Direct))
+	wantSession := pendingDirty ||
+		dirty.Sessions ||
+		dirty.Machines ||
+		dirty.Connection ||
+		dirty.Security ||
+		dirty.Direct ||
+		dirty.SessionData ||
+		dirty.Calendar
 	if !wantSession {
 		return effects
 	}

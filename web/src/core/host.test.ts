@@ -479,8 +479,8 @@ test("viewSession invalidates cached not-found result when HOME renders before w
     await vi.waitFor(() => expect(host.viewConnection().connected).toBe(true));
 
     // Reading viewSession before watchSession/sessionOpen while listRemoteSessions is still
-    // in flight caches found=false. Core intentionally omits SCREEN_TARGET_SESSION when no
-    // session is opened/watched, so CoreHost must clear sessionCache on HOME/CONNECTION renders.
+    // in flight caches found=false. Core directly emits SCREEN_TARGET_SESSION when the
+    // session directory updates, invalidating the cached entry without shell fan-out guesses.
     expect(host.viewSession("s").header?.found).toBe(false);
 
     releaseSessions();
@@ -572,13 +572,14 @@ test("flushRenders skips unsubscribed/uncached settings targets and unrelated wa
     expect(onSession).not.toHaveBeenCalled();
     expect(onSettings).not.toHaveBeenCalled();
 
-    // Simulated HOME-only render effect (without SESSION in Core's RenderEffect) while a session is watched:
-    // must NOT fan out to watched SESSION or unsubscribed/uncached settings tabs.
+    // Simulated HOME-only render effect (without SESSION/SETTINGS in Core's RenderEffect):
+    // CoreHost trusts Core's RenderEffect targets directly with zero shell-side fan-out.
     const dirtyTargets = (host as unknown as { dirtyTargets: Set<ScreenTarget>; flushRenders(): void });
     dirtyTargets.dirtyTargets.add(ScreenTarget.HOME);
     dirtyTargets.flushRenders();
     expect(host.version(ScreenTarget.SESSION)).toBe(sessionVerBefore);
     expect(onSession).not.toHaveBeenCalled();
+    expect(onSettings).not.toHaveBeenCalled();
     expect(host.version(ScreenTarget.QUOTA)).toBe(quotaVerBefore);
     expect(host.version(ScreenTarget.USAGE)).toBe(usageVerBefore);
     expect(host.version(ScreenTarget.DIRECT_DIAGNOSTICS)).toBe(diagVerBefore);

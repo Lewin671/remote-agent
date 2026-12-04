@@ -86,7 +86,8 @@ func (e *Engine) startRefresh(ctx *StepContext) {
 			e.w.SessionListError = world.Reason{}
 			e.w.World.SessionListError = ""
 		}
-		ctx.Dirty.Add(true, true, false)
+		ctx.Dirty.MarkMachines()
+		ctx.Dirty.MarkSessions()
 		return
 	}
 	e.refreshRun++
@@ -280,7 +281,7 @@ func (e *Engine) handleDevicesFetched(ctx *StepContext, ev devicesFetchedResult)
 	if ev.Error != "" {
 		e.devicesLoadFailed = true
 		e.devicesError = world.PlainReason(ev.Error)
-		ctx.Dirty.MarkSyncState()
+		ctx.Dirty.MarkDevices()
 		return
 	}
 	e.devicesApplyGen++

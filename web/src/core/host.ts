@@ -113,22 +113,15 @@ export interface CoreHostOptions {
   onAccountRuntimeChanged?: (eff: AccountRuntimeChangedEffect) => void;
 }
 
-const SETTINGS_TARGETS = [
-  ScreenTarget.SETTINGS, ScreenTarget.MACHINE_STATUS, ScreenTarget.MACHINE_SETTINGS,
-  ScreenTarget.QUOTA, ScreenTarget.DEVICES, ScreenTarget.CLIENT_DETAIL,
-  ScreenTarget.USAGE, ScreenTarget.DIRECT_DIAGNOSTICS,
-];
-
-const SECURITY_TARGETS = [
-  ScreenTarget.APP_ROOT, ScreenTarget.ONBOARDING, ScreenTarget.ADD_DEVICE,
-  ScreenTarget.ACCOUNT_SECURITY, ScreenTarget.HANDOFF, ScreenTarget.EXIT_CONFIRM,
-];
-
 const ALL_TARGETS = [
   ScreenTarget.HOME, ScreenTarget.PROJECT, ScreenTarget.SESSION, ScreenTarget.NEW_SESSION,
   ScreenTarget.CONNECTION, ScreenTarget.SCHEDULES, ScreenTarget.SCHEDULE_DETAIL,
   ScreenTarget.SCHEDULE_FORM, ScreenTarget.SCHEDULE_SESSION_STRIP, ScreenTarget.ATTACHMENT_DRAFT,
-  ...SETTINGS_TARGETS, ...SECURITY_TARGETS,
+  ScreenTarget.SETTINGS, ScreenTarget.MACHINE_STATUS, ScreenTarget.MACHINE_SETTINGS,
+  ScreenTarget.QUOTA, ScreenTarget.DEVICES, ScreenTarget.CLIENT_DETAIL,
+  ScreenTarget.USAGE, ScreenTarget.DIRECT_DIAGNOSTICS,
+  ScreenTarget.APP_ROOT, ScreenTarget.ONBOARDING, ScreenTarget.ADD_DEVICE,
+  ScreenTarget.ACCOUNT_SECURITY, ScreenTarget.HANDOFF, ScreenTarget.EXIT_CONFIRM,
 ];
 
 type ScreenReq = NonNullable<Parameters<typeof create<typeof ScreenSchema>>[1]>["screen"];
@@ -993,38 +986,6 @@ export class CoreHost {
     if (this.dirtyTargets.size === 0) return;
     const targets = [...this.dirtyTargets];
     this.dirtyTargets.clear();
-
-    if (targets.includes(ScreenTarget.CONNECTION) || targets.includes(ScreenTarget.HOME)) {
-      if (!targets.includes(ScreenTarget.SESSION)) {
-        const hasSessionListeners = (this.listeners.get(ScreenTarget.SESSION)?.size ?? 0) > 0;
-        const sessionCache = this.mapCaches.get(ScreenTarget.SESSION);
-        if (this.media.watchedSessionCount === 0) {
-          // Core omits SCREEN_TARGET_SESSION when no session is watched/opened;
-          // invalidate only if a cached view or subscriber exists so un-watched
-          // not-found lookups refresh once sessions arrive.
-          if ((sessionCache?.size ?? 0) > 0 || hasSessionListeners) {
-            this.invalidateTarget(ScreenTarget.SESSION);
-            if (hasSessionListeners) targets.push(ScreenTarget.SESSION);
-          }
-        } else if (sessionCache && sessionCache.size > 0) {
-          // While sessions are watched, Core emits SCREEN_TARGET_SESSION whenever
-          // a watched session changes; only evict stale not-found entries.
-          for (const [k, entry] of sessionCache) {
-            if (!(entry.vm as SessionViewModel).header?.found) sessionCache.delete(k);
-          }
-        }
-      }
-      for (const st of SETTINGS_TARGETS) {
-        if (!targets.includes(st)) {
-          const hasListeners = (this.listeners.get(st)?.size ?? 0) > 0;
-          const hasCache = this.singleCaches.has(st) || (this.mapCaches.get(st)?.size ?? 0) > 0;
-          if (hasListeners || hasCache) {
-            this.invalidateTarget(st);
-            if (hasListeners) targets.push(st);
-          }
-        }
-      }
-    }
     for (const target of targets) {
       const listeners = this.listeners.get(target);
       if (listeners) for (const fn of [...listeners]) fn();

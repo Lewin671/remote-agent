@@ -2782,7 +2782,8 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		nil,
 	)
 
-	// Before opening/watching any session, Home/Usage ticks must NOT emit SCREEN_TARGET_SESSION.
+	// Pure Home UI actions (HomeSetFilter) must NOT emit SCREEN_TARGET_SESSION,
+	// either before or while sessions are opened/watched.
 	bHomeBefore := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 40,
 		MonoMs: 1_040,
@@ -2812,7 +2813,7 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		})
 	}
 
-	// While active, Home and Usage ticks DO emit SCREEN_TARGET_SESSION.
+	// Pure Home filter changes still do NOT dirty SESSION even while sessions are watched.
 	bHomeOpen := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 60,
 		MonoMs: 1_060,
@@ -2820,8 +2821,8 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 			HomeSetFilter: &corev1.HomeSetFilterAction{Query: "beta"},
 		}}},
 	})
-	if !batchHasRenderTarget(bHomeOpen, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
-		t.Fatalf("expected SCREEN_TARGET_SESSION while sessions are opened/watched")
+	if batchHasRenderTarget(bHomeOpen, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("unexpected SCREEN_TARGET_SESSION on pure HomeSetFilter while sessions are watched")
 	}
 
 	rawUsage, err := proto.Marshal(&v1.UsageStatsResponse{
@@ -2843,10 +2844,10 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		}}},
 	})
 	if !batchHasRenderTarget(bUsageOpen, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
-		t.Fatalf("expected SCREEN_TARGET_SESSION on UsageCacheLoaded while sessions are active")
+		t.Fatalf("expected SCREEN_TARGET_SESSION on UsageCacheLoaded")
 	}
 
-	// Unwatching s1 while s2 remains open must keep SESSION renders enabled and delete only s1 from opened.
+	// Unwatching s1 while s2 remains open deletes only s1 from opened and keeps hasSessionListeners true.
 	c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 70,
 		MonoMs: 1_070,
@@ -2854,18 +2855,8 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: false},
 		}}},
 	})
-	if c.m.sessions.opened["s1"] || !c.m.sessions.opened["s2"] {
-		t.Fatalf("expected only s2 in opened after unwatching s1, got %+v", c.m.sessions.opened)
-	}
-	bHomeOneLeft := c.Dispatch(&corev1.Event{
-		NowMs:  nowMs + 75,
-		MonoMs: 1_075,
-		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetFilter{
-			HomeSetFilter: &corev1.HomeSetFilterAction{Query: "gamma"},
-		}}},
-	})
-	if !batchHasRenderTarget(bHomeOneLeft, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
-		t.Fatalf("expected SCREEN_TARGET_SESSION while s2 is still watched")
+	if c.m.sessions.opened["s1"] || !c.m.sessions.opened["s2"] || !c.hasSessionListeners() {
+		t.Fatalf("expected only s2 in opened after unwatching s1, got %+v hasListeners=%v", c.m.sessions.opened, c.hasSessionListeners())
 	}
 
 	// Unwatching s2 drops all session listeners.
@@ -2883,7 +2874,7 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		t.Fatalf("expected no opened sessions or listeners after unwatching all, opened=%+v hasListeners=%v", c.m.sessions.opened, c.hasSessionListeners())
 	}
 
-	// Subsequent Home, Usage, and Connection ticks must NOT emit SCREEN_TARGET_SESSION or hydrate usage cache.
+	// Subsequent Home ticks must NOT emit SCREEN_TARGET_SESSION or hydrate usage cache.
 	clear(c.m.usageCacheRequested)
 	bHomeAfter := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 90,
@@ -2901,6 +2892,9 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		}
 	}
 
+	// Cross-screen data changes (UsageCacheLoaded, StreamClosed/Connection) DO propagate
+	// SCREEN_TARGET_SESSION directly from Core even without active watchers so cached views
+	// (e.g. useSessionHeader / pre-watch lookups) stay consistent without shell fan-out guesses.
 	bUsageAfter := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 100,
 		MonoMs: 1_100,
@@ -2912,8 +2906,8 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 			},
 		}}},
 	})
-	if batchHasRenderTarget(bUsageAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
-		t.Fatalf("unexpected SCREEN_TARGET_SESSION on UsageCacheLoaded after all sessions unwatched")
+	if !batchHasRenderTarget(bUsageAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION on UsageCacheLoaded cross-screen propagation")
 	}
 
 	bConnAfter := c.Dispatch(&corev1.Event{
@@ -2923,8 +2917,8 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, ErrorCode: "unavailable", Error: "closed"},
 		}}},
 	})
-	if batchHasRenderTarget(bConnAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
-		t.Fatalf("unexpected SCREEN_TARGET_SESSION on Connection tick after all sessions unwatched")
+	if !batchHasRenderTarget(bConnAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION on Connection change cross-screen propagation")
 	}
 }
 

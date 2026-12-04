@@ -2,12 +2,14 @@ package app
 
 import (
 	"bytes"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/shared/devicesec"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -365,4 +367,328 @@ func TestMachineStatusWatchLegacyEmptyWatcherID(t *testing.T) {
 	if starts != 0 || cancels != 1 {
 		t.Fatalf("legacy unwatch expected starts=0 cancels=1, got starts=%d cancels=%d", starts, cancels)
 	}
+}
+
+func collectRenderTargets(batch *corev1.EffectBatch) []corev1.ScreenTarget {
+	var out []corev1.ScreenTarget
+	for _, eff := range batch.GetEffects() {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
+			out = append(out, r.GetScreens()...)
+		}
+	}
+	return out
+}
+
+func assertRenderTargets(t *testing.T, label string, batch *corev1.EffectBatch, want []corev1.ScreenTarget, forbid []corev1.ScreenTarget) {
+	t.Helper()
+	got := collectRenderTargets(batch)
+	for _, w := range want {
+		if !slices.Contains(got, w) {
+			t.Errorf("%s: missing expected render target %v (got %v)", label, w, got)
+		}
+	}
+	for _, f := range forbid {
+		if slices.Contains(got, f) {
+			t.Errorf("%s: unexpected forbidden render target %v (got %v)", label, f, got)
+		}
+	}
+}
+
+func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	fx := testrelay.New(t, nowMs)
+	c := New()
+	defer c.Close()
+
+	// Do NOT dispatch any SettingsEvent, UsageScreenOpen, or SessionWatch before testing:
+	// cross-screen propagation must work even when no settings/usage/session event was sent yet.
+	fx.Bootstrap(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, nowMs)
+	c.m.sync.SecurityEngine().SetAuthToken("tok-matrix", nowMs+7*86_400_000)
+	startBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	legID := testrelay.FindOpenStreamLeg(startBatch.Effects)
+	readyBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 20,
+		MonoMs: 1_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 20},
+		}}},
+	})
+	var livenessTimer uint64
+	for _, eff := range readyBatch.Effects {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_LIVENESS {
+			livenessTimer = st.TimerId
+		}
+	}
+	ops := testrelay.MustFindRefreshOps(t, readyBatch.Effects)
+
+	allSettingsTargets := []corev1.ScreenTarget{
+		corev1.ScreenTarget_SCREEN_TARGET_SETTINGS,
+		corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
+		corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+		corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
+		corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
+		corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
+		corev1.ScreenTarget_SCREEN_TARGET_USAGE,
+		corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
+	}
+
+	// 1. Initial directory refresh (machines + sessions + devices) before any SessionWatch / SettingsEvent:
+	// must render HOME, PROJECT, NEW_SESSION, SESSION, and all 8 settings/usage/diagnostics targets.
+	dirBatch := deliverAppRefresh(c, nowMs+30, ops,
+		[]*v1.Machine{
+			fx.MachineWire(fx.M1, true, 0, &v1.MachineMeta{
+				Hostname:        "Mac1",
+				ProtocolVersion: 18,
+				Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+			}),
+		},
+		[]*v1.RemoteSession{
+			fx.SessionWire("s1", fx.M1, 1, 0, 0, &v1.Session{Id: "s1", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}, nil),
+		},
+		nil,
+		nil,
+	)
+	assertRenderTargets(t, "DirectoryRefresh(machines+sessions)", dirBatch,
+		append([]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		}, allSettingsTargets...),
+		nil,
+	)
+
+	// 2. Pure Home UI (HomeSetFilter): ONLY HOME; must NOT fan out to SESSION, CONNECTION, or any SETTINGS target.
+	bHomeFilter := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 40,
+		MonoMs: 1_040,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetFilter{
+			HomeSetFilter: &corev1.HomeSetFilterAction{Query: "fix"},
+		}}},
+	})
+	assertRenderTargets(t, "HomeSetFilter", bHomeFilter,
+		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_HOME},
+		append([]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+		}, allSettingsTargets...),
+	)
+
+	// 3. Pure Project UI (ProjectSetSearch): ONLY PROJECT.
+	bProjSearch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 45,
+		MonoMs: 1_045,
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectSetSearch{
+			ProjectSetSearch: &corev1.ProjectSetSearchAction{Query: "repo"},
+		}}},
+	})
+	assertRenderTargets(t, "ProjectSetSearch", bProjSearch,
+		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_PROJECT},
+		append([]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+		}, allSettingsTargets...),
+	)
+
+	// 4. Calendar update (ClockUpdated): HOME, PROJECT, QUOTA, DIRECT_DIAGNOSTICS, USAGE, SESSION;
+	// must NOT dirty CONNECTION, DEVICES, or CLIENT_DETAIL.
+	bCal := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 50,
+		MonoMs: 1_050,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{NowMs: nowMs + 50},
+		}}},
+	})
+	assertRenderTargets(t, "ClockUpdated", bCal,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
+			corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
+			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
+			corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
+		},
+	)
+
+	// 5. UsageCacheLoaded (before UsageScreenOpen or SettingsEvent): USAGE, MACHINE_STATUS, MACHINE_SETTINGS, SESSION.
+	rawUsage, err := proto.Marshal(&v1.UsageStatsResponse{
+		Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+		GeneratedAtMs: nowMs + 60,
+	})
+	if err != nil {
+		t.Fatalf("marshal usage: %v", err)
+	}
+	bUsage := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 60,
+		MonoMs: 1_060,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageCacheLoaded{
+			UsageCacheLoaded: &corev1.UsageCacheLoadedEvent{
+				MachineId:   fx.M1,
+				Preset:      v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+				RawSnapshot: rawUsage,
+			},
+		}}},
+	})
+	assertRenderTargets(t, "UsageCacheLoaded", bUsage,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
+			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
+		},
+	)
+
+	// 6. Direct preference toggle (Direct only): DIRECT_DIAGNOSTICS, SETTINGS, MACHINE_SETTINGS, SESSION;
+	// must NOT dirty HOME, QUOTA, USAGE, DEVICES, CLIENT_DETAIL.
+	bDirect := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 70,
+		MonoMs: 1_070,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: fx.M1, Enabled: false},
+		}}},
+	})
+	assertRenderTargets(t, "UpdateDirectPreference", bDirect,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
+			corev1.ScreenTarget_SCREEN_TARGET_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
+			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
+			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
+			corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
+		},
+	)
+
+	// 7. Single session EventsAppended: ONLY SESSION; must NOT dirty HOME, CONNECTION, or SETTINGS targets.
+	c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 75,
+		MonoMs: 1_075,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true},
+		}}},
+	})
+	bEv := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 80,
+		MonoMs: 1_080,
+		Domain: testrelay.EventsAppendedFrame(legID, "s1",
+			fx.StoredEventWire("s1", 1, &v1.Event{Seq: 1, Kind: &v1.Event_AgentMessage{AgentMessage: &v1.AgentMessage{Text: "hello"}}}),
+		),
+	})
+	assertRenderTargets(t, "EventsAppended(single session)", bEv,
+		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_SESSION},
+		append([]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+		}, allSettingsTargets...),
+	)
+
+	// 8. Pure Connection change without MarkAll (liveness timer crossing LeaseEndMs):
+	// must emit CONNECTION, SESSION, and all 8 settings/usage/diagnostics targets, WITHOUT HOME.
+	if livenessTimer == 0 {
+		t.Fatal("expected liveness timer from StreamReady")
+	}
+	bConnOnly := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_000,
+		MonoMs: 2_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: livenessTimer, Kind: corev1.TimerKind_TIMER_KIND_LIVENESS},
+		}}},
+	})
+	assertRenderTargets(t, "ConnectionOnly(lease expiry)", bConnOnly,
+		append([]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		}, allSettingsTargets...),
+		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_HOME},
+	)
+
+	// 9. LocaleChanged (zh-CN -> en): USAGE, MACHINE_STATUS, MACHINE_SETTINGS, SESSION.
+	bLocale := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_010,
+		MonoMs: 2_010,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_LocaleChanged{
+			LocaleChanged: &corev1.LocaleChangedEvent{UiLocale: "en"},
+		}}},
+	})
+	assertRenderTargets(t, "LocaleChanged", bLocale,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
+		},
+	)
+
+	// 10. Devices-only error (ListDevices failure): SETTINGS, MACHINE_SETTINGS, DEVICES, CLIENT_DETAIL;
+	// must NOT dirty HOME, QUOTA, USAGE, or MACHINE_STATUS.
+	devReqBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_020,
+		MonoMs: 2_020,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RefreshDevices{
+			RefreshDevices: &corev1.RefreshDevicesAction{},
+		}}},
+	})
+	var devOpID uint64
+	for _, eff := range devReqBatch.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES {
+			devOpID = rpc.OpId
+		}
+	}
+	if devOpID == 0 {
+		t.Fatal("expected LIST_DEVICES RelayRpc from RefreshDevicesAction")
+	}
+	bDevErr := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + int64(devicesec.Lease) + 1_030,
+		MonoMs: 2_030,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:               devOpID,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+			},
+		}}},
+	})
+	assertRenderTargets(t, "DevicesError", bDevErr,
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
+			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
+			corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
+		},
+		[]corev1.ScreenTarget{
+			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
+			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
+			corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
+		},
+	)
 }

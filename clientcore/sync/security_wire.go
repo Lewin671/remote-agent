@@ -1499,7 +1499,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		if e.wantAllSessions && e.w.World.SessionsNext != nil {
 			e.RequestMoreSessions(stepCtx)
 		}
-		stepCtx.Dirty.Add(true, true, false)
+		stepCtx.Dirty.MarkSessions()
 	case dirKindSessionByID:
 		if !e.running {
 			return
@@ -1580,6 +1580,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		e.pruneUntrustedCaches(stepCtx)
 		e.maybeDescribeSelf(stepCtx)
 		stepCtx.Dirty.Add(true, false, false)
+		stepCtx.Dirty.MarkDevices()
 		stepCtx.Dirty.MarkSecurity()
 	case dirKindPrefsLoad:
 		var dp *decodedPrefs
@@ -2325,6 +2326,7 @@ func (e *Engine) DemoRenameDevice(ctx *StepContext, deviceID, name string) {
 	dev.Meta.Name = name
 	dev.MetaRev++
 	ctx.Dirty.Add(true, true, false)
+	ctx.Dirty.MarkDevices()
 }
 
 // DemoRemoveDevice removes a device from the SeedDemoWorld directory (archiving machines).

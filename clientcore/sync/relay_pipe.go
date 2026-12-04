@@ -1588,6 +1588,7 @@ func (e *Engine) handleStreamRawFrame(ctx *StepContext, ev *corev1.StreamRawFram
 			}
 			e.requestSyncSecurity(ctx, true)
 			ctx.Dirty.Add(true, false, false)
+			ctx.Dirty.MarkDevices()
 			ctx.Dirty.MarkSecurity()
 		}
 	}

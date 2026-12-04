@@ -214,7 +214,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	effects = c.appendSettingsRender(effects, stepRes.Dirty)
 	effects = c.appendUsageRender(effects, stepRes.Dirty)
 	effects = c.appendSessionRenderTarget(stepRes.Dirty, effects)
-	effects = c.appendAttachmentDraftRenderTarget(effects)
+	effects = c.appendAttachmentDraftRenderTarget(effects, stepRes.Dirty)
 	effects = c.m.mergeScheduleRender(effects)
 	effects = c.appendSecurityRender(effects, stepRes.Dirty)
 	return &corev1.EffectBatch{Effects: effects}
@@ -444,9 +444,8 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				}
 			}
 			dirty.Add(false, false, true)
-			if c.m.settings != nil && c.m.settings.Active {
-				c.m.settingsDirty.MachineSettings = true
-			}
+			c.m.settingsDirty.MachineSettings = true
+			c.m.ensureSessionStore().pendingDirty = true
 
 		case cmdKindGetSettings:
 			se := c.m.state.MachineSettings[meta.machineID]
@@ -461,12 +460,10 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				se.Error = ""
 				se.ErrorText = nil
 				if c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, se.Settings) {
-					dirty.Add(true, true, true)
+					dirty.MarkMachines()
 					c.m.markAllScheduleScreensDirty()
 					c.m.usageDirty = true
-					if c.m.settings != nil {
-						c.m.settingsDirty.markAll()
-					}
+					c.m.settingsDirty.markAll()
 				}
 			} else {
 				se.ErrorText = screens.ReasonText(sc.ErrorReason)
@@ -477,9 +474,8 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 			}
 			effects = append(effects, c.onGetSettingsSettled(sc, meta)...)
 			dirty.Add(false, false, true)
-			if c.m.settings != nil && c.m.settings.Active {
-				c.m.settingsDirty.MachineSettings = true
-			}
+			c.m.settingsDirty.MachineSettings = true
+			c.m.ensureSessionStore().pendingDirty = true
 
 		case cmdKindToggleMachineAgent:
 			effects = append(effects, c.onToggleMachineAgentSettled(sc, meta, &dirty)...)
@@ -654,9 +650,6 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 
 	if res.Dirty.Home || res.Dirty.SyncState {
 		c.reconcileWatchedMachinePolls(&effects)
-		if c.m.usageActive {
-			c.m.usageDirty = true
-		}
 		if !(res.Dirty.NewSession || dirty.NewSession) {
 			extraPrev, extraCtx := c.m.sync.BeginStep()
 			for key, d := range c.m.state.NewSessions {

@@ -396,7 +396,7 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			}
 			if changedReady {
 				e.updateLivePollers(ctx)
-				ctx.Dirty.Add(true, true, true)
+				ctx.Dirty.MarkMachines()
 			}
 			ctx.Dirty.MarkDirect()
 

@@ -66,7 +66,7 @@ const (
 	EntropyRefillCount         int32  = 16
 )
 
-// DirtyFlags marks which screens may have changed as a result of a step.
+// DirtyFlags marks which screens and shared data domains may have changed in a step.
 type DirtyFlags struct {
 	Home        bool
 	Project     bool
@@ -76,6 +76,12 @@ type DirtyFlags struct {
 	SessionData bool
 	Direct      bool
 	Security    bool
+	// Cross-screen world data domains (set only when shared domain data changes,
+	// never by pure single-screen UI actions such as HomeSetFilter or ProjectSetSearch).
+	Machines bool
+	Sessions bool
+	Devices  bool
+	Calendar bool
 }
 
 // Add merges additional dirty screen markers (and marks SyncState when any view changes).
@@ -115,13 +121,48 @@ func (d *DirtyFlags) MarkDirect() {
 	d.Direct = true
 }
 
-// MarkAll marks every non-transport screen and transitional view dirty.
+// MarkMachines marks machine directory/reachability/capabilities data and dependent list views dirty.
+func (d *DirtyFlags) MarkMachines() {
+	d.Machines = true
+	d.Home = true
+	d.Project = true
+	d.NewSession = true
+	d.SyncState = true
+}
+
+// MarkSessions marks session directory data (list/add/remove/meta/status) and dependent list views dirty.
+func (d *DirtyFlags) MarkSessions() {
+	d.Sessions = true
+	d.Home = true
+	d.Project = true
+	d.NewSession = true
+	d.SyncState = true
+}
+
+// MarkDevices marks device directory data (devices/load-error) dirty.
+func (d *DirtyFlags) MarkDevices() {
+	d.Devices = true
+	d.SyncState = true
+}
+
+// MarkCalendar marks LocalCalendar time-boundary data dirty.
+func (d *DirtyFlags) MarkCalendar() {
+	d.Calendar = true
+	d.Home = true
+	d.Project = true
+	d.SyncState = true
+}
+
+// MarkAll marks every non-transport screen and shared directory domain dirty.
 func (d *DirtyFlags) MarkAll() {
 	d.Home = true
 	d.Project = true
 	d.NewSession = true
 	d.SyncState = true
 	d.SessionData = true
+	d.Machines = true
+	d.Sessions = true
+	d.Devices = true
 }
 
 // Merge combines all dirty flags from other into d.
@@ -134,11 +175,15 @@ func (d *DirtyFlags) Merge(other DirtyFlags) {
 	d.SessionData = d.SessionData || other.SessionData
 	d.Direct = d.Direct || other.Direct
 	d.Security = d.Security || other.Security
+	d.Machines = d.Machines || other.Machines
+	d.Sessions = d.Sessions || other.Sessions
+	d.Devices = d.Devices || other.Devices
+	d.Calendar = d.Calendar || other.Calendar
 }
 
-// Any reports whether at least one screen or transitional view is dirty.
+// Any reports whether at least one screen or shared data domain is dirty.
 func (d DirtyFlags) Any() bool {
-	return d.Home || d.Project || d.NewSession || d.SyncState || d.Connection || d.SessionData || d.Direct || d.Security
+	return d.Home || d.Project || d.NewSession || d.SyncState || d.Connection || d.SessionData || d.Direct || d.Security || d.Machines || d.Sessions || d.Devices || d.Calendar
 }
 
 // ScreenTargets returns ordered corev1.ScreenTarget entries for RenderEffect.
@@ -871,7 +916,7 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 	}
 	if cal != nil {
 		e.checkLeaseClock(ctx)
-		ctx.Dirty.Add(true, true, false)
+		ctx.Dirty.MarkCalendar()
 		return true, e.finishStep(ctx)
 	}
 

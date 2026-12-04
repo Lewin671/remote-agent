@@ -2286,7 +2286,7 @@ func (c *Core) appendSecurityRender(effects []*corev1.Effect, syncDirty sync.Dir
 	}
 	sd := sc.dirty
 	sc.dirty = securityDirtyFlags{}
-	if syncDirty.Security && sc.ui.Stage == corev1.AppRootStage_APP_ROOT_STAGE_READY {
+	if (syncDirty.Security || syncDirty.Devices) && sc.ui.Stage == corev1.AppRootStage_APP_ROOT_STAGE_READY {
 		sd.AccountSecurity, sd.Handoff = true, true
 		if sc.ui.AddOpen {
 			sd.AddDevice = true

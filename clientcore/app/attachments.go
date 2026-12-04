@@ -422,11 +422,16 @@ func (c *Core) markDraftDirty(ctx *sync.StepContext, scope *corev1.DraftScope) {
 	}
 }
 
-func (c *Core) appendAttachmentDraftRenderTarget(effects []*corev1.Effect) []*corev1.Effect {
-	if c.m.attachments == nil || !c.m.attachments.dirtyDraftScreen {
+func (c *Core) appendAttachmentDraftRenderTarget(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
+	if c.m.attachments == nil {
 		return effects
 	}
+	want := c.m.attachments.dirtyDraftScreen ||
+		(len(c.m.attachments.drafts) > 0 && (syncDirty.Connection || syncDirty.Machines || syncDirty.Security))
 	c.m.attachments.dirtyDraftScreen = false
+	if !want {
+		return effects
+	}
 	for _, eff := range effects {
 		if eff != nil && eff.GetLifecycle().GetRender() != nil {
 			r := eff.GetLifecycle().GetRender()

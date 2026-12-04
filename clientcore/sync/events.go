@@ -637,7 +637,9 @@ func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEve
 	}
 	e.updateLivePollers(ctx)
 	e.syncDirectWatched(ctx)
-	ctx.Dirty.MarkSessionData()
+	if ev.Watched {
+		ctx.Dirty.MarkSessionData()
+	}
 }
 
 func (e *Engine) retryEvents(ctx *StepContext, sid string) {
