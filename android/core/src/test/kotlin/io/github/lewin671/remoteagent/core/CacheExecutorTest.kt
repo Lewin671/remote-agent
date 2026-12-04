@@ -462,22 +462,26 @@ class CacheExecutorTest {
             runCurrent()
             assertTrue("in-flight write must occupy cache queue", writeEntered.isCompleted)
 
-            val imageJob = async(dispatcher) { remote.image("s1", "img-fast") }
-            runCurrent()
-            val pending = sharedHost.pendingImageFetches.entries.single()
             val expectedBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
             val expectedEnv = byteArrayOf(10, 20, 30, 40)
-            sharedHost.pendingImageFetches.remove(pending.key)?.complete(
-                io.github.lewin671.remoteagent.core.proto.SessionImageLoadedEffect.newBuilder()
-                    .setOpId(pending.key)
-                    .setStatus(io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK)
-                    .setFormat(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_PNG)
-                    .setWidth(1)
-                    .setHeight(1)
-                    .setData(ByteString.copyFrom(expectedBytes))
-                    .setCacheEnvelopeBytes(ByteString.copyFrom(expectedEnv))
-                    .build(),
-            )
+            sharedHost.debugEventObserverForTest = { ev ->
+                if (ev.hasMedia() && ev.media.hasSessionFetchImage()) {
+                    val opId = ev.media.sessionFetchImage.opId
+                    sharedHost.pendingImageFetches.remove(opId)?.complete(
+                        io.github.lewin671.remoteagent.core.proto.SessionImageLoadedEffect.newBuilder()
+                            .setOpId(opId)
+                            .setStatus(io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK)
+                            .setFormat(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_PNG)
+                            .setWidth(1)
+                            .setHeight(1)
+                            .setData(ByteString.copyFrom(expectedBytes))
+                            .setCacheEnvelopeBytes(ByteString.copyFrom(expectedEnv))
+                            .build(),
+                    )
+                }
+            }
+
+            val imageJob = async(dispatcher) { remote.image("s1", "img-fast") }
             runCurrent()
 
             // image() must return immediately for display without waiting for the backlogged cache write queue.
