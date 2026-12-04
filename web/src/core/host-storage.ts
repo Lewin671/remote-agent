@@ -554,7 +554,6 @@ export class HostStorageBridge {
   // --- Schedule Intents & Form Listeners ---
 
   scheduleRefresh(machineId = ""): void { this.ctx.dispatchSchedules({ case: "scheduleRefresh", value: create(ScheduleStringActionSchema, { value: machineId }) }); }
-  scheduleSetVisibleSession(sessionId: string): void { this.ctx.dispatchSchedules({ case: "scheduleSetVisibleSession", value: create(ScheduleStringActionSchema, { value: sessionId }) }); }
   scheduleListOpen(open: boolean): void { this.ctx.dispatchSchedules({ case: "scheduleListOpen", value: create(ScheduleBoolActionSchema, { value: open }) }); }
   scheduleSelectTask(machineId: string, taskId: string): void { this.ctx.dispatchSchedules({ case: "scheduleSelectTask", value: create(ScheduleTaskRefSchema, { machineId, taskId }) }); }
 
