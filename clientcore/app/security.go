@@ -1902,10 +1902,15 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 				return nil
 			}
 			// WorkflowDeleteAccount has already deleted the relay account and cleared local
-			// security storage; emit ClearAccountCachesEffect immediately in parallel with
-			// local push unregistration so closing the page during the 3s push window cannot
-			// leave orphan caches. Both must settle before executeInPlaceExitReset runs.
-			c.m.sync.InvalidateAccountAuthForExit(cbCtx)
+			// security storage; stop sync, live streams, timers, and machine polls FIRST so
+			// nothing can write back old-account caches during the push-unregister window,
+			// then emit ClearAccountCachesEffect in parallel with local push unregistration.
+			// Both must settle before executeInPlaceExitReset runs.
+			c.stopConnCheck(cbCtx, true)
+			pollCancels := c.cancelActiveMachinePolls()
+			c.m.sync.StopAllForLogout(cbCtx)
+			c.m.visibleSessionStack = nil
+			c.m.visibleSessionID = ""
 			ui.Exit = screens.SecurityExitState{
 				Intent:            corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT,
 				Step:              corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING,
@@ -1913,7 +1918,9 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 				PreserveServer:    srv,
 				SkipClearSecurity: true,
 			}
-			out := c.emitExitClearAccountCaches()
+			out := make([]*corev1.Effect, 0, len(pollCancels)+3)
+			out = append(out, pollCancels...)
+			out = append(out, c.emitExitClearAccountCaches()...)
 			if srv != "" {
 				pushOpID := c.allocSecEffectOpID()
 				ui.Exit.PushOpID = pushOpID

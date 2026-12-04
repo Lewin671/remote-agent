@@ -229,7 +229,47 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		}
 	}
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
+	if c.m.sync.IsExitingAccount() {
+		effects = filterAccountCacheWritesForExit(effects)
+	}
 	return &corev1.EffectBatch{Effects: effects}
+}
+
+func isAccountCacheWriteEffect(eff *corev1.Effect) bool {
+	if eff == nil {
+		return false
+	}
+	if st := eff.GetStorage(); st != nil {
+		switch st.GetEffect().(type) {
+		case *corev1.StorageEffect_CacheWrite,
+			*corev1.StorageEffect_SaveHomeScope,
+			*corev1.StorageEffect_PersistClientPrefs,
+			*corev1.StorageEffect_UsageCacheWrite,
+			*corev1.StorageEffect_ScheduleWriteCache,
+			*corev1.StorageEffect_ScheduleSaveSeen:
+			return true
+		}
+	}
+	if md := eff.GetMedia(); md != nil {
+		switch md.GetEffect().(type) {
+		case *corev1.MediaEffect_SharedFileWriteChunk,
+			*corev1.MediaEffect_SharedFileVerifyAndCommit,
+			*corev1.MediaEffect_DraftStorageWrite:
+			return true
+		}
+	}
+	return false
+}
+
+func filterAccountCacheWritesForExit(effects []*corev1.Effect) []*corev1.Effect {
+	dst := effects[:0]
+	for _, eff := range effects {
+		if isAccountCacheWriteEffect(eff) {
+			continue
+		}
+		dst = append(dst, eff)
+	}
+	return dst
 }
 
 func (c *Core) decorateEffects(

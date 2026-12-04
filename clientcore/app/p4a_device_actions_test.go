@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -8,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
+	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
+	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
@@ -1509,6 +1512,135 @@ func TestP4AMutualExclusionClearSecurityAndEmptyRenameID(t *testing.T) {
 		})
 		if findStorageEffect(staleBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS) != nil {
 			t.Fatal("A-1: stale in-flight RemoveDevice must not emit WRITE_CAS after ClearSecurity")
+		}
+	})
+
+	t.Run("DeleteAccountStopsSyncAndSuppressesAllCacheWritesBeforeReset", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		var challenge [32]byte
+		copy(challenge[:], "0123456789abcdef0123456789abcdef")
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+				return okRPC(eff.OpId, &v1.GetChallengeResponse{Challenge: challenge[:]})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
+				return okRPC(eff.OpId, &v1.DeleteAccountResponse{})
+			default:
+				return nil
+			}
+		}
+
+		// Start sync and arm active schedule/visible/machine-poll state so DeleteAccount has
+		// live sync activity to shut down before emitting ClearAccountCaches.
+		startBatch := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{
+					Kind:         corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
+					ScopeHmacKey: bytes.Repeat([]byte{0x5a}, 32),
+				},
+			}}},
+		})
+		startEffs := h.pump(startBatch)
+		legID := testrelay.FindOpenStreamLeg(startEffs)
+		if legID != 0 {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+					StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: h.nowMs},
+				}}},
+			})
+		}
+
+		// Trigger DeleteAccount -> succeeds on relay, clears security, stops sync, and emits ClearAccountCaches + UnregisterPush.
+		effs := h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		}))
+		var clearCaches *corev1.ClearAccountCachesEffect
+		var unreg *corev1.UnregisterPushOnExitEffect
+		var closeStreamIdx, clearCachesIdx = -1, -1
+		for i, eff := range effs {
+			if eff.GetTransport().GetCloseStream() != nil && closeStreamIdx < 0 {
+				closeStreamIdx = i
+			}
+			if cc := eff.GetSecurity().GetClearAccountCaches(); cc != nil {
+				clearCaches = cc
+				clearCachesIdx = i
+			}
+			if u := eff.GetSecurity().GetUnregisterPushOnExit(); u != nil {
+				unreg = u
+			}
+			if isAccountCacheWriteEffect(eff) {
+				t.Fatalf("DeleteAccount teardown emitted cache-write effect: %+v", eff)
+			}
+		}
+		if clearCaches == nil || unreg == nil {
+			t.Fatalf("expected both ClearAccountCaches and UnregisterPushOnExit, got clear=%+v unreg=%+v", clearCaches, unreg)
+		}
+		if legID != 0 && (closeStreamIdx < 0 || closeStreamIdx > clearCachesIdx) {
+			t.Fatalf("expected CloseStream (idx=%d) before ClearAccountCaches (idx=%d)", closeStreamIdx, clearCachesIdx)
+		}
+		if !h.core.m.sync.IsStopped() || !h.core.m.sync.IsExitingAccount() {
+			t.Fatalf("expected sync stopped and exitingAccount=true immediately after DeleteAccount, stopped=%v exiting=%v",
+				h.core.m.sync.IsStopped(), h.core.m.sync.IsExitingAccount())
+		}
+
+		// During the push-unregister window (after ClearAccountCaches, before executeInPlaceExitReset),
+		// late UI/storage events must emit ZERO account cache-write effects.
+		assertNoCacheWrites := func(label string, b *corev1.EffectBatch) {
+			t.Helper()
+			for _, eff := range b.GetEffects() {
+				if isAccountCacheWriteEffect(eff) {
+					t.Fatalf("%s emitted cache-write effect during DeleteAccount teardown window: %+v", label, eff)
+				}
+			}
+		}
+		assertNoCacheWrites("HomeSetScope", h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetScope{
+				HomeSetScope: &corev1.HomeSetScopeAction{ScopeKey: "/repo"},
+			}}},
+		}))
+		assertNoCacheWrites("SetNotificationPref", h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_SetNotificationPref{
+				SetNotificationPref: &corev1.SetNotificationPrefEvent{NotifyAttention: proto.Bool(true)},
+			}}},
+		}))
+		ss := ensureSchedState(h.core.m.state)
+		snap := ensureSchedMachine(ss, h.machineID)
+		snap.Tasks = []*schedule.Task{{
+			ID: "t-del", Runs: []schedule.Run{{ID: "r-del", SessionID: "s-del", Notified: true}},
+		}}
+		ss.Seen.LoadSeen(h.machineID, nil, true)
+		ss.Seen.Observe(h.machineID, snap.Tasks, true)
+		assertNoCacheWrites("SetVisibleSession", h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SetVisibleSession{
+				SetVisibleSession: &corev1.SetVisibleSessionAction{OwnerId: "o-del", SessionId: "s-del"},
+			}}},
+		}))
+		assertNoCacheWrites("DraftSetOriginal", h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetOriginal{
+				DraftSetOriginal: &corev1.DraftSetOriginalAction{
+					Scope:    &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: "/repo"},
+					Original: true,
+				},
+			}}},
+		}))
+
+		// Finish both barriers -> resets cleanly to ONBOARDING.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountCachesCleared{
+				AccountCachesCleared: &corev1.AccountCachesClearedEvent{OpId: clearCaches.OpId},
+			}}},
+		})
+		afterPush := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_PushUnregistered{
+				PushUnregistered: &corev1.PushUnregisteredEvent{OpId: unreg.OpId},
+			}}},
+		})
+		if rc := findRuntimeChangedEffect(afterPush); rc == nil || rc.Active {
+			t.Fatalf("expected AccountRuntimeChanged{active:false} after both settle, got %+v", rc)
 		}
 	})
 }
