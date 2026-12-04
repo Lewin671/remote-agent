@@ -191,12 +191,11 @@ extension CoreHost {
     ) -> PBCoreLocalCalendar {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
-        cal.firstWeekday = 2 // Monday-start week matching clientcore
         let now = Date(timeIntervalSince1970: Double(nowMs) / 1000)
         let today = cal.startOfDay(for: now)
         let yesterday = cal.date(byAdding: .day, value: -1, to: today) ?? today
-        let weekComponents = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: today)
-        let weekStart = cal.date(from: weekComponents) ?? today
+        // Rolling 7-day window (today + prior 6 days), matching clientcore/Web/Android.
+        let weekStart = cal.date(byAdding: .day, value: -6, to: today) ?? today
         let nowYear = Int32(cal.component(.year, from: now))
 
         var months: [PBCoreMonthStart] = []

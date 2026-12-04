@@ -210,6 +210,7 @@ import UIKit
         #expect(cal.timezone == "America/Los_Angeles")
         #expect(cal.hasTzOffset_p)
         #expect(cal.dayStartsMs[179] == cal.todayStartMs)
+        #expect(cal.weekStartMs == cal.dayStartsMs[173])
 
         #expect(MachineScreenContent<EmptyView>.parseAgentSlug("claude") == .claude)
         #expect(MachineScreenContent<EmptyView>.parseAgentSlug("codex") == .codex)
