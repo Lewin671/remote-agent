@@ -17,7 +17,6 @@ import "remoteagent/core/v1/schedules_view.proto";
 import "remoteagent/core/v1/security.proto";
 import "remoteagent/core/v1/security_view.proto";
 import "remoteagent/core/v1/terminal_history.proto";
-import "remoteagent/core/v1/text.proto";
 import "remoteagent/core/v1/transport.proto";
 import "remoteagent/core/v1/usage_view.proto";
 import "remoteagent/v1/event.proto";
