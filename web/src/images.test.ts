@@ -376,6 +376,22 @@ describe("compressImage", () => {
     ]);
   });
 
+  it("clamps Core qualities to 1..100 and treats maxDimensionPx 0 as unlimited", async () => {
+    const f = fakeBackend(3000, 1500, { sizeOf: (_t, q) => (q! < 0.02 ? 10 : TEST_LIMITS.maxCompressedBytes + 1) });
+    const out = await compressImage(new Blob([fixture(s420) as Uint8Array<ArrayBuffer>]), f.backend, {
+      ...TEST_LIMITS,
+      maxDimensionPx: 0,
+      jpegQualities: [250, -5],
+    });
+    expect(out).toMatchObject({ format: "jpeg", width: 3000, height: 1500 });
+    expect(ops(f.calls)).toEqual([
+      ["decode"],
+      ["draw", 1, 3000, 1500],
+      ["encode", "image/jpeg", 1],
+      ["encode", "image/jpeg", 0.01],
+    ]);
+  });
+
   it("refuses compressed sources over maxSourceReadBytes with dimensions problem", async () => {
     const f = fakeBackend(100, 100);
     await expect(

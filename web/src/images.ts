@@ -233,7 +233,8 @@ export interface OriginalLimits {
  * minDimensionPx falls back (transparentJpegFallback) to a JPEG flattened on
  * white that runs the whole quality ladder at that size. Refuses with
  * compressed_too_large if the budget still cannot be met. Canvas output has no
- * metadata.
+ * metadata. Policy values are clamped like the native shells do: qualities to
+ * 1..100, maxDimensionPx <= 0 means no limit.
  */
 export async function compressImage(
   file: Blob,
@@ -252,10 +253,10 @@ export async function compressImage(
   const img = await backend.decode(blob);
   try {
     const initLong = Math.max(img.width, img.height);
-    const scale = Math.min(1, maxEdge / initLong);
+    const scale = maxEdge > 0 ? Math.min(1, maxEdge / initLong) : 1;
     let w = Math.max(1, Math.round(img.width * scale));
     let h = Math.max(1, Math.round(img.height * scale));
-    const qualities = limits.jpegQualities.length > 0 ? limits.jpegQualities.map((q) => q / 100) : [0.85];
+    const qualities = (limits.jpegQualities.length > 0 ? limits.jpegQualities : [85]).map((q) => Math.min(100, Math.max(1, q)) / 100);
     const lowestQuality = qualities[qualities.length - 1];
     const minDim = Math.max(1, limits.minDimensionPx);
     const shrinkPct = limits.shrinkPercent > 0 && limits.shrinkPercent < 100 ? limits.shrinkPercent : 80;
@@ -356,7 +357,7 @@ export async function prepareOriginal(file: Blob, limits: OriginalLimits, backen
   const bytes = await readBlob(file);
   const format = sniffFormat(bytes);
   if (format !== "jpeg" && format !== "png" && format !== "webp" && format !== "gif") {
-    return reencode(backend, bytes, format, "auto", reencodeJpegQuality / 100, maxOriginalBytes);
+    return reencode(backend, bytes, format, "auto", Math.min(100, Math.max(1, reencodeJpegQuality)) / 100, maxOriginalBytes);
   }
   let stripped: Uint8Array;
   try {
