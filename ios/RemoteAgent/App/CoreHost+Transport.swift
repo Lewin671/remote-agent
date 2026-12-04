@@ -130,6 +130,7 @@ extension CoreHost {
         guard !closed, !machineID.isEmpty, mode != .off, mode != .unspecified else { return nil }
         let token = UUID()
         if mode == .live {
+            liveMachineWatchers.append((token: token, machineID: machineID))
             activeMachineStatusID = machineID
         }
         await dispatch {
@@ -148,6 +149,10 @@ extension CoreHost {
 
     func releaseMachineStatusWatch(_ token: UUID?) async {
         guard let token, !closed else { return }
+        if let idx = liveMachineWatchers.firstIndex(where: { $0.token == token }) {
+            liveMachineWatchers.remove(at: idx)
+            activeMachineStatusID = liveMachineWatchers.last?.machineID ?? ""
+        }
         await dispatch {
             $0.settings.machineStatusWatch = .with {
                 $0.visible = false

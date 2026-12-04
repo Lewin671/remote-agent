@@ -52,6 +52,26 @@ import Testing
         #expect(labelsZh == ["CPU，23%", "内存，70%", "磁盘可用，42 GB"])
     }
 
+    @Test func releasingLiveMachineStatusWatchClearsActiveMachineStatusID() async throws {
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-live-watch-\(UUID())")!)
+        let model = AppModel(settings: settings)
+        let remote = Demo.remote()
+        model.setForeground(true)
+        model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
+        defer { model.closeSyncForTest() }
+        let host = try #require(model.context?.coreHost)
+
+        let t1 = await host.acquireMachineStatusWatch("mac", mode: .live)
+        let t2 = await host.acquireMachineStatusWatch("mac", mode: .live)
+        #expect(await host.activeMachineStatusID == "mac")
+
+        await host.releaseMachineStatusWatch(t1)
+        #expect(await host.activeMachineStatusID == "mac")
+
+        await host.releaseMachineStatusWatch(t2)
+        #expect(await host.activeMachineStatusID == "")
+    }
+
     @Test func localeChangedEventUpdatesCoreFormattedNumbers() async throws {
         let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-locale-\(UUID())")!)
         let model = AppModel(settings: settings)

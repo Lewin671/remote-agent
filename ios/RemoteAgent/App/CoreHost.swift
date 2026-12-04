@@ -203,6 +203,7 @@ actor CoreHost {
     var activeManageMachineID = ""
     var manageSubscribers = 0
     var activeMachineStatusID = ""
+    var liveMachineWatchers: [(token: UUID, machineID: String)] = []
     var activeMachineSettingsID = ""
     var activeQuotaMachineID = ""
     var activeQuotaFilterAgent: PBAgent = .unspecified
@@ -355,6 +356,7 @@ actor CoreHost {
         activeManageMachineID = ""
         manageSubscribers = 0
         activeMachineStatusID = ""
+        liveMachineWatchers.removeAll()
         activeMachineSettingsID = ""
         activeQuotaMachineID = ""
         activeClientDetailID = ""

@@ -12,6 +12,8 @@ struct DevicesScreen: View {
     @State private var renaming: PBClientRowView?
     @State private var removing: PBClientRowView?
     @State private var initialRenameSuccessSeq: UInt64?
+    @State private var renameSubmitting = false
+    @State private var openDetailTask: Task<Void, Never>?
 
     /// Pulling down reads the device list again, while there is a server to ask.
     private func refresh(_ online: Bool) -> (@MainActor @Sendable () async -> Void)? {
@@ -27,7 +29,7 @@ struct DevicesScreen: View {
         let detail = context.core.clientDetail
         let renameID = renaming?.deviceID ?? ""
         let renameMatches = !renameID.isEmpty && detail.deviceID == renameID
-        let renameSaving = renameMatches && detail.renameSaving
+        let renameSaving = renameSubmitting || (renameMatches && detail.renameSaving)
         let renameErr = (renameMatches && !renameSaving) ? detail.renameError.rendered() : ""
         let renameSuccessSeq = renameMatches ? detail.renameSuccessSeq : 0
         SettingsPage(refresh: refresh(vm.online)) {
@@ -48,19 +50,35 @@ struct DevicesScreen: View {
             running: renameSaving,
             error: renameErr
         ) { name in
-            guard let id = renaming?.deviceID else { return }
-            if initialRenameSuccessSeq == nil { initialRenameSuccessSeq = renameSuccessSeq }
+            guard let id = renaming?.deviceID, !renameSubmitting else { return }
+            renameSubmitting = true
             let host = context.coreHost
-            Task { await host.renameClient(deviceID: id, name: name) }
+            let core = context.core
+            let pendingOpen = openDetailTask
+            Task {
+                defer { renameSubmitting = false }
+                await pendingOpen?.value
+                if core.clientDetail.deviceID != id {
+                    await host.openClientDetail(deviceID: id)
+                }
+                guard renaming?.deviceID == id else { return }
+                if initialRenameSuccessSeq == nil {
+                    initialRenameSuccessSeq = core.clientDetail.deviceID == id ? core.clientDetail.renameSuccessSeq : 0
+                }
+                await host.renameClient(deviceID: id, name: name)
+            }
         }
         .onChange(of: renameID) { oldID, newID in
             initialRenameSuccessSeq = nil
+            renameSubmitting = false
+            openDetailTask?.cancel()
+            openDetailTask = nil
             let host = context.coreHost
             if !oldID.isEmpty {
                 Task { await host.clearClientRenameError(deviceID: oldID) }
             }
             if !newID.isEmpty {
-                Task {
+                openDetailTask = Task {
                     await host.openClientDetail(deviceID: newID)
                     await host.clearClientRenameError(deviceID: newID)
                 }
@@ -94,7 +112,7 @@ struct DevicesScreen: View {
         .onAppear {
             #if DEBUG
                 if model.isDemo, SettingsDemo.state == "renaming" {
-                    renaming = vm.clients.first { !$0.isSelf } ?? vm.clients.first
+                    renaming = vm.clients.first(where: \.isSelf) ?? vm.clients.first
                 }
             #endif
         }
@@ -142,7 +160,6 @@ struct DevicesScreen: View {
                 ForEach(pairedClients, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
-                        onRename: vm.online ? { renaming = c } : nil,
                         onRemove: vm.isManager && !c.isSelf && !actionBusy ? { removing = c } : nil
                     )
                 }
