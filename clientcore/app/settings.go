@@ -159,7 +159,7 @@ func (c *Core) viewSettings(screen *corev1.Screen) (*corev1.ViewModel, bool, err
 func (c *Core) appendSettingsRender(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
 	sd := c.m.settingsDirty
 	c.m.settingsDirty = settingsDirtyFlags{}
-	if syncDirty.Connection || syncDirty.Machines || syncDirty.Security {
+	if syncDirty.Connection || syncDirty.Machines || syncDirty.Security || syncDirty.Calendar {
 		sd.markAll()
 	}
 	if syncDirty.Devices {
@@ -171,10 +171,6 @@ func (c *Core) appendSettingsRender(effects []*corev1.Effect, syncDirty sync.Dir
 	if syncDirty.Direct {
 		sd.Settings = true
 		sd.MachineSettings = true
-		sd.DirectDiagnostics = true
-	}
-	if syncDirty.Calendar {
-		sd.Quota = true
 		sd.DirectDiagnostics = true
 	}
 

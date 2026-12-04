@@ -500,8 +500,8 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		}, allSettingsTargets...),
 	)
 
-	// 4. Calendar update (ClockUpdated): HOME, PROJECT, QUOTA, DIRECT_DIAGNOSTICS, USAGE, SESSION;
-	// must NOT dirty CONNECTION, DEVICES, or CLIENT_DETAIL.
+	// 4. Calendar update (ClockUpdated): every time-dependent screen (HOME, PROJECT, SESSION,
+	// all 8 settings/usage/diagnostics targets that read Cal/NowMs); must NOT dirty CONNECTION or NEW_SESSION.
 	bCal := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 50,
 		MonoMs: 1_050,
@@ -510,18 +510,14 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		}}},
 	})
 	assertRenderTargets(t, "ClockUpdated", bCal,
-		[]corev1.ScreenTarget{
+		append([]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_HOME,
 			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
-			corev1.ScreenTarget_SCREEN_TARGET_QUOTA,
-			corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
-			corev1.ScreenTarget_SCREEN_TARGET_USAGE,
 			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
-		},
+		}, allSettingsTargets...),
 		[]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
-			corev1.ScreenTarget_SCREEN_TARGET_DEVICES,
-			corev1.ScreenTarget_SCREEN_TARGET_CLIENT_DETAIL,
+			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
 		},
 	)
 

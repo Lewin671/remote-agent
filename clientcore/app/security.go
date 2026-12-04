@@ -2292,6 +2292,9 @@ func (c *Core) appendSecurityRender(effects []*corev1.Effect, syncDirty sync.Dir
 			sd.AddDevice = true
 		}
 	}
+	if syncDirty.Calendar && sc.ui.Stage == corev1.AppRootStage_APP_ROOT_STAGE_READY {
+		sd.Handoff = true
+	}
 	var targets []corev1.ScreenTarget
 	for _, pair := range []struct {
 		dirty  bool

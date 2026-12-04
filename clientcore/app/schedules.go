@@ -896,7 +896,7 @@ func (c *Core) processSchedulesSyncStep(res sync.StepResult, effects *[]*corev1.
 			}
 		}
 	}
-	if (configUpdated || res.Dirty.NewSession || res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Security) && (ss.ActiveFormKey != "" || len(ss.Forms) > 0) {
+	if (configUpdated || res.Dirty.NewSession || res.Dirty.Connection || res.Dirty.Machines || res.Dirty.Security || res.Dirty.Calendar) && (ss.ActiveFormKey != "" || len(ss.Forms) > 0) {
 		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 	}
 	if res.Dirty.SessionData && ss.Detail != nil {
