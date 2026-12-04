@@ -43,6 +43,10 @@ class RemoteTerminal(
     private val sessionId: String,
     private val scope: CoroutineScope,
 ) {
+    data class UnsentInputDraft(val text: String, val byteCount: Int) {
+        override fun toString(): String = "UnsentInputDraft(byteCount=$byteCount)"
+    }
+
     sealed interface State {
         data object Connecting : State
         /** The screen shows the remote terminal and what is typed goes to it. */
@@ -99,6 +103,26 @@ class RemoteTerminal(
     private val _state = MutableStateFlow<State>(State.Connecting)
     val state: StateFlow<State> = _state
 
+    private val _unsentDraft = MutableStateFlow<UnsentInputDraft?>(null)
+    val unsentDraft: StateFlow<UnsentInputDraft?> = _unsentDraft
+
+    internal fun receiveUnsentInputDrafts(drafts: List<ByteArray>) {
+        var total = 0
+        for (chunk in drafts) total += chunk.size
+        if (total <= 0) return
+        val joined = ByteArray(total)
+        var off = 0
+        for (chunk in drafts) {
+            System.arraycopy(chunk, 0, joined, off, chunk.size)
+            off += chunk.size
+        }
+        _unsentDraft.value = UnsentInputDraft(String(joined, Charsets.UTF_8), total)
+    }
+
+    fun dismissUnsentDraft() {
+        _unsentDraft.value = null
+    }
+
     /** The tmux window's size, from the latest snapshot. */
     private val _size = MutableStateFlow(0 to 0)
     val size: StateFlow<Pair<Int, Int>> = _size
@@ -145,6 +169,7 @@ class RemoteTerminal(
     }
 
     fun connect() {
+        _unsentDraft.value = null
         active = true
         ensureReopenSubscription()
         remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT, false)
@@ -251,6 +276,14 @@ class RemoteTerminal(
                     override fun onReconciled() {
                         main.post {
                             if (gen == generation) handleReconciled()
+                        }
+                    }
+
+                    override fun onUnsentInputDrafts(drafts: List<ByteArray>) {
+                        main.post {
+                            if (gen == generation) {
+                                receiveUnsentInputDrafts(drafts)
+                            }
                         }
                     }
                 }, terminalId)
@@ -402,10 +435,12 @@ class RemoteTerminal(
     }
 
     fun confirmRebuild() {
+        _unsentDraft.value = null
         conn?.confirmRebuild()
     }
 
     fun closeFromConfirm() {
+        _unsentDraft.value = null
         close()
     }
 
@@ -427,6 +462,7 @@ class RemoteTerminal(
     }
 
     fun dispose() {
+        _unsentDraft.value = null
         close()
         unsubHistoryReq?.invoke()
         unsubHistoryReq = null

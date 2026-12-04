@@ -5,6 +5,11 @@ import io.github.lewin671.remoteagent.ui.sessionText
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.os.Build
+import android.os.PersistableBundle
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -233,6 +238,7 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
     val history by term.history.collectAsState()
     val fitted by term.fitted.collectAsState()
     val resized by term.resizedElsewhere.collectAsState()
+    val unsentDraft by term.unsentDraft.collectAsState()
     LaunchedEffect(resized) {
         if (resized) {
             kotlinx.coroutines.delay(10_000)
@@ -307,6 +313,23 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
                 Text("$fontDp", style = T.s13, color = CardColors.text.copy(alpha = .75f), modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
             }
+        }
+        unsentDraft?.let { draft ->
+            UnsentInputBanner(
+                draft = draft,
+                onCopy = {
+                    val clip = ClipData.newPlainText("", draft.text).apply {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            description.extras = PersistableBundle().apply {
+                                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                            }
+                        }
+                    }
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+                },
+                onDismiss = { term.dismissUnsentDraft() },
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            )
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().background(TermColors.bg)) {
             val widthPx = constraints.maxWidth
@@ -476,6 +499,63 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
                 }
             },
         )
+    }
+}
+
+@Composable
+internal fun UnsentInputBanner(
+    draft: RemoteTerminal.UnsentInputDraft,
+    onCopy: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val copy = uiText()
+    val p = pal
+    var copied by remember(draft) { mutableStateOf(false) }
+    Row(
+        modifier = modifier.glass(p, RoundedCornerShape(16.dp), dark = true).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = copy(UiMessages.terminalUnsentInputNotice(count = draft.byteCount)),
+            style = T.s13,
+            color = CardColors.text,
+            modifier = Modifier.weight(1f),
+        )
+        Box(
+            Modifier
+                .heightIn(min = 36.dp)
+                .clip(Radii.Pill)
+                .background(CardColors.primary)
+                .clickable(role = Role.Button) {
+                    onCopy()
+                    copied = true
+                }
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = copy(if (copied) UiMessages.commonCopied() else UiMessages.commonCopy()),
+                style = T.s13,
+                color = CardColors.onPrimary,
+            )
+        }
+        Box(
+            Modifier
+                .heightIn(min = 36.dp)
+                .clip(Radii.Pill)
+                .background(CardColors.text.copy(alpha = .13f))
+                .clickable(role = Role.Button, onClick = onDismiss)
+                .padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = copy(UiMessages.commonClose()),
+                style = T.s13,
+                color = CardColors.text,
+            )
+        }
     }
 }
 

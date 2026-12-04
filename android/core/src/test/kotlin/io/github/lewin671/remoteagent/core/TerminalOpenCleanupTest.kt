@@ -406,6 +406,103 @@ class TerminalOpenCleanupTest {
         } finally { remote.close(); runCurrent() }
     }
 
+    @Test fun unsentInputDraftsDeliveredBeforeRebuildAndClosed() = runTest {
+        val peer = ColdOpenPeer(ColdOpenFixture(2), this)
+        peer.before = { name, _ -> if (name == "Forward") awaitCancellation() }
+        val sockets = mutableListOf<Pair<Socket, WebSocketListener>>()
+        val factory = WebSocket.Factory { request, listener ->
+            if (request.url.encodedPath != "/v1/term") peer.newWebSocket(request, listener)
+            else Socket(request).also { sockets.add(it to listener) }
+        }
+        val remote = peer.remote(sockets = factory)
+        val origOpen = remote.coreHost.onTerminalOpenSocket
+        val openEffects = mutableListOf<TerminalOpenSocketEffect>()
+        remote.coreHost.onTerminalOpenSocket = { eff ->
+            openEffects.add(eff)
+            origOpen(eff)
+        }
+        try {
+            remote.start(); runCurrent()
+            val events = mutableListOf<String>()
+            val receivedDrafts = mutableListOf<List<ByteArray>>()
+            val opening1 = async {
+                remote.openTerminal("short", object : TermListener {
+                    override fun onFrame(frame: TerminalDeliveredFrame) {}
+                    override fun onClose(reason: MessageText) { events.add("close") }
+                    override fun onRebuildConfirmed() { events.add("rebuild") }
+                    override fun onUnsentInputDrafts(drafts: List<ByteArray>) {
+                        events.add("drafts")
+                        receivedDrafts.add(drafts)
+                    }
+                })
+            }
+            runCurrent()
+            val open1 = openEffects.last()
+            val okResp = Response.Builder().request(sockets.last().first.request())
+                .protocol(Protocol.HTTP_1_1).code(101).message("Switching Protocols").build()
+            sockets.last().second.onOpen(sockets.last().first, okResp)
+            runCurrent()
+            remote.coreHost.onTerminalStateChanged(
+                TerminalStateChangedEffect.newBuilder()
+                    .setOpId(open1.opId)
+                    .setStreamId(open1.streamId)
+                    .setOpenSettled(true)
+                    .setOpenOk(true)
+                    .build(),
+            )
+            opening1.await()
+
+            remote.coreHost.onTerminalStateChanged(
+                TerminalStateChangedEffect.newBuilder()
+                    .setOpId(open1.opId)
+                    .setStreamId(open1.streamId)
+                    .setState(TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_REBUILD)
+                    .addUnsentInputDrafts(ByteString.copyFromUtf8("echo "))
+                    .addUnsentInputDrafts(ByteString.copyFromUtf8("hi\n"))
+                    .build(),
+            )
+            assertEquals(listOf("drafts", "rebuild"), events)
+            assertEquals(listOf("echo ", "hi\n"), receivedDrafts.single().map { String(it, Charsets.UTF_8) })
+
+            events.clear()
+            receivedDrafts.clear()
+            val opening2 = async {
+                remote.openTerminal("short", object : TermListener {
+                    override fun onFrame(frame: TerminalDeliveredFrame) {}
+                    override fun onClose(reason: MessageText) { events.add("close") }
+                    override fun onUnsentInputDrafts(drafts: List<ByteArray>) {
+                        events.add("drafts")
+                        receivedDrafts.add(drafts)
+                    }
+                })
+            }
+            runCurrent()
+            val open2 = openEffects.last()
+            sockets.last().second.onOpen(sockets.last().first, okResp)
+            runCurrent()
+            remote.coreHost.onTerminalStateChanged(
+                TerminalStateChangedEffect.newBuilder()
+                    .setOpId(open2.opId)
+                    .setStreamId(open2.streamId)
+                    .setOpenSettled(true)
+                    .setOpenOk(true)
+                    .build(),
+            )
+            opening2.await()
+
+            remote.coreHost.onTerminalStateChanged(
+                TerminalStateChangedEffect.newBuilder()
+                    .setOpId(open2.opId)
+                    .setStreamId(open2.streamId)
+                    .setState(TerminalLifecycleState.TERMINAL_LIFECYCLE_STATE_CLOSED)
+                    .addUnsentInputDrafts(ByteString.copyFromUtf8("tail"))
+                    .build(),
+            )
+            assertEquals(listOf("drafts", "close"), events)
+            assertEquals(listOf("tail"), receivedDrafts.single().map { String(it, Charsets.UTF_8) })
+        } finally { remote.close(); runCurrent() }
+    }
+
     @Test fun factoryFailureReleasesReader() = checkFailure("factory")
     @Test fun socketFailureReleasesReader() = checkFailure("failure")
     @Test fun earlyClosureReleasesReader() = checkFailure("closed")

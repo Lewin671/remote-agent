@@ -67,6 +67,7 @@ interface TermListener {
     fun onRebuildConfirmed() {}
     fun onRecovering() {}
     fun onReconciled() {}
+    fun onUnsentInputDrafts(drafts: List<ByteArray>) {}
 }
 
 class TerminalOpenException(
@@ -1300,6 +1301,14 @@ class Remote(
 
         fun onStateChanged(eff: TerminalStateChangedEffect) {
             if (closed.get()) return
+            if (eff.unsentInputDraftsCount > 0) {
+                val drafts = eff.unsentInputDraftsList.mapNotNull { bs ->
+                    if (bs.isEmpty) null else bs.toByteArray()
+                }
+                if (drafts.isNotEmpty()) {
+                    listener.onUnsentInputDrafts(drafts)
+                }
+            }
             if (eff.openSettled && !opened.isCompleted) {
                 if (eff.openOk) {
                     opened.complete(Unit)
