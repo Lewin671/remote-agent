@@ -691,6 +691,9 @@ class RemoteTest {
             )
 
             // What the cache holds is the sealed envelope, not the picture.
+            r.awaitUntil("image envelope cached") {
+                cache.images.containsKey("s1/00000000000000000000000000000001")
+            }
             val stored = cache.images.getValue("s1/00000000000000000000000000000001")
             assertFalse(
                 String(stored, Charsets.ISO_8859_1).contains(String(png, Charsets.ISO_8859_1)),

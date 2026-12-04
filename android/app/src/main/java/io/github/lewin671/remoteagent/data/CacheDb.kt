@@ -245,6 +245,7 @@ class RoomCache(
 ) : CipherCache {
     private val scope = CoroutineScope(parentScope.coroutineContext + SupervisorJob(parentScope.coroutineContext[kotlinx.coroutines.Job]))
     private val lock = Mutex()
+    private val imageWriteLock = Mutex()
     private val open: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val trims = Channel<Unit>(Channel.CONFLATED)
     private val closed = AtomicBoolean(false)
@@ -286,6 +287,7 @@ class RoomCache(
         lock.withLock {
             open.clear()
         }
+        imageWriteLock.withLock {}
     }
 
     override fun pinSessionOpen(sessionId: String) {
@@ -306,11 +308,13 @@ class RoomCache(
         Unit
     }
 
-    override suspend fun image(key: String): ByteArray? = lock.withLock {
-        if (closed.get()) return@withLock null
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { images?.get(key) }
+    override suspend fun image(key: String): ByteArray? {
+        if (closed.get()) return null
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (closed.get()) null else images?.get(key)
+        }
     }
-    override suspend fun putImage(key: String, envelope: ByteArray) = lock.withLock {
+    override suspend fun putImage(key: String, envelope: ByteArray) = imageWriteLock.withLock {
         if (!closed.get()) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { images?.put(key, envelope) }
         }

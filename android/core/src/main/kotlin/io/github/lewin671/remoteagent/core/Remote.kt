@@ -1161,15 +1161,7 @@ class Remote(
             SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK -> {
                 if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
                     val envBytes = res.cacheEnvelopeBytes.toByteArray()
-                    val done = CompletableDeferred<Unit>()
-                    enqueueCacheOp(onDrop = { done.complete(Unit) }) {
-                        try {
-                            runCatching { cache?.putImage(cacheKey, envBytes) }
-                        } finally {
-                            done.complete(Unit)
-                        }
-                    }
-                    done.await()
+                    enqueueCacheOp { runCatching { cache?.putImage(cacheKey, envBytes) } }
                 }
                 ImageResult.Loaded(
                     ImagePayload.newBuilder()

@@ -13,6 +13,7 @@ import io.github.lewin671.remoteagent.core.proto.CacheWriteSession
 import io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -422,6 +423,76 @@ class CacheExecutorTest {
             assertTrue("openTerminal on closed Remote must fail fast", threw)
         } finally {
             releaseWrite.complete(Unit)
+            sharedHost.close()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun imageReturnsImmediatelyWhenCacheWriteQueueIsBacklogged() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val sharedHost = CoreHost(workerDispatcher = dispatcher)
+        val memory = MemoryCache()
+        val writeEntered = CompletableDeferred<Unit>()
+        val releaseWrite = CompletableDeferred<Unit>()
+        val cache = object : CipherCache by memory {
+            override suspend fun putMachine(id: String, raw: ByteArray) {
+                if (id == "m-block") {
+                    writeEntered.complete(Unit)
+                    releaseWrite.await()
+                }
+                memory.putMachine(id, raw)
+            }
+        }
+        val remote = Remote(
+            account = Account("http://127.0.0.1:1", "dev-1"),
+            http = Api.defaultHttp(),
+            cache = cache,
+            dispatcher = dispatcher,
+            sharedCoreHost = sharedHost,
+        )
+        try {
+            // Occupy the serial cache write queue with an in-flight write.
+            sharedHost.onCacheWrite(
+                CacheWriteEffect.newBuilder()
+                    .setPutMachine(CacheWriteMachine.newBuilder().setMachineId("m-block").setRaw(ByteString.copyFrom(byteArrayOf(1))))
+                    .build(),
+            )
+            runCurrent()
+            assertTrue("in-flight write must occupy cache queue", writeEntered.isCompleted)
+
+            val imageJob = async(dispatcher) { remote.image("s1", "img-fast") }
+            runCurrent()
+            val pending = sharedHost.pendingImageFetches.entries.single()
+            val expectedBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+            val expectedEnv = byteArrayOf(10, 20, 30, 40)
+            sharedHost.pendingImageFetches.remove(pending.key)?.complete(
+                io.github.lewin671.remoteagent.core.proto.SessionImageLoadedEffect.newBuilder()
+                    .setOpId(pending.key)
+                    .setStatus(io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK)
+                    .setFormat(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_PNG)
+                    .setWidth(1)
+                    .setHeight(1)
+                    .setData(ByteString.copyFrom(expectedBytes))
+                    .setCacheEnvelopeBytes(ByteString.copyFrom(expectedEnv))
+                    .build(),
+            )
+            runCurrent()
+
+            // image() must return immediately for display without waiting for the backlogged cache write queue.
+            assertTrue("image() must not wait for backlogged cache queue", imageJob.isCompleted)
+            val res = imageJob.await()
+            assertTrue(res is Remote.ImageResult.Loaded)
+            assertArrayEquals(expectedBytes, (res as Remote.ImageResult.Loaded).payload.data.toByteArray())
+            assertNull("putImage should still be queued behind the blocked write", memory.image("s1/img-fast"))
+
+            // Once the queue unblocks, the queued putImage completes asynchronously.
+            releaseWrite.complete(Unit)
+            runCurrent()
+            assertArrayEquals(expectedEnv, memory.image("s1/img-fast"))
+        } finally {
+            releaseWrite.complete(Unit)
+            remote.close()
             sharedHost.close()
             runCurrent()
         }
