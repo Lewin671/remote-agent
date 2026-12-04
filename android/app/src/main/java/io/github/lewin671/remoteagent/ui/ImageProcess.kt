@@ -34,10 +34,22 @@ class PreparedImageBytes(
 class PrepareImageException(
     val kind: AttachmentIOErrorKind,
     val isReadingSource: Boolean = false,
-    val errorCode: String = "",
     val detail: String = "",
     cause: Throwable? = null,
 ) : Exception(detail.ifEmpty { kind.name }, cause)
+
+/** Core-supplied image preparation policy from `AttachmentPrepareImageEffect`. */
+data class ImagePrepareParams(
+    val original: Boolean,
+    val maxOriginalBytes: Long,
+    val maxDimensionPx: Int,
+    val maxCompressedBytes: Long,
+    val maxSourceReadBytes: Long,
+    val jpegQualities: List<Int>,
+    val shrinkPercent: Int,
+    val minDimensionPx: Int,
+    val originalReencodeJpegQuality: Int,
+)
 
 /** Reads the raw source bytes up to [readLimitBytes], reporting structured I/O errors. */
 private fun readSourceBytes(
@@ -53,7 +65,7 @@ private fun readSourceBytes(
     if (sourceRef.startsWith(LOCAL_BLOB_REF_PREFIX)) {
         val blob = readLocalBlob(sourceRef)
             ?: throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING, isReadingSource = true, detail = "missing_blob")
-        if (blob.size > readLimitBytes) {
+        if (readLimitBytes > 0L && blob.size > readLimitBytes) {
             throw PrepareImageException(
                 if (original) AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE
                 else AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS,
@@ -86,7 +98,7 @@ private fun readSourceBytes(
                 val n = input.read(buf)
                 if (n < 0) break
                 total += n
-                if (total > readLimitBytes) {
+                if (readLimitBytes > 0L && total > readLimitBytes) {
                     throw PrepareImageException(
                         if (original) AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE
                         else AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS,
@@ -176,28 +188,25 @@ private fun encodeBitmap(b: Bitmap, png: Boolean, quality: Int): ByteArray =
 
 /**
  * Prepares an image strictly according to Core's `AttachmentPrepareImageEffect` parameters
- * ([maxOriginalBytes], [maxDimensionPx], [maxCompressedBytes]). Never hardcodes budgets.
+ * ([params]). Never hardcodes budgets, quality ladders, shrink steps, or minimum dimensions.
  */
 fun prepareImageFromSource(
     context: Context,
     sourceRef: String,
-    original: Boolean,
-    maxOriginalBytes: Long,
-    maxDimensionPx: Int,
-    maxCompressedBytes: Long,
+    params: ImagePrepareParams,
     readLocalBlob: (String) -> ByteArray? = { null },
+    onCompressAttempt: ((width: Int, height: Int, quality: Int, png: Boolean) -> Unit)? = null,
 ): PreparedImageBytes = synchronized(preparingLock) {
     try {
-        val readLimit = if (original) maxOriginalBytes * 3L else maxOf(80L * 1024 * 1024, maxOriginalBytes * 3L)
-        val data = readSourceBytes(context, sourceRef, readLimit, original, readLocalBlob)
-        if (original) {
+        val data = readSourceBytes(context, sourceRef, params.maxSourceReadBytes, params.original, readLocalBlob)
+        if (params.original) {
             val stripped = try {
                 stripOriginal(data)
             } catch (e: Throwable) {
                 throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DECODE, detail = e.message.orEmpty(), cause = e)
             }
             if (stripped != null) {
-                if (stripped.size > maxOriginalBytes) {
+                if (stripped.size > params.maxOriginalBytes) {
                     throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE, detail = "original_exceeds_limit")
                 }
                 val b = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -208,11 +217,15 @@ fun prepareImageFromSource(
             }
             val turned = detectFormat(data) != null
             val bmp = decodeUpright(data, maxLong = 0)
-            val png = bmp.hasAlpha()
-            val out = encodeBitmap(bmp, png, if (turned) 100 else 95)
-            val (w, h) = bmp.width to bmp.height
-            bmp.recycle()
-            if (out.size > maxOriginalBytes) {
+            val reencodeQuality = if (turned) 100 else params.originalReencodeJpegQuality.coerceIn(1, 100)
+            val (out, png, w, h) = try {
+                val hasAlpha = bmp.hasAlpha()
+                val encoded = encodeBitmap(bmp, hasAlpha, reencodeQuality)
+                Quadruple(encoded, hasAlpha, bmp.width, bmp.height)
+            } finally {
+                if (!bmp.isRecycled) bmp.recycle()
+            }
+            if (out.size > params.maxOriginalBytes) {
                 throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE, detail = "original_exceeds_limit")
             }
             return@synchronized PreparedImageBytes(
@@ -223,31 +236,65 @@ fun prepareImageFromSource(
             )
         }
 
-        var bmp = decodeUpright(data, maxLong = maxDimensionPx)
-        val png = bmp.hasAlpha()
-        var q = 85
-        var out = encodeBitmap(bmp, png, q)
-        while (out.size > maxCompressedBytes && (q > 60 || maxOf(bmp.width, bmp.height) > 800)) {
-            if (!png && q > 60) {
-                q -= 10
+        var bmp = decodeUpright(data, maxLong = params.maxDimensionPx)
+        try {
+            val png = bmp.hasAlpha()
+            val qualities = params.jpegQualities.ifEmpty { listOf(85) }.map { it.coerceIn(1, 100) }
+            val lowestQuality = qualities.last()
+            val minDim = params.minDimensionPx.coerceAtLeast(1)
+            val shrinkPct = if (params.shrinkPercent in 1..99) params.shrinkPercent else 80
+            val initW = bmp.width
+            val initH = bmp.height
+
+            // Phase 1: try the quality ladder once at the initial scaled size (PNG skips quality loop).
+            if (png) {
+                onCompressAttempt?.invoke(bmp.width, bmp.height, 100, true)
+                val out = encodeBitmap(bmp, true, 100)
+                if (out.size <= params.maxCompressedBytes) {
+                    return@synchronized PreparedImageBytes(out, ImageFormat.IMAGE_FORMAT_PNG, bmp.width, bmp.height)
+                }
             } else {
-                bmp = Bitmap.createScaledBitmap(
-                    bmp,
-                    (bmp.width * 0.8).toInt().coerceAtLeast(1),
-                    (bmp.height * 0.8).toInt().coerceAtLeast(1),
-                    true,
-                ).also { if (it !== bmp) bmp.recycle() }
+                for (q in qualities) {
+                    onCompressAttempt?.invoke(bmp.width, bmp.height, q, false)
+                    val out = encodeBitmap(bmp, false, q)
+                    if (out.size <= params.maxCompressedBytes) {
+                        return@synchronized PreparedImageBytes(out, ImageFormat.IMAGE_FORMAT_JPEG, bmp.width, bmp.height)
+                    }
+                }
             }
-            out = encodeBitmap(bmp, png, q)
+
+            // Phase 2: shrink at fixed lowest quality (or PNG) down to minDimensionPx.
+            var longSide = maxOf(bmp.width, bmp.height)
+            while (longSide > minDim) {
+                var nextLong = maxOf(minDim, (longSide * shrinkPct) / 100)
+                if (nextLong >= longSide) nextLong = longSide - 1
+                val (nextW, nextH) = if (initW >= initH) {
+                    nextLong to kotlin.math.round(initH.toDouble() * nextLong / initW).toInt().coerceAtLeast(1)
+                } else {
+                    kotlin.math.round(initW.toDouble() * nextLong / initH).toInt().coerceAtLeast(1) to nextLong
+                }
+                val scaled = Bitmap.createScaledBitmap(bmp, nextW, nextH, true)
+                if (scaled !== bmp) bmp.recycle()
+                bmp = scaled
+                longSide = maxOf(bmp.width, bmp.height)
+                onCompressAttempt?.invoke(bmp.width, bmp.height, if (png) 100 else lowestQuality, png)
+                val out = encodeBitmap(bmp, png, lowestQuality)
+                if (out.size <= params.maxCompressedBytes) {
+                    return@synchronized PreparedImageBytes(
+                        out,
+                        if (png) ImageFormat.IMAGE_FORMAT_PNG else ImageFormat.IMAGE_FORMAT_JPEG,
+                        bmp.width,
+                        bmp.height,
+                    )
+                }
+            }
+            throw PrepareImageException(
+                AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE,
+                detail = "compressed_exceeds_limit",
+            )
+        } finally {
+            if (!bmp.isRecycled) bmp.recycle()
         }
-        val (w, h) = bmp.width to bmp.height
-        bmp.recycle()
-        PreparedImageBytes(
-            out,
-            if (png) ImageFormat.IMAGE_FORMAT_PNG else ImageFormat.IMAGE_FORMAT_JPEG,
-            w,
-            h,
-        )
     } catch (e: PrepareImageException) {
         throw e
     } catch (e: OutOfMemoryError) {
@@ -255,22 +302,47 @@ fun prepareImageFromSource(
     }
 }
 
-/** Encodes a compact JPEG preview thumbnail (<= 256px long side) from already-prepared image bytes. */
-fun encodeThumbnailBytes(preparedBytes: ByteArray): ByteArray? = runCatching {
+private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
+/**
+ * Encodes a compact JPEG preview thumbnail from already-prepared image bytes, honoring Core's
+ * [maxDimensionPx], [jpegQuality], and [skipBytes] parameters with exact long-side scaling.
+ */
+fun encodeThumbnailBytes(
+    preparedBytes: ByteArray,
+    maxDimensionPx: Int,
+    jpegQuality: Int,
+    skipBytes: Long,
+): ByteArray? = runCatching {
+    if (skipBytes > 0L && preparedBytes.size.toLong() <= skipBytes) {
+        return preparedBytes
+    }
+    if (maxDimensionPx <= 0) return preparedBytes
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(preparedBytes, 0, preparedBytes.size, bounds)
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    if (maxOf(bounds.outWidth, bounds.outHeight) <= maxDimensionPx) {
+        return preparedBytes
+    }
     var sample = 1
-    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 256) sample *= 2
-    val bmp = BitmapFactory.decodeByteArray(
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDimensionPx) sample *= 2
+    var bmp = BitmapFactory.decodeByteArray(
         preparedBytes,
         0,
         preparedBytes.size,
         BitmapFactory.Options().apply { inSampleSize = sample },
     ) ?: return null
     try {
-        ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+        val (w, h) = fitLongSide(bmp.width, bmp.height, maxDimensionPx)
+        if (w != bmp.width || h != bmp.height) {
+            val scaled = Bitmap.createScaledBitmap(bmp, w, h, true)
+            if (scaled !== bmp) bmp.recycle()
+            bmp = scaled
+        }
+        val q = jpegQuality.coerceIn(1, 100)
+        val encoded = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, q, it) }.toByteArray()
+        if (encoded.isNotEmpty() && encoded.size < preparedBytes.size) encoded else preparedBytes
     } finally {
-        bmp.recycle()
+        if (!bmp.isRecycled) bmp.recycle()
     }
 }.getOrNull()

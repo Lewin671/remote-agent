@@ -36,6 +36,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -50,11 +51,13 @@ class AttachmentShellTest {
 
     @After fun close() = remote.close()
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun prepareImageHonorsCoreSuppliedLimitsWithoutHardcodedBudgets() {
         val dir = Files.createTempDirectory("ra-img-prep").toFile()
         try {
             val src = File(dir, "sample.png")
             val bmp = Bitmap.createBitmap(120, 80, Bitmap.Config.ARGB_8888).apply {
+                setHasAlpha(false)
                 eraseColor(android.graphics.Color.rgb(40, 120, 200))
             }
             val raw = ByteArrayOutputStream().apply { bmp.compress(Bitmap.CompressFormat.PNG, 100, this) }.toByteArray()
@@ -62,14 +65,23 @@ class AttachmentShellTest {
             val ctx = RuntimeEnvironment.getApplication()
             val uri = Uri.fromFile(src).toString()
 
-            // Respects Core's maxDimensionPx=60.
-            val compressed = prepareImageFromSource(
-                context = ctx,
-                sourceRef = uri,
+            val baseParams = ImagePrepareParams(
                 original = false,
                 maxOriginalBytes = 10L * 1024 * 1024,
                 maxDimensionPx = 60,
                 maxCompressedBytes = 2L * 1024 * 1024,
+                maxSourceReadBytes = 80L * 1024 * 1024,
+                jpegQualities = listOf(85, 75, 65, 55),
+                shrinkPercent = 80,
+                minDimensionPx = 800,
+                originalReencodeJpegQuality = 95,
+            )
+
+            // Respects Core's maxDimensionPx=60.
+            val compressed = prepareImageFromSource(
+                context = ctx,
+                sourceRef = uri,
+                params = baseParams,
             )
             assertEquals(60, maxOf(compressed.width, compressed.height))
             assertTrue(compressed.bytes.isNotEmpty())
@@ -79,13 +91,87 @@ class AttachmentShellTest {
                 prepareImageFromSource(
                     context = ctx,
                     sourceRef = uri,
-                    original = true,
-                    maxOriginalBytes = (raw.size - 1).toLong().coerceAtLeast(1L),
-                    maxDimensionPx = 2048,
-                    maxCompressedBytes = 2L * 1024 * 1024,
+                    params = baseParams.copy(
+                        original = true,
+                        maxOriginalBytes = (raw.size - 1).toLong().coerceAtLeast(1L),
+                        maxDimensionPx = 2048,
+                        maxSourceReadBytes = 60L * 1024 * 1024,
+                    ),
                 )
             }.exceptionOrNull() as? PrepareImageException
             assertEquals(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE, tooBig?.kind)
+
+            // Transparent PNG stops at Core's minDimensionPx (never shrinks below it) and throws COMPRESSED_TOO_LARGE.
+            val alphaSrc = File(dir, "alpha.png")
+            val alphaBmp = Bitmap.createBitmap(1200, 600, Bitmap.Config.ARGB_8888).apply {
+                setHasAlpha(true)
+                eraseColor(android.graphics.Color.argb(128, 40, 120, 200))
+            }
+            alphaSrc.writeBytes(ByteArrayOutputStream().apply { alphaBmp.compress(Bitmap.CompressFormat.PNG, 100, this) }.toByteArray())
+            val alphaAttempts = mutableListOf<Triple<Int, Int, Boolean>>()
+            val alphaErr = runCatching {
+                prepareImageFromSource(
+                    context = ctx,
+                    sourceRef = Uri.fromFile(alphaSrc).toString(),
+                    params = baseParams.copy(
+                        maxDimensionPx = 2048,
+                        maxCompressedBytes = 1L,
+                        minDimensionPx = 800,
+                        shrinkPercent = 80,
+                    ),
+                    onCompressAttempt = { w, _, q, png -> alphaAttempts += Triple(w, q, png) },
+                )
+            }.exceptionOrNull() as? PrepareImageException
+            assertEquals(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE, alphaErr?.kind)
+            assertEquals(
+                listOf(Triple(1200, 100, true), Triple(960, 100, true), Triple(800, 100, true)),
+                alphaAttempts,
+            )
+
+            // Opaque JPEG runs quality ladder once at initial size, then shrinks at lowest quality to minDimensionPx, then fails COMPRESSED_TOO_LARGE.
+            val jpegSrc = File(dir, "photo.jpg")
+            val jpegBmp = Bitmap.createBitmap(1200, 600, Bitmap.Config.RGB_565).apply {
+                eraseColor(android.graphics.Color.rgb(90, 150, 210))
+            }
+            jpegSrc.writeBytes(ByteArrayOutputStream().apply { jpegBmp.compress(Bitmap.CompressFormat.JPEG, 90, this) }.toByteArray())
+            val jpegAttempts = mutableListOf<Pair<Int, Int>>()
+            val jpegErr = runCatching {
+                prepareImageFromSource(
+                    context = ctx,
+                    sourceRef = Uri.fromFile(jpegSrc).toString(),
+                    params = baseParams.copy(
+                        maxDimensionPx = 2048,
+                        maxCompressedBytes = 1L,
+                        jpegQualities = listOf(85, 75, 65, 55),
+                        shrinkPercent = 80,
+                        minDimensionPx = 800,
+                    ),
+                    onCompressAttempt = { w, _, q, png ->
+                        assertTrue("JPEG must not be encoded as PNG", !png)
+                        jpegAttempts += w to q
+                    },
+                )
+            }.exceptionOrNull() as? PrepareImageException
+            assertEquals(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE, jpegErr?.kind)
+            assertEquals(
+                listOf(1200 to 85, 1200 to 75, 1200 to 65, 1200 to 55, 960 to 55, 800 to 55),
+                jpegAttempts,
+            )
+
+            // Thumbnail scales a 510x510 image down to exact 256x256 (not power-of-two 510px) and respects skipBytes.
+            val rng = java.util.Random(42L)
+            val pixels = IntArray(510 * 510) {
+                android.graphics.Color.rgb(rng.nextInt(256), rng.nextInt(256), rng.nextInt(256))
+            }
+            val midBmp = Bitmap.createBitmap(pixels, 510, 510, Bitmap.Config.ARGB_8888)
+            val midPng = ByteArrayOutputStream().apply { midBmp.compress(Bitmap.CompressFormat.PNG, 100, this) }.toByteArray()
+            val thumbBytes = encodeThumbnailBytes(midPng, maxDimensionPx = 256, jpegQuality = 80, skipBytes = 0L)
+            assertNotNull(thumbBytes)
+            val tb = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(thumbBytes!!, 0, thumbBytes.size, tb)
+            assertEquals(256, maxOf(tb.outWidth, tb.outHeight))
+            val skippedThumb = encodeThumbnailBytes(midPng, maxDimensionPx = 256, jpegQuality = 80, skipBytes = midPng.size.toLong())
+            assertTrue("Prepared bytes <= skipBytes must skip re-encoding", skippedThumb === midPng)
         } finally {
             dir.deleteRecursively()
         }

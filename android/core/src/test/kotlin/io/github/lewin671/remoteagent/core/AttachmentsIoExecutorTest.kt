@@ -589,6 +589,125 @@ class AttachmentsIoExecutorTest {
     }
 
     @Test
+    fun realCorePrepareImagePolicyAndCompressedTooLargeErrorRoundTrip() = withTempDir { root ->
+        val keyProvider = InMemoryAttachmentKeyProvider()
+        val seenEffect = CompletableDeferred<AttachmentPrepareImageEffect>()
+        val exec = AttachmentIoExecutor(
+            rootDir = root,
+            keyProvider = keyProvider,
+            platformIo = FakePlatformIo(
+                onPrepare = { eff, _ ->
+                    seenEffect.complete(eff)
+                    PreparedImageOutcome(
+                        ok = false,
+                        errorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_COMPRESSED_TOO_LARGE,
+                        errorDetail = "compressed_exceeds_limit",
+                    )
+                },
+            ),
+        )
+        val host = CoreHost()
+        try {
+            val machineMeta = MachineMeta.newBuilder()
+                .setHostname("dev-mac")
+                .setProtocolVersion(PEER_PROTOCOL_VERSION)
+                .setCapabilities(
+                    MachineCapabilities.newBuilder()
+                        .setImageUpload(true)
+                        .setFileUpload(true),
+                )
+                .build()
+            host.onCacheRead = { cr ->
+                if (cr.kindCase == CacheReadEffect.KindCase.BOOTSTRAP) {
+                    host.dispatch(
+                        CoreEvent.newBuilder()
+                            .setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(cr.bootstrap.opId)))
+                            .build(),
+                    )
+                }
+            }
+            val storageEnqueued = exec.attachCountingStorage(host)
+            val scope = sessionDraftScope("sess-compressed-too-large")
+            runBlocking {
+                host.sendAttachmentConfig(
+                    persistDrafts = false,
+                    persistOutbox = false,
+                    scanStorage = false,
+                    maxChunkBytes = 0,
+                    hasPersistedPreparedImages = true,
+                )
+                host.dispatchAndWait(
+                    CoreEvent.newBuilder()
+                        .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
+                            SeedDemoWorldEvent.newBuilder()
+                                .addMachines(
+                                    io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
+                                        .setMachineId("m1")
+                                        .setOnline(true)
+                                        .setRawMeta(machineMeta.toByteString()),
+                                )
+                                .setReplaceMachines(true)
+                                .setClearDirectReports(true)
+                                .setSecurity(
+                                    DemoSecurity.newBuilder()
+                                        .setIsMember(true)
+                                        .setSelfDeviceId("c1")
+                                        .setAuthorityDeviceId("c1")
+                                        .addTrustedMachineIds("m1")
+                                        .setHeadEpoch(1L),
+                                ),
+                        ))
+                        .build(),
+                )
+                host.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)
+                settleCoreAndStorage(host, exec, storageEnqueued)
+                host.openDraft(scope, "m1")
+                settleCoreAndStorage(host, exec, storageEnqueued)
+                host.addDraftItems(
+                    scope,
+                    listOf(
+                        DraftPickedItem.newBuilder()
+                            .setCandidate(
+                                AttachmentCandidateInput.newBuilder()
+                                    .setName("alpha.png")
+                                    .setMimeType("image/png")
+                                    .setSizeBytes(4096L)
+                                    .setForceFile(false),
+                            )
+                            .setSourceRef("content://photos/alpha")
+                            .setHasOriginalSource(true)
+                            .build(),
+                    ),
+                )
+                val eff = seenEffect.await()
+                assertEquals(80L * 1024 * 1024, eff.maxSourceReadBytes)
+                assertEquals(listOf(85, 75, 65, 55), eff.jpegQualitiesList)
+                assertEquals(80, eff.shrinkPercent)
+                assertEquals(800, eff.minDimensionPx)
+                assertEquals(95, eff.originalReencodeJpegQuality)
+                assertEquals(256, eff.thumbnailMaxDimensionPx)
+                assertEquals(80, eff.thumbnailJpegQuality)
+                assertEquals(64L * 1024, eff.thumbnailSkipBytes)
+
+                val failedView = host.watchAttachmentDraft(scope).first { view ->
+                    view.imagesCount == 1 &&
+                        view.imagesList[0].state == io.github.lewin671.remoteagent.core.proto.AttachmentItemState.ATTACHMENT_ITEM_STATE_FAILED
+                }
+                val item = failedView.imagesList[0]
+                assertEquals(
+                    io.github.lewin671.remoteagent.core.proto.ImageProblemKind.IMAGE_PROBLEM_KIND_COMPRESSED_TOO_LARGE,
+                    item.problem.kind,
+                )
+                assertEquals("image.compressed_too_large", item.problem.message.key)
+                assertFalse(item.canRetry)
+            }
+        } finally {
+            host.close()
+            exec.close()
+        }
+    }
+
+    @Test
     fun executeListDeletesResidualTmpFilesAcrossDraftsOutboxAndBlobs() = withTempDir { root ->
         val keyProvider = InMemoryAttachmentKeyProvider()
         val exec = AttachmentIoExecutor(rootDir = root, keyProvider = keyProvider, platformIo = FakePlatformIo())

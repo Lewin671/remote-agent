@@ -31,6 +31,7 @@ import io.github.lewin671.remoteagent.core.proto.AttachmentPrepareImageEffect
 import io.github.lewin671.remoteagent.core.proto.AttachmentReadChunkEffect
 import io.github.lewin671.remoteagent.core.randomBytes
 import io.github.lewin671.remoteagent.core.sha256
+import io.github.lewin671.remoteagent.ui.ImagePrepareParams
 import io.github.lewin671.remoteagent.ui.PrepareImageException
 import io.github.lewin671.remoteagent.ui.VideoFrames
 import io.github.lewin671.remoteagent.ui.encodeThumbnailBytes
@@ -389,15 +390,27 @@ class AttachmentManager(
             val prepared = prepareImageFromSource(
                 context = context,
                 sourceRef = eff.sourceRef,
-                original = eff.original,
-                maxOriginalBytes = eff.maxOriginalBytes,
-                maxDimensionPx = eff.maxDimensionPx,
-                maxCompressedBytes = eff.maxCompressedBytes,
+                params = ImagePrepareParams(
+                    original = eff.original,
+                    maxOriginalBytes = eff.maxOriginalBytes,
+                    maxDimensionPx = eff.maxDimensionPx,
+                    maxCompressedBytes = eff.maxCompressedBytes,
+                    maxSourceReadBytes = eff.maxSourceReadBytes,
+                    jpegQualities = eff.jpegQualitiesList,
+                    shrinkPercent = eff.shrinkPercent,
+                    minDimensionPx = eff.minDimensionPx,
+                    originalReencodeJpegQuality = eff.originalReencodeJpegQuality,
+                ),
                 readLocalBlob = { ref -> executor.readEncryptedBlobFull(ref) },
             )
             val hash = sha256(prepared.bytes)
             val preparedRef = storeBlob(".prep", prepared.bytes)
-            val thumbBytes = encodeThumbnailBytes(prepared.bytes)
+            val thumbBytes = encodeThumbnailBytes(
+                preparedBytes = prepared.bytes,
+                maxDimensionPx = eff.thumbnailMaxDimensionPx,
+                jpegQuality = eff.thumbnailJpegQuality,
+                skipBytes = eff.thumbnailSkipBytes,
+            )
             val thumbRef = if (thumbBytes != null && thumbBytes.isNotEmpty()) {
                 storeBlob(".thumb", thumbBytes)
             } else {
@@ -417,7 +430,6 @@ class AttachmentManager(
             PreparedImageOutcome(
                 ok = false,
                 errorKind = e.kind,
-                errorCode = e.errorCode,
                 errorDetail = e.detail,
                 isReadingSource = e.isReadingSource,
             )

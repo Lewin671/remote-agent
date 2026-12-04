@@ -146,7 +146,6 @@ data class PreparedImageOutcome(
     val sizeBytes: Long = 0L,
     val sha256: ByteArray = ByteArray(0),
     val errorKind: AttachmentIOErrorKind = AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED,
-    val errorCode: String = "",
     val errorDetail: String = "",
     val isReadingSource: Boolean = false,
 )
@@ -616,7 +615,6 @@ class AttachmentIoExecutor(
                     else outcome.errorKind.takeIf { it != AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_UNSPECIFIED }
                         ?: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
                 )
-                .setErrorCode(outcome.errorCode)
                 .setErrorDetail(outcome.errorDetail)
                 .setIsReadingSource(outcome.isReadingSource)
                 .build()
