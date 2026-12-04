@@ -202,7 +202,9 @@ func (e *Engine) completeTarget(t taskTarget, ev *secEvent) {
 			e.stepTask(t.task, ev)
 		}
 	case targetSerializedOp:
-		e.ensureWF().opBusy = false
+		wf := e.ensureWF()
+		wf.opBusy = false
+		wf.activeOpActionID = 0
 		e.emitActionResult(t.actionID, ev.wfRes, ev.err)
 		e.emitStatusChanged()
 		e.pumpNextOp()
@@ -496,6 +498,10 @@ func (e *Engine) waitEntropy(minBytes int, task secTask, tag uint8) {
 
 func (e *Engine) runOpTask(actionID uint64, requireFG bool, task secTask) {
 	wf := e.ensureWF()
+	if wf.clearing {
+		e.emitActionResult(actionID, nil, devicesec.ErrStale)
+		return
+	}
 	item := queuedOp{actionID: actionID, requireFG: requireFG, task: task}
 	if wf.opBusy {
 		wf.opQueue = append(wf.opQueue, item)
@@ -507,6 +513,7 @@ func (e *Engine) runOpTask(actionID uint64, requireFG bool, task secTask) {
 
 func (e *Engine) startQueuedOp(item queuedOp) {
 	wf, target := e.ensureWF(), serializedTarget(item.actionID)
+	wf.activeOpActionID = item.actionID
 	if item.requireFG && !wf.foreground {
 		e.failTarget(target, fatalWfError("foreground", WorkflowReasonPagePaused, ""))
 		return

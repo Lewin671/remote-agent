@@ -839,7 +839,7 @@ func BuildHandoff(ui *SecurityUIState, vc SecurityViewContext) *corev1.HandoffVi
 
 // BuildExitConfirm builds Screen 55 (ExitConfirmView).
 func BuildExitConfirm(ui *SecurityUIState) *corev1.ExitConfirmView {
-	if ui == nil || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED {
+	if ui == nil || ui.DeleteAccountBusy || ui.Exit.SkipClearSecurity || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED {
 		return &corev1.ExitConfirmView{
 			Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_NONE,
 			Step:   corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED,

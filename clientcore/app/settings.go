@@ -957,22 +957,25 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if runes := []rune(name); len(runes) > int(machine.MaxClientNameLength) {
 			name = string(runes[:machine.MaxClientNameLength])
 		}
-		if extra.RenameSaving {
+		if extra.RenameSaving || c.isExitOrDeleteInProgress() {
 			break
 		}
-		extra.RenameDeviceID = u.DeviceId
+		targetID := u.DeviceId
+		if targetID == "" {
+			targetID = c.m.sync.SecuritySnapshot().SelfDeviceID
+			if targetID == "" && c.m.sec != nil && c.m.sec.ui.Status != nil {
+				targetID = c.m.sec.ui.Status.DeviceId
+			}
+		}
+		extra.RenameDeviceID = targetID
 		extra.RenameError = nil
 		if c.m.sync.IsDemoMode() {
 			snap := c.m.sync.SecuritySnapshot()
-			if u.DeviceId != "" && snap.SelfDeviceID != "" && u.DeviceId != snap.SelfDeviceID {
+			if targetID != "" && snap.SelfDeviceID != "" && targetID != snap.SelfDeviceID {
 				extra.RenameSaving = false
 				extra.RenameError = text.Msg(text.KeyErrorsNamesCanOnlyBeChangedOnThatDevice)
 				c.m.settingsDirty.ClientDetail = true
 				break
-			}
-			targetID := u.DeviceId
-			if targetID == "" {
-				targetID = snap.SelfDeviceID
 			}
 			c.m.sync.DemoRenameDevice(ctx, targetID, name)
 			extra.RenameDeviceID = targetID
@@ -988,7 +991,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		c.m.settingsDirty.ClientDetail = true
 		c.runSecOp(ctx, security.WorkflowRequest{
 			Kind:     security.WorkflowUpdateDeviceMeta,
-			DeviceID: u.DeviceId,
+			DeviceID: targetID,
 			Name:     name,
 		}, func(cbCtx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
 			extra.RenameSaving = false
@@ -1000,7 +1003,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 				return nil
 			}
 			extra.RenameError = nil
-			extra.RenameSuccessDeviceID = u.DeviceId
+			extra.RenameSuccessDeviceID = targetID
 			extra.RenameSuccessSeq++
 			c.m.sync.ForceRefreshDevices(cbCtx)
 			return nil
@@ -1253,7 +1256,7 @@ func (c *Core) startDeviceManagementAction(
 	kind corev1.DeviceManagementActionKind,
 	deviceID string,
 ) {
-	if deviceID == "" {
+	if deviceID == "" || c.isExitOrDeleteInProgress() {
 		return
 	}
 	if extra.DeviceAction != nil && extra.DeviceAction.Status == corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY {

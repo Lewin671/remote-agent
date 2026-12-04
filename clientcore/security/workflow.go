@@ -344,8 +344,11 @@ type workflowState struct {
 
 	codeDraft          *codeDraft
 	opBusy             bool
+	activeOpActionID   uint64
 	pumpingOps         bool
 	removingOldDevices bool
+	clearing           bool
+	deletingAccount    bool
 	opQueue            []queuedOp
 
 	lastLeaseRenewAttemptMs int64

@@ -82,7 +82,7 @@ func (e *Engine) pruneUntrustedCaches(ctx *StepContext) {
 // device description) once connected and authenticated whenever the directory
 // record for self is missing platform or description.
 func (e *Engine) maybeDescribeSelf(ctx *StepContext) {
-	if ctx == nil || e.selfPlatform == "" || !e.running || e.removed {
+	if ctx == nil || e.selfPlatform == "" || !e.running || e.removed || e.exitingAccount || e.deviceMetaUpdatesPaused {
 		return
 	}
 	if e.w.World.Connection != lists.ConnConnected {

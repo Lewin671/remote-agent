@@ -1160,6 +1160,11 @@ func TestDeleteAccountAction(t *testing.T) {
 		if clearCaches == nil {
 			t.Fatal("expected ClearAccountCachesEffect immediately after DELETE_ACCOUNT completes")
 		}
+		// A-2: During post-delete cleanup (SkipClearSecurity=true, Exit.Step=EXECUTING),
+		// BuildExitConfirm MUST return CLOSED so iOS does not pop ExitConfirmOverlay.
+		if ec := mustViewExitConfirm(t, h.core); ec.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED {
+			t.Fatalf("A-2: BuildExitConfirm during DeleteAccount cleanup = %v, want CLOSED", ec.Step)
+		}
 
 		// Even if an ExitConfirm(false) arrives during post-delete cleanup, it must not abort reset.
 		h.dispatch(&corev1.Event{
@@ -1305,4 +1310,205 @@ func TestP4ADemoModeActions(t *testing.T) {
 	if vm := mustViewMachineSettings(t, c, "mini"); vm.Found {
 		t.Fatalf("stale SeedDemoWorld resurrected deleted demo machine records")
 	}
+}
+
+func TestP4AMutualExclusionClearSecurityAndEmptyRenameID(t *testing.T) {
+	t.Run("EmptyDeviceIDDefaultsToSelfInNonDemoRename", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				return okRPC(eff.OpId, &v1.ListDevicesResponse{
+					Devices: []*v1.Device{{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT}},
+				})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_DEVICE_META:
+				return okRPC(eff.OpId, &v1.PutDeviceMetaResponse{Applied: true})
+			default:
+				return nil
+			}
+		}
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: "", Name: "EmptyIDPhone"},
+			}}},
+		}))
+		vm := mustViewClientDetail(t, h.core, h.selfID)
+		if vm.RenameSuccessSeq != 1 || vm.RenameError != nil {
+			t.Fatalf("A-3①: empty DeviceId non-demo rename = (seq=%d, err=%+v), want seq=1 err=nil", vm.RenameSuccessSeq, vm.RenameError)
+		}
+	})
+
+	t.Run("DeleteAccountMutualExclusionWithDeviceAndSecurityActions", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		var challenge [32]byte
+		copy(challenge[:], "0123456789abcdef0123456789abcdef")
+		var pendingDelete *corev1.RelayRpcEffect
+		var putStateRPCs, listDevicesRPCs int
+
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				return h.getStatesResp(eff)
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE:
+				return okRPC(eff.OpId, &v1.GetChallengeResponse{Challenge: challenge[:]})
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
+				pendingDelete = eff
+				return nil
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
+				putStateRPCs++
+				return nil
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+				listDevicesRPCs++
+				return nil
+			default:
+				return nil
+			}
+		}
+
+		// Start DeleteAccount and hold DELETE_ACCOUNT RPC in flight.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		}))
+		if pendingDelete == nil {
+			t.Fatal("expected in-flight DELETE_ACCOUNT RPC")
+		}
+
+		// While DeleteAccount is busy, RemoveDevice, DeleteMachineRecords, UpdateClientName,
+		// AccountSecurityAction, and HandoffAction must all be rejected without queueing.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+				RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+			}}},
+		})
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_DeleteMachineRecords{
+				DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: h.machineID},
+			}}},
+		})
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateClientName{
+				UpdateClientName: &corev1.UpdateClientNameEvent{DeviceId: h.selfID, Name: "Blocked"},
+			}}},
+		})
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityAction{
+				AccountSecurityAction: &corev1.AccountSecurityAction{Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE},
+			}}},
+		})
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_HandoffAction{
+				HandoffAction: &corev1.HandoffAction{Kind: corev1.HandoffActionKind_HANDOFF_ACTION_KIND_OPEN},
+			}}},
+		})
+		if listDevicesRPCs != 0 {
+			t.Fatalf("A-1: expected 0 LIST_DEVICES RPCs while DeleteAccount busy, got %d", listDevicesRPCs)
+		}
+
+		// Even direct WorkflowUpdateDeviceMeta on security.Engine during DeleteAccount must fail stale without issuing RPC.
+		metaEffs := h.core.m.sync.SecurityEngine().RunWorkflow(h.nowMs, security.WorkflowRequest{
+			ID: 77_001, Kind: security.WorkflowUpdateDeviceMeta, DeviceID: h.selfID, Name: "DirectBlocked",
+		}, nil)
+		for _, eff := range metaEffs {
+			if eff.GetTransport().GetRelayRpc() != nil {
+				t.Fatalf("A-1: direct WorkflowUpdateDeviceMeta during DeleteAccount must not emit RPC, got %+v", eff)
+			}
+		}
+
+		// Complete DELETE_ACCOUNT: no queued RemoveDevice or RenewLease may pump afterward.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: okRPC(pendingDelete.OpId, &v1.DeleteAccountResponse{}),
+			}}},
+		}))
+		if putStateRPCs != 0 {
+			t.Fatalf("A-1: expected 0 PUT_SECURITY_STATE RPCs pumped after DeleteAccount, got %d", putStateRPCs)
+		}
+	})
+
+	t.Run("DeleteAccountRejectedWhileRemoveDeviceBusy", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		var heldStates *corev1.RelayRpcEffect
+		var deleteRPCs int
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			switch eff.Method {
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+				heldStates = eff
+				return nil
+			case corev1.RelayRpcMethod_RELAY_RPC_METHOD_DELETE_ACCOUNT:
+				deleteRPCs++
+				return nil
+			default:
+				return nil
+			}
+		}
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+				RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+			}}},
+		}))
+		if heldStates == nil {
+			t.Fatal("expected RemoveDevice to hold GET_SECURITY_STATES in flight")
+		}
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_DeleteAccount{
+				DeleteAccount: &corev1.DeleteAccountAction{},
+			}}},
+		})
+		if as := mustViewAccountSecurity(t, h.core); as.DeleteAccountBusy {
+			t.Fatal("A-1: DeleteAccount must be rejected while RemoveDevice is busy")
+		}
+		if deleteRPCs != 0 {
+			t.Fatalf("expected 0 DELETE_ACCOUNT RPCs, got %d", deleteRPCs)
+		}
+	})
+
+	t.Run("ClearSecurityCancelsInFlightRemoveDeviceWithoutPostClearWriteCAS", func(t *testing.T) {
+		h := newP4ASecHarness(t, true)
+		var heldRemoveRPC *corev1.RelayRpcEffect
+		h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+			if eff.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES && heldRemoveRPC == nil {
+				heldRemoveRPC = eff
+				return nil
+			}
+			return nil
+		}
+		// Start RemoveDevice; hold its GET_SECURITY_STATES RPC in flight.
+		h.pump(h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_RemoveDevice{
+				RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: h.machineID},
+			}}},
+		}))
+		if heldRemoveRPC == nil {
+			t.Fatal("expected in-flight GET_SECURITY_STATES from RemoveDevice")
+		}
+		// Trigger ClearSecurity directly while RemoveDevice is in flight.
+		clearEffs := h.core.m.sync.SecurityEngine().RunWorkflow(h.nowMs, security.WorkflowRequest{
+			ID: 88_001, Kind: security.WorkflowClearSecurity,
+		}, nil)
+		var clearStorage *corev1.SecurityStorageEffect
+		for _, eff := range clearEffs {
+			if st := eff.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL {
+				clearStorage = st
+			}
+		}
+		if clearStorage == nil {
+			t.Fatal("expected CLEAR_ALL storage effect")
+		}
+		// Complete CLEAR_ALL, then deliver the stale GET_SECURITY_STATES reply for the cancelled RemoveDevice.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: clearStorage.OpId},
+			}}},
+		})
+		staleBatch := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: h.getStatesResp(heldRemoveRPC),
+			}}},
+		})
+		if findStorageEffect(staleBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS) != nil {
+			t.Fatal("A-1: stale in-flight RemoveDevice must not emit WRITE_CAS after ClearSecurity")
+		}
+	})
 }

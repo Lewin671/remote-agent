@@ -751,6 +751,11 @@ type deleteAccountTask struct {
 	challenge []byte
 }
 
+func (t *deleteAccountTask) onError(e *Engine, err error) {
+	e.ensureWF().deletingAccount = false
+	t.taskBase.onError(e, err)
+}
+
 func (t *deleteAccountTask) step(e *Engine, ev *secEvent) error {
 	t.acceptStart(ev)
 	if ev != nil && ev.err != nil {
@@ -766,6 +771,7 @@ func (t *deleteAccountTask) step(e *Engine, ev *secEvent) error {
 			if wf.pendingOp != nil {
 				return newWfError("pending", WorkflowReasonFinishCurrentOpFirst)
 			}
+			wf.deletingAccount = true
 			e.syncStates(false, "", parentTarget(t, 0))
 			return nil
 		}
@@ -1170,6 +1176,11 @@ func (t *updateDeviceMetaTask) onError(e *Engine, err error) {
 }
 
 func (e *Engine) updateDeviceMetaOp(actionID uint64, req WorkflowRequest) {
+	wf := e.ensureWF()
+	if wf.clearing || wf.deletingAccount {
+		e.emitActionResult(actionID, nil, devicesec.ErrStale)
+		return
+	}
 	targetID := req.DeviceID
 	if targetID == "" {
 		targetID = e.selfDeviceID
@@ -1462,9 +1473,47 @@ type clearLocalSecurityTask struct {
 	statusOnOK bool
 }
 
+func (t *clearLocalSecurityTask) onError(e *Engine, err error) {
+	wf := e.ensureWF()
+	wf.clearing = false
+	wf.deletingAccount = false
+	t.taskBase.onError(e, err)
+}
+
+func (e *Engine) cancelNonClearTasksForClear(target taskTarget) {
+	wf := e.ensureWF()
+	// Cancel queued serialized ops without pumping the queue.
+	if len(wf.opQueue) > 0 {
+		queued := wf.opQueue
+		wf.opQueue = nil
+		for _, item := range queued {
+			e.emitActionResult(item.actionID, nil, devicesec.ErrStale)
+		}
+	}
+	// If ClearSecurity interrupts a currently running serialized op (not DeleteAccount's own
+	// clear step), release opBusy and fail that op so its caller settles cleanly.
+	if wf.opBusy && target.kind != targetSerializedOp {
+		prevActionID := wf.activeOpActionID
+		wf.opBusy = false
+		wf.activeOpActionID = 0
+		if prevActionID != 0 {
+			e.emitActionResult(prevActionID, nil, devicesec.ErrStale)
+		}
+	}
+	// Drop any in-flight storage/RPC/key/entropy/sync waiters so stale tasks (e.g. an in-flight
+	// removeDeviceTask) cannot wake up after CLEAR_ALL and write back stale pendingOp records.
+	clear(e.tasks)
+	wf.entropyWait = nil
+	wf.syncInFlight = false
+	wf.syncWaiters = nil
+}
+
 func (e *Engine) startClearLocalSecurity(target taskTarget, statusOnOK bool) {
+	wf := e.ensureWF()
+	wf.clearing = true
 	e.invalidateAccountAuthLocked()
 	e.resetWorkflowPairingSessions()
+	e.cancelNonClearTasksForClear(target)
 	e.waitStorage(&corev1.SecurityStorageEffect{
 		Op: corev1.SecurityStorageOp_SECURITY_STORAGE_OP_CLEAR_ALL, ClearLoginToken: true,
 	}, &clearLocalSecurityTask{taskBase: taskBase{target: target}, statusOnOK: statusOnOK}, 0)
@@ -1475,6 +1524,8 @@ func (t *clearLocalSecurityTask) step(e *Engine, ev *secEvent) error {
 		return ev.err
 	}
 	wf := e.ensureWF()
+	wf.clearing = false
+	wf.deletingAccount = false
 	e.invalidateAccountAuthLocked()
 	e.resetChainState()
 	e.loaded, e.isMember, e.removed, e.cleared, e.securityLocked = false, false, false, true, false

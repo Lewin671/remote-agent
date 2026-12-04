@@ -694,6 +694,7 @@ type Engine struct {
 	demoRemovedDevices      map[string]bool
 	demoDeletedMachines     map[string]bool
 	exitingAccount          bool
+	deviceMetaUpdatesPaused bool
 	relayEpoch              string
 	nextRelayOpSeq          uint64
 	relayRpcOps             map[uint64]*pendingRelayRpc

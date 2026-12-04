@@ -231,6 +231,9 @@ func (e *Engine) clearDemoState() {
 	e.demoSessionRetired = nil
 	e.demoSessionLoadError = nil
 	e.demoDirectReports = nil
+	e.demoRenamedDevices = nil
+	e.demoRemovedDevices = nil
+	e.demoDeletedMachines = nil
 }
 
 func (e *Engine) syncSecurityStateFromEngine(ctx *StepContext, pushToTransport bool) {
@@ -2425,6 +2428,20 @@ func (e *Engine) InvalidateAccountAuthForExit(ctx *StepContext) {
 	}
 }
 
+// SetDeviceMetaUpdatesPaused pauses or resumes background self-description device meta
+// updates (e.g. while DeleteAccount or exit push unregistration is in flight).
+func (e *Engine) SetDeviceMetaUpdatesPaused(paused bool) {
+	if e == nil {
+		return
+	}
+	e.deviceMetaUpdatesPaused = paused
+}
+
+// IsExitingAccount reports whether sync is currently in the exit/account-teardown state.
+func (e *Engine) IsExitingAccount() bool {
+	return e != nil && e.exitingAccount
+}
+
 // ResumeAccountAuthAfterFailedExit clears the exitingAccount guard after ClearSecurity fails
 // and the user stays on the current account, allowing subsequent token/auth results to proceed.
 func (e *Engine) ResumeAccountAuthAfterFailedExit() {
@@ -2432,6 +2449,7 @@ func (e *Engine) ResumeAccountAuthAfterFailedExit() {
 		return
 	}
 	e.exitingAccount = false
+	e.deviceMetaUpdatesPaused = false
 }
 
 // StopAllForLogout stops sync, cancels all active timers/streams/direct routes/relay RPCs/terminals,

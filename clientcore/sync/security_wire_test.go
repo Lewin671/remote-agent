@@ -1833,8 +1833,13 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	if !e.demoMode {
 		t.Fatalf("expected demoMode=true after SeedDemoWorld")
 	}
+	e.Run(func(ctx *StepContext) {
+		e.DemoRenameDevice(ctx, "dev-demo", "Renamed")
+		e.DemoRemoveDevice(ctx, "dev-removed")
+		e.DemoDeleteMachineRecords(ctx, "demo-m1")
+	})
 
-	// 2. Configure real security (must clear demoMode immediately).
+	// 2. Configure real security (must clear demoMode and all demo mutation maps immediately).
 	e.HandleEvent(&corev1.Event{
 		NowMs: nowMs + 10,
 		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
@@ -1849,6 +1854,10 @@ func TestDemoSeedThenSecurityConfigThenClearRejectsUnsignedEnvelope(t *testing.T
 	})
 	if e.demoMode {
 		t.Fatalf("expected SecurityConfigEvent to clear demoMode")
+	}
+	if len(e.demoRenamedDevices) != 0 || len(e.demoRemovedDevices) != 0 || len(e.demoDeletedMachines) != 0 {
+		t.Fatalf("A-4⑥: expected clearDemoState to clear demo mutation maps, got renamed=%v removed=%v deleted=%v",
+			e.demoRenamedDevices, e.demoRemovedDevices, e.demoDeletedMachines)
 	}
 
 	// 3. Clear local security (resets secEngine.securityLocked back to false).

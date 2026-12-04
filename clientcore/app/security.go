@@ -1235,8 +1235,23 @@ func (c *Core) startAddDevicePairing(ctx *sync.StepContext) {
 	})
 }
 
+func (c *Core) isExitOrDeleteInProgress() bool {
+	if c.m.sync.IsExitingAccount() {
+		return true
+	}
+	if sc := c.m.sec; sc != nil {
+		ui := &sc.ui
+		if ui.DeleteAccountBusy ||
+			ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING ||
+			ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Core) handleAddDeviceAction(ctx *sync.StepContext, act *corev1.AddDeviceAction) []*corev1.Effect {
-	if act == nil {
+	if act == nil || c.isExitOrDeleteInProgress() {
 		return nil
 	}
 	sc := c.m.ensureSec()
@@ -1377,7 +1392,7 @@ func (c *Core) handleAccountSecurityClose() []*corev1.Effect {
 }
 
 func (c *Core) handleAccountSecurityAction(ctx *sync.StepContext, act *corev1.AccountSecurityAction) []*corev1.Effect {
-	if act == nil {
+	if act == nil || c.isExitOrDeleteInProgress() {
 		return nil
 	}
 	sc := c.m.ensureSec()
@@ -1475,7 +1490,7 @@ func (c *Core) prepareHandoffCodeOp(ctx *sync.StepContext, persisted bool) {
 }
 
 func (c *Core) handleHandoffAction(ctx *sync.StepContext, act *corev1.HandoffAction) []*corev1.Effect {
-	if act == nil {
+	if act == nil || c.isExitOrDeleteInProgress() {
 		return nil
 	}
 	sc := c.m.ensureSec()
@@ -1716,6 +1731,7 @@ func (c *Core) beginExitExecution(ctx *sync.StepContext) []*corev1.Effect {
 	sc := c.m.ensureSec()
 	ui := &sc.ui
 	ui.Exit.Step, ui.Exit.ErrorText, sc.dirty.ExitConfirm = corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING, nil, true
+	c.m.sync.SetDeviceMetaUpdatesPaused(true)
 
 	srv := ui.Exit.Server
 	if srv == "" {
@@ -1851,7 +1867,12 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 		}
 		return nil
 	}
-	if ui.DeleteAccountBusy || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ui.Exit.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING {
+	if c.isExitOrDeleteInProgress() || ui.SecBusy || ui.HandoffBusy || ui.AddBusy {
+		return nil
+	}
+	if extra := c.m.settings; extra != nil &&
+		((extra.DeviceAction != nil && extra.DeviceAction.Status == corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY) ||
+			extra.RenameSaving) {
 		return nil
 	}
 	if c.m.sync.IsDemoMode() {
@@ -1869,6 +1890,7 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 	}
 	ui.DeleteAccountBusy = true
 	ui.DeleteAccountError = nil
+	c.m.sync.SetDeviceMetaUpdatesPaused(true)
 	sc.dirty.AccountSecurity = true
 	c.runSecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowDeleteAccount},
 		func(cbCtx *sync.StepContext, res *security.WorkflowResult, errTxt *corev1.Text) []*corev1.Effect {
@@ -1876,6 +1898,7 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 			if !res.Ok {
 				ui.DeleteAccountBusy = false
 				ui.DeleteAccountError = errTxt
+				c.m.sync.SetDeviceMetaUpdatesPaused(false)
 				return nil
 			}
 			// WorkflowDeleteAccount has already deleted the relay account and cleared local
