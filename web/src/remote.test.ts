@@ -27,10 +27,6 @@ it("preserves concurrent project edits through server CAS", async () => {
     revision: bigint;
     envelope?: Envelope;
   } = { objectId: "project-prefs", revision: 0n };
-  let resolveRev3!: () => void;
-  const rev3Reached = new Promise<void>((resolve) => {
-    resolveRev3 = resolve;
-  });
   const api = {
     listMachines: async () => ({ machines: [] }),
     listRemoteSessions: async () => ({ sessions: [] }),
@@ -45,27 +41,42 @@ it("preserves concurrent project edits through server CAS", async () => {
       uploads.push(req.envelope);
       stored.revision = req.expectedRevision + 1n;
       stored.envelope = req.envelope;
-      if (stored.revision >= 3n) resolveRev3();
       return { applied: true, object: { ...stored } };
     },
   };
   const { getCoreHost } = await import("./core/host");
+  const { ScreenTarget } = await import("./gen/remoteagent/core/v1/app_pb");
   for (const r of [a, b]) {
     (r as any).token = "tok";
     (r as any).tokenExpires = Date.now() + 7 * 86_400_000;
     (r as any).api = api;
     (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
       cb.onRawFrame(legId, readyStreamFrame());
+    const host = getCoreHost(r);
+    const connected = new Promise<void>((resolve) => {
+      const unsub = host.subscribe(ScreenTarget.CONNECTION, () => {
+        if (host.viewConnection().connected) {
+          unsub();
+          resolve();
+        }
+      });
+      if (host.viewConnection().connected) {
+        unsub();
+        resolve();
+      }
+    });
     r.start();
-    await vi.waitFor(() => expect(getCoreHost(r).viewConnection().connected).toBe(true));
+    await connected;
   }
+  // Ensure client `a` has pulled the epoch that added `b` before both race on CAS,
+  // otherwise `b` winning first writes an epoch `a` cannot yet open under load.
+  await a.syncSecurityNow();
   await changePrefs(a, "pin", "/synthetic/foo");
   await Promise.all([
     changePrefs(a, "hide", "/synthetic/blog"),
     changePrefs(b, "pin", "/synthetic/billing"),
   ]);
   const { ProjectPrefsSchema } = await import("./gen/remoteagent/v1/remote_pb");
-  await rev3Reached;
   expect(stored.revision).toBe(3n);
   const opened = await a.world.fixture.open(a.account.deviceId, stored.envelope!);
   const prefs = fromBinary(ProjectPrefsSchema, opened.plaintext);
