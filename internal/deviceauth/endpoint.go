@@ -134,6 +134,8 @@ type Endpoint struct {
 	waitTimeout time.Duration
 	floorStop   chan struct{}
 	floorDone   chan struct{}
+	// Optional test tick source replacing the 1s wall-clock floor flusher ticker.
+	floorFlushC <-chan time.Time
 }
 
 func (e *Endpoint) refreshDerivedLocked() {
@@ -1308,17 +1310,21 @@ func (e *Endpoint) ensureFloorFlusherLocked() {
 	}
 	stop := make(chan struct{})
 	done := make(chan struct{})
+	flushC := e.floorFlushC
 	e.floorStop = stop
 	e.floorDone = done
 	go func() {
 		defer close(done)
-		ticker := time.NewTicker(time.Duration(floorWriteInterval) * time.Millisecond)
-		defer ticker.Stop()
+		if flushC == nil {
+			ticker := time.NewTicker(time.Duration(floorWriteInterval) * time.Millisecond)
+			defer ticker.Stop()
+			flushC = ticker.C
+		}
 		for {
 			select {
 			case <-stop:
 				return
-			case <-ticker.C:
+			case <-flushC:
 				_ = e.flushFloor()
 			}
 		}

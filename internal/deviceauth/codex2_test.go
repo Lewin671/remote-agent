@@ -14,6 +14,7 @@ func TestPersistedFloorTimestampThrottlesTouchAndAccept(t *testing.T) {
 			c := newCurrentChain(t)
 			m := c.machineEndpoint(t, "")
 			defer m.Close()
+			m.floorFlushC = make(chan time.Time)
 			cl := c.clientEndpoint(t)
 			defer cl.Close()
 			if _, err := m.db.Exec(`CREATE TABLE floor_writes (ms INTEGER); CREATE TRIGGER count_floor AFTER UPDATE OF floor_ms ON security BEGIN INSERT INTO floor_writes VALUES(NEW.floor_ms); END`); err != nil {
@@ -42,10 +43,13 @@ func TestPersistedFloorTimestampThrottlesTouchAndAccept(t *testing.T) {
 			if err := m.db.QueryRow(`SELECT count(*) FROM floor_writes`).Scan(&writes); err != nil {
 				t.Fatal(err)
 			}
-			if writes != 1 || m.data.FloorSaved != now {
-				t.Fatalf("floor was flushed %d times; saved=%d want %d", writes, m.data.FloorSaved, now)
+			m.mu.Lock()
+			saved := m.data.FloorSaved
+			m.mu.Unlock()
+			if writes != 1 || saved != now {
+				t.Fatalf("floor was flushed %d times; saved=%d want %d", writes, saved, now)
 			}
-			if err := m.Touch(now + 1000); err != nil {
+			if err := m.Touch(now + floorWriteInterval); err != nil {
 				t.Fatal(err)
 			}
 			if err := m.db.QueryRow(`SELECT count(*) FROM floor_writes`).Scan(&writes); err != nil {

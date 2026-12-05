@@ -17,6 +17,7 @@ func TestReadOnlyAcceptAuthenticatedSkipsSecurityWritesAcrossFloorInterval(t *te
 	dbPath := filepath.Join(t.TempDir(), "endpoint.db")
 	m := c.machineEndpoint(t, dbPath)
 	defer m.Close()
+	m.floorFlushC = make(chan time.Time)
 	cl := c.clientEndpoint(t)
 	defer cl.Close()
 
