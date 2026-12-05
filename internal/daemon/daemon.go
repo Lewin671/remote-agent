@@ -65,6 +65,10 @@ type Config struct {
 	MCPReadyTimeout time.Duration
 	Width, Height   int // size of new sessions until attached
 
+	// OnLocked, if set, runs once the daemon holds its state lock and before
+	// startup logging or session restoration. Its returned cleanup runs on exit.
+	OnLocked func() func()
+
 	// Started, if set, runs in its own goroutine once the daemon holds its
 	// lock and has restored its sessions.
 	Started func(ctx context.Context)
@@ -257,6 +261,11 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer lock.Close()
 	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return errors.New("another remote-agent daemon is already running")
+	}
+	if d.cfg.OnLocked != nil {
+		if cleanup := d.cfg.OnLocked(); cleanup != nil {
+			defer cleanup()
+		}
 	}
 
 	ctx, cancel := context.WithCancel(ctx)

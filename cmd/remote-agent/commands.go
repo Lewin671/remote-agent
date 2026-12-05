@@ -86,14 +86,18 @@ func runDaemon(args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	var d *daemon.Daemon
-	cfg.Started = func(ctx context.Context) { relay.New(backend{d}).Run(ctx) }
-	d = daemon.New(paths.Dir(), cfg)
 	logArgs := make([]any, 0, len(daemon.RegisteredAgents)*2+2)
 	for _, spec := range daemon.RegisteredAgents {
 		logArgs = append(logArgs, spec.ID, cfg.Agents[spec.Kind].Bin)
 	}
 	logArgs = append(logArgs, "approval_timeout", *approvalTimeout)
-	slog.Info("starting daemon", logArgs...)
+	cfg.OnLocked = func() func() {
+		cleanup := setupDaemonLog(paths.Dir())
+		slog.Info("starting daemon", logArgs...)
+		return cleanup
+	}
+	cfg.Started = func(ctx context.Context) { relay.New(backend{d}).Run(ctx) }
+	d = daemon.New(paths.Dir(), cfg)
 	return d.Run(ctx)
 }
 

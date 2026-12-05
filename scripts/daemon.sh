@@ -196,7 +196,7 @@ status)
 	fi
 	tail -n 5 "$LOG" 2>/dev/null || true
 	;;
-log) tail -n 50 -f "$LOG" ;;
+log) tail -n 50 -F "$LOG" ;;
 *)
 	echo "usage: $0 install|uninstall|start|stop|restart|status|log" >&2
 	exit 2
