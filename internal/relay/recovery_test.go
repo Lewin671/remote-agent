@@ -658,7 +658,8 @@ func TestRecoveryPreservesReadyCandidateOnHintUnlessRouteGone(t *testing.T) {
 			e.backend.add(t, "candidate")
 			changes := make(chan uint64, 4)
 			ready := make(chan struct{}, 8)
-			hintSeen := make(chan struct{}, 8)
+			hint2Seen := make(chan struct{})
+			var hints atomic.Int32
 			ticks := make(chan time.Time, 4)
 			tickDone := make(chan struct{}, 4)
 			var injected atomic.Bool
@@ -675,14 +676,16 @@ func TestRecoveryPreservesReadyCandidateOnHintUnlessRouteGone(t *testing.T) {
 					if ev == "ready" {
 						ready <- struct{}{}
 					} else if ev == "hint" {
-						hintSeen <- struct{}{}
+						if hints.Add(1) == 2 {
+							close(hint2Seen)
+						}
 					}
 				})
 				relay.SetBeforeDialResultForTest(r, func(gen uint64) {
 					if gen == 1 && injected.CompareAndSwap(false, true) {
 						changes <- 2
 						select {
-						case <-hintSeen:
+						case <-hint2Seen:
 						case <-t.Context().Done():
 						}
 					}
