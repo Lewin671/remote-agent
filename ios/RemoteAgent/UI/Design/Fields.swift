@@ -213,11 +213,17 @@ struct PairingCodeTextFieldRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextField {
         let tf = UITextField()
-        tf.delegate = context.coordinator
+        configure(tf, coordinator: context.coordinator)
+        return tf
+    }
+
+    func configure(_ tf: UITextField, coordinator: Coordinator) {
+        tf.delegate = coordinator
         tf.keyboardType = .numberPad
         tf.autocorrectionType = .no
         tf.autocapitalizationType = .none
         tf.spellCheckingType = .no
+        tf.smartInsertDeleteType = .no
         tf.textAlignment = .center
         tf.returnKeyType = .next
         tf.tintColor = UIColor(DS.blue)
@@ -232,9 +238,8 @@ struct PairingCodeTextFieldRepresentable: UIViewRepresentable {
         tf.accessibilityLabel = placeholder
         tf.setContentHuggingPriority(.defaultLow, for: .horizontal)
         tf.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        tf.addTarget(context.coordinator, action: #selector(Coordinator.editingChanged(_:)), for: .editingChanged)
-        applyText(tf, text: formattedCode, coordinator: context.coordinator, mapCursor: false)
-        return tf
+        tf.addTarget(coordinator, action: #selector(Coordinator.editingChanged(_:)), for: .editingChanged)
+        applyText(tf, text: formattedCode, coordinator: coordinator, mapCursor: false)
     }
 
     func applyCoreUpdate(_ uiView: UITextField, coordinator: Coordinator) {
@@ -269,7 +274,7 @@ struct PairingCodeTextFieldRepresentable: UIViewRepresentable {
         coordinator.isUpdatingFromCore = true
         tf.text = text
         updateFont(tf, empty: text.isEmpty)
-        if mapCursor, tf.isFirstResponder {
+        if mapCursor, tf.isFirstResponder || tf.selectedTextRange != nil {
             let mapped = mapPairingCodeSelection(
                 editedText: oldText,
                 editedSelection: oldSelection,
@@ -294,8 +299,9 @@ struct PairingCodeTextFieldRepresentable: UIViewRepresentable {
         let count = (tf.text ?? "").utf16.count
         let s = max(0, min(sel.start, count))
         let e = max(s, min(sel.end, count))
-        if let startPos = tf.position(from: tf.beginningOfDocument, offset: s),
-           let endPos = tf.position(from: tf.beginningOfDocument, offset: e) {
+        let startPos = tf.position(from: tf.beginningOfDocument, offset: s) ?? (s == count ? tf.endOfDocument : nil)
+        let endPos = tf.position(from: tf.beginningOfDocument, offset: e) ?? (e == count ? tf.endOfDocument : nil)
+        if let startPos, let endPos {
             tf.selectedTextRange = tf.textRange(from: startPos, to: endPos)
         }
     }

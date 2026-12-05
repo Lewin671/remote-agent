@@ -274,6 +274,15 @@ private enum SwiftUIViewInspector {
 
 @MainActor
 @Suite(.serialized) struct SecurityScreensTests {
+    @Test func mapPairingCodeSelectionPreservesDigitCountAcrossFormatting() {
+        #expect(mapPairingCodeSelection(editedText: "12345", editedSelection: (5, 5), formattedText: "1234 5") == (6, 6))
+        #expect(mapPairingCodeSelection(editedText: "12034 5678", editedSelection: (3, 3), formattedText: "1203 4567") == (3, 3))
+        #expect(mapPairingCodeSelection(editedText: "1234", editedSelection: (4, 4), formattedText: "1234") == (4, 4))
+        #expect(mapPairingCodeSelection(editedText: "1234 56", editedSelection: (2, 6), formattedText: "1234 56") == (2, 6))
+        #expect(mapPairingCodeSelection(editedText: "1234 ", editedSelection: (5, 5), formattedText: "1234") == (4, 4))
+        #expect(mapPairingCodeSelection(editedText: "", editedSelection: (0, 0), formattedText: "") == (0, 0))
+    }
+
     @Test func pairingCodeUITextFieldDigitByDigitPreservesCursorAndSettledSeqGuard() async throws {
         await WindowTestGate.shared.acquire()
         defer { WindowTestGate.shared.release() }
@@ -311,11 +320,12 @@ private enum SwiftUIViewInspector {
         )
         let coordinator = representable.makeCoordinator()
         let tf = UITextField(frame: CGRect(x: 0, y: 0, width: 300, height: 44))
-        tf.delegate = coordinator
-        tf.addTarget(coordinator, action: #selector(PairingCodeTextFieldRepresentable.Coordinator.editingChanged(_:)), for: .editingChanged)
+        representable.configure(tf, coordinator: coordinator)
         container.view.addSubview(tf)
+        container.view.layoutIfNeeded()
         #expect(tf.becomeFirstResponder())
         #expect(tf.isFirstResponder)
+        defer { tf.resignFirstResponder() }
 
         // Type 8 digits one by one into the real UITextField, verifying the settledEditSeq guard
         // blocks stale Core updates while an edit is in flight and maps the cursor after settling.
