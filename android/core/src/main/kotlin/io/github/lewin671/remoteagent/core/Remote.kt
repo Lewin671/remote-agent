@@ -680,7 +680,9 @@ class Remote(
         }
 
         val socket = deviceLink.path.openStream(url, listener)
-        legJob = scope.launch {
+        // Registered as the active leg before it runs: a stream that fails at once
+        // must still find itself current and report its close to Core.
+        legJob = scope.launch(start = CoroutineStart.LAZY) {
             var notifyClose = true
             val signalJob = launch(directDispatcher) {
                 for (raw in signalFrames) {
@@ -755,6 +757,7 @@ class Remote(
         }
         stale.second?.cancel()
         stale.first?.cancel()
+        legJob.start()
     }
 
     private suspend fun closeStreamLeg(legId: Long) {

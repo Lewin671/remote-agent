@@ -866,7 +866,9 @@ class CoreHostSmokeTest {
                     onRawFrame = { _, _ -> },
                     onClosed = { closed.complete(it) },
                 )
-                val ev = kotlinx.coroutines.withTimeout(5_000L) { closed.await() }
+                // The platform event fires inside newWebSocket, before openStreamLeg returns:
+                // the leg must still report its close.
+                val ev = closed.await()
                 assertEquals(tc.name, tc.wantReason, ev.reason)
                 assertEquals(tc.name, tc.wantCode, ev.wsCloseCode)
             }
