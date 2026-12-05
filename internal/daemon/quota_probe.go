@@ -17,6 +17,8 @@ const (
 	probeLogPollInterval  = 5 * time.Second
 	probeLogQuietDebounce = 20 * time.Second
 	probeLogMaxWait       = 3 * time.Minute
+	probeAuthBackoffBase  = 5 * time.Minute
+	probeAuthBackoffMax   = time.Hour
 )
 
 type probeMonitor struct {
@@ -27,6 +29,8 @@ type probeMonitor struct {
 	pending         bool
 	firstActivityAt time.Time
 	lastActivityAt  time.Time
+	authFailures    int
+	backoffUntil    time.Time
 }
 
 func newProbeMonitor() *probeMonitor {
@@ -115,6 +119,14 @@ func (q *quotaService) probeStep(ctx context.Context, kind pb.Agent, m *probeMon
 	if !m.pending {
 		return
 	}
+	if !m.backoffUntil.IsZero() {
+		if !q.hasError(kind) {
+			m.authFailures = 0
+			m.backoffUntil = time.Time{}
+		} else if now.Before(m.backoffUntil) {
+			return
+		}
+	}
 	quietReady := now.Sub(m.lastActivityAt) >= probeLogQuietDebounce
 	maxWaitReady := now.Sub(m.firstActivityAt) >= probeLogMaxWait
 	if !quietReady && !maxWaitReady {
@@ -141,22 +153,33 @@ func (q *quotaService) runProbe(ctx context.Context, kind pb.Agent, m *probeMoni
 	if ctx.Err() != nil {
 		return
 	}
-	q.recordProbeResult(kind, src, quota, err, finished, elapsed)
+	reasonClass := q.recordProbeResult(kind, src, quota, err, finished, elapsed)
+	if reasonClass == "not_logged_in" {
+		m.authFailures++
+		if m.authFailures >= 2 {
+			delay := min(probeAuthBackoffBase<<min(m.authFailures-2, 4), probeAuthBackoffMax)
+			m.backoffUntil = finished.Add(delay)
+		}
+	} else {
+		m.authFailures = 0
+		m.backoffUntil = time.Time{}
+	}
 }
 
-func (q *quotaService) recordProbeResult(kind pb.Agent, src agent.UsageProbeSource, quota *pb.AgentQuota, err error, now time.Time, elapsed time.Duration) {
+func (q *quotaService) recordProbeResult(kind pb.Agent, src agent.UsageProbeSource, quota *pb.AgentQuota, err error, now time.Time, elapsed time.Duration) string {
 	if err != nil {
 		reasonClass, detail := src.ClassifyProbeError(err)
 		q.setError(kind, detail)
 		slog.Warn("usage probe failed", "agent", kind.String(), "reason", reasonClass, "duration_ms", elapsed.Milliseconds())
-		return
+		return reasonClass
 	}
 	if quota == nil {
-		return
+		return ""
 	}
 	q.setError(kind, "")
 	// Live probe observation (not an idle status-line replay); credits
 	// may recover within the same reset window, so monotonic must be false.
 	q.record(src.ProbeSourceID(), quota, now, false)
 	slog.Info("usage probe ok", "agent", kind.String(), "duration_ms", elapsed.Milliseconds())
+	return ""
 }

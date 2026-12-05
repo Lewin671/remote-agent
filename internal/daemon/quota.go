@@ -176,6 +176,12 @@ func (q *quotaService) setError(kind pb.Agent, detail string) {
 	q.errors[kind] = detail
 }
 
+func (q *quotaService) hasError(kind pb.Agent) bool {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	return q.errors[kind] != ""
+}
+
 // hasSaved reports whether any limits record of the CLI exists.
 func (q *quotaService) hasSaved(kind pb.Agent) bool {
 	q.mu.Lock()

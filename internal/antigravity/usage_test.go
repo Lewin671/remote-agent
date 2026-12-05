@@ -12,6 +12,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
@@ -228,6 +229,65 @@ exit 1
 	_, err := a.ProbeUsage(context.Background())
 	if !errors.Is(err, ErrUsageNotLoggedIn) {
 		t.Fatalf("got %v, want ErrUsageNotLoggedIn", err)
+	}
+}
+
+func TestProbeUsageBrowserPopupAbortsHangingOAuthImmediately(t *testing.T) {
+	script := writeFakeAgyScript(t, `#!/bin/sh
+open https://accounts.example.com/oauth
+exec sleep 30
+`)
+	a := New(script, t.TempDir())
+	a.usageTimeout = 30 * time.Second
+	start := time.Now()
+	_, err := a.ProbeUsage(context.Background())
+	if !errors.Is(err, ErrUsageNotLoggedIn) {
+		t.Fatalf("got %v, want ErrUsageNotLoggedIn", err)
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Fatalf("hanging OAuth probe took %v, expected immediate abort", elapsed)
+	}
+}
+
+func TestProbeUsageStderrAuthErrorAbortsImmediately(t *testing.T) {
+	script := writeFakeAgyScript(t, `#!/bin/sh
+echo "Authentication required: please sign in" >&2
+exec sleep 30
+`)
+	a := New(script, t.TempDir())
+	a.usageTimeout = 30 * time.Second
+	start := time.Now()
+	_, err := a.ProbeUsage(context.Background())
+	if !errors.Is(err, ErrUsageNotLoggedIn) {
+		t.Fatalf("got %v, want ErrUsageNotLoggedIn", err)
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Fatalf("stderr auth error probe took %v, expected immediate abort", elapsed)
+	}
+}
+
+func TestLogIndicatesNotLoggedIn(t *testing.T) {
+	dir := t.TempDir()
+	cases := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{"interactive oauth", "I1204 15:50:15.381 1 printmode.go:433] Print mode: triggering interactive OAuth\n", true},
+		{"consumer oauth", "I1204 15:50:15.381 1 browser.go:56] consumerOAuth: starting OAuth flow\n", true},
+		{"not logged in", "E1204 15:50:04.614 40 errorreport.go:282] error getting token source: You are not logged into Antigravity.\n", true},
+		{"normal log", "I1204 17:46:28.000 1 server_oauth.go:221] applyAuthResult: email=user@example.com\n", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := filepath.Join(dir, strings.ReplaceAll(tc.name, " ", "_")+".log")
+			if err := os.WriteFile(p, []byte(tc.body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if got := logIndicatesNotLoggedIn(p); got != tc.want {
+				t.Fatalf("logIndicatesNotLoggedIn(%q) = %v, want %v", tc.name, got, tc.want)
+			}
+		})
 	}
 }
 

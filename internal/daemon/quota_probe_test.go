@@ -297,3 +297,84 @@ func TestAgyQuotaErrorsPreserveLastDataAndDistinguishReasons(t *testing.T) {
 		t.Fatalf("account fingerprint missing after recovery: %v", qList[0])
 	}
 }
+
+func TestAgyQuotaBackoffsAfterRepeatedNotLoggedInAndResetsOnRecovery(t *testing.T) {
+	home := t.TempDir()
+	logDir := filepath.Join(home, "log")
+	if err := os.MkdirAll(logDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	countFile := filepath.Join(t.TempDir(), "count")
+	modeFile := filepath.Join(t.TempDir(), "mode")
+	if err := os.WriteFile(modeFile, []byte("not_logged_in"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	script := writeFakeDaemonAgy(t, logDir, countFile, modeFile)
+
+	h := newHarness(t, Config{})
+	h.d.agents[pb.Agent_AGENT_ANTIGRAVITY] = antigravity.New(script, home)
+
+	clk := &fakeClock{now: time.Date(2026, 12, 4, 16, 0, 0, 0, time.UTC)}
+	m := &probeMonitor{now: clk.Now}
+
+	touchLog := func(name string) {
+		p := filepath.Join(logDir, name)
+		if err := os.WriteFile(p, []byte("activity\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, clk.now, clk.now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	trigger := func(name string, advance time.Duration) {
+		clk.Advance(advance)
+		touchLog(name)
+		h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
+		clk.Advance(probeLogQuietDebounce)
+		h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
+	}
+
+	// Startup probe fails with not_logged_in (#1): no backoff yet.
+	h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
+	if got := readProbeCount(t, countFile); got != 1 {
+		t.Fatalf("startup probe count = %d, want 1", got)
+	}
+
+	// Second failure (#2) activates 5m backoff.
+	trigger("cli-1.log", time.Minute)
+	if got := readProbeCount(t, countFile); got != 2 {
+		t.Fatalf("second probe count = %d, want 2", got)
+	}
+
+	// Activity 2m later is suppressed during 5m backoff.
+	trigger("cli-2.log", 2*time.Minute)
+	if got := readProbeCount(t, countFile); got != 2 {
+		t.Fatalf("probed during 5m backoff: count = %d, want 2", got)
+	}
+
+	// Advancing past 5m allows #3, which activates 10m backoff.
+	clk.Advance(3 * time.Minute)
+	h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
+	if got := readProbeCount(t, countFile); got != 3 {
+		t.Fatalf("expected probe after 5m backoff elapsed: count = %d, want 3", got)
+	}
+
+	// Activity 8m later is suppressed during 10m backoff.
+	trigger("cli-3.log", 8*time.Minute)
+	if got := readProbeCount(t, countFile); got != 3 {
+		t.Fatalf("probed during 10m backoff: count = %d, want 3", got)
+	}
+
+	// When the user logs back in and statusLine clears the error, backoff resets immediately.
+	if err := os.WriteFile(modeFile, []byte("ok"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	h.d.quota.setError(pb.Agent_AGENT_ANTIGRAVITY, "")
+	h.d.quota.probeStep(context.Background(), pb.Agent_AGENT_ANTIGRAVITY, m)
+	if got := readProbeCount(t, countFile); got != 4 {
+		t.Fatalf("expected immediate probe once error cleared: count = %d, want 4", got)
+	}
+	if m.authFailures != 0 || !m.backoffUntil.IsZero() {
+		t.Fatalf("backoff not cleared after success: failures=%d until=%v", m.authFailures, m.backoffUntil)
+	}
+}

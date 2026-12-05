@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -148,7 +149,8 @@ func (a *Adapter) ProbeUsage(ctx context.Context) (*pb.AgentQuota, error) {
 	if timeout <= 0 {
 		timeout = usageProbeTimeout
 	}
-	ctx, cancel := context.WithTimeout(ctx, timeout)
+	parentCtx := ctx
+	ctx, cancel := context.WithTimeout(parentCtx, timeout)
 	defer cancel()
 
 	tmpDir, err := os.MkdirTemp("", "ra-agy-usage-*")
@@ -162,7 +164,29 @@ func (a *Adapter) ProbeUsage(ctx context.Context) (*pb.AgentQuota, error) {
 		return nil, err
 	}
 	browserMarker := filepath.Join(tmpDir, ".browser-opened")
-	shimScript := "#!/bin/sh\n: > " + shellQuote(browserMarker) + "\nexit 1\n"
+	browserFIFO := filepath.Join(tmpDir, ".browser-signal")
+	var notLoggedIn atomic.Bool
+	fifoLine := ""
+	if err := syscall.Mkfifo(browserFIFO, 0o600); err == nil {
+		if fifo, err := os.OpenFile(browserFIFO, os.O_RDWR, 0); err == nil {
+			fifoLine = "\nprintf '1' > " + shellQuote(browserFIFO) + " 2>/dev/null || true"
+			watchDone := make(chan struct{})
+			go func() {
+				defer close(watchDone)
+				var b [1]byte
+				if n, rerr := fifo.Read(b[:]); rerr == nil && n == 1 && b[0] == '1' {
+					notLoggedIn.Store(true)
+					cancel()
+				}
+			}()
+			defer func() {
+				_, _ = fifo.Write([]byte{'0'})
+				<-watchDone
+				_ = fifo.Close()
+			}()
+		}
+	}
+	shimScript := "#!/bin/sh\n: > " + shellQuote(browserMarker) + fifoLine + "\nexit 1\n"
 	for _, name := range []string{"open", "xdg-open"} {
 		if err := os.WriteFile(filepath.Join(shimDir, name), []byte(shimScript), 0o700); err != nil {
 			return nil, err
@@ -194,6 +218,12 @@ func (a *Adapter) ProbeUsage(ctx context.Context) (*pb.AgentQuota, error) {
 	}
 	var stderr limitedBuffer
 	stderr.max = maxUsageProbeStderr
+	stderr.onWrite = func(current string) {
+		if !notLoggedIn.Load() && errors.Is(classifyUsageText(current), ErrUsageNotLoggedIn) {
+			notLoggedIn.Store(true)
+			cancel()
+		}
+	}
 	cmd.Stderr = &stderr
 
 	if err := cmd.Start(); err != nil {
@@ -217,11 +247,22 @@ func (a *Adapter) ProbeUsage(ctx context.Context) (*pb.AgentQuota, error) {
 	}
 	waitErr := cmd.Wait()
 
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		return nil, ctxErr
+	if parentErr := parentCtx.Err(); parentErr != nil {
+		return nil, parentErr
+	}
+	if notLoggedIn.Load() {
+		return nil, ErrUsageNotLoggedIn
 	}
 	if _, statErr := os.Stat(browserMarker); statErr == nil {
 		return nil, ErrUsageNotLoggedIn
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		if errors.Is(ctxErr, context.DeadlineExceeded) {
+			if own := newestNewCLILog(a.LogDir(), before); own != "" && logIndicatesNotLoggedIn(own) {
+				return nil, ErrUsageNotLoggedIn
+			}
+		}
+		return nil, ctxErr
 	}
 	if readErr != nil {
 		return nil, readErr
@@ -383,6 +424,27 @@ func ExtractLogEmailFingerprint(path string) string {
 	return ""
 }
 
+// logIndicatesNotLoggedIn checks a probe's own cli-*.log for explicit
+// interactive OAuth / unauthenticated markers after a timeout.
+func logIndicatesNotLoggedIn(path string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 64*1024), 1024*1024)
+	for sc.Scan() {
+		line := sc.Text()
+		if strings.Contains(line, "triggering interactive OAuth") ||
+			strings.Contains(line, "starting OAuth flow") ||
+			strings.Contains(line, "You are not logged into Antigravity") {
+			return true
+		}
+	}
+	return false
+}
+
 func classifyUsageText(parts ...string) error {
 	combined := strings.ToLower(strings.Join(parts, "\n"))
 	if combined == "" {
@@ -450,8 +512,9 @@ func shellQuote(s string) string {
 }
 
 type limitedBuffer struct {
-	buf bytes.Buffer
-	max int
+	buf     bytes.Buffer
+	max     int
+	onWrite func(current string)
 }
 
 func (l *limitedBuffer) Write(p []byte) (int, error) {
@@ -461,6 +524,9 @@ func (l *limitedBuffer) Write(p []byte) (int, error) {
 			l.buf.Write(p[:rem])
 		} else {
 			l.buf.Write(p)
+		}
+		if l.onWrite != nil {
+			l.onWrite(l.buf.String())
 		}
 	}
 	return len(p), nil

@@ -5158,5 +5158,15 @@
     "path": "internal/daemon/termstream.go",
     "literal": "can't find session",
     "reason": "tmux stderr substring matched to detect a closed session during terminal cleanup; never rendered to UI."
+  },
+  {
+    "path": "internal/antigravity/usage.go",
+    "literal": "triggering interactive OAuth",
+    "reason": "Log line substring matched inside agy CLI log to classify interactive OAuth timeout as not logged in; never rendered to UI."
+  },
+  {
+    "path": "internal/antigravity/usage.go",
+    "literal": "starting OAuth flow",
+    "reason": "Log line substring matched inside agy CLI log to classify interactive OAuth timeout as not logged in; never rendered to UI."
   }
 ]
