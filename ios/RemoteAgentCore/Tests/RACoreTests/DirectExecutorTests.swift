@@ -692,6 +692,18 @@ import Testing
         try await signalHoldEntered.wait(timeoutMs: 2_000, label: "third signal entered")
         remote.close()
         try await signalHoldCancelled.wait(timeoutMs: 2_000, label: "signalTask cancelled by remote.close")
+
+        // Opening a stream after close must be a no-op and must not spawn leaked signal/receive tasks.
+        let postCloseClosed = Recorder<PBCoreStreamClosedEvent>()
+        await remote.openStream(
+            legId: 8,
+            helloFrame: Data(),
+            callbacks: Remote.StreamCallbacks(
+                onRawFrame: { _, _ in },
+                onClosed: { postCloseClosed.append($0) }
+            )
+        )
+        #expect(postCloseClosed.items.isEmpty)
     }
 
     @Test(.timeLimit(.minutes(1))) func openStreamMapsPlatformCloseEventsToStructuredReason() async throws {

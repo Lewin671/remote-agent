@@ -70,10 +70,15 @@ public final actor Remote {
         func stop() {
             closed = true
             queue?.finish()
+            queue = nil
             signalQueue?.finish()
+            signalQueue = nil
             receiveTask?.cancel()
+            receiveTask = nil
             processTask?.cancel()
+            processTask = nil
             signalTask?.cancel()
+            signalTask = nil
             socket.cancel()
         }
     }
@@ -282,6 +287,7 @@ public final actor Remote {
 
     public func openStream(legId: UInt64, helloFrame: Data, callbacks: StreamCallbacks) {
         closeStream(legId: legId)
+        guard !closed, !isClosedFlag else { return }
         guard !helloFrame.isEmpty else {
             Task {
                 var closed = PBCoreStreamClosedEvent()
@@ -374,7 +380,9 @@ public final actor Remote {
             await callbacks.onRawFrame(legId, bytes)
         }
         leg.signalQueue?.finish()
+        leg.signalQueue = nil
         leg.signalTask?.cancel()
+        leg.signalTask = nil
         leg.socket.cancel()
         directExecutor.detachLeg(leg.socket)
         guard streamLegs[legId] === leg else { return }
