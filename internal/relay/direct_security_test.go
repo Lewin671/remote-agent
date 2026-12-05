@@ -1,9 +1,14 @@
 package relay
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"errors"
+	"io"
+	"log/slog"
+	"net"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -447,5 +452,76 @@ func TestDirectNetworkChangeKeepsFreshnessAndRetriesTransientSyncError(t *testin
 				t.Fatal("directCurrent false after fast retry recovery")
 			}
 		})
+	})
+
+	t.Run("syncOnce timeout resets idle connections and syncLoop logs classified reason and stage", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			var logs bytes.Buffer
+			old := slog.Default()
+			slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+			defer slog.SetDefault(old)
+
+			c := &conn{}
+			initializeTestSecurityKeys(t, c)
+			s := c.security
+			var resets atomic.Int32
+			s.closeIdleConnections = func() { resets.Add(1) }
+			var calls atomic.Int32
+			s.client = ownershipSecurityClient{read: func(ctx context.Context) (*connect.Response[pb.GetSecurityStatesResponse], error) {
+				if calls.Add(1) == 1 {
+					<-ctx.Done()
+					return nil, ctx.Err()
+				}
+				return connect.NewResponse(&pb.GetSecurityStatesResponse{HeadEpoch: s.endpoint.HeadEpoch()}), nil
+			}}
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { done <- s.syncLoop(ctx, 12*time.Second, nil) }()
+			time.Sleep(8 * time.Second)
+			cancel()
+			<-done
+
+			if resets.Load() < 1 {
+				t.Fatalf("expected timeout to reset idle connections, resets=%d", resets.Load())
+			}
+			if calls.Load() < 2 {
+				t.Fatalf("expected retry after timeout, calls=%d", calls.Load())
+			}
+			got := logs.String()
+			if !strings.Contains(got, "reason=timeout") || !strings.Contains(got, "stage=pull") {
+				t.Fatalf("expected classified timeout log, got: %s", got)
+			}
+		})
+	})
+
+	t.Run("securitySyncErrorClass maps local, context, rpc, and transport errors without leaking text", func(t *testing.T) {
+		secret := "https://secret.internal.example/key=supersecret"
+		cases := []struct {
+			name string
+			err  error
+			want string
+		}{
+			{"deadline", context.DeadlineExceeded, "timeout"},
+			{"canceled", context.Canceled, "canceled"},
+			{"clock", devicesec.ErrClock, "clock_rollback"},
+			{"stale", devicesec.ErrStale, "state_stale"},
+			{"storage", deviceauth.ErrStorage, "local_storage"},
+			{"rpc_unavailable", connect.NewError(connect.CodeUnavailable, errors.New(secret)), "rpc_unavailable"},
+			{"rpc_unknown", connect.NewError(connect.CodeUnknown, errors.New(secret)), "rpc_unknown"},
+			{"eof", io.ErrUnexpectedEOF, "eof"},
+			{"net_error", &net.OpError{Op: "dial", Err: errors.New(secret)}, "net_error"},
+			{"other", errors.New(secret), "other"},
+		}
+		for _, tc := range cases {
+			got := securitySyncErrorClass(tc.err)
+			if got != tc.want {
+				t.Errorf("%s: got %q, want %q", tc.name, got, tc.want)
+			}
+			if strings.Contains(got, "secret") || strings.Contains(got, "http") {
+				t.Errorf("%s: leaked sensitive text in %q", tc.name, got)
+			}
+		}
 	})
 }

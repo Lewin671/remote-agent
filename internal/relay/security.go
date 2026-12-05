@@ -3,7 +3,9 @@ package relay
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -303,7 +305,7 @@ func (s *securitySession) refreshWithin(ctx context.Context, budget time.Duratio
 		s.syncMu.Unlock()
 		select {
 		case <-ctx.Done():
-			return ctx.Err()
+			return &syncStageError{stage: "wait", err: ctx.Err()}
 		case <-flight.done:
 			if flight.retired.Load() {
 				continue
@@ -382,12 +384,25 @@ func (s *securitySession) syncOnceWith(ctx context.Context, retired func() bool)
 	}()
 	if s.beforeSync != nil {
 		if err := s.beforeSync(); err != nil {
-			return err
+			return withSyncStage("account", err)
 		}
 	}
 	epoch, err := s.pull(ctx)
 	if ctx.Err() != nil {
-		return ctx.Err()
+		// Evict stale keep-alive/HTTP2 connections after a round timeout so the
+		// next retry dials fresh instead of reusing a half-open socket.
+		if s.closeIdleConnections != nil && (retired == nil || !retired()) {
+			s.closeIdleConnections()
+		}
+		if err != nil {
+			if stage := securitySyncErrorStage(err); stage != "" && stage != "unknown" {
+				return &syncStageError{stage: stage, err: ctx.Err()}
+			}
+		}
+		return &syncStageError{stage: "pull", err: ctx.Err()}
+	}
+	if err != nil && isRetryableSyncTransportError(context.Background(), err) && s.closeIdleConnections != nil {
+		s.closeIdleConnections()
 	}
 	if securityAuthenticationLost(err) || s.endpoint.CheckLease(s.now()) != nil {
 		s.setAuthorized(false)
@@ -397,11 +412,11 @@ func (s *securitySession) syncOnceWith(ctx context.Context, retired func() bool)
 	} else if err == nil {
 		_, head, _ := s.endpoint.Snapshot()
 		if head.Core.Epoch != epoch {
-			return devicesec.ErrStale
+			return withSyncStage("verify", devicesec.ErrStale)
 		}
 		hash, hashErr := head.Hash()
 		if hashErr != nil {
-			return hashErr
+			return withSyncStage("verify", hashErr)
 		}
 		refreshed = &directFreshness{head: hash, until: started + 20000, leaseUntil: s.endpoint.LeaseExpiration()}
 		s.setAuthorized(true)
@@ -427,7 +442,7 @@ func (s *securitySession) pull(ctx context.Context) (uint64, error) {
 		after := s.endpoint.HeadEpoch()
 		now := s.now()
 		if err := s.endpoint.Touch(now); err != nil {
-			return 0, err
+			return 0, withSyncStage("touch", err)
 		}
 		res, err := s.client.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: after, Limit: 8}))
 		if err != nil && !retried && isRetryableSyncTransportError(ctx, err) {
@@ -438,26 +453,26 @@ func (s *securitySession) pull(ctx context.Context) (uint64, error) {
 			res, err = s.client.GetSecurityStates(ctx, connect.NewRequest(&pb.GetSecurityStatesRequest{AfterEpoch: after, Limit: 8}))
 		}
 		if err != nil {
-			return 0, err
+			return 0, withSyncStage("pull", err)
 		}
 		if err := ctx.Err(); err != nil {
-			return 0, err
+			return 0, withSyncStage("pull", err)
 		}
 		if res.Msg.HeadEpoch < after {
-			return 0, devicesec.ErrStale
+			return 0, withSyncStage("verify", devicesec.ErrStale)
 		}
 		states := make([]devicesec.State, 0, len(res.Msg.States))
 		proofs := make([]*devicesec.RecoveryStatement, 0, len(res.Msg.States))
 		for _, in := range res.Msg.States {
 			st, err := devicesec.ParseState(in.State)
 			if err != nil {
-				return 0, err
+				return 0, withSyncStage("parse", err)
 			}
 			var proof *devicesec.RecoveryStatement
 			if len(in.Recovery) > 0 {
 				p, err := devicesec.ParseRecoveryStatement(in.Recovery)
 				if err != nil {
-					return 0, err
+					return 0, withSyncStage("parse", err)
 				}
 				proof = &p
 			}
@@ -474,7 +489,7 @@ func (s *securitySession) pull(ctx context.Context) (uint64, error) {
 			installErr := s.endpoint.InstallWithLease(states, proofs, lease, now)
 			s.revalidateStreams()
 			if installErr != nil {
-				return 0, installErr
+				return 0, withSyncStage("install", installErr)
 			}
 			if lease != nil {
 				return s.endpoint.HeadEpoch(), nil
@@ -485,25 +500,101 @@ func (s *securitySession) pull(ctx context.Context) (uint64, error) {
 			if len(res.Msg.Lease) > 0 {
 				l, err := devicesec.ParseLease(res.Msg.Lease)
 				if err != nil {
-					return 0, err
+					return 0, withSyncStage("parse", err)
 				}
 				if err := s.endpoint.InstallLease(l, now); err != nil {
-					return 0, err
+					return 0, withSyncStage("install", err)
 				}
 			}
 			return head, nil
 		}
 		if head <= after {
-			return 0, devicesec.ErrStale
+			return 0, withSyncStage("verify", devicesec.ErrStale)
 		}
 	}
-	return 0, devicesec.ErrCapacity
+	return 0, withSyncStage("verify", devicesec.ErrCapacity)
 }
 
 // Authentication loss on the WS login is reported by Relay.Run. Independent
 // HTTP credentials renew Unauthenticated responses inside their own component.
 func securityAuthenticationLost(err error) bool {
 	return connect.CodeOf(err) == connect.CodeUnauthenticated || connect.CodeOf(err) == connect.CodePermissionDenied
+}
+
+// syncStageError tags a security sync failure with a fixed phase label without
+// altering errors.Is/As or connect.CodeOf.
+type syncStageError struct {
+	stage string
+	err   error
+}
+
+func (e *syncStageError) Error() string { return e.err.Error() }
+func (e *syncStageError) Unwrap() error { return e.err }
+
+func withSyncStage(stage string, err error) error {
+	if err == nil {
+		return nil
+	}
+	var existing *syncStageError
+	if errors.As(err, &existing) {
+		return err
+	}
+	return &syncStageError{stage: stage, err: err}
+}
+
+func securitySyncErrorStage(err error) string {
+	var se *syncStageError
+	if errors.As(err, &se) && se.stage != "" {
+		return se.stage
+	}
+	return "unknown"
+}
+
+// securitySyncErrorClass maps any security sync error to a fixed privacy-safe
+// diagnostic word (never returning raw error text, keys, content, or addresses).
+func securitySyncErrorClass(err error) string {
+	switch {
+	case err == nil:
+		return ""
+	case errors.Is(err, context.DeadlineExceeded):
+		return "timeout"
+	case errors.Is(err, context.Canceled):
+		return "canceled"
+	case errors.Is(err, devicesec.ErrClock):
+		return "clock_rollback"
+	case errors.Is(err, devicesec.ErrStale):
+		return "state_stale"
+	case errors.Is(err, devicesec.ErrUntrusted):
+		return "untrusted"
+	case errors.Is(err, devicesec.ErrInvalid):
+		return "invalid_state"
+	case errors.Is(err, devicesec.ErrCapacity):
+		return "state_capacity"
+	case errors.Is(err, deviceauth.ErrStorage), errors.Is(err, deviceauth.ErrStorageVersion):
+		return "local_storage"
+	case errors.Is(err, errAccountReload):
+		return "account_reload"
+	case errors.Is(err, ErrNoAccount):
+		return "no_account"
+	}
+	var ce *connect.Error
+	if errors.As(err, &ce) && ce.Code() != connect.CodeUnknown {
+		return "rpc_" + ce.Code().String()
+	}
+	if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return "eof"
+	}
+	var ne net.Error
+	if errors.As(err, &ne) {
+		if ne.Timeout() {
+			return "net_timeout"
+		}
+		return "net_error"
+	}
+	if ce != nil {
+		return "rpc_unknown"
+	}
+	return "other"
 }
 
 // The periodic loop remains independent of WS readiness. Its caller budget
@@ -548,7 +639,10 @@ func (s *securitySession) syncLoop(ctx context.Context, interval time.Duration, 
 			continue
 		}
 		if ctx.Err() == nil && warn.allow(time.Now()) {
-			slog.Warn("relay: security synchronization failed; retrying next sync", "code", connect.CodeOf(err).String())
+			slog.Warn("relay: security synchronization failed; retrying next sync",
+				"code", connect.CodeOf(err).String(),
+				"reason", securitySyncErrorClass(err),
+				"stage", securitySyncErrorStage(err))
 		}
 		if ctx.Err() == nil && !securityAuthenticationLost(err) {
 			delay := min(1500*time.Millisecond<<min(failures, 3), interval)

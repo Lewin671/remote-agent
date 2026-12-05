@@ -39,15 +39,16 @@ type dispatcher struct {
 func (r *Relay) newDispatcher(ctx context.Context, acct *Account, recovering bool) (*dispatcher, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	maintenance, stopMaintenance := context.WithCancel(ctx)
-	securityCredentials := accountCredentials(maintenance, acct)
-	securityCredentials.timeout = 3 * time.Second
 	securityHTTP := httpClient()
 	var closeIdle func()
 	if dt, ok := http.DefaultTransport.(*http.Transport); ok {
 		tr := dt.Clone()
+		tr.HTTP2 = &http.HTTP2Config{SendPingTimeout: 10 * time.Second, PingTimeout: 5 * time.Second}
 		securityHTTP.Transport = tr
 		closeIdle = tr.CloseIdleConnections
 	}
+	securityCredentials := accountCredentialsWithHTTP(maintenance, acct, securityHTTP)
+	securityCredentials.timeout = 3 * time.Second
 	client := remoteagentv1connect.NewClientServiceClient(securityHTTP, acct.Server, connect.WithInterceptors(securityCredentials.bearer()))
 	security, err := openSecuritySession(acct, client)
 	if err != nil {

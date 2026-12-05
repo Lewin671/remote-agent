@@ -3,10 +3,15 @@ package relay
 import (
 	"context"
 	"errors"
+	"net/http"
 	"sync"
 	"time"
 
 	"connectrpc.com/connect"
+	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
+	"github.com/Lewin671/remote-agent/internal/e2e"
+	"github.com/Lewin671/remote-agent/internal/relayproto"
 )
 
 // credentials belongs to one HTTP component, never to a WebSocket session.
@@ -144,7 +149,7 @@ func (c *credentials) bearer() connect.UnaryInterceptorFunc {
 		return func(ctx context.Context, req connect.AnyRequest) (connect.AnyResponse, error) {
 			token, err := c.get(ctx, "")
 			if err != nil {
-				return nil, err
+				return nil, &syncStageError{stage: "auth", err: err}
 			}
 			req.Header().Set("Authorization", "Bearer "+token)
 			res, err := next(ctx, req)
@@ -153,7 +158,7 @@ func (c *credentials) bearer() connect.UnaryInterceptorFunc {
 			}
 			renewed, err := c.get(ctx, token)
 			if err != nil {
-				return nil, connect.NewError(connect.CodeUnauthenticated, err)
+				return nil, &syncStageError{stage: "auth", err: connect.NewError(connect.CodeUnauthenticated, err)}
 			}
 			req.Header().Set("Authorization", "Bearer "+renewed)
 			res, err = next(ctx, req)
@@ -166,4 +171,24 @@ func (c *credentials) bearer() connect.UnaryInterceptorFunc {
 }
 func accountCredentials(ctx context.Context, acct *Account) *credentials {
 	return &credentials{lifetime: ctx, login: func(ctx context.Context) (string, error) { return login(ctx, acct) }}
+}
+
+func accountCredentialsWithHTTP(ctx context.Context, acct *Account, hc *http.Client) *credentials {
+	return &credentials{lifetime: ctx, login: func(ctx context.Context) (string, error) {
+		auth := remoteagentv1connect.NewAuthServiceClient(hc, acct.Server)
+		ch, err := auth.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: acct.DeviceID}))
+		if err != nil {
+			return "", err
+		}
+		res, err := auth.Login(ctx, connect.NewRequest(&pb.LoginRequest{
+			ProtocolVersion: relayproto.Version,
+			DeviceId:        acct.DeviceID,
+			Challenge:       ch.Msg.Challenge,
+			Signature:       e2e.SignLogin(acct.DeviceKey(), ch.Msg.Challenge),
+		}))
+		if err != nil {
+			return "", err
+		}
+		return res.Msg.Token, nil
+	}}
 }
