@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { brotliCompressSync, constants as zlibConstants } from "node:zlib";
 
-// Reports the Web first-paint JS + CSS + wasm size (brotli). There is no size
-// limit while client logic is still moving into the shared core (user decision,
-// 2026-11-22); the build only fails when the first-paint asset list is incomplete.
+// Reports the Web first-paint JS + CSS + wasm size (brotli). The core.wasm size
+// ceiling is enforced by scripts/core/build.sh; this report has no limit and only
+// fails when the first-paint asset list is incomplete.
 
 const distDir = resolve(import.meta.dirname, "../dist");
 const indexHtml = readFileSync(resolve(distDir, "index.html"), "utf8");

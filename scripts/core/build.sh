@@ -135,6 +135,25 @@ core_output_current() {
   [[ -z "$newer" ]]
 }
 
+# Size ceilings for the shipped core libraries, frozen at their 2026-12-04
+# size plus about 3% headroom (docs/architecture.md, "体积与性能预算").
+# Growing past one is a deliberate decision: shrink the core, or raise the
+# number here in its own commit that says why.
+WASM_BROTLI_BUDGET=5050000          # core.wasm, brotli quality 6 as measured below
+ANDROID_ARM64_SO_BUDGET=18550000    # jni/arm64-v8a/libgojni.so in corebind.aar
+IOS_ARM64_BUDGET=22850000           # ios-arm64 slice of Corebind.xcframework
+
+# enforce_budget NAME ACTUAL BUDGET ARTIFACT: over budget removes ARTIFACT, so
+# the next build cannot skip the check as up to date, and fails.
+enforce_budget() {
+  local name="$1" actual="$2" budget="$3" artifact="$4"
+  if (( actual > budget )); then
+    echo "error: $name is $actual bytes, over its $budget byte budget (scripts/core/build.sh)" >&2
+    rm -rf "$artifact"
+    exit 1
+  fi
+}
+
 # Measure core.wasm after brotli (default quality 6, 24-bit window; set
 # RA_BROTLI_QUALITY=11 for max-ratio comparison). Quality 11 on a 20+ MB wasm
 # takes over a minute per build on CI runners while quality 6 runs in under a
@@ -209,6 +228,7 @@ build_web() {
   chmod 0644 "$final_tmp"
   mv -f "$final_tmp" "$out/core.wasm"
   check_wasm_size "$out/core.wasm"
+  enforce_budget core.wasm "$WASM_BROTLI_SIZE" "$WASM_BROTLI_BUDGET" "$out/core.wasm"
   cp -f "$wasm_exec" "$out/wasm_exec.js"
   echo "built web: $out/core.wasm ($WASM_BROTLI_SIZE bytes brotli; $out/wasm_exec.js)"
 }
@@ -257,7 +277,10 @@ with zipfile.ZipFile(aar, "r") as src, zipfile.ZipFile(tmp, "w", compression=zip
 os.chmod(tmp, 0o644)
 os.replace(tmp, aar)
 PY
-  echo "built android: $out/corebind.aar"
+  local so_size
+  so_size="$(python3 -c 'import sys, zipfile; print(zipfile.ZipFile(sys.argv[1]).getinfo("jni/arm64-v8a/libgojni.so").file_size)' "$out/corebind.aar")"
+  enforce_budget "arm64 libgojni.so" "$so_size" "$ANDROID_ARM64_SO_BUDGET" "$out/corebind.aar"
+  echo "built android: $out/corebind.aar (arm64 libgojni.so $so_size bytes)"
 }
 
 build_android_host() {
@@ -411,7 +434,10 @@ build_ios() {
       -o "$xcf" \
       ./corebind
   )
-  echo "built ios: $xcf"
+  local slice_size
+  slice_size="$(wc -c < "$xcf/ios-arm64/Corebind.framework/Corebind" | tr -d ' ')"
+  enforce_budget "ios-arm64 Corebind" "$slice_size" "$IOS_ARM64_BUDGET" "$xcf"
+  echo "built ios: $xcf (ios-arm64 slice $slice_size bytes)"
 }
 
 case "$TARGET" in
