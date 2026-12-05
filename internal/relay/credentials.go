@@ -8,10 +8,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"github.com/Lewin671/remote-agent/gen/remoteagent/v1/remoteagentv1connect"
-	"github.com/Lewin671/remote-agent/internal/e2e"
-	"github.com/Lewin671/remote-agent/internal/relayproto"
 )
 
 // credentials belongs to one HTTP component, never to a WebSocket session.
@@ -175,20 +171,7 @@ func accountCredentials(ctx context.Context, acct *Account) *credentials {
 
 func accountCredentialsWithHTTP(ctx context.Context, acct *Account, hc *http.Client) *credentials {
 	return &credentials{lifetime: ctx, login: func(ctx context.Context) (string, error) {
-		auth := remoteagentv1connect.NewAuthServiceClient(hc, acct.Server)
-		ch, err := auth.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: acct.DeviceID}))
-		if err != nil {
-			return "", err
-		}
-		res, err := auth.Login(ctx, connect.NewRequest(&pb.LoginRequest{
-			ProtocolVersion: relayproto.Version,
-			DeviceId:        acct.DeviceID,
-			Challenge:       ch.Msg.Challenge,
-			Signature:       e2e.SignLogin(acct.DeviceKey(), ch.Msg.Challenge),
-		}))
-		if err != nil {
-			return "", err
-		}
-		return res.Msg.Token, nil
+		token, _, err := loginVia(ctx, hc, acct)
+		return token, err
 	}}
 }

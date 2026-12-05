@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
@@ -320,7 +321,13 @@ func login(ctx context.Context, acct *Account) (string, error) {
 }
 
 func loginWithExpiry(ctx context.Context, acct *Account) (string, int64, error) {
-	auth := remoteagentv1connect.NewAuthServiceClient(httpClient(), acct.Server)
+	return loginVia(ctx, httpClient(), acct)
+}
+
+// loginVia signs in over hc, so a caller that resets its own idle connections
+// also resets the ones its logins use.
+func loginVia(ctx context.Context, hc *http.Client, acct *Account) (string, int64, error) {
+	auth := remoteagentv1connect.NewAuthServiceClient(hc, acct.Server)
 	ch, err := auth.GetChallenge(ctx, connect.NewRequest(&pb.GetChallengeRequest{DeviceId: acct.DeviceID}))
 	if err != nil {
 		return "", 0, err
