@@ -314,14 +314,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err := d.restore(); err != nil {
 		return err
 	}
-	for _, a := range d.agents {
-		if a.Bin() == "" {
-			continue
-		}
-		if v := a.Version(); v != "" && !d.verified(a) {
-			slog.Warn("this CLI version has not been checked with remote-agent; run `remote-agent doctor`", "agent", a.Name(), "version", v)
-		}
-	}
+	d.warnUncheckedVersions()
 	if err := d.loadSchedules(); err != nil {
 		return err
 	}
