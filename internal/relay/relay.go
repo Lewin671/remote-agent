@@ -119,6 +119,7 @@ type Relay struct {
 	readyTimeout          time.Duration
 	syncRetryBase         time.Duration
 	publishSessionTimeout time.Duration
+	publishWithTimeout    func(parent context.Context, d time.Duration) (context.Context, context.CancelFunc)
 	// keyMu makes reading or creating a session's key one step across
 	// concurrent uploads and terminal requests.
 	keyMu sync.Mutex
@@ -147,6 +148,13 @@ func (r *Relay) sessionPublishTimeout() time.Duration {
 		return r.publishSessionTimeout
 	}
 	return defaultPublishSessionTimeout
+}
+
+func (r *Relay) withPublishTimeout(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	if r != nil && r.publishWithTimeout != nil {
+		return r.publishWithTimeout(parent, d)
+	}
+	return context.WithTimeout(parent, d)
 }
 
 // New returns a relay for backend.
@@ -424,7 +432,7 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	opTimeout := c.r.sessionPublishTimeout()
 	machineMeta := c.r.backend.MachineMeta()
 	if c.publishedMachine == nil || !proto.Equal(c.publishedMachine, machineMeta) {
-		mctx, mcancel := context.WithTimeout(ctx, opTimeout)
+		mctx, mcancel := c.r.withPublishTimeout(ctx, opTimeout)
 		err := c.putMachine(mctx, machineMeta)
 		mcancel()
 		if err != nil {
@@ -480,7 +488,7 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	}
 
 	if len(pending) > 0 {
-		lctx, lcancel := context.WithTimeout(ctx, opTimeout)
+		lctx, lcancel := c.r.withPublishTimeout(ctx, opTimeout)
 		res, err := c.machine.ListSessionHeads(lctx, connect.NewRequest(&pb.ListSessionHeadsRequest{}))
 		lcancel()
 		if err != nil {
@@ -513,7 +521,7 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 				continue
 			}
 			c.clearCheckpointDirty(p.id)
-			sctx, scancel := context.WithTimeout(ctx, opTimeout)
+			sctx, scancel := c.r.withPublishTimeout(ctx, opTimeout)
 			rev, err := c.putSession(sctx, p.id, key, p.info, floor)
 			scancel()
 			if err != nil {

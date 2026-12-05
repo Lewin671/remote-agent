@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -477,6 +478,46 @@ func (m *selectivePublishMachine) PutSession(ctx context.Context, r *connect.Req
 	return connect.NewResponse(&pb.PutSessionResponse{}), nil
 }
 
+type manualDeadlineCtx struct {
+	context.Context
+	done    chan struct{}
+	once    sync.Once
+	mu      sync.Mutex
+	err     error
+	stopPar func() bool
+}
+
+func newManualDeadlineCtx(parent context.Context) (ctx *manualDeadlineCtx, expire func(), cancel func()) {
+	c := &manualDeadlineCtx{
+		Context: parent,
+		done:    make(chan struct{}),
+	}
+	finish := func(err error) {
+		c.once.Do(func() {
+			c.mu.Lock()
+			c.err = err
+			c.mu.Unlock()
+			close(c.done)
+		})
+	}
+	c.stopPar = context.AfterFunc(parent, func() {
+		finish(parent.Err())
+	})
+	expire = func() { finish(context.DeadlineExceeded) }
+	cancel = func() {
+		c.stopPar()
+		finish(context.Canceled)
+	}
+	return c, expire, cancel
+}
+
+func (c *manualDeadlineCtx) Done() <-chan struct{} { return c.done }
+func (c *manualDeadlineCtx) Err() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.err
+}
+
 func TestEnsurePublishedIsolatesSlowSessionAndConvergesAcrossPasses(t *testing.T) {
 	t.Setenv("REMOTE_AGENT_HOME", t.TempDir())
 	ids := []string{"s1", "s2", "s3", "s4"}
@@ -485,17 +526,41 @@ func TestEnsurePublishedIsolatesSlowSessionAndConvergesAcrossPasses(t *testing.T
 		backend.dirs[id] = t.TempDir()
 	}
 	r := New(backend)
-	r.publishSessionTimeout = 250 * time.Millisecond
+	var opMu sync.Mutex
+	var expireCurrentOp func()
+	var seenTimeouts []time.Duration
+	r.publishWithTimeout = func(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+		ctx, expire, cancel := newManualDeadlineCtx(parent)
+		opMu.Lock()
+		seenTimeouts = append(seenTimeouts, d)
+		expireCurrentOp = expire
+		opMu.Unlock()
+		return ctx, func() {
+			cancel()
+			opMu.Lock()
+			expireCurrentOp = nil
+			opMu.Unlock()
+		}
+	}
 	c := &conn{r: r, acct: &Account{}}
 	initializeTestSecurityKeys(t, c)
 
-	stallS2 := true
+	var stallS2 atomic.Bool
+	stallS2.Store(true)
 	service := &selectivePublishMachine{
 		putCount: map[string]int{},
 		putsByID: map[string]uint64{},
 	}
 	service.onPutSes = func(ctx context.Context, id string) error {
-		if id == "s2" && stallS2 {
+		if id == "s2" && stallS2.Load() {
+			// Deterministically trigger only s2's per-session timeout without relying on wall-clock timers.
+			opMu.Lock()
+			expire := expireCurrentOp
+			opMu.Unlock()
+			if expire == nil {
+				return errors.New("missing active per-session timeout")
+			}
+			expire()
 			<-ctx.Done()
 			return ctx.Err()
 		}
@@ -518,49 +583,66 @@ func TestEnsurePublishedIsolatesSlowSessionAndConvergesAcrossPasses(t *testing.T
 	slog.SetDefault(slog.New(capture))
 	defer slog.SetDefault(prevLogger)
 
-	// Pass 1: s2 hits its independent 40ms timeout, while s1, s3, s4 all succeed within the 2s batch ctx.
-	ctx1, cancel1 := context.WithTimeout(context.Background(), 2*time.Second)
-	err := c.ensurePublished(ctx1)
-	cancel1()
+	// Pass 1: s2 hits its independent per-session timeout, while s1, s3, s4 all succeed.
+	err := c.ensurePublished(context.Background())
 	if err == nil {
 		t.Fatal("expected pass 1 to return error while s2 timed out")
 	}
+	opMu.Lock()
+	timeoutsCopy := append([]time.Duration(nil), seenTimeouts...)
+	opMu.Unlock()
+	if len(timeoutsCopy) < len(ids)+2 {
+		t.Fatalf("expected independent timeout per publish op, got %d", len(timeoutsCopy))
+	}
+	for _, d := range timeoutsCopy {
+		if d != defaultPublishSessionTimeout {
+			t.Fatalf("publish timeout = %v, want %v", d, defaultPublishSessionTimeout)
+		}
+	}
+	service.mu.Lock()
 	for _, id := range []string{"s1", "s3", "s4"} {
 		if service.putCount[id] != 1 {
+			service.mu.Unlock()
 			t.Fatalf("session %s putCount = %d, want 1 (slow s2 must not starve later sessions)", id, service.putCount[id])
 		}
 	}
+	service.mu.Unlock()
 	warns := capture.reset()
 	if len(warns) != 1 {
 		t.Fatalf("expected exactly 1 summary WARN log for pass 1, got %d", len(warns))
 	}
 
 	// Pass 2: s2 now succeeds; already-published unchanged sessions s1/s3/s4 and PutMachine must NOT be resent!
-	stallS2 = false
-	ctx2, cancel2 := context.WithTimeout(context.Background(), 2*time.Second)
-	err = c.ensurePublished(ctx2)
-	cancel2()
+	stallS2.Store(false)
+	err = c.ensurePublished(context.Background())
 	if err != nil {
 		t.Fatalf("pass 2 failed: %v", err)
 	}
 	if service.puts != 1 {
 		t.Fatalf("PutMachine resent on pass 2: count=%d, want 1", service.puts)
 	}
+	service.mu.Lock()
 	for _, id := range []string{"s1", "s3", "s4"} {
 		if service.putCount[id] != 1 {
+			service.mu.Unlock()
 			t.Fatalf("unchanged session %s was resent on pass 2: putCount=%d, want 1", id, service.putCount[id])
 		}
 	}
 	if service.putCount["s2"] != 2 {
+		service.mu.Unlock()
 		t.Fatalf("session s2 putCount = %d, want 2 (1 failed + 1 retry)", service.putCount["s2"])
 	}
+	listsBefore := service.lists
+	service.mu.Unlock()
 
 	// Pass 3: converged -> zero RPCs.
-	listsBefore := service.lists
 	if err := c.ensurePublished(context.Background()); err != nil {
 		t.Fatalf("pass 3 failed: %v", err)
 	}
-	if service.lists != listsBefore {
+	service.mu.Lock()
+	listsAfter := service.lists
+	service.mu.Unlock()
+	if listsAfter != listsBefore {
 		t.Fatalf("converged pass 3 still called ListSessionHeads")
 	}
 }
