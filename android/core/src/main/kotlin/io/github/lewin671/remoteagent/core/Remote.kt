@@ -93,7 +93,9 @@ class TermConn internal constructor(
 
 private const val STREAM_PING_SECONDS = 20L
 private const val STREAM_FRAME_BYTES = 2 * 1024 * 1024
-private const val STREAM_QUEUE_BYTES = 8L * 1024 * 1024
+// Frames now wait for Core to process each one (so the direct-signal lane can overtake them), so
+// a catch-up burst queues here: match the iOS budget so large histories do not overflow the leg.
+private const val STREAM_QUEUE_BYTES = 32L * 1024 * 1024
 private const val STREAM_SIGNAL_QUEUE_FRAMES = 64
 private const val STREAM_SIGNAL_QUEUE_BYTES = 4L * 1024 * 1024
 private const val POLICY_VIOLATION = 1008
