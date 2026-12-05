@@ -376,6 +376,8 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
 
     private func scrollToEnd() {
         guard !moving, let last = source.snapshot().itemIdentifiers.last, let index = source.indexPath(for: last) else { return }
+        updating = true
+        defer { updating = false }
         ChatDiagnosticRing.shared.record(.proxyEnd, entity: tracker.diagnosticEntity)
         collection.scrollToItem(at: index, at: .bottom, animated: false)
         collection.layoutIfNeeded()
@@ -386,11 +388,17 @@ final class ChatCollectionController: UIViewController, UICollectionViewDelegate
     private func scrollToRow(_ id: String) {
         guard !moving, let index = source.indexPath(for: id) else { return }
         tracker.leave()
+        updating = true
+        defer { updating = false }
         ChatDiagnosticRing.shared.record(.positionID, entity: entities[id] ?? 0, 0)
         collection.scrollToItem(at: index, at: .top, animated: false)
         collection.layoutIfNeeded()
         if let frame = collection.layoutAttributesForItem(at: index)?.frame {
             collection.contentOffset.y = min(frame.minY, max(0, collection.contentSize.height - collection.bounds.height))
+            collection.layoutIfNeeded()
+            if let settled = collection.layoutAttributesForItem(at: index)?.frame {
+                collection.contentOffset.y = min(settled.minY, max(0, collection.contentSize.height - collection.bounds.height))
+            }
         }
     }
 
