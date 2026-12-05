@@ -45,6 +45,32 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
+internal const val STREAM_SIGNAL_MAX_PAYLOAD_BYTES = 65_536
+internal const val STREAM_SIGNAL_MAX_FRAME_BYTES = 65_540
+
+/**
+ * Returns true when [raw] is a bounded `ServerFrame` carrying only direct-signaling
+ * field 11 (`peer_frame_delivery`) or field 12 (`peer_frame_result`), without re-encoding.
+ */
+internal fun isDirectSignalServerFrame(raw: ByteArray): Boolean {
+    if (raw.isEmpty() || raw.size > STREAM_SIGNAL_MAX_FRAME_BYTES) return false
+    val tag = raw[0].toInt() and 0xff
+    if (tag != ((11 shl 3) or 2) && tag != ((12 shl 3) or 2)) return false
+    var length = 0
+    var shift = 0
+    val limit = minOf(raw.size, 5)
+    for (at in 1 until limit) {
+        val v = raw[at].toInt() and 0xff
+        length = length or ((v and 0x7f) shl shift)
+        if ((v and 0x80) == 0) {
+            if (at > 1 && v == 0) return false
+            return length <= STREAM_SIGNAL_MAX_PAYLOAD_BYTES && length == raw.size - at - 1
+        }
+        shift += 7
+    }
+    return false
+}
+
 /**
  * Thin platform I/O executor for Core's direct-path coordinator: owns WebRTC PCs
  * and raw byte send/receive without parsing v1.PeerFrame or v1.Envelope payloads.

@@ -885,4 +885,139 @@ class DirectExecutorTest {
             executor.close()
         }
     }
+
+    /**
+     * Guards against head-of-line blocking of direct WebRTC handshake signaling behind
+     * large history-catchup event bursts on `/v1/stream` (fields 11 & 12 must bypass the
+     * main frame queue, drop excess signaling frames silently on overflow without closing
+     * the main stream, and cancel cleanly on Remote close).
+     */
+    @Test
+    fun directSignalFramesBypassBlockedMainStreamQueueAndDropOverflowSilently(): Unit = runBlocking {
+        val deliveryBytes = io.github.lewin671.remoteagent.proto.ServerFrame.newBuilder()
+            .setPeerFrameDelivery(
+                io.github.lewin671.remoteagent.proto.PeerFrameDelivery.newBuilder()
+                    .setFromDevice(ByteString.copyFromUtf8("dev-mac"))
+                    .setFrameId(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
+                    .setSealed(ByteString.copyFromUtf8("sig-payload")),
+            )
+            .build()
+            .toByteArray()
+        assertTrue(isDirectSignalServerFrame(deliveryBytes))
+
+        val resultBytes = io.github.lewin671.remoteagent.proto.ServerFrame.newBuilder()
+            .setPeerFrameResult(
+                io.github.lewin671.remoteagent.proto.PeerFrameResult.newBuilder()
+                    .setFrameId(ByteString.copyFrom(byteArrayOf(4, 5, 6)))
+                    .setStatus(io.github.lewin671.remoteagent.proto.PeerFrameResult.Status.DELIVERED),
+            )
+            .build()
+            .toByteArray()
+        assertTrue(isDirectSignalServerFrame(resultBytes))
+
+        val heartbeatBytes = io.github.lewin671.remoteagent.proto.ServerFrame.newBuilder()
+            .setHeartbeat(io.github.lewin671.remoteagent.proto.Heartbeat.getDefaultInstance())
+            .build()
+            .toByteArray()
+        assertFalse(isDirectSignalServerFrame(heartbeatBytes))
+        assertFalse(isDirectSignalServerFrame(ByteArray(0)))
+        assertFalse(isDirectSignalServerFrame(byteArrayOf(((11 shl 3) or 2).toByte(), 0x80.toByte(), 0x00)))
+        val oversizedDelivery = io.github.lewin671.remoteagent.proto.ServerFrame.newBuilder()
+            .setPeerFrameDelivery(
+                io.github.lewin671.remoteagent.proto.PeerFrameDelivery.newBuilder()
+                    .setSealed(ByteString.copyFrom(ByteArray(STREAM_SIGNAL_MAX_PAYLOAD_BYTES + 1))),
+            )
+            .build()
+            .toByteArray()
+        assertFalse(isDirectSignalServerFrame(oversizedDelivery))
+
+        var ws: okhttp3.WebSocket? = null
+        var wsListener: okhttp3.WebSocketListener? = null
+        val wsReady = CompletableDeferred<Unit>()
+        val factory = okhttp3.WebSocket.Factory { req, listener ->
+            object : okhttp3.WebSocket {
+                override fun request() = req
+                override fun queueSize() = 0L
+                override fun send(text: String) = true
+                override fun send(bytes: okio.ByteString) = true
+                override fun close(code: Int, reason: String?) = true
+                override fun cancel() {}
+            }.also {
+                ws = it
+                wsListener = listener
+                wsReady.complete(Unit)
+            }
+        }
+        val remote = io.github.lewin671.remoteagent.core.Remote(
+            account = io.github.lewin671.remoteagent.core.Account(
+                server = "https://example.com",
+                deviceId = "dev-1",
+                accountId = "acct-1",
+            ),
+            http = okhttp3.OkHttpClient(),
+            socketFactory = factory,
+        )
+        val normalEntered = CompletableDeferred<Unit>()
+        val normalGate = CompletableDeferred<Unit>()
+        val signalHoldEntered = CompletableDeferred<Unit>()
+        val signalHoldCancelled = CompletableDeferred<Unit>()
+        val signalHoldGate = CompletableDeferred<Unit>()
+        val deliveredSignals = CopyOnWriteArrayList<ByteArray>()
+        val twoSignalsDelivered = CompletableDeferred<Unit>()
+        val closedEvents = CopyOnWriteArrayList<io.github.lewin671.remoteagent.core.proto.StreamClosedEvent>()
+        try {
+            remote.openStreamLeg(
+                legId = 7L,
+                helloFrame = byteArrayOf(1),
+                onRawFrame = { _, raw ->
+                    if (isDirectSignalServerFrame(raw)) {
+                        deliveredSignals.add(raw)
+                        if (deliveredSignals.size == 2) twoSignalsDelivered.complete(Unit)
+                        if (deliveredSignals.size == 3) {
+                            signalHoldEntered.complete(Unit)
+                            try {
+                                signalHoldGate.await()
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                signalHoldCancelled.complete(Unit)
+                                throw e
+                            }
+                        }
+                        return@openStreamLeg
+                    }
+                    normalEntered.complete(Unit)
+                    normalGate.await()
+                },
+                onClosed = { closedEvents.add(it) },
+            )
+            kotlinx.coroutines.withTimeout(2_000L) { wsReady.await() }
+            val socket = ws!!
+            val listener = wsListener!!
+
+            // Push a burst of normal frames; the first blocks the main consumer while the rest queue up.
+            repeat(20) { listener.onMessage(socket, okio.ByteString.of(*heartbeatBytes)) }
+            kotlinx.coroutines.withTimeout(2_000L) { normalEntered.await() }
+
+            // Push both field 11 and field 12 signaling frames; they must bypass the 19 queued normal frames.
+            listener.onMessage(socket, okio.ByteString.of(*deliveryBytes))
+            listener.onMessage(socket, okio.ByteString.of(*resultBytes))
+            kotlinx.coroutines.withTimeout(2_000L) { twoSignalsDelivered.await() }
+            assertEquals(2, deliveredSignals.size)
+            assertTrue(deliveredSignals[0].contentEquals(deliveryBytes))
+            assertTrue(deliveredSignals[1].contentEquals(resultBytes))
+
+            // Overflowing the 64-frame signal queue drops excess signaling frames silently without closing the stream.
+            listener.onMessage(socket, okio.ByteString.of(*deliveryBytes))
+            kotlinx.coroutines.withTimeout(2_000L) { signalHoldEntered.await() }
+            repeat(70) { listener.onMessage(socket, okio.ByteString.of(*deliveryBytes)) }
+            assertTrue("signal queue overflow must not close the main stream", closedEvents.isEmpty())
+
+            // Closing Remote must cancel the active signal consumer cleanly.
+            remote.close()
+            kotlinx.coroutines.withTimeout(2_000L) { signalHoldCancelled.await() }
+        } finally {
+            normalGate.complete(Unit)
+            signalHoldGate.complete(Unit)
+            remote.close()
+        }
+    }
 }

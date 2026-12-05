@@ -94,6 +94,8 @@ class TermConn internal constructor(
 private const val STREAM_PING_SECONDS = 20L
 private const val STREAM_FRAME_BYTES = 2 * 1024 * 1024
 private const val STREAM_QUEUE_BYTES = 8L * 1024 * 1024
+private const val STREAM_SIGNAL_QUEUE_FRAMES = 64
+private const val STREAM_SIGNAL_QUEUE_BYTES = 4L * 1024 * 1024
 private const val POLICY_VIOLATION = 1008
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -152,7 +154,6 @@ class Remote(
     private val streamMutex = Mutex()
     private var activeLegId = 0L
     @Volatile private var activeSocket: FrameStream? = null
-    internal val activeStreamForTest: FrameStream? get() = activeSocket
     private var activeLegJob: Job? = null
 
     private sealed interface CacheWritePayload {
@@ -614,6 +615,8 @@ class Remote(
         val url = account.server.replaceFirst(Regex("^http"), "ws") + "/v1/stream"
         val queuedBytes = AtomicLong()
         val frames = Channel<ByteArray>(frameQueue, onUndeliveredElement = { queuedBytes.addAndGet(-it.size.toLong()) })
+        val signalQueuedBytes = AtomicLong()
+        val signalFrames = Channel<ByteArray>(STREAM_SIGNAL_QUEUE_FRAMES, onUndeliveredElement = { signalQueuedBytes.addAndGet(-it.size.toLong()) })
         val closed = AtomicBoolean(false)
         val overflowed = AtomicBoolean(false)
         val closeCode = AtomicInteger(0)
@@ -629,9 +632,19 @@ class Remote(
             }
 
             override fun onFrame(stream: FrameStream, bytes: ByteArray) {
+                if (isDirectSignalServerFrame(bytes)) {
+                    if (signalQueuedBytes.addAndGet(bytes.size.toLong()) <= STREAM_SIGNAL_QUEUE_BYTES) {
+                        if (signalFrames.trySend(bytes).isFailure) {
+                            signalQueuedBytes.addAndGet(-bytes.size.toLong())
+                        }
+                    } else {
+                        signalQueuedBytes.addAndGet(-bytes.size.toLong())
+                    }
+                    return
+                }
                 fun dropStream() {
                     overflowed.set(true)
-                    cleanup({ stream.cancel() }, { frames.close() })
+                    cleanup({ stream.cancel() }, { frames.close() }, { signalFrames.close() })
                 }
                 if (bytes.size > STREAM_FRAME_BYTES) {
                     dropStream()
@@ -650,23 +663,30 @@ class Remote(
 
             override fun onClosing(stream: FrameStream, code: Int) {
                 closeCode.compareAndSet(0, code)
-                cleanup({ stream.close() }, { frames.close() })
+                cleanup({ stream.close() }, { frames.close() }, { signalFrames.close() })
             }
 
             override fun onEnd(stream: FrameStream, code: Int) {
                 closeCode.compareAndSet(0, code)
-                frames.close()
+                cleanup({ frames.close() }, { signalFrames.close() })
             }
 
             override fun onFailure(stream: FrameStream, error: Throwable) {
                 streamError.compareAndSet(null, error)
-                frames.close()
+                cleanup({ frames.close() }, { signalFrames.close() })
             }
         }
 
         val socket = deviceLink.path.openStream(url, listener)
         legJob = scope.launch {
             var notifyClose = true
+            val signalJob = launch(directDispatcher) {
+                for (raw in signalFrames) {
+                    ensureActive()
+                    signalQueuedBytes.addAndGet(-raw.size.toLong())
+                    onRawFrame(legId, raw)
+                }
+            }
             try {
                 for (raw in frames) {
                     ensureActive()
@@ -680,6 +700,7 @@ class Remote(
             } catch (e: Exception) {
                 streamError.compareAndSet(null, e)
             } finally {
+                cleanup({ signalJob.cancel() }, { signalFrames.cancel() })
                 if (closed.compareAndSet(false, true)) {
                     directExecutor.detachLeg(socket)
                     cleanup({ socket.cancel() }, { frames.cancel() })

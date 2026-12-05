@@ -56,12 +56,20 @@ sealed interface CoreHostTransportOps {
     fun setUiLocale(uiLocale: String) =
         host.send { setLifecycle(LifecycleEvent.newBuilder().setLocaleChanged(LocaleChangedEvent.newBuilder().setUiLocale(uiLocale))) }
 
-    fun dispatchStreamRawFrame(legId: Long, raw: ByteArray) = host.send {
-        setTransport(TransportEvent.newBuilder().setStreamRawFrame(
-            StreamRawFrameEvent.newBuilder()
-                .setLegId(legId)
-                .setRawServerFrame(ByteString.copyFrom(raw)),
-        ))
+    suspend fun dispatchStreamRawFrame(legId: Long, raw: ByteArray) {
+        if (host.closed.get()) return
+        val done = CompletableDeferred<Unit>()
+        host.dispatch(
+            CoreEvent.newBuilder()
+                .setTransport(TransportEvent.newBuilder().setStreamRawFrame(
+                    StreamRawFrameEvent.newBuilder()
+                        .setLegId(legId)
+                        .setRawServerFrame(ByteString.copyFrom(raw)),
+                ))
+                .build(),
+            onProcessed = { done.complete(Unit) },
+        )
+        done.await()
     }
 
     fun terminalOpen(opId: Long, sessionId: String, machineId: String = "", terminalId: String = "") = host.send {
