@@ -3,6 +3,7 @@ package daemon
 import (
 	"context"
 	"crypto/ed25519"
+	"errors"
 	"fmt"
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/codex"
@@ -291,4 +292,38 @@ func (b historyBackend) OpenTerminal(id string) (relay.Terminal, error) {
 }
 func (b historyBackend) Image(sessionID, imageID string) relay.ImageUpload {
 	return relay.ImageUpload{Failed: true}
+}
+
+func TestTermStreamRestoreWindowSizeSkipsGoneWindow(t *testing.T) {
+	cases := []struct {
+		name      string
+		reason    string
+		err       error
+		wantCalls int
+		wantWarn  bool
+	}{
+		{"session ended skips restore", "the session ended", nil, 0, false},
+		{"no such window race does not warn", "closed", errors.New("tmux set-option: no such window: =ra-12345678:"), 1, false},
+		{"missing session race does not warn", "closed", errors.New("tmux set-option: can't find session: ra-12345678"), 1, false},
+		{"server exited does not warn", "the terminal closed", errors.New("tmux set-option: server exited unexpectedly"), 1, false},
+		{"unexpected error still warns", "closed", errors.New("tmux set-option: permission denied"), 1, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			logs := captureWarnLogs(t)
+			ts := &TermStream{name: "ra-12345678", fitted: true}
+			calls := 0
+			ts.restoreWindowSize(tc.reason, func(...string) error {
+				calls++
+				return tc.err
+			})
+			if calls != tc.wantCalls {
+				t.Fatalf("calls = %d, want %d", calls, tc.wantCalls)
+			}
+			gotWarn := strings.Contains(logs.String(), "restore window size")
+			if gotWarn != tc.wantWarn {
+				t.Fatalf("warn=%v, want %v (logs=%q)", gotWarn, tc.wantWarn, logs.String())
+			}
+		})
+	}
 }

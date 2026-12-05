@@ -356,10 +356,37 @@ func (t *TermStream) end(reason string) {
 			timer.Stop()
 		}()
 		if fitted {
-			if err := t.Resize(0, 0, false); err != nil {
-				slog.Warn("restore window size", "tmux", t.name, "err", errClass(err))
-			}
+			t.restoreWindowSize(reason, func(args ...string) error {
+				_, err := t.d.cfg.Tmux.Run(args...)
+				return err
+			})
 		}
 		close(t.done)
 	})
+}
+
+func (t *TermStream) restoreWindowSize(reason string, run func(...string) error) {
+	if reason == "the session ended" {
+		return
+	}
+	if err := t.resizeUsing(0, 0, false, run); err != nil {
+		if isTmuxWindowGone(err) {
+			slog.Debug("restore window size skipped; window gone", "tmux", t.name, "err", errClass(err))
+		} else {
+			slog.Warn("restore window size", "tmux", t.name, "err", errClass(err))
+		}
+	}
+}
+
+func isTmuxWindowGone(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "no such window") ||
+		strings.Contains(msg, "can't find session") ||
+		strings.Contains(msg, "can't find window") ||
+		strings.Contains(msg, "no server running") ||
+		strings.Contains(msg, "server exited") ||
+		(strings.Contains(msg, "error connecting to") && strings.Contains(msg, "No such file or directory"))
 }

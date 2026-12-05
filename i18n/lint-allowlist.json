@@ -5148,5 +5148,15 @@
     "path": "web/src/images.ts",
     "literal": "${stripped.length} bytes",
     "reason": "Internal ASCII diagnostic detail stored on ImageError.detail for logs and tests; never shown as UI copy."
+  },
+  {
+    "path": "internal/daemon/termstream.go",
+    "literal": "no such window",
+    "reason": "tmux stderr substring matched to detect a closed window during terminal cleanup; never rendered to UI."
+  },
+  {
+    "path": "internal/daemon/termstream.go",
+    "literal": "can't find session",
+    "reason": "tmux stderr substring matched to detect a closed session during terminal cleanup; never rendered to UI."
   }
 ]
