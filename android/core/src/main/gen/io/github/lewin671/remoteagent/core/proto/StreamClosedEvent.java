@@ -15,8 +15,7 @@ public  final class StreamClosedEvent extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.StreamClosedEvent)
     StreamClosedEventOrBuilder {
   private StreamClosedEvent() {
-    errorCode_ = "";
-    error_ = "";
+    diagnosticDetail_ = "";
   }
   public static final int LEG_ID_FIELD_NUMBER = 1;
   private long legId_;
@@ -44,152 +43,140 @@ public  final class StreamClosedEvent extends
     legId_ = 0L;
   }
 
-  public static final int POLICY_VIOLATION_FIELD_NUMBER = 2;
-  private boolean policyViolation_;
+  public static final int REASON_FIELD_NUMBER = 6;
+  private int reason_;
   /**
-   * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
-   * @return The policyViolation.
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   * @return The enum numeric value on the wire for reason.
    */
   @java.lang.Override
-  public boolean getPolicyViolation() {
-    return policyViolation_;
+  public int getReasonValue() {
+    return reason_;
   }
   /**
-   * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
-   * @param value The policyViolation to set.
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   * @return The reason.
    */
-  private void setPolicyViolation(boolean value) {
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.StreamCloseReason getReason() {
+    io.github.lewin671.remoteagent.core.proto.StreamCloseReason result = io.github.lewin671.remoteagent.core.proto.StreamCloseReason.forNumber(reason_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.StreamCloseReason.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   * @param value The enum numeric value on the wire for reason to set.
+   */
+  private void setReasonValue(int value) {
+      reason_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   * @param value The reason to set.
+   */
+  private void setReason(io.github.lewin671.remoteagent.core.proto.StreamCloseReason value) {
+    reason_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   */
+  private void clearReason() {
+
+    reason_ = 0;
+  }
+
+  public static final int WS_CLOSE_CODE_FIELD_NUMBER = 7;
+  private int wsCloseCode_;
+  /**
+   * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
+   * @return The wsCloseCode.
+   */
+  @java.lang.Override
+  public int getWsCloseCode() {
+    return wsCloseCode_;
+  }
+  /**
+   * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
+   * @param value The wsCloseCode to set.
+   */
+  private void setWsCloseCode(int value) {
     
-    policyViolation_ = value;
+    wsCloseCode_ = value;
   }
   /**
-   * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
+   * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
    */
-  private void clearPolicyViolation() {
+  private void clearWsCloseCode() {
 
-    policyViolation_ = false;
+    wsCloseCode_ = 0;
   }
 
-  public static final int ERROR_CODE_FIELD_NUMBER = 3;
-  private java.lang.String errorCode_;
+  public static final int DIAGNOSTIC_DETAIL_FIELD_NUMBER = 8;
+  private java.lang.String diagnosticDetail_;
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
-   * @return The errorCode.
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+   * @return The diagnosticDetail.
    */
   @java.lang.Override
-  public java.lang.String getErrorCode() {
-    return errorCode_;
+  public java.lang.String getDiagnosticDetail() {
+    return diagnosticDetail_;
   }
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
-   * @return The bytes for errorCode.
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+   * @return The bytes for diagnosticDetail.
    */
   @java.lang.Override
   public com.google.protobuf.ByteString
-      getErrorCodeBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(errorCode_);
+      getDiagnosticDetailBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(diagnosticDetail_);
   }
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
-   * @param value The errorCode to set.
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+   * @param value The diagnosticDetail to set.
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setErrorCode(
+  private void setDiagnosticDetail(
       java.lang.String value) {
     value.getClass();  // minimal bytecode null check
 
-    errorCode_ = value;
+    diagnosticDetail_ = value;
   }
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
    */
-  private void clearErrorCode() {
+  private void clearDiagnosticDetail() {
 
-    errorCode_ = getDefaultInstance().getErrorCode();
+    diagnosticDetail_ = getDefaultInstance().getDiagnosticDetail();
   }
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
-   * @param value The bytes for errorCode to set.
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+   * @param value The bytes for diagnosticDetail to set.
    */
-  private void setErrorCodeBytes(
+  private void setDiagnosticDetailBytes(
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
-    errorCode_ = value.toStringUtf8();
+    diagnosticDetail_ = value.toStringUtf8();
 
-  }
-
-  public static final int ERROR_FIELD_NUMBER = 4;
-  private java.lang.String error_;
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   * @return The error.
-   */
-  @java.lang.Override
-  public java.lang.String getError() {
-    return error_;
-  }
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   * @return The bytes for error.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getErrorBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(error_);
-  }
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   * @param value The error to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setError(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    error_ = value;
-  }
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   */
-  private void clearError() {
-
-    error_ = getDefaultInstance().getError();
-  }
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   * @param value The bytes for error to set.
-   */
-  private void setErrorBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    error_ = value.toStringUtf8();
-
-  }
-
-  public static final int UNRESOLVED_HOST_FIELD_NUMBER = 5;
-  private boolean unresolvedHost_;
-  /**
-   * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-   * @return The unresolvedHost.
-   */
-  @java.lang.Override
-  public boolean getUnresolvedHost() {
-    return unresolvedHost_;
-  }
-  /**
-   * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-   * @param value The unresolvedHost to set.
-   */
-  private void setUnresolvedHost(boolean value) {
-    
-    unresolvedHost_ = value;
-  }
-  /**
-   * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-   */
-  private void clearUnresolvedHost() {
-
-    unresolvedHost_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.StreamClosedEvent parseFrom(
@@ -318,156 +305,145 @@ public  final class StreamClosedEvent extends
     }
 
     /**
-     * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
-     * @return The policyViolation.
+     * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+     * @return The enum numeric value on the wire for reason.
      */
     @java.lang.Override
-    public boolean getPolicyViolation() {
-      return instance.getPolicyViolation();
+    public int getReasonValue() {
+      return instance.getReasonValue();
     }
     /**
-     * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
-     * @param value The policyViolation to set.
+     * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+     * @param value The reason to set.
      * @return This builder for chaining.
      */
-    public Builder setPolicyViolation(boolean value) {
+    public Builder setReasonValue(int value) {
       copyOnWrite();
-      instance.setPolicyViolation(value);
+      instance.setReasonValue(value);
       return this;
     }
     /**
-     * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
+     * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+     * @return The reason.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.StreamCloseReason getReason() {
+      return instance.getReason();
+    }
+    /**
+     * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+     * @param value The enum numeric value on the wire for reason to set.
      * @return This builder for chaining.
      */
-    public Builder clearPolicyViolation() {
+    public Builder setReason(io.github.lewin671.remoteagent.core.proto.StreamCloseReason value) {
       copyOnWrite();
-      instance.clearPolicyViolation();
+      instance.setReason(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearReason() {
+      copyOnWrite();
+      instance.clearReason();
       return this;
     }
 
     /**
-     * <code>string error_code = 3 [json_name = "errorCode"];</code>
-     * @return The errorCode.
+     * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
+     * @return The wsCloseCode.
      */
     @java.lang.Override
-    public java.lang.String getErrorCode() {
-      return instance.getErrorCode();
+    public int getWsCloseCode() {
+      return instance.getWsCloseCode();
     }
     /**
-     * <code>string error_code = 3 [json_name = "errorCode"];</code>
-     * @return The bytes for errorCode.
+     * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
+     * @param value The wsCloseCode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setWsCloseCode(int value) {
+      copyOnWrite();
+      instance.setWsCloseCode(value);
+      return this;
+    }
+    /**
+     * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearWsCloseCode() {
+      copyOnWrite();
+      instance.clearWsCloseCode();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+     * </pre>
+     *
+     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+     * @return The diagnosticDetail.
+     */
+    @java.lang.Override
+    public java.lang.String getDiagnosticDetail() {
+      return instance.getDiagnosticDetail();
+    }
+    /**
+     * <pre>
+     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+     * </pre>
+     *
+     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+     * @return The bytes for diagnosticDetail.
      */
     @java.lang.Override
     public com.google.protobuf.ByteString
-        getErrorCodeBytes() {
-      return instance.getErrorCodeBytes();
+        getDiagnosticDetailBytes() {
+      return instance.getDiagnosticDetailBytes();
     }
     /**
-     * <code>string error_code = 3 [json_name = "errorCode"];</code>
-     * @param value The errorCode to set.
+     * <pre>
+     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+     * </pre>
+     *
+     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+     * @param value The diagnosticDetail to set.
      * @return This builder for chaining.
      */
-    public Builder setErrorCode(
+    public Builder setDiagnosticDetail(
         java.lang.String value) {
       copyOnWrite();
-      instance.setErrorCode(value);
+      instance.setDiagnosticDetail(value);
       return this;
     }
     /**
-     * <code>string error_code = 3 [json_name = "errorCode"];</code>
+     * <pre>
+     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+     * </pre>
+     *
+     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearErrorCode() {
+    public Builder clearDiagnosticDetail() {
       copyOnWrite();
-      instance.clearErrorCode();
+      instance.clearDiagnosticDetail();
       return this;
     }
     /**
-     * <code>string error_code = 3 [json_name = "errorCode"];</code>
-     * @param value The bytes for errorCode to set.
+     * <pre>
+     * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+     * </pre>
+     *
+     * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+     * @param value The bytes for diagnosticDetail to set.
      * @return This builder for chaining.
      */
-    public Builder setErrorCodeBytes(
+    public Builder setDiagnosticDetailBytes(
         com.google.protobuf.ByteString value) {
       copyOnWrite();
-      instance.setErrorCodeBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string error = 4 [json_name = "error"];</code>
-     * @return The error.
-     */
-    @java.lang.Override
-    public java.lang.String getError() {
-      return instance.getError();
-    }
-    /**
-     * <code>string error = 4 [json_name = "error"];</code>
-     * @return The bytes for error.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getErrorBytes() {
-      return instance.getErrorBytes();
-    }
-    /**
-     * <code>string error = 4 [json_name = "error"];</code>
-     * @param value The error to set.
-     * @return This builder for chaining.
-     */
-    public Builder setError(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setError(value);
-      return this;
-    }
-    /**
-     * <code>string error = 4 [json_name = "error"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearError() {
-      copyOnWrite();
-      instance.clearError();
-      return this;
-    }
-    /**
-     * <code>string error = 4 [json_name = "error"];</code>
-     * @param value The bytes for error to set.
-     * @return This builder for chaining.
-     */
-    public Builder setErrorBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setErrorBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-     * @return The unresolvedHost.
-     */
-    @java.lang.Override
-    public boolean getUnresolvedHost() {
-      return instance.getUnresolvedHost();
-    }
-    /**
-     * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-     * @param value The unresolvedHost to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnresolvedHost(boolean value) {
-      copyOnWrite();
-      instance.setUnresolvedHost(value);
-      return this;
-    }
-    /**
-     * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnresolvedHost() {
-      copyOnWrite();
-      instance.clearUnresolvedHost();
+      instance.setDiagnosticDetailBytes(value);
       return this;
     }
 
@@ -488,14 +464,13 @@ public  final class StreamClosedEvent extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "legId_",
-            "policyViolation_",
-            "errorCode_",
-            "error_",
-            "unresolvedHost_",
+            "reason_",
+            "wsCloseCode_",
+            "diagnosticDetail_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0003\u0002\u0007" +
-              "\u0003\u0208\u0004\u0208\u0005\u0007";
+              "\u0000\u0004\u0000\u0000\u0001\b\u0004\u0000\u0000\u0000\u0001\u0003\u0006\f\u0007" +
+              "\u000b\b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

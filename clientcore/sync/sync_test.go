@@ -166,7 +166,7 @@ func TestConnectionLifecycleRecoveryAndLiveness(t *testing.T) {
 	_, stale := e.HandleEvent(&corev1.Event{
 		NowMs: now + 50,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID + 99, PolicyViolation: true},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID + 99, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_POLICY_VIOLATION, WsCloseCode: 1008},
 		}}},
 	})
 	if e.Connection() != lists.ConnConnected || len(stale.Effects) != 0 {
@@ -307,7 +307,7 @@ func TestConnectionLifecycleRecoveryAndLiveness(t *testing.T) {
 	_, pRes := e4.HandleEvent(&corev1.Event{
 		NowMs: now + 100,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: 8, PolicyViolation: true},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: 8, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_POLICY_VIOLATION, WsCloseCode: 1008},
 		}}},
 	})
 	var cleared bool
@@ -318,6 +318,99 @@ func TestConnectionLifecycleRecoveryAndLiveness(t *testing.T) {
 	}
 	if !cleared || e4.cachedToken != "" {
 		t.Fatalf("expected SecurityTokenUpdatedEffect{Cleared:true} on PolicyViolation stream close, cleared=%v tok=%q", cleared, e4.cachedToken)
+	}
+}
+
+func TestStreamClosedReasonClassification(t *testing.T) {
+	cases := []struct {
+		name           string
+		ev             *corev1.StreamClosedEvent
+		wantReason     world.Reason
+		wantForceLogin bool
+	}{
+		{
+			name:           "unspecified_defaults_to_disconnected",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, DiagnosticDetail: "raw-detail-must-not-leak"},
+			wantReason:     world.Reason{Kind: world.ReasonDisconnectedFromServer},
+			wantForceLogin: false,
+		},
+		{
+			name:           "disconnected_normal_close",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, WsCloseCode: 1000, DiagnosticDetail: "eof"},
+			wantReason:     world.Reason{Kind: world.ReasonDisconnectedFromServer},
+			wantForceLogin: false,
+		},
+		{
+			name:           "policy_violation_enum_forces_relogin",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_POLICY_VIOLATION},
+			wantReason:     world.Reason{Kind: world.ReasonDeviceUnrecognized},
+			wantForceLogin: true,
+		},
+		{
+			name:           "ws_close_1008_without_enum_forces_relogin",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, WsCloseCode: 1008},
+			wantReason:     world.Reason{Kind: world.ReasonDeviceUnrecognized},
+			wantForceLogin: true,
+		},
+		{
+			name:           "timeout",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT, DiagnosticDetail: "SocketTimeoutException"},
+			wantReason:     world.Reason{Kind: world.ReasonConnectionTimedOutReconnecting},
+			wantForceLogin: false,
+		},
+		{
+			name:           "unresolved_host",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_UNRESOLVED_HOST, DiagnosticDetail: "UnknownHostException"},
+			wantReason:     world.Reason{Kind: world.ReasonNoServer},
+			wantForceLogin: false,
+		},
+		{
+			name:           "backlog_overflow",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_BACKLOG_OVERFLOW, DiagnosticDetail: "stream_overflow"},
+			wantReason:     world.Reason{Kind: world.ReasonPushBacklogReconnecting},
+			wantForceLogin: false,
+		},
+		{
+			name:           "transport_error_hides_diagnostic_detail",
+			ev:             &corev1.StreamClosedEvent{LegId: 1, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_TRANSPORT_ERROR, DiagnosticDetail: "NSURLErrorDomain:-1005"},
+			wantReason:     world.Reason{Kind: world.ReasonDisconnectedFromServer},
+			wantForceLogin: false,
+		},
+	}
+
+	now := int64(1_700_000_000_000)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := NewEngine()
+			e.running = true
+			e.networkAvailable = true
+			e.legID = 1
+			e.cachedToken = "tok-active"
+			e.secEngine.SetAuthToken("tok-active", now+3*86_400_000)
+
+			_, res := e.HandleEvent(&corev1.Event{
+				NowMs:  now + 100,
+				MonoMs: 1_100,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+					StreamClosed: tc.ev,
+				}}},
+			})
+			if e.w.ConnectionReason != tc.wantReason {
+				t.Fatalf("ConnectionReason = %+v, want %+v", e.w.ConnectionReason, tc.wantReason)
+			}
+			if e.forceLogin != tc.wantForceLogin {
+				t.Fatalf("forceLogin = %v, want %v", e.forceLogin, tc.wantForceLogin)
+			}
+			var cleared bool
+			for _, eff := range res.Effects {
+				if tu := eff.GetSecurity().GetSecurityTokenUpdated(); tu != nil && tu.Cleared {
+					cleared = true
+				}
+			}
+			if cleared != tc.wantForceLogin {
+				t.Fatalf("token cleared = %v, want %v", cleared, tc.wantForceLogin)
+			}
+		})
 	}
 }
 
@@ -376,7 +469,7 @@ func TestForceLoginSemantics(t *testing.T) {
 		NowMs:  now + 20,
 		MonoMs: 1_020,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, PolicyViolation: true},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_POLICY_VIOLATION, WsCloseCode: 1008},
 		}}},
 	})
 	var chalOp uint64
@@ -1731,7 +1824,7 @@ func TestDisplayGraceHoldsConnectedViewDuringBackgroundResumeAndDisconnect(t *te
 					NowMs:  3_000,
 					MonoMs: 3_000,
 					Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-						StreamClosed: &corev1.StreamClosedEvent{LegId: e.legID, Error: "drop"},
+						StreamClosed: &corev1.StreamClosedEvent{LegId: e.legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "drop"},
 					}}},
 				})
 				timerID := findDisplayTimer(dropRes)
@@ -2275,7 +2368,7 @@ func TestDirectEventsWhileRelayDisconnectedDoNotMarkRelayConnected(t *testing.T)
 	e.HandleEvent(&corev1.Event{
 		NowMs: now + 10,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Error: "dropped"},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "dropped"},
 		}}},
 	})
 	if e.Connection() == lists.ConnConnected {
@@ -2834,7 +2927,7 @@ func TestTerminalReadyAndWaitingView(t *testing.T) {
 		NowMs:  now + 100,
 		MonoMs: now + 100,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Error: "drop"},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "drop"},
 		}}},
 	})
 	snap2 := e.SessionSnapshot("s1")

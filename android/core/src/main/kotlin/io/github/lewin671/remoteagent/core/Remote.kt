@@ -16,6 +16,7 @@ import okhttp3.WebSocket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /** Shared blob key templates for [CipherCache] implementations and [Remote]. */
@@ -454,7 +455,7 @@ class Remote(
             if (eff.token.isNotEmpty() && cachedToken == null) {
                 cachedToken = LoginToken(eff.token, 0L)
             }
-            scope.launch { openStreamForCore(eff.legId, eff.helloFrame.toByteArray()) }
+            scope.launch { openStreamLeg(eff.legId, eff.helloFrame.toByteArray()) }
         }
         coreHost.onCloseStream = { eff -> scope.launch { closeStreamLeg(eff.legId) } }
         coreHost.onCacheRead = { eff ->
@@ -604,12 +605,18 @@ class Remote(
 
     // --- Stream Driver ---
 
-    private suspend fun openStreamForCore(legId: Long, helloFrame: ByteArray) {
+    internal suspend fun openStreamLeg(
+        legId: Long,
+        helloFrame: ByteArray,
+        onRawFrame: suspend (Long, ByteArray) -> Unit = { id, raw -> coreHost.dispatchStreamRawFrame(id, raw) },
+        onClosed: (StreamClosedEvent) -> Unit = { ev -> sendEvent { setTransport(TransportEvent.newBuilder().setStreamClosed(ev)) } },
+    ) {
         val url = account.server.replaceFirst(Regex("^http"), "ws") + "/v1/stream"
         val queuedBytes = AtomicLong()
         val frames = Channel<ByteArray>(frameQueue, onUndeliveredElement = { queuedBytes.addAndGet(-it.size.toLong()) })
         val closed = AtomicBoolean(false)
-        val policyViolation = AtomicBoolean(false)
+        val overflowed = AtomicBoolean(false)
+        val closeCode = AtomicInteger(0)
         val streamError = java.util.concurrent.atomic.AtomicReference<Throwable?>(null)
         lateinit var legJob: Job
 
@@ -622,7 +629,10 @@ class Remote(
             }
 
             override fun onFrame(stream: FrameStream, bytes: ByteArray) {
-                fun dropStream() = cleanup({ stream.cancel() }, { frames.close(java.io.IOException("stream overflow")) })
+                fun dropStream() {
+                    overflowed.set(true)
+                    cleanup({ stream.cancel() }, { frames.close() })
+                }
                 if (bytes.size > STREAM_FRAME_BYTES) {
                     dropStream()
                     return
@@ -639,12 +649,12 @@ class Remote(
             }
 
             override fun onClosing(stream: FrameStream, code: Int) {
-                if (code == POLICY_VIOLATION) policyViolation.set(true)
+                closeCode.compareAndSet(0, code)
                 cleanup({ stream.close() }, { frames.close() })
             }
 
             override fun onEnd(stream: FrameStream, code: Int) {
-                if (code == POLICY_VIOLATION) policyViolation.set(true)
+                closeCode.compareAndSet(0, code)
                 frames.close()
             }
 
@@ -661,7 +671,8 @@ class Remote(
                 for (raw in frames) {
                     ensureActive()
                     queuedBytes.addAndGet(-raw.size.toLong())
-                    coreHost.dispatchStreamRawFrame(legId, raw)
+                    if (overflowed.get()) break
+                    onRawFrame(legId, raw)
                 }
             } catch (e: CancellationException) {
                 notifyClose = false
@@ -683,17 +694,29 @@ class Remote(
                         }
                     }
                     if (notifyClose && wasCurrent) {
+                        val code = closeCode.get()
                         val err = streamError.get()
-                        sendEvent {
-                            setTransport(TransportEvent.newBuilder().setStreamClosed(
-                                StreamClosedEvent.newBuilder()
-                                    .setLegId(legId)
-                                    .setPolicyViolation(policyViolation.get())
-                                    .setErrorCode("")
-                                    .setError(err?.message ?: "")
-                                    .setUnresolvedHost(err != null && unresolvedHost(err)),
-                            ))
+                        val reason = when {
+                            overflowed.get() -> StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW
+                            code == POLICY_VIOLATION -> StreamCloseReason.STREAM_CLOSE_REASON_POLICY_VIOLATION
+                            err != null && unresolvedHost(err) -> StreamCloseReason.STREAM_CLOSE_REASON_UNRESOLVED_HOST
+                            err is java.io.InterruptedIOException -> StreamCloseReason.STREAM_CLOSE_REASON_TIMEOUT
+                            err != null -> StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR
+                            else -> StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED
                         }
+                        val detail = when {
+                            overflowed.get() -> "stream_overflow"
+                            err != null -> err.javaClass.simpleName + (err.message?.takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
+                            else -> ""
+                        }
+                        onClosed(
+                            StreamClosedEvent.newBuilder()
+                                .setLegId(legId)
+                                .setReason(reason)
+                                .setWsCloseCode(if (code > 0) code else 0)
+                                .setDiagnosticDetail(detail)
+                                .build(),
+                        )
                     }
                 }
             }

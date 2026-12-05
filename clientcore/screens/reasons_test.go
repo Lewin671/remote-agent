@@ -28,6 +28,7 @@ func TestReasonTextAndConnectStepText(t *testing.T) {
 		{world.Reason{Kind: world.ReasonDisconnectedFromServer}, text.KeyErrorsDisconnectedFromServer, ""},
 		{world.Reason{Kind: world.ReasonConnectionTimedOut}, text.KeyErrorsConnectionTimedOut, ""},
 		{world.Reason{Kind: world.ReasonConnectionTimedOutReconnecting}, text.KeyErrorsConnectionTimedOutReconnecting, ""},
+		{world.Reason{Kind: world.ReasonPushBacklogReconnecting}, text.KeyErrorsPushBacklogReconnecting, ""},
 		{world.Reason{Kind: world.ReasonDeviceUnrecognized}, text.KeyErrorsTheServerDoesNotRecognizeThisDeviceItMay, ""},
 		{world.Reason{Kind: world.ReasonServerReturned, Param: "503"}, text.KeyErrorsServerReturned, "503"},
 		{world.Reason{Kind: world.ReasonClockBehind}, text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote, ""},

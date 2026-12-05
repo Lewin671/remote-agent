@@ -35,6 +35,8 @@ func ReasonText(r world.Reason) *corev1.Text {
 		return text.Msg(text.KeyErrorsConnectionTimedOut)
 	case world.ReasonConnectionTimedOutReconnecting:
 		return text.Msg(text.KeyErrorsConnectionTimedOutReconnecting)
+	case world.ReasonPushBacklogReconnecting:
+		return text.Msg(text.KeyErrorsPushBacklogReconnecting)
 	case world.ReasonDeviceUnrecognized:
 		return text.Msg(text.KeyErrorsTheServerDoesNotRecognizeThisDeviceItMay)
 	case world.ReasonServerReturned:

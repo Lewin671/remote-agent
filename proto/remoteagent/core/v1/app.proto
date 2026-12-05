@@ -223,12 +223,24 @@ message StreamReadyEvent {
   int64 server_time_ms = 2;
 }
 
+enum StreamCloseReason {
+  STREAM_CLOSE_REASON_UNSPECIFIED = 0;
+  STREAM_CLOSE_REASON_DISCONNECTED = 1;
+  STREAM_CLOSE_REASON_POLICY_VIOLATION = 2;
+  STREAM_CLOSE_REASON_TIMEOUT = 3;
+  STREAM_CLOSE_REASON_UNRESOLVED_HOST = 4;
+  STREAM_CLOSE_REASON_BACKLOG_OVERFLOW = 5;
+  STREAM_CLOSE_REASON_TRANSPORT_ERROR = 6;
+}
+
 message StreamClosedEvent {
+  reserved 2, 3, 4, 5;
+  reserved "policy_violation", "error_code", "error", "unresolved_host";
   uint64 leg_id = 1;
-  bool policy_violation = 2;
-  string error_code = 3;
-  string error = 4;
-  bool unresolved_host = 5;
+  StreamCloseReason reason = 6;
+  uint32 ws_close_code = 7;
+  // Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+  string diagnostic_detail = 8;
 }
 
 enum OutcomeSource {

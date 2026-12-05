@@ -1042,3 +1042,57 @@ it("terminal deliverQueue reports frame consumer errors via reportError while ke
     vi.unstubAllGlobals();
   }
 });
+
+it("maps /v1/stream platform close, error, and oversized frames to structured StreamCloseReason without localized text", async () => {
+  const { StreamCloseReason } = await import("./gen/remoteagent/core/v1/app_pb");
+  let ws!: { onopen?: () => void; onerror?: () => void; onclose?: (e: { code: number }) => void; onmessage?: (e: { data: ArrayBuffer }) => void };
+  vi.stubGlobal(
+    "WebSocket",
+    class {
+      static readonly OPEN = 1;
+      readyState = 1;
+      binaryType = "arraybuffer";
+      onopen?: () => void;
+      onerror?: () => void;
+      onclose?: (e: { code: number }) => void;
+      onmessage?: (e: { data: ArrayBuffer }) => void;
+      constructor() { ws = this; }
+      send() {}
+      close() { this.readyState = 3; }
+    },
+  );
+  const r = await probe();
+  try {
+    const cases: Array<{
+      name: string;
+      hello?: Uint8Array<ArrayBuffer>;
+      trigger: () => void;
+      wantReason: (typeof StreamCloseReason)[keyof typeof StreamCloseReason];
+      wantCode: number;
+    }> = [
+      { name: "policy_1008", trigger: () => ws.onclose?.({ code: 1008 }), wantReason: StreamCloseReason.POLICY_VIOLATION, wantCode: 1008 },
+      { name: "normal_1000", trigger: () => ws.onclose?.({ code: 1000 }), wantReason: StreamCloseReason.DISCONNECTED, wantCode: 1000 },
+      { name: "socket_error", trigger: () => ws.onerror?.(), wantReason: StreamCloseReason.TRANSPORT_ERROR, wantCode: 0 },
+      { name: "oversized_frame", trigger: () => ws.onmessage?.({ data: new ArrayBuffer(2 * 1024 * 1024 + 1) }), wantReason: StreamCloseReason.BACKLOG_OVERFLOW, wantCode: 0 },
+      { name: "missing_hello", hello: new Uint8Array(0), trigger: () => ws.onopen?.(), wantReason: StreamCloseReason.TRANSPORT_ERROR, wantCode: 0 },
+    ];
+    for (let i = 0; i < cases.length; i++) {
+      const tc = cases[i];
+      const closed: Array<{ reason?: number; wsCloseCode?: number; diagnosticDetail?: string }> = [];
+      r.openStreamLeg(
+        BigInt(i + 1),
+        "tok",
+        { onRawFrame: () => {}, onClosed: (_id, info) => closed.push(info) },
+        tc.hello ?? new Uint8Array([1]),
+      );
+      tc.trigger();
+      expect(closed, tc.name).toHaveLength(1);
+      expect(closed[0].reason, tc.name).toBe(tc.wantReason);
+      expect(closed[0].wsCloseCode ?? 0, tc.name).toBe(tc.wantCode);
+      // Diagnostic detail must remain ASCII / non-localized.
+      expect(closed[0].diagnosticDetail ?? "", tc.name).toMatch(/^[\x20-\x7e]*$/);
+    }
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

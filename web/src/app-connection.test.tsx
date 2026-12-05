@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { CoreHost, getCoreHost } from "./core/host";
 import { seedDemoApp } from "./dev/demo-seed";
-import { EventSchema as CoreEventSchema, StreamClosedEventSchema, TimerKind } from "./gen/remoteagent/core/v1/app_pb";
+import { EventSchema as CoreEventSchema, StreamClosedEventSchema, StreamCloseReason, TimerKind } from "./gen/remoteagent/core/v1/app_pb";
 import * as remoteModule from "./remote";
 import { Home } from "./views/Home";
 import { mockAppReadyBootstrap } from "./test/security-host-fixture";
@@ -31,10 +31,7 @@ function dropStream(remote: remoteModule.Remote) {
             case: "streamClosed",
             value: create(StreamClosedEventSchema, {
               legId: 0n,
-              policyViolation: false,
-              errorCode: "unavailable",
-              error: "连接超时",
-              unresolvedHost: false,
+              reason: StreamCloseReason.TIMEOUT,
             }),
           },
         },

@@ -41,6 +41,7 @@ import io.github.lewin671.remoteagent.core.proto.ScreenTarget
 import io.github.lewin671.remoteagent.core.proto.SecurityEffect
 import io.github.lewin671.remoteagent.core.proto.SeedDemoWorldEvent
 import io.github.lewin671.remoteagent.core.proto.SessionWatchEvent
+import io.github.lewin671.remoteagent.core.proto.StreamCloseReason
 import io.github.lewin671.remoteagent.core.proto.StreamClosedEvent
 import io.github.lewin671.remoteagent.core.proto.StreamReadyEvent
 import io.github.lewin671.remoteagent.core.proto.SyncLifecycleAction
@@ -278,7 +279,7 @@ class CoreHostSmokeTest {
             drainFakeTransport()
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
-                    .setTransport(TransportEvent.newBuilder().setStreamClosed(StreamClosedEvent.newBuilder().setLegId(1L).setError("drop")))
+                    .setTransport(TransportEvent.newBuilder().setStreamClosed(StreamClosedEvent.newBuilder().setLegId(1L).setReason(StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED).setDiagnosticDetail("drop")))
                     .build(),
             )
             h.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
@@ -817,6 +818,60 @@ class CoreHostSmokeTest {
             h.flushMailboxBlocking()
             assertEquals("", h.machineStatusId)
         } finally {
+            h.close()
+        }
+    }
+
+    @Test
+    fun openStreamLegMapsPlatformCloseEventsToStructuredReason() = runBlocking {
+        data class Case(
+            val name: String,
+            val trigger: (okhttp3.WebSocket, okhttp3.WebSocketListener) -> Unit,
+            val wantReason: StreamCloseReason,
+            val wantCode: Int,
+        )
+        val cases = listOf(
+            Case("policy_1008", { ws, l -> l.onClosed(ws, 1008, "auth failed") }, StreamCloseReason.STREAM_CLOSE_REASON_POLICY_VIOLATION, 1008),
+            Case("normal_1000", { ws, l -> l.onClosed(ws, 1000, "") }, StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED, 1000),
+            Case("dns_unresolved", { ws, l -> l.onFailure(ws, java.net.UnknownHostException("no dns"), null) }, StreamCloseReason.STREAM_CLOSE_REASON_UNRESOLVED_HOST, 0),
+            Case("socket_timeout", { ws, l -> l.onFailure(ws, java.net.SocketTimeoutException("read timed out"), null) }, StreamCloseReason.STREAM_CLOSE_REASON_TIMEOUT, 0),
+            Case("transport_error", { ws, l -> l.onFailure(ws, java.io.IOException("reset"), null) }, StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR, 0),
+            Case("oversized_frame", { ws, l -> l.onMessage(ws, okio.ByteString.of(*ByteArray(2 * 1024 * 1024 + 1))) }, StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW, 0),
+        )
+        val h = host()
+        var triggerFn: ((okhttp3.WebSocket, okhttp3.WebSocketListener) -> Unit)? = null
+        val factory = okhttp3.WebSocket.Factory { req, listener ->
+            object : okhttp3.WebSocket {
+                override fun request() = req
+                override fun queueSize() = 0L
+                override fun send(text: String) = true
+                override fun send(bytes: okio.ByteString) = true
+                override fun close(code: Int, reason: String?) = true
+                override fun cancel() {}
+            }.also { ws -> triggerFn?.invoke(ws, listener) }
+        }
+        val remote = Remote(
+            account = Account(server = "https://example.com", deviceId = "dev-1", accountId = "acct-1"),
+            http = okhttp3.OkHttpClient(),
+            socketFactory = factory,
+            sharedCoreHost = h,
+        )
+        try {
+            for ((idx, tc) in cases.withIndex()) {
+                val closed = kotlinx.coroutines.CompletableDeferred<StreamClosedEvent>()
+                triggerFn = tc.trigger
+                remote.openStreamLeg(
+                    legId = (idx + 1).toLong(),
+                    helloFrame = byteArrayOf(1),
+                    onRawFrame = { _, _ -> },
+                    onClosed = { closed.complete(it) },
+                )
+                val ev = kotlinx.coroutines.withTimeout(5_000L) { closed.await() }
+                assertEquals(tc.name, tc.wantReason, ev.reason)
+                assertEquals(tc.name, tc.wantCode, ev.wsCloseCode)
+            }
+        } finally {
+            remote.close()
             h.close()
         }
     }

@@ -17,38 +17,39 @@ public interface StreamClosedEventOrBuilder extends
   long getLegId();
 
   /**
-   * <code>bool policy_violation = 2 [json_name = "policyViolation"];</code>
-   * @return The policyViolation.
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   * @return The enum numeric value on the wire for reason.
    */
-  boolean getPolicyViolation();
+  int getReasonValue();
+  /**
+   * <code>.remoteagent.core.v1.StreamCloseReason reason = 6 [json_name = "reason"];</code>
+   * @return The reason.
+   */
+  io.github.lewin671.remoteagent.core.proto.StreamCloseReason getReason();
 
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
-   * @return The errorCode.
+   * <code>uint32 ws_close_code = 7 [json_name = "wsCloseCode"];</code>
+   * @return The wsCloseCode.
    */
-  java.lang.String getErrorCode();
+  int getWsCloseCode();
+
   /**
-   * <code>string error_code = 3 [json_name = "errorCode"];</code>
-   * @return The bytes for errorCode.
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+   * @return The diagnosticDetail.
+   */
+  java.lang.String getDiagnosticDetail();
+  /**
+   * <pre>
+   * Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+   * </pre>
+   *
+   * <code>string diagnostic_detail = 8 [json_name = "diagnosticDetail"];</code>
+   * @return The bytes for diagnosticDetail.
    */
   com.google.protobuf.ByteString
-      getErrorCodeBytes();
-
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   * @return The error.
-   */
-  java.lang.String getError();
-  /**
-   * <code>string error = 4 [json_name = "error"];</code>
-   * @return The bytes for error.
-   */
-  com.google.protobuf.ByteString
-      getErrorBytes();
-
-  /**
-   * <code>bool unresolved_host = 5 [json_name = "unresolvedHost"];</code>
-   * @return The unresolvedHost.
-   */
-  boolean getUnresolvedHost();
+      getDiagnosticDetailBytes();
 }

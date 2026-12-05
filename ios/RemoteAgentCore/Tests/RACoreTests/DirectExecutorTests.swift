@@ -693,4 +693,72 @@ import Testing
         remote.close()
         try await signalHoldCancelled.wait(timeoutMs: 2_000, label: "signalTask cancelled by remote.close")
     }
+
+    @Test(.timeLimit(.minutes(1))) func openStreamMapsPlatformCloseEventsToStructuredReason() async throws {
+        final class CloseScriptedStream: FrameStream, @unchecked Sendable {
+            private let frames: [Data]
+            private var index = 0
+            private let end: PathEnd
+            private let lock = NSLock()
+
+            init(frames: [Data] = [], end: PathEnd) {
+                self.frames = frames
+                self.end = end
+            }
+
+            func opened() async -> Bool { true }
+            func receive() async throws -> Data {
+                let next: Data? = lock.withLock {
+                    guard index < frames.count else { return nil }
+                    defer { index += 1 }
+                    return frames[index]
+                }
+                if let next { return next }
+                throw PathChanged()
+            }
+            func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void) { done(nil) }
+            func cancel() {}
+            func close() {}
+            func ended() async -> PathEnd { end }
+        }
+
+        final class CloseScriptedPath: Path, @unchecked Sendable {
+            private let lock = NSLock()
+            private var nextStream: any FrameStream = CloseScriptedStream(end: PathEnd(closeCode: nil, error: nil))
+            func setNext(_ s: any FrameStream) { lock.withLock { nextStream = s } }
+            func openStream(_ path: String, hello: Data) -> any FrameStream { lock.withLock { nextStream } }
+            func openStream(_ path: String, hello: Data, pingMs: Int64) -> any FrameStream { lock.withLock { nextStream } }
+        }
+
+        let cases: [(name: String, stream: CloseScriptedStream, wantReason: PBCoreStreamCloseReason, wantCode: UInt32)] = [
+            ("policy_1008", CloseScriptedStream(end: PathEnd(closeCode: 1008, error: nil)), .policyViolation, 1008),
+            ("normal_1000", CloseScriptedStream(end: PathEnd(closeCode: 1000, error: nil)), .disconnected, 1000),
+            ("dns_unresolved", CloseScriptedStream(end: PathEnd(closeCode: nil, error: URLError(.cannotFindHost))), .unresolvedHost, 0),
+            ("timeout", CloseScriptedStream(end: PathEnd(closeCode: nil, error: URLError(.timedOut))), .timeout, 0),
+            ("transport_error", CloseScriptedStream(end: PathEnd(closeCode: nil, error: URLError(.networkConnectionLost))), .transportError, 0),
+            ("oversized_frame", CloseScriptedStream(frames: [Data(count: (2 << 20) + 1)], end: PathEnd(closeCode: nil, error: nil)), .backlogOverflow, 0),
+        ]
+
+        let path = CloseScriptedPath()
+        let acct = Account(server: "https://example.com", deviceId: "dev-1", accountId: "acct-1")
+        let remote = try Remote(account: acct, http: HTTP(), relayPath: path)
+        defer { remote.close() }
+
+        for (idx, tc) in cases.enumerated() {
+            path.setNext(tc.stream)
+            let closedRecorder = Recorder<PBCoreStreamClosedEvent>()
+            await remote.openStream(
+                legId: UInt64(idx + 1),
+                helloFrame: Data([0x01]),
+                callbacks: Remote.StreamCallbacks(
+                    onRawFrame: { _, _ in },
+                    onClosed: { ev in closedRecorder.append(ev) }
+                )
+            )
+            try await closedRecorder.wait { $0.count == 1 }
+            let ev = closedRecorder.items[0]
+            #expect(ev.reason == tc.wantReason, "\(tc.name): got \(ev.reason)")
+            #expect(ev.wsCloseCode == tc.wantCode, "\(tc.name): got code \(ev.wsCloseCode)")
+        }
+    }
 }

@@ -140,6 +140,7 @@ import {
   EventSchema as CoreEventSchema,
   OutcomeSource,
   StreamClosedEventSchema,
+  StreamCloseReason,
   TimerKind,
   type CacheBootstrapLoadedEvent,
   type CacheDeleteEffect,
@@ -1741,7 +1742,7 @@ export class DemoRemote extends Remote {
 
   projectPrefs() { return this.stored.prefs; }
 
-  dropDemoStream(info: Omit<StreamClosedEvent, "$typeName" | "legId">) {
+  dropDemoStream(info: Partial<Omit<StreamClosedEvent, "$typeName" | "legId">>) {
     const host = getCoreHost(this);
     host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: create(SeedDemoWorldEventSchema, { holdConnecting: true }) } } } }));
     host.dispatch(create(CoreEventSchema, { domain: { case: "transport", value: { event: { case: "streamClosed", value: create(StreamClosedEventSchema, { legId: 0n, ...info }) } } } }));
@@ -1757,12 +1758,12 @@ export class DemoRemote extends Remote {
       host.reconnectNow();
     } else if (conn === "offline") {
       this.opts.set("conn", "noserver");
-      this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "offline", unresolvedHost: false });
+      this.dropDemoStream({ reason: StreamCloseReason.DISCONNECTED });
       host.fireActiveTimer(TimerKind.LINK_GRACE, "display");
       host.fireActiveTimer(TimerKind.LINK_GRACE);
     } else {
       this.opts.set("conn", "connecting");
-      this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "", unresolvedHost: false });
+      this.dropDemoStream({ reason: StreamCloseReason.DISCONNECTED });
     }
     this.changed();
   }
@@ -1802,13 +1803,13 @@ export class DemoRemote extends Remote {
         host.dispatch(create(CoreEventSchema, { domain: { case: "security", value: { event: { case: "seedDemoWorld", value: world } } } }));
         host.start();
         if (conn === "fail") {
-          this.dropDemoStream({ policyViolation: false, errorCode: "invalid_argument", error: "证书无效", unresolvedHost: false });
+          this.dropDemoStream({ reason: StreamCloseReason.TRANSPORT_ERROR, diagnosticDetail: "tls_invalid" });
         } else if (conn === "noserver") {
-          this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+          this.dropDemoStream({ reason: StreamCloseReason.TIMEOUT });
           host.fireActiveTimer(TimerKind.LINK_GRACE, "display");
           host.fireActiveTimer(TimerKind.LINK_GRACE);
         } else if (conn === "reconnecting") {
-          this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "连接超时", unresolvedHost: false });
+          this.dropDemoStream({ reason: StreamCloseReason.TIMEOUT });
         }
       }
       this.changed();
@@ -1831,7 +1832,7 @@ export class DemoRemote extends Remote {
       return;
     }
     this.opts.set("conn", "connecting");
-    this.dropDemoStream({ policyViolation: false, errorCode: "unavailable", error: "", unresolvedHost: false });
+    this.dropDemoStream({ reason: StreamCloseReason.DISCONNECTED });
   }
   override readBootstrapCache(opId: bigint): Promise<CacheBootstrapLoadedEvent> {
     return Promise.resolve(create(CacheBootstrapLoadedEventSchema, { opId }));

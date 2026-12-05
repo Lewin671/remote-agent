@@ -53,10 +53,14 @@ public final actor Remote {
         var signalTask: Task<Void, Never>?
         var queue: AsyncStream<Data>.Continuation?
         var signalQueue: AsyncStream<Data>.Continuation?
-        private let closedFlag = OSAllocatedUnfairLock(initialState: false)
+        private let flags = OSAllocatedUnfairLock(initialState: (closed: false, overflowed: false))
         var closed: Bool {
-            get { closedFlag.withLock { $0 } }
-            set { closedFlag.withLock { $0 = newValue } }
+            get { flags.withLock { $0.closed } }
+            set { flags.withLock { $0.closed = newValue } }
+        }
+        var overflowed: Bool {
+            get { flags.withLock { $0.overflowed } }
+            set { flags.withLock { $0.overflowed = newValue } }
         }
         init(legId: UInt64, socket: any FrameStream) {
             self.legId = legId
@@ -282,6 +286,8 @@ public final actor Remote {
             Task {
                 var closed = PBCoreStreamClosedEvent()
                 closed.legID = legId
+                closed.reason = .transportError
+                closed.diagnosticDetail = "missing_hello_frame"
                 await callbacks.onClosed(closed)
             }
             return
@@ -311,11 +317,13 @@ public final actor Remote {
                     continue
                 }
                 guard bytes.count <= streamFrameBytes, budget.reserve(bytes.count) else {
+                    leg.overflowed = true
                     socket.cancel()
                     break
                 }
                 if case .dropped = queue.yield(bytes) {
                     budget.release(bytes.count)
+                    leg.overflowed = true
                     socket.cancel()
                     break
                 }
@@ -362,7 +370,7 @@ public final actor Remote {
         }
         for await bytes in frames {
             defer { budget.release(bytes.count) }
-            guard !closed, !leg.closed, streamLegs[legId] === leg else { break }
+            guard !closed, !leg.closed, !leg.overflowed, streamLegs[legId] === leg else { break }
             await callbacks.onRawFrame(legId, bytes)
         }
         leg.signalQueue?.finish()
@@ -375,14 +383,26 @@ public final actor Remote {
         guard !closed && !leg.closed else { return }
         var closedEvent = PBCoreStreamClosedEvent()
         closedEvent.legID = legId
-        closedEvent.policyViolation = end.closeCode == policyViolation
-        if let err = end.error {
-            closedEvent.unresolvedHost = unresolvedHost(err)
-            if networkFailure(err) == .timedOut {
-                closedEvent.errorCode = "timeout"
-            } else {
-                closedEvent.error = coreErrorDetail(err)
+        if let code = end.closeCode, code > 0 {
+            closedEvent.wsCloseCode = UInt32(code)
+        }
+        if leg.overflowed {
+            closedEvent.reason = .backlogOverflow
+            closedEvent.diagnosticDetail = "stream_overflow"
+        } else if end.closeCode == policyViolation {
+            closedEvent.reason = .policyViolation
+        } else if let err = end.error {
+            switch networkFailure(err) {
+            case .unresolved?:
+                closedEvent.reason = .unresolvedHost
+            case .timedOut?:
+                closedEvent.reason = .timeout
+            default:
+                closedEvent.reason = .transportError
             }
+            closedEvent.diagnosticDetail = coreErrorDetail(err)
+        } else {
+            closedEvent.reason = .disconnected
         }
         await callbacks.onClosed(closedEvent)
     }

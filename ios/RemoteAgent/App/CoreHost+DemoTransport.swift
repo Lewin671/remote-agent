@@ -573,7 +573,7 @@ extension CoreHost {
             _ = await stepDemo { $0.lifecycle.networkChanged = .with { $0.signature = "none"; $0.available = false } }
         case .offline:
             _ = await stepDemo { $0.security.seedDemoWorld = .with { $0.holdConnecting = true } }
-            let dropEffs = await stepDemo { $0.transport.streamClosed = .with { $0.unresolvedHost = true; $0.error = self.demoWorld.error } }
+            let dropEffs = await stepDemo { $0.transport.streamClosed = .with { $0.reason = .unresolvedHost } }
             for eff in dropEffs {
                 if case .scheduleTimer(let t)? = eff.lifecycle.effect, t.kind == .linkGrace {
                     _ = await stepDemo { $0.lifecycle.timerFired = .with { $0.timerID = t.timerID; $0.kind = t.kind; $0.key = t.key } }

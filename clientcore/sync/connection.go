@@ -335,7 +335,7 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 	if sigChanged && e.w.LivePushConnected && e.legID > 0 {
 		legID := e.legID
 		e.emitCloseStream(ctx, legID)
-		e.onLegDropped(ctx, legID, false, false, "", "")
+		e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, 0)
 		ctx.Dirty.MarkAll()
 		return
 	}
@@ -459,7 +459,7 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 	}
 	if ev.Error != "" || ev.Token == "" {
 		e.connecting = false
-		e.onConnectFailure(ctx, ev.UnresolvedHost, ev.ErrorCode, ev.Error)
+		e.onConnectFailure(ctx, classifyConnectError(ev.UnresolvedHost, ev.ErrorCode, ev.Error))
 		ctx.Dirty.MarkAll()
 		return
 	}
@@ -585,10 +585,10 @@ func (e *Engine) handleStreamClosed(ctx *StepContext, ev *corev1.StreamClosedEve
 	if e.demoMode && legID == 0 {
 		legID = e.legID
 	}
-	e.onLegDropped(ctx, legID, ev.PolicyViolation, ev.UnresolvedHost, ev.ErrorCode, ev.Error)
+	e.onLegDropped(ctx, legID, ev.Reason, ev.WsCloseCode)
 }
 
-func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, policyViolation, unresolvedHost bool, errCode, errMsg string) {
+func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, closeReason corev1.StreamCloseReason, wsCloseCode uint32) {
 	if legID == 0 || legID != e.legID {
 		return
 	}
@@ -600,7 +600,8 @@ func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, policyViolation, u
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVENESS, "")
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().SetMainLeg(e.nowMs, false))
 
-	if policyViolation {
+	forceLogin, reason := classifyStreamClose(closeReason, wsCloseCode)
+	if forceLogin {
 		e.forceLogin = true
 		if e.cachedToken != "" {
 			e.clearAuthTokenViaPipe(ctx)
@@ -610,16 +611,16 @@ func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, policyViolation, u
 	if !e.running {
 		return
 	}
-	e.onConnectFailure(ctx, unresolvedHost, errCode, errMsg)
+	e.onConnectFailure(ctx, reason)
 	e.updateLivePollers(ctx)
 	ctx.Dirty.MarkAll()
 }
 
-func (e *Engine) onConnectFailure(ctx *StepContext, unresolvedHost bool, errCode, errMsg string) {
+func (e *Engine) onConnectFailure(ctx *StepContext, reason world.Reason) {
 	wasConnected := e.w.World.Connection == lists.ConnConnected
 	e.wasConnectedForPush = false
 	e.connStep = world.ConnectStepNone
-	e.w.ConnectionReason = classifyConnectError(unresolvedHost, errCode, errMsg)
+	e.w.ConnectionReason = reason
 	if !e.networkAvailable {
 		e.w.World.Connection = lists.ConnNoNetwork
 		if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
@@ -726,6 +727,28 @@ func (e *Engine) startColdStartGrace(ctx *StepContext) {
 func (e *Engine) clearColdStartGrace(ctx *StepContext) {
 	e.coldStartGraceUntilMs = 0
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, coldStartGraceTimerKey)
+}
+
+const wsClosePolicyViolation uint32 = 1008
+
+func classifyStreamClose(reason corev1.StreamCloseReason, wsCloseCode uint32) (forceLogin bool, r world.Reason) {
+	if reason == corev1.StreamCloseReason_STREAM_CLOSE_REASON_POLICY_VIOLATION || wsCloseCode == wsClosePolicyViolation {
+		return true, world.Reason{Kind: world.ReasonDeviceUnrecognized}
+	}
+	switch reason {
+	case corev1.StreamCloseReason_STREAM_CLOSE_REASON_UNRESOLVED_HOST:
+		return false, world.Reason{Kind: world.ReasonNoServer}
+	case corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT:
+		return false, world.Reason{Kind: world.ReasonConnectionTimedOutReconnecting}
+	case corev1.StreamCloseReason_STREAM_CLOSE_REASON_BACKLOG_OVERFLOW:
+		return false, world.Reason{Kind: world.ReasonPushBacklogReconnecting}
+	case corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED,
+		corev1.StreamCloseReason_STREAM_CLOSE_REASON_TRANSPORT_ERROR,
+		corev1.StreamCloseReason_STREAM_CLOSE_REASON_UNSPECIFIED:
+		return false, world.Reason{Kind: world.ReasonDisconnectedFromServer}
+	default:
+		return false, world.Reason{Kind: world.ReasonDisconnectedFromServer}
+	}
 }
 
 func classifyConnectError(unresolvedHost bool, errCode, errMsg string) world.Reason {

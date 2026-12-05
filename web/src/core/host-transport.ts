@@ -120,7 +120,7 @@ import type { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 
 export interface StreamLegCallbacks {
   onRawFrame(legId: bigint, rawServerFrame: Uint8Array<ArrayBuffer>): void;
-  onClosed(legId: bigint, info: Omit<StreamClosedEvent, "$typeName" | "legId">): void;
+  onClosed(legId: bigint, info: Partial<Omit<StreamClosedEvent, "$typeName" | "legId">>): void;
 }
 
 export interface HostBridge {

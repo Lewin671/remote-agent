@@ -213,8 +213,8 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         await host.dispatch(PBCoreEvent.with {
             $0.transport.streamClosed = .with {
                 $0.legID = 0
-                $0.errorCode = "unavailable"
-                $0.error = "server restarting"
+                $0.reason = .disconnected
+                $0.diagnosticDetail = "server restarting"
             }
         })
         try await waitForObservation(label: "disconnected") {

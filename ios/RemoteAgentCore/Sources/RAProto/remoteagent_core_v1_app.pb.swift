@@ -197,6 +197,60 @@ public enum PBCoreTimerKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBCoreStreamCloseReason: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case disconnected // = 1
+  case policyViolation // = 2
+  case timeout // = 3
+  case unresolvedHost // = 4
+  case backlogOverflow // = 5
+  case transportError // = 6
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .disconnected
+    case 2: self = .policyViolation
+    case 3: self = .timeout
+    case 4: self = .unresolvedHost
+    case 5: self = .backlogOverflow
+    case 6: self = .transportError
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .disconnected: return 1
+    case .policyViolation: return 2
+    case .timeout: return 3
+    case .unresolvedHost: return 4
+    case .backlogOverflow: return 5
+    case .transportError: return 6
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreStreamCloseReason] = [
+    .unspecified,
+    .disconnected,
+    .policyViolation,
+    .timeout,
+    .unresolvedHost,
+    .backlogOverflow,
+    .transportError,
+  ]
+
+}
+
 public enum PBCoreOutcomeSource: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1175,13 +1229,12 @@ public struct PBCoreStreamClosedEvent: Sendable {
 
   public var legID: UInt64 = 0
 
-  public var policyViolation: Bool = false
+  public var reason: PBCoreStreamCloseReason = .unspecified
 
-  public var errorCode: String = String()
+  public var wsCloseCode: UInt32 = 0
 
-  public var error: String = String()
-
-  public var unresolvedHost: Bool = false
+  /// Locale-independent ASCII diagnostic detail for logs/diagnostics only (never shown in UI).
+  public var diagnosticDetail: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5335,6 +5388,10 @@ extension PBCoreTimerKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TIMER_KIND_UNSPECIFIED\0\u{1}TIMER_KIND_RECONNECT\0\u{1}TIMER_KIND_STREAM_OPEN\0\u{1}TIMER_KIND_LIVENESS\0\u{1}TIMER_KIND_LINK_GRACE\0\u{1}TIMER_KIND_LIST_RETRY\0\u{1}TIMER_KIND_PREFS_RETRY\0\u{1}TIMER_KIND_HISTORY_SWEEP\0\u{1}TIMER_KIND_LIVE_POLL\0\u{1}TIMER_KIND_COMMAND_RETRY\0\u{1}TIMER_KIND_SESSION_UNDO\0\u{1}TIMER_KIND_SESSION_STEER_GRACE\0\u{1}TIMER_KIND_DIRECT_ENGINE\0\u{1}TIMER_KIND_DIRECT_SESSION\0\u{1}TIMER_KIND_TERMINAL_REOPEN\0\u{1}TIMER_KIND_SECURITY_POLL\0\u{1}TIMER_KIND_SHARED_FILE_RECONNECT\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_POLL\0\u{1}TIMER_KIND_ATTACHMENT_UPLOAD_RECONNECT\0\u{1}TIMER_KIND_DRAFT_EXPIRY\0\u{1}TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\0\u{1}TIMER_KIND_UI_TRANSIENT\0\u{1}TIMER_KIND_TERMINAL_OPEN\0\u{1}TIMER_KIND_PUSH_RETRY\0")
 }
 
+extension PBCoreStreamCloseReason: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0STREAM_CLOSE_REASON_UNSPECIFIED\0\u{1}STREAM_CLOSE_REASON_DISCONNECTED\0\u{1}STREAM_CLOSE_REASON_POLICY_VIOLATION\0\u{1}STREAM_CLOSE_REASON_TIMEOUT\0\u{1}STREAM_CLOSE_REASON_UNRESOLVED_HOST\0\u{1}STREAM_CLOSE_REASON_BACKLOG_OVERFLOW\0\u{1}STREAM_CLOSE_REASON_TRANSPORT_ERROR\0")
+}
+
 extension PBCoreOutcomeSource: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OUTCOME_SOURCE_UNSPECIFIED\0\u{1}OUTCOME_SOURCE_LOCAL\0\u{1}OUTCOME_SOURCE_SERVER\0\u{1}OUTCOME_SOURCE_DAEMON\0\u{1}OUTCOME_SOURCE_TRANSPORT\0")
 }
@@ -6819,7 +6876,7 @@ extension PBCoreStreamReadyEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StreamClosedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leg_id\0\u{3}policy_violation\0\u{3}error_code\0\u{1}error\0\u{3}unresolved_host\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}leg_id\0\u{2}\u{5}reason\0\u{3}ws_close_code\0\u{3}diagnostic_detail\0\u{b}policy_violation\0\u{b}error_code\0\u{b}error\0\u{b}unresolved_host\0\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -6828,10 +6885,9 @@ extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularUInt64Field(value: &self.legID) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.policyViolation) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.errorCode) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.error) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.unresolvedHost) }()
+      case 6: try { try decoder.decodeSingularEnumField(value: &self.reason) }()
+      case 7: try { try decoder.decodeSingularUInt32Field(value: &self.wsCloseCode) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.diagnosticDetail) }()
       default: break
       }
     }
@@ -6841,27 +6897,23 @@ extension PBCoreStreamClosedEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
     if self.legID != 0 {
       try visitor.visitSingularUInt64Field(value: self.legID, fieldNumber: 1)
     }
-    if self.policyViolation != false {
-      try visitor.visitSingularBoolField(value: self.policyViolation, fieldNumber: 2)
+    if self.reason != .unspecified {
+      try visitor.visitSingularEnumField(value: self.reason, fieldNumber: 6)
     }
-    if !self.errorCode.isEmpty {
-      try visitor.visitSingularStringField(value: self.errorCode, fieldNumber: 3)
+    if self.wsCloseCode != 0 {
+      try visitor.visitSingularUInt32Field(value: self.wsCloseCode, fieldNumber: 7)
     }
-    if !self.error.isEmpty {
-      try visitor.visitSingularStringField(value: self.error, fieldNumber: 4)
-    }
-    if self.unresolvedHost != false {
-      try visitor.visitSingularBoolField(value: self.unresolvedHost, fieldNumber: 5)
+    if !self.diagnosticDetail.isEmpty {
+      try visitor.visitSingularStringField(value: self.diagnosticDetail, fieldNumber: 8)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBCoreStreamClosedEvent, rhs: PBCoreStreamClosedEvent) -> Bool {
     if lhs.legID != rhs.legID {return false}
-    if lhs.policyViolation != rhs.policyViolation {return false}
-    if lhs.errorCode != rhs.errorCode {return false}
-    if lhs.error != rhs.error {return false}
-    if lhs.unresolvedHost != rhs.unresolvedHost {return false}
+    if lhs.reason != rhs.reason {return false}
+    if lhs.wsCloseCode != rhs.wsCloseCode {return false}
+    if lhs.diagnosticDetail != rhs.diagnosticDetail {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

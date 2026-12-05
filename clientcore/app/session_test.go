@@ -2914,7 +2914,7 @@ func TestSessionUnwatchStopsSessionRendersAndUsageHydration(t *testing.T) {
 		NowMs:  nowMs + 110,
 		MonoMs: 1_110,
 		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
-			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, ErrorCode: "unavailable", Error: "closed"},
+			StreamClosed: &corev1.StreamClosedEvent{LegId: legID, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, DiagnosticDetail: "closed"},
 		}}},
 	})
 	if !batchHasRenderTarget(bConnAfter, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {

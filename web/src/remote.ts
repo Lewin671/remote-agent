@@ -29,6 +29,7 @@ import {
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
+  StreamCloseReason,
   type CacheBootstrapLoadedEvent,
   type CacheDeleteEffect,
   type CacheEventsLoadedEvent,
@@ -337,13 +338,13 @@ export class Remote implements CoreExecutor {
     const state = { ws, stopped: false };
     this.legs.set(legId, state);
 
-    const drop = (error: string, code?: number) => {
+    const drop = (reason: StreamCloseReason, wsCloseCode = 0, diagnosticDetail = "") => {
       if (state.stopped) return;
       state.stopped = true;
       if (this.legs.get(legId) === state) this.legs.delete(legId);
       this.directExec.detachLeg(ws);
       ws.close();
-      callbacks.onClosed(legId, { policyViolation: code === 1008, errorCode: code === 1008 ? "unauthenticated" : "", error, unresolvedHost: false });
+      callbacks.onClosed(legId, { reason, wsCloseCode, diagnosticDetail });
     };
 
     ws.onOpen = () => {
@@ -353,14 +354,14 @@ export class Remote implements CoreExecutor {
         ws.send(helloFrame);
         this.directExec.attachLeg(ws);
       } catch (e) {
-        drop(errorText(e));
+        drop(StreamCloseReason.TRANSPORT_ERROR, 0, errorText(e));
       }
     };
-    ws.onError = () => drop(l10n.t("errors.disconnected_from_server"));
-    ws.onEnd = (code) => drop(l10n.t("errors.disconnected_from_server"), code);
+    ws.onError = () => drop(StreamCloseReason.TRANSPORT_ERROR);
+    ws.onEnd = (code) => drop(code === 1008 ? StreamCloseReason.POLICY_VIOLATION : StreamCloseReason.DISCONNECTED, code ?? 0);
     ws.onFrame = (data) => {
       if (state.stopped || this.legs.get(legId) !== state) return;
-      if (data.byteLength > 2 * 1024 * 1024) { drop(l10n.t("errors.push_backlog_reconnecting")); return; }
+      if (data.byteLength > 2 * 1024 * 1024) { drop(StreamCloseReason.BACKLOG_OVERFLOW, 0, "frame_too_large"); return; }
       callbacks.onRawFrame(legId, new Uint8Array(data));
     };
   }

@@ -15,6 +15,7 @@ const (
 	ReasonDisconnectedFromServer
 	ReasonConnectionTimedOut
 	ReasonConnectionTimedOutReconnecting
+	ReasonPushBacklogReconnecting
 	ReasonDeviceUnrecognized
 	ReasonServerReturned
 
