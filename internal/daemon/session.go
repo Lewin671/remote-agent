@@ -144,6 +144,7 @@ type session struct {
 	title        string
 	preview      string
 	ordering     sessionOrdering
+	lastEventAt  time.Time
 	answerSafety pendingAnswerSafety
 	screen       agent.Screen
 	prevScreen   agent.Screen
@@ -464,6 +465,11 @@ func (s *session) restoreDeferredParser() {
 // observe updates derived state from an event. Callers hold s.mu or are
 // the only goroutine touching the session.
 func (s *session) observe(e *pb.Event) {
+	if e != nil && e.Time != nil {
+		if at := e.Time.AsTime(); at.After(s.lastEventAt) {
+			s.lastEventAt = at
+		}
+	}
 	s.observeActivity(e)
 	s.observeBackground(e)
 	s.observeNative(e)

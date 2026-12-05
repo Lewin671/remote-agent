@@ -182,6 +182,15 @@ func (q *quotaService) hasError(kind pb.Agent) bool {
 	return q.errors[kind] != ""
 }
 
+func (q *quotaService) forgetSession(sessionID string) {
+	if q == nil || sessionID == "" {
+		return
+	}
+	q.mu.Lock()
+	delete(q.reported, sessionID)
+	q.mu.Unlock()
+}
+
 // hasSaved reports whether any limits record of the CLI exists.
 func (q *quotaService) hasSaved(kind pb.Agent) bool {
 	q.mu.Lock()

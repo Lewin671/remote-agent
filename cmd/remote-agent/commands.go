@@ -96,8 +96,13 @@ func runDaemon(args []string) error {
 		slog.Info("starting daemon", logArgs...)
 		return cleanup
 	}
-	cfg.Started = func(ctx context.Context) { relay.New(backend{d}).Run(ctx) }
+	var r *relay.Relay
+	cfg.RelaySessionSynced = func(info *pb.Session) bool {
+		return r != nil && r.SessionSynced(info)
+	}
+	cfg.Started = func(ctx context.Context) { r.Run(ctx) }
 	d = daemon.New(paths.Dir(), cfg)
+	r = relay.New(backend{d})
 	return d.Run(ctx)
 }
 

@@ -343,6 +343,20 @@ func (st *imageStore) hasPreview(im *storedImage) bool {
 	return err == nil
 }
 
+func (st *imageStore) hasPending() bool {
+	if st == nil {
+		return false
+	}
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	for _, im := range st.byID {
+		if im != nil && im.State == imagePending {
+			return true
+		}
+	}
+	return false
+}
+
 var errDeferredImageWrite = errors.New("deferred image cache write")
 
 func (st *imageStore) write(path string, b []byte) error {

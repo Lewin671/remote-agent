@@ -673,6 +673,51 @@ func (u *uploads) dropSessionLocked(sessionID string) {
 	}
 }
 
+// referencedSessions returns every session ID still referenced by a transfer
+// record or session upload directory, without mutating disk state.
+func (u *uploads) referencedSessions() (map[string]bool, error) {
+	if u == nil {
+		return nil, nil
+	}
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	out := map[string]bool{}
+	entries, err := os.ReadDir(filepath.Join(u.dir, "partial"))
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(u.dir, "partial", e.Name()))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		var t transfer
+		if err := json.Unmarshal(b, &t); err != nil {
+			return nil, err
+		}
+		if t.Session != "" {
+			out[t.Session] = true
+		}
+	}
+	folders, err := os.ReadDir(u.dir)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	for _, e := range folders {
+		if !e.IsDir() || e.Name() == "partial" || e.Name() == "pending" {
+			continue
+		}
+		out[e.Name()] = true
+	}
+	return out, nil
+}
+
 // gc keeps used records while the session runs (including retries after a
 // day), expires unused uploads, and sweeps files left by interrupted writes.
 func (u *uploads) gc(now time.Time) {

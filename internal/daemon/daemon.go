@@ -63,7 +63,14 @@ type Config struct {
 	// MCPReadyTimeout bounds how long inject waits for a session's remote_agent
 	// MCP to finish tool discovery before delivering the CLI lifetime's first turn.
 	MCPReadyTimeout time.Duration
-	Width, Height   int // size of new sessions until attached
+	// SessionRetentionDelay and SessionRetentionInterval control when the
+	// background retention pass prunes old exited sessions.
+	SessionRetentionDelay    time.Duration
+	SessionRetentionInterval time.Duration
+	// RelaySessionSynced, if set, reports whether a session's events and
+	// metadata have converged on the relay with no pending work.
+	RelaySessionSynced func(*pb.Session) bool
+	Width, Height      int // size of new sessions until attached
 
 	// OnLocked, if set, runs once the daemon holds its state lock and before
 	// startup logging or session restoration. Its returned cleanup runs on exit.
@@ -176,6 +183,10 @@ type Daemon struct {
 
 	cacheMu   sync.Mutex
 	parentPID func(int) (int, bool)
+
+	retentionNow        func() time.Time
+	retentionAge        time.Duration
+	retentionMaxPerPass int
 }
 
 // New returns a daemon rooted at dir; call Run to start it. The caller resolves
@@ -324,6 +335,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	// turn pins for every session. Never start storage GC during restoration.
 	background.Go(func() { d.imageGCLoop(ctx.Done()) })
 	background.Go(func() { d.releaseLogsLoop(ctx.Done()) })
+	background.Go(func() { d.sessionRetentionLoop(ctx) })
 	if d.cfg.Started != nil {
 		background.Go(func() { d.cfg.Started(ctx) })
 	}
