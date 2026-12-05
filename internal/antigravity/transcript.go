@@ -1046,6 +1046,10 @@ func (p *Parser) IdleCompletion() *pb.Event {
 func (p *Parser) CaptureAttachSnapshot(path string) error {
 	f, err := os.Open(path)
 	if err != nil {
+		if os.IsNotExist(err) {
+			p.attachLines = 0
+			return nil
+		}
 		return err
 	}
 	defer f.Close()

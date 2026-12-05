@@ -51,7 +51,9 @@ func (a *Adapter) DecodeHook(raw []byte) (*agent.Hook, error) {
 		}
 		h.ToolName, h.ToolInput = in.Tool.Name, in.Tool.Args
 		h.ToolUseID = nativeCallID(in.Conversation, *in.Step)
-	case "SessionStart", "Stop":
+	case "SessionStart":
+		h.Subagent = a.isSubagentConversation(in.Conversation)
+	case "Stop":
 	default:
 		return nil, fmt.Errorf("unknown agy hook event")
 	}
@@ -103,4 +105,21 @@ func (a *Adapter) transcriptFor(conversation, reported string) string {
 		return actual
 	}
 	return reported
+}
+
+// isSubagentConversation reports whether conversation belongs to a background
+// subagent or swarm worker rather than the foreground TUI conversation.
+// Antigravity creates presence/<id>.lock before writing the transcript for
+// foreground conversations and omits it for subagents.
+func (a *Adapter) isSubagentConversation(conversation string) bool {
+	if a.home == "" || conversation == "" || filepath.Base(conversation) != conversation || conversation == "." || conversation == ".." {
+		return false
+	}
+	presenceDir := filepath.Join(a.home, "presence")
+	info, err := os.Stat(presenceDir)
+	if err != nil || !info.IsDir() {
+		return false
+	}
+	_, err = os.Lstat(filepath.Join(presenceDir, conversation+".lock"))
+	return os.IsNotExist(err)
 }

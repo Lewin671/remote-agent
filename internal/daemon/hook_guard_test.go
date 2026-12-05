@@ -243,6 +243,91 @@ func TestSessionStartHookGuardsUntrustedSources(t *testing.T) {
 		}
 	})
 
+	t.Run("antigravity allows pre-creation foreground transcript, ignores subagents, and rejects untrusted paths", func(t *testing.T) {
+		logs := captureWarnLogs(t)
+		agyHome, err := filepath.EvalSymlinks(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(agyHome, "presence"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(agyHome, "presence", "main-conv.lock"), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		h := agyHarness(t)
+		a := antigravity.New("/bin/true", agyHome)
+		h.d.agents[a.Kind()] = a
+		h.s.ag = a
+		h.s.parser = a.NewParser()
+		h.s.meta.CodexSessionID = ""
+
+		// Foreground SessionStart before transcript.jsonl exists on disk is accepted without WARN.
+		mainPath := filepath.Join(agyHome, "brain", "main-conv", ".system_generated", "logs", "transcript.jsonl")
+		pMain, err := a.DecodeHook([]byte(`{"hook_event_name":"SessionStart","conversationId":"main-conv","transcriptPath":` + mustJSON(mainPath) + `}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pMain.Subagent {
+			t.Fatal("foreground conversation with presence lock was marked as subagent")
+		}
+		if _, err := h.s.hook(context.Background(), pMain); err != nil {
+			t.Fatal(err)
+		}
+		if h.s.meta.CodexSessionID != "main-conv" || h.s.meta.RolloutPath != mainPath {
+			t.Fatalf("foreground pre-creation SessionStart not bound: id=%q path=%q", h.s.meta.CodexSessionID, h.s.meta.RolloutPath)
+		}
+		if logs.Len() != 0 {
+			t.Fatalf("unexpected WARN on valid foreground SessionStart: %q", logs.String())
+		}
+
+		// Subagent SessionStart (no presence/<id>.lock) is ignored silently without hijacking,
+		// both when its transcript does not exist yet and after it exists on disk.
+		subPath := filepath.Join(agyHome, "brain", "sub-conv", ".system_generated", "logs", "transcript.jsonl")
+		for _, createFile := range []bool{false, true} {
+			if createFile {
+				if err := os.MkdirAll(filepath.Dir(subPath), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(subPath, []byte("{}\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			pSub, err := a.DecodeHook([]byte(`{"hook_event_name":"SessionStart","conversationId":"sub-conv","transcriptPath":` + mustJSON(subPath) + `}`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !pSub.Subagent {
+				t.Fatalf("subagent without presence lock was not marked as subagent (createFile=%v)", createFile)
+			}
+			if _, err := h.s.hook(context.Background(), pSub); err != nil {
+				t.Fatal(err)
+			}
+			if h.s.meta.CodexSessionID != "main-conv" || h.s.meta.RolloutPath != mainPath {
+				t.Fatalf("subagent hijacked main conversation (createFile=%v): id=%q path=%q", createFile, h.s.meta.CodexSessionID, h.s.meta.RolloutPath)
+			}
+			if logs.Len() != 0 {
+				t.Fatalf("unexpected WARN on subagent SessionStart (createFile=%v): %q", createFile, logs.String())
+			}
+		}
+
+		// Untrusted path outside agyHome/brain is still rejected with WARN even with allowMissing=true.
+		evilPath := filepath.Join(t.TempDir(), "evil", ".system_generated", "logs", "transcript.jsonl")
+		if _, err := h.s.hook(context.Background(), &agent.Hook{
+			HookEventName:  "SessionStart",
+			SessionID:      "evil-conv",
+			TranscriptPath: evilPath,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if h.s.meta.CodexSessionID != "main-conv" || h.s.meta.RolloutPath != mainPath {
+			t.Fatalf("untrusted agy SessionStart mutated session: id=%q path=%q", h.s.meta.CodexSessionID, h.s.meta.RolloutPath)
+		}
+		if !strings.Contains(logs.String(), "level=WARN") || !strings.Contains(logs.String(), evilPath) {
+			t.Fatalf("expected WARN for untrusted agy path, got %q", logs.String())
+		}
+	})
+
 	t.Run("unix socket peer pid enforced end-to-end", func(t *testing.T) {
 		logs := captureWarnLogs(t)
 		claudeHome := t.TempDir()

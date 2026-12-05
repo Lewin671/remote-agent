@@ -103,12 +103,16 @@ func (s *session) hook(ctx context.Context, p *agent.Hook) ([]byte, error) {
 		s.d.statusLineContext(ctx, s.meta.ID, p.Status, time.Now())
 		return nil, nil
 	}
+	if p.Subagent {
+		return nil, nil
+	}
 	if !s.trustedHookSource(ctx, p) {
 		return nil, nil
 	}
 	if s.ag.Capabilities().ConversationIdentity {
 		if p.HookEventName == "SessionStart" {
-			if !s.observeConversation(ctx, p.SessionID, p.TranscriptPath, time.Now()) {
+			allowMissing := p.Source != "resume" && p.Source != "compact"
+			if !s.observeConversationWithMissing(ctx, p.SessionID, p.TranscriptPath, time.Now(), allowMissing) {
 				return nil, nil
 			}
 		} else {

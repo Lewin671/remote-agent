@@ -501,6 +501,9 @@ type Hook struct {
 	StepIndex         *int64          `json:"step_index,omitempty"`
 	FullyIdle         *bool           `json:"fully_idle,omitempty"`
 	Uncertain         bool            `json:"uncertain,omitempty"`
+	// Subagent is set by adapters when a hook belongs to a background subagent
+	// or swarm worker rather than the foreground session conversation.
+	Subagent bool `json:"-"`
 	// Status is the status line input remote-agent's status line command
 	// passes on (Claude Code), with HookEventName "StatusLine".
 	Status json.RawMessage `json:"status"`
