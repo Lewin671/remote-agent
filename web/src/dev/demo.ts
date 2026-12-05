@@ -378,7 +378,7 @@ const fromAndroid = { kind: OriginKind.CLIENT, deviceId: ANDROID };
 const fromBrowser = { kind: OriginKind.CLIENT, deviceId: BROWSER };
 const fromLocal = { kind: OriginKind.LOCAL };
 
-function fixtures(): Record<string, Fixture> {
+function fixtures(now = Date.now()): Record<string, Fixture> {
   return {
     "s-run": {
       machine: "mac",
@@ -1595,12 +1595,23 @@ export class DemoRemote extends Remote {
   private demoSessions = new Map<string, SessionView>();
   private demoDevices = new Map<string, import("../devices").DeviceInfo>();
   demoActive = false;
+  private demoDisposed = false;
   private demoSeedSynced = false;
   private demoHasMoreSessions = false;
   private demoListRetried = false;
+  private readonly demoTimers = new Set<ReturnType<typeof setTimeout>>();
   private evs = new Map<string, Event[]>();
   private attempts = new Map<string, number>();
   private pause = sleep;
+
+  private scheduleDemoTimer(fn: () => void, ms: number) {
+    if (this.demoDisposed) return;
+    const id = setTimeout(() => {
+      this.demoTimers.delete(id);
+      if (!this.demoDisposed) fn();
+    }, ms);
+    this.demoTimers.add(id);
+  }
 
   private demoCheckpoint(s: SessionView) {
     if (s.checkpoint) return s.checkpoint;
@@ -1758,7 +1769,7 @@ export class DemoRemote extends Remote {
 
   /** Syncs the current demo fixtures into Core so Home/Project/NewSession/Connection update. */
   syncDemoToCore(_forceRefresh = false) {
-    if (!globalThis.__remoteAgentCore) return;
+    if (this.demoDisposed || !globalThis.__remoteAgentCore) return;
     const host = getCoreHost(this);
     const conn = this.opts.get("conn");
     const removed = conn === "removed";
@@ -2420,6 +2431,7 @@ export class DemoRemote extends Remote {
   }
 
   private seed() {
+    const now = Date.now();
     const empty = this.opts.get("empty");
     const machine = (
       id: string,
@@ -2615,7 +2627,7 @@ export class DemoRemote extends Remote {
       }
     }
     if (empty) return;
-    for (const [id, f] of Object.entries(fixtures())) {
+    for (const [id, f] of Object.entries(fixtures(now))) {
       const info: Session = create(SessionSchema, {
         id,
         createdAt: timestampFromMs(f.updated - 5 * min),
@@ -2842,6 +2854,7 @@ export class DemoRemote extends Remote {
   }
 
   override start() {
+    if (this.demoDisposed) return;
     super.start();
     void this.loadDevices();
     this.syncDemoToCore();
@@ -2849,6 +2862,15 @@ export class DemoRemote extends Remote {
 
   override stop() {
     super.stop();
+  }
+
+  override dispose(disposeHost = true) {
+    this.demoDisposed = true;
+    for (const id of this.demoTimers) clearTimeout(id);
+    this.demoTimers.clear();
+    for (const id of this.demoHealthzTimers.values()) clearTimeout(id);
+    this.demoHealthzTimers.clear();
+    super.dispose(disposeHost);
   }
 
   override retryList() {
@@ -3143,7 +3165,7 @@ export class DemoRemote extends Remote {
           updatedMs: BigInt(Date.now()),
           endedMs: 0n,
         };
-        setTimeout(() => {
+        this.scheduleDemoTimer(() => {
           this.demoSessions.set(id, view);
           const list = this.demoEvents(id);
           for (const e of history)
@@ -3160,7 +3182,7 @@ export class DemoRemote extends Remote {
           });
           this.syncDemoToCore();
         }, 300);
-        setTimeout(() => this.patch(id, { status: SessionStatus.IDLE }), 2500);
+        this.scheduleDemoTimer(() => this.patch(id, { status: SessionStatus.IDLE }), 2500);
         return create(CommandResultSchema, {
           kind: { case: "forkSession", value: { session: info } },
         });
@@ -3595,7 +3617,7 @@ export class DemoRemote extends Remote {
           updatedMs: BigInt(Date.now()),
           endedMs: 0n,
         };
-        setTimeout(() => {
+        this.scheduleDemoTimer(() => {
           this.demoSessions.set(id, view);
           if (v.prompt)
             this.push(id, {
@@ -3604,7 +3626,7 @@ export class DemoRemote extends Remote {
             });
           this.changed();
         }, 300);
-        setTimeout(() => {
+        this.scheduleDemoTimer(() => {
           this.patch(id, {
             status: SessionStatus.IDLE,
             model: "gpt-6-astra",
@@ -3672,14 +3694,14 @@ export class DemoRemote extends Remote {
         kind: { case: "snapshot", value: { data, ...size } },
       }));
     };
-    setTimeout(() => {
+    this.scheduleDemoTimer(() => {
       snapshot(own);
       if (this.opts.get("term") === "closed")
-        setTimeout(() => open && onClose("stream closed: output backlog"), 800);
+        this.scheduleDemoTimer(() => open && onClose("stream closed: output backlog"), 800);
       // New live output while reading, so the "有新输出" pill shows.
       if (this.opts.get("term") === "history")
         for (const at of [3000, 6000])
-          setTimeout(() => {
+          this.scheduleDemoTimer(() => {
             if (open)
               onFrame(create(TerminalDeliveredFrameSchema, {
                 kind: {
@@ -3695,7 +3717,7 @@ export class DemoRemote extends Remote {
       sendInput: () => {},
       // Like the daemon: a resize is answered with a snapshot at the new size.
       sendResize: (cols, rows, fit) => {
-        setTimeout(() => snapshot(fit ? { cols, rows } : own), 150);
+        this.scheduleDemoTimer(() => snapshot(fit ? { cols, rows } : own), 150);
       },
       sendHistory: (requestId, cursor) => {
         if (!terminalId) return;
@@ -3704,7 +3726,7 @@ export class DemoRemote extends Remote {
         const lines = Array.from({ length: end - start }, (_, i) =>
           historyLine(start + i + 1),
         );
-        setTimeout(() => {
+        this.scheduleDemoTimer(() => {
           if (!open) return;
           const rawPage = toBinary(
             TerminalHistoryPageSchema,

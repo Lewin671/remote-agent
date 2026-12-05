@@ -3,6 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+// Preload Workspace so dynamic import("./Workspace") in App does not pay cold
+// Vite transform cost inside vi.waitFor under heavy CPU load.
+import "./Workspace";
 import {
   AppRootStage,
   CoreHost,

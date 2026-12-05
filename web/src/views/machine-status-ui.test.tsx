@@ -376,7 +376,8 @@ describe("when the numbers cannot be read", () => {
     expect(host.querySelector(".ms-hero .ms-xl")!.textContent).toMatch(/\d/);
     expect(host.querySelector(".ms-plot")).toBeNull();
     expect(host.querySelector(".ms-axis")).toBeNull();
-    await act(async () => void (await vi.advanceTimersByTimeAsync(100_000)));
+    vi.setSystemTime(Date.now() + 60_000);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1_000)));
     expect(host.querySelector(".ms-live")!.textContent).toMatch(/^1 分钟前的数据$/);
     // It keeps trying while it is in front.
     const ask = spyStatus(r);

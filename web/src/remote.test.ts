@@ -27,6 +27,10 @@ it("preserves concurrent project edits through server CAS", async () => {
     revision: bigint;
     envelope?: Envelope;
   } = { objectId: "project-prefs", revision: 0n };
+  let resolveRev3!: () => void;
+  const rev3Reached = new Promise<void>((resolve) => {
+    resolveRev3 = resolve;
+  });
   const api = {
     listMachines: async () => ({ machines: [] }),
     listRemoteSessions: async () => ({ sessions: [] }),
@@ -41,6 +45,7 @@ it("preserves concurrent project edits through server CAS", async () => {
       uploads.push(req.envelope);
       stored.revision = req.expectedRevision + 1n;
       stored.envelope = req.envelope;
+      if (stored.revision >= 3n) resolveRev3();
       return { applied: true, object: { ...stored } };
     },
   };
@@ -59,9 +64,9 @@ it("preserves concurrent project edits through server CAS", async () => {
     changePrefs(a, "hide", "/synthetic/blog"),
     changePrefs(b, "pin", "/synthetic/billing"),
   ]);
-  const { fromBinary } = await import("@bufbuild/protobuf");
   const { ProjectPrefsSchema } = await import("./gen/remoteagent/v1/remote_pb");
-  await vi.waitFor(() => expect(stored.revision).toBe(3n));
+  await rev3Reached;
+  expect(stored.revision).toBe(3n);
   const opened = await a.world.fixture.open(a.account.deviceId, stored.envelope!);
   const prefs = fromBinary(ProjectPrefsSchema, opened.plaintext);
   expect(prefs.pinned.map((p) => p.path)).toEqual([

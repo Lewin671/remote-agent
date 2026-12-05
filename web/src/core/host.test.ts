@@ -13,6 +13,8 @@ import {
   type CacheWriteEffect,
   type DispatchCommandEffect,
   type Effect,
+  type SecurityEffect,
+  type TransportEffect,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
   RelayRpcMethod,
@@ -24,12 +26,14 @@ import {
   DemoMachineSchema,
   DemoSecuritySchema,
   DemoSessionSchema,
+  SecurityStorageOp,
+  SecurityStorageResultEventSchema,
   SeedDemoWorldEventSchema,
 } from "../gen/remoteagent/core/v1/security_pb";
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { Agent, SessionStatus } from "../gen/remoteagent/v1/event_pb";
 import { SessionSchema } from "../gen/remoteagent/v1/local_pb";
-import { DeviceKind, MachineSchema } from "../gen/remoteagent/v1/relay_pb";
+import { DeviceKind, ListMachinesResponseSchema, MachineSchema } from "../gen/remoteagent/v1/relay_pb";
 import { MachineMetaSchema } from "../gen/remoteagent/v1/remote_pb";
 import { PEER_PROTOCOL_VERSION } from "../protocol";
 import { localeStore } from "../i18n";
@@ -200,51 +204,109 @@ test("CoreHost boots real WASM core, hydrates HomeViewModel, and uses persistent
   }
 });
 
+function makeAuthedExecutor(
+  overrides: Partial<CoreExecutor> = {},
+  getHost?: () => CoreHost | undefined,
+) {
+  return makeExecutor(
+    {
+      securityConfig() {
+        return { server: "https://ra.example.com", deviceId: "dev-test", account: "acct-test" };
+      },
+      securityEffect(eff: SecurityEffect["effect"] | TransportEffect["effect"]) {
+        if (eff.case === "securityStorage" && eff.value.op === SecurityStorageOp.READ_BOOTSTRAP) {
+          const opId = eff.value.opId;
+          queueMicrotask(() => {
+            getHost?.()?.dispatchSecurity({
+              case: "securityStorageResult",
+              value: create(SecurityStorageResultEventSchema, {
+                opId,
+                found: true,
+                loginToken: "synthetic-token",
+                loginTokenExpiresMs: BigInt(Date.now() + 86_400_000),
+              }),
+            });
+          });
+        }
+      },
+      ...overrides,
+    },
+    getHost,
+  );
+}
+
 test("CoreHost serializes prepared cache writes in effect order and releases unused event refs", async () => {
   const order: string[] = [];
   let releaseFirst!: () => void;
   const firstGate = new Promise<void>((r) => {
     releaseFirst = r;
   });
+  let markFirstStarted!: () => void;
+  const firstStarted = new Promise<void>((r) => {
+    markFirstStarted = r;
+  });
+  let markSecondEnded!: () => void;
+  const secondEnded = new Promise<void>((r) => {
+    markSecondEnded = r;
+  });
 
   let callCount = 0;
-  const remote = await SyntheticRemote.create();
-  const s1Row = await remote.sessionRow("s1", "First");
-  const s2Row = await remote.sessionRow("s2", "Second");
-  (remote as unknown as { api: Record<string, unknown> }).api = {
-    listMachines: async () => ({
-      machines: [
-        {
-          id: remote.machine,
-          online: true,
-          lastSeenMs: 0n,
-          meta: await remote.seal({ kind: 4, seq: 1n }, MachineMetaSchema, create(MachineMetaSchema, { hostname: "MacBook", protocolVersion: PEER_PROTOCOL_VERSION })),
-        },
-      ],
-    }),
-    listRemoteSessions: async () => ({ sessions: [s1Row, s2Row] }),
-  };
-  vi.spyOn(remote, "prepareCacheWrite").mockImplementation((eff: CacheWriteEffect) => {
-    const idx = ++callCount;
-    const label = `${idx}:${eff.kind.case}`;
-    return async () => {
-      order.push(`start:${label}`);
-      if (idx === 1) await firstGate;
-      order.push(`end:${label}`);
-    };
-  });
-  vi.spyOn(remote, "openStreamLeg").mockImplementation((legId, _token, callbacks) => {
-    callbacks.onRawFrame(legId, readyStreamFrame());
-  });
-  hosts.push(getCoreHost(remote));
-  remote.start();
-  await vi.waitFor(() => expect(order.length).toBeGreaterThanOrEqual(1));
+  let endCount = 0;
+  let host!: CoreHost;
+  const exec = makeAuthedExecutor(
+    {
+      relayRpc(eff: RelayRpcEffect) {
+        if (eff.method === RelayRpcMethod.LIST_MACHINES) {
+          const responseBytes = toBinary(
+            ListMachinesResponseSchema,
+            create(ListMachinesResponseSchema, {
+              machines: [
+                create(MachineSchema, { id: "m1", online: true, lastSeenMs: 1n }),
+                create(MachineSchema, { id: "m2", online: true, lastSeenMs: 2n }),
+              ],
+            }),
+          );
+          queueMicrotask(() => {
+            host.dispatchTransport({
+              case: "relayRpcResult",
+              value: create(RelayRpcResultEventSchema, { opId: eff.opId, responseBytes }),
+            });
+          });
+          return;
+        }
+        queueMicrotask(() => {
+          host.dispatchTransport({
+            case: "relayRpcResult",
+            value: create(RelayRpcResultEventSchema, { opId: eff.opId }),
+          });
+        });
+      },
+      prepareCacheWrite(eff: CacheWriteEffect) {
+        const idx = ++callCount;
+        const label = `${idx}:${eff.kind.case}`;
+        return async () => {
+          order.push(`start:${label}`);
+          if (idx === 1) {
+            markFirstStarted();
+            await firstGate;
+          }
+          order.push(`end:${label}`);
+          if (++endCount === 2) markSecondEnded();
+        };
+      },
+    },
+    () => host,
+  );
+  host = new CoreHost(undefined, { executor: exec });
+  hosts.push(host);
+  host.start();
+  await firstStarted;
 
-  // At least two cache writes occurred (machine/session/prefs); verify strict FIFO serialization.
+  // At least two cache writes occurred (m1/m2); verify strict FIFO serialization.
   expect(order[0]).toMatch(/^start:1:/);
   expect(order.filter((x) => x.startsWith("start:2:"))).toEqual([]);
   releaseFirst();
-  await vi.waitFor(() => expect(order.filter((x) => x.startsWith("end:")).length).toBeGreaterThanOrEqual(2));
+  await secondEnded;
 
   const startIndices = order
     .map((x, i) => ({ x, i }))
@@ -259,19 +321,31 @@ test("CoreHost serializes prepared cache writes in effect order and releases unu
 });
 
 test("CoreHost honors fake timers for clock ticks and cleans up on dispose without hanging", async () => {
-  vi.useFakeTimers();
-  const exec = makeExecutor();
-  const host = new CoreHost(undefined, { executor: exec });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+  let host!: CoreHost;
+  const exec = makeExecutor({}, () => host);
+  host = new CoreHost(undefined, { executor: exec });
   hosts.push(host);
+
+  let clockTicks = 0;
+  const origDispatchLifecycle = host.dispatchLifecycle.bind(host);
+  vi.spyOn(host, "dispatchLifecycle").mockImplementation((ev, onProcessed) => {
+    if (ev.case === "clockUpdated") clockTicks++;
+    return origDispatchLifecycle(ev, onProcessed);
+  });
 
   host.start();
   // Flush microtasks under fake timers.
   await vi.advanceTimersByTimeAsync(1);
+  const ticksBeforeInterval = clockTicks;
   // Advance 61s to trigger the 60s clock tick interval and timer checks.
   await vi.advanceTimersByTimeAsync(61_000);
+  expect(clockTicks).toBeGreaterThan(ticksBeforeInterval);
+  const ticksAtDispose = clockTicks;
   host.dispose();
   // Advancing further after dispose must not throw or run stray work.
   await vi.advanceTimersByTimeAsync(120_000);
+  expect(clockTicks).toBe(ticksAtDispose);
 });
 
 test("warmLocalCache hydrates bootstrap cache before start without re-reading IndexedDB on start", async () => {
@@ -337,45 +411,55 @@ test("CoreHost dispatches LocaleChangedEvent on init and locale changes and unsu
 });
 
 test("cold-start networkChanged does not forge a signature or tear down the initial Ready stream on first real observation (audit #3)", async () => {
-  const r = await SyntheticRemote.create({ seedDefaultSession: false });
-  try {
-    const closedLegs: bigint[] = [];
-    const openedLegs: bigint[] = [];
-    (r as unknown as { openStreamLeg: (legId: bigint, t: string, cb: StreamLegCallbacks) => void }).openStreamLeg = (
-      legId,
-      _t,
-      cb,
-    ) => {
-      openedLegs.push(legId);
-      cb.onRawFrame(legId, readyStreamFrame());
-    };
-    (r as unknown as { closeStreamLeg: (legId: bigint) => void }).closeStreamLeg = (legId) => {
-      closedLegs.push(legId);
-    };
+  const closedLegs: bigint[] = [];
+  const openedLegs: bigint[] = [];
+  let markOpened!: () => void;
+  const firstLegOpened = new Promise<void>((r) => {
+    markOpened = r;
+  });
+  let markClosed!: () => void;
+  const firstLegClosed = new Promise<void>((r) => {
+    markClosed = r;
+  });
+  let host!: CoreHost;
+  const exec = makeAuthedExecutor(
+    {
+      openStreamLeg(legId, _token, cb) {
+        openedLegs.push(legId);
+        cb.onRawFrame(legId, readyStreamFrame());
+        if (openedLegs.length === 1) markOpened();
+      },
+      closeStreamLeg(legId) {
+        closedLegs.push(legId);
+        if (closedLegs.length === 1) markClosed();
+      },
+    },
+    () => host,
+  );
+  host = new CoreHost(undefined, { executor: exec });
+  hosts.push(host);
 
-    const host = getCoreHost(r);
-    host.start();
-    await vi.waitFor(() => expect(openedLegs).toHaveLength(1));
-    expect(closedLegs).toEqual([]);
+  host.start();
+  await firstLegOpened;
+  expect(openedLegs).toHaveLength(1);
+  expect(closedLegs).toEqual([]);
 
-    // First real browser network observation after start() must only record the baseline.
-    host.setNetwork(true, JSON.stringify([true, ""]));
-    await flushPromises();
-    expect(closedLegs).toEqual([]);
-    expect(openedLegs).toHaveLength(1);
+  // First real browser network observation after start() must only record the baseline.
+  host.setNetwork(true, JSON.stringify([true, ""]));
+  await flushPromises();
+  expect(closedLegs).toEqual([]);
+  expect(openedLegs).toHaveLength(1);
 
-    // Calling setNetwork without a real signature must not fabricate "true" and trigger sigChanged.
-    host.setNetwork(true);
-    await flushPromises();
-    expect(closedLegs).toEqual([]);
-    expect(openedLegs).toHaveLength(1);
+  // Calling setNetwork without a real signature must not fabricate "true" and trigger sigChanged.
+  host.setNetwork(true);
+  await flushPromises();
+  expect(closedLegs).toEqual([]);
+  expect(openedLegs).toHaveLength(1);
 
-    // A subsequent genuine signature change must still retire the old stream leg.
-    host.setNetwork(true, JSON.stringify([true, "wifi"]));
-    await vi.waitFor(() => expect(closedLegs).toEqual([openedLegs[0]]));
-  } finally {
-    await r.dispose();
-  }
+  // A subsequent genuine signature change must still retire the old stream leg.
+  host.setNetwork(true, JSON.stringify([true, "wifi"]));
+  await firstLegClosed;
+  expect(closedLegs).toEqual([openedLegs[0]]);
 });
 
 test("viewSession + viewSessionHeader computes core.view(SESSION) at most once per SESSION version bump", async () => {

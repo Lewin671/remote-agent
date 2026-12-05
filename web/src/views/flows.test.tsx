@@ -7,7 +7,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ANDROID, DemoRemote } from "../dev/demo";
-import { DemoSessionSchema, SeedDemoWorldEventSchema } from "../gen/remoteagent/core/v1/security_pb";
+import { DemoMachineSchema, DemoSessionSchema, SeedDemoWorldEventSchema } from "../gen/remoteagent/core/v1/security_pb";
 import { changePrefs, patchSyncState, demoMachines, demoSessions, isPrefsReady, isPrefsSyncing, isRemoteListed } from "../test/remote-fixture";
 import { create, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
@@ -15,7 +15,7 @@ import { getCoreHost, sessionDraftScope, useCoreHost, useSessionView } from "../
 import { ImageError } from "../imagecodec/error";
 import { NoticeKind } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { renderText } from "../core/text";
-import { MachineMetaSchema, ProjectPrefsSchema, ProjectSettingsSchema, AgentSettingsSchema } from "../gen/remoteagent/v1/remote_pb";
+import { MachineMetaSchema, ProjectPrefsSchema, ProjectSettingsSchema, ProjectSummarySchema, AgentSettingsSchema } from "../gen/remoteagent/v1/remote_pb";
 import { SessionDockKind, SessionPlanDockViewSchema, SessionSimpleCommandKind, SessionTerminalPopupDockViewSchema, SessionDockViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { EventSchema as CoreEventSchema, HomeSetScopeActionSchema, NewSessionOpenActionSchema, NewSessionSelectMachineActionSchema, NewSessionSelectModelActionSchema, NewSessionSubmitActionSchema } from "../gen/remoteagent/core/v1/app_pb";
@@ -331,9 +331,9 @@ function barrier() {
 }
 
 function demo(): DemoRemote {
-  const r = createDemo(new URLSearchParams());
-  r.start();
-  return r;
+  // DemoRemote.create already calls loadDevices() and syncDemoToCore() (which starts CoreHost);
+  // calling r.start() immediately would re-serialize and re-dispatch all demo sessions/events twice.
+  return createDemo(new URLSearchParams());
 }
 
 const button = (text: string | RegExp, within: ParentNode = host) =>
@@ -3015,7 +3015,10 @@ it("marks a quota window as waiting for an update once its reset time passes (re
     mount(<QuotaPage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
     expect(host.textContent).not.toContain(message("quota.awaiting_update"));
     // The demo's 5-hour window resets in three hours; nothing else changes.
-    act(() => void vi.advanceTimersByTime(3 * 60 * 60_000 + 60_000));
+    // Jump the fake wall clock by 3 hours and advance one 60s clock tick rather
+    // than firing 181 redundant clock-interval dispatches under heavy load.
+    vi.setSystemTime(Date.now() + 3 * 60 * 60_000);
+    act(() => void vi.advanceTimersByTime(60_000));
     expect(host.textContent).toContain(message("quota.awaiting_update"));
   } finally {
     vi.useRealTimers();
@@ -3957,17 +3960,55 @@ describe("the home timeline and its scope (client-v27)", () => {
   });
 });
 
+async function flushActUntil(check: () => boolean, maxTurns = 32) {
+  for (let i = 0; i < maxTurns; i++) {
+    if (check()) return;
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+  }
+  expect(check()).toBe(true);
+}
+
 it("fetches a CLI's earlier sessions before a session starts on it, and before its settings can be changed", async () => {
-  const { ProjectSummarySchema } = await import("../gen/remoteagent/v1/remote_pb");
-  const r = demo();
+  const r = createDemo(new URLSearchParams("empty=1&one-machine=1"));
   const project = "/Users/me/Code/ai-bot/remote-agent";
-  // Its one session held here ran Codex; its machine counts more ended ones than are held.
-  const held = [...demoSessions(r).values()].filter((s) => s.info?.cwd === project);
-  expect(held.every((s) => s.info?.agent !== Agent.CLAUDE)).toBe(true);
-  updateDemoMachine(r, held[0].machineId, (m) => {
-    m.meta!.projects.push(create(ProjectSummarySchema, { path: project, ended: 9 }));
-  });
-  patchSyncState(r, { moreSessions: true });
+  const mac = demoMachines(r).get("mac")!;
+  mac.meta!.projects.push(create(ProjectSummarySchema, { path: project, ended: 9 }));
+  // Seed one Codex session in the project; Claude Code has no session held, while the machine counts 9 ended ones.
+  getCoreHost(r).dispatch(create(CoreEventSchema, {
+    domain: {
+      case: "security",
+      value: {
+        event: {
+          case: "seedDemoWorld",
+          value: create(SeedDemoWorldEventSchema, {
+            machines: [create(DemoMachineSchema, {
+              machineId: mac.id,
+              online: mac.online,
+              lastSeenMs: mac.lastSeenMs,
+              rawMeta: toBinary(MachineMetaSchema, mac.meta!),
+            })],
+            sessions: [create(DemoSessionSchema, {
+              sessionId: "s-codex-held",
+              machineId: mac.id,
+              lastSeq: 1n,
+              updatedMs: BigInt(Date.now()),
+              rawMeta: toBinary(SessionSchema, create(SessionSchema, {
+                id: "s-codex-held",
+                cwd: project,
+                title: "Held Codex session",
+                status: SessionStatus.IDLE,
+                agent: Agent.CODEX,
+              })),
+            })],
+            hasMoreSessions: true,
+          }),
+        },
+      },
+    },
+  }));
   const moreSpy = vi.spyOn(r, "loadMoreSessions");
   mount(<WideHome remote={r} go={() => undefined} project={project} />);
   const start = () => host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.start")}"]`)!;
@@ -3978,10 +4019,10 @@ it("fetches a CLI's earlier sessions before a session starts on it, and before i
   });
   // A Codex session within the pages is held: Codex is settled, nothing is fetched for it.
   expect(moreSpy).not.toHaveBeenCalled();
-  await vi.waitFor(() => expect(start().disabled).toBe(false), { timeout: 3000 });
+  await flushActUntil(() => !start().disabled);
   // Claude Code has no session held, and there are ended ones not fetched -> Core drains remaining pages and settles to machine defaults.
   await pickCli("Claude Code");
-  await vi.waitFor(() => expect(start().disabled).toBe(false), { timeout: 3000 });
+  await flushActUntil(() => !start().disabled);
   await click(host.querySelector<HTMLButtonElement>(".project-summary")!);
   expect(document.querySelector(":is(.sheet, .composer-picker)")?.textContent).not.toContain(message("new_session.reading_previous", {}, "zh-CN"));
 });
@@ -3995,7 +4036,7 @@ async function reviewType(el: HTMLInputElement | HTMLTextAreaElement, text: stri
 }
 
 it("retains an unknown start across page unmounts", async () => {
-  const r = demo();
+  const r = createDemo(new URLSearchParams("empty=1&one-machine=1"));
   const slots: string[] = [];
   const real = r.machineCommand.bind(r);
   r.machineCommand = async (m: string, c: CommandKind, slot?: RequestSlot) => {
@@ -4007,12 +4048,12 @@ it("retains an unknown start across page unmounts", async () => {
   mount(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} />);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "task");
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(slots).toHaveLength(1));
+  await flushActUntil(() => slots.length === 1 && core.viewNewSession("/Users/me/Code/foo").frozen);
   act(() => root!.render(null));
   act(() => root!.render(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} />));
   expect(core.viewNewSession("/Users/me/Code/foo").frozen).toBe(true);
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(slots).toHaveLength(2));
+  await flushActUntil(() => slots.length === 2);
   expect(slots[1]).toBe(slots[0]);
 });
 

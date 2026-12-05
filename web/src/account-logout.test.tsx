@@ -4,6 +4,9 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+// Preload Workspace so dynamic import("./Workspace") in App does not pay cold
+// Vite transform cost inside the test's 5s timeout under heavy CPU load.
+import "./Workspace";
 import { CoreHost } from "./core/host";
 import { Remote } from "./remote";
 import { securityStoreV4, type SecurityStoreV4 } from "./core/security-store-v4";
@@ -95,7 +98,11 @@ it("stops another tab and resets in-place via CoreHost without calling location.
       return req;
     },
   });
-  const start = vi.fn();
+  let resolveStart!: () => void;
+  const started = new Promise<void>((r) => {
+    resolveStart = r;
+  });
+  const start = vi.fn(() => resolveStart());
   const stop = vi.fn();
   const realLoad = Remote.load.bind(Remote);
   vi.spyOn(Remote, "load").mockImplementation(async (acct, sharedHost, status) => {
@@ -110,7 +117,8 @@ it("stops another tab and resets in-place via CoreHost without calling location.
   const root = createRoot(document.createElement("div"));
   try {
     await act(async () => root.render(<App />));
-    await vi.waitFor(() => expect(start).toHaveBeenCalled());
+    await started;
+    expect(start).toHaveBeenCalled();
     location.hash = "/settings";
     await act(async () => clearSecurity(securityStoreV4));
     expect(stop).not.toHaveBeenCalled();
