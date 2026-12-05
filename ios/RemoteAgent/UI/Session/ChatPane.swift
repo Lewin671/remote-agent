@@ -16,6 +16,7 @@ final class ChatScrollWork {
     private let sleep: @MainActor () async throws -> Void
     private var task: Task<Void, Never>?
     private var action: (() -> Void)?
+    private var generation: UInt64 = 0
 
     init(sleep: @escaping @MainActor () async throws -> Void = { try await Task.sleep(for: .milliseconds(16)) }) {
         self.sleep = sleep
@@ -25,11 +26,19 @@ final class ChatScrollWork {
         ChatDiagnosticRing.shared.record(.workSchedule, entity: diagnosticEntity)
         self.action = action
         guard task == nil else { return }
+        generation &+= 1
+        let gen = generation
         let sleep = self.sleep
         task = Task { [weak self] in
             do { try await sleep() }
-            catch { return }
-            guard let self, !Task.isCancelled else { return }
+            catch {
+                if let self, self.generation == gen {
+                    self.task = nil
+                    self.action = nil
+                }
+                return
+            }
+            guard let self, !Task.isCancelled, self.generation == gen else { return }
             let action = self.action
             self.action = nil
             self.task = nil
@@ -40,6 +49,7 @@ final class ChatScrollWork {
 
     func cancel() {
         ChatDiagnosticRing.shared.record(.workCancel, entity: diagnosticEntity)
+        generation &+= 1
         task?.cancel()
         task = nil
         action = nil
