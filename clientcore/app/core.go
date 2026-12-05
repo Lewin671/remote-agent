@@ -39,11 +39,17 @@ type Core struct {
 	nextSecActionID    uint64
 	nextSecEffectOp    uint64
 	nextMachinePollGen uint64
+	nextScheduleSeenOp uint64
 }
 
 func (c *Core) nextPollGeneration() uint64 {
 	c.nextMachinePollGen++
 	return c.nextMachinePollGen
+}
+
+func (c *Core) nextScheduleSeenOpID() uint64 {
+	c.nextScheduleSeenOp++
+	return c.nextScheduleSeenOp
 }
 
 // New constructs a Core instance with fresh sync state and screen caches.

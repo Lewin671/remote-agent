@@ -112,7 +112,7 @@ class ScheduleLayoutGallery {
         val live = state.sessions.mapValues { LiveSnapshot.newBuilder().setSession(it.value.info).build() }
         remote.showForTest(state, sessions = sessionVmsForTest(state, histories, live))
         val rawTasks = buildJsonObject { put("tasks", JsonArray(tasks)) }.toString().toByteArray()
-        remote.coreHost.deliverScheduleSeenLoaded(machine, found = true)
+        remote.coreHost.deliverScheduleSeenLoaded(machine, found = true, opId = 1L)
         remote.coreHost.deliverScheduleCacheLoaded(1L, machine, rawTasks)
         ui.activityRule.scenario.onActivity { it.enableEdgeToEdge() }
     }

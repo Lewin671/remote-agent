@@ -21,4 +21,10 @@ public interface ScheduleLoadSeenEffectOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMachineIdBytes();
+
+  /**
+   * <code>uint64 op_id = 2 [json_name = "opId"];</code>
+   * @return The opId.
+   */
+  long getOpId();
 }

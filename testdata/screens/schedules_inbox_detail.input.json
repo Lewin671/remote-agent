@@ -131,7 +131,8 @@
         "schedules": {
           "scheduleSeenLoaded": {
             "found": true,
-            "machineId": "m1"
+            "machineId": "m1",
+            "opId": "1"
           }
         }
       }

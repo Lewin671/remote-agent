@@ -211,17 +211,17 @@ func TestScheduleDiscoveryCacheRevisionAndUnsupportedCleanup(t *testing.T) {
 	defer c.Close()
 
 	var readOp uint64
-	var sawLoadSeen bool
+	var loadSeenOp uint64
 	for _, eff := range batch.Effects {
-		if eff.GetStorage().GetScheduleLoadSeen() != nil && eff.GetStorage().GetScheduleLoadSeen().MachineId == "m-1" {
-			sawLoadSeen = true
+		if ls := eff.GetStorage().GetScheduleLoadSeen(); ls != nil && ls.MachineId == "m-1" {
+			loadSeenOp = ls.OpId
 		}
 		if rc := eff.GetStorage().GetScheduleReadCache(); rc != nil && rc.MachineId == "m-1" {
 			readOp = rc.OpId
 		}
 	}
-	if !sawLoadSeen || readOp == 0 {
-		t.Fatalf("expected ScheduleLoadSeen & ScheduleReadCache, got effects=%d", len(batch.Effects))
+	if loadSeenOp == 0 || readOp == 0 {
+		t.Fatalf("expected ScheduleLoadSeen(op_id>0) & ScheduleReadCache(op_id>0), got loadSeenOp=%d readOp=%d effects=%d", loadSeenOp, readOp, len(batch.Effects))
 	}
 	listCmds := findScheduleDispatches(batch, "list")
 	if len(listCmds) != 1 {
@@ -318,10 +318,19 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 		{"id":"t-att","revision":2,"status":"failed","reason":"execution_failed","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T09:00:00Z","spec":{"title":"Broken one-shot","message":"go","trigger":{"type":"at","at":"2026-10-10T09:00:00Z"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}},
 		{"id":"t-end","revision":1,"status":"completed","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-09T10:00:00Z","spec":{"title":"Finished","message":"done","trigger":{"type":"at","at":"2026-10-09T10:00:00Z"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}
 	]}`)
+	var seenOp uint64
+	for _, eff := range batch.Effects {
+		if ls := eff.GetStorage().GetScheduleLoadSeen(); ls != nil && ls.MachineId == "m-1" {
+			seenOp = ls.OpId
+		}
+	}
+	if seenOp == 0 {
+		t.Fatalf("expected ScheduleLoadSeen with op_id > 0")
+	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 1791633600045,
 		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
-			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{MachineId: "m-1", Found: true},
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{OpId: seenOp, MachineId: "m-1", Found: true},
 		}}},
 	})
 	settleScheduleCommand(t, c, listCmds[0], 1791633600050, listJSON, "", "")
@@ -797,5 +806,216 @@ func TestScheduleInitialLoadingBeforeListsAndCache(t *testing.T) {
 	dvm = viewDetailVM(t, c, "m-1", "t1")
 	if !dvm.Loading || dvm.NotFoundText == nil || dvm.NotFoundText.Key != text.KeyScheduleReadingTasks {
 		t.Fatalf("expected detail Loading=true before ScheduleDetailOpen/snapshot init, got %+v", dvm)
+	}
+}
+
+func findScheduleLoadSeenOp(batch *corev1.EffectBatch, machineID string) uint64 {
+	for _, eff := range batch.GetEffects() {
+		if ls := eff.GetStorage().GetScheduleLoadSeen(); ls != nil && ls.MachineId == machineID {
+			return ls.OpId
+		}
+	}
+	return 0
+}
+
+func TestScheduleSeenLoadedDiscardsStaleAndMismatchedOpID(t *testing.T) {
+	c, batch := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+	defer c.Close()
+
+	op1 := findScheduleLoadSeenOp(batch, "m-1")
+	if op1 == 0 {
+		t.Fatalf("expected initial ScheduleLoadSeenEffect with op_id > 0")
+	}
+	listCmds := findScheduleDispatches(batch, "list")
+	if len(listCmds) != 1 {
+		t.Fatalf("expected 1 list dispatch, got %d", len(listCmds))
+	}
+	listJSON := []byte(`{"tasks":[
+		{"id":"t1","revision":1,"status":"active","source":"client","created_at":"2026-10-09T08:00:00Z","updated_at":"2026-10-10T08:00:00Z","spec":{"title":"Daily summary","message":"summarize","trigger":{"type":"calendar","time":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}},"runs":[
+			{"id":"r1","session_id":"s-run-1","start_seq":0,"after_seq":0,"status":"completed","notified":true,"final_summary":"done","ended_at":"2026-10-10T08:01:00Z","notification_session_id":"s-run-1","notification_seq":3,"notification_source":"daemon"}
+		]}
+	]}`)
+	settleScheduleCommand(t, c, listCmds[0], 1791633600040, listJSON, "", "")
+
+	// 1. Mismatched op_id (wrong non-zero and zero) while op1 is in flight must be discarded.
+	for _, badOp := range []uint64{0, op1 + 99} {
+		b := c.Dispatch(&corev1.Event{
+			NowMs: 1791633600045,
+			Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+				ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{
+					OpId:      badOp,
+					MachineId: "m-1",
+					Found:     true,
+					Tokens:    []*corev1.ScheduleSeenToken{{TaskId: "t1", RunId: "r1"}},
+				},
+			}}},
+		})
+		if len(b.Effects) != 0 {
+			t.Fatalf("mismatched op_id=%d must emit no effects, got %d", badOp, len(b.Effects))
+		}
+		snap := c.m.state.Schedules.Machines["m-1"]
+		if !snap.SeenLoading || snap.SeenLoaded || snap.SeenLoadOpID != op1 {
+			t.Fatalf("mismatched op_id=%d mutated pending seen load state: %+v", badOp, snap)
+		}
+	}
+
+	// 2. Matching op_id is accepted (empty found=true => t1/r1 stays Fresh/unread).
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600050,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{
+				OpId:      op1,
+				MachineId: "m-1",
+				Found:     true,
+			},
+		}}},
+	})
+	snap := c.m.state.Schedules.Machines["m-1"]
+	if snap.SeenLoading || !snap.SeenLoaded || snap.SeenLoadOpID != 0 {
+		t.Fatalf("matching op_id=%d did not settle seen state: %+v", op1, snap)
+	}
+	if vm := viewSchedulesVM(t, c); len(vm.Fresh) != 1 {
+		t.Fatalf("expected 1 fresh task after empty seen load, got fresh=%d others=%d", len(vm.Fresh), len(vm.Others))
+	}
+
+	// 3. Duplicate reply with the already-completed op1 carrying t1/r1 as seen must be discarded.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600055,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{
+				OpId:      op1,
+				MachineId: "m-1",
+				Found:     true,
+				Tokens:    []*corev1.ScheduleSeenToken{{TaskId: "t1", RunId: "r1"}},
+			},
+		}}},
+	})
+	if vm := viewSchedulesVM(t, c); len(vm.Fresh) != 1 {
+		t.Fatalf("duplicate reply for completed op_id=%d overwrote seen state: fresh=%d", op1, len(vm.Fresh))
+	}
+
+	// 4. Logout (ExternalLogoutEvent -> in-place reset) while no request is pending:
+	// a late ScheduleSeenLoadedEvent from the old account must be discarded without activating schedules or poisoning Seen.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600060,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ExternalLogout{
+			ExternalLogout: &corev1.ExternalLogoutEvent{},
+		}}},
+	})
+	if c.m.schedActive {
+		t.Fatalf("expected schedActive=false after in-place logout reset")
+	}
+	lateAfterLogout := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600065,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{
+				OpId:      op1,
+				MachineId: "m-1",
+				Found:     true,
+				Tokens:    []*corev1.ScheduleSeenToken{{TaskId: "t1", RunId: "r1"}},
+			},
+		}}},
+	})
+	if len(lateAfterLogout.Effects) != 0 || c.m.schedActive {
+		t.Fatalf("late reply after logout must be discarded, got effects=%d schedActive=%v", len(lateAfterLogout.Effects), c.m.schedActive)
+	}
+	if c.m.state.Schedules != nil && len(c.m.state.Schedules.Machines) != 0 {
+		t.Fatalf("late reply after logout must not create machine snapshot, got %+v", c.m.state.Schedules.Machines)
+	}
+
+	// 5. Switch to a new account with the same machine ID "m-1":
+	// the new ScheduleLoadSeenEffect must receive a strictly greater op_id (op2 > op1),
+	// so a late reply carrying old op1 is rejected while op2 is accepted.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600068,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{
+				RandomIds:  []string{"new-id-1", "new-id-2", "new-id-3", "new-id-4"},
+				UnitFloats: []float64{0.5, 0.5},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600069,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Security: &corev1.DemoSecurity{
+					IsMember:          true,
+					SelfDeviceId:      "dev-2",
+					AuthorityDeviceId: "dev-2",
+					LeaseEndMs:        1799999999000,
+					TrustedMachineIds: []string{"m-1"},
+				},
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600070,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600071,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Machines: []*corev1.DemoMachine{
+					testrelay.DemoMachine("m-1", true, 0, &v1.MachineMeta{
+						Hostname:         "MacStudio-New",
+						ProtocolVersion:  18,
+						ScheduleRevision: 1,
+						Capabilities:     &v1.MachineCapabilities{ScheduledTasks: true},
+					}),
+				},
+			},
+		}}},
+	})
+	openTrue := true
+	newAcctBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600075,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleListOpen{
+			ScheduleListOpen: &corev1.ScheduleBoolAction{Value: &openTrue},
+		}}},
+	})
+	op2 := findScheduleLoadSeenOp(newAcctBatch, "m-1")
+	if op2 <= op1 {
+		t.Fatalf("expected monotonic op_id across account switch: op2=%d <= op1=%d", op2, op1)
+	}
+	newListCmds := findScheduleDispatches(newAcctBatch, "list")
+	if len(newListCmds) != 1 {
+		t.Fatalf("expected 1 list dispatch for new account, got %d", len(newListCmds))
+	}
+	settleScheduleCommand(t, c, newListCmds[0], 1791633600080, listJSON, "", "")
+
+	// Late old-account reply (op1) claims t1/r1 was already seen -> must be discarded!
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600085,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{
+				OpId:      op1,
+				MachineId: "m-1",
+				Found:     true,
+				Tokens:    []*corev1.ScheduleSeenToken{{TaskId: "t1", RunId: "r1"}},
+			},
+		}}},
+	})
+	newSnap := c.m.state.Schedules.Machines["m-1"]
+	if !newSnap.SeenLoading || newSnap.SeenLoaded || newSnap.SeenLoadOpID != op2 {
+		t.Fatalf("late old-account op1=%d must not settle new account op2=%d: %+v", op1, op2, newSnap)
+	}
+
+	// Current account's reply (op2) with empty seen set -> accepted, t1/r1 shows as Fresh!
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600090,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{
+				OpId:      op2,
+				MachineId: "m-1",
+				Found:     true,
+			},
+		}}},
+	})
+	if vm := viewSchedulesVM(t, c); len(vm.Fresh) != 1 {
+		t.Fatalf("expected new account's unseen task in Fresh after op2=%d, got fresh=%d others=%d", op2, len(vm.Fresh), len(vm.Others))
 	}
 }

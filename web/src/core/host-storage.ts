@@ -934,17 +934,23 @@ export class HostStorageBridge {
       }
 
       case "scheduleLoadSeen": {
-        const { machineId } = val.value;
+        const { machineId, opId } = val.value;
         if (exec?.loadScheduleSeen) {
-          void exec.loadScheduleSeen(machineId).then(
-            (value) => !this.ctx.isClosed() && this.ctx.dispatchSchedules({ case: "scheduleSeenLoaded", value }),
-            (err) => !this.ctx.isClosed() && this.ctx.dispatchSchedules({ case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { machineId, error: errorMessage(err) }) }),
+          void exec.loadScheduleSeen(machineId, opId).then(
+            (value) => !this.ctx.isClosed() && this.ctx.dispatchSchedules({
+              case: "scheduleSeenLoaded",
+              value: value.opId === opId ? value : create(ScheduleSeenLoadedEventSchema, { ...value, opId }),
+            }),
+            (err) => !this.ctx.isClosed() && this.ctx.dispatchSchedules({
+              case: "scheduleSeenLoaded",
+              value: create(ScheduleSeenLoadedEventSchema, { opId, machineId, error: errorMessage(err) }),
+            }),
           );
         } else {
           this.ctx.enqueueEvent(create(EventSchema, {
             nowMs: BigInt(Date.now()),
             monoMs: BigInt(Math.max(0, Math.floor(performance.now()))),
-            domain: { case: "schedules", value: { event: { case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { machineId, found: false }) } } },
+            domain: { case: "schedules", value: { event: { case: "scheduleSeenLoaded", value: create(ScheduleSeenLoadedEventSchema, { opId, machineId, found: false }) } } },
           }));
         }
         return true;

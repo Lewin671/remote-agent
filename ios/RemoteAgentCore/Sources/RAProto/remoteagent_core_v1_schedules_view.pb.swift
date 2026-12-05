@@ -2997,6 +2997,8 @@ public struct PBScheduleLoadSeenEffect: Sendable {
 
   public var machineID: String = String()
 
+  public var opID: UInt64 = 0
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3105,6 +3107,8 @@ public struct PBScheduleSeenLoadedEvent: Sendable {
   public var found: Bool = false
 
   public var error: String = String()
+
+  public var opID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -7060,7 +7064,7 @@ extension PBScheduleSeenToken: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBScheduleLoadSeenEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleLoadSeenEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}op_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7069,6 +7073,7 @@ extension PBScheduleLoadSeenEffect: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 2: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
       default: break
       }
     }
@@ -7078,11 +7083,15 @@ extension PBScheduleLoadSeenEffect: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
     }
+    if self.opID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBScheduleLoadSeenEffect, rhs: PBScheduleLoadSeenEffect) -> Bool {
     if lhs.machineID != rhs.machineID {return false}
+    if lhs.opID != rhs.opID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -7315,7 +7324,7 @@ extension PBScheduleCacheLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleSeenLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleSeenLoadedEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}tokens\0\u{1}found\0\u{1}error\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}tokens\0\u{1}found\0\u{1}error\0\u{3}op_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -7327,6 +7336,7 @@ extension PBScheduleSeenLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.tokens) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.found) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.error) }()
+      case 5: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
       default: break
       }
     }
@@ -7345,6 +7355,9 @@ extension PBScheduleSeenLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.error.isEmpty {
       try visitor.visitSingularStringField(value: self.error, fieldNumber: 4)
     }
+    if self.opID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -7353,6 +7366,7 @@ extension PBScheduleSeenLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.tokens != rhs.tokens {return false}
     if lhs.found != rhs.found {return false}
     if lhs.error != rhs.error {return false}
+    if lhs.opID != rhs.opID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

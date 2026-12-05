@@ -4542,6 +4542,7 @@ func (x *ScheduleSeenToken) GetRunId() string {
 type ScheduleLoadSeenEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	OpId          uint64                 `protobuf:"varint,2,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4581,6 +4582,13 @@ func (x *ScheduleLoadSeenEffect) GetMachineId() string {
 		return x.MachineId
 	}
 	return ""
+}
+
+func (x *ScheduleLoadSeenEffect) GetOpId() uint64 {
+	if x != nil {
+		return x.OpId
+	}
+	return 0
 }
 
 type ScheduleSaveSeenEffect struct {
@@ -4930,6 +4938,7 @@ type ScheduleSeenLoadedEvent struct {
 	Tokens        []*ScheduleSeenToken   `protobuf:"bytes,2,rep,name=tokens,proto3" json:"tokens,omitempty"`
 	Found         bool                   `protobuf:"varint,3,opt,name=found,proto3" json:"found,omitempty"`
 	Error         string                 `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	OpId          uint64                 `protobuf:"varint,5,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4990,6 +4999,13 @@ func (x *ScheduleSeenLoadedEvent) GetError() string {
 		return x.Error
 	}
 	return ""
+}
+
+func (x *ScheduleSeenLoadedEvent) GetOpId() uint64 {
+	if x != nil {
+		return x.OpId
+	}
+	return 0
 }
 
 type ScheduleLocalContextEvent struct {
@@ -6562,10 +6578,11 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"C\n" +
 	"\x11ScheduleSeenToken\x12\x17\n" +
 	"\atask_id\x18\x01 \x01(\tR\x06taskId\x12\x15\n" +
-	"\x06run_id\x18\x02 \x01(\tR\x05runId\"7\n" +
+	"\x06run_id\x18\x02 \x01(\tR\x05runId\"L\n" +
 	"\x16ScheduleLoadSeenEffect\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x01 \x01(\tR\tmachineId\"w\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x13\n" +
+	"\x05op_id\x18\x02 \x01(\x04R\x04opId\"w\n" +
 	"\x16ScheduleSaveSeenEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12>\n" +
@@ -6597,13 +6614,14 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\vresult_json\x18\x03 \x01(\fR\n" +
 	"resultJson\x12\x14\n" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x12\x19\n" +
-	"\braw_blob\x18\x05 \x01(\fR\arawBlob\"\xa4\x01\n" +
+	"\braw_blob\x18\x05 \x01(\fR\arawBlob\"\xb9\x01\n" +
 	"\x17ScheduleSeenLoadedEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12>\n" +
 	"\x06tokens\x18\x02 \x03(\v2&.remoteagent.core.v1.ScheduleSeenTokenR\x06tokens\x12\x14\n" +
 	"\x05found\x18\x03 \x01(\bR\x05found\x12\x14\n" +
-	"\x05error\x18\x04 \x01(\tR\x05error\"\xac\x01\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\x12\x13\n" +
+	"\x05op_id\x18\x05 \x01(\x04R\x04opId\"\xac\x01\n" +
 	"\x19ScheduleLocalContextEvent\x12%\n" +
 	"\x0elocal_timezone\x18\x01 \x01(\tR\rlocalTimezone\x12*\n" +
 	"\x11tomorrow_start_ms\x18\x02 \x01(\x03R\x0ftomorrowStartMs\x12<\n" +

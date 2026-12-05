@@ -184,7 +184,7 @@ export interface CoreExecutor {
   readScheduleCache?(opId: bigint, machineId: string): Promise<ScheduleCacheLoadedEvent>;
   writeScheduleCache?(machineId: string, blob: Uint8Array): Promise<void>;
   deleteScheduleCache?(machineId: string): Promise<void>;
-  loadScheduleSeen?(machineId: string): Promise<ScheduleSeenLoadedEvent>;
+  loadScheduleSeen?(machineId: string, opId?: bigint): Promise<ScheduleSeenLoadedEvent>;
   saveScheduleSeen?(machineId: string, tokens: ScheduleSeenToken[]): Promise<void>;
   dismissScheduleNotifications?(runs: ScheduleNotificationRef[]): void;
   securityEffect?(eff: SecurityEffect["effect"] | TransportEffect["effect"]): void;

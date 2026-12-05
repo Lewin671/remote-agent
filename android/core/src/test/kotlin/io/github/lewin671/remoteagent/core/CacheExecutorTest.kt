@@ -390,10 +390,10 @@ class CacheExecutorTest {
             )
             assertEquals(listOf("s-pin"), pinned)
 
-            // G10-9: onScheduleLoadSeen runs on the cache queue and does NOT emit a stale found=false reply on close
-            // (ScheduleSeenLoadedEvent carries no opId, so a stale reply could poison a newly attached account).
+            // G10-9: onScheduleLoadSeen runs on the cache queue and does NOT emit a stale found=false reply on close.
             sharedHost.onScheduleLoadSeen(
                 io.github.lewin671.remoteagent.core.proto.ScheduleLoadSeenEffect.newBuilder()
+                    .setOpId(7L)
                     .setMachineId("m-seen")
                     .build(),
             )

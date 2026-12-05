@@ -835,6 +835,7 @@ extension CoreHost {
                 let toks = demoScheduleSeen[l.machineID]
                 demoReplies.append(.with {
                     $0.schedules.scheduleSeenLoaded = .with {
+                        $0.opID = l.opID
                         $0.machineID = l.machineID
                         $0.tokens = toks ?? []
                         $0.found = toks != nil
@@ -845,6 +846,7 @@ extension CoreHost {
             let loaded = defaults.loadScheduleSeen(machineID: l.machineID)
             await dispatch {
                 $0.schedules.scheduleSeenLoaded = .with {
+                    $0.opID = l.opID
                     $0.machineID = l.machineID
                     $0.tokens = loaded ?? []
                     $0.found = loaded != nil

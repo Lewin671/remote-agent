@@ -605,9 +605,11 @@ sealed interface CoreHostStorageOps {
         tokens: List<ScheduleSeenToken> = emptyList(),
         found: Boolean = false,
         error: String = "",
+        opId: Long = 0L,
     ) = host.send {
         setSchedules(ScheduleEvent.newBuilder().setScheduleSeenLoaded(
             ScheduleSeenLoadedEvent.newBuilder()
+                .setOpId(opId)
                 .setMachineId(machineId)
                 .addAllTokens(tokens)
                 .setFound(found)

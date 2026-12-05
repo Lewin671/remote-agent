@@ -53,4 +53,10 @@ public interface ScheduleSeenLoadedEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getErrorBytes();
+
+  /**
+   * <code>uint64 op_id = 5 [json_name = "opId"];</code>
+   * @return The opId.
+   */
+  long getOpId();
 }

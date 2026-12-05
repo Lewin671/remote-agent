@@ -38,6 +38,7 @@ type ScheduleMachineSnapshot struct {
 	CacheReadOpID   uint64
 	SeenLoading     bool
 	SeenLoaded      bool
+	SeenLoadOpID    uint64
 }
 
 // ScheduleMutationState tracks pending or frozen unknown command status for one action slot.

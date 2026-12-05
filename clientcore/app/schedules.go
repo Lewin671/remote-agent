@@ -923,9 +923,14 @@ func (c *Core) reconcileSchedules(ctx *sync.StepContext, effects *[]*corev1.Effe
 		mid := mac.ID
 		snap := ensureSchedMachine(ss, mid)
 		if !snap.SeenLoaded && !snap.SeenLoading {
+			opID := c.nextScheduleSeenOpID()
 			snap.SeenLoading = true
+			snap.SeenLoadOpID = opID
 			*effects = append(*effects, storageEff(&corev1.StorageEffect{Effect: &corev1.StorageEffect_ScheduleLoadSeen{
-				ScheduleLoadSeen: &corev1.ScheduleLoadSeenEffect{MachineId: mid},
+				ScheduleLoadSeen: &corev1.ScheduleLoadSeenEffect{
+					MachineId: mid,
+					OpId:      opID,
+				},
 			}}),
 			)
 		}
@@ -1155,19 +1160,23 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 		return effects, true
 
 	case *corev1.ScheduleEvent_ScheduleSeenLoaded:
-		c.m.schedActive = true
-		if k.ScheduleSeenLoaded == nil {
+		act := k.ScheduleSeenLoaded
+		if act == nil || act.MachineId == "" || act.OpId == 0 {
 			return nil, true
 		}
-		act := k.ScheduleSeenLoaded
+		snap := ss.Machines[act.MachineId]
+		if snap == nil || !snap.SeenLoading || snap.SeenLoadOpID == 0 || snap.SeenLoadOpID != act.OpId {
+			return nil, true
+		}
+		c.m.schedActive = true
 		toks := make([]schedule.SeenToken, 0, len(act.Tokens))
 		for _, pt := range act.Tokens {
 			if pt != nil {
 				toks = append(toks, schedule.SeenToken{TaskID: pt.TaskId, RunID: pt.RunId})
 			}
 		}
-		snap := ensureSchedMachine(ss, act.MachineId)
 		snap.SeenLoading = false
+		snap.SeenLoadOpID = 0
 		snap.SeenLoaded = true
 		out := ss.Seen.LoadSeen(act.MachineId, toks, act.Found)
 		effects = append(effects, seenOutcomeEffects(ss, out)...)

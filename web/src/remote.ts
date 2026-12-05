@@ -633,13 +633,13 @@ export class Remote implements CoreExecutor {
     return "ra-schedule-seen:" + JSON.stringify([this.account.server, this.account.deviceId, machineId]);
   }
 
-  async loadScheduleSeen(machineId: string): Promise<ScheduleSeenLoadedEvent> {
-    if (!machineId) return create(ScheduleSeenLoadedEventSchema, { machineId, found: false });
+  async loadScheduleSeen(machineId: string, opId = 0n): Promise<ScheduleSeenLoadedEvent> {
+    if (!machineId) return create(ScheduleSeenLoadedEventSchema, { opId, machineId, found: false });
     try {
       const raw = typeof localStorage !== "undefined" ? localStorage.getItem(this.scheduleSeenStorageKey(machineId)) : null;
-      if (raw === null) return create(ScheduleSeenLoadedEventSchema, { machineId, found: false });
+      if (raw === null) return create(ScheduleSeenLoadedEventSchema, { opId, machineId, found: false });
       const arr = JSON.parse(raw) as unknown;
-      if (!Array.isArray(arr)) return create(ScheduleSeenLoadedEventSchema, { machineId, found: false });
+      if (!Array.isArray(arr)) return create(ScheduleSeenLoadedEventSchema, { opId, machineId, found: false });
       const tokens: ScheduleSeenToken[] = [];
       for (const entry of arr) {
         if (typeof entry !== "string") continue;
@@ -648,9 +648,9 @@ export class Remote implements CoreExecutor {
           tokens.push(create(ScheduleSeenTokenSchema, { taskId: pair[0], runId: pair[1] }));
         }
       }
-      return create(ScheduleSeenLoadedEventSchema, { machineId, tokens, found: true });
+      return create(ScheduleSeenLoadedEventSchema, { opId, machineId, tokens, found: true });
     } catch (e) {
-      return create(ScheduleSeenLoadedEventSchema, { machineId, found: false, error: errorText(e) });
+      return create(ScheduleSeenLoadedEventSchema, { opId, machineId, found: false, error: errorText(e) });
     }
   }
 

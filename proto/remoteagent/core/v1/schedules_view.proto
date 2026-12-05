@@ -571,6 +571,7 @@ message ScheduleSeenToken {
 
 message ScheduleLoadSeenEffect {
   string machine_id = 1;
+  uint64 op_id = 2;
 }
 
 message ScheduleSaveSeenEffect {
@@ -616,6 +617,7 @@ message ScheduleSeenLoadedEvent {
   repeated ScheduleSeenToken tokens = 2;
   bool found = 3;
   string error = 4;
+  uint64 op_id = 5;
 }
 
 message ScheduleLocalContextEvent {
