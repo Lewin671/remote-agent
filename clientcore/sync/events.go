@@ -178,14 +178,20 @@ type EventBuffer struct {
 	activeEarlierFetchOpID uint64
 	earlierFetchGen        uint64
 
-	activeCacheOpID uint64
-	activeFetchOpID uint64
-	cacheFirstSeq   uint64
-	cacheAfterSeq   uint64
-	fetchGen        uint64
-	fetchPhase      eventFetchPhase
-	fetchCursor     uint64
-	endSeq          *uint64
+	activeCacheOpID    uint64
+	activeFetchOpID    uint64
+	cacheFirstSeq      uint64
+	cacheAfterSeq      uint64
+	fetchGen           uint64
+	fetchPhase         eventFetchPhase
+	fetchCursor        uint64
+	endSeq             *uint64
+	retryBackoffMs     int64
+	silentProbe        bool
+	liveAheadSeq       uint64
+	liveAheadPolls     int
+	liveAheadProbedSeq uint64
+	liveAheadProbedEnd uint64
 
 	reducer    *projection.Reducer
 	rev        uint64
@@ -225,8 +231,18 @@ func (b *EventBuffer) resetContent(agent v1.Agent) {
 	b.fetchErrorReason = world.Reason{}
 	b.lastFetchErrorWasEarlier = false
 	b.loaded = false
+	b.retryBackoffMs = 0
+	b.silentProbe = false
+	b.resetLiveAhead()
 	b.reducer = projection.NewReducer(agent)
 	b.cachedSnap = nil
+}
+
+func (b *EventBuffer) resetLiveAhead() {
+	b.liveAheadSeq = 0
+	b.liveAheadPolls = 0
+	b.liveAheadProbedSeq = 0
+	b.liveAheadProbedEnd = 0
 }
 
 func (b *EventBuffer) rebuildReducer(agent v1.Agent) {
@@ -632,6 +648,10 @@ func (e *Engine) handleSessionWatch(ctx *StepContext, ev *corev1.SessionWatchEve
 		}
 		if b := e.buffers[sid]; b != nil {
 			b.usedAtMs = e.monoMs
+			e.clearEventsRetry(ctx, sid, b)
+			b.resetLiveAhead()
+		} else {
+			e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid)
 		}
 		e.trimHistory(ctx)
 	}
@@ -656,6 +676,8 @@ func (e *Engine) retryEvents(ctx *StepContext, sid string) {
 	if !b.retired {
 		b.errorReason = world.Reason{}
 	}
+	e.clearEventsRetry(ctx, sid, b)
+	b.resetLiveAhead()
 	e.startFetchEvents(ctx, sid)
 	ctx.Dirty.MarkSessionData()
 }
@@ -896,9 +918,7 @@ func (e *Engine) finishCacheEventsLoaded(
 				b.cacheFirstSeq = firstSeq
 				b.cacheAfterSeq = b.anchorSeq
 				e.requestNextCacheBackfill(ctx, sid, b)
-				if e.running && e.w.World.Connection == lists.ConnConnected {
-					e.startFetchEvents(ctx, sid)
-				}
+				e.reconcileCatchUp(ctx, sid)
 				ctx.Dirty.MarkSessionData()
 				return
 			}
@@ -918,9 +938,7 @@ func (e *Engine) finishCacheEventsLoaded(
 			b.cacheFirstSeq = firstSeq
 			b.cacheAfterSeq = 0
 			e.requestNextCacheBackfill(ctx, sid, b)
-			if e.running && e.w.World.Connection == lists.ConnConnected {
-				e.startFetchEvents(ctx, sid)
-			}
+			e.reconcileCatchUp(ctx, sid)
 			ctx.Dirty.MarkSessionData()
 			return
 		}
@@ -941,9 +959,7 @@ func (e *Engine) finishCacheEventsLoaded(
 		if s != nil && !b.hasServerGap(s.ServerLastSeq) && b.errorReason.IsZero() {
 			b.loaded = true
 		}
-		if e.running && e.w.World.Connection == lists.ConnConnected {
-			e.startFetchEvents(ctx, sid)
-		}
+		e.reconcileCatchUp(ctx, sid)
 		e.trimHistory(ctx)
 		if s != nil && e.refreshSessionPending(s) {
 			ctx.Dirty.Add(true, true, false)
@@ -999,6 +1015,112 @@ func (e *Engine) dropCorruptCacheAndRefetch(ctx *StepContext, sid string, b *Eve
 	ctx.Dirty.MarkSessionData()
 }
 
+func (e *Engine) reconcileCatchUp(ctx *StepContext, sid string) {
+	if sid == "" || e.demoMode {
+		return
+	}
+	b := e.buffers[sid]
+	s := e.sessions[sid]
+	if b == nil || s == nil || b.retired || !b.errorReason.IsZero() {
+		return
+	}
+	if !e.running || e.w.World.Connection != lists.ConnConnected {
+		return
+	}
+	if !e.watchedSessions[sid] && b.loaded {
+		return
+	}
+	needsCatchUp := false
+	if b.backfilling {
+		needsCatchUp = s.ServerLastSeq > b.highestHeldSeq()
+	} else {
+		needsCatchUp = b.hasServerGap(s.ServerLastSeq) || !b.loaded
+	}
+	if !needsCatchUp {
+		b.refetch = false
+		e.clearEventsRetry(ctx, sid, b)
+		return
+	}
+	if b.fetching || (b.awaitingCache && !b.backfilling) {
+		b.refetch = true
+		return
+	}
+	e.startFetchEvents(ctx, sid)
+}
+
+func (e *Engine) clearEventsRetry(ctx *StepContext, sid string, b *EventBuffer) {
+	if b != nil {
+		b.retryBackoffMs = 0
+	}
+	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid)
+}
+
+func (e *Engine) cancelAllEventsRetries(ctx *StepContext) {
+	var keys []string
+	for tk := range e.timers {
+		if tk.kind == corev1.TimerKind_TIMER_KIND_EVENTS_RETRY {
+			keys = append(keys, tk.key)
+		}
+	}
+	slices.Sort(keys)
+	for _, sid := range keys {
+		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid)
+	}
+	for _, b := range e.buffers {
+		if b != nil {
+			b.retryBackoffMs = 0
+		}
+	}
+}
+
+func (e *Engine) scheduleEventsRetry(ctx *StepContext, sid string, b *EventBuffer, s *SessionEntry) {
+	if b == nil || s == nil || b.retired || !b.errorReason.IsZero() {
+		return
+	}
+	if !e.running || !e.foreground || e.w.World.Connection != lists.ConnConnected || !e.watchedSessions[sid] {
+		return
+	}
+	if !b.hasServerGap(s.ServerLastSeq) && b.loaded {
+		return
+	}
+	wait := b.retryBackoffMs
+	if wait <= 0 {
+		wait = EventsRetryInitialMs
+	}
+	b.retryBackoffMs = min(wait*2, EventsRetryMaxMs)
+	e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid, wait)
+}
+
+func (e *Engine) onEventsRetryTimer(ctx *StepContext, sid string) {
+	if !e.running || !e.foreground || e.w.World.Connection != lists.ConnConnected {
+		return
+	}
+	if !e.watchedSessions[sid] {
+		return
+	}
+	e.reconcileCatchUp(ctx, sid)
+}
+
+func (e *Engine) startSilentProbeEvents(ctx *StepContext, sid string) {
+	b := e.buffers[sid]
+	s := e.sessions[sid]
+	if b == nil || s == nil || !e.running || e.demoMode || e.w.World.Connection != lists.ConnConnected {
+		return
+	}
+	if b.retired || !b.errorReason.IsZero() || b.fetching || b.awaitingCache || b.backfilling {
+		return
+	}
+	b.fetching = true
+	b.refetch = false
+	b.silentProbe = true
+	b.fetchGen = e.lifecycleGen
+	b.endSeq = nil
+	b.fetchPhase = eventFetchPrefix
+	cursorBase := b.expectedNextSeq() - 1
+	b.fetchCursor = cursorBase
+	e.emitGetEvents(ctx, sid, b, cursorBase, false)
+}
+
 func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 	b := e.buffers[sid]
 	s := e.sessions[sid]
@@ -1023,8 +1145,10 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 		b.refetch = true
 		return
 	}
+	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid)
 	b.fetching = true
 	b.refetch = false
+	b.silentProbe = false
 	b.fetchGen = e.lifecycleGen
 	b.endSeq = nil
 	b.fetchErrorReason = world.Reason{}
@@ -1035,6 +1159,9 @@ func (e *Engine) startFetchEvents(ctx *StepContext, sid string) {
 		held := b.highestHeldSeq()
 		if latest <= held {
 			b.fetching = false
+			b.fetchPhase = eventFetchNone
+			b.silentProbe = false
+			e.reconcileCatchUp(ctx, sid)
 			return
 		}
 		cursor := held
@@ -1114,15 +1241,34 @@ func (e *Engine) handleEventsPageFetched(ctx *StepContext, ev eventsPageResult) 
 	b.activeFetchOpID = 0
 	if !e.running || b.fetchGen != e.lifecycleGen || s == nil {
 		b.fetching = false
+		b.fetchPhase = eventFetchNone
+		b.silentProbe = false
+		if e.running && s != nil {
+			e.reconcileCatchUp(ctx, ev.SessionID)
+		}
 		return
 	}
 	if ev.Error != "" {
+		wasSilent := b.silentProbe
+		wasRefetch := b.refetch
 		b.fetching = false
+		b.fetchPhase = eventFetchNone
+		b.silentProbe = false
+		b.refetch = false
 		b.retryingCorruptCache = false
+		if wasSilent {
+			e.reconcileCatchUp(ctx, ev.SessionID)
+			return
+		}
 		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryLoadFailed}
 		b.lastFetchErrorWasEarlier = false
-		if b.refetch {
-			e.startFetchEvents(ctx, ev.SessionID)
+		if b.hasServerGap(s.ServerLastSeq) {
+			b.loaded = false
+		}
+		if wasRefetch {
+			e.reconcileCatchUp(ctx, ev.SessionID)
+		} else {
+			e.scheduleEventsRetry(ctx, ev.SessionID, b, s)
 		}
 		ctx.Dirty.MarkSessionData()
 		return
@@ -1161,7 +1307,9 @@ func (e *Engine) finishEventsPageFetched(
 		b.errorReason = world.Reason{Kind: world.ReasonHistoryKeysUnavailable}
 		b.fetching = false
 		b.fetchPhase = eventFetchNone
+		b.silentProbe = false
 		b.retryingCorruptCache = false
+		e.clearEventsRetry(ctx, sid, b)
 		e.bumpRev(b)
 		ctx.Dirty.MarkSessionData()
 		return
@@ -1170,7 +1318,9 @@ func (e *Engine) finishEventsPageFetched(
 		b.errorReason = world.Reason{Kind: world.ReasonInvalidCiphertext}
 		b.fetching = false
 		b.fetchPhase = eventFetchNone
+		b.silentProbe = false
 		b.retryingCorruptCache = false
+		e.clearEventsRetry(ctx, sid, b)
 		e.bumpRev(b)
 		ctx.Dirty.MarkSessionData()
 		return
@@ -1237,9 +1387,15 @@ func (e *Engine) finishEventsPageFetched(
 			e.emitGetEvents(ctx, sid, b, lastSeq, false)
 			return
 		}
+		wasRefetch := b.refetch
 		b.fetching = false
-		if b.refetch {
-			e.startFetchEvents(ctx, sid)
+		b.fetchPhase = eventFetchNone
+		b.silentProbe = false
+		b.refetch = false
+		if !b.backfilling || wasRefetch {
+			e.reconcileCatchUp(ctx, sid)
+		} else if s.ServerLastSeq <= b.highestHeldSeq() {
+			e.clearEventsRetry(ctx, sid, b)
 		}
 		return
 
@@ -1277,20 +1433,29 @@ func (e *Engine) finishEventsPageFetched(
 }
 
 func (e *Engine) finishFetchCycle(ctx *StepContext, sid string, b *EventBuffer, s *SessionEntry) {
+	wasSilent := b.silentProbe
+	wasRefetch := b.refetch
 	b.fetching = false
 	b.fetchPhase = eventFetchNone
+	b.silentProbe = false
+	b.refetch = false
 	b.retryingCorruptCache = false
 	missing := b.hasServerGap(s.ServerLastSeq)
 	b.loaded = !missing && b.errorReason.IsZero()
 	if missing && b.errorReason.IsZero() {
-		b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
-		b.lastFetchErrorWasEarlier = false
-	} else if !missing && !b.lastFetchErrorWasEarlier {
-		b.fetchErrorReason = world.Reason{}
+		if !wasSilent {
+			b.fetchErrorReason = world.Reason{Kind: world.ReasonHistoryGap}
+			b.lastFetchErrorWasEarlier = false
+		}
+	} else if !missing {
+		if !b.lastFetchErrorWasEarlier {
+			b.fetchErrorReason = world.Reason{}
+		}
+		e.clearEventsRetry(ctx, sid, b)
 	}
 	ctx.Dirty.MarkSessionData()
-	if b.refetch && e.running && e.w.World.Connection == lists.ConnConnected {
-		e.startFetchEvents(ctx, sid)
+	if wasRefetch || (wasSilent && missing) {
+		e.reconcileCatchUp(ctx, sid)
 	}
 }
 
@@ -1749,11 +1914,17 @@ func (e *Engine) ingestDecodedEvents(
 	if maxSeq > s.LastSeq {
 		s.LastSeq = maxSeq
 	}
-	if !b.fetchErrorReason.IsZero() && !b.lastFetchErrorWasEarlier && !b.fetching && !b.awaitingCache && !b.backfilling && !b.hasServerGap(s.ServerLastSeq) {
-		b.fetchErrorReason = world.Reason{}
-		if b.errorReason.IsZero() {
-			b.loaded = true
+	if b.liveAheadSeq > 0 && b.effectiveEndSeq() >= b.liveAheadSeq {
+		b.resetLiveAhead()
+	}
+	if !b.fetching && !b.awaitingCache && !b.backfilling && !b.hasServerGap(s.ServerLastSeq) {
+		if !b.fetchErrorReason.IsZero() && !b.lastFetchErrorWasEarlier {
+			b.fetchErrorReason = world.Reason{}
+			if b.errorReason.IsZero() {
+				b.loaded = true
+			}
 		}
+		e.clearEventsRetry(ctx, sid, b)
 	}
 	if len(rawStored) > 0 {
 		e.emitWriteStoredEvents(ctx, sid, rawStored)
@@ -1764,8 +1935,8 @@ func (e *Engine) ingestDecodedEvents(
 		}
 		ctx.Dirty.MarkSessionData()
 	}
-	if fillGaps && b.hasServerGap(s.ServerLastSeq) {
-		e.startFetchEvents(ctx, sid)
+	if fillGaps {
+		e.reconcileCatchUp(ctx, sid)
 	}
 	return ok
 }

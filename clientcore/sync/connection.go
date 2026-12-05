@@ -153,6 +153,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		}
 		e.updateLivePollers(ctx)
 		e.releaseAllCacheOpenSessions(ctx)
+		e.cancelAllEventsRetries(ctx)
 		e.cancelAllTimers(ctx)
 		e.cancelAllSyncRelayRpcs(ctx, false)
 		e.closeAllActiveTerminals(ctx)
@@ -199,6 +200,16 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		} else if e.running && !e.removed && e.networkAvailable && !e.w.LivePushConnected && !e.connecting {
 			e.beginConnect(ctx)
 		}
+		if e.running && !e.removed && e.w.World.Connection == lists.ConnConnected {
+			watched := make([]string, 0, len(e.watchedSessions))
+			for sid := range e.watchedSessions {
+				watched = append(watched, sid)
+			}
+			slices.Sort(watched)
+			for _, sid := range watched {
+				e.reconcileCatchUp(ctx, sid)
+			}
+		}
 
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
 		e.foreground = false
@@ -211,6 +222,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 			clear(e.directReady)
 		}
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().SetLifecycle(e.nowMs, false))
+		e.cancelAllEventsRetries(ctx)
 		e.updateLivePollers(ctx)
 		ctx.Dirty.MarkAll()
 
@@ -290,6 +302,7 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVENESS, "")
 		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, "")
 		e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_RECONNECT, "")
+		e.cancelAllEventsRetries(ctx)
 		e.w.World.Connection = lists.ConnNoNetwork
 		if e.w.DisconnectedAtMs == 0 && e.nowMs > 0 {
 			e.w.DisconnectedAtMs = e.nowMs
@@ -598,6 +611,7 @@ func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, closeReason corev1
 	e.liveness = nil
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_STREAM_OPEN, "")
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVENESS, "")
+	e.cancelAllEventsRetries(ctx)
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().SetMainLeg(e.nowMs, false))
 
 	forceLogin, reason := classifyStreamClose(closeReason, wsCloseCode)

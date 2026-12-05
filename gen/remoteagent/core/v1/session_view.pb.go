@@ -4929,6 +4929,7 @@ type SessionTimelineView struct {
 	TailRequested        bool                      `protobuf:"varint,23,opt,name=tail_requested,json=tailRequested,proto3" json:"tail_requested,omitempty"`
 	Offline              bool                      `protobuf:"varint,24,opt,name=offline,proto3" json:"offline,omitempty"`
 	ViewerImages         []*SessionViewerImageView `protobuf:"bytes,25,rep,name=viewer_images,json=viewerImages,proto3" json:"viewer_images,omitempty"`
+	FetchErrorIsEarlier  bool                      `protobuf:"varint,26,opt,name=fetch_error_is_earlier,json=fetchErrorIsEarlier,proto3" json:"fetch_error_is_earlier,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -5136,6 +5137,13 @@ func (x *SessionTimelineView) GetViewerImages() []*SessionViewerImageView {
 		return x.ViewerImages
 	}
 	return nil
+}
+
+func (x *SessionTimelineView) GetFetchErrorIsEarlier() bool {
+	if x != nil {
+		return x.FetchErrorIsEarlier
+	}
+	return false
 }
 
 type SessionTimelineItem struct {
@@ -9546,7 +9554,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x16is_default_placeholder\x18\f \x01(\bR\x14isDefaultPlaceholder\x12I\n" +
 	"\x13slash_warning_title\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x11slashWarningTitle\x12G\n" +
 	"\x12slash_warning_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x10slashWarningText\x12>\n" +
-	"\x05draft\x18\x0f \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\"\x98\b\n" +
+	"\x05draft\x18\x0f \x01(\v2(.remoteagent.core.v1.AttachmentDraftViewR\x05draft\"\xcd\b\n" +
 	"\x13SessionTimelineView\x12>\n" +
 	"\x05items\x18\x01 \x03(\v2(.remoteagent.core.v1.SessionTimelineItemR\x05items\x12\x1f\n" +
 	"\vhas_earlier\x18\x02 \x01(\bR\n" +
@@ -9577,7 +9585,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x10can_load_earlier\x18\x16 \x01(\bR\x0ecanLoadEarlier\x12%\n" +
 	"\x0etail_requested\x18\x17 \x01(\bR\rtailRequested\x12\x18\n" +
 	"\aoffline\x18\x18 \x01(\bR\aoffline\x12P\n" +
-	"\rviewer_images\x18\x19 \x03(\v2+.remoteagent.core.v1.SessionViewerImageViewR\fviewerImages\"\xd0\v\n" +
+	"\rviewer_images\x18\x19 \x03(\v2+.remoteagent.core.v1.SessionViewerImageViewR\fviewerImages\x123\n" +
+	"\x16fetch_error_is_earlier\x18\x1a \x01(\bR\x13fetchErrorIsEarlier\"\xd0\v\n" +
 	"\x13SessionTimelineItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n" +
 	"\x03seq\x18\x02 \x01(\x04R\x03seq\x12\x17\n" +

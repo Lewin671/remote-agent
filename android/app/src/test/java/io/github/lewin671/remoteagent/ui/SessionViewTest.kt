@@ -238,6 +238,7 @@ class SessionViewTest {
             hasGap: Boolean = false,
             backfilling: Boolean = false,
             fetchErrorKey: String? = null,
+            fetchErrorIsEarlier: Boolean = false,
         ): SessionViewModel {
             val tl = SessionTimelineView.newBuilder()
                 .setLoaded(true)
@@ -245,6 +246,7 @@ class SessionViewTest {
                 .setCanLoadEarlier(canLoadEarlier)
                 .setHasGap(hasGap)
                 .setBackfilling(backfilling)
+                .setFetchErrorIsEarlier(fetchErrorIsEarlier)
                 .setWindowFirstSeq(firstSeq)
                 .setWindowLastSeq(lastSeq)
                 .setTotalItems((lastSeq - firstSeq + 1).toInt() + if (hasEarlier) 20 else 0)
@@ -343,7 +345,7 @@ class SessionViewTest {
             assertEquals(anchorTop, mergedTop, 1f)
             assertEquals(1, loadCalls)
 
-            // Failure pauses auto-load and shows an explicit retry action.
+            // Earlier-load failure pauses auto-load and shows an explicit retry action at the top.
             ui.runOnIdle {
                 currentVm = timelineVm(
                     firstSeq = 21,
@@ -352,6 +354,7 @@ class SessionViewTest {
                     canLoadEarlier = true,
                     hasGap = true,
                     fetchErrorKey = "errors.history_could_not_continue_loading_retry",
+                    fetchErrorIsEarlier = true,
                 )
             }
             ui.waitForIdle()
@@ -363,6 +366,29 @@ class SessionViewTest {
             ui.waitForIdle()
             assertEquals(1, loadCalls)
             assertEquals(1, retryCalls)
+
+            // Tail catch-up failure (fetchErrorIsEarlier=false) renders at the bottom, not the top,
+            // even when earlier messages exist and hasGap is true.
+            ui.runOnIdle {
+                currentVm = timelineVm(
+                    firstSeq = 21,
+                    lastSeq = 50,
+                    hasEarlier = true,
+                    canLoadEarlier = true,
+                    hasGap = true,
+                    fetchErrorKey = "errors.history_could_not_continue_loading_retry",
+                    fetchErrorIsEarlier = false,
+                )
+            }
+            ui.waitForIdle()
+            ui.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            ui.waitForIdle()
+            ui.onNodeWithText("重试").assertDoesNotExist()
+            ui.onNode(hasScrollToIndexAction()).performScrollToIndex(31)
+            ui.waitForIdle()
+            ui.onNodeWithText("重试").assertIsDisplayed().performClick()
+            ui.waitForIdle()
+            assertEquals(2, retryCalls)
         } finally {
             remote.close()
         }

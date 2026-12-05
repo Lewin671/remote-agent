@@ -188,6 +188,7 @@ enum TimerKind {
   TIMER_KIND_UI_TRANSIENT = 21;
   TIMER_KIND_TERMINAL_OPEN = 22;
   TIMER_KIND_PUSH_RETRY = 23;
+  TIMER_KIND_EVENTS_RETRY = 24;
 }
 
 message TimerFiredEvent {

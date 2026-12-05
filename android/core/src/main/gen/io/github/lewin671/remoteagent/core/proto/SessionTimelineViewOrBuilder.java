@@ -196,4 +196,10 @@ public interface SessionTimelineViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.SessionViewerImageView viewer_images = 25 [json_name = "viewerImages"];</code>
    */
   int getViewerImagesCount();
+
+  /**
+   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+   * @return The fetchErrorIsEarlier.
+   */
+  boolean getFetchErrorIsEarlier();
 }

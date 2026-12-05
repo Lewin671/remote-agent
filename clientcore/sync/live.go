@@ -119,8 +119,47 @@ func (e *Engine) ApplyLiveSnapshot(ctx *StepContext, sid string, snap *v1.LiveSn
 		s.setInfo(proto.CloneOf(snap.Session))
 	}
 	e.refreshSessionPending(s)
+	e.maybeProbeLiveAhead(ctx, sid, s, snap)
 	ctx.Dirty.Add(true, true, false)
 	ctx.Dirty.MarkSessionData()
+}
+
+func (e *Engine) maybeProbeLiveAhead(ctx *StepContext, sid string, s *SessionEntry, snap *v1.LiveSnapshot) {
+	if snap == nil || snap.Session == nil || s == nil {
+		return
+	}
+	b := e.buffers[sid]
+	if b == nil || b.retired || !b.errorReason.IsZero() || !e.watchedSessions[sid] {
+		return
+	}
+	liveSeq := snap.Session.LastSeq
+	endSeq := b.effectiveEndSeq()
+	if liveSeq <= endSeq {
+		b.resetLiveAhead()
+		return
+	}
+	// Probe only once the daemon's lead has held still for a poll: while a
+	// turn streams, the relay normally catches up on its own.
+	if liveSeq != b.liveAheadSeq {
+		b.liveAheadSeq = liveSeq
+		b.liveAheadPolls = 0
+	}
+	b.liveAheadPolls++
+	if b.liveAheadPolls < 2 {
+		return
+	}
+	if !e.running || e.demoMode || e.w.World.Connection != lists.ConnConnected {
+		return
+	}
+	if b.fetching || b.awaitingCache || b.backfilling {
+		return
+	}
+	if b.liveAheadProbedSeq == liveSeq && b.liveAheadProbedEnd == endSeq {
+		return
+	}
+	b.liveAheadProbedSeq = liveSeq
+	b.liveAheadProbedEnd = endSeq
+	e.startSilentProbeEvents(ctx, sid)
 }
 
 func (e *Engine) onLivePollSettled(ctx *StepContext, reqID string, res *v1.CommandResult) {

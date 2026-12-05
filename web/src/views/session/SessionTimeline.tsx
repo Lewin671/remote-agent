@@ -226,6 +226,7 @@ export const ChatBody = memo(function ChatBody({
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const loadingEarlier = !!(vm.loadingEarlierMessages || timeline?.backfilling || (timeline?.tailRequested && timeline?.fetching));
+  const loadEarlierFailed = !!(fetchError && timeline?.fetchErrorIsEarlier && !loadingEarlier);
   const hasEarlierTrigger = !!(vm.hasEarlierMessages || vm.loadingEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier || timeline?.backfilling || timeline?.tailRequested);
   useEffect(() => {
     const el = scroller.current;
@@ -262,11 +263,17 @@ export const ChatBody = memo(function ChatBody({
 
   const listHeader = (
     <>
-      {hasEarlierTrigger && (
+      {(hasEarlierTrigger || loadEarlierFailed) && (
         <div className="load-earlier">
-          {loadingEarlier ? (
+          {loadingEarlier && (
             <div className="muted small">{i18n.t("session.loading_earlier")}</div>
-          ) : (
+          )}
+          {!loadingEarlier && loadEarlierFailed && (
+            <Banner kind="err" action={onRetryEvents ? t("common.retry") : undefined} onAction={onRetryEvents}>
+              {fetchError}
+            </Banner>
+          )}
+          {!loadingEarlier && !loadEarlierFailed && (
             <button className="more-row" onClick={onLoadEarlier}>
               {i18n.t("session.load_earlier_messages")}
             </button>
@@ -280,7 +287,7 @@ export const ChatBody = memo(function ChatBody({
 
   const listFooter = (
     <>
-      {fetchError && (
+      {fetchError && !timeline?.fetchErrorIsEarlier && (
         <Banner kind="err" action={onRetryEvents ? t("common.retry") : undefined} onAction={onRetryEvents}>
           {fetchError}
         </Banner>

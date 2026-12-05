@@ -863,7 +863,7 @@ internal fun ChatPane(
                                 )
                             }
                         }
-                        if (tl.hasError() || (tl.hasFetchError() && !loadEarlierFailed)) {
+                        if (tl.hasError() || (tl.hasFetchError() && !tl.fetchErrorIsEarlier)) {
                             item(key = TAIL_ERROR_KEY) {
                                 val msg = if (tl.hasError()) {
                                     copy(UiMessages.sessionAndroidHistoryTailFailed(reason = uiText(tl.error)))
@@ -1176,7 +1176,7 @@ private fun isLoadingEarlier(vm: SessionViewModel, tl: SessionTimelineView = vm.
 
 internal fun isLoadEarlierFailed(vm: SessionViewModel, loadingEarlier: Boolean = isLoadingEarlier(vm)): Boolean {
     val tl = vm.timeline
-    return tl.hasFetchError() && (vm.hasEarlierMessages || tl.hasGap || tl.hasEarlier || tl.canLoadEarlier) && !loadingEarlier
+    return tl.hasFetchError() && tl.fetchErrorIsEarlier && !loadingEarlier
 }
 
 private class TimelineScrollTracker {

@@ -400,6 +400,8 @@ func (e *Engine) putSessionDecoded(ctx *StepContext, ds decodedSession, writeCac
 	}
 	if e.watchedSessions[ds.SessionID] && e.buffers[ds.SessionID] == nil {
 		e.startLoadEvents(ctx, ds.SessionID)
+	} else if e.buffers[ds.SessionID] != nil {
+		e.reconcileCatchUp(ctx, ds.SessionID)
 	}
 	if e.watchedSessions[ds.SessionID] {
 		e.syncDirectWatched(ctx)
@@ -442,6 +444,7 @@ func (e *Engine) removeSession(ctx *StepContext, sid string, dropFromCache bool)
 	delete(e.buffers, sid)
 	delete(e.livePollInFlight, sid)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVE_POLL, sid)
+	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_EVENTS_RETRY, sid)
 	if e.cacheOpenSessions[sid] {
 		e.emitSetSessionOpen(ctx, sid, false)
 	}

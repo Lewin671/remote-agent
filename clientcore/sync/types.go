@@ -55,6 +55,8 @@ const (
 	LivenessTickMs             int64  = 1_000
 	ListRetryInitialMs         int64  = 2_000
 	ListRetryMaxMs             int64  = 30_000
+	EventsRetryInitialMs       int64  = 2_000
+	EventsRetryMaxMs           int64  = 30_000
 	PrefsRetryInitialMs        int64  = 2_000
 	PrefsRetryMaxMs            int64  = 30_000
 	PrefsCASMaxAttempts               = 5

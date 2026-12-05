@@ -518,7 +518,7 @@ struct ChatPane: View {
         var items = [ChatCollectionItem("chat-top") { Color.clear.frame(height: 6) }]
         let vmLoading = vm?.loadingEarlierMessages == true
         let vmHasEarlier = vm?.hasEarlierMessages_p == true
-        let showTopFetchError = online && tl.hasFetchError && !tl.hasError && !tl.hasGap_p && (vmHasEarlier || tl.canLoadEarlier)
+        let showTopFetchError = online && tl.hasFetchError && tl.fetchErrorIsEarlier && !tl.hasError
         if tl.backfilling || vmLoading {
             items.append(ChatCollectionItem("chat-earlier-loading") {
                 Text(L10n.sessionLoadingEarlier()).font(.footnote).ink(DS.ink2)
@@ -556,7 +556,7 @@ struct ChatPane: View {
         items += rows.map { row in
             ChatCollectionItem(row.id, row: row) { ChatRowView(row: row, env: env).equatable() }
         }
-        if tl.hasError || (online && tl.hasFetchError && !showTopFetchError) {
+        if tl.hasError || (online && tl.hasFetchError && !tl.fetchErrorIsEarlier) {
             let failure = tl.hasError ? tl.error.rendered() : tl.fetchError.rendered()
             items.append(ChatCollectionItem("chat-fetch-error") {
                 Banner(L10n.sessionIosHistoryFailed(reason: failure), tone: .error, action: L10n.commonRetry()) {

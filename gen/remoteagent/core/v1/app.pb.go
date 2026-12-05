@@ -110,6 +110,7 @@ const (
 	TimerKind_TIMER_KIND_UI_TRANSIENT                TimerKind = 21
 	TimerKind_TIMER_KIND_TERMINAL_OPEN               TimerKind = 22
 	TimerKind_TIMER_KIND_PUSH_RETRY                  TimerKind = 23
+	TimerKind_TIMER_KIND_EVENTS_RETRY                TimerKind = 24
 )
 
 // Enum value maps for TimerKind.
@@ -139,6 +140,7 @@ var (
 		21: "TIMER_KIND_UI_TRANSIENT",
 		22: "TIMER_KIND_TERMINAL_OPEN",
 		23: "TIMER_KIND_PUSH_RETRY",
+		24: "TIMER_KIND_EVENTS_RETRY",
 	}
 	TimerKind_value = map[string]int32{
 		"TIMER_KIND_UNSPECIFIED":                 0,
@@ -165,6 +167,7 @@ var (
 		"TIMER_KIND_UI_TRANSIENT":                21,
 		"TIMER_KIND_TERMINAL_OPEN":               22,
 		"TIMER_KIND_PUSH_RETRY":                  23,
+		"TIMER_KIND_EVENTS_RETRY":                24,
 	}
 )
 
@@ -11903,7 +11906,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x1eSYNC_LIFECYCLE_KIND_FOREGROUND\x10\x03\x12\"\n" +
 	"\x1eSYNC_LIFECYCLE_KIND_BACKGROUND\x10\x04\x12%\n" +
 	"!SYNC_LIFECYCLE_KIND_RECONNECT_NOW\x10\x05\x12#\n" +
-	"\x1fSYNC_LIFECYCLE_KIND_RETRY_LOGIN\x10\x06*\xef\x05\n" +
+	"\x1fSYNC_LIFECYCLE_KIND_RETRY_LOGIN\x10\x06*\x8c\x06\n" +
 	"\tTimerKind\x12\x1a\n" +
 	"\x16TIMER_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14TIMER_KIND_RECONNECT\x10\x01\x12\x1a\n" +
@@ -11929,7 +11932,8 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"#TIMER_KIND_TERMINAL_HISTORY_TIMEOUT\x10\x14\x12\x1b\n" +
 	"\x17TIMER_KIND_UI_TRANSIENT\x10\x15\x12\x1c\n" +
 	"\x18TIMER_KIND_TERMINAL_OPEN\x10\x16\x12\x19\n" +
-	"\x15TIMER_KIND_PUSH_RETRY\x10\x17*\xa5\x02\n" +
+	"\x15TIMER_KIND_PUSH_RETRY\x10\x17\x12\x1b\n" +
+	"\x17TIMER_KIND_EVENTS_RETRY\x10\x18*\xa5\x02\n" +
 	"\x11StreamCloseReason\x12#\n" +
 	"\x1fSTREAM_CLOSE_REASON_UNSPECIFIED\x10\x00\x12$\n" +
 	" STREAM_CLOSE_REASON_DISCONNECTED\x10\x01\x12(\n" +

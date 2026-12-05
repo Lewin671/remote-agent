@@ -1550,20 +1550,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		if !e.running || e.legID != m.legID || len(outS) == 0 {
 			return
 		}
-		prev := e.sessions[m.sid]
-		var prevServerSeq uint64
-		if prev != nil {
-			prevServerSeq = prev.ServerLastSeq
-		}
 		e.putSessionDecoded(stepCtx, outS[0], true)
-		updated := e.sessions[m.sid]
-		b := e.buffers[m.sid]
-		needGapFill := b != nil && len(b.pending) > 0 && updated != nil && updated.ServerLastSeq > b.PrefixLen()
-		if m.ws.LastSeq > prevServerSeq || needGapFill {
-			if e.watchedSessions[m.sid] || b != nil {
-				e.startFetchEvents(stepCtx, m.sid)
-			}
-		}
 		e.updateLivePollers(stepCtx)
 		stepCtx.Dirty.MarkAll()
 	case dirKindStreamPrefs:
@@ -1914,15 +1901,22 @@ func (e *Engine) finishStoredEvents(stepCtx *StepContext, op *pendingSecOp, resu
 		}
 		e.finishCacheEventsLoaded(stepCtx, op.sid, op.b, e.sessions[op.sid], op.agent, op.wasBackfilling, op.rawCount, op.firstSeq, op.lastSeq, items, decodedSnap, snapBroken, snapRetired)
 	case storedEventsPage:
-		if !e.running || op.b.fetchGen != op.lifeGen || e.buffers[op.sid] != op.b {
+		if !e.running || op.b.fetchGen != op.lifeGen || op.b.fetchGen != e.lifecycleGen || e.buffers[op.sid] != op.b {
 			if e.buffers[op.sid] == op.b && (!e.running || op.b.fetchGen != e.lifecycleGen) {
 				op.b.fetching = false
+				op.b.fetchPhase = eventFetchNone
+				op.b.silentProbe = false
+				if e.running {
+					e.reconcileCatchUp(stepCtx, op.sid)
+				}
 			}
 			return
 		}
 		curS := e.sessions[op.sid]
 		if curS == nil {
 			op.b.fetching = false
+			op.b.fetchPhase = eventFetchNone
+			op.b.silentProbe = false
 			return
 		}
 		e.finishEventsPageFetched(stepCtx, op.sid, op.b, curS, op.more, op.lastSeq, items, decodedSnap, snapBroken, snapRetired, op.rawSnapBytes)

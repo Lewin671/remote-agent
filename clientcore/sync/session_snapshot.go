@@ -85,6 +85,7 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		out.RetryingCorruptCache = buf.retryingCorruptCache
 		out.Error = buf.errorReason
 		out.FetchError = buf.fetchErrorReason
+		out.FetchErrorIsEarlier = buf.lastFetchErrorWasEarlier
 		out.PrefixLen = buf.PrefixLen()
 		out.WindowStartSeq = buf.WindowStartSeq()
 		out.WindowEndSeq = buf.WindowEndSeq()

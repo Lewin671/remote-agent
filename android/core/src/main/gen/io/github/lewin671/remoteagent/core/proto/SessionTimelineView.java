@@ -900,6 +900,32 @@ public  final class SessionTimelineView extends
     viewerImages_.remove(index);
   }
 
+  public static final int FETCH_ERROR_IS_EARLIER_FIELD_NUMBER = 26;
+  private boolean fetchErrorIsEarlier_;
+  /**
+   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+   * @return The fetchErrorIsEarlier.
+   */
+  @java.lang.Override
+  public boolean getFetchErrorIsEarlier() {
+    return fetchErrorIsEarlier_;
+  }
+  /**
+   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+   * @param value The fetchErrorIsEarlier to set.
+   */
+  private void setFetchErrorIsEarlier(boolean value) {
+    
+    fetchErrorIsEarlier_ = value;
+  }
+  /**
+   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+   */
+  private void clearFetchErrorIsEarlier() {
+
+    fetchErrorIsEarlier_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionTimelineView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1923,6 +1949,34 @@ public  final class SessionTimelineView extends
       return this;
     }
 
+    /**
+     * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+     * @return The fetchErrorIsEarlier.
+     */
+    @java.lang.Override
+    public boolean getFetchErrorIsEarlier() {
+      return instance.getFetchErrorIsEarlier();
+    }
+    /**
+     * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+     * @param value The fetchErrorIsEarlier to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFetchErrorIsEarlier(boolean value) {
+      copyOnWrite();
+      instance.setFetchErrorIsEarlier(value);
+      return this;
+    }
+    /**
+     * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFetchErrorIsEarlier() {
+      copyOnWrite();
+      instance.clearFetchErrorIsEarlier();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTimelineView)
   }
   @java.lang.Override
@@ -1967,13 +2021,14 @@ public  final class SessionTimelineView extends
             "offline_",
             "viewerImages_",
             io.github.lewin671.remoteagent.core.proto.SessionViewerImageView.class,
+            "fetchErrorIsEarlier_",
           };
           java.lang.String info =
-              "\u0000\u0019\u0000\u0001\u0001\u0019\u0019\u0000\u0002\u0000\u0001\u001b\u0002\u0007" +
+              "\u0000\u001a\u0000\u0001\u0001\u001a\u001a\u0000\u0002\u0000\u0001\u001b\u0002\u0007" +
               "\u0003\u0003\u0004\u0003\u0005\u0003\u0006\u0004\u0007\u0003\b\u0208\t\u0007\n\u0007" +
               "\u000b\u0007\f\u0007\r\u0007\u000e\u0007\u000f\u0007\u0010\u0007\u0011\u0007\u0012" +
               "\u000b\u0013\u1009\u0000\u0014\u1009\u0001\u0015\u1009\u0002\u0016\u0007\u0017\u0007" +
-              "\u0018\u0007\u0019\u001b";
+              "\u0018\u0007\u0019\u001b\u001a\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

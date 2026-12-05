@@ -184,6 +184,8 @@ func (e *Engine) handleTimerFired(ctx *StepContext, ev *corev1.TimerFiredEvent) 
 		if e.running && e.w.LivePushConnected {
 			e.startRefresh(ctx)
 		}
+	case corev1.TimerKind_TIMER_KIND_EVENTS_RETRY:
+		e.onEventsRetryTimer(ctx, ev.Key)
 	case corev1.TimerKind_TIMER_KIND_PREFS_RETRY:
 		if e.running && e.w.LivePushConnected && !e.prefs.Loaded {
 			e.startLoadPrefs(ctx)

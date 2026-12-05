@@ -87,6 +87,7 @@ type SessionSnapshot struct {
 	RetryingCorruptCache bool
 	Error                Reason
 	FetchError           Reason
+	FetchErrorIsEarlier  bool
 	PrefixLen            uint64
 	WindowStartSeq       uint64
 	WindowEndSeq         uint64

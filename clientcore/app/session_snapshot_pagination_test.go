@@ -1173,6 +1173,9 @@ func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T)
 	if !vmGap.GetSession().GetTimeline().GetHasGap() || vmGap.GetSession().GetTimeline().GetFetchError() == nil {
 		t.Fatalf("expected HasGap=true and FetchError!=nil, got %+v", vmGap.GetSession().GetTimeline())
 	}
+	if vmGap.GetSession().GetTimeline().GetFetchErrorIsEarlier() {
+		t.Fatalf("expected FetchErrorIsEarlier=false on tail catch-up failure")
+	}
 
 	// Dispatching SessionRetryLoad MUST retry forward catch-up (after_seq=1200), NOT upward pagination (before_seq=701)!
 	retryTail := c.Dispatch(&corev1.Event{
@@ -1227,6 +1230,10 @@ func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T)
 			},
 		}}},
 	})
+	vmUpErr, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if vmUpErr.GetSession().GetTimeline().GetFetchError() == nil || !vmUpErr.GetSession().GetTimeline().GetFetchErrorIsEarlier() {
+		t.Fatalf("expected FetchError!=nil and FetchErrorIsEarlier=true on upward load failure, got %+v", vmUpErr.GetSession().GetTimeline())
+	}
 	retryEarlier := c.Dispatch(&corev1.Event{
 		NowMs: 60_320, MonoMs: 60_320,
 		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionRetryLoad{

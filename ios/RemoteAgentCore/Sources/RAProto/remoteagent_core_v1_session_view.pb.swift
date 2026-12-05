@@ -3488,6 +3488,11 @@ public struct PBSessionTimelineView: @unchecked Sendable {
     set {_uniqueStorage()._viewerImages = newValue}
   }
 
+  public var fetchErrorIsEarlier: Bool {
+    get {return _storage._fetchErrorIsEarlier}
+    set {_uniqueStorage()._fetchErrorIsEarlier = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -9050,7 +9055,7 @@ extension PBSessionComposerView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionTimelineView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}items\0\u{3}has_earlier\0\u{3}next_before_seq\0\u{3}window_first_seq\0\u{3}window_last_seq\0\u{3}total_items\0\u{3}anchor_seq\0\u{3}anchor_item_id\0\u{1}loading\0\u{1}loaded\0\u{3}awaiting_cache\0\u{1}backfilling\0\u{1}fetching\0\u{3}has_gap\0\u{1}retired\0\u{3}retrying_corrupt_cache\0\u{3}history_partial\0\u{3}unavailable_count\0\u{3}history_notice\0\u{1}error\0\u{3}fetch_error\0\u{3}can_load_earlier\0\u{3}tail_requested\0\u{1}offline\0\u{3}viewer_images\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}items\0\u{3}has_earlier\0\u{3}next_before_seq\0\u{3}window_first_seq\0\u{3}window_last_seq\0\u{3}total_items\0\u{3}anchor_seq\0\u{3}anchor_item_id\0\u{1}loading\0\u{1}loaded\0\u{3}awaiting_cache\0\u{1}backfilling\0\u{1}fetching\0\u{3}has_gap\0\u{1}retired\0\u{3}retrying_corrupt_cache\0\u{3}history_partial\0\u{3}unavailable_count\0\u{3}history_notice\0\u{1}error\0\u{3}fetch_error\0\u{3}can_load_earlier\0\u{3}tail_requested\0\u{1}offline\0\u{3}viewer_images\0\u{3}fetch_error_is_earlier\0")
 
   fileprivate class _StorageClass {
     var _items: [PBSessionTimelineItem] = []
@@ -9078,6 +9083,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     var _tailRequested: Bool = false
     var _offline: Bool = false
     var _viewerImages: [PBSessionViewerImageView] = []
+    var _fetchErrorIsEarlier: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -9113,6 +9119,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       _tailRequested = source._tailRequested
       _offline = source._offline
       _viewerImages = source._viewerImages
+      _fetchErrorIsEarlier = source._fetchErrorIsEarlier
     }
   }
 
@@ -9156,6 +9163,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         case 23: try { try decoder.decodeSingularBoolField(value: &_storage._tailRequested) }()
         case 24: try { try decoder.decodeSingularBoolField(value: &_storage._offline) }()
         case 25: try { try decoder.decodeRepeatedMessageField(value: &_storage._viewerImages) }()
+        case 26: try { try decoder.decodeSingularBoolField(value: &_storage._fetchErrorIsEarlier) }()
         default: break
         }
       }
@@ -9243,6 +9251,9 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       if !_storage._viewerImages.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._viewerImages, fieldNumber: 25)
       }
+      if _storage._fetchErrorIsEarlier != false {
+        try visitor.visitSingularBoolField(value: _storage._fetchErrorIsEarlier, fieldNumber: 26)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -9277,6 +9288,7 @@ extension PBSessionTimelineView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
         if _storage._tailRequested != rhs_storage._tailRequested {return false}
         if _storage._offline != rhs_storage._offline {return false}
         if _storage._viewerImages != rhs_storage._viewerImages {return false}
+        if _storage._fetchErrorIsEarlier != rhs_storage._fetchErrorIsEarlier {return false}
         return true
       }
       if !storagesAreEqual {return false}
