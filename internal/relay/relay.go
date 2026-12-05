@@ -139,6 +139,7 @@ type Relay struct {
 	snapStates    map[string]*sessionSnapshotState
 	snapUse       uint64
 	maxSnapStates int
+	syncTrack     sessionSyncTracker
 }
 
 const defaultPublishSessionTimeout = 15 * time.Second
@@ -292,12 +293,14 @@ func (c *conn) markCheckpointDirty(id string) {
 	c.dirtyCheckpoints[id] = true
 	c.checkpointMu.Unlock()
 	c.checkpointPending.Store(true)
+	c.r.syncTrack.setDirty(id, true)
 }
 
 func (c *conn) clearCheckpointDirty(id string) {
 	c.checkpointMu.Lock()
 	delete(c.dirtyCheckpoints, id)
 	c.checkpointMu.Unlock()
+	c.r.syncTrack.setDirty(id, false)
 }
 
 func (c *conn) isCheckpointDirty(id string) bool {
@@ -411,8 +414,10 @@ func revision() uint64 {
 func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64, markerMatches bool) (retErr error) {
 	// A full pass is also the retry of checkpoints that failed during ordinary
 	// session sync. Individual writers only set this flag; they never clear it.
+	c.r.syncTrack.setPublishActive(true)
 	c.checkpointPending.Store(false)
 	defer func() {
+		c.r.syncTrack.setPublishDone(retErr != nil)
 		if retErr != nil {
 			c.checkpointPending.Store(true)
 		}
@@ -455,6 +460,7 @@ func (c *conn) publishCurrentCheckpoint(ctx context.Context, startedEpoch uint64
 	for id := range c.dirtyCheckpoints {
 		if _, ok := activeIDs[id]; !ok {
 			delete(c.dirtyCheckpoints, id)
+			c.r.syncTrack.setDirty(id, false)
 		}
 	}
 	c.checkpointMu.Unlock()

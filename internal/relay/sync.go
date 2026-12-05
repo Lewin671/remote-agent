@@ -111,6 +111,8 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 	if err != nil {
 		return fmt.Errorf("list session heads: %w", err)
 	}
+	c.r.syncTrack.beginLoop()
+	defer c.r.syncTrack.endLoop()
 	if c.onSyncReady != nil {
 		c.onSyncReady()
 	}
@@ -151,7 +153,20 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 			}
 			sentMeta = meta
 		}
-		for _, id := range c.r.backend.SessionIDs() {
+		ids := c.r.backend.SessionIDs()
+		activeIDs := make(map[string]struct{}, len(ids))
+		for _, id := range ids {
+			activeIDs[id] = struct{}{}
+		}
+		for id, state := range slots {
+			if _, ok := activeIDs[id]; !ok && !state.running {
+				delete(slots, id)
+				delete(blocked, id)
+				delete(heads, id)
+				c.r.forgetSession(id)
+			}
+		}
+		for _, id := range ids {
 			state := slots[id]
 			if state != nil && state.running || blocked[id] {
 				continue
@@ -176,6 +191,7 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 			if state.synced && !changed && !c.r.hasOwedNotify(id) {
 				state.failure.recovered(id)
 				state.nextCheck = now.Add(c.r.syncInterval)
+				c.r.syncTrack.setSynced(id, state.after, state.meta)
 				continue
 			}
 			isEnded := info.Status == pb.SessionStatus_SESSION_STATUS_EXITED
@@ -187,6 +203,7 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 			}
 			state.running = true
 			state.ended = isEnded
+			c.r.syncTrack.setRunning(id)
 			head := heads[id]
 			if state.completed || head == nil && state.onServer || head != nil && state.after > head.LastSeq {
 				head = &pb.SessionHead{LastSeq: state.after, EndedMs: EndedMs(state.meta), TaskOwned: state.meta.GetTaskOwned(), MetaRevision: head.GetMetaRevision()}
@@ -236,10 +253,12 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 					category = failure.category
 				}
 				state.failure.fail(result.id, category, time.Now(), c.r.syncRetryBase)
+				c.r.syncTrack.setUnsynced(result.id)
 				continue
 			}
 			if result.skipped {
 				blocked[result.id] = true
+				c.r.syncTrack.setBlocked(result.id)
 				continue
 			}
 			state.synced, state.onServer, state.completed = true, true, true
@@ -251,11 +270,15 @@ func (c *conn) syncLoop(ctx context.Context, sentMeta *pb.MachineMeta) error {
 			latest, err := c.r.backend.SessionInfo(result.id)
 			if err != nil {
 				state.failure.fail(result.id, "metadata", time.Now(), c.r.syncRetryBase)
+				c.r.syncTrack.setUnsynced(result.id)
 				continue
 			}
 			if latest.LastSeq > state.after || !proto.Equal(syncMeta(latest), state.meta) {
 				state.synced = false
 				state.nextCheck = time.Time{}
+				c.r.syncTrack.setUnsynced(result.id)
+			} else {
+				c.r.syncTrack.setSynced(result.id, state.after, state.meta)
 			}
 			continue
 		case <-c.publishNow:
