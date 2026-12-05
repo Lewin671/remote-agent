@@ -34,6 +34,7 @@ import UIKit
         window.makeKeyAndVisible()
         defer {
             window.isHidden = true
+            window.rootViewController = nil
             if let previousKey, !previousKey.isHidden { previousKey.makeKey() }
         }
         host.view.setNeedsLayout()
@@ -45,11 +46,10 @@ import UIKit
             (String(describing: type(of: view)).contains("TextSelection") ? 1 : 0)
                 + view.subviews.reduce(0) { $0 + count($1) }
         }
-        var frames = 0
-        try await waitForLayout {
-            frames += 1
-            if selectable { return count(host.view) > 0 }
-            return frames >= 3
+        if selectable {
+            try await waitForLayout { count(host.view) > 0 }
+        } else {
+            try await waitForDisplayFrames(3)
         }
         return count(host.view)
     }
@@ -89,6 +89,7 @@ import UIKit
         window.makeKeyAndVisible()
         defer {
             window.isHidden = true
+            window.rootViewController = nil
             if let previousKey, !previousKey.isHidden { previousKey.makeKey() }
         }
         host.view.setNeedsLayout()
@@ -138,6 +139,7 @@ import UIKit
             let range = (message as NSString).range(of: selected)
             #expect(range.location != NSNotFound)
             view.becomeFirstResponder()
+            defer { view.resignFirstResponder() }
             view.selectedRange = range
             let old = UIPasteboard.general.items
             defer { UIPasteboard.general.items = old }

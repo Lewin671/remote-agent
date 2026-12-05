@@ -145,8 +145,7 @@ private func sessionViewModel(
                 })
                 holder.vm = sessionViewModel(sessionID: sessionID, items: items, totalCount: items.count, loaded: true)
             }
-            var frames = 0
-            try await waitForLayout { frames += 1; return frames >= 2 }
+            try await waitForDisplayFrames(2)
         }
         #expect(scroll.contentSize.height.isFinite && scroll.contentSize.height > scroll.bounds.height)
         let collection = try #require(scroll as? UICollectionView)
@@ -282,8 +281,7 @@ private func sessionViewModel(
                 window.frame.size = n.isMultiple(of: 8)
                     ? CGSize(width: 700, height: 390) : CGSize(width: 390, height: 844)
             }
-            var frames = 0
-            try await waitForLayout { frames += 1; return frames >= 2 }
+            try await waitForDisplayFrames(2)
         }
         // With all external inputs stopped, size and position must settle across frames.
         var lastSize = CGSize.zero

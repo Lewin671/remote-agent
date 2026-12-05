@@ -102,7 +102,6 @@ private final class LayoutReadiness: NSObject {
                 let link = CADisplayLink(target: self, selector: #selector(frame))
                 self.link = link
                 link.add(to: .main, forMode: .common)
-                frame()
             }
         } onCancel: {
             Task { @MainActor [weak self] in
@@ -122,6 +121,19 @@ private final class LayoutReadiness: NSObject {
 @MainActor
 func waitForLayout(_ ready: @escaping () -> Bool) async throws {
     try await LayoutReadiness(ready).wait()
+}
+
+/// Waits for `count` real display-link ticks (never resolving synchronously before a frame fires).
+@MainActor
+func waitForDisplayFrames(_ count: Int) async throws {
+    guard count > 0 else { return }
+    var ticks = 0
+    try await LayoutReadiness {
+        // First synchronous check inside LayoutReadiness.wait() skips tick 0;
+        // each subsequent invocation is a real CADisplayLink frame.
+        ticks += 1
+        return ticks > count
+    }.wait()
 }
 
 /// Suspends on `@Observable` mutations until `condition()` holds, with no wall-clock polling.

@@ -36,7 +36,9 @@ import UIKit
         }
     }
     /// File chips use the real components; the errors remain raw fixture details for batch C.
-    @MainActor @Test func sessionFileChipsInBothLanguages() throws {
+    @MainActor @Test func sessionFileChipsInBothLanguages() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
         for locale in ["zh-CN", "en"] {
             try MessageLocale.$overrideForTesting.withValue(locale) {
                 let preparing = PBAttachmentDraftItemView.with {
@@ -88,7 +90,11 @@ import UIKit
                 window.frame = CGRect(origin: .zero, size: size)
                 window.rootViewController = host
                 window.makeKeyAndVisible()
-                defer { window.isHidden = true; previous?.makeKeyAndVisible() }
+                defer {
+                    window.isHidden = true
+                    window.rootViewController = nil
+                    previous?.makeKeyAndVisible()
+                }
                 host.view.frame = window.bounds
                 host.view.setNeedsLayout()
                 host.view.layoutIfNeeded()
