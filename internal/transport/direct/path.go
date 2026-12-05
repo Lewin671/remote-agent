@@ -757,7 +757,9 @@ func (p *Path) Close() {
 		// Pion callbacks can call Close. Do not wait for that callback from inside
 		// PeerConnection.Close; the reservation stays held until SDK shutdown ends.
 		go func() {
-			_ = p.pc.Close()
+			if p.pc != nil {
+				_ = p.pc.Close()
+			}
 			p.writers.Wait()
 			p.cfg.Pool.release(p.cfg.Peer, p.cfg.Use)
 			close(p.closed)
