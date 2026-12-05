@@ -58,7 +58,10 @@ final class CipherStore: CipherCache {
     private let trimDelayMs: Int64
     private let now: @Sendable () -> Date
     private static let trimQueueName = "io.github.lewin671.remoteagent.cache.trim"
-    private let trimQueue = DispatchQueue(label: CipherStore.trimQueueName, qos: .utility)
+    // Match GRDB DatabasePool's default QoS (IO tier 0): trimEventsSync acquires
+    // the exclusive SQLite write lock, so running it at .utility risks
+    // throttle_lowpri_io stalls and priority inversion against foreground writes/close.
+    private let trimQueue = DispatchQueue(label: CipherStore.trimQueueName, qos: .default)
     private let trimState = OSAllocatedUnfairLock(initialState: TrimState())
     private static let log = Logger(subsystem: "io.github.lewin671.remoteagent", category: "cache")
 
@@ -441,7 +444,7 @@ final class CipherStore: CipherCache {
     /// Runs an immediate LRU eviction pass on `trimQueue` (primarily for deterministic testing).
     func trimEventsNow() async {
         await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            trimQueue.async { [self] in
+            trimQueue.async(qos: .userInitiated, flags: .enforceQoS) { [self] in
                 self.trimEventsSync()
                 cont.resume()
             }

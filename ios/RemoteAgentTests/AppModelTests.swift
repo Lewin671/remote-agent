@@ -1181,6 +1181,7 @@ final class Harness {
         let exec = try RecordingExecutor(account: h.account, cache: store)
         let blockerStarted = SignalCounter()
         let releaseBlocker = SignalCounter()
+        defer { releaseBlocker.signal() }
         exec.onCacheWrite = { eff in
             if case .putMachine(let m)? = eff.kind, m.machineID == "blocker" {
                 blockerStarted.signal()
