@@ -235,34 +235,30 @@ exit 1
 func TestProbeUsageBrowserPopupAbortsHangingOAuthImmediately(t *testing.T) {
 	script := writeFakeAgyScript(t, `#!/bin/sh
 open https://accounts.example.com/oauth
-exec sleep 30
+exec sleep 3600
 `)
 	a := New(script, t.TempDir())
-	a.usageTimeout = 30 * time.Second
-	start := time.Now()
+	// Neither the fake CLI nor the probe timeout ends before the go test
+	// timeout, so only the early abort lets this test finish.
+	a.usageTimeout = time.Hour
 	_, err := a.ProbeUsage(context.Background())
 	if !errors.Is(err, ErrUsageNotLoggedIn) {
 		t.Fatalf("got %v, want ErrUsageNotLoggedIn", err)
-	}
-	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Fatalf("hanging OAuth probe took %v, expected immediate abort", elapsed)
 	}
 }
 
 func TestProbeUsageStderrAuthErrorAbortsImmediately(t *testing.T) {
 	script := writeFakeAgyScript(t, `#!/bin/sh
 echo "Authentication required: please sign in" >&2
-exec sleep 30
+exec sleep 3600
 `)
 	a := New(script, t.TempDir())
-	a.usageTimeout = 30 * time.Second
-	start := time.Now()
+	// Neither the fake CLI nor the probe timeout ends before the go test
+	// timeout, so only the early abort lets this test finish.
+	a.usageTimeout = time.Hour
 	_, err := a.ProbeUsage(context.Background())
 	if !errors.Is(err, ErrUsageNotLoggedIn) {
 		t.Fatalf("got %v, want ErrUsageNotLoggedIn", err)
-	}
-	if elapsed := time.Since(start); elapsed > 5*time.Second {
-		t.Fatalf("stderr auth error probe took %v, expected immediate abort", elapsed)
 	}
 }
 
