@@ -627,9 +627,7 @@ func (s *securitySession) syncLoop(ctx context.Context, interval time.Duration, 
 			retryTimer = nil
 			retryC = nil
 		}
-		attempt, cancel := context.WithTimeout(ctx, 5*time.Second)
-		err := s.refreshWithin(attempt, 5*time.Second)
-		cancel()
+		err := s.refreshWithin(ctx, 5*time.Second)
 		if initialDone != nil {
 			close(initialDone)
 			initialDone = nil
