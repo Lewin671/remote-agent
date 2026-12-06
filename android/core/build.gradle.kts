@@ -108,8 +108,6 @@ tasks.test {
     inputs.files(testFixtures).withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("raSecurityFixture", testFixtures.get().file("securityfixture").asFile.absolutePath)
     systemProperty("raServer", testFixtures.get().file("relaytestserver").asFile.absolutePath)
-    inputs.file(rootProject.file("../testdata/preview-plain.json")).withPathSensitivity(PathSensitivity.NONE)
-    systemProperty("previewTableVectors", rootProject.file("../testdata/preview-plain.json").absolutePath)
     inputs.file(rootProject.file("../testdata/schedules/clients.json")).withPathSensitivity(PathSensitivity.NONE)
     systemProperty("scheduleClients", rootProject.file("../testdata/schedules/clients.json").absolutePath)
     systemProperty("vectors", rootProject.file("../internal/e2e/testdata/vectors.json").absolutePath)

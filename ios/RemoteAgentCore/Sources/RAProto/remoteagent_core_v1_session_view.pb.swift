@@ -2867,6 +2867,8 @@ public struct PBSessionPlanDockView: Sendable {
   /// Clears the value of `document`. Subsequent reads from it will return its default value.
   public mutating func clearDocument() {self._document = nil}
 
+  public var plainPreview: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -8286,7 +8288,7 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionPlanDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{3}clear_context_available\0\u{1}choices\0\u{3}submitted_choice\0\u{1}document\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{3}clear_context_available\0\u{1}choices\0\u{3}submitted_choice\0\u{1}document\0\u{3}plain_preview\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8301,6 +8303,7 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 5: try { try decoder.decodeRepeatedMessageField(value: &self.choices) }()
       case 6: try { try decoder.decodeSingularEnumField(value: &self.submittedChoice) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._document) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.plainPreview) }()
       default: break
       }
     }
@@ -8332,6 +8335,9 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     try { if let v = self._document {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
     } }()
+    if !self.plainPreview.isEmpty {
+      try visitor.visitSingularStringField(value: self.plainPreview, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8343,6 +8349,7 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.choices != rhs.choices {return false}
     if lhs.submittedChoice != rhs.submittedChoice {return false}
     if lhs._document != rhs._document {return false}
+    if lhs.plainPreview != rhs.plainPreview {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

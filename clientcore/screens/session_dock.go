@@ -305,6 +305,7 @@ func buildSessionDock(
 				Choices:               buildPlanChoices(caps),
 				SubmittedChoice:       submittedChoice,
 				Document:              parseScreenMarkdown(st, p.Plan.Text),
+				PlainPreview:          lists.PlainMultiline(p.Plan.Text),
 			},
 		}
 		return out

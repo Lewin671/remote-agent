@@ -414,6 +414,7 @@ message SessionPlanDockView {
   repeated SessionPlanChoiceOptionView choices = 5;
   remoteagent.v1.PlanChoice submitted_choice = 6;
   MarkdownDocument document = 7;
+  string plain_preview = 8;
 }
 
 message SessionTerminalPopupDockView {

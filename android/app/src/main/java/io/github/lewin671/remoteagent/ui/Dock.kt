@@ -51,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.plain
 import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
@@ -550,7 +549,7 @@ internal fun PlanDock(sid: String, vm: SessionViewModel, onOpenChange: (Boolean)
         onOpenChange = onOpenChange,
         body = {
             Text(
-                plan.markdown.lines().map { plain(it) }.filter { it.isNotBlank() }.joinToString("\n"),
+                plan.plainPreview,
                 style = T.s15,
                 color = CardColors.text,
                 modifier = Modifier.padding(top = 12.dp),

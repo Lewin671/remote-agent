@@ -802,6 +802,37 @@ func TestPreviewPlainVectors(t *testing.T) {
 	}
 }
 
+func TestPlainMultiline(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{
+			name: "strips_markdown_and_table_separator",
+			in:   "## Proposed plan\r\n\r\n| Step | Status |\r\n| --- | :---: |\r\n| 1. Build `core` | **Done** |\r\n\r\n- Check [docs](https://example.com)\r\n> Note",
+			want: "Proposed plan\nStep、Status\n1. Build core、Done\nCheck docs\nNote",
+		},
+		{
+			name: "drops_blank_lines_and_code_fences",
+			in:   "```go\nfmt.Println(1)\n```\n\n[Image #1] caption",
+			want: "fmt.Println(1)\ncaption",
+		},
+		{
+			name: "empty_or_whitespace",
+			in:   "   \n\t\n",
+			want: "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := PlainMultiline(tc.in); got != tc.want {
+				t.Fatalf("PlainMultiline(%s): got %q, want %q", tc.name, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestTitleInputCodePointsAndAgents(t *testing.T) {
 	if got := TitleInput(strings.Repeat("😀", 61)); got != strings.Repeat("😀", 60) {
 		t.Fatalf("emoji clamp failed: len=%d", len(got))

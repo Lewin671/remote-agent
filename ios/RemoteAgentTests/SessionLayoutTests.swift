@@ -6,15 +6,10 @@ import UIKit
 
 @testable import RemoteAgent
 
-/// What only a layout can tell: whether a text was cut where it wraps, and whether a row still fits when
-/// the text is large (docs/design-system.md §6 「长内容、大量内容与大字号」).
+/// What only a layout can tell: whether a row still fits when the text is large
+/// (docs/design-system.md §6 「长内容、大量内容与大字号」).
 @MainActor
 @Suite(.timeLimit(.minutes(1))) struct SessionLayoutTests {
-    @MainActor
-    private final class Flag {
-        var on = false
-    }
-
     /// Lays `view` out in a window `width` wide and waits until `done` holds, or 5 seconds.
     private func show<V: View>(_ view: V, width: CGFloat, until done: @MainActor @escaping () -> Bool) async throws {
         await WindowTestGate.shared.acquire()
@@ -29,34 +24,6 @@ import UIKit
         host.view.setNeedsLayout()
         host.view.layoutIfNeeded()
         try await waitForLayout { done() }
-    }
-
-    private func cut(_ text: String, width: CGFloat = 320, expectCut: Bool = true) async throws -> Bool {
-        let flag = Flag()
-        let view = CutText(text, style: .subheadline, color: DS.ink, lines: 6, cut: Binding(get: { flag.on }, set: { flag.on = $0 }))
-            .frame(maxWidth: .infinity, alignment: .leading)
-        var frames = 0
-        try await show(view, width: width) {
-            frames += 1
-            if flag.on { return true }
-            return !expectCut && frames >= 4
-        }
-        return flag.on
-    }
-
-    @Test func aPlanOfFewLinesIsStillCutWhereTheyWrapPastThePreview() async throws {
-        // One paragraph: a single line to count, far more than six to draw.
-        let paragraph = String(repeating: "先把筛选条件抽成一个 hook，再把预览表格换成虚拟列表，导出按钮在生成期间显示进度。", count: 8)
-        #expect(!planFolds(paragraph, lines: 6))
-        #expect(try await cut(planPreview(paragraph, lines: 6)))
-        // A few long list items are the same.
-        let items = (1...3).map { "\($0). " + String(repeating: "补上两万行的性能测试并更新截图和文档，", count: 6) }.joined(separator: "\n")
-        #expect(!planFolds(items, lines: 6))
-        #expect(try await cut(planPreview(items, lines: 6)))
-        // What fits is not offered to be opened.
-        #expect(try await !cut(planPreview("1. 抽出 hook\n2. 换成虚拟列表\n3. 更新文档", lines: 6), expectCut: false))
-        // More lines than the preview takes is cut however it lays out.
-        #expect(planFolds((1...7).map { "\($0). 步骤" }.joined(separator: "\n"), lines: 6))
     }
 
     private func dock(more: Int, size: DynamicTypeSize, brief: String, open: Bool = false, note: String = "", title: String? = nil) -> some View {

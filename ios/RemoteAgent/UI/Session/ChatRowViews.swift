@@ -802,23 +802,19 @@ private struct PlanCard: View {
     let key: String
     let plan: PBSessionPlanItem
     @Environment(ChatOpen.self) private var open
-    @State private var cut = false
 
     var body: some View {
-        let text = plan.markdown
+        let folds = plan.hasFoldedDocument
         let isOpen = open.isOpen(key)
+        let doc = (folds && !isOpen)
+            ? plan.foldedDocument
+            : Markdown.resolved(plan.document, hasDocument: plan.hasDocument, fallback: plan.markdown)
         VStack(alignment: .leading, spacing: 0) {
             Text(L10n.modesPlan()).font(.subheadline.weight(.semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
-            Group {
-                if isOpen {
-                    MarkdownView(Markdown.resolved(plan.document, hasDocument: plan.hasDocument, fallback: text))
-                } else {
-                    CutText(planPreview(text, lines: 6), style: .subheadline, color: DS.ink, lines: 6, cut: $cut)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 4)
-            if isOpen || cut || planFolds(text, lines: 6) {
+            MarkdownView(doc)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+            if folds {
                 Button {
                     open.toggle(key)
                 } label: {
@@ -836,18 +832,6 @@ private struct PlanCard: View {
 }
 
 private func firstLine(_ s: String) -> String { String(s.prefix(while: { !$0.isNewline })) }
-
-func planFolds(_ text: String, lines: Int) -> Bool {
-    text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count > lines
-}
-
-func planPreview(_ text: String, lines: Int) -> String {
-    text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
-        .map { plain(String($0)) }
-        .filter { !$0.allSatisfy(\.isWhitespace) }
-        .prefix(lines)
-        .joined(separator: "\n")
-}
 
 struct ScheduledUserMessage: View {
     let text: String

@@ -4031,6 +4031,7 @@ type SessionPlanDockView struct {
 	Choices               []*SessionPlanChoiceOptionView `protobuf:"bytes,5,rep,name=choices,proto3" json:"choices,omitempty"`
 	SubmittedChoice       v1.PlanChoice                  `protobuf:"varint,6,opt,name=submitted_choice,json=submittedChoice,proto3,enum=remoteagent.v1.PlanChoice" json:"submitted_choice,omitempty"`
 	Document              *MarkdownDocument              `protobuf:"bytes,7,opt,name=document,proto3" json:"document,omitempty"`
+	PlainPreview          string                         `protobuf:"bytes,8,opt,name=plain_preview,json=plainPreview,proto3" json:"plain_preview,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -4112,6 +4113,13 @@ func (x *SessionPlanDockView) GetDocument() *MarkdownDocument {
 		return x.Document
 	}
 	return nil
+}
+
+func (x *SessionPlanDockView) GetPlainPreview() string {
+	if x != nil {
+		return x.PlainPreview
+	}
+	return ""
 }
 
 type SessionTerminalPopupDockView struct {
@@ -9494,7 +9502,7 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x1bSessionPlanChoiceOptionView\x122\n" +
 	"\x06choice\x18\x01 \x01(\x0e2\x1a.remoteagent.v1.PlanChoiceR\x06choice\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12 \n" +
-	"\vrecommended\x18\x03 \x01(\bR\vrecommended\"\x8f\x03\n" +
+	"\vrecommended\x18\x03 \x01(\bR\vrecommended\"\xb4\x03\n" +
 	"\x13SessionPlanDockView\x12\x1a\n" +
 	"\bmarkdown\x18\x01 \x01(\tR\bmarkdown\x12\x1f\n" +
 	"\vscreen_hash\x18\x02 \x01(\fR\n" +
@@ -9503,7 +9511,8 @@ const file_remoteagent_core_v1_session_view_proto_rawDesc = "" +
 	"\x17clear_context_available\x18\x04 \x01(\bR\x15clearContextAvailable\x12J\n" +
 	"\achoices\x18\x05 \x03(\v20.remoteagent.core.v1.SessionPlanChoiceOptionViewR\achoices\x12E\n" +
 	"\x10submitted_choice\x18\x06 \x01(\x0e2\x1a.remoteagent.v1.PlanChoiceR\x0fsubmittedChoice\x12A\n" +
-	"\bdocument\x18\a \x01(\v2%.remoteagent.core.v1.MarkdownDocumentR\bdocument\"\xd9\x01\n" +
+	"\bdocument\x18\a \x01(\v2%.remoteagent.core.v1.MarkdownDocumentR\bdocument\x12#\n" +
+	"\rplain_preview\x18\b \x01(\tR\fplainPreview\"\xd9\x01\n" +
 	"\x1cSessionTerminalPopupDockView\x12:\n" +
 	"\vpopup_title\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"popupTitle\x12-\n" +

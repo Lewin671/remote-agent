@@ -18,6 +18,7 @@ public  final class SessionPlanDockView extends
     markdown_ = "";
     screenHash_ = com.google.protobuf.ByteString.EMPTY;
     choices_ = emptyProtobufList();
+    plainPreview_ = "";
   }
   private int bitField0_;
   public static final int MARKDOWN_FIELD_NUMBER = 1;
@@ -354,6 +355,54 @@ public  final class SessionPlanDockView extends
   private void clearDocument() {
     document_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int PLAIN_PREVIEW_FIELD_NUMBER = 8;
+  private java.lang.String plainPreview_;
+  /**
+   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+   * @return The plainPreview.
+   */
+  @java.lang.Override
+  public java.lang.String getPlainPreview() {
+    return plainPreview_;
+  }
+  /**
+   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+   * @return The bytes for plainPreview.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPlainPreviewBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(plainPreview_);
+  }
+  /**
+   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+   * @param value The plainPreview to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPlainPreview(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    plainPreview_ = value;
+  }
+  /**
+   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+   */
+  private void clearPlainPreview() {
+
+    plainPreview_ = getDefaultInstance().getPlainPreview();
+  }
+  /**
+   * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+   * @param value The bytes for plainPreview to set.
+   */
+  private void setPlainPreviewBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    plainPreview_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionPlanDockView parseFrom(
@@ -800,6 +849,55 @@ public  final class SessionPlanDockView extends
       return this;
     }
 
+    /**
+     * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+     * @return The plainPreview.
+     */
+    @java.lang.Override
+    public java.lang.String getPlainPreview() {
+      return instance.getPlainPreview();
+    }
+    /**
+     * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+     * @return The bytes for plainPreview.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPlainPreviewBytes() {
+      return instance.getPlainPreviewBytes();
+    }
+    /**
+     * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+     * @param value The plainPreview to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPlainPreview(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setPlainPreview(value);
+      return this;
+    }
+    /**
+     * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPlainPreview() {
+      copyOnWrite();
+      instance.clearPlainPreview();
+      return this;
+    }
+    /**
+     * <code>string plain_preview = 8 [json_name = "plainPreview"];</code>
+     * @param value The bytes for plainPreview to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPlainPreviewBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPlainPreviewBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPlanDockView)
   }
   @java.lang.Override
@@ -825,10 +923,11 @@ public  final class SessionPlanDockView extends
             io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView.class,
             "submittedChoice_",
             "document_",
+            "plainPreview_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0001\u0000\u0001\u0208\u0002\n" +
-              "\u0003\u1009\u0000\u0004\u0007\u0005\u001b\u0006\f\u0007\u1009\u0001";
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0001\u0000\u0001\u0208\u0002\n\u0003\u1009" +
+              "\u0000\u0004\u0007\u0005\u001b\u0006\f\u0007\u1009\u0001\b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -223,8 +223,6 @@ fun ToolLine(
     }
 }
 
-fun planFolds(text: String, lines: Int): Boolean = text.lines().size > lines
-
 @Composable
 fun Expandable(title: String, modifier: Modifier = Modifier, color: Color? = null, saveKey: String = title, content: @Composable () -> Unit) {
     val copy = uiText()
@@ -415,14 +413,11 @@ internal fun TimelineItemView(
         SessionTimelineItem.KindCase.PLAN -> {
             var full by rememberSaveable(item.id) { mutableStateOf(false) }
             val pl = item.plan
-            val md = pl.markdown
-            val folds = planFolds(md, 14)
-            val cut = folds && !full
-            val doc = if (cut) {
-                if (pl.hasFoldedDocument()) pl.foldedDocument
-                else remember(md) { parseMarkdownDocument(md.lines().take(14).joinToString("\n")) }
+            val folds = pl.hasFoldedDocument()
+            val doc = if (folds && !full) {
+                pl.foldedDocument
             } else {
-                rememberResolvedMarkdown(pl.document, pl.hasDocument(), md)
+                rememberResolvedMarkdown(pl.document, pl.hasDocument(), pl.markdown)
             }
             Column(Modifier.padding(horizontal = ChatSide, vertical = 8.dp).fillMaxWidth().clip(Radii.R18).background(p.gbg).padding(14.dp)) {
                 Text(copy(UiMessages.modesPlan()), style = T.s13b, color = p.ink2, modifier = Modifier.padding(bottom = 6.dp))

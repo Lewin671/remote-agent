@@ -61,13 +61,6 @@ class SessionViewTest {
     @get:Rule(order = 3) val appJobs = appFixture.stopJobs(ui)
 
     @Test
-    fun aPlanOfMoreLinesThanItsPreviewCanBeOpenedHoweverItLaysOut() {
-        assertEquals(true, planFolds((1..7).joinToString("\n") { "$it. 步骤" }, 6))
-        // One long paragraph is a single line to count: whether it is cut is the layout's to say.
-        assertEquals(false, planFolds("先把筛选条件抽成一个 hook，".repeat(40), 6))
-    }
-
-    @Test
     fun coreSessionGoldensRenderDockComposerTimelineAndWindowedHistory() {
         val approval = ScreenGoldenLoader.sessionView("session_approval_flow", "pendingApprovalDock")
         val question = ScreenGoldenLoader.sessionView("session_question_plan", "questionStep0")

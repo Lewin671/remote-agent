@@ -121,47 +121,6 @@ struct ArrowText: View {
     }
 }
 
-/// Text held to `lines` lines, which says whether that cut it. How many
-/// lines a text takes is only known once it is laid out: one long
-/// paragraph is one line to count and many to draw.
-struct CutText: View {
-    private let text: String
-    private let style: Font
-    private let color: Color
-    private let lines: Int
-    @Binding private var cut: Bool
-    @Environment(\.chatDiagnosticEntity) private var diagnosticEntity
-    @State private var shown: CGFloat = 0
-    @State private var whole: CGFloat = 0
-
-    init(_ text: String, style: Font, color: Color, lines: Int, cut: Binding<Bool>) {
-        self.text = text
-        self.style = style
-        self.color = color
-        self.lines = lines
-        _cut = cut
-    }
-
-    var body: some View {
-        let entity = diagnosticEntity
-        Text(text).font(style).ink(color).lineLimit(lines)
-            .onGeometryChange(for: CGFloat.self) { g in ChatDiagnosticRing.shared.measure(.cutShown, entity: entity) { g.size.height } } action: {
-                ChatDiagnosticRing.shared.record(.cutShown, entity: entity, Double($0)); shown = $0
-            }
-            .background {
-                // The same text at the same width with nothing held back, measured and not drawn.
-                Text(text).font(style).ink(color).fixedSize(horizontal: false, vertical: true).hidden()
-                    .onGeometryChange(for: CGFloat.self) { g in ChatDiagnosticRing.shared.measure(.cutWhole, entity: entity) { g.size.height } } action: {
-                        ChatDiagnosticRing.shared.record(.cutWhole, entity: entity, Double($0)); whole = $0
-                    }
-                    .accessibilityHidden(true)
-            }
-            .onChange(of: whole > shown + 0.5, initial: true) { _, isCut in
-                ChatDiagnosticRing.shared.record(.cutBinding, entity: entity, isCut ? 1 : 0); cut = isCut
-            }
-    }
-}
-
 /// A project's name: the last folder of its path.
 func projectName(_ key: String) -> String {
     key.split(separator: "/").last.map(String.init) ?? L10n.projectsUnknown()

@@ -604,7 +604,7 @@ struct PlanDock: View {
                 onOpen: onOpen,
                 extra: AnyView(TextAction(L10n.markdownExpand(), style: .subheadline, alignment: .trailing, arrow: true, action: onFull))
             ) {
-                Text(planPreview(plan.markdown, lines: .max)).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
+                Text(plan.plainPreview).font(.subheadline).lineSpacing(3).foregroundStyle(DS.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 4).padding(.bottom, 4)
             } actions: {

@@ -41,18 +41,5 @@ import Testing
         #expect(whenText(now - (4 * 3600 + 55 * 60) * 1000, now: now, zone: zone) == "9:05")
         #expect(whenText(now - 24 * 3600_000, now: now, zone: zone) == L10n.timeYesterday())
         #expect(whenText(now - 48 * 3600_000, now: now, zone: zone) == L10n.timeMonthDay(day: 27, month: 9))
-        #expect(plain("修 `bug`") == "修 bug")
-    }
-
-    // --- not in Android's tests: what the JVM does to text, kept the same here ---
-
-    @Test func previewsDropMarksTheWayJavasRegexDoes() {
-        #expect(plain("## 标题\n- 一\n> 引用\n**粗** [链接](http://x) ```go\ncode```") == "标题 一 引用 粗 链接 code")
-        // \s is ASCII only: an ideographic space inside is kept, the ones at the ends go with trim().
-        #expect(plain("\u{3000}a\u{3000}\u{3000}b \t c\u{3000}") == "a\u{3000}\u{3000}b c")
-        // \d is ASCII only: a full-width digit is no image number.
-        #expect(plain("[Image #１] x") == "[Image #１] x")
-        // A line mark only counts at the start of a line, and \r\n is one line break.
-        #expect(plain("a - b\r\n- c") == "a - b c")
     }
 }

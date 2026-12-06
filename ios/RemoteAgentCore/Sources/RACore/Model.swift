@@ -1,5 +1,5 @@
 // Remaining shell helpers: wall-clock timestamp, running timer, schedule title
-// clamping, one-line plan preview stripping, and relative disconnect time.
+// clamping, and relative disconnect time.
 import Foundation
 
 /// The wall clock in milliseconds since the epoch.
@@ -33,25 +33,6 @@ public func titleInput(_ text: String) -> String {
         }
     }
     return line.count <= titleMax ? String(line) : String(String.UnicodeScalarView(line.prefix(titleMax)))
-}
-
-private let plainPatterns: [(NSRegularExpression, String)] = [
-    (#"\[Image #[0-9]+\][ \t\n\x0B\f\r]*"#, ""),
-    (#"```[a-zA-Z0-9]*"#, ""),
-    (#"`([^`]*)`"#, "$1"),
-    (#"\*\*([^*]+)\*\*"#, "$1"),
-    (#"\[([^\]]+)\]\([^)]*\)"#, "$1"),
-    (#"(?:\A|(?<=[\n\u0085\u2028\u2029])|(?<=\r)(?!\n))[ \t\n\x0B\f\r]{0,3}(#{1,6}[ \t\n\x0B\f\r]+|[-*+][ \t\n\x0B\f\r]+|>[ \t\n\x0B\f\r]?)"#, ""),
-    (#"[ \t\n\x0B\f\r]+"#, " "),
-].map { (try! NSRegularExpression(pattern: $0.0), $0.1) }
-
-/// Text for one-line previews: Markdown marks and the CLIs' image placeholders removed.
-public func plain(_ text: String) -> String {
-    var t = text
-    for (re, template) in plainPatterns {
-        t = re.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: template)
-    }
-    return t.trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
 /// Short relative time, like the mockup: 刚刚, 3 分钟前, 9:12, 昨天, 9月27日.

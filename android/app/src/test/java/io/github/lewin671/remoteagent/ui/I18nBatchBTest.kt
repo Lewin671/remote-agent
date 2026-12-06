@@ -286,7 +286,12 @@ class I18nBatchBTest(private val locale: String) {
         val dock = SessionDockView.newBuilder()
             .setHasItem(true).setKind(SessionDockKind.SESSION_DOCK_KIND_PLAN).setItemId("plan").setObservedSeq(6)
             .setTitle(Text.newBuilder().setKey(UiMessages.listStatePlan().key))
-            .setPlan(SessionPlanDockView.newBuilder().setMarkdown(samplePlanMarkdown).addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(Text.newBuilder().setLiteral("Implement plan"))))
+            .setPlan(
+                SessionPlanDockView.newBuilder()
+                    .setMarkdown(samplePlanMarkdown)
+                    .setPlainPreview("Proposed plan\n1. Inspect the implementation\n2. Apply a focused change\n3. Verify behavior")
+                    .addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(Text.newBuilder().setLiteral("Implement plan"))),
+            )
             .build()
         val vm = sessionVm(dock = dock)
         show { SessionDock(vm, {}, {}, {}, {}) }; shot("plan-dock")

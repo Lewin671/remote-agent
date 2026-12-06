@@ -624,3 +624,36 @@ func TestToolCallDerivedFields(t *testing.T) {
 		}
 	})
 }
+
+func TestPlanFoldedDocumentAndDockPlainPreview(t *testing.T) {
+	short14 := strings.Repeat("line\n", 13) + "line"
+	long15 := strings.Repeat("line\n", 14) + "line15"
+	items := []*corev1.SessionTimelineItem{
+		{Id: "p14", Kind: &corev1.SessionTimelineItem_Plan{Plan: &corev1.SessionPlanItem{Markdown: short14}}},
+		{Id: "p15", Kind: &corev1.SessionTimelineItem_Plan{Plan: &corev1.SessionPlanItem{Markdown: long15}}},
+	}
+	populateTimelineMarkdown(nil, items)
+	if items[0].GetPlan().GetDocument() == nil || items[0].GetPlan().GetFoldedDocument() != nil {
+		t.Fatalf("14-line plan must not fold: doc=%v folded=%v", items[0].GetPlan().GetDocument() != nil, items[0].GetPlan().GetFoldedDocument() != nil)
+	}
+	if items[1].GetPlan().GetDocument() == nil || items[1].GetPlan().GetFoldedDocument() == nil {
+		t.Fatalf("15-line plan must populate folded_document")
+	}
+
+	st := NewState(nil)
+	in := world.SessionSnapshot{
+		Found:      true,
+		LiveLoaded: true,
+		Session:    &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}},
+		Projection: &projection.State{
+			Plan: &v1.PlanProposed{
+				Text: "## Plan\n| A | B |\n|---|---|\n| 1 | `x` |",
+			},
+		},
+	}
+	vm := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState())
+	want := "Plan\nA、B\n1、x"
+	if got := vm.GetDock().GetPlan().GetPlainPreview(); got != want {
+		t.Fatalf("Plan.PlainPreview = %q, want %q", got, want)
+	}
+}

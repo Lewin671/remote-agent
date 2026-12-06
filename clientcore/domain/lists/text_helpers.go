@@ -537,13 +537,7 @@ func collapseWhitespace(s string) string {
 	return strings.Join(strings.Fields(s), " ")
 }
 
-// Plain converts Markdown text into a single-line list preview.
-func Plain(text string, listSeparator ...string) string {
-	sep := "、"
-	if len(listSeparator) > 0 && listSeparator[0] != "" {
-		sep = listSeparator[0]
-	}
-	s := PreviewTableText(text, sep)
+func stripPlainMarkdown(s string) string {
 	s = stripImagePlaceholders(s)
 	s = stripCodeFences(s)
 	s = stripInlinePair(s, "`")
@@ -554,6 +548,33 @@ func Plain(text string, listSeparator ...string) string {
 		lines[i] = stripLineMarkdownPrefix(lines[i])
 	}
 	return collapseWhitespace(strings.Join(lines, "\n"))
+}
+
+// Plain converts Markdown text into a single-line list preview.
+func Plain(text string, listSeparator ...string) string {
+	sep := "、"
+	if len(listSeparator) > 0 && listSeparator[0] != "" {
+		sep = listSeparator[0]
+	}
+	return stripPlainMarkdown(PreviewTableText(text, sep))
+}
+
+// PlainMultiline converts Markdown into newline-separated plain lines for dock previews,
+// flattening table rows and dropping alignment and blank lines.
+func PlainMultiline(text string, listSeparator ...string) string {
+	sep := "、"
+	if len(listSeparator) > 0 && listSeparator[0] != "" {
+		sep = listSeparator[0]
+	}
+	normalized := strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+	s := PreviewTableText(normalized, sep)
+	var out []string
+	for _, line := range strings.Split(s, "\n") {
+		if p := stripPlainMarkdown(line); p != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, "\n")
 }
 
 // --- Approval / Skeleton / Title display helpers ---

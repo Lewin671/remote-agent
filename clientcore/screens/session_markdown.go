@@ -7,7 +7,7 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
-const androidCollapsedPlanLines = 14
+const collapsedPlanLines = 14
 
 func parseScreenMarkdown(st *State, md string) *corev1.MarkdownDocument {
 	if md == "" {
@@ -76,7 +76,7 @@ func populateTimelineMarkdown(st *State, items []*corev1.SessionTimelineItem) {
 		case *corev1.SessionTimelineItem_Plan:
 			if p := k.Plan; p != nil && p.Markdown != "" && p.Document == nil {
 				p.Document = parseScreenMarkdown(st, p.Markdown)
-				if prefix, folded := firstLinesIfLonger(p.Markdown, androidCollapsedPlanLines); folded {
+				if prefix, folded := firstLinesIfLonger(p.Markdown, collapsedPlanLines); folded {
 					p.FoldedDocument = parseScreenMarkdown(st, prefix)
 				}
 			}
