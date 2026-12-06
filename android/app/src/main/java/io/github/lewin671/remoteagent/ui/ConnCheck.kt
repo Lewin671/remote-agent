@@ -34,15 +34,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.proto.ConnCheckDirectRowView
 import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
 import io.github.lewin671.remoteagent.core.proto.MachineLatencyState
 import io.github.lewin671.remoteagent.core.proto.MachineLatencyView
 import io.github.lewin671.remoteagent.core.proto.MachineListCardView
+import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
-import java.text.NumberFormat
-import java.util.Locale
 import kotlinx.coroutines.delay
 
 @Composable
@@ -81,7 +79,7 @@ internal fun ConnCheckSheet(
     val isConnected = cc.connState == CoreConnState.CONN_STATE_CONNECTED
     val startedAt = cc.connStartedAtMs.takeIf { it > 0L }
     val hasConnStep = cc.connStep.isCoreTextNotEmpty()
-    val connecting = cc.isConnecting && hasConnStep && startedAt != null
+    val connecting = !isConnected && hasConnStep && startedAt != null
     var tick by remember(startedAt) { mutableStateOf(clock()) }
     LaunchedEffect(connecting, startedAt) {
         if (connecting) {
@@ -169,40 +167,40 @@ internal fun ConnCheckSheet(
         value = value,
     )
 
+    fun dotColor(dot: MachineStatusDot): Color? = when (dot) {
+        MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE -> p.green
+        MachineStatusDot.MACHINE_STATUS_DOT_ORANGE_STATIC -> p.orange
+        MachineStatusDot.MACHINE_STATUS_DOT_RED_STATIC -> p.red
+        MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC -> p.faint
+        else -> null
+    }
+
     @Composable
-    fun serverResult() = when (cc.serverState) {
-        ConnProbeState.CONN_PROBE_STATE_WORKING,
-        ConnProbeState.CONN_PROBE_STATE_SLOW -> {
-            val slow = cc.serverState == ConnProbeState.CONN_PROBE_STATE_SLOW
-            val formatted = formatLatencyMs(cc.latencyMs.toLong().coerceAtLeast(0L))
-            val label = copy(
-                if (slow) UiMessages.connectionLatencyMsSlow(formatted)
-                else UiMessages.connectionLatencyMs(formatted),
-            )
-            dotted(if (slow) p.faint else p.green, label)
-        }
-        ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE -> {
-            val err = uiText(cc.serverFailureText)
-                .ifEmpty { uiText(cc.lastFailureText) }
-                .ifEmpty { copy(UiMessages.connectionNoResponse()) }
-            Text(
-                err,
+    fun serverResult() {
+        val value = uiText(cc.serverValueText)
+        when (cc.serverState) {
+            ConnProbeState.CONN_PROBE_STATE_WORKING,
+            ConnProbeState.CONN_PROBE_STATE_SLOW -> {
+                val color = dotColor(cc.serverDot)
+                if (color != null) dotted(color, value)
+                else Text(value, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
+            }
+            ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE -> Text(
+                value.ifEmpty { copy(UiMessages.connectionNoResponse()) },
                 style = T.s17,
                 color = p.red,
                 textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(max = 168.dp),
             )
-        }
-        ConnProbeState.CONN_PROBE_STATE_NOT_CHECKED -> {
-            Text(
-                copy(UiMessages.connectionNotChecked()),
+            ConnProbeState.CONN_PROBE_STATE_NOT_CHECKED -> Text(
+                value.ifEmpty { copy(UiMessages.connectionNotChecked()) },
                 style = T.s17,
                 color = p.ink2,
                 maxLines = 1,
                 softWrap = false,
             )
+            else -> spinning(value.ifEmpty { copy(UiMessages.connectionChecking()) })
         }
-        else -> spinning(copy(UiMessages.connectionChecking()))
     }
 
     @Composable
@@ -233,18 +231,10 @@ internal fun ConnCheckSheet(
     }
 
     @Composable
-    fun machineLatencyRow(m: MachineListCardView, directRow: ConnCheckDirectRowView?, latency: MachineLatencyView) {
+    fun machineLatencyRow(m: MachineListCardView, latency: MachineLatencyView) {
         val name = m.name.ifEmpty { m.machineId }
         val tagA11y = uiText(m.disambiguatorA11Y)
-        val summary = when {
-            latency.summaryOverrideText.isCoreTextNotEmpty() -> uiText(latency.summaryOverrideText)
-            directRow != null && directRow.visible -> {
-                val statusWord = uiText(directRow.statusText)
-                val detailWord = uiText(directRow.detailText).takeIf { it.isNotEmpty() }
-                listOfNotNull(statusWord.takeIf { it.isNotEmpty() }, detailWord).joinToString(" · ")
-            }
-            else -> ""
-        }
+        val summary = uiText(latency.routeSummaryText)
         val a11y = uiText(latency.a11YText)
         val rowMod = Modifier
             .fillMaxWidth()
@@ -315,20 +305,10 @@ internal fun ConnCheckSheet(
         SheetHead(copy(UiMessages.homeConnectionCheck()), copy(UiMessages.commonDone()), onClose)
         Column(Modifier.fillMaxWidth().clip(Radii.R18).background(if (LocalOnSoft.current) p.raised else p.gbg)) {
             standardLine(copy(UiMessages.connectionLivePush())) {
-                val connLabel = when (cc.connState) {
-                    CoreConnState.CONN_STATE_CONNECTED -> copy(UiMessages.connectionConnected())
-                    CoreConnState.CONN_STATE_CONNECTING -> copy(UiMessages.connectionConnectingConnCheck())
-                    CoreConnState.CONN_STATE_RECONNECTING -> copy(UiMessages.connectionReconnectingConnCheck())
-                    else ->
-                        if (cc.everOnline) copy(UiMessages.connectionReconnectingConnCheck())
-                        else copy(UiMessages.connectionUnreachable())
-                }
-                val dotColor = when {
-                    isConnected -> p.green
-                    cc.everOnline || cc.connState == CoreConnState.CONN_STATE_RECONNECTING -> p.orange
-                    else -> p.faint
-                }
-                dotted(dotColor, connLabel)
+                val label = uiText(cc.livePushText)
+                val color = dotColor(cc.livePushDot)
+                if (color != null) dotted(color, label)
+                else Text(label, style = T.s17.digits(), color = p.ink2, maxLines = 1, softWrap = false)
             }
             HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
             val network = cc.networkAvailable
@@ -339,9 +319,8 @@ internal fun ConnCheckSheet(
             standardLine(copy(UiMessages.securityServer()), serverAddress.substringAfter("://")) { serverResult() }
             for (m in settingsView.machinesList) {
                 HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
-                val directRow: ConnCheckDirectRowView? = if (m.online && m.member && m.hasDirectRow()) m.directRow else null
                 if (m.online && m.hasLatency()) {
-                    machineLatencyRow(m, directRow, m.latency)
+                    machineLatencyRow(m, m.latency)
                 } else {
                     standardLine(m.name.ifEmpty { m.machineId }, tag = m.disambiguator, tagA11y = uiText(m.disambiguatorA11Y)) {
                         if (!m.online) {
@@ -361,26 +340,21 @@ internal fun ConnCheckSheet(
         }
         if (!isConnected) {
             val rawFailure = uiText(cc.lastFailureText)
-            Hint(
-                when {
-                    connecting -> {
-                        val seconds = ((tick - startedAt!!) / 1000).coerceAtLeast(0)
-                        val failureClause = if (rawFailure.isEmpty()) "" else copy(UiMessages.connectionLastFailure(rawFailure))
-                        copy(
-                            UiMessages.connectionSecElapsed(
-                                seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                                uiText(cc.connStep),
-                                failureClause,
-                                copy(if (cc.everOnline) UiMessages.connectionReconnectingConnCheckLabel() else UiMessages.connectionConnectingConnCheckLabel()),
-                            ),
-                        )
-                    }
-                    rawFailure.isNotEmpty() -> copy(UiMessages.connectionLivePushIsNotConnectedSessionChangesMayBe(rawFailure))
-                    !cc.networkAvailable || cc.connState == CoreConnState.CONN_STATE_NO_NETWORK ->
-                        copy(UiMessages.connectionThisDeviceHasNoNetworkItWillReconnectWhen())
-                    else -> copy(UiMessages.connectionLivePushIsNotConnected())
-                },
-            )
+            val msg = if (connecting) {
+                val seconds = ((tick - startedAt!!) / 1000).coerceAtLeast(0)
+                val failureClause = if (rawFailure.isEmpty()) "" else copy(UiMessages.connectionLastFailure(rawFailure))
+                copy(
+                    UiMessages.connectionSecElapsed(
+                        seconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                        uiText(cc.connStep),
+                        failureClause,
+                        copy(if (cc.everOnline) UiMessages.connectionReconnectingConnCheckLabel() else UiMessages.connectionConnectingConnCheckLabel()),
+                    ),
+                )
+            } else {
+                uiText(cc.disconnectedHintText)
+            }
+            if (msg.isNotEmpty()) Hint(msg)
         }
         Hint(uiText(cc.footerText))
         Btns(Modifier.padding(top = 12.dp)) {
@@ -469,6 +443,3 @@ private fun formatQualitySummary(groups: List<Pair<String, List<Pair<String, Str
             for ((k, v) in rows) appendLine(if (v.isNotEmpty()) "$k: $v" else k)
         }
     }.trim()
-
-private fun formatLatencyMs(ms: Long): String =
-    NumberFormat.getIntegerInstance(Locale.US).format(ms)

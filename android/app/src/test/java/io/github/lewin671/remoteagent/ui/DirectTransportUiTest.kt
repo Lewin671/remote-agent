@@ -345,7 +345,8 @@ class DirectTransportUiTest {
                     .setLatency(
                         io.github.lewin671.remoteagent.core.proto.MachineLatencyView.newBuilder()
                             .setState(io.github.lewin671.remoteagent.core.proto.MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
-                            .setValueText(lit("40 ms")),
+                            .setValueText(lit("40 ms"))
+                            .setRouteSummaryText(lit("正在用直连")),
                     ),
             )
             .addMachines(
@@ -365,7 +366,8 @@ class DirectTransportUiTest {
                     .setLatency(
                         io.github.lewin671.remoteagent.core.proto.MachineLatencyView.newBuilder()
                             .setState(io.github.lewin671.remoteagent.core.proto.MachineLatencyState.MACHINE_LATENCY_STATE_DONE)
-                            .setValueText(lit("40 ms")),
+                            .setValueText(lit("40 ms"))
+                            .setRouteSummaryText(lit("正在用中继 · 两边的网络隔开了，不能直接连通")),
                     ),
             )
             .build()

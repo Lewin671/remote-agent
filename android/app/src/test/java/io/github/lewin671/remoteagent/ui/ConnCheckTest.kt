@@ -21,6 +21,7 @@ import io.github.lewin671.remoteagent.core.proto.DiagRowView
 import io.github.lewin671.remoteagent.core.proto.MachineLatencyState
 import io.github.lewin671.remoteagent.core.proto.MachineLatencyView
 import io.github.lewin671.remoteagent.core.proto.MachineListCardView
+import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.core.proto.TextArg as CoreTextArg
@@ -78,6 +79,49 @@ class ConnCheckTest {
             .setServerState(serverState)
             .setLatencyMs(latencyMs)
             .setMachinesBusy(machinesBusy)
+            .setLivePushText(
+                lit(
+                    when (connState) {
+                        CoreConnState.CONN_STATE_CONNECTED -> "已连接"
+                        CoreConnState.CONN_STATE_CONNECTING -> "连接中"
+                        CoreConnState.CONN_STATE_RECONNECTING -> "重连中"
+                        else -> if (everOnline) "重连中" else "连不上"
+                    },
+                ),
+            )
+            .setLivePushDot(
+                when {
+                    connState == CoreConnState.CONN_STATE_CONNECTED -> MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE
+                    everOnline || connState == CoreConnState.CONN_STATE_RECONNECTING -> MachineStatusDot.MACHINE_STATUS_DOT_ORANGE_STATIC
+                    else -> MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC
+                },
+            )
+        when (serverState) {
+            ConnProbeState.CONN_PROBE_STATE_WORKING -> {
+                cc.setServerValueText(lit("$latencyMs ms"))
+                cc.setServerDot(MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE)
+            }
+            ConnProbeState.CONN_PROBE_STATE_SLOW -> {
+                cc.setServerValueText(lit("$latencyMs ms · 较慢"))
+                cc.setServerDot(MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC)
+            }
+            ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE -> {
+                cc.setServerValueText(lit(serverFailure.ifEmpty { lastFailure.ifEmpty { "服务器没有回应" } }))
+            }
+            ConnProbeState.CONN_PROBE_STATE_NOT_CHECKED -> cc.setServerValueText(lit("未检测"))
+            else -> cc.setServerValueText(lit("检测中…"))
+        }
+        if (connState != CoreConnState.CONN_STATE_CONNECTED) {
+            cc.setDisconnectedHintText(
+                lit(
+                    when {
+                        lastFailure.isNotEmpty() -> "$hint" + "最近一次失败：$lastFailure"
+                        !networkAvailable || connState == CoreConnState.CONN_STATE_NO_NETWORK -> "本机网络不通，联网后会重新连接。"
+                        else -> "实时推送未连接。"
+                    },
+                ),
+            )
+        }
         if (connStep.isNotEmpty()) cc.setConnStep(lit(connStep))
         if (lastFailure.isNotEmpty()) cc.setLastFailureText(lit(lastFailure))
         if (serverFailure.isNotEmpty()) cc.setServerFailureText(lit(serverFailure))
@@ -440,6 +484,8 @@ class ConnCheckTest {
                         mixedVm.connCheck.toBuilder()
                             .setServerState(ConnProbeState.CONN_PROBE_STATE_SLOW)
                             .setLatencyMs(640)
+                            .setServerValueText(lit("640 ms · 较慢"))
+                            .setServerDot(MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC)
                             .setMachinesBusy(false),
                     )
                     .build()
@@ -450,7 +496,9 @@ class ConnCheckTest {
                     .setConnCheck(
                         mixedVm.connCheck.toBuilder()
                             .setServerState(ConnProbeState.CONN_PROBE_STATE_SLOW)
-                            .setLatencyMs(640),
+                            .setLatencyMs(640)
+                            .setServerValueText(lit("640 ms · 较慢"))
+                            .setServerDot(MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC),
                     )
                     .build()
             }

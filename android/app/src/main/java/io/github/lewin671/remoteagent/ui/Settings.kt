@@ -26,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmView
 import io.github.lewin671.remoteagent.core.proto.ExitIntentKind
@@ -99,15 +98,6 @@ fun SettingsScreen() {
     )
     if (checking) ConnCheckSheet { checking = false }
     if (updating) UpdateSheet { updating = false }
-}
-
-private fun connDotFor(vm: SettingsViewModel): MachineStatusDot = when {
-    !vm.online || vm.connCheck.serverState == ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE ->
-        MachineStatusDot.MACHINE_STATUS_DOT_RED_STATIC
-    vm.connCheck.serverState == ConnProbeState.CONN_PROBE_STATE_SLOW ||
-        vm.connCheck.serverState == ConnProbeState.CONN_PROBE_STATE_CHECKING ->
-        MachineStatusDot.MACHINE_STATUS_DOT_ORANGE_STATIC
-    else -> MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE
 }
 
 @Composable
@@ -258,7 +248,9 @@ internal fun SettingsScreenContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    StatusDotView(connDotFor(vm), size = 7.dp)
+                                    if (vm.connCheck.settingsDot != MachineStatusDot.MACHINE_STATUS_DOT_UNSPECIFIED) {
+                                        StatusDotView(vm.connCheck.settingsDot, size = 7.dp)
+                                    }
                                     if (serverDisplay.isNotEmpty()) {
                                         Text(
                                             serverDisplay,
