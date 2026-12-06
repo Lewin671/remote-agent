@@ -311,17 +311,6 @@ public interface SessionHeaderViewOrBuilder extends
   long getOfflineSinceMs();
 
   /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   * @return Whether the offlineText field is set.
-   */
-  boolean hasOfflineText();
-  /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   * @return The offlineText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getOfflineText();
-
-  /**
    * <code>.remoteagent.core.v1.ConnState conn_state = 37 [json_name = "connState"];</code>
    * @return The enum numeric value on the wire for connState.
    */
@@ -372,17 +361,6 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The endedAtMs.
    */
   long getEndedAtMs();
-
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   * @return Whether the endedText field is set.
-   */
-  boolean hasEndedText();
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   * @return The endedText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getEndedText();
 
   /**
    * <code>bool idle_closed = 45 [json_name = "idleClosed"];</code>

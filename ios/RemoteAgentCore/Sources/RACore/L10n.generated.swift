@@ -1387,7 +1387,6 @@ public enum L10n {
     public static func sessionIosMissing(locale: String = MessageLocale.current) -> String { f("session_ios_missing", locale) }
     public static func sessionIosReasoning(locale: String = MessageLocale.current) -> String { f("session_ios_reasoning", locale) }
     public static func sessionIosReplyArrived(agent: String, locale: String = MessageLocale.current) -> String { f("session_ios_reply_arrived", locale, [agent]) }
-    public static func sessionIosResumeFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_resume_failed", locale, [reason]) }
     public static func sessionIosSelectText(locale: String = MessageLocale.current) -> String { f("session_ios_select_text", locale) }
     public static func sessionIosSelectTextHint(locale: String = MessageLocale.current) -> String { f("session_ios_select_text_hint", locale) }
     public static func sessionIosTitleField(locale: String = MessageLocale.current) -> String { f("session_ios_title_field", locale) }
@@ -1426,7 +1425,7 @@ public enum L10n {
     public static func sessionReopenAgent(agent: String, name: String, locale: String = MessageLocale.current) -> String { f("session_reopen_agent", locale, [agent, name]) }
     public static func sessionReplyMoves(locale: String = MessageLocale.current) -> String { f("session_reply_moves", locale) }
     public static func sessionResume(locale: String = MessageLocale.current) -> String { f("session_resume", locale) }
-    public static func sessionResumeFailed(locale: String = MessageLocale.current) -> String { f("session_resume_failed", locale) }
+    public static func sessionResumeFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_resume_failed", locale, [reason]) }
     public static func sessionResumeNote(name: String, locale: String = MessageLocale.current) -> String { f("session_resume_note", locale, [name]) }
     public static func sessionResuming(locale: String = MessageLocale.current) -> String { f("session_resuming", locale) }
     public static func sessionScheduleSend(locale: String = MessageLocale.current) -> String { f("session_schedule_send", locale) }
@@ -3469,7 +3468,6 @@ public enum L10nMessage {
     public static func sessionIosMissing() -> LocalizedMessage { .init(key: "session_ios_missing") }
     public static func sessionIosReasoning() -> LocalizedMessage { .init(key: "session_ios_reasoning") }
     public static func sessionIosReplyArrived(agent: String) -> LocalizedMessage { .init(key: "session_ios_reply_arrived", arguments: [.string(agent)]) }
-    public static func sessionIosResumeFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_resume_failed", arguments: [.string(reason)]) }
     public static func sessionIosSelectText() -> LocalizedMessage { .init(key: "session_ios_select_text") }
     public static func sessionIosSelectTextHint() -> LocalizedMessage { .init(key: "session_ios_select_text_hint") }
     public static func sessionIosTitleField() -> LocalizedMessage { .init(key: "session_ios_title_field") }
@@ -3508,7 +3506,7 @@ public enum L10nMessage {
     public static func sessionReopenAgent(agent: String, name: String) -> LocalizedMessage { .init(key: "session_reopen_agent", arguments: [.string(agent), .string(name)]) }
     public static func sessionReplyMoves() -> LocalizedMessage { .init(key: "session_reply_moves") }
     public static func sessionResume() -> LocalizedMessage { .init(key: "session_resume") }
-    public static func sessionResumeFailed() -> LocalizedMessage { .init(key: "session_resume_failed") }
+    public static func sessionResumeFailed(reason: String) -> LocalizedMessage { .init(key: "session_resume_failed", arguments: [.string(reason)]) }
     public static func sessionResumeNote(name: String) -> LocalizedMessage { .init(key: "session_resume_note", arguments: [.string(name)]) }
     public static func sessionResuming() -> LocalizedMessage { .init(key: "session_resuming") }
     public static func sessionScheduleSend() -> LocalizedMessage { .init(key: "session_schedule_send") }
@@ -4670,9 +4668,9 @@ session.ios_select_text,session.ios_select_text_hint,session.ios_title_field,ses
 session.load_earlier_messages,session.loading_earlier,session.model_locked,session.no_effort,session.not_running
 session.notify_receipt,session.notify_receipt_expand,session.only_current,session.origin_elsewhere,session.origin_other
 session.other_session,session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume
-session.resume_failed,session.resuming,session.schedule_send,session.settings,session.skeleton,session.split
-session.switch_after_turn,session.switch_connected,session.switch_idle,session.terminal,session.thinking,session.title
-session.title_label,session.try_again,session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data
+session.resuming,session.schedule_send,session.settings,session.skeleton,session.split,session.switch_after_turn
+session.switch_connected,session.switch_idle,session.terminal,session.thinking,session.title,session.title_label
+session.try_again,session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data
 session.usage_entry_offline_none,session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about
 settings.account_quota,settings.account_security_title,settings.add_device_item,settings.add_first_computer
 settings.added,settings.appearance,settings.approval_timeout,settings.attachment_storage
@@ -5160,7 +5158,6 @@ session.ios_collapse_title=s:title
 session.ios_history_failed=s:reason
 session.ios_interrupt_failed=s:reason
 session.ios_reply_arrived=s:agent
-session.ios_resume_failed=s:reason
 session.ios_turn_k_tokens=i:count
 session.ios_turn_tokens=i:count
 session.max_effort=s:effort
@@ -5178,6 +5175,7 @@ session.offline_resume=s:name
 session.origin_terminal=s:name
 session.quiet_checks=s:times
 session.reopen_agent=s:agent,s:name
+session.resume_failed=s:reason
 session.resume_note=s:name
 session.scheduled_at=s:time
 session.starting_agent=s:agent,s:name

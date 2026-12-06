@@ -5,7 +5,6 @@ import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { SessionCommandStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
-  ComputerReachability,
   SessionDockKind,
   SessionSimpleCommandKind,
   SharedFileWebPreviewKind,
@@ -202,9 +201,7 @@ export function SessionScreenView({
     !!vm.composer?.pendingTray?.undo?.visible;
   const pending = (!header || (!header.found && !header.missing && !header.lookupFailed)) && !hasContent;
   const exited = !!header?.exited;
-  const reachabilityUnknown = header?.computerReachability === ComputerReachability.UNKNOWN;
-  const unlinked = !!header?.computerUnlinked && !reachabilityUnknown;
-  const showEndCard = exited || unlinked;
+  const showEndCard = !!vm.bottomCard?.visible;
   const currentApprovalId = dock?.hasItem && dock.kind === SessionDockKind.APPROVAL && dock.detail.case === "approval" ? dock.detail.value.approvalId : "";
   if (currentApprovalId) {
     approvalsRef.current.seen.add(currentApprovalId);

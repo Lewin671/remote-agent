@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2130).apply {
+    HashMap<String, Int>(2129).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1151,7 +1151,6 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["session.rename_title"] = R.string.session_rename_title
     m["session.reply_moves"] = R.string.session_reply_moves
     m["session.resume"] = R.string.session_resume
-    m["session.resume_failed"] = R.string.session_resume_failed
     m["session.resuming"] = R.string.session_resuming
     m["session.schedule_send"] = R.string.session_schedule_send
     m["session.settings"] = R.string.session_settings
@@ -1172,10 +1171,10 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["session.usage_entry_read_failed"] = R.string.session_usage_entry_read_failed
     m["session.usage_entry_title"] = R.string.session_usage_entry_title
     m["session.view"] = R.string.session_view
+    m["settings.about"] = R.string.settings_about
 }
 
 private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
-    m["settings.about"] = R.string.settings_about
     m["settings.account_quota"] = R.string.settings_account_quota
     m["settings.account_security_title"] = R.string.settings_account_security_title
     m["settings.add_device_item"] = R.string.settings_add_device_item
@@ -1325,10 +1324,10 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.notifications_scheduled_results_desc"] = R.string.settings_notifications_scheduled_results_desc
     m["settings.notifications_security_footer"] = R.string.settings_notifications_security_footer
     m["settings.notifications_show_content_desc"] = R.string.settings_notifications_show_content_desc
+    m["settings.notifications_show_content_title"] = R.string.settings_notifications_show_content_title
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
-    m["settings.notifications_show_content_title"] = R.string.settings_notifications_show_content_title
     m["settings.notifications_subtitle"] = R.string.settings_notifications_subtitle
     m["settings.notifications_summary_off"] = R.string.settings_notifications_summary_off
     m["settings.notifications_summary_on"] = R.string.settings_notifications_summary_on
@@ -1478,10 +1477,10 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.keyboard"] = R.string.terminal_keyboard
     m["terminal.left"] = R.string.terminal_left
     m["terminal.live"] = R.string.terminal_live
+    m["terminal.read_failed"] = R.string.terminal_read_failed
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
-    m["terminal.read_failed"] = R.string.terminal_read_failed
     m["terminal.reading"] = R.string.terminal_reading
     m["terminal.readonly"] = R.string.terminal_readonly
     m["terminal.reconnect"] = R.string.terminal_reconnect
@@ -1631,10 +1630,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_verdict_all_failed"] = R.string.transport_diag_verdict_all_failed
     m["transport.diag_verdict_budget"] = R.string.transport_diag_verdict_budget
     m["transport.diag_verdict_cancelled"] = R.string.transport_diag_verdict_cancelled
+    m["transport.diag_verdict_channel"] = R.string.transport_diag_verdict_channel
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.diag_verdict_channel"] = R.string.transport_diag_verdict_channel
     m["transport.diag_verdict_confirm"] = R.string.transport_diag_verdict_confirm
     m["transport.diag_verdict_connected"] = R.string.transport_diag_verdict_connected
     m["transport.diag_verdict_create_failed"] = R.string.transport_diag_verdict_create_failed
@@ -2046,7 +2045,6 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["session.android_history_tail_failed"] = UiMessageSpec(R.string.session_android_history_tail_failed, arrayOf("reason"))
     m["session.android_interrupt_failed"] = UiMessageSpec(R.string.session_android_interrupt_failed, arrayOf("reason"))
     m["session.android_interrupted_by"] = UiMessageSpec(R.string.session_android_interrupted_by, arrayOf("origin"))
-    m["session.android_resume_failed"] = UiMessageSpec(R.string.session_android_resume_failed, arrayOf("reason"))
     m["session.compact_failed"] = UiMessageSpec(R.string.session_compact_failed, arrayOf("reason"))
     m["session.context_tokens"] = UiMessageSpec(R.string.session_context_tokens, arrayOf("total", "used"))
     m["session.context_used"] = UiMessageSpec(R.string.session_context_used, arrayOf("percent"))
@@ -2072,6 +2070,7 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["session.origin_terminal"] = UiMessageSpec(R.string.session_origin_terminal, arrayOf("name"))
     m["session.quiet_checks"] = UiMessageSpec(R.string.session_quiet_checks, arrayOf("times"))
     m["session.reopen_agent"] = UiMessageSpec(R.string.session_reopen_agent, arrayOf("agent", "name"))
+    m["session.resume_failed"] = UiMessageSpec(R.string.session_resume_failed, arrayOf("reason"))
     m["session.resume_note"] = UiMessageSpec(R.string.session_resume_note, arrayOf("name"))
     m["session.scheduled_at"] = UiMessageSpec(R.string.session_scheduled_at, arrayOf("time"))
     m["session.starting_agent"] = UiMessageSpec(R.string.session_starting_agent, arrayOf("agent", "name"))

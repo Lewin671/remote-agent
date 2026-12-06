@@ -1729,7 +1729,7 @@ export const messages = {
   "session.reopen_agent": "Reopen {agent} on {name}",
   "session.reply_moves": "After you reply, this conversation will move to the session list",
   "session.resume": "Resume session",
-  "session.resume_failed": "Could not resume",
+  "session.resume_failed": "Could not resume: {reason}",
   "session.resume_note": "Resume reopens it on {name} with the same settings. All history is kept.",
   "session.resuming": "Resuming…",
   "session.schedule_send": "Schedule message…",

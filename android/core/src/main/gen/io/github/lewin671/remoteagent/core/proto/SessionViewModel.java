@@ -506,6 +506,54 @@ public  final class SessionViewModel extends
     bitField0_ = (bitField0_ & ~0x00000080);
   }
 
+  public static final int BOTTOM_CARD_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.SessionBottomCardView bottomCard_;
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBottomCard() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionBottomCardView getBottomCard() {
+    return bottomCard_ == null ? io.github.lewin671.remoteagent.core.proto.SessionBottomCardView.getDefaultInstance() : bottomCard_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBottomCard(io.github.lewin671.remoteagent.core.proto.SessionBottomCardView value) {
+    value.getClass();  // minimal bytecode null check
+    bottomCard_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeBottomCard(io.github.lewin671.remoteagent.core.proto.SessionBottomCardView value) {
+    value.getClass();  // minimal bytecode null check
+    if (bottomCard_ != null &&
+        bottomCard_ != io.github.lewin671.remoteagent.core.proto.SessionBottomCardView.getDefaultInstance()) {
+      bottomCard_ =
+        io.github.lewin671.remoteagent.core.proto.SessionBottomCardView.newBuilder(bottomCard_).mergeFrom(value).buildPartial();
+    } else {
+      bottomCard_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   */
+  private void clearBottomCard() {
+    bottomCard_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1088,6 +1136,53 @@ public  final class SessionViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBottomCard() {
+      return instance.hasBottomCard();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionBottomCardView getBottomCard() {
+      return instance.getBottomCard();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+     */
+    public Builder setBottomCard(io.github.lewin671.remoteagent.core.proto.SessionBottomCardView value) {
+      copyOnWrite();
+      instance.setBottomCard(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+     */
+    public Builder setBottomCard(
+        io.github.lewin671.remoteagent.core.proto.SessionBottomCardView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBottomCard(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+     */
+    public Builder mergeBottomCard(io.github.lewin671.remoteagent.core.proto.SessionBottomCardView value) {
+      copyOnWrite();
+      instance.mergeBottomCard(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+     */
+    public Builder clearBottomCard() {  copyOnWrite();
+      instance.clearBottomCard();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionViewModel)
   }
   @java.lang.Override
@@ -1116,11 +1211,12 @@ public  final class SessionViewModel extends
             "loadingEarlierMessages_",
             "loadEarlierLabel_",
             "loadingEarlierLabel_",
+            "bottomCard_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u1009\u0002\u0005\u1009\u0003\u0006\u1009\u0004\u0007" +
-              "\u1009\u0005\b\u0007\t\u0007\n\u1009\u0006\u000b\u1009\u0007";
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
+              "\u1009\u0001\u0004\u1009\u0002\u0005\u1009\u0003\u0006\u1009\u0004\u0007\u1009\u0005" +
+              "\b\u0007\t\u0007\n\u1009\u0006\u000b\u1009\u0007\f\u1009\b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

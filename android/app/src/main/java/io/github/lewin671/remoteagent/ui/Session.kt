@@ -83,7 +83,6 @@ import io.github.lewin671.remoteagent.core.CORE_SESSION_WINDOW_LIMIT
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
-import io.github.lewin671.remoteagent.core.proto.ComputerReachability
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
@@ -881,44 +880,29 @@ private fun BottomArea(
     onApproval: (String) -> Unit,
     onSent: () -> Unit,
 ) {
-    val copy = uiText()
     val p = pal
     val remote = LocalRemote.current
-    val header = vm.header
 
-    if (header.exited) {
-        val resumeSlot = vm.actions.resume
-        val resuming = resumeSlot.busy || resumeSlot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
-        val err = if (resumeSlot.hasErrorText()) uiText(resumeSlot.errorText) else ""
+    if (vm.bottomCard.visible) {
+        val card = vm.bottomCard
+        val err = if (card.hasErrorText()) uiText(card.errorText) else ""
         EndCard(
-            if (resuming) copy(UiMessages.sessionResuming()) else copy(UiMessages.sessionEnded()),
-            listOfNotNull(
-                if (header.hasEndedText()) uiText(header.endedText).ifEmpty { null } else null,
-                if (vm.actions.hasResumeNote()) uiText(vm.actions.resumeNote).ifEmpty { null } else null,
-            ).joinToString(" "),
-            running = resuming,
+            uiText(card.title),
+            if (card.hasBody()) uiText(card.body) else "",
+            running = card.running,
         ) {
-            if (vm.actions.canResume && !resuming) {
+            if (card.showResumeAction) {
                 PillButton(
-                    if (err.isNotEmpty()) copy(UiMessages.sessionTryAgain()) else copy(UiMessages.sessionResume()),
-                    {
-                        remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_RESUME)
-                    },
+                    uiText(card.resumeLabel),
+                    { remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_RESUME) },
                     Modifier.fillMaxWidth().padding(top = 14.dp),
-                    if (err.isNotEmpty()) ButtonKind.SECONDARY else ButtonKind.INK,
-                    enabled = vm.actions.canResume,
+                    if (card.resumePrimary) ButtonKind.INK else ButtonKind.SECONDARY,
                 )
             }
             if (err.isNotEmpty()) {
-                Text(copy(UiMessages.sessionAndroidResumeFailed(reason = err)), color = p.red, style = T.s13, modifier = Modifier.padding(top = 8.dp))
+                Text(err, color = p.red, style = T.s13, modifier = Modifier.padding(top = 8.dp))
             }
         }
-        return
-    }
-
-    if (header.computerUnlinked && header.computerReachability != ComputerReachability.COMPUTER_REACHABILITY_UNKNOWN) {
-        val offlineNote = uiText(header.offlineText).ifEmpty { copy(UiMessages.projectsComputerOffline()) }
-        EndCard(copy(UiMessages.newSessionMachineOffline(name = uiText(header.computerName))), offlineNote) {}
         return
     }
 

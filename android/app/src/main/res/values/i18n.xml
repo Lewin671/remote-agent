@@ -1458,7 +1458,6 @@
     <string name="session_android_history_tail_failed">"后面的记录没读到：%1$s"</string>
     <string name="session_android_interrupt_failed">"没能中断：%1$s"</string>
     <string name="session_android_interrupted_by">"已中断（%1$s）"</string>
-    <string name="session_android_resume_failed">"恢复失败：%1$s"</string>
     <string name="session_android_thinking" formatted="false">"思考过程"</string>
     <string name="session_android_unknown" formatted="false">"未知会话"</string>
     <string name="session_approval_resolved" formatted="false">"这条审批已经处理了。"</string>
@@ -1538,7 +1537,7 @@
     <string name="session_reopen_agent">"在 %2$s 上重新打开 %1$s"</string>
     <string name="session_reply_moves" formatted="false">"回复后，这个对话会移到会话列表"</string>
     <string name="session_resume" formatted="false">"恢复会话"</string>
-    <string name="session_resume_failed" formatted="false">"恢复失败"</string>
+    <string name="session_resume_failed">"恢复失败：%1$s"</string>
     <string name="session_resume_note">"恢复会在 %1$s 上用同样的设置重新打开它，聊天记录都在。"</string>
     <string name="session_resuming" formatted="false">"正在恢复…"</string>
     <string name="session_schedule_send" formatted="false">"定时发送…"</string>

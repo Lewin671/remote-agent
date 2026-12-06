@@ -167,6 +167,7 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 		event     *corev1.Event
 		checkCmd  func(t *testing.T, cmd *v1.Command)
 		slotField func(vm *corev1.SessionViewModel) *corev1.SessionCommandState
+		slotKey   string
 	}{
 		{
 			name:    "interrupt",
@@ -221,7 +222,7 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 					t.Fatalf("expected ResumeSession(s-1), got %+v", cmd.Kind)
 				}
 			},
-			slotField: func(vm *corev1.SessionViewModel) *corev1.SessionCommandState { return vm.Actions.Resume },
+			slotKey: "resume:s-1",
 		},
 		{
 			name: "fork",
@@ -306,9 +307,14 @@ func TestSessionSemanticSimpleAndModeCommands(t *testing.T) {
 			if err != nil {
 				t.Fatalf("View(Session): %v", err)
 			}
-			slot := tc.slotField(vm.GetSession())
-			if slot.SucceededSeq != 1 {
-				t.Fatalf("expected succeeded_seq=1, got %d", slot.SucceededSeq)
+			var gotSeq uint64
+			if tc.slotField != nil {
+				gotSeq = tc.slotField(vm.GetSession()).SucceededSeq
+			} else {
+				gotSeq = c.m.sessions.uiBySession["s-1"].SlotSucceededSeq[tc.slotKey]
+			}
+			if gotSeq != 1 {
+				t.Fatalf("expected succeeded_seq=1, got %d", gotSeq)
 			}
 		})
 	}

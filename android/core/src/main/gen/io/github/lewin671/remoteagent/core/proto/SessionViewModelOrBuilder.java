@@ -121,4 +121,15 @@ public interface SessionViewModelOrBuilder extends
    * @return The loadingEarlierLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   * @return Whether the bottomCard field is set.
+   */
+  boolean hasBottomCard();
+  /**
+   * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
+   * @return The bottomCard.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionBottomCardView getBottomCard();
 }

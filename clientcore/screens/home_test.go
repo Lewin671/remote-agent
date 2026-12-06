@@ -384,8 +384,8 @@ func TestBuildHomeAndSessionColdStartReachabilityUnknown(t *testing.T) {
 			if sessVM.Header.ComputerUnlinked != tc.wantUnlinked {
 				t.Fatalf("expected ComputerUnlinked=%v, got %v", tc.wantUnlinked, sessVM.Header.ComputerUnlinked)
 			}
-			if tc.reachabilityUnknown && sessVM.Header.OfflineText != nil {
-				t.Fatalf("expected nil OfflineText during ReachabilityUnknown, got %+v", sessVM.Header.OfflineText)
+			if tc.reachabilityUnknown && sessVM.BottomCard.GetVisible() {
+				t.Fatalf("expected BottomCard hidden during ReachabilityUnknown, got %+v", sessVM.BottomCard)
 			}
 			if sessVM.Composer == nil || sessVM.Composer.Enabled != tc.wantEnabled {
 				t.Fatalf("expected Composer.Enabled=%v, got %+v", tc.wantEnabled, sessVM.Composer)

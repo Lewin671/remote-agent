@@ -1244,7 +1244,7 @@ export interface MessageArgs {
   "session.reopen_agent": { agent: string; name: string };
   "session.reply_moves": { [name: string]: never };
   "session.resume": { [name: string]: never };
-  "session.resume_failed": { [name: string]: never };
+  "session.resume_failed": { reason: string };
   "session.resume_note": { name: string };
   "session.resuming": { [name: string]: never };
   "session.schedule_send": { [name: string]: never };
@@ -3529,7 +3529,7 @@ export const defaultMessages = {
   "session.reopen_agent": "在 {name} 上重新打开 {agent}",
   "session.reply_moves": "回复后，这个对话会移到会话列表",
   "session.resume": "恢复会话",
-  "session.resume_failed": "恢复失败",
+  "session.resume_failed": "恢复失败：{reason}",
   "session.resume_note": "恢复会在 {name} 上用同样的设置重新打开它，聊天记录都在。",
   "session.resuming": "正在恢复…",
   "session.schedule_send": "定时发送…",

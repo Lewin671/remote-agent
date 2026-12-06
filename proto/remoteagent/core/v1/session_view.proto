@@ -44,6 +44,18 @@ message SessionViewModel {
   bool loading_earlier_messages = 9;
   Text load_earlier_label = 10;
   Text loading_earlier_label = 11;
+  SessionBottomCardView bottom_card = 12;
+}
+
+message SessionBottomCardView {
+  bool visible = 1;
+  bool running = 2;
+  Text title = 3;
+  Text body = 4;
+  bool show_resume_action = 5;
+  Text resume_label = 6;
+  bool resume_primary = 7;
+  Text error_text = 8;
 }
 
 message SessionCapabilitiesView {
@@ -84,8 +96,8 @@ enum ComputerReachability {
 }
 
 message SessionHeaderView {
-  reserved 16, 18;
-  reserved "approval_mode_raw", "terminal_mode_override";
+  reserved 16, 18, 36, 44;
+  reserved "approval_mode_raw", "terminal_mode_override", "offline_text", "ended_text";
   bool found = 1;
   bool sessions_listed = 2;
   bool live_loaded = 3;
@@ -126,7 +138,6 @@ message SessionHeaderView {
   bool computer_online = 33;
   bool computer_unlinked = 34;
   int64 offline_since_ms = 35;
-  Text offline_text = 36;
   ConnState conn_state = 37;
 
   bool protocol_mismatch = 38;
@@ -136,7 +147,6 @@ message SessionHeaderView {
 
   bool exited = 42;
   int64 ended_at_ms = 43;
-  Text ended_text = 44;
   bool idle_closed = 45;
 
   string forked_from_id = 46;
@@ -270,18 +280,14 @@ message SessionMenuItemView {
 }
 
 message SessionActionsView {
-  reserved 15, 18, 20, 21, 25, 26, 31;
-  reserved "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "mode_locked";
+  reserved 6, 7, 8, 15, 18, 20, 21, 25, 26, 31;
+  reserved "can_resume", "resume", "resume_note", "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "mode_locked";
   bool can_interrupt = 1;
   SessionCommandState interrupt = 2;
 
   bool can_end = 3;
   SessionCommandState end = 4;
   Text end_confirm_note = 5;
-
-  bool can_resume = 6;
-  SessionCommandState resume = 7;
-  Text resume_note = 8;
 
   bool can_rename = 9;
   SessionCommandState rename = 10;

@@ -260,6 +260,7 @@ func BuildSessionView(
 	actions := buildSessionActions(in, st, ls, lm, header, caps, modelsResp, hasModels, modelsLoading, modelsErrText, modelsErr, ui)
 	dock := buildSessionDock(in, st, ls, lm, header, caps, ui)
 	composer := buildSessionComposer(in, st, ls, lm, header, caps, dock, ui)
+	bottomCard := buildSessionBottomCard(in, st, lm, header, composer, ui, sid)
 	timeline, refsBySeq := buildSessionTimeline(in, st, ls, lm, header, caps, win, ui)
 	imageViewer := images.BuildViewerView(
 		ui.ViewerOpen,
@@ -293,6 +294,7 @@ func BuildSessionView(
 		LoadingEarlierMessages: loadingEarlierMessages,
 		LoadEarlierLabel:       loadEarlierLabel,
 		LoadingEarlierLabel:    loadingEarlierLabel,
+		BottomCard:             bottomCard,
 	}
 }
 

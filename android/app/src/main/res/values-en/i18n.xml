@@ -1542,7 +1542,6 @@
     <string name="session_android_history_tail_failed">"Could not load later records: %1$s"</string>
     <string name="session_android_interrupt_failed">"Could not interrupt: %1$s"</string>
     <string name="session_android_interrupted_by">"Interrupted (%1$s)"</string>
-    <string name="session_android_resume_failed">"Could not resume: %1$s"</string>
     <string name="session_android_thinking" formatted="false">"Thought process"</string>
     <string name="session_android_unknown" formatted="false">"Unknown session"</string>
     <string name="session_approval_resolved" formatted="false">"This approval has already been handled."</string>
@@ -1626,7 +1625,7 @@
     <string name="session_reopen_agent">"Reopen %1$s on %2$s"</string>
     <string name="session_reply_moves" formatted="false">"After you reply, this conversation will move to the session list"</string>
     <string name="session_resume" formatted="false">"Resume session"</string>
-    <string name="session_resume_failed" formatted="false">"Could not resume"</string>
+    <string name="session_resume_failed">"Could not resume: %1$s"</string>
     <string name="session_resume_note">"Resume reopens it on %1$s with the same settings. All history is kept."</string>
     <string name="session_resuming" formatted="false">"Resuming…"</string>
     <string name="session_schedule_send" formatted="false">"Schedule message…"</string>

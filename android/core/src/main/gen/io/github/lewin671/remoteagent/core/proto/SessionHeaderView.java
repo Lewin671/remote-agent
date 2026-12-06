@@ -1280,54 +1280,6 @@ public  final class SessionHeaderView extends
     offlineSinceMs_ = 0L;
   }
 
-  public static final int OFFLINE_TEXT_FIELD_NUMBER = 36;
-  private io.github.lewin671.remoteagent.core.proto.Text offlineText_;
-  /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasOfflineText() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getOfflineText() {
-    return offlineText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : offlineText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setOfflineText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    offlineText_ = value;
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeOfflineText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (offlineText_ != null &&
-        offlineText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      offlineText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(offlineText_).mergeFrom(value).buildPartial();
-    } else {
-      offlineText_ = value;
-    }
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-   */
-  private void clearOfflineText() {
-    offlineText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
-  }
-
   public static final int CONN_STATE_FIELD_NUMBER = 37;
   private int connState_;
   /**
@@ -1455,7 +1407,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasProtocolMismatchText() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text protocol_mismatch_text = 41 [json_name = "protocolMismatchText"];</code>
@@ -1471,7 +1423,7 @@ public  final class SessionHeaderView extends
   private void setProtocolMismatchText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     protocolMismatchText_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text protocol_mismatch_text = 41 [json_name = "protocolMismatchText"];</code>
@@ -1486,14 +1438,14 @@ public  final class SessionHeaderView extends
     } else {
       protocolMismatchText_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.Text protocol_mismatch_text = 41 [json_name = "protocolMismatchText"];</code>
    */
   private void clearProtocolMismatchText() {
     protocolMismatchText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int EXITED_FIELD_NUMBER = 42;
@@ -1546,54 +1498,6 @@ public  final class SessionHeaderView extends
   private void clearEndedAtMs() {
 
     endedAtMs_ = 0L;
-  }
-
-  public static final int ENDED_TEXT_FIELD_NUMBER = 44;
-  private io.github.lewin671.remoteagent.core.proto.Text endedText_;
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasEndedText() {
-    return ((bitField0_ & 0x00000400) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getEndedText() {
-    return endedText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : endedText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEndedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    endedText_ = value;
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeEndedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (endedText_ != null &&
-        endedText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      endedText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(endedText_).mergeFrom(value).buildPartial();
-    } else {
-      endedText_ = value;
-    }
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-   */
-  private void clearEndedText() {
-    endedText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int IDLE_CLOSED_FIELD_NUMBER = 45;
@@ -1677,7 +1581,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasForkedFromTitle() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
@@ -1693,7 +1597,7 @@ public  final class SessionHeaderView extends
   private void setForkedFromTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     forkedFromTitle_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
@@ -1708,14 +1612,14 @@ public  final class SessionHeaderView extends
     } else {
       forkedFromTitle_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text forked_from_title = 47 [json_name = "forkedFromTitle"];</code>
    */
   private void clearForkedFromTitle() {
     forkedFromTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int IS_SCHEDULED_FIELD_NUMBER = 48;
@@ -1873,7 +1777,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasCapabilities() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
@@ -1889,7 +1793,7 @@ public  final class SessionHeaderView extends
   private void setCapabilities(io.github.lewin671.remoteagent.core.proto.SessionCapabilitiesView value) {
     value.getClass();  // minimal bytecode null check
     capabilities_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
@@ -1904,14 +1808,14 @@ public  final class SessionHeaderView extends
     } else {
       capabilities_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
    */
   private void clearCapabilities() {
     capabilities_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int MISSING_TEXT_FIELD_NUMBER = 53;
@@ -1921,7 +1825,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasMissingText() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
@@ -1937,7 +1841,7 @@ public  final class SessionHeaderView extends
   private void setMissingText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     missingText_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
@@ -1952,14 +1856,14 @@ public  final class SessionHeaderView extends
     } else {
       missingText_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text missing_text = 53 [json_name = "missingText"];</code>
    */
   private void clearMissingText() {
     missingText_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int COMPUTER_REACHABILITY_FIELD_NUMBER = 54;
@@ -2011,7 +1915,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasDirectChip() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
@@ -2027,7 +1931,7 @@ public  final class SessionHeaderView extends
   private void setDirectChip(io.github.lewin671.remoteagent.core.proto.SessionDirectChipView value) {
     value.getClass();  // minimal bytecode null check
     directChip_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
@@ -2042,14 +1946,14 @@ public  final class SessionHeaderView extends
     } else {
       directChip_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.SessionDirectChipView direct_chip = 55 [json_name = "directChip"];</code>
    */
   private void clearDirectChip() {
     directChip_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static final int TASK_OWNED_FIELD_NUMBER = 56;
@@ -2111,7 +2015,7 @@ public  final class SessionHeaderView extends
    */
   @java.lang.Override
   public boolean hasLookupErrorText() {
-    return ((bitField0_ & 0x00008000) != 0);
+    return ((bitField0_ & 0x00002000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
@@ -2127,7 +2031,7 @@ public  final class SessionHeaderView extends
   private void setLookupErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     lookupErrorText_ = value;
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
@@ -2142,14 +2046,14 @@ public  final class SessionHeaderView extends
     } else {
       lookupErrorText_ = value;
     }
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text lookup_error_text = 58 [json_name = "lookupErrorText"];</code>
    */
   private void clearLookupErrorText() {
     lookupErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00008000);
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static final int MULTIPLE_MACHINES_FIELD_NUMBER = 59;
@@ -3697,53 +3601,6 @@ public  final class SessionHeaderView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasOfflineText() {
-      return instance.hasOfflineText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getOfflineText() {
-      return instance.getOfflineText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-     */
-    public Builder setOfflineText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setOfflineText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-     */
-    public Builder setOfflineText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setOfflineText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-     */
-    public Builder mergeOfflineText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeOfflineText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text offline_text = 36 [json_name = "offlineText"];</code>
-     */
-    public Builder clearOfflineText() {  copyOnWrite();
-      instance.clearOfflineText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ConnState conn_state = 37 [json_name = "connState"];</code>
      * @return The enum numeric value on the wire for connState.
      */
@@ -3973,53 +3830,6 @@ public  final class SessionHeaderView extends
     public Builder clearEndedAtMs() {
       copyOnWrite();
       instance.clearEndedAtMs();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasEndedText() {
-      return instance.hasEndedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getEndedText() {
-      return instance.getEndedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-     */
-    public Builder setEndedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setEndedText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-     */
-    public Builder setEndedText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEndedText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-     */
-    public Builder mergeEndedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeEndedText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text ended_text = 44 [json_name = "endedText"];</code>
-     */
-    public Builder clearEndedText() {  copyOnWrite();
-      instance.clearEndedText();
       return this;
     }
 
@@ -4802,7 +4612,6 @@ public  final class SessionHeaderView extends
             "computerOnline_",
             "computerUnlinked_",
             "offlineSinceMs_",
-            "offlineText_",
             "connState_",
             "protocolMismatch_",
             "daemonProtocolVersion_",
@@ -4810,7 +4619,6 @@ public  final class SessionHeaderView extends
             "protocolMismatchText_",
             "exited_",
             "endedAtMs_",
-            "endedText_",
             "idleClosed_",
             "forkedFromId_",
             "forkedFromTitle_",
@@ -4832,14 +4640,14 @@ public  final class SessionHeaderView extends
             "frozenAtMs_",
           };
           java.lang.String info =
-              "\u0000=\u0000\u0001\u0001?=\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0000;\u0000\u0001\u0001?;\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
               "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0208\b\u0208\t\f\n\u0208" +
               "\u000b\f\f\f\r\u1009\u0002\u000e\u1009\u0003\u000f\f\u0011\u1009\u0004\u0013\u0208" +
               "\u0014\u0208\u0015\u0208\u0016\u1009\u0005\u0017\u0007\u0018\u0007\u0019\u0007\u001a" +
               "\u0004\u001b\u0002\u001c\u0002\u001d\u1009\u0006\u001e\u0007\u001f\u0208 \u1009\u0007" +
-              "!\u0007\"\u0007#\u0002$\u1009\b%\f&\u0007\'\u000b(\u000b)\u1009\t*\u0007+\u0002," +
-              "\u1009\n-\u0007.\u0208/\u1009\u000b0\u00071\u02082\u02083\u00074\u1009\f5\u1009\r" +
-              "6\f7\u1009\u000e8\u00079\u0007:\u1009\u000f;\u0007<\u0208=\u0007>\u0007?\u0002";
+              "!\u0007\"\u0007#\u0002%\f&\u0007\'\u000b(\u000b)\u1009\b*\u0007+\u0002-\u0007.\u0208" +
+              "/\u1009\t0\u00071\u02082\u02083\u00074\u1009\n5\u1009\u000b6\f7\u1009\f8\u00079\u0007" +
+              ":\u1009\r;\u0007<\u0208=\u0007>\u0007?\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

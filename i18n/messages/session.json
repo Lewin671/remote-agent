@@ -149,25 +149,6 @@
     "zh-CN": "已中断（{origin}）"
   },
   {
-    "en": "Could not resume: {reason}",
-    "key": "session.android_resume_failed",
-    "notes": "Android 批次 B：Session.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "恢复失败：{reason}"
-  },
-  {
     "en": "Thought process",
     "key": "session.android_thinking",
     "notes": "Android 批次 B：Chat.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
@@ -1028,25 +1009,6 @@
     "zh-CN": "{agent} 回复了"
   },
   {
-    "en": "Could not resume: {reason}",
-    "key": "session.ios_resume_failed",
-    "notes": "ChatPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "恢复失败：{reason}"
-  },
-  {
     "en": "Select text",
     "key": "session.ios_select_text",
     "notes": "MessageTextSelection.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
@@ -1795,10 +1757,15 @@
     "zh-CN": "恢复会话"
   },
   {
-    "en": "Could not resume",
+    "en": "Could not resume: {reason}",
     "key": "session.resume_failed",
-    "notes": "会话页的可视状态、历史提示或操作标签。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
+    "notes": "会话页顶栏、菜单、历史行或恢复卡。完整句，保持变量位置和原有标点。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 参数：reason 为当前操作的失败详情，保持原文。",
+    "params": {
+      "reason": {
+        "example": "Example",
+        "type": "string"
+      }
+    },
     "platforms": [
       "web",
       "android",
@@ -1808,7 +1775,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "恢复失败"
+    "zh-CN": "恢复失败：{reason}"
   },
   {
     "en": "Resume reopens it on {name} with the same settings. All history is kept.",

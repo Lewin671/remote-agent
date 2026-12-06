@@ -29,7 +29,6 @@ func buildSessionActions(
 	out := &corev1.SessionActionsView{
 		Interrupt: commandSlotState(ui, "interrupt:"+sid, nil, nil),
 		End:       commandSlotState(ui, "stop:"+sid, nil, nil),
-		Resume:    commandSlotState(ui, "resume:"+sid, nil, nil),
 		Rename:    commandSlotState(ui, "rename:"+sid, nil, nil),
 		Fork:      commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
 		Compact:   commandSlotState(ui, "compact:"+sid, nil, nil),
@@ -67,12 +66,6 @@ func buildSessionActions(
 	machineDisplay := lists.MachineName(lm, "")
 	if machineDisplay != "" {
 		out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.Str("name", machineDisplay))
-	}
-	out.CanResume = onlineReady && exited && !slotBlocked(out.Resume)
-	if exited && !header.ComputerOnline && header.ComputerReachability != corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN && machineDisplay != "" {
-		out.ResumeNote = text.Msg(text.KeySessionOfflineResume, text.Str("name", machineDisplay))
-	} else if machineDisplay != "" {
-		out.ResumeNote = text.Msg(text.KeySessionResumeNote, text.Str("name", machineDisplay))
 	}
 	out.CanRename = onlineReady && !slotBlocked(out.Rename)
 
@@ -289,6 +282,84 @@ func buildSessionActions(
 
 	out.UsageEntry = buildSessionUsageEntry(st, lm, caps, header.Model)
 	out.MenuItems = buildSessionMenuItems(in.Found, header, out, canSwitchMode)
+	return out
+}
+
+func buildSessionBottomCard(
+	in world.SessionSnapshot,
+	st *State,
+	lm *lists.Machine,
+	header *corev1.SessionHeaderView,
+	composer *corev1.SessionComposerView,
+	ui *SessionUIState,
+	sid string,
+) *corev1.SessionBottomCardView {
+	if header == nil || !header.Found {
+		return nil
+	}
+	unlinked := header.ComputerUnlinked && header.ComputerReachability != corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN
+	if !header.Exited && !unlinked {
+		return nil
+	}
+	out := &corev1.SessionBottomCardView{Visible: true}
+	if !header.Exited {
+		out.Title = firstText(composer.GetDisabledReason(), text.Msg(text.KeyNewSessionMachineOffline, text.ArgText("name", header.ComputerName)))
+		if lm != nil && !header.ComputerOnline {
+			if lm.LastSeenMs > 0 {
+				out.Body = text.Msg(text.KeySessionOfflineNote, text.ArgText("lastSeen", formatRelativeTime(lm.LastSeenMs, st.Cal)))
+			} else {
+				out.Body = text.Msg(text.KeyProjectsComputerOffline)
+			}
+		}
+		return out
+	}
+
+	resumeCmd := commandSlotState(ui, "resume:"+sid, nil, nil)
+	if isCommandBusy(resumeCmd) {
+		out.Running = true
+		out.Title = text.Msg(text.KeySessionResuming)
+		out.Body = text.Msg(text.KeySessionReopenAgent, text.ArgText("name", header.ComputerName), text.Str("agent", header.AgentName))
+		return out
+	}
+
+	out.Title = text.Msg(text.KeySessionEnded)
+	var endedPart, notePart *corev1.Text
+	if header.EndedAtMs > 0 {
+		endedPart = text.Msg(text.KeySessionEndedAt, text.ArgTimestamp("time", header.EndedAtMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
+	}
+	machineDisplay := lists.MachineName(lm, "")
+	switch {
+	case in.AccountControlLost || in.Removed:
+		notePart = text.Msg(text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused)
+	case header.ProtocolMismatch:
+		notePart = header.ProtocolMismatchText
+	case unlinked || (in.Conn != lists.ConnConnected && !st.DisplayGrace):
+		notePart = text.Msg(text.KeySessionConnectResume)
+	case !header.ComputerOnline && header.ComputerReachability != corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN:
+		if machineDisplay != "" {
+			notePart = text.Msg(text.KeySessionOfflineResume, text.Str("name", machineDisplay))
+		} else {
+			notePart = text.Msg(text.KeyProjectsComputerOffline)
+		}
+	case machineDisplay != "":
+		notePart = text.Msg(text.KeySessionResumeNote, text.Str("name", machineDisplay))
+	}
+	out.Body = text.JoinLiteral(" ", endedPart, notePart)
+
+	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
+	resumeBlocked := resumeCmd != nil && (resumeCmd.Expired || (resumeCmd.Frozen && !resumeCmd.CanAbandon))
+	if reason := commandFailedReason(resumeCmd); reason != nil {
+		out.ErrorText = text.Msg(text.KeySessionResumeFailed, text.ArgText("reason", reason))
+	}
+	if onlineReady && !resumeBlocked {
+		out.ShowResumeAction = true
+		if out.ErrorText != nil {
+			out.ResumeLabel = text.Msg(text.KeySessionTryAgain)
+		} else {
+			out.ResumeLabel = text.Msg(text.KeySessionResume)
+			out.ResumePrimary = true
+		}
+	}
 	return out
 }
 

@@ -940,3 +940,299 @@ func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
 		}
 	})
 }
+
+func TestSessionBottomCardProjection(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	endedAtMs := nowMs - 120_000
+	lastSeenMs := nowMs - 600_000
+
+	bodyKeys := func(txt *corev1.Text) []string {
+		if txt == nil {
+			return nil
+		}
+		if len(txt.Join) > 0 {
+			out := make([]string, 0, len(txt.Join))
+			for _, p := range txt.Join {
+				out = append(out, p.Key)
+			}
+			return out
+		}
+		return []string{txt.Key}
+	}
+
+	cases := []struct {
+		name         string
+		exited       bool
+		endedMs      int64
+		online       bool
+		lastSeenMs   int64
+		unlinked     bool
+		unknown      bool
+		conn         lists.ConnectionKind
+		controlLost  bool
+		daemonOld    bool
+		resumeRec    *SessionCommandRecord
+		wantVisible  bool
+		wantRunning  bool
+		wantTitle    string
+		wantBodyKeys []string
+		wantAction   bool
+		wantLabel    string
+		wantPrimary  bool
+		wantErrKey   string
+	}{
+		{
+			name:        "live_online_hidden",
+			online:      true,
+			conn:        lists.ConnConnected,
+			wantVisible: false,
+		},
+		{
+			name:        "live_offline_connected_keeps_composer",
+			online:      false,
+			conn:        lists.ConnConnected,
+			wantVisible: false,
+		},
+		{
+			name:        "live_reachability_unknown_hidden",
+			online:      false,
+			unlinked:    true,
+			unknown:     true,
+			conn:        lists.ConnReconnecting,
+			wantVisible: false,
+		},
+		{
+			name:         "live_unlinked_disconnected_last_online",
+			online:       true,
+			unlinked:     true,
+			conn:         lists.ConnOffline,
+			wantVisible:  true,
+			wantTitle:    text.KeyComposerIosConnectSend,
+			wantBodyKeys: nil,
+		},
+		{
+			name:         "live_unlinked_control_lost_offline_with_last_seen",
+			online:       false,
+			lastSeenMs:   lastSeenMs,
+			unlinked:     true,
+			conn:         lists.ConnConnected,
+			controlLost:  true,
+			wantVisible:  true,
+			wantTitle:    text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused,
+			wantBodyKeys: []string{text.KeySessionOfflineNote},
+		},
+		{
+			name:         "live_unlinked_offline_no_last_seen",
+			online:       false,
+			unlinked:     true,
+			conn:         lists.ConnOffline,
+			wantVisible:  true,
+			wantTitle:    text.KeyComposerIosConnectSend,
+			wantBodyKeys: []string{text.KeyProjectsComputerOffline},
+		},
+		{
+			name:         "ended_online_idle_with_time_includes_resume_note",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			conn:         lists.ConnConnected,
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionResumeNote},
+			wantAction:   true,
+			wantLabel:    text.KeySessionResume,
+			wantPrimary:  true,
+		},
+		{
+			name:         "ended_online_idle_without_time_avoids_duplicate_ended",
+			exited:       true,
+			online:       true,
+			conn:         lists.ConnConnected,
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionResumeNote},
+			wantAction:   true,
+			wantLabel:    text.KeySessionResume,
+			wantPrimary:  true,
+		},
+		{
+			name:         "ended_offline_explains_offline_resume",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       false,
+			conn:         lists.ConnConnected,
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionOfflineResume},
+		},
+		{
+			name:         "ended_unlinked_explains_connect_resume",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			unlinked:     true,
+			conn:         lists.ConnOffline,
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionConnectResume},
+		},
+		{
+			name:         "ended_protocol_mismatch_explains_update",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			conn:         lists.ConnConnected,
+			daemonOld:    true,
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionUpdateComputer},
+		},
+		{
+			name:         "ended_control_lost_explains_expired",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			conn:         lists.ConnConnected,
+			controlLost:  true,
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeyErrorsRemoteControlExpiredControlAndNewUploadsArePaused},
+		},
+		{
+			name:         "ended_resuming_pending_hides_action_and_error",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			conn:         lists.ConnConnected,
+			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING, ErrorText: text.Plain("stale")},
+			wantVisible:  true,
+			wantRunning:  true,
+			wantTitle:    text.KeySessionResuming,
+			wantBodyKeys: []string{text.KeySessionReopenAgent},
+		},
+		{
+			name:         "ended_resume_failed_online_shows_retry_secondary_and_error",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			conn:         lists.ConnConnected,
+			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED, ErrorText: text.Plain("tmux error")},
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionResumeNote},
+			wantAction:   true,
+			wantLabel:    text.KeySessionTryAgain,
+			wantPrimary:  false,
+			wantErrKey:   text.KeySessionResumeFailed,
+		},
+		{
+			name:         "ended_resume_failed_offline_hides_button_keeps_error_and_offline_note",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       false,
+			conn:         lists.ConnConnected,
+			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED, ErrorCode: "failed"},
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionOfflineResume},
+			wantErrKey:   text.KeySessionResumeFailed,
+		},
+		{
+			name:         "ended_resume_expired_blocks_button_surfaces_error",
+			exited:       true,
+			endedMs:      endedAtMs,
+			online:       true,
+			conn:         lists.ConnConnected,
+			resumeRec:    &SessionCommandRecord{Status: corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN, Expired: true, ErrorText: text.Plain("expired")},
+			wantVisible:  true,
+			wantTitle:    text.KeySessionEnded,
+			wantBodyKeys: []string{text.KeySessionEndedAt, text.KeySessionResumeNote},
+			wantErrKey:   text.KeySessionResumeFailed,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.Cal.NowMs = nowMs
+			status := v1.SessionStatus_SESSION_STATUS_IDLE
+			if tc.exited {
+				status = v1.SessionStatus_SESSION_STATUS_EXITED
+			}
+			reach := tc.online
+			unlinked := tc.unlinked
+			m := &lists.Machine{
+				ID:                  "m1",
+				Online:              tc.online,
+				Reachable:           &reach,
+				Unlinked:            &unlinked,
+				ReachabilityUnknown: tc.unknown,
+				LastSeenMs:          tc.lastSeenMs,
+				DaemonOutOfDate:     tc.daemonOld,
+				Meta:                &v1.MachineMeta{Hostname: "Mac"},
+			}
+			var endedAt *timestamppb.Timestamp
+			if tc.endedMs > 0 {
+				endedAt = &timestamppb.Timestamp{Seconds: tc.endedMs / 1000, Nanos: int32((tc.endedMs % 1000) * 1_000_000)}
+			}
+			s := &lists.Session{
+				ID:        "s1",
+				MachineID: "m1",
+				Info: &v1.Session{
+					Id:      "s1",
+					Cwd:     "/repo",
+					Agent:   v1.Agent_AGENT_CLAUDE,
+					Status:  status,
+					EndedAt: endedAt,
+				},
+			}
+			st.World.Machines = []*lists.Machine{m}
+			st.World.Sessions = []*lists.Session{s}
+			ui := &SessionUIState{Commands: map[string]*SessionCommandRecord{}}
+			if tc.resumeRec != nil {
+				ui.Commands["resume:s1"] = tc.resumeRec
+			}
+			vm := BuildSessionView(world.SessionSnapshot{
+				Found:               true,
+				LiveLoaded:          true,
+				Conn:                tc.conn,
+				Unlinked:            tc.unlinked,
+				ReachabilityUnknown: tc.unknown,
+				AccountControlLost:  tc.controlLost,
+				Session:             s,
+				Machine:             m,
+			}, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui)
+
+			card := vm.GetBottomCard()
+			if card.GetVisible() != tc.wantVisible {
+				t.Fatalf("visible = %v, want %v (card=%+v)", card.GetVisible(), tc.wantVisible, card)
+			}
+			if !tc.wantVisible {
+				return
+			}
+			if card.GetRunning() != tc.wantRunning {
+				t.Fatalf("running = %v, want %v", card.GetRunning(), tc.wantRunning)
+			}
+			if card.GetTitle().GetKey() != tc.wantTitle {
+				t.Fatalf("title key = %q, want %q", card.GetTitle().GetKey(), tc.wantTitle)
+			}
+			gotBody := bodyKeys(card.GetBody())
+			if len(gotBody) != len(tc.wantBodyKeys) {
+				t.Fatalf("body keys = %v, want %v", gotBody, tc.wantBodyKeys)
+			}
+			for i := range gotBody {
+				if gotBody[i] != tc.wantBodyKeys[i] {
+					t.Fatalf("body keys[%d] = %q, want %q (all=%v)", i, gotBody[i], tc.wantBodyKeys[i], gotBody)
+				}
+			}
+			if card.GetShowResumeAction() != tc.wantAction || card.GetResumeLabel().GetKey() != tc.wantLabel || card.GetResumePrimary() != tc.wantPrimary {
+				t.Fatalf("action = (show=%v label=%q primary=%v), want (%v %q %v)",
+					card.GetShowResumeAction(), card.GetResumeLabel().GetKey(), card.GetResumePrimary(),
+					tc.wantAction, tc.wantLabel, tc.wantPrimary)
+			}
+			if card.GetErrorText().GetKey() != tc.wantErrKey {
+				t.Fatalf("error key = %q, want %q", card.GetErrorText().GetKey(), tc.wantErrKey)
+			}
+		})
+	}
+}

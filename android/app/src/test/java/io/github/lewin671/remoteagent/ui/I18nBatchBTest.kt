@@ -86,7 +86,6 @@ class I18nBatchBTest(private val locale: String) {
                     if (exited) {
                         setExited(true)
                         setEndedAtMs(stamp)
-                        setEndedText(Text.newBuilder().setKey(UiMessages.sessionEnded().key))
                     }
                 }
                 .setCapabilities(
@@ -100,6 +99,16 @@ class I18nBatchBTest(private val locale: String) {
                         .setTerminalAvailable(!exited),
                 ),
         )
+        .apply {
+            if (exited) {
+                setBottomCard(
+                    io.github.lewin671.remoteagent.core.proto.SessionBottomCardView.newBuilder()
+                        .setVisible(true)
+                        .setTitle(Text.newBuilder().setKey(UiMessages.sessionEnded().key))
+                        .setBody(Text.newBuilder().setKey(UiMessages.sessionEnded().key)),
+                )
+            }
+        }
         .setActions(
             SessionActionsView.newBuilder()
                 .setCanRename(true)

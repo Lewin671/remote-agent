@@ -209,15 +209,6 @@ func buildSessionHeader(
 			out.FrozenAtMs = st.DisconnectedAtMs
 		}
 	}
-	if lm != nil && !out.ComputerOnline && !reachabilityUnknown {
-		if lm.LastSeenMs > 0 {
-			out.OfflineText = text.Msg(text.KeySessionOfflineNote,
-				text.ArgText("lastSeen", formatRelativeTime(lm.LastSeenMs, st.Cal)),
-			)
-		} else {
-			out.OfflineText = text.Msg(text.KeyProjectsComputerOffline)
-		}
-	}
 
 	mismatch := lists.ProtocolMismatchDirection(lm, in.ProtocolVersion)
 	out.ProtocolMismatch = mismatch != 0
@@ -254,13 +245,6 @@ func buildSessionHeader(
 	if in.Projection != nil {
 		out.IdleClosed = in.Projection.IdleClosed
 		out.ScheduledClosed = in.Projection.ScheduledClosed
-	}
-	if out.Exited {
-		if out.EndedAtMs > 0 {
-			out.EndedText = text.Msg(text.KeySessionEndedAt, text.ArgTimestamp("time", out.EndedAtMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
-		} else {
-			out.EndedText = text.Msg(text.KeySessionEnded)
-		}
 	}
 
 	// Static + live capabilities on this computer and session.

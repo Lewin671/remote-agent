@@ -369,9 +369,10 @@ struct ChatPane: View {
         header: PBSessionHeaderView,
         dock: PBSessionDockView?,
         composer: PBSessionComposerView,
-        actions: PBSessionActionsView
+        actions: PBSessionActionsView,
+        bottomCard: PBSessionBottomCardView
     ) -> some View {
-        bottom(header: header, dock: dock, composer: composer, actions: actions)
+        bottom(header: header, dock: dock, composer: composer, actions: actions, bottomCard: bottomCard)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity)
             .background { EdgeFade(edge: .bottom) }
@@ -428,7 +429,13 @@ struct ChatPane: View {
             }
         )
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            bottomInset(header: header, dock: dock, composer: composer, actions: actions)
+            bottomInset(
+                header: header,
+                dock: dock,
+                composer: composer,
+                actions: actions,
+                bottomCard: vm?.bottomCard ?? PBSessionBottomCardView()
+            )
         }
         .onChange(of: rows.map(\.id), initial: true) { oldIDs, newIDs in
             let newFirstSeq = tl.windowFirstSeq
@@ -614,21 +621,22 @@ struct ChatPane: View {
         header: PBSessionHeaderView,
         dock: PBSessionDockView?,
         composer: PBSessionComposerView,
-        actions: PBSessionActionsView
+        actions: PBSessionActionsView,
+        bottomCard: PBSessionBottomCardView
     ) -> some View {
         let taskOwned = header.taskOwned
-        if header.exited {
+        if bottomCard.visible {
             VStack(spacing: 0) {
                 if taskOwned { Text(L10n.sessionReplyMoves()).font(.footnote).foregroundStyle(DS.ink2).padding(8) }
-                EndedCard(sessionID: sessionID, header: header, actions: actions)
+                SessionEndCard(card: bottomCard) {
+                    Task { await context.coreHost.sessionSimpleCommand(sessionID: sessionID, kind: .resume) }
+                }
+                .debugSignal("session.restore") {
+                    if bottomCard.showResumeAction {
+                        Task { await context.coreHost.sessionSimpleCommand(sessionID: sessionID, kind: .resume) }
+                    }
+                }
             }
-        } else if header.computerUnlinked && header.computerReachability != .unknown {
-            let name = header.hasComputerName ? header.computerName.rendered() : L10n.commonUnknownComputer()
-            let offlineDesc = header.hasOfflineText ? header.offlineText.rendered() : L10n.projectsComputerOffline()
-            SessionEndCard(
-                L10n.newSessionMachineOffline(name: name),
-                text: offlineDesc
-            ) { EmptyView() }
         } else {
             let externalNotice = (dock?.hasExternalResolution == true && dock?.externalResolution.hasText == true)
                 ? dock!.externalResolution.text.rendered()
@@ -706,72 +714,40 @@ struct ChatPane: View {
     }
 }
 
-struct SessionEndCard<Actions: View>: View {
-    private let title: String
-    private let text: String
-    private let mark: StatusKind
-    private let actions: Actions
-
-    init(_ title: String, text: String, mark: StatusKind = .off, @ViewBuilder actions: () -> Actions) {
-        self.title = title
-        self.text = text
-        self.mark = mark
-        self.actions = actions()
-    }
+struct SessionEndCard: View {
+    let card: PBSessionBottomCardView
+    let onResume: () -> Void
 
     var body: some View {
+        let bodyText = card.hasBody ? card.body.rendered() : ""
+        let errText = card.hasErrorText ? card.errorText.rendered() : ""
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                StatusMark(mark)
-                Text(title).font(.headline).foregroundStyle(DS.ink)
+                StatusMark(card.running ? .running : .off)
+                Text(card.title.rendered()).font(.headline).foregroundStyle(DS.ink)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            Text(text).font(.subheadline).foregroundStyle(DS.ink2).padding(.top, 4)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if Actions.self != EmptyView.self {
-                VStack(alignment: .leading, spacing: 0) { actions }.padding(.top, 12)
+            if !bodyText.isEmpty {
+                Text(bodyText).font(.subheadline).foregroundStyle(DS.ink2).padding(.top, 4)
                     .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if card.showResumeAction || !errText.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    if card.showResumeAction {
+                        Btn(card.resumeLabel.rendered(), kind: card.resumePrimary ? .primary : .secondary, action: onResume)
+                    }
+                    if !errText.isEmpty {
+                        Text(errText).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
+                    }
+                }
+                .padding(.top, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.horizontal, 18).padding(.vertical, 16)
         .glass(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous), interactive: false)
         .padding(.horizontal, DS.Space.m).padding(.top, 4).padding(.bottom, 8)
-    }
-}
-
-private struct EndedCard: View {
-    let sessionID: String
-    let header: PBSessionHeaderView
-    let actions: PBSessionActionsView
-    @Environment(AccountContext.self) private var context
-
-    var body: some View {
-        let resume = actions.resume
-        let running = resume.status == .pending || resume.busy
-        let err = (!running && resume.hasErrorText) ? resume.errorText.rendered() : (running ? "" : resume.errorCode)
-        let endedDesc = header.hasEndedText ? header.endedText.rendered() : L10n.sessionEnded()
-        SessionEndCard(
-            running ? L10n.sessionResuming() : L10n.sessionEnded(),
-            text: endedDesc,
-            mark: running ? .running : .idle
-        ) {
-            if actions.canResume && !running {
-                InkButton(err.isEmpty ? L10n.sessionResume() : L10n.sessionTryAgain()) {
-                    restore()
-                }
-            }
-            if !err.isEmpty {
-                Text(L10n.sessionIosResumeFailed(reason: err)).font(.footnote).foregroundStyle(DS.red).padding(.top, 8)
-            }
-        }
-        .debugSignal("session.restore") { if actions.canResume { restore() } }
-    }
-
-    private func restore() {
-        Task {
-            await context.coreHost.sessionSimpleCommand(sessionID: sessionID, kind: .resume)
-        }
     }
 }
 

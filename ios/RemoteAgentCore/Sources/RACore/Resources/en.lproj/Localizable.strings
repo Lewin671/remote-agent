@@ -1251,7 +1251,6 @@
 "session_ios_missing" = "Session not found";
 "session_ios_reasoning" = "Reasoning";
 "session_ios_reply_arrived" = "%1$@ replied";
-"session_ios_resume_failed" = "Could not resume: %1$@";
 "session_ios_select_text" = "Select text";
 "session_ios_select_text_hint" = "Touch and hold, then drag both ends to select text to copy";
 "session_ios_title_field" = "Title";
@@ -1287,7 +1286,7 @@
 "session_reopen_agent" = "Reopen %1$@ on %2$@";
 "session_reply_moves" = "After you reply, this conversation will move to the session list";
 "session_resume" = "Resume session";
-"session_resume_failed" = "Could not resume";
+"session_resume_failed" = "Could not resume: %1$@";
 "session_resume_note" = "Resume reopens it on %1$@ with the same settings. All history is kept.";
 "session_resuming" = "Resuming…";
 "session_schedule_send" = "Schedule message…";

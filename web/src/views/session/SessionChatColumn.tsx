@@ -3,10 +3,8 @@ import type { AttachmentExecutor } from "../../attachment-executor";
 import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import {
-  ComputerReachability,
   SessionSimpleCommandKind,
-  type SessionActionsView,
-  type SessionHeaderView,
+  type SessionBottomCardView,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { SendMode } from "../../gen/remoteagent/v1/event_pb";
@@ -18,7 +16,6 @@ import { TrayView } from "../Attach";
 import { Composer } from "../Composer";
 import { Dock } from "../Dock";
 import { PendingTray } from "../Queue";
-import { commandErrorText } from "./SessionHeader";
 import { ChatBody } from "./SessionTimeline";
 import {
   useCallback,
@@ -327,11 +324,9 @@ export function SessionChatColumn({
         />
       )}
       {header?.taskOwned && <div className="schedule-reply-hint">{i18n.t("session.reply_moves")}</div>}
-      {showEndCard ? (
+      {showEndCard && vm.bottomCard ? (
         <EndCard
-          header={header}
-          actions={actions}
-          composer={composer}
+          card={vm.bottomCard}
           onResume={() => onSimpleCommand(SessionSimpleCommandKind.RESUME)}
         />
       ) : null}
@@ -375,94 +370,29 @@ export function SessionChatColumn({
   );
 }
 
-function EndCard({
-  header,
-  actions,
-  composer,
-  onResume,
-}: {
-  header?: SessionHeaderView;
-  actions?: SessionActionsView;
-  composer?: SessionViewModel["composer"];
-  onResume: () => void;
-}) {
-  const ended = !!header?.exited;
-  const mname = renderText(header?.computerName);
-  const resumeCmd = actions?.resume;
-  const resumeError = commandErrorText(resumeCmd);
-
-  if (!ended) {
-    return (
-      <div className="endcard">
-        <div className="h">
-          <StateMark kind="off" />
-          {renderText(composer?.disabledReason) || i18n.t("new_session.machine_offline", { name: mname })}
-        </div>
-        {header?.offlineText && <div className="d">{renderText(header.offlineText)}</div>}
-      </div>
-    );
-  }
-
-  const doResume = onResume;
-
-  if (resumeCmd?.busy) {
-    return (
-      <div className="endcard">
-        <div className="h">
-          <StateMark kind="run" />
-          {i18n.t("session.resuming")}
-        </div>
-        <div className="d">{i18n.t("session.reopen_agent", { name: mname, agent: header?.agentName ?? "" })}</div>
-      </div>
-    );
-  }
-
-  if (resumeError) {
-    return (
-      <div className="endcard">
-        <div className="h">
-          <StateMark kind="off" />
-          {i18n.t("session.resume_failed")}
-        </div>
-        <div className="d">{resumeError}</div>
-        <div className="btns">
-          <button className="btn" onClick={doResume} disabled={!actions?.canResume}>
-            {i18n.t("session.try_again")}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  let resumeBody: ReactNode;
-  if (header?.computerUnlinked) {
-    resumeBody = <div className="d">{i18n.t("session.connect_resume")}</div>;
-  } else if (header?.computerOnline || header?.computerReachability === ComputerReachability.UNKNOWN) {
-    resumeBody = (
-      <>
-        <div className="d">
-          {renderText(header.endedText) || renderText(actions?.resumeNote) || i18n.t("session.resume_note", { name: mname })}
-        </div>
-        {header?.computerOnline && (
-          <div className="btns">
-            <button className="btn pri" onClick={doResume} disabled={!actions?.canResume}>
-              {i18n.t("session.resume")}
-            </button>
-          </div>
-        )}
-      </>
-    );
-  } else {
-    resumeBody = <div className="d">{renderText(actions?.resumeNote) || i18n.t("session.offline_resume", { name: mname })}</div>;
-  }
-
+function EndCard({ card, onResume }: { card: SessionBottomCardView; onResume: () => void }) {
+  const mark = card.running ? "run" : "off";
+  const btnCls = card.resumePrimary ? "btn pri" : "btn";
+  const errCls = "d red";
+  const title = renderText(card.title);
+  const body = renderText(card.body);
+  const action = renderText(card.resumeLabel);
+  const err = renderText(card.errorText);
   return (
     <div className="endcard">
       <div className="h">
-        <StateMark kind="off" />
-        {i18n.t("session.ended")}
+        <StateMark kind={mark} />
+        {title}
       </div>
-      {resumeBody}
+      {body && <div className="d">{body}</div>}
+      {card.showResumeAction && (
+        <div className="btns">
+          <button className={btnCls} onClick={onResume}>
+            {action}
+          </button>
+        </div>
+      )}
+      {err && <div className={errCls}>{err}</div>}
     </div>
   );
 }

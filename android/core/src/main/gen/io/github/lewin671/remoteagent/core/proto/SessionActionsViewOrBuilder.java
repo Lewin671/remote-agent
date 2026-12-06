@@ -56,34 +56,6 @@ public interface SessionActionsViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getEndConfirmNote();
 
   /**
-   * <code>bool can_resume = 6 [json_name = "canResume"];</code>
-   * @return The canResume.
-   */
-  boolean getCanResume();
-
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState resume = 7 [json_name = "resume"];</code>
-   * @return Whether the resume field is set.
-   */
-  boolean hasResume();
-  /**
-   * <code>.remoteagent.core.v1.SessionCommandState resume = 7 [json_name = "resume"];</code>
-   * @return The resume.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionCommandState getResume();
-
-  /**
-   * <code>.remoteagent.core.v1.Text resume_note = 8 [json_name = "resumeNote"];</code>
-   * @return Whether the resumeNote field is set.
-   */
-  boolean hasResumeNote();
-  /**
-   * <code>.remoteagent.core.v1.Text resume_note = 8 [json_name = "resumeNote"];</code>
-   * @return The resumeNote.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getResumeNote();
-
-  /**
    * <code>bool can_rename = 9 [json_name = "canRename"];</code>
    * @return The canRename.
    */
