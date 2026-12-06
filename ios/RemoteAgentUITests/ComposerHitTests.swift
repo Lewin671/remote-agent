@@ -56,10 +56,10 @@ final class ComposerHitTests: XCTestCase {
 
     private func settledFrame(of element: XCUIElement, timeout: TimeInterval = 15) throws -> CGRect {
         func sample() -> CGRect? {
-            guard element.exists else { return nil }
-            return validFrame(element.frame)
+            guard let snap = try? element.snapshot() else { return nil }
+            return validFrame(snap.frame)
         }
-        var previous = sample()
+        var previous: CGRect?
         var settled: CGRect?
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             guard let cur = sample() else { previous = nil; return false }
@@ -72,42 +72,56 @@ final class ComposerHitTests: XCTestCase {
         return try XCTUnwrap(settled)
     }
 
-    private func sendFrame(_ app: XCUIApplication, keyboardShown: Bool, expected: CGRect? = nil) throws -> CGRect {
+    private func sendFrame(_ app: XCUIApplication, keyboardShown: Bool) throws -> CGRect {
+        let screen = app.frame
         let keyboard = app.keyboards.firstMatch
         let send = app.buttons["session-send"].firstMatch
-        func sample() -> CGRect? {
-            let screen = app.frame
-            let keyboardExists = keyboard.exists
-            guard keyboardShown == keyboardExists else { return nil }
-            // Require isEnabled so DraftTextRelay -> CoreHost -> draft.canSend
-            // has completed before any tap or coordinate hit.
-            guard send.exists, send.isEnabled, send.isHittable else { return nil }
-            guard let frame = validFrame(send.frame), frame.midX > screen.width * 0.75 else { return nil }
-            if keyboardExists {
-                guard let key = validFrame(keyboard.frame), key.minY < screen.maxY, frame.maxY <= key.minY else { return nil }
+        func sample() -> (send: CGRect, key: CGRect?)? {
+            let keyFrame: CGRect?
+            if keyboardShown {
+                guard let keySnap = try? keyboard.snapshot(),
+                      let key = validFrame(keySnap.frame),
+                      key.minY < screen.maxY
+                else { return nil }
+                keyFrame = key
+            } else {
+                guard !keyboard.exists else { return nil }
+                keyFrame = nil
             }
-            return frame
+            // Fetch enabled state and frame in one snapshot IPC so DraftTextRelay ->
+            // CoreHost -> draft.canSend has completed without 7x per-poll XPC overhead.
+            guard let sendSnap = try? send.snapshot(),
+                  sendSnap.isEnabled,
+                  let frame = validFrame(sendSnap.frame),
+                  frame.midX > screen.width * 0.75
+            else { return nil }
+            if let key = keyFrame, frame.maxY > key.minY { return nil }
+            return (frame, keyFrame)
         }
-        // Reuse only geometry just verified against a known settled frame,
-        // enabled send button, and current keyboard state.
-        if let expected, let frame = sample(), sameFrame(expected, frame) { return frame }
-        var previous = sample()
+        // Start with previous = nil so two distinct predicate ticks must observe the
+        // same settled send button and keyboard geometry before any coordinate tap.
+        var previous: (send: CGRect, key: CGRect?)?
         var settled: CGRect?
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard let frame = sample() else { previous = nil; return false }
-            defer { previous = frame }
-            guard let previous, self.sameFrame(previous, frame) else { return false }
-            settled = frame
+            guard let cur = sample() else { previous = nil; return false }
+            defer { previous = cur }
+            guard let prev = previous, self.sameFrame(prev.send, cur.send) else { return false }
+            if let prevKey = prev.key, let curKey = cur.key, !self.sameFrame(prevKey, curKey) {
+                return false
+            }
+            settled = cur.send
             return true
         }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
-        return try XCTUnwrap(settled)
+        let frame = try XCTUnwrap(settled)
+        XCTAssertTrue(waitUntil(timeout: 15) { send.isHittable })
+        return frame
     }
 
     private func draftIsCleared(_ field: XCUIElement) -> Bool {
-        guard field.exists else { return false }
-        let value = field.value as? String ?? ""
-        return value.isEmpty || value == field.placeholderValue
+        guard let snap = try? field.snapshot() else { return false }
+        let value = snap.value as? String ?? ""
+        return value.isEmpty || value == snap.placeholderValue
     }
 
     private func waitForDraftCleared(_ field: XCUIElement, timeout: TimeInterval = 15) -> Bool {
@@ -132,13 +146,14 @@ final class ComposerHitTests: XCTestCase {
         // Focus before injecting the draft so notify_post's async two-row
         // height animation cannot race with field.tap() and miss focus.
         if !app.keyboards.firstMatch.exists {
+            XCTAssertTrue(waitUntil(timeout: 15) { field.isHittable })
             field.tap()
             XCTAssertTrue(present(app.keyboards.firstMatch, timeout: 15))
         }
         // Prepare the fixture through the existing DEBUG signal. Native taps,
         // long presses and keyboard drags below still exercise the real UI.
         XCTAssertEqual(notify_post("io.github.lewin671.remoteagent.debug.session.draft"), 0)
-        XCTAssertTrue(waitUntil(timeout: 15) { (field.value as? String) == draft })
+        XCTAssertTrue(waitUntil(timeout: 15) { ((try? field.snapshot())?.value as? String) == draft })
     }
 
     func testShortDraftImageTouchesMenusAndSendHitArea() throws { try running([.short]) }
@@ -170,7 +185,6 @@ final class ComposerHitTests: XCTestCase {
         for scenario in scenarios {
             var observations: [Observation] = []
             defer { try? record(observations, name: "running-send-hit-\(scenario.rawValue)") }
-            var settledFrame: CGRect?
             for hit in points {
                 fill(app, field, draft)
                 XCTAssertTrue(present(app.keyboards.firstMatch, timeout: 15))
@@ -179,8 +193,7 @@ final class ComposerHitTests: XCTestCase {
                     start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
                     XCTAssertTrue(absent(app.keyboards.firstMatch, timeout: 15))
                 }
-                let frame = try sendFrame(app, keyboardShown: scenario != .dismissed, expected: settledFrame)
-                settledFrame = frame
+                let frame = try sendFrame(app, keyboardShown: scenario != .dismissed)
                 XCTAssertGreaterThanOrEqual(frame.width, minHit)
                 XCTAssertGreaterThanOrEqual(frame.height, minHit)
                 XCTAssertTrue(waitUntil(timeout: 15) { sendAfter.exists && sendAfter.isEnabled && sendAfter.isHittable })
@@ -216,10 +229,10 @@ final class ComposerHitTests: XCTestCase {
     private func checkComposerRestored(_ app: XCUIApplication, draft: String, top: CGFloat, name: String) {
         let field = app.textFields["消息"]
         _ = waitUntil(timeout: 15) {
-            app.keyboards.firstMatch.exists &&
-            field.exists &&
-            abs(field.frame.minY - top) <= 0.5 &&
-            (field.value as? String) == draft
+            guard app.keyboards.firstMatch.exists,
+                  let snap = try? field.snapshot()
+            else { return false }
+            return abs(snap.frame.minY - top) <= 0.5 && (snap.value as? String) == draft
         }
         capture(app, name: name)
         XCTAssertEqual(field.frame.minY, top, accuracy: 0.5, "\(name): composer must return after dismissal")
@@ -285,14 +298,16 @@ final class ComposerHitTests: XCTestCase {
         let remove = app.buttons[removeLabel]
         let second = app.otherElements[secondLabel]
         func sample() -> (CGRect, CGRect, CGRect)? {
-            guard first.exists, remove.exists, second.exists,
-                  let body = validFrame(first.frame),
-                  let hit = validFrame(remove.frame),
-                  let next = validFrame(second.frame)
+            guard let firstSnap = try? first.snapshot(),
+                  let removeSnap = try? remove.snapshot(),
+                  let secondSnap = try? second.snapshot(),
+                  let body = validFrame(firstSnap.frame),
+                  let hit = validFrame(removeSnap.frame),
+                  let next = validFrame(secondSnap.frame)
             else { return nil }
             return (body, hit, next)
         }
-        var previous = sample()
+        var previous: (CGRect, CGRect, CGRect)?
         var settled: (CGRect, CGRect, CGRect)?
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             guard let cur = sample() else { previous = nil; return false }
@@ -370,11 +385,9 @@ final class ComposerHitTests: XCTestCase {
         XCTAssertTrue(field.present(timeout: 15))
         var observations: [Observation] = []
         defer { try? record(observations, name: "idle-send-hit-results") }
-        var settledFrame: CGRect?
         for hit in points {
             fill(app, field, draft)
-            let frame = try sendFrame(app, keyboardShown: true, expected: settledFrame)
-            settledFrame = frame
+            let frame = try sendFrame(app, keyboardShown: true)
             XCTAssertGreaterThanOrEqual(frame.width, minHit)
             XCTAssertGreaterThanOrEqual(frame.height, minHit)
             point(app, frame, hit).tap()
