@@ -14,6 +14,7 @@ import { DemoRemote } from "../dev/demo";
 import {
   SessionHeaderViewSchema,
   SessionTimelineItemSchema,
+  SessionTimelineRevealState,
   SessionTimelineViewSchema,
   SessionToolStatus,
   SessionViewModelSchema,
@@ -277,18 +278,16 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     items: SessionTimelineItem[],
     tl: Partial<{
       loaded: boolean;
-      awaitingCache: boolean;
-      backfilling: boolean;
-      fetching: boolean;
-      hasGap: boolean;
-      hasEarlier: boolean;
-      tailRequested: boolean;
-      offline: boolean;
+      loadingEarlier: boolean;
+      canLoadEarlier: boolean;
+      revealState: SessionTimelineRevealState;
       anchorItemId: string;
       windowLastSeq: bigint;
     }> = {},
     computerOnline = true,
   ) {
+    const loaded = tl.loaded ?? false;
+    const revealState = tl.revealState ?? (loaded ? SessionTimelineRevealState.FULL : SessionTimelineRevealState.WAIT);
     return create(SessionViewModelSchema, {
       sessionId: sid,
       header: create(SessionHeaderViewSchema, {
@@ -299,14 +298,12 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
       }),
       timeline: create(SessionTimelineViewSchema, {
         items,
-        loaded: tl.loaded ?? false,
-        awaitingCache: tl.awaitingCache ?? false,
-        backfilling: tl.backfilling ?? false,
-        fetching: tl.fetching ?? false,
-        hasGap: tl.hasGap ?? false,
-        hasEarlier: tl.hasEarlier ?? false,
-        tailRequested: tl.tailRequested ?? false,
-        offline: tl.offline ?? false,
+        loaded,
+        loadingEarlier: tl.loadingEarlier ?? false,
+        loadingEarlierLabel: tl.loadingEarlier ? { key: "session.loading_earlier" } : undefined,
+        canLoadEarlier: tl.canLoadEarlier ?? false,
+        loadEarlierLabel: tl.canLoadEarlier ? { key: "session.load_earlier_messages" } : undefined,
+        revealState,
         anchorItemId: tl.anchorItemId ?? "",
         windowLastSeq: tl.windowLastSeq ?? 0n,
       }),
@@ -363,67 +360,67 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     r.start();
 
     const tail = [msgItem(99n, "tail-1"), msgItem(100n, "tail-2")];
-    await renderView(r, makeVm("s-cold", tail, { backfilling: true, loaded: false }));
-    // Virtual list mounts immediately while backfilling is true (not plain list).
+    await renderView(r, makeVm("s-cold", tail, { loadingEarlier: true, revealState: SessionTimelineRevealState.TAIL }));
+    // Virtual list mounts immediately while loadingEarlier is true (not plain list).
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
     expect(host!.querySelector("[data-history-index]")).toBeNull();
 
-    // Returning to a scrolled-up session waits during backfilling and empty cache, shows offline cache, and stays ready on reconnect.
+    // Returning to a scrolled-up session waits on WAIT/TAIL, reveals on FULL, and stays ready on reconnect.
     const r2 = DemoRemote.create(new URLSearchParams(), async () => undefined);
     remotes.push(r2);
     r2.start();
     r2.scroll.set("s-up", { top: 400, stick: false });
     patchSyncState(r2, { conn: "offline" });
 
-    await renderView(r2, makeVm("s-up", [], { awaitingCache: false, fetching: true }));
+    await renderView(r2, makeVm("s-up", [], { revealState: SessionTimelineRevealState.WAIT }));
     expect(host!.querySelector(".body.chat")!.classList.contains("mo-hold")).toBe(true);
 
-    await renderView(r2, makeVm("s-up", tail, { backfilling: true, fetching: false }));
+    await renderView(r2, makeVm("s-up", tail, { loadingEarlier: true, revealState: SessionTimelineRevealState.TAIL }));
     expect(host!.querySelector(".body.chat")!.classList.contains("mo-hold")).toBe(true);
 
-    // Offline / no-network (timeline.offline=true) with backfilling finished and cached rows -> reveals instead of blanking.
-    await renderView(r2, makeVm("s-up", tail, { backfilling: false, fetching: false, hasGap: true, offline: true }));
+    // Offline / no-network (revealState=FULL) with cached rows -> reveals instead of blanking.
+    await renderView(r2, makeVm("s-up", tail, { revealState: SessionTimelineRevealState.FULL }));
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
 
-    // Reconnecting (fetching=true, offline=false) must never flip ready back to false / HistoryPlaceholder.
+    // Reconnecting (revealState=TAIL) must never flip ready back to false / HistoryPlaceholder.
     await act(async () => { patchSyncState(r2, { conn: "online" }); });
-    await renderView(r2, makeVm("s-up", tail, { backfilling: false, fetching: true, hasGap: true, offline: false }));
+    await renderView(r2, makeVm("s-up", tail, { revealState: SessionTimelineRevealState.TAIL }));
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
 
-    // Short cached session with hasGap=true on reconnect stays plain list (does not tear down to Virtuoso).
-    await renderView(r2, makeVm("s-up-short", tail, { loaded: true, hasGap: false }));
+    // Short cached session reconnecting stays plain list (does not tear down to Virtuoso).
+    await renderView(r2, makeVm("s-up-short", tail, { loaded: true }));
     expect(host!.querySelector("[data-history-index]")).toBeTruthy();
-    await renderView(r2, makeVm("s-up-short", tail, { loaded: false, hasGap: true, fetching: true }));
+    await renderView(r2, makeVm("s-up-short", tail, { loaded: false, revealState: SessionTimelineRevealState.TAIL }));
     expect(host!.querySelector("[data-history-index]")).toBeTruthy();
     expect(host!.querySelector(".virtual-history")).toBeNull();
 
-    // Uncached >500-event session with <=80 tail items during network prefix fetch (tailRequested=true, backfilling=false)
+    // Uncached >500-event session with <=80 tail items during network prefix fetch
     // mounts Virtuoso immediately and shows "Loading earlier..." without tearing down plain DOM when prefix completes.
-    await renderView(r2, makeVm("s-net-tail", [], { awaitingCache: false, fetching: true }));
+    await renderView(r2, makeVm("s-net-tail", [], { revealState: SessionTimelineRevealState.WAIT }));
     const netChat = host!.querySelector<HTMLElement>(".body.chat")!;
     Object.defineProperties(netChat, {
       clientHeight: { configurable: true, get: () => 400 },
       offsetHeight: { configurable: true, get: () => 400 },
     });
-    await renderView(r2, makeVm("s-net-tail", tail, { tailRequested: true, backfilling: false, fetching: true, hasGap: true }));
+    await renderView(r2, makeVm("s-net-tail", tail, { loadingEarlier: true, revealState: SessionTimelineRevealState.TAIL }));
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
     expect(host!.querySelector("[data-history-index]")).toBeNull();
     await waitForDom(async () => {
       await act(async () => { await Promise.resolve(); });
       expect(host!.querySelector(".load-earlier .muted")?.textContent).toContain(message("session.loading_earlier"));
     });
-    await renderView(r2, makeVm("s-net-tail", tail, { loaded: true, hasEarlier: true, tailRequested: false, fetching: false }));
+    await renderView(r2, makeVm("s-net-tail", tail, { loaded: true, canLoadEarlier: true }));
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
     expect(host!.querySelector("[data-history-index]")).toBeNull();
 
-    // Scrolled-up cached session when Core reports offline=true (covering both CONN_STATE_OFFLINE and CONN_STATE_NO_NETWORK)
+    // Scrolled-up cached session when Core reports revealState=FULL (offline/no-network)
     // even while Remote.conn stays "connecting" must reveal cached history instead of sticking on .mo-hold.
     const rNoNet = DemoRemote.create(new URLSearchParams(), async () => undefined);
     remotes.push(rNoNet);
     rNoNet.start();
     rNoNet.scroll.set("s-nonet", { top: 200, stick: false });
     patchSyncState(rNoNet, { conn: "connecting" });
-    await renderView(rNoNet, makeVm("s-nonet", tail, { backfilling: false, fetching: false, hasGap: true, offline: true }));
+    await renderView(rNoNet, makeVm("s-nonet", tail, { revealState: SessionTimelineRevealState.FULL }));
     expect(host!.querySelector("[data-history-index]")).toBeTruthy();
   });
 
@@ -459,7 +456,7 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     expect(host!.textContent).toContain("0:12");
 
     // Updating header.connState updates HistoryOpening inside memoized ChatBody.
-    const emptyWait = makeVm("s-memo-wait", [], { awaitingCache: true, loaded: false });
+    const emptyWait = makeVm("s-memo-wait", [], { loaded: false, revealState: SessionTimelineRevealState.WAIT });
     await renderView(r, emptyWait);
     await act(async () => { await vi.advanceTimersByTimeAsync(5100); });
     expect(host!.textContent).not.toContain(message("session.opening_slow"));

@@ -321,7 +321,7 @@ struct ChatPane: View {
     let vm: PBSessionViewModel?
     var focusComposerTrigger: Int = 0
     let onTerminal: () -> Void
-    let onLoadEarlier: () -> Void
+    let onLoadEarlier: (Bool, UInt64) -> Void
     let onToggleGroup: @MainActor @Sendable (String) -> Void
 
     @Environment(AccountContext.self) private var context
@@ -390,14 +390,6 @@ struct ChatPane: View {
         toEnd()
     }
 
-    static func shouldAutoLoadNearTop(tl: PBSessionTimelineView, vm: PBSessionViewModel?) -> Bool {
-        let vmLoading = vm?.loadingEarlierMessages == true
-        let vmHasEarlier = vm?.hasEarlierMessages_p == true
-        let loadingEarlier = tl.backfilling || tl.fetching || vmLoading
-        let canLoad = tl.hasEarlier_p || tl.canLoadEarlier || vmHasEarlier
-        return !tl.hasFetchError && !tl.hasError && !loadingEarlier && canLoad
-    }
-
     var body: some View {
         let header = vm?.header ?? PBSessionHeaderView()
         let tl = vm?.timeline ?? PBSessionTimelineView()
@@ -405,7 +397,6 @@ struct ChatPane: View {
         let actions = vm?.actions ?? PBSessionActionsView()
         let dock = vm?.dock
         let rows = buildTimelineRows(items: tl.items)
-        let online = (header.computerOnline && !header.computerUnlinked) || header.computerReachability == .unknown
         let env = ChatEnv(
             agent: header.agent != .unspecified ? header.agent : defaultAgent,
             frozenAt: header.frozenAtMs,
@@ -414,7 +405,7 @@ struct ChatPane: View {
         let jump = context.sessionStore.scheduledJump(sessionID)
         let ready = vm != nil && (!tl.loading || tl.loaded || !rows.isEmpty)
         ChatCollection(
-            items: listItems(tl: tl, rows: rows, env: env, online: online),
+            items: listItems(tl: tl, rows: rows, env: env),
             env: env,
             tracker: tracker,
             ready: ready,
@@ -423,8 +414,8 @@ struct ChatPane: View {
             count: rows.count,
             interaction: { _ in },
             onNearTop: {
-                if Self.shouldAutoLoadNearTop(tl: tl, vm: vm) {
-                    onLoadEarlier()
+                if tl.canAutoLoadEarlier {
+                    onLoadEarlier(true, tl.windowFirstSeq)
                 }
             }
         )
@@ -516,32 +507,33 @@ struct ChatPane: View {
         }
     }
 
+    private func errorStrip(_ banner: PBSessionTimelineBannerView) -> some View {
+        Banner(
+            banner.text.rendered(),
+            tone: .error,
+            action: banner.canRetry ? banner.retryLabel.rendered() : nil,
+            onAction: banner.canRetry ? { Task { await context.coreHost.retryLoadSession(sessionID) } } : nil
+        )
+        .padding(.horizontal, chatMargin).padding(.vertical, 8)
+    }
+
     private func listItems(
         tl: PBSessionTimelineView,
         rows: [ChatTimelineRow],
-        env: ChatEnv,
-        online: Bool
+        env: ChatEnv
     ) -> [ChatCollectionItem] {
         var items = [ChatCollectionItem("chat-top") { Color.clear.frame(height: 6) }]
-        let vmLoading = vm?.loadingEarlierMessages == true
-        let vmHasEarlier = vm?.hasEarlierMessages_p == true
-        let showTopFetchError = online && tl.hasFetchError && tl.fetchErrorIsEarlier && !tl.hasError
-        if tl.backfilling || vmLoading {
+        if tl.loadingEarlier {
             items.append(ChatCollectionItem("chat-earlier-loading") {
-                Text(L10n.sessionLoadingEarlier()).font(.footnote).ink(DS.ink2)
+                Text(tl.loadingEarlierLabel.rendered()).font(.footnote).ink(DS.ink2)
                     .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)
             })
-        } else if showTopFetchError {
-            items.append(ChatCollectionItem("chat-earlier-error") {
-                Banner(L10n.sessionIosHistoryFailed(reason: tl.fetchError.rendered()), tone: .error, action: L10n.commonRetry()) {
-                    Task { await context.coreHost.retryLoadSession(sessionID) }
-                }
-                .padding(.horizontal, chatMargin).padding(.vertical, 8)
-            })
-        } else if tl.hasEarlier_p || tl.canLoadEarlier || vmHasEarlier {
+        } else if tl.hasTopBanner {
+            items.append(ChatCollectionItem("chat-earlier-error") { errorStrip(tl.topBanner) })
+        } else if tl.canLoadEarlier {
             items.append(ChatCollectionItem("chat-earlier") {
-                TextAction(L10n.sessionLoadEarlierMessages(), style: .footnote.weight(.semibold), alignment: .center) {
-                    onLoadEarlier()
+                TextAction(tl.loadEarlierLabel.rendered(), style: .footnote.weight(.semibold), alignment: .center) {
+                    onLoadEarlier(false, 0)
                 }
                 .frame(maxWidth: .infinity).padding(.horizontal, chatMargin)
             })
@@ -549,28 +541,16 @@ struct ChatPane: View {
         if tl.loading && rows.isEmpty {
             items.append(ChatCollectionItem("chat-loading") { Skeleton(inset: chatMargin) })
         }
-        if tl.historyPartial && !tl.hasError && !tl.hasFetchError {
+        if tl.hasHistoryNotice {
             items.append(ChatCollectionItem("chat-history") {
-                Text(L10n.sessionIosHistoryPartial()).font(.subheadline).ink(DS.ink2).padding(.horizontal, chatMargin)
-            })
-        }
-        if tl.unavailableCount > 0 {
-            items.append(ChatCollectionItem("chat-unavailable") {
-                Text(L10n.sessionHistoryUnavailable(count: Int(tl.unavailableCount)))
-                    .font(.subheadline).ink(DS.ink2).padding(.horizontal, 16)
+                Text(tl.historyNotice.rendered()).font(.subheadline).ink(DS.ink2).padding(.horizontal, chatMargin)
             })
         }
         items += rows.map { row in
             ChatCollectionItem(row.id, row: row) { ChatRowView(row: row, env: env).equatable() }
         }
-        if tl.hasError || (online && tl.hasFetchError && !tl.fetchErrorIsEarlier) {
-            let failure = tl.hasError ? tl.error.rendered() : tl.fetchError.rendered()
-            items.append(ChatCollectionItem("chat-fetch-error") {
-                Banner(L10n.sessionIosHistoryFailed(reason: failure), tone: .error, action: L10n.commonRetry()) {
-                    Task { await context.coreHost.retryLoadSession(sessionID) }
-                }
-                .padding(.horizontal, chatMargin).padding(.vertical, 8)
-            })
+        if tl.hasBottomBanner {
+            items.append(ChatCollectionItem("chat-fetch-error") { errorStrip(tl.bottomBanner) })
         }
         items.append(ChatCollectionItem("chat-end") { Color.clear.frame(height: 8) })
         return items

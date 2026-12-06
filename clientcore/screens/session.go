@@ -147,38 +147,45 @@ type SessionReconcileKey struct {
 
 // SessionUIState holds per-session client UI state owned by Core (slots, outgoing sends, tray actions, dock steps).
 type SessionUIState struct {
-	Commands               map[string]*SessionCommandRecord
-	SlotSucceededSeq       map[string]uint64
-	ApprovalDenyOpen       map[string]bool
-	QuestionDraftByKey     map[string][]int32
-	QuestionCompleted      map[string]bool
-	LocalResolvedRequestID map[string]string
-	LocalSucceededItems    map[string]bool
-	ExternalResolution     *corev1.SessionResolutionNoticeView
-	Outgoing               []*SessionOutgoingRecord
-	LocalContents          map[string]*LocalSentContent
-	CancelIntents          map[string]*SessionCancelIntent
-	DismissedInputIDs      map[string]bool
-	SteerVisibleAfterMs      map[string]int64
-	SteerGraceNextTargetMs   int64
-	ApprovalDeadlineTargetMs int64
-	Undo                     *SessionUndoBatch
-	QuestionIndexByID      map[string]int32
-	PendingStartPrompt     *PendingStartPrompt
-	LastApprovalSeq        map[string]uint64
-	LastQuestionSeq        map[string]uint64
-	LastPlanSeq            uint64
-	LastPlanHash           []byte
-	LookupError            string
-	SharedFiles            map[string]*sharedfiles.LocalState
-	SharedFilesRev         uint64
-	ViewerOpen             bool
-	ViewerUseSeq           bool
-	ViewerSeq              uint64
-	ViewerEventIndex       int32
-	ViewerIndex            int32
-	Reconcile              SessionReconcileKey
-	timeline               *timelineCache
+	Commands                             map[string]*SessionCommandRecord
+	SlotSucceededSeq                     map[string]uint64
+	ApprovalDenyOpen                     map[string]bool
+	QuestionDraftByKey                   map[string][]int32
+	QuestionCompleted                    map[string]bool
+	LocalResolvedRequestID               map[string]string
+	LocalSucceededItems                  map[string]bool
+	ExternalResolution                   *corev1.SessionResolutionNoticeView
+	Outgoing                             []*SessionOutgoingRecord
+	LocalContents                        map[string]*LocalSentContent
+	CancelIntents                        map[string]*SessionCancelIntent
+	DismissedInputIDs                    map[string]bool
+	SteerVisibleAfterMs                  map[string]int64
+	SteerGraceNextTargetMs               int64
+	ApprovalDeadlineTargetMs             int64
+	Undo                                 *SessionUndoBatch
+	QuestionIndexByID                    map[string]int32
+	PendingStartPrompt                   *PendingStartPrompt
+	LastApprovalSeq                      map[string]uint64
+	LastQuestionSeq                      map[string]uint64
+	LastPlanSeq                          uint64
+	LastPlanHash                         []byte
+	LookupError                          string
+	SharedFiles                          map[string]*sharedfiles.LocalState
+	SharedFilesRev                       uint64
+	ViewerOpen                           bool
+	ViewerUseSeq                         bool
+	ViewerSeq                            uint64
+	ViewerEventIndex                     int32
+	ViewerIndex                          int32
+	WindowLimit                          int32
+	ManagedValid, ManagedHasLocalEarlier bool
+	ManagedEventRev, ManagedFirstSeq     uint64
+	ManagedTotalItems                    int32
+	LastAutoValid                        bool
+	LastAutoEventRev, LastAutoFirstSeq   uint64
+	LastAutoTotalItems                   int32
+	Reconcile                            SessionReconcileKey
+	timeline                             *timelineCache
 }
 
 // ViewerImageAnchor records a viewer image's (seq, event_image_index) identity in session order.
@@ -191,6 +198,8 @@ type ViewerImageAnchor struct {
 func (ui *SessionUIState) ClearTimelineCache() {
 	if ui != nil {
 		ui.timeline = nil
+		ui.ManagedValid = false
+		ui.ManagedHasLocalEarlier = false
 	}
 }
 
@@ -274,27 +283,15 @@ func BuildSessionView(
 		timeline.Loaded,
 	)
 
-	hasEarlierMessages := in.WindowStartSeq > 1 && !in.NoEarlierOnServer && !in.Retired && in.Error.IsZero()
-	loadingEarlierMessages := in.LoadingEarlier
-	var loadEarlierLabel, loadingEarlierLabel *corev1.Text
-	if hasEarlierMessages || loadingEarlierMessages {
-		loadEarlierLabel = text.Msg(text.KeySessionLoadEarlierMessages)
-		loadingEarlierLabel = text.Msg(text.KeySessionLoadingEarlier)
-	}
-
 	return &corev1.SessionViewModel{
-		SessionId:              sid,
-		Header:                 header,
-		Actions:                actions,
-		Dock:                   dock,
-		Composer:               composer,
-		Timeline:               timeline,
-		ImageViewer:            imageViewer,
-		HasEarlierMessages:     hasEarlierMessages,
-		LoadingEarlierMessages: loadingEarlierMessages,
-		LoadEarlierLabel:       loadEarlierLabel,
-		LoadingEarlierLabel:    loadingEarlierLabel,
-		BottomCard:             bottomCard,
+		SessionId:   sid,
+		Header:      header,
+		Actions:     actions,
+		Dock:        dock,
+		Composer:    composer,
+		Timeline:    timeline,
+		ImageViewer: imageViewer,
+		BottomCard:  bottomCard,
 	}
 }
 

@@ -45,7 +45,7 @@ extension View {
     func followCoreSession(
         _ sessionID: String,
         refreshModels: Bool = false,
-        window: PBSessionWindowRequest = .with { $0.limit = 80 }
+        window: PBSessionWindowRequest = PBSessionWindowRequest()
     ) -> some View {
         modifier(CoreSessionModifier(sessionID: sessionID, refreshModels: refreshModels, window: window))
     }
@@ -83,8 +83,6 @@ struct SessionScreen: View {
     @State private var projectSettings: ProjectSettingsRequest?
     @State private var confirmStop = false
     @State private var directPopoverOpen = false
-    @State private var windowLimit: Int32 = 80
-    @State private var loadEarlierInFlight = false
     @State private var expandedGroups: [String] = []
     @State private var focusComposerTrigger = 0
 
@@ -103,7 +101,6 @@ struct SessionScreen: View {
     private var windowRequest: PBSessionWindowRequest {
         let jump = context.sessionStore.scheduledJump(id)
         return PBSessionWindowRequest.with {
-            $0.limit = windowLimit
             if let jump {
                 if !jump.runID.isEmpty { $0.revealRunID = jump.runID }
                 if jump.seq > 0 { $0.revealSeq = jump.seq }
@@ -188,17 +185,6 @@ struct SessionScreen: View {
                 TerminalPane(sessionId: id)
             } else {
                 chatPane(vm: vm)
-            }
-        }
-        .onChange(of: id) { _, _ in loadEarlierInFlight = false }
-        .onChange(of: term) { _, _ in
-            if !vm.loadingEarlierMessages && !vm.timeline.fetching {
-                loadEarlierInFlight = false
-            }
-        }
-        .onChange(of: vm) { _, next in
-            if !next.loadingEarlierMessages && !next.timeline.fetching {
-                loadEarlierInFlight = false
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -423,17 +409,8 @@ struct SessionScreen: View {
             vm: vm,
             focusComposerTrigger: focusComposerTrigger,
             onTerminal: { pick(1) },
-            onLoadEarlier: {
-                if vm.timeline.hasEarlier_p {
-                    windowLimit += 80
-                } else if vm.hasEarlierMessages_p {
-                    guard !vm.loadingEarlierMessages, !loadEarlierInFlight else { return }
-                    loadEarlierInFlight = true
-                    windowLimit += 200
-                    Task { await context.coreHost.loadEarlierSessionHistory(id) }
-                } else if vm.timeline.hasGap_p && !vm.timeline.backfilling && !vm.timeline.fetching {
-                    Task { await context.coreHost.retryLoadSession(id) }
-                }
+            onLoadEarlier: { auto, firstSeq in
+                Task { await context.coreHost.loadEarlierSessionHistory(id, auto: auto, windowFirstSeq: firstSeq) }
             },
             onToggleGroup: { groupID in
                 if let idx = expandedGroups.firstIndex(of: groupID) {

@@ -1367,8 +1367,6 @@ public enum L10n {
     public static func sessionIosCollapsed(locale: String = MessageLocale.current) -> String { f("session_ios_collapsed", locale) }
     public static func sessionIosConnectRead(locale: String = MessageLocale.current) -> String { f("session_ios_connect_read", locale) }
     public static func sessionIosExpand(locale: String = MessageLocale.current) -> String { f("session_ios_expand", locale) }
-    public static func sessionIosHistoryFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_history_failed", locale, [reason]) }
-    public static func sessionIosHistoryPartial(locale: String = MessageLocale.current) -> String { f("session_ios_history_partial", locale) }
     public static func sessionIosInterruptFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_interrupt_failed", locale, [reason]) }
     public static func sessionIosLatest(locale: String = MessageLocale.current) -> String { f("session_ios_latest", locale) }
     public static func sessionIosMessageText(locale: String = MessageLocale.current) -> String { f("session_ios_message_text", locale) }
@@ -3435,8 +3433,6 @@ public enum L10nMessage {
     public static func sessionIosCollapsed() -> LocalizedMessage { .init(key: "session_ios_collapsed") }
     public static func sessionIosConnectRead() -> LocalizedMessage { .init(key: "session_ios_connect_read") }
     public static func sessionIosExpand() -> LocalizedMessage { .init(key: "session_ios_expand") }
-    public static func sessionIosHistoryFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_history_failed", arguments: [.string(reason)]) }
-    public static func sessionIosHistoryPartial() -> LocalizedMessage { .init(key: "session_ios_history_partial") }
     public static func sessionIosInterruptFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_interrupt_failed", arguments: [.string(reason)]) }
     public static func sessionIosLatest() -> LocalizedMessage { .init(key: "session_ios_latest") }
     public static func sessionIosMessageText() -> LocalizedMessage { .init(key: "session_ios_message_text") }
@@ -4631,8 +4627,8 @@ session.effort_locked,session.end,session.end_action,session.end_title,session.e
 session.ended_send_failed,session.fork,session.fork_after_pending,session.fork_after_turn,session.fork_expired
 session.fork_unknown,session.forking,session.go_terminal,session.history_unreadable,session.interrupt
 session.interrupt_turn,session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand
-session.ios_history_partial,session.ios_latest,session.ios_message_text,session.ios_missing,session.ios_reasoning
-session.ios_select_text,session.ios_select_text_hint,session.ios_title_field,session.ios_your_message,session.latest
+session.ios_latest,session.ios_message_text,session.ios_missing,session.ios_reasoning,session.ios_select_text
+session.ios_select_text_hint,session.ios_title_field,session.ios_your_message,session.latest
 session.load_earlier_messages,session.loading_earlier,session.model_locked,session.no_effort,session.not_running
 session.notify_receipt,session.notify_receipt_expand,session.only_current,session.origin_elsewhere,session.origin_other
 session.other_session,session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume
@@ -5120,7 +5116,6 @@ session.forked_from=s:source,s:time
 session.history_unavailable=i:count
 session.ios_agent_reply=s:agent
 session.ios_collapse_title=s:title
-session.ios_history_failed=s:reason
 session.ios_interrupt_failed=s:reason
 session.ios_reply_arrived=s:agent
 session.ios_turn_k_tokens=i:count

@@ -96,7 +96,7 @@ interface SessionChatColumnProps {
   onCancelAllPaused: () => void;
   onUndoCancel: () => void;
   onRestoreText?: (text: string, requestId?: string) => void;
-  onLoadEarlier: () => void;
+  onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
   onRetrySession?: () => void;
   onExpandGroup: (groupId: string) => void;
   onScheduleRevealed?: () => void;

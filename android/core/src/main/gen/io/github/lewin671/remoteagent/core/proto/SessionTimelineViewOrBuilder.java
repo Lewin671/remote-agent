@@ -25,18 +25,6 @@ public interface SessionTimelineViewOrBuilder extends
   int getItemsCount();
 
   /**
-   * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-   * @return The hasEarlier.
-   */
-  boolean getHasEarlier();
-
-  /**
-   * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-   * @return The nextBeforeSeq.
-   */
-  long getNextBeforeSeq();
-
-  /**
    * <code>uint64 window_first_seq = 4 [json_name = "windowFirstSeq"];</code>
    * @return The windowFirstSeq.
    */
@@ -53,12 +41,6 @@ public interface SessionTimelineViewOrBuilder extends
    * @return The totalItems.
    */
   int getTotalItems();
-
-  /**
-   * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-   * @return The anchorSeq.
-   */
-  long getAnchorSeq();
 
   /**
    * <code>string anchor_item_id = 8 [json_name = "anchorItemId"];</code>
@@ -85,54 +67,6 @@ public interface SessionTimelineViewOrBuilder extends
   boolean getLoaded();
 
   /**
-   * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-   * @return The awaitingCache.
-   */
-  boolean getAwaitingCache();
-
-  /**
-   * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-   * @return The backfilling.
-   */
-  boolean getBackfilling();
-
-  /**
-   * <code>bool fetching = 13 [json_name = "fetching"];</code>
-   * @return The fetching.
-   */
-  boolean getFetching();
-
-  /**
-   * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-   * @return The hasGap.
-   */
-  boolean getHasGap();
-
-  /**
-   * <code>bool retired = 15 [json_name = "retired"];</code>
-   * @return The retired.
-   */
-  boolean getRetired();
-
-  /**
-   * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-   * @return The retryingCorruptCache.
-   */
-  boolean getRetryingCorruptCache();
-
-  /**
-   * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-   * @return The historyPartial.
-   */
-  boolean getHistoryPartial();
-
-  /**
-   * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-   * @return The unavailableCount.
-   */
-  int getUnavailableCount();
-
-  /**
    * <code>.remoteagent.core.v1.Text history_notice = 19 [json_name = "historyNotice"];</code>
    * @return Whether the historyNotice field is set.
    */
@@ -144,44 +78,10 @@ public interface SessionTimelineViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getHistoryNotice();
 
   /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   * @return Whether the error field is set.
-   */
-  boolean hasError();
-  /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   * @return The error.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getError();
-
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   * @return Whether the fetchError field is set.
-   */
-  boolean hasFetchError();
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   * @return The fetchError.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFetchError();
-
-  /**
    * <code>bool can_load_earlier = 22 [json_name = "canLoadEarlier"];</code>
    * @return The canLoadEarlier.
    */
   boolean getCanLoadEarlier();
-
-  /**
-   * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-   * @return The tailRequested.
-   */
-  boolean getTailRequested();
-
-  /**
-   * <code>bool offline = 24 [json_name = "offline"];</code>
-   * @return The offline.
-   */
-  boolean getOffline();
 
   /**
    * <code>repeated .remoteagent.core.v1.SessionViewerImageView viewer_images = 25 [json_name = "viewerImages"];</code>
@@ -198,8 +98,69 @@ public interface SessionTimelineViewOrBuilder extends
   int getViewerImagesCount();
 
   /**
-   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
-   * @return The fetchErrorIsEarlier.
+   * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
+   * @return The loadingEarlier.
    */
-  boolean getFetchErrorIsEarlier();
+  boolean getLoadingEarlier();
+
+  /**
+   * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+   * @return The canAutoLoadEarlier.
+   */
+  boolean getCanAutoLoadEarlier();
+
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   * @return Whether the loadEarlierLabel field is set.
+   */
+  boolean hasLoadEarlierLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   * @return The loadEarlierLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLoadEarlierLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   * @return Whether the loadingEarlierLabel field is set.
+   */
+  boolean hasLoadingEarlierLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   * @return The loadingEarlierLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   * @return Whether the topBanner field is set.
+   */
+  boolean hasTopBanner();
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   * @return The topBanner.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView getTopBanner();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   * @return Whether the bottomBanner field is set.
+   */
+  boolean hasBottomBanner();
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   * @return The bottomBanner.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView getBottomBanner();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   * @return The enum numeric value on the wire for revealState.
+   */
+  int getRevealStateValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   * @return The revealState.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState getRevealState();
 }

@@ -1231,8 +1231,6 @@
 "session_ios_collapsed" = "Collapsed";
 "session_ios_connect_read" = "Connect to the server to read this session";
 "session_ios_expand" = "Expand";
-"session_ios_history_failed" = "Could not read later records: %1$@";
-"session_ios_history_partial" = "History has not been fully read.";
 "session_ios_interrupt_failed" = "Could not interrupt: %1$@";
 "session_ios_latest" = "Go to latest message";
 "session_ios_message_text" = "Message text";

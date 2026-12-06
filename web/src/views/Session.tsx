@@ -32,8 +32,6 @@ import {
 
 export { SessionScreenView, type SessionScreenViewProps };
 
-const DEFAULT_WINDOW_LIMIT = 80;
-
 export interface SessionRouteMeta {
   sessionId: string;
   found: boolean;
@@ -57,11 +55,9 @@ export function SessionPage({
 }) {
   useRemote(remote);
   const host = useCoreHost(remote, go);
-  const [windowLimit, setWindowLimit] = useState(DEFAULT_WINDOW_LIMIT);
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
 
   useEffect(() => {
-    setWindowLimit(DEFAULT_WINDOW_LIMIT);
     setExpandedGroups([]);
   }, [sessionId]);
 
@@ -73,12 +69,11 @@ export function SessionPage({
   const stripVm = useScheduleSessionStripView(host, sessionId);
   const windowOpts = useMemo<SessionWindowOptions>(
     () => ({
-      limit: windowLimit,
       revealSeq: scheduleFocus?.seq ?? 0n,
       revealRunId: scheduleFocus?.runId ?? "",
       expandedGroupIds: expandedGroups,
     }),
-    [windowLimit, scheduleFocus?.seq, scheduleFocus?.runId, expandedGroups],
+    [scheduleFocus?.seq, scheduleFocus?.runId, expandedGroups],
   );
 
   const vm = useSessionView(host, sessionId, windowOpts, { refreshModels: true, refreshSettings: true });
@@ -145,9 +140,6 @@ export function SessionPage({
   const approvalId = vm.dock?.detail.case === "approval" ? vm.dock.detail.value.approvalId : "";
   const approvalReason = approvalId ? (remote.approvalReasons.get(approvalId) ?? "") : "";
 
-  const timelineRef = useRef(vm.timeline);
-  timelineRef.current = vm.timeline;
-
   const onEditApprovalDeny = useCallback(
     (approvalId: string, open: boolean) => host.sessionEditApprovalDeny(sessionId, approvalId, open),
     [host, sessionId],
@@ -200,33 +192,7 @@ export function SessionPage({
     [host, sessionId],
   );
   const onDraft = useCallback((text: string) => host.draftSetText(scope, text), [host, scope]);
-  const vmRef = useRef(vm);
-  vmRef.current = vm;
-  const loadEarlierPendingRef = useRef(false);
-  useEffect(() => {
-    if (!vm.loadingEarlierMessages) {
-      loadEarlierPendingRef.current = false;
-    }
-  }, [vm, sessionId]);
-  const onLoadEarlier = useCallback(() => {
-    const tl = timelineRef.current;
-    const curVm = vmRef.current;
-    if (!tl) return;
-    if (tl.hasEarlier) {
-      setWindowLimit((n) => Math.max(n, tl.items.length) + DEFAULT_WINDOW_LIMIT);
-      return;
-    }
-    if (curVm.hasEarlierMessages) {
-      if (curVm.loadingEarlierMessages || loadEarlierPendingRef.current) return;
-      loadEarlierPendingRef.current = true;
-      setWindowLimit((n) => Math.max(n, tl.items.length) + 200);
-      host.sessionLoadEarlier(sessionId);
-      return;
-    }
-    if (tl.hasGap && !tl.backfilling && !tl.fetching) {
-      host.retrySession(sessionId);
-    }
-  }, [host, sessionId]);
+  const onLoadEarlier = useCallback((auto = false, windowFirstSeq = 0n) => host.sessionLoadEarlier(sessionId, auto, windowFirstSeq), [host, sessionId]);
   const onRetrySession = useCallback(() => host.retrySession(sessionId), [host, sessionId]);
   const onRefreshModels = useCallback(() => host.sessionOpen(sessionId, true, false), [host, sessionId]);
   const onExpandGroup = useCallback(

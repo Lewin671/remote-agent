@@ -146,11 +146,13 @@ func (e *Engine) RetrySessionHistory(ctx *StepContext, sessionID string) {
 }
 
 // LoadEarlierSessionHistory paginates upward before WindowStartSeq when anchored.
-func (e *Engine) LoadEarlierSessionHistory(ctx *StepContext, sessionID string) {
+// Returns true iff an upward cache/relay load was started.
+func (e *Engine) LoadEarlierSessionHistory(ctx *StepContext, sessionID string) bool {
 	b := e.buffers[sessionID]
 	if b != nil && b.CanPaginateEarlier() {
-		e.startLoadEarlierEvents(ctx, sessionID)
+		return e.startLoadEarlierEvents(ctx, sessionID)
 	}
+	return false
 }
 
 func makeDeviceNameMap(devices map[string]*DeviceEntry) map[string]string {

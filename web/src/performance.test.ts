@@ -468,7 +468,7 @@ it("drops a cached history that is not this session's", async () => {
   await waitForScreen(host2, ScreenTarget.SESSION, () => host2.viewSession("s").timeline?.loaded === true);
   await movedDropped.promise;
   expect(moved.drop).toHaveBeenCalledWith("s");
-  expect(host2.viewSession("s").timeline?.retired).toBe(false);
+  expect(host2.viewSession("s").timeline?.historyNotice).toBeUndefined();
   expect(host2.viewSession("s").timeline?.items.map((e) => e.seq)).toEqual([1n, 2n, 3n]);
   host2.unwatchSession("s");
   r2.stop();

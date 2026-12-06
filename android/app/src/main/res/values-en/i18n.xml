@@ -1535,8 +1535,6 @@
     <string name="session_android_collapse_title">"Collapse %1$s"</string>
     <string name="session_android_compacted_usage">"Context compacted · %2$s%% → %1$s%%"</string>
     <string name="session_android_fork_connected" formatted="false">"Available after connecting to the server"</string>
-    <string name="session_android_history_partial" formatted="false">"History has not loaded completely."</string>
-    <string name="session_android_history_tail_failed">"Could not load later records: %1$s"</string>
     <string name="session_android_interrupt_failed">"Could not interrupt: %1$s"</string>
     <string name="session_android_interrupted_by">"Interrupted (%1$s)"</string>
     <string name="session_android_thinking" formatted="false">"Thought process"</string>

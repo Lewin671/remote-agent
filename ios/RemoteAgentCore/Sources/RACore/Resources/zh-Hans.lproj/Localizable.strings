@@ -1231,8 +1231,6 @@
 "session_ios_collapsed" = "已收起";
 "session_ios_connect_read" = "连上服务器后读取这个会话";
 "session_ios_expand" = "展开";
-"session_ios_history_failed" = "后面的记录没读到：%1$@";
-"session_ios_history_partial" = "历史记录尚未读全。";
 "session_ios_interrupt_failed" = "没能中断：%1$@";
 "session_ios_latest" = "回到最新消息";
 "session_ios_message_text" = "消息文字";

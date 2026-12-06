@@ -230,26 +230,23 @@ func TestTimelineReportsOfflineForOfflineAndNoNetworkAndClearsCacheOnZeroRev(t *
 
 	for _, tc := range []struct {
 		conn lists.ConnectionKind
-		want bool
+		want corev1.SessionTimelineRevealState
 	}{
-		{lists.ConnOffline, true},
-		{lists.ConnNoNetwork, true},
-		{lists.ConnConnecting, false},
-		{lists.ConnConnected, false},
+		{lists.ConnOffline, corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_FULL},
+		{lists.ConnNoNetwork, corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_FULL},
+		{lists.ConnConnecting, corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_TAIL},
+		{lists.ConnConnected, corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_TAIL},
 	} {
 		vm := BuildSessionView(world.SessionSnapshot{
-			Found:         true,
-			Session:       ls,
-			Conn:          tc.conn,
-			TailRequested: true,
-			EventRev:      1,
-			Events:        events,
+			Found:    true,
+			Session:  ls,
+			Conn:     tc.conn,
+			HasGap:   true,
+			EventRev: 1,
+			Events:   events,
 		}, st, req, ui)
-		if got := vm.GetTimeline().GetOffline(); got != tc.want {
-			t.Fatalf("conn=%v: Offline=%v, want %v", tc.conn, got, tc.want)
-		}
-		if !vm.GetTimeline().GetTailRequested() {
-			t.Fatalf("conn=%v: expected TailRequested=true", tc.conn)
+		if got := vm.GetTimeline().GetRevealState(); got != tc.want {
+			t.Fatalf("conn=%v: RevealState=%v, want %v", tc.conn, got, tc.want)
 		}
 	}
 	if !ui.HasTimelineCache() {

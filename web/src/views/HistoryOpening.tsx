@@ -4,10 +4,9 @@ import { Banner, Skeleton } from "../ui";
 
 /** Outside the scroller: neither placeholders nor notices enter the virtual
  * list's measurements or change a saved reading position. */
-export function HistoryOpening({ waiting, scroller, error, onRetry, connected = true }: {
+export function HistoryOpening({ waiting, scroller, onRetry, connected = true }: {
   waiting: boolean;
   scroller: RefObject<HTMLDivElement | null>;
-  error?: string;
   onRetry?: () => void;
   connected?: boolean;
 }) {
@@ -30,11 +29,11 @@ export function HistoryOpening({ waiting, scroller, error, onRetry, connected = 
     const slow = setTimeout(() => setStage(2), 5000);
     return () => { clearTimeout(placeholder); clearTimeout(slow); };
   }, [pending]);
-  if (!pending || (!error && stage === 0)) return null;
+  if (!pending || stage === 0) return null;
   return <div className="history-opening">
-    {error || (stage === 2 && connected) ? (
-      <div role="status"><Banner kind={error ? "err" : undefined} action={onRetry ? t("common.retry") : undefined} onAction={onRetry}>
-        {error || t("session.opening_slow")}
+    {stage === 2 && connected ? (
+      <div role="status"><Banner action={onRetry ? t("common.retry") : undefined} onAction={onRetry}>
+        {t("session.opening_slow")}
       </Banner></div>
     ) : (
       <div className="history-placeholder">

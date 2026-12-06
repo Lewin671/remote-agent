@@ -119,7 +119,7 @@ export interface SessionScreenViewProps {
   onCancelAllPaused?: () => void;
   onUndoCancel?: () => void;
   onRestoreText?: (text: string, requestId?: string) => void;
-  onLoadEarlier: () => void;
+  onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
   onRetrySession?: () => void;
   onRefreshModels?: () => void;
   onExpandGroup: (groupId: string) => void;

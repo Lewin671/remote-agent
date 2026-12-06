@@ -5,6 +5,7 @@ import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/atta
 import { ConnState, SessionDisplayStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionDockKind,
+  SessionTimelineRevealState,
   type SessionTimelineItem,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
@@ -51,7 +52,7 @@ export const ChatBody = memo(function ChatBody({
   retainedReasons?: Array<{ id: string; reason: string }>;
   onRestoreText?: (text: string, requestId?: string) => void;
   onTerminal?: () => void;
-  onLoadEarlier: () => void;
+  onLoadEarlier: (auto?: boolean, windowFirstSeq?: bigint) => void;
   onRetrySession?: () => void;
   onExpandGroup: (groupId: string) => void;
   onScheduleRevealed?: () => void;
@@ -96,11 +97,11 @@ export const ChatBody = memo(function ChatBody({
 
   const protocolNotice = header?.protocolMismatch ? renderText(header.protocolMismatchText) : "";
   const historyNotice = renderText(timeline?.historyNotice);
-  const fetchError = renderText(timeline?.fetchError);
-  const historyError = renderText(timeline?.error);
+  const topBanner = timeline?.topBanner;
+  const bottomBanner = timeline?.bottomBanner;
   const awaitingApprovalTool = !!(dock?.hasItem && dock.kind === SessionDockKind.APPROVAL);
 
-  const readyRef = useRef<{ sid: string; ready: boolean }>({ sid, ready: false });
+  const readyRef = useRef({ sid, ready: false });
   const seenWaterSeq = useRef<bigint | undefined>(undefined);
   const seenKeys = useRef<Set<string>>(new Set());
   if (readyRef.current.sid !== sid) {
@@ -108,23 +109,9 @@ export const ChatBody = memo(function ChatBody({
     seenWaterSeq.current = undefined;
     seenKeys.current.clear();
   }
-  if (
-    timeline?.retryingCorruptCache &&
-    count === 0 &&
-    !timeline?.loaded &&
-    !historyError &&
-    !timeline?.retired
-  ) {
-    readyRef.current.ready = false;
-  }
-  const canRevealTail =
-    (!timeline?.awaitingCache || !!timeline?.backfilling) &&
-    count > 0 &&
-    (!needFullCache ||
-      (!timeline?.backfilling &&
-        !timeline?.fetching &&
-        (!timeline?.hasGap || !!fetchError || !!timeline?.offline)));
-  if (!!timeline?.loaded || !!historyError || !!timeline?.retired || canRevealTail) {
+  const reveal = timeline?.revealState ?? SessionTimelineRevealState.UNSPECIFIED;
+  if (reveal === SessionTimelineRevealState.RESET) readyRef.current.ready = false;
+  else if (reveal === SessionTimelineRevealState.FULL || (reveal === SessionTimelineRevealState.TAIL && !needFullCache)) {
     readyRef.current.ready = true;
   }
   const ready = readyRef.current.ready;
@@ -224,24 +211,16 @@ export const ChatBody = memo(function ChatBody({
     }
   }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const loadingEarlier = !!(vm.loadingEarlierMessages || timeline?.backfilling || (timeline?.tailRequested && timeline?.fetching));
-  const loadEarlierFailed = !!(fetchError && timeline?.fetchErrorIsEarlier && !loadingEarlier);
-  const hasEarlierTrigger = !!(vm.hasEarlierMessages || vm.loadingEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier || timeline?.backfilling || timeline?.tailRequested);
+  const showTopEarlier = !!(timeline?.loadingEarlier || topBanner || timeline?.canLoadEarlier);
+  const canAutoLoad = !!timeline?.canAutoLoadEarlier;
   useEffect(() => {
     const el = scroller.current;
     if (!el || el.classList.contains("mo-hold") || stick.current) return;
-    if (
-      el.scrollTop <= 40 &&
-      !loadingEarlier &&
-      !fetchError &&
-      !historyError &&
-      (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) &&
-      loadedTopAt.current !== count
-    ) {
+    if (el.scrollTop <= 40 && canAutoLoad && loadedTopAt.current !== count) {
       loadedTopAt.current = count;
-      onLoadEarlier();
+      onLoadEarlier(true, timeline?.windowFirstSeq ?? 0n);
     }
-  }, [loadingEarlier, fetchError, historyError, vm.hasEarlierMessages, timeline?.hasEarlier, timeline?.canLoadEarlier, count, onLoadEarlier]);
+  }, [canAutoLoad, count, timeline?.windowFirstSeq, onLoadEarlier]);
 
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -260,21 +239,24 @@ export const ChatBody = memo(function ChatBody({
     setUnseen(countUnseenRows(rows, seenWaterSeq.current, seenKeys.current));
   }, [count, tailSeq, ready, focusKey, rawItems]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  function errorStrip(b: typeof topBanner) {
+    if (!b) return null;
+    return (
+      <Banner kind="err" action={b.canRetry && onRetrySession ? renderText(b.retryLabel) : undefined} onAction={onRetrySession}>
+        {renderText(b.text)}
+      </Banner>
+    );
+  }
+
   const listHeader = (
     <>
-      {(hasEarlierTrigger || loadEarlierFailed) && (
+      {showTopEarlier && (
         <div className="load-earlier">
-          {loadingEarlier && (
-            <div className="muted small">{i18n.t("session.loading_earlier")}</div>
-          )}
-          {!loadingEarlier && loadEarlierFailed && (
-            <Banner kind="err" action={onRetrySession ? i18n.t("common.retry") : undefined} onAction={onRetrySession}>
-              {fetchError}
-            </Banner>
-          )}
-          {!loadingEarlier && !loadEarlierFailed && (
-            <button className="more-row" onClick={onLoadEarlier}>
-              {i18n.t("session.load_earlier_messages")}
+          {timeline?.loadingEarlier && <div className="muted small">{renderText(timeline.loadingEarlierLabel)}</div>}
+          {!timeline?.loadingEarlier && errorStrip(topBanner)}
+          {!timeline?.loadingEarlier && !topBanner && timeline?.canLoadEarlier && (
+            <button className="more-row" onClick={() => onLoadEarlier(false)}>
+              {renderText(timeline.loadEarlierLabel)}
             </button>
           )}
         </div>
@@ -286,11 +268,7 @@ export const ChatBody = memo(function ChatBody({
 
   const listFooter = (
     <>
-      {fetchError && !timeline?.fetchErrorIsEarlier && (
-        <Banner kind="err" action={onRetrySession ? i18n.t("common.retry") : undefined} onAction={onRetrySession}>
-          {fetchError}
-        </Banner>
-      )}
+      {errorStrip(bottomBanner)}
       {header?.status === SessionDisplayStatus.STARTING && (
         <div className="sysline">
           {i18n.t("session.starting_agent", { name: renderText(header.computerName), agent: header.agentName })}
@@ -379,9 +357,9 @@ export const ChatBody = memo(function ChatBody({
             markTailSeen();
             setUnseen(0);
           }
-          if (el.scrollTop <= 40 && !loadingEarlier && !fetchError && !historyError && (vm.hasEarlierMessages || timeline?.hasEarlier || timeline?.canLoadEarlier) && loadedTopAt.current !== rows.length) {
+          if (el.scrollTop <= 40 && canAutoLoad && loadedTopAt.current !== rows.length) {
             loadedTopAt.current = rows.length;
-            onLoadEarlier();
+            onLoadEarlier(true, timeline?.windowFirstSeq ?? 0n);
           }
         }}
       >
@@ -394,7 +372,7 @@ export const ChatBody = memo(function ChatBody({
             sid={sid}
             follow={() => stick.current}
             rowClass={rowClass}
-            long={!!vm.hasEarlierMessages || !!timeline?.hasEarlier || !!timeline?.backfilling || !!timeline?.tailRequested || rows.length > 100}
+            long={showTopEarlier || rows.length > 100}
             loaded={ready}
             ready={ready}
             header={listHeader}
@@ -418,7 +396,6 @@ export const ChatBody = memo(function ChatBody({
           waiting={!ready && rows.length === 0}
           connected={header?.connState === ConnState.CONNECTED}
           scroller={scroller}
-          error={historyError || undefined}
           onRetry={onRetrySession}
         />
       )}

@@ -76,39 +76,6 @@
     "zh-CN": "连上服务器后可用"
   },
   {
-    "en": "History has not loaded completely.",
-    "key": "session.android_history_partial",
-    "notes": "Android 批次 B：Session.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "历史记录尚未读全。"
-  },
-  {
-    "en": "Could not load later records: {reason}",
-    "key": "session.android_history_tail_failed",
-    "notes": "Android 批次 B：Session.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "后面的记录没读到：{reason}"
-  },
-  {
     "en": "Could not interrupt: {reason}",
     "key": "session.android_interrupt_failed",
     "notes": "Android 批次 B：Session.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
@@ -879,39 +846,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "展开"
-  },
-  {
-    "en": "Could not read later records: {reason}",
-    "key": "session.ios_history_failed",
-    "notes": "ChatPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "后面的记录没读到：{reason}"
-  },
-  {
-    "en": "History has not been fully read.",
-    "key": "session.ios_history_partial",
-    "notes": "ChatPane.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "历史记录尚未读全。"
   },
   {
     "en": "Could not interrupt: {reason}",

@@ -21,4 +21,16 @@ public interface SessionLoadEarlierActionOrBuilder extends
    */
   com.google.protobuf.ByteString
       getSessionIdBytes();
+
+  /**
+   * <code>bool auto = 2 [json_name = "auto"];</code>
+   * @return The auto.
+   */
+  boolean getAuto();
+
+  /**
+   * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+   * @return The windowFirstSeq.
+   */
+  long getWindowFirstSeq();
 }

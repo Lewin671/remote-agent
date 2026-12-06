@@ -815,7 +815,7 @@ func TestRetiredHistoryProjectionPreservesCacheAndMarksImageBad(t *testing.T) {
 		t.Fatalf("View(retired): %v", err)
 	}
 	rTL := retiredVM.GetSession().GetTimeline()
-	if !rTL.GetRetired() || !rTL.GetHistoryPartial() || rTL.GetCanLoadEarlier() || len(rTL.GetItems()) != 0 {
+	if rTL.GetCanLoadEarlier() || rTL.GetCanAutoLoadEarlier() || len(rTL.GetItems()) != 0 {
 		t.Fatalf("unexpected retired timeline: %+v", rTL)
 	}
 	if rTL.GetHistoryNotice().GetKey() != text.KeySessionHistoryUnreadable {
@@ -874,14 +874,14 @@ func TestRetiredHistoryProjectionPreservesCacheAndMarksImageBad(t *testing.T) {
 		t.Fatalf("expected s1 header found=true, got %+v", s1VM.GetSession().GetHeader())
 	}
 	s1TL := s1VM.GetSession().GetTimeline()
-	if !s1TL.GetRetired() || !s1TL.GetHistoryPartial() || len(s1TL.GetItems()) != 0 {
+	if s1TL.GetCanLoadEarlier() || len(s1TL.GetItems()) != 0 {
 		t.Fatalf("unexpected s1 retired timeline: %+v", s1TL)
 	}
 	if s1TL.GetHistoryNotice().GetKey() != text.KeySessionHistoryUnreadable {
 		t.Fatalf("s1 HistoryNotice = %+v, want KeySessionHistoryUnreadable", s1TL.GetHistoryNotice())
 	}
-	if s1TL.GetError().GetKey() != text.KeyErrorsHistoryKeysUnavailableRecordsFromBeforeRecoveryCannotBe {
-		t.Fatalf("s1 Error = %+v, want KeyErrorsHistoryKeysUnavailableRecordsFromBeforeRecoveryCannotBe", s1TL.GetError())
+	if s1TL.GetBottomBanner().GetText().GetKey() != text.KeyErrorsHistoryKeysUnavailableRecordsFromBeforeRecoveryCannotBe || s1TL.GetBottomBanner().GetCanRetry() {
+		t.Fatalf("s1 BottomBanner = %+v, want non-retryable KeyErrorsHistoryKeysUnavailable", s1TL.GetBottomBanner())
 	}
 
 	// 3. Fetching a retired v1 image (both from cache and from relay) returns BAD + RetiredHistory=true + CanRetry=false.

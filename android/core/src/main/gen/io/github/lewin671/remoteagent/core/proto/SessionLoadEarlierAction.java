@@ -7,7 +7,9 @@ package io.github.lewin671.remoteagent.core.proto;
 
 /**
  * <pre>
- * SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
+ * SessionLoadEarlierAction requests earlier session history expansion, backfill, or upward pagination.
+ * When auto is true (reported by shells on scroll-near-top), Core decides whether to load and
+ * deduplicates repeated auto triggers for the same (event_rev, window_first_seq, total_items).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.SessionLoadEarlierAction}
@@ -67,6 +69,58 @@ public  final class SessionLoadEarlierAction extends
     checkByteStringIsUtf8(value);
     sessionId_ = value.toStringUtf8();
 
+  }
+
+  public static final int AUTO_FIELD_NUMBER = 2;
+  private boolean auto_;
+  /**
+   * <code>bool auto = 2 [json_name = "auto"];</code>
+   * @return The auto.
+   */
+  @java.lang.Override
+  public boolean getAuto() {
+    return auto_;
+  }
+  /**
+   * <code>bool auto = 2 [json_name = "auto"];</code>
+   * @param value The auto to set.
+   */
+  private void setAuto(boolean value) {
+    
+    auto_ = value;
+  }
+  /**
+   * <code>bool auto = 2 [json_name = "auto"];</code>
+   */
+  private void clearAuto() {
+
+    auto_ = false;
+  }
+
+  public static final int WINDOW_FIRST_SEQ_FIELD_NUMBER = 3;
+  private long windowFirstSeq_;
+  /**
+   * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+   * @return The windowFirstSeq.
+   */
+  @java.lang.Override
+  public long getWindowFirstSeq() {
+    return windowFirstSeq_;
+  }
+  /**
+   * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+   * @param value The windowFirstSeq to set.
+   */
+  private void setWindowFirstSeq(long value) {
+    
+    windowFirstSeq_ = value;
+  }
+  /**
+   * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+   */
+  private void clearWindowFirstSeq() {
+
+    windowFirstSeq_ = 0L;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionLoadEarlierAction parseFrom(
@@ -154,7 +208,9 @@ public  final class SessionLoadEarlierAction extends
 
   /**
    * <pre>
-   * SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
+   * SessionLoadEarlierAction requests earlier session history expansion, backfill, or upward pagination.
+   * When auto is true (reported by shells on scroll-near-top), Core decides whether to load and
+   * deduplicates repeated auto triggers for the same (event_rev, window_first_seq, total_items).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.SessionLoadEarlierAction}
@@ -219,6 +275,62 @@ public  final class SessionLoadEarlierAction extends
       return this;
     }
 
+    /**
+     * <code>bool auto = 2 [json_name = "auto"];</code>
+     * @return The auto.
+     */
+    @java.lang.Override
+    public boolean getAuto() {
+      return instance.getAuto();
+    }
+    /**
+     * <code>bool auto = 2 [json_name = "auto"];</code>
+     * @param value The auto to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAuto(boolean value) {
+      copyOnWrite();
+      instance.setAuto(value);
+      return this;
+    }
+    /**
+     * <code>bool auto = 2 [json_name = "auto"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAuto() {
+      copyOnWrite();
+      instance.clearAuto();
+      return this;
+    }
+
+    /**
+     * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+     * @return The windowFirstSeq.
+     */
+    @java.lang.Override
+    public long getWindowFirstSeq() {
+      return instance.getWindowFirstSeq();
+    }
+    /**
+     * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+     * @param value The windowFirstSeq to set.
+     * @return This builder for chaining.
+     */
+    public Builder setWindowFirstSeq(long value) {
+      copyOnWrite();
+      instance.setWindowFirstSeq(value);
+      return this;
+    }
+    /**
+     * <code>uint64 window_first_seq = 3 [json_name = "windowFirstSeq"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearWindowFirstSeq() {
+      copyOnWrite();
+      instance.clearWindowFirstSeq();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionLoadEarlierAction)
   }
   @java.lang.Override
@@ -236,9 +348,12 @@ public  final class SessionLoadEarlierAction extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "sessionId_",
+            "auto_",
+            "windowFirstSeq_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+              "\u0000\u0003\u0000\u0000\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0003\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

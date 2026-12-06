@@ -278,11 +278,11 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 		t.Fatalf("View(session): %v", err)
 	}
 	vm := vmResp.GetSession()
-	if !vm.GetHasEarlierMessages() || vm.GetLoadingEarlierMessages() {
-		t.Fatalf("expected HasEarlierMessages=true, LoadingEarlierMessages=false, got has=%v loading=%v", vm.GetHasEarlierMessages(), vm.GetLoadingEarlierMessages())
+	if !vm.GetTimeline().GetCanLoadEarlier() || vm.GetTimeline().GetLoadingEarlier() {
+		t.Fatalf("expected CanLoadEarlier=true, LoadingEarlier=false, got can=%v loading=%v", vm.GetTimeline().GetCanLoadEarlier(), vm.GetTimeline().GetLoadingEarlier())
 	}
-	if vm.GetTimeline().GetHasGap() || vm.GetTimeline().GetBackfilling() || !vm.GetTimeline().GetLoaded() {
-		t.Fatalf("expected anchored timeline (hasGap=false, backfilling=false, loaded=true), got %+v", vm.GetTimeline())
+	if !vm.GetTimeline().GetLoaded() || vm.GetTimeline().GetTopBanner() != nil || vm.GetTimeline().GetBottomBanner() != nil {
+		t.Fatalf("expected anchored timeline (loaded=true, no banners), got %+v", vm.GetTimeline())
 	}
 	if vm.GetHeader().GetForkedFromTitle().GetLiteral() != "Pre-K Forked Title" {
 		t.Fatalf("expected pre-K fork source title preserved in header, got %+v", vm.GetHeader().GetForkedFromTitle())
@@ -351,9 +351,9 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	if len(cr1) != 1 || cr1[0].BeforeSeq != 701 || cr1[0].Limit != 200 {
 		t.Fatalf("step 1 expected CacheReadEvents(before_seq=701, limit=200), got %+v", cr1)
 	}
-	vmLoading, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
-	if !vmLoading.GetSession().GetLoadingEarlierMessages() {
-		t.Fatal("expected LoadingEarlierMessages=true while pagination is in flight")
+	vmLoading, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
+	if !vmLoading.GetSession().GetTimeline().GetLoadingEarlier() {
+		t.Fatal("expected LoadingEarlier=true while pagination is in flight")
 	}
 	step1Miss := c.Dispatch(&corev1.Event{
 		NowMs:  10_305,
@@ -381,9 +381,9 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	})
 	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 10_312, step1Done.Effects)
 	vm1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
-	if !vm1.GetSession().GetHasEarlierMessages() || vm1.GetSession().GetLoadingEarlierMessages() || vm1.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
-		t.Fatalf("after step 1 expected firstSeq=501 hasEarlier=true loading=false, got firstSeq=%d has=%v loading=%v",
-			vm1.GetSession().GetTimeline().GetWindowFirstSeq(), vm1.GetSession().GetHasEarlierMessages(), vm1.GetSession().GetLoadingEarlierMessages())
+	if !vm1.GetSession().GetTimeline().GetCanLoadEarlier() || vm1.GetSession().GetTimeline().GetLoadingEarlier() || vm1.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
+		t.Fatalf("after step 1 expected firstSeq=501 canLoad=true loading=false, got firstSeq=%d can=%v loading=%v",
+			vm1.GetSession().GetTimeline().GetWindowFirstSeq(), vm1.GetSession().GetTimeline().GetCanLoadEarlier(), vm1.GetSession().GetTimeline().GetLoadingEarlier())
 	}
 
 	// Step 2: Local cache hit [301..500] -> zero Relay RPC!
@@ -468,8 +468,8 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 	vmFull, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{
 		Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 2000}},
 	}})
-	if vmFull.GetSession().GetHasEarlierMessages() || vmFull.GetSession().GetLoadingEarlierMessages() {
-		t.Fatalf("expected HasEarlierMessages=false at seq=1, got has=%v loading=%v", vmFull.GetSession().GetHasEarlierMessages(), vmFull.GetSession().GetLoadingEarlierMessages())
+	if vmFull.GetSession().GetTimeline().GetCanLoadEarlier() || vmFull.GetSession().GetTimeline().GetLoadingEarlier() {
+		t.Fatalf("expected CanLoadEarlier=false at seq=1, got can=%v loading=%v", vmFull.GetSession().GetTimeline().GetCanLoadEarlier(), vmFull.GetSession().GetTimeline().GetLoadingEarlier())
 	}
 	if vmFull.GetSession().GetTimeline().GetWindowFirstSeq() != 1 {
 		t.Fatalf("expected WindowFirstSeq=1 after full upward pagination, got %d", vmFull.GetSession().GetTimeline().GetWindowFirstSeq())
@@ -545,8 +545,8 @@ func TestColdOpenSnapshotBandwidthLiveAppendWarmCacheAndUpwardPagination(t *test
 		}
 	}
 	vmWarm, _ := fxWarm.core.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 200}}}})
-	if !vmWarm.GetSession().GetHasEarlierMessages() || !vmWarm.GetSession().GetDock().GetHasItem() {
-		t.Fatalf("warm open expected anchored view with HasEarlierMessages=true and pending approval dock, got %+v", vmWarm.GetSession())
+	if !vmWarm.GetSession().GetTimeline().GetCanLoadEarlier() || !vmWarm.GetSession().GetDock().GetHasItem() {
+		t.Fatalf("warm open expected anchored view with CanLoadEarlier=true and pending approval dock, got %+v", vmWarm.GetSession())
 	}
 }
 
@@ -638,8 +638,8 @@ func TestSessionSnapshotTamperAndReplayRejection(t *testing.T) {
 				t.Fatalf("%s: session must never anchor on tampered snapshot (anchorSeq=%d)", tc.name, buf.AnchorSeq())
 			}
 			vmBad, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
-			if vmBad.GetSession().GetTimeline().GetError() == nil {
-				t.Fatalf("%s: expected fail-closed timeline error on tampered relay snapshot, got %+v", tc.name, vmBad.GetSession().GetTimeline())
+			if vmBad.GetSession().GetTimeline().GetBottomBanner() == nil {
+				t.Fatalf("%s: expected fail-closed timeline bottom banner on tampered relay snapshot, got %+v", tc.name, vmBad.GetSession().GetTimeline())
 			}
 		})
 	}
@@ -931,9 +931,9 @@ func TestLoadEarlierLifecycleStopStartResetsLoadingEarlierAcrossAllStages(t *tes
 			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: crA.OpId, SessionId: sid},
 		}}},
 	})
-	vmA, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
-	if vmA.GetSession().GetLoadingEarlierMessages() || vmA.GetSession().GetTimeline().GetFetchError() != nil {
-		t.Fatalf("Stage A: STOP left loadingEarlier=%v fetchError=%+v", vmA.GetSession().GetLoadingEarlierMessages(), vmA.GetSession().GetTimeline().GetFetchError())
+	vmA, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
+	if vmA.GetSession().GetTimeline().GetLoadingEarlier() || vmA.GetSession().GetTimeline().GetTopBanner() != nil || vmA.GetSession().GetTimeline().GetBottomBanner() != nil {
+		t.Fatalf("Stage A: STOP left loadingEarlier=%v top=%+v bottom=%+v", vmA.GetSession().GetTimeline().GetLoadingEarlier(), vmA.GetSession().GetTimeline().GetTopBanner(), vmA.GetSession().GetTimeline().GetBottomBanner())
 	}
 
 	// Re-START and bring connection back up.
@@ -1028,10 +1028,10 @@ func TestLoadEarlierLifecycleStopStartResetsLoadingEarlierAcrossAllStages(t *tes
 	})
 	// Deliver the stale OpenBatch completion after STOP!
 	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 52_010, hitB.Effects)
-	vmB, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
-	if vmB.GetSession().GetLoadingEarlierMessages() || vmB.GetSession().GetTimeline().GetFetchError() != nil {
-		t.Fatalf("Stage B: stale crypto after STOP left loadingEarlier=%v fetchError=%+v",
-			vmB.GetSession().GetLoadingEarlierMessages(), vmB.GetSession().GetTimeline().GetFetchError())
+	vmB, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
+	if vmB.GetSession().GetTimeline().GetLoadingEarlier() || vmB.GetSession().GetTimeline().GetTopBanner() != nil || vmB.GetSession().GetTimeline().GetBottomBanner() != nil {
+		t.Fatalf("Stage B: stale crypto after STOP left loadingEarlier=%v top=%+v bottom=%+v",
+			vmB.GetSession().GetTimeline().GetLoadingEarlier(), vmB.GetSession().GetTimeline().GetTopBanner(), vmB.GetSession().GetTimeline().GetBottomBanner())
 	}
 
 	// Stage C: Re-START and verify a fresh SessionLoadEarlier succeeds cleanly!
@@ -1068,9 +1068,9 @@ func TestLoadEarlierLifecycleStopStartResetsLoadingEarlierAcrossAllStages(t *tes
 	})
 	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 54_015, doneC.Effects)
 	vmC, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
-	if vmC.GetSession().GetLoadingEarlierMessages() || vmC.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
+	if vmC.GetSession().GetTimeline().GetLoadingEarlier() || vmC.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
 		t.Fatalf("Stage C: expected clean upward pagination to 501 after restart, got loading=%v firstSeq=%d",
-			vmC.GetSession().GetLoadingEarlierMessages(), vmC.GetSession().GetTimeline().GetWindowFirstSeq())
+			vmC.GetSession().GetTimeline().GetLoadingEarlier(), vmC.GetSession().GetTimeline().GetWindowFirstSeq())
 	}
 }
 
@@ -1169,12 +1169,12 @@ func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T)
 			},
 		}}},
 	})
-	vmGap, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
-	if !vmGap.GetSession().GetTimeline().GetHasGap() || vmGap.GetSession().GetTimeline().GetFetchError() == nil {
-		t.Fatalf("expected HasGap=true and FetchError!=nil, got %+v", vmGap.GetSession().GetTimeline())
+	vmGap, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
+	if vmGap.GetSession().GetTimeline().GetBottomBanner() == nil || !vmGap.GetSession().GetTimeline().GetBottomBanner().GetCanRetry() {
+		t.Fatalf("expected retryable BottomBanner on tail catch-up failure, got %+v", vmGap.GetSession().GetTimeline())
 	}
-	if vmGap.GetSession().GetTimeline().GetFetchErrorIsEarlier() {
-		t.Fatalf("expected FetchErrorIsEarlier=false on tail catch-up failure")
+	if vmGap.GetSession().GetTimeline().GetTopBanner() != nil {
+		t.Fatalf("expected TopBanner=nil on tail catch-up failure, got %+v", vmGap.GetSession().GetTimeline().GetTopBanner())
 	}
 
 	// Dispatching SessionRetryLoad MUST retry forward catch-up (after_seq=1200), NOT upward pagination (before_seq=701)!
@@ -1230,9 +1230,12 @@ func TestRetrySessionHistorySeparatedFromLoadEarlierSessionHistory(t *testing.T)
 			},
 		}}},
 	})
-	vmUpErr, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
-	if vmUpErr.GetSession().GetTimeline().GetFetchError() == nil || !vmUpErr.GetSession().GetTimeline().GetFetchErrorIsEarlier() {
-		t.Fatalf("expected FetchError!=nil and FetchErrorIsEarlier=true on upward load failure, got %+v", vmUpErr.GetSession().GetTimeline())
+	vmUpErr, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid, Window: &corev1.SessionWindowRequest{Limit: 1000}}}})
+	if vmUpErr.GetSession().GetTimeline().GetTopBanner() == nil || !vmUpErr.GetSession().GetTimeline().GetTopBanner().GetCanRetry() {
+		t.Fatalf("expected retryable TopBanner on upward load failure, got %+v", vmUpErr.GetSession().GetTimeline())
+	}
+	if vmUpErr.GetSession().GetTimeline().GetBottomBanner() != nil || vmUpErr.GetSession().GetTimeline().GetCanAutoLoadEarlier() {
+		t.Fatalf("expected BottomBanner=nil and CanAutoLoadEarlier=false on upward load failure, got %+v", vmUpErr.GetSession().GetTimeline())
 	}
 	retryEarlier := c.Dispatch(&corev1.Event{
 		NowMs: 60_320, MonoMs: 60_320,
@@ -1404,9 +1407,9 @@ func TestServerHasEarlierFalseHidesLoadEarlierButtonAboveSeqOne(t *testing.T) {
 	if vm.GetSession().GetTimeline().GetWindowFirstSeq() != 501 {
 		t.Fatalf("expected WindowFirstSeq=501, got %d", vm.GetSession().GetTimeline().GetWindowFirstSeq())
 	}
-	if vm.GetSession().GetHasEarlierMessages() || vm.GetSession().GetTimeline().GetCanLoadEarlier() {
-		t.Fatalf("expected HasEarlierMessages=false and CanLoadEarlier=false when server reported HasEarlier=false, got has=%v can=%v",
-			vm.GetSession().GetHasEarlierMessages(), vm.GetSession().GetTimeline().GetCanLoadEarlier())
+	if vm.GetSession().GetTimeline().GetCanLoadEarlier() || vm.GetSession().GetTimeline().GetCanAutoLoadEarlier() {
+		t.Fatalf("expected CanLoadEarlier=false and CanAutoLoadEarlier=false when server reported HasEarlier=false, got can=%v auto=%v",
+			vm.GetSession().GetTimeline().GetCanLoadEarlier(), vm.GetSession().GetTimeline().GetCanAutoLoadEarlier())
 	}
 	noop := c.Dispatch(&corev1.Event{
 		NowMs: 80_220, MonoMs: 80_220,
@@ -1416,5 +1419,319 @@ func TestServerHasEarlierFalseHidesLoadEarlierButtonAboveSeqOne(t *testing.T) {
 	})
 	if len(findCacheReadEvents(noop.Effects)) != 0 || len(findGetEventsRpcs(noop.Effects)) != 0 {
 		t.Fatal("expected subsequent SessionLoadEarlier to be a no-op once noEarlierOnServer is recorded")
+	}
+}
+
+func TestCoreManagedWindowPaginationAndNearTopAutoLoad(t *testing.T) {
+	const sid = "sess-managed-window"
+	events, snap1000 := buildRich1200Events(sid)
+	// Keep 120 newest events [1081..1200] anchored at snapshot 1000? Snapshot must cover <= first seq (1081),
+	// so anchor at snapshot 1000 with events [1001..1120] (120 events, WindowStartSeq=1001 > 1).
+	fx := bootConnectedCore(t, 90_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+		m := r.MachineWire(r.M1, false, 89_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+		s := r.SessionWire(sid, r.M1, 1120, 89_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+		return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+	})
+	c := fx.core
+	r := fx.relay
+
+	wireEvents := make([]*v1.StoredEvent, 0, 1120)
+	for _, ev := range events[:1120] {
+		wireEvents = append(wireEvents, r.StoredEventWire(sid, ev.Seq, ev))
+	}
+	wireSnap := r.SessionSnapshotWire(sid, snap1000)
+
+	watch := c.Dispatch(&corev1.Event{
+		NowMs: 90_100, MonoMs: 90_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+		}}},
+	})
+	cr := findCacheReadEvents(watch.Effects)[0]
+	miss := c.Dispatch(&corev1.Event{
+		NowMs: 90_105, MonoMs: 90_105,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cr.OpId, SessionId: sid},
+		}}},
+	})
+	rpc := findGetEventsRpcs(miss.Effects)[0]
+	done := c.Dispatch(&corev1.Event{
+		NowMs: 90_110, MonoMs: 90_110,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId: rpc.opID,
+				ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+					Events:          wireEvents[1000:1120],
+					SessionSnapshot: wireSnap,
+					HasEarlier:      true,
+				}),
+			},
+		}}},
+	})
+	r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 90_115, done.Effects)
+
+	// 1. Default managed window (Limit: 0) shows 80 items out of >80 buffered items.
+	vm0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	tl0 := vm0.GetSession().GetTimeline()
+	if len(tl0.GetItems()) != 80 || tl0.GetTotalItems() <= 80 || !tl0.GetCanLoadEarlier() || !tl0.GetCanAutoLoadEarlier() {
+		t.Fatalf("initial managed window: items=%d total=%d canLoad=%v canAuto=%v",
+			len(tl0.GetItems()), tl0.GetTotalItems(), tl0.GetCanLoadEarlier(), tl0.GetCanAutoLoadEarlier())
+	}
+
+	// 2. Auto near-top expands local WindowLimit (80 -> 160) with ZERO cache/relay RPC.
+	exp1 := c.Dispatch(&corev1.Event{
+		NowMs: 90_120, MonoMs: 90_120,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true},
+		}}},
+	})
+	if len(findCacheReadEvents(exp1.Effects)) != 0 || len(findGetEventsRpcs(exp1.Effects)) != 0 {
+		t.Fatalf("local window expansion must not trigger cache/relay RPC, got effects=%+v", exp1.Effects)
+	}
+	// Duplicate burst Auto event before View renders must be ignored (no premature server RPC).
+	expBurst := c.Dispatch(&corev1.Event{
+		NowMs: 90_121, MonoMs: 90_121,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true},
+		}}},
+	})
+	if len(findCacheReadEvents(expBurst.Effects)) != 0 || len(findGetEventsRpcs(expBurst.Effects)) != 0 {
+		t.Fatalf("burst auto event before View must be a no-op, got effects=%+v", expBurst.Effects)
+	}
+
+	vm1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	tl1 := vm1.GetSession().GetTimeline()
+	if len(tl1.GetItems()) != int(tl1.GetTotalItems()) || !tl1.GetCanLoadEarlier() || !tl1.GetCanAutoLoadEarlier() {
+		t.Fatalf("after local expansion: items=%d total=%d canLoad=%v canAuto=%v",
+			len(tl1.GetItems()), tl1.GetTotalItems(), tl1.GetCanLoadEarlier(), tl1.GetCanAutoLoadEarlier())
+	}
+
+	// 3. Next auto near-top hits end of local buffer and triggers upward pagination (before_seq=1001).
+	up := c.Dispatch(&corev1.Event{
+		NowMs: 90_130, MonoMs: 90_130,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true},
+		}}},
+	})
+	upCr := findCacheReadEvents(up.Effects)
+	if len(upCr) != 1 || upCr[0].BeforeSeq != 1001 {
+		t.Fatalf("expected upward CacheReadEvents(before_seq=1001), got %+v", upCr)
+	}
+	// Fail the upward page -> TopBanner appears, and subsequent Auto near-top is suppressed!
+	upMiss := c.Dispatch(&corev1.Event{
+		NowMs: 90_135, MonoMs: 90_135,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: upCr[0].OpId, SessionId: sid},
+		}}},
+	})
+	upRpc := findGetEventsRpcs(upMiss.Effects)[0]
+	c.Dispatch(&corev1.Event{
+		NowMs: 90_140, MonoMs: 90_140,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:               upRpc.opID,
+				TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_TIMEOUT,
+				DiagnosticMessage:  "timeout",
+			},
+		}}},
+	})
+	vmErr, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if vmErr.GetSession().GetTimeline().GetTopBanner() == nil || vmErr.GetSession().GetTimeline().GetCanAutoLoadEarlier() {
+		t.Fatalf("expected TopBanner and CanAutoLoadEarlier=false after upward failure, got %+v", vmErr.GetSession().GetTimeline())
+	}
+	autoAfterErr := c.Dispatch(&corev1.Event{
+		NowMs: 90_145, MonoMs: 90_145,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+			SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true},
+		}}},
+	})
+	if len(findCacheReadEvents(autoAfterErr.Effects)) != 0 || len(findGetEventsRpcs(autoAfterErr.Effects)) != 0 {
+		t.Fatalf("auto load earlier must be suppressed while TopBanner/FetchError is present")
+	}
+
+	// 4. Unwatching resets Core's managed WindowLimit back to default 80.
+	c.Dispatch(&corev1.Event{
+		NowMs: 90_150, MonoMs: 90_150,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: false},
+		}}},
+	})
+	vmReset, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+	if len(vmReset.GetSession().GetTimeline().GetItems()) != 80 {
+		t.Fatalf("expected WindowLimit reset to 80 after unwatch, got %d items", len(vmReset.GetSession().GetTimeline().GetItems()))
+	}
+}
+
+func TestTimelineLoadEarlierEdgeCases(t *testing.T) {
+	setupAnchored := func(t *testing.T, sid string, fromIdx, toIdx int) (*Core, *testrelay.Fixture) {
+		t.Helper()
+		events, snap1000 := buildRich1200Events(sid)
+		fx := bootConnectedCore(t, 95_000, func(r *testrelay.Fixture) ([]*v1.Machine, []*v1.RemoteSession, *v1.SessionCursor) {
+			m := r.MachineWire(r.M1, false, 94_500, &v1.MachineMeta{Hostname: "Mac", ProtocolVersion: sync.PeerVersion})
+			s := r.SessionWire(sid, r.M1, uint64(toIdx), 94_500, 0, &v1.Session{Id: sid, Cwd: "/work/repo", Agent: v1.Agent_AGENT_CLAUDE}, nil)
+			return []*v1.Machine{m}, []*v1.RemoteSession{s}, nil
+		})
+		c, r := fx.core, fx.relay
+		wireEvents := make([]*v1.StoredEvent, 0, toIdx-fromIdx)
+		for _, ev := range events[fromIdx:toIdx] {
+			wireEvents = append(wireEvents, r.StoredEventWire(sid, ev.Seq, ev))
+		}
+		snapObj := snap1000
+		if fromIdx != 1000 {
+			red := projection.NewReducer(v1.Agent_AGENT_CLAUDE)
+			red.Append(events[:fromIdx])
+			snapObj = red.ExportSnapshot(uint64(fromIdx))
+		}
+		wireSnap := r.SessionSnapshotWire(sid, snapObj)
+		watch := c.Dispatch(&corev1.Event{
+			NowMs: 95_100, MonoMs: 95_100,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: sid, Watched: true},
+			}}},
+		})
+		cr := findCacheReadEvents(watch.Effects)[0]
+		miss := c.Dispatch(&corev1.Event{
+			NowMs: 95_105, MonoMs: 95_105,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+				CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{OpId: cr.OpId, SessionId: sid},
+			}}},
+		})
+		rpc := findGetEventsRpcs(miss.Effects)[0]
+		done := c.Dispatch(&corev1.Event{
+			NowMs: 95_110, MonoMs: 95_110,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId: rpc.opID,
+					ResponseBytes: testrelay.MarshalStd(&v1.GetEventsResponse{
+						Events:          wireEvents,
+						SessionSnapshot: wireSnap,
+						HasEarlier:      true,
+					}),
+				},
+			}}},
+		})
+		r.Pump(func(ev *corev1.Event) []*corev1.Effect { return c.Dispatch(ev).GetEffects() }, 95_115, done.Effects)
+		return c, r
+	}
+
+	cases := []struct {
+		name string
+		run  func(t *testing.T)
+	}{
+		{
+			name: "reveal anchor at start of buffer hits server on first click instead of local expansion",
+			run: func(t *testing.T) {
+				const sid = "sess-reveal-start"
+				c, _ := setupAnchored(t, sid, 700, 1000)
+				// Reveal near the beginning of [701..1000] so the 80-item window starts at index 0 (seq 701).
+				vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{
+					Session: &corev1.SessionScreenRequest{
+						SessionId: sid,
+						Window:    &corev1.SessionWindowRequest{RevealSeq: 706},
+					},
+				}})
+				tl := vm.GetSession().GetTimeline()
+				if tl.GetWindowFirstSeq() != 701 || tl.GetTotalItems() <= 80 || !tl.GetCanLoadEarlier() {
+					t.Fatalf("unexpected reveal window: firstSeq=%d total=%d canLoad=%v",
+						tl.GetWindowFirstSeq(), tl.GetTotalItems(), tl.GetCanLoadEarlier())
+				}
+				click := c.Dispatch(&corev1.Event{
+					NowMs: 95_120, MonoMs: 95_120,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+						SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+					}}},
+				})
+				crs := findCacheReadEvents(click.Effects)
+				if len(crs) != 1 || crs[0].BeforeSeq != 701 {
+					t.Fatalf("expected immediate server/cache upward pagination before_seq=701 on first click, got %+v", crs)
+				}
+			},
+		},
+		{
+			name: "two auto events separated by an unchanged-data render expand only once",
+			run: func(t *testing.T) {
+				const sid = "sess-auto-dedup-render"
+				c, _ := setupAnchored(t, sid, 700, 1000)
+				vm0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+				tl0 := vm0.GetSession().GetTimeline()
+				if len(tl0.GetItems()) != 80 {
+					t.Fatalf("expected initial 80 items, got %d", len(tl0.GetItems()))
+				}
+				firstSeq0 := tl0.GetWindowFirstSeq()
+				// First auto near-top at firstSeq0 expands WindowLimit 80 -> 160.
+				c.Dispatch(&corev1.Event{
+					NowMs: 95_120, MonoMs: 95_120,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+						SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true, WindowFirstSeq: firstSeq0},
+					}}},
+				})
+				// Intervening View renders 160 items while underlying data (EventRev/total) did not change.
+				// View MUST NOT clear auto-dedup state as a side effect.
+				vmMid, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+				firstSeq1 := vmMid.GetSession().GetTimeline().GetWindowFirstSeq()
+				if len(vmMid.GetSession().GetTimeline().GetItems()) != 160 || firstSeq1 >= firstSeq0 {
+					t.Fatalf("expected mid view with 160 items and earlier firstSeq (< %d), got items=%d firstSeq=%d",
+						firstSeq0, len(vmMid.GetSession().GetTimeline().GetItems()), firstSeq1)
+				}
+				// Second auto event still reporting firstSeq0 (before UI advanced) must be a no-op (stays 160, not 240).
+				c.Dispatch(&corev1.Event{
+					NowMs: 95_125, MonoMs: 95_125,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+						SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true, WindowFirstSeq: firstSeq0},
+					}}},
+				})
+				vmAfter, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+				if got := len(vmAfter.GetSession().GetTimeline().GetItems()); got != 160 {
+					t.Fatalf("expected duplicate auto after intervening render to expand only once (160 items), got %d items", got)
+				}
+				// Once the window actually advances to firstSeq1, a subsequent auto trigger expands 160 -> 240.
+				c.Dispatch(&corev1.Event{
+					NowMs: 95_130, MonoMs: 95_130,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+						SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid, Auto: true, WindowFirstSeq: firstSeq1},
+					}}},
+				})
+				vmNext, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+				if got := len(vmNext.GetSession().GetTimeline().GetItems()); got != 240 {
+					t.Fatalf("expected auto after window advanced to expand to 240 items, got %d items", got)
+				}
+			},
+		},
+		{
+			name: "server pagination does not bump WindowLimit when LoadEarlierSessionHistory does not start",
+			run: func(t *testing.T) {
+				const sid = "sess-no-bump-unstarted"
+				c, _ := setupAnchored(t, sid, 1000, 1050)
+				vm0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: sid}}})
+				if len(vm0.GetSession().GetTimeline().GetItems()) >= 80 {
+					t.Fatalf("expected <80 items in [1001..1050], got %d", len(vm0.GetSession().GetTimeline().GetItems()))
+				}
+				// Stop sync engine so LoadEarlierSessionHistory returns false without starting a fetch.
+				c.Dispatch(&corev1.Event{
+					NowMs: 95_120, MonoMs: 95_120,
+					Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+						SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+					}}},
+				})
+				beforeLimit := c.m.sessions.uiBySession[sid].WindowLimit
+				res := c.Dispatch(&corev1.Event{
+					NowMs: 95_125, MonoMs: 95_125,
+					Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionLoadEarlier{
+						SessionLoadEarlier: &corev1.SessionLoadEarlierAction{SessionId: sid},
+					}}},
+				})
+				if len(findCacheReadEvents(res.Effects)) != 0 {
+					t.Fatalf("expected no cache read when sync stopped, got %+v", res.Effects)
+				}
+				afterLimit := c.m.sessions.uiBySession[sid].WindowLimit
+				if afterLimit != beforeLimit {
+					t.Fatalf("WindowLimit bumped from %d to %d despite LoadEarlierSessionHistory not starting", beforeLimit, afterLimit)
+				}
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, tc.run)
 	}
 }

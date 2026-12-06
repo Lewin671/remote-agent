@@ -1025,7 +1025,7 @@ actor CoreHost {
                 expanded.append(gid)
             }
         }
-        merged.limit = maxLimit > 0 ? maxLimit : 80
+        merged.limit = maxLimit
         merged.expandedGroupIds = expanded
         return merged
     }

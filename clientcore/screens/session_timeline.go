@@ -379,6 +379,60 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 	r.endSeq = e.Seq
 }
 
+// IsTimelineLoadingEarlier reports whether earlier session history is currently being fetched or backfilled.
+func IsTimelineLoadingEarlier(in world.SessionSnapshot) bool {
+	return !in.Retired && in.Error.IsZero() && (in.LoadingEarlier || in.Backfilling || (in.TailRequested && in.Fetching && len(in.Events) > 0))
+}
+
+func timelineBanner(r world.Reason, canRetry bool) *corev1.SessionTimelineBannerView {
+	b := &corev1.SessionTimelineBannerView{Text: ReasonText(r), CanRetry: canRetry}
+	if canRetry {
+		b.RetryLabel = text.Msg(text.KeyCommonRetry)
+	}
+	return b
+}
+
+func finalizeTimelineStatus(out *corev1.SessionTimelineView, in world.SessionSnapshot, hasLocalEarlier bool) {
+	loadingEarlier := IsTimelineLoadingEarlier(in)
+	out.LoadingEarlier = loadingEarlier
+	if loadingEarlier {
+		out.LoadingEarlierLabel = text.Msg(text.KeySessionLoadingEarlier)
+	}
+	if !loadingEarlier && in.Error.IsZero() && !in.FetchError.IsZero() && in.FetchErrorIsEarlier {
+		out.TopBanner = timelineBanner(in.FetchError, true)
+	}
+	if !in.Error.IsZero() {
+		out.BottomBanner = timelineBanner(in.Error, !in.Retired)
+	} else if !in.FetchError.IsZero() && !in.FetchErrorIsEarlier {
+		out.BottomBanner = timelineBanner(in.FetchError, true)
+	}
+	hasServerEarlier := in.WindowStartSeq > 1 && !in.NoEarlierOnServer
+	hasGapEarlier := in.HasGap && in.WindowStartSeq == 0 && !in.Backfilling && !in.Fetching
+	canLoad := !loadingEarlier && out.TopBanner == nil && !in.Retired && in.Error.IsZero() &&
+		(len(out.Items) > 0 || !in.Loading) && (hasLocalEarlier || hasServerEarlier || hasGapEarlier)
+	out.CanLoadEarlier = canLoad
+	if canLoad {
+		out.LoadEarlierLabel = text.Msg(text.KeySessionLoadEarlierMessages)
+	}
+	out.CanAutoLoadEarlier = canLoad && out.BottomBanner == nil && (hasLocalEarlier || !in.Fetching)
+
+	offline := in.Conn == lists.ConnOffline || in.Conn == lists.ConnNoNetwork
+	switch {
+	case in.Loaded || !in.Error.IsZero() || in.Retired:
+		out.RevealState = corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_FULL
+	case in.RetryingCorruptCache && len(out.Items) == 0:
+		out.RevealState = corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_RESET
+	case (!in.AwaitingCache || in.Backfilling) && len(out.Items) > 0:
+		if !in.Backfilling && !in.Fetching && (!in.HasGap || !in.FetchError.IsZero() || offline) {
+			out.RevealState = corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_FULL
+		} else {
+			out.RevealState = corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_TAIL
+		}
+	default:
+		out.RevealState = corev1.SessionTimelineRevealState_SESSION_TIMELINE_REVEAL_STATE_WAIT
+	}
+}
+
 func buildSessionTimeline(
 	in world.SessionSnapshot,
 	st *State,
@@ -390,22 +444,8 @@ func buildSessionTimeline(
 	ui *SessionUIState,
 ) (*corev1.SessionTimelineView, map[uint64][]*v1.ImageRef) {
 	out := &corev1.SessionTimelineView{
-		Loading:              in.Loading,
-		Loaded:               in.Loaded,
-		AwaitingCache:        in.AwaitingCache,
-		Backfilling:          in.Backfilling,
-		Fetching:             in.Fetching,
-		HasGap:               in.HasGap,
-		Retired:              in.Retired,
-		RetryingCorruptCache: in.RetryingCorruptCache,
-		HistoryPartial:       in.UnavailableCount > 0 || in.Retired,
-		UnavailableCount:     in.UnavailableCount,
-		Error:                ReasonText(in.Error),
-		FetchError:           ReasonText(in.FetchError),
-		FetchErrorIsEarlier:  in.FetchErrorIsEarlier,
-		CanLoadEarlier:       !in.Retired && in.Error.IsZero() && ((in.HasGap && in.WindowStartSeq == 0 && !in.Backfilling && !in.Fetching) || (in.WindowStartSeq > 1 && !in.NoEarlierOnServer && !in.LoadingEarlier)),
-		TailRequested:        in.TailRequested,
-		Offline:              in.Conn == lists.ConnOffline || in.Conn == lists.ConnNoNetwork,
+		Loading: in.Loading,
+		Loaded:  in.Loaded,
 	}
 
 	if in.Retired {
@@ -416,6 +456,7 @@ func buildSessionTimeline(
 
 	if !in.Found {
 		ui.ClearTimelineCache()
+		finalizeTimelineStatus(out, in, false)
 		return out, nil
 	}
 
@@ -464,7 +505,8 @@ func buildSessionTimeline(
 			cacheKey.forkSourceSig = computeForkSourceSig(ui.timeline.forkSources, st)
 			if ui.timeline.key == cacheKey {
 				folded := foldQuietScheduledItemsWithSpans(ui.timeline.rawItems, ui.timeline.spans, st.Cal, win)
-				applyTimelineWindow(out, folded, win)
+				hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
+				finalizeTimelineStatus(out, in, hasLocalEarlier)
 				populateTimelineMarkdown(st, out.Items)
 				var headerTitle *corev1.Text
 				if header != nil && header.Found {
@@ -1099,7 +1141,8 @@ func buildSessionTimeline(
 	folded := foldQuietScheduledItemsWithSpans(rawItems, spans, st.Cal, win)
 
 	// Apply window pagination and anchor resolution; viewer_images always covers the full folded timeline.
-	applyTimelineWindow(out, folded, win)
+	hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
+	finalizeTimelineStatus(out, in, hasLocalEarlier)
 	populateTimelineMarkdown(st, out.Items)
 	var headerTitle *corev1.Text
 	if header != nil && header.Found {
@@ -2133,10 +2176,18 @@ func sameCalendarDay(aMs, bMs int64, tzOffsetMinutes int32) bool {
 	return dayA == dayB
 }
 
-func applyTimelineWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineItem, win *corev1.SessionWindowRequest) {
+func applyTimelineWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineItem, win *corev1.SessionWindowRequest, ui *SessionUIState, eventRev uint64) bool {
 	out.TotalItems = int32(len(all))
+	managed := win == nil || win.Limit <= 0
+	record := func(hasLocal bool) bool {
+		if managed && ui != nil {
+			ui.ManagedValid, ui.ManagedEventRev = true, eventRev
+			ui.ManagedTotalItems, ui.ManagedFirstSeq, ui.ManagedHasLocalEarlier = out.TotalItems, out.WindowFirstSeq, hasLocal
+		}
+		return hasLocal
+	}
 	if len(all) == 0 {
-		return
+		return record(false)
 	}
 
 	limit := DefaultSessionWindowLimit
@@ -2151,25 +2202,25 @@ func applyTimelineWindow(out *corev1.SessionTimelineView, all []*corev1.SessionT
 		revealSeq = win.RevealSeq
 		revealRunID = win.RevealRunId
 	}
+	if managed && ui != nil && ui.WindowLimit > 0 {
+		limit = int(ui.WindowLimit)
+	}
 
 	anchorIdx := -1
 	if revealRunID != "" {
 		for i, it := range all {
 			if q := it.GetQuietScheduledGroup(); q != nil && slices.Contains(q.RunIds, revealRunID) {
 				anchorIdx = i
-				out.AnchorSeq = it.Seq
 				out.AnchorItemId = it.Id
 				break
 			}
 			if um := it.GetUserMessage(); um != nil && um.ScheduledRunId == revealRunID {
 				anchorIdx = i
-				out.AnchorSeq = it.Seq
 				out.AnchorItemId = it.Id
 				break
 			}
 			if nr := it.GetNotifyReceipt(); nr != nil && nr.ScheduledRunId == revealRunID {
 				anchorIdx = i
-				out.AnchorSeq = it.Seq
 				out.AnchorItemId = it.Id
 				break
 			}
@@ -2184,7 +2235,6 @@ func applyTimelineWindow(out *corev1.SessionTimelineView, all []*corev1.SessionT
 			for i, it := range all {
 				if it.Seq == targetSeq || (it.EndSeq >= targetSeq && it.Seq <= targetSeq) {
 					anchorIdx = i
-					out.AnchorSeq = targetSeq
 					out.AnchorItemId = it.Id
 					break
 				}
@@ -2211,27 +2261,22 @@ func applyTimelineWindow(out *corev1.SessionTimelineView, all []*corev1.SessionT
 				start = 0
 			}
 		}
-		sliceWindow(out, all, start, end)
-		return
+		return record(sliceWindow(out, all, start, end))
 	}
 
 	start := end - limit
 	if start < 0 {
 		start = 0
 	}
-	sliceWindow(out, all, start, end)
+	return record(sliceWindow(out, all, start, end))
 }
 
-func sliceWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineItem, start, end int) {
+func sliceWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineItem, start, end int) bool {
 	if start > end {
 		start = end
 	}
 	window := all[start:end]
 	out.Items = window
-	out.HasEarlier = start > 0
-	if start > 0 && len(window) > 0 {
-		out.NextBeforeSeq = window[0].Seq
-	}
 	if len(window) > 0 {
 		out.WindowFirstSeq = window[0].Seq
 		last := window[len(window)-1]
@@ -2241,7 +2286,5 @@ func sliceWindow(out *corev1.SessionTimelineView, all []*corev1.SessionTimelineI
 			out.WindowLastSeq = last.Seq
 		}
 	}
-	if out.HasEarlier {
-		out.CanLoadEarlier = true
-	}
+	return start > 0
 }

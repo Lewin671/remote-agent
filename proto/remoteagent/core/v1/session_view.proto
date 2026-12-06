@@ -33,6 +33,8 @@ message SessionWindowRequest {
 
 // SessionViewModel is the complete screen state for a single session across Web, Android, and iOS.
 message SessionViewModel {
+  reserved 8, 9, 10, 11;
+  reserved "has_earlier_messages", "loading_earlier_messages", "load_earlier_label", "loading_earlier_label";
   string session_id = 1;
   SessionHeaderView header = 2;
   SessionActionsView actions = 3;
@@ -40,10 +42,6 @@ message SessionViewModel {
   SessionComposerView composer = 5;
   SessionTimelineView timeline = 6;
   SessionImageViewerView image_viewer = 7;
-  bool has_earlier_messages = 8;
-  bool loading_earlier_messages = 9;
-  Text load_earlier_label = 10;
-  Text loading_earlier_label = 11;
   SessionBottomCardView bottom_card = 12;
 }
 
@@ -551,35 +549,45 @@ message SessionComposerView {
   AttachmentDraftView draft = 15;
 }
 
+message SessionTimelineBannerView {
+  reserved 4;
+  reserved "action";
+  Text text = 1;
+  bool can_retry = 2;
+  Text retry_label = 3;
+}
+
+enum SessionTimelineRevealState {
+  SESSION_TIMELINE_REVEAL_STATE_UNSPECIFIED = 0;
+  SESSION_TIMELINE_REVEAL_STATE_WAIT = 1;
+  SESSION_TIMELINE_REVEAL_STATE_TAIL = 2;
+  SESSION_TIMELINE_REVEAL_STATE_FULL = 3;
+  SESSION_TIMELINE_REVEAL_STATE_RESET = 4;
+}
+
 message SessionTimelineView {
+  reserved 2, 3, 7, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 26;
+  reserved "has_earlier", "next_before_seq", "anchor_seq", "awaiting_cache", "backfilling", "fetching", "has_gap", "retired", "retrying_corrupt_cache", "history_partial", "unavailable_count", "error", "fetch_error", "tail_requested", "offline", "fetch_error_is_earlier";
   repeated SessionTimelineItem items = 1;
-  bool has_earlier = 2;
-  uint64 next_before_seq = 3;
   uint64 window_first_seq = 4;
   uint64 window_last_seq = 5;
   int32 total_items = 6;
-  uint64 anchor_seq = 7;
   string anchor_item_id = 8;
 
   bool loading = 9;
   bool loaded = 10;
-  bool awaiting_cache = 11;
-  bool backfilling = 12;
-  bool fetching = 13;
-  bool has_gap = 14;
-  bool retired = 15;
-  bool retrying_corrupt_cache = 16;
 
-  bool history_partial = 17;
-  uint32 unavailable_count = 18;
   Text history_notice = 19;
-  Text error = 20;
-  Text fetch_error = 21;
   bool can_load_earlier = 22;
-  bool tail_requested = 23;
-  bool offline = 24;
   repeated SessionViewerImageView viewer_images = 25;
-  bool fetch_error_is_earlier = 26;
+
+  bool loading_earlier = 27;
+  bool can_auto_load_earlier = 28;
+  Text load_earlier_label = 29;
+  Text loading_earlier_label = 30;
+  SessionTimelineBannerView top_banner = 31;
+  SessionTimelineBannerView bottom_banner = 32;
+  SessionTimelineRevealState reveal_state = 33;
 }
 
 message SessionTimelineItem {
@@ -1042,9 +1050,13 @@ message SessionQuestionStepAction {
   int32 question_index = 3;
 }
 
-// SessionLoadEarlierAction requests earlier session history backfill or upward pagination when available.
+// SessionLoadEarlierAction requests earlier session history expansion, backfill, or upward pagination.
+// When auto is true (reported by shells on scroll-near-top), Core decides whether to load and
+// deduplicates repeated auto triggers for the same (event_rev, window_first_seq, total_items).
 message SessionLoadEarlierAction {
   string session_id = 1;
+  bool auto = 2;
+  uint64 window_first_seq = 3;
 }
 
 // SessionRetryLoadAction retries loading a session that failed lookup or event sync.

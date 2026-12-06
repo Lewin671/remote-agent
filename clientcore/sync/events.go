@@ -1461,14 +1461,14 @@ func (e *Engine) finishFetchCycle(ctx *StepContext, sid string, b *EventBuffer, 
 
 // ---- On-Demand Upward Pagination (session_load_earlier) ----
 
-func (e *Engine) startLoadEarlierEvents(ctx *StepContext, sid string) {
+func (e *Engine) startLoadEarlierEvents(ctx *StepContext, sid string) bool {
 	b := e.buffers[sid]
 	s := e.sessions[sid]
 	if !e.running || b == nil || s == nil || !b.CanPaginateEarlier() || b.loadingEarlier || b.awaitingCache {
-		return
+		return false
 	}
 	if e.demoMode {
-		return
+		return false
 	}
 	b.loadingEarlier = true
 	b.fetchErrorReason = world.Reason{}
@@ -1489,6 +1489,7 @@ func (e *Engine) startLoadEarlierEvents(ctx *StepContext, sid string) {
 	}}),
 	)
 	ctx.Dirty.MarkSessionData()
+	return true
 }
 
 func (e *Engine) handleEarlierCacheLoaded(ctx *StepContext, ev *corev1.CacheEventsLoadedEvent, b *EventBuffer) {

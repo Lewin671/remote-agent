@@ -1286,8 +1286,6 @@ object UiMessages {
     fun sessionAndroidCollapseTitle(title: String): UiMessage = UiMessage("session.android_collapse_title", mapOf("title" to title))
     fun sessionAndroidCompactedUsage(after: String, before: String): UiMessage = UiMessage("session.android_compacted_usage", mapOf("after" to after, "before" to before))
     fun sessionAndroidForkConnected(): UiMessage = UiMessage("session.android_fork_connected")
-    fun sessionAndroidHistoryPartial(): UiMessage = UiMessage("session.android_history_partial")
-    fun sessionAndroidHistoryTailFailed(reason: String): UiMessage = UiMessage("session.android_history_tail_failed", mapOf("reason" to reason))
     fun sessionAndroidInterruptFailed(reason: String): UiMessage = UiMessage("session.android_interrupt_failed", mapOf("reason" to reason))
     fun sessionAndroidInterruptedBy(origin: String): UiMessage = UiMessage("session.android_interrupted_by", mapOf("origin" to origin))
     fun sessionAndroidThinking(): UiMessage = UiMessage("session.android_thinking")

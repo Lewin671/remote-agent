@@ -1451,8 +1451,6 @@
     <string name="session_android_collapse_title">"收起%1$s"</string>
     <string name="session_android_compacted_usage">"上下文已压缩 · %2$s%% → %1$s%%"</string>
     <string name="session_android_fork_connected" formatted="false">"连上服务器后可用"</string>
-    <string name="session_android_history_partial" formatted="false">"历史记录尚未读全。"</string>
-    <string name="session_android_history_tail_failed">"后面的记录没读到：%1$s"</string>
     <string name="session_android_interrupt_failed">"没能中断：%1$s"</string>
     <string name="session_android_interrupted_by">"已中断（%1$s）"</string>
     <string name="session_android_thinking" formatted="false">"思考过程"</string>

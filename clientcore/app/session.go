@@ -149,6 +149,11 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 					ui.ViewerEventIndex = 0
 					ui.ViewerIndex = 0
 				}
+				if ui.WindowLimit != 0 {
+					ui.WindowLimit = 0
+					store.pendingDirty = true
+				}
+				ui.ManagedValid, ui.ManagedHasLocalEarlier, ui.LastAutoValid = false, false, false
 				store.evictWhenUnbuffered[sid] = true
 			}
 		}
@@ -1290,11 +1295,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		return nil
 
 	case *corev1.SessionEvent_SessionLoadEarlier:
-		if k.SessionLoadEarlier == nil || k.SessionLoadEarlier.SessionId == "" {
-			return nil
-		}
-		c.m.sync.LoadEarlierSessionHistory(ctx, k.SessionLoadEarlier.SessionId)
-		store.pendingDirty = true
+		c.handleSessionLoadEarlier(ctx, store, k.SessionLoadEarlier)
 		return nil
 
 	case *corev1.SessionEvent_SessionEditApprovalDeny:
@@ -1422,6 +1423,62 @@ func canonicalSlotKey(cmd *v1.Command, sid string, qIdx int32) string {
 		return "open_terminal:" + sid
 	}
 	return "session:" + sid
+}
+
+func (c *Core) handleSessionLoadEarlier(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionLoadEarlierAction) {
+	if act == nil || act.SessionId == "" {
+		return
+	}
+	sid := act.SessionId
+	snap := c.m.sync.SessionSnapshot(sid)
+	if snap.Retired || !snap.Error.IsZero() || screens.IsTimelineLoadingEarlier(snap) {
+		return
+	}
+	if act.Auto && (!snap.FetchError.IsZero() || (len(snap.Events) == 0 && snap.Loading)) {
+		return
+	}
+	ui := store.ensureUI(sid)
+	curLimit := ui.WindowLimit
+	if curLimit <= 0 {
+		curLimit = screens.DefaultSessionWindowLimit
+	}
+	freshManaged := ui.ManagedValid && ui.ManagedEventRev == snap.EventRev
+	firstSeq := act.WindowFirstSeq
+	if firstSeq == 0 && ui.ManagedValid {
+		firstSeq = ui.ManagedFirstSeq
+	} else if firstSeq == 0 {
+		firstSeq = snap.WindowStartSeq
+	}
+	totalItems := int32(len(snap.Events))
+	if freshManaged {
+		totalItems = ui.ManagedTotalItems
+	}
+	if act.Auto && ui.LastAutoValid && ui.LastAutoEventRev == snap.EventRev && ui.LastAutoFirstSeq == firstSeq && ui.LastAutoTotalItems == totalItems {
+		return
+	}
+	if freshManaged && ui.ManagedHasLocalEarlier {
+		ui.WindowLimit = curLimit + screens.DefaultSessionWindowLimit
+		ui.LastAutoValid = act.Auto
+		ui.LastAutoEventRev, ui.LastAutoFirstSeq, ui.LastAutoTotalItems = snap.EventRev, firstSeq, totalItems
+		store.pendingDirty = true
+		return
+	}
+	if snap.WindowStartSeq > 1 && !snap.NoEarlierOnServer {
+		if act.Auto && snap.Fetching {
+			return
+		}
+		if c.m.sync.LoadEarlierSessionHistory(ctx, sid) {
+			ui.WindowLimit = max(curLimit, totalItems) + int32(sync.EarlierEventsPageLimit)
+			ui.LastAutoValid = false
+			store.pendingDirty = true
+		}
+		return
+	}
+	if snap.HasGap && snap.WindowStartSeq == 0 && !snap.Backfilling && !snap.Fetching {
+		ui.LastAutoValid = false
+		c.m.sync.RetrySessionHistory(ctx, sid)
+		store.pendingDirty = true
+	}
 }
 
 func fillObservedPreconditions(cmd *v1.Command, snap world.SessionSnapshot, ui *screens.SessionUIState) {

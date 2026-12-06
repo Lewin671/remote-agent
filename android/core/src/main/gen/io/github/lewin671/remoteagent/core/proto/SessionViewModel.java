@@ -358,154 +358,6 @@ public  final class SessionViewModel extends
     bitField0_ = (bitField0_ & ~0x00000020);
   }
 
-  public static final int HAS_EARLIER_MESSAGES_FIELD_NUMBER = 8;
-  private boolean hasEarlierMessages_;
-  /**
-   * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
-   * @return The hasEarlierMessages.
-   */
-  @java.lang.Override
-  public boolean getHasEarlierMessages() {
-    return hasEarlierMessages_;
-  }
-  /**
-   * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
-   * @param value The hasEarlierMessages to set.
-   */
-  private void setHasEarlierMessages(boolean value) {
-    
-    hasEarlierMessages_ = value;
-  }
-  /**
-   * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
-   */
-  private void clearHasEarlierMessages() {
-
-    hasEarlierMessages_ = false;
-  }
-
-  public static final int LOADING_EARLIER_MESSAGES_FIELD_NUMBER = 9;
-  private boolean loadingEarlierMessages_;
-  /**
-   * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
-   * @return The loadingEarlierMessages.
-   */
-  @java.lang.Override
-  public boolean getLoadingEarlierMessages() {
-    return loadingEarlierMessages_;
-  }
-  /**
-   * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
-   * @param value The loadingEarlierMessages to set.
-   */
-  private void setLoadingEarlierMessages(boolean value) {
-    
-    loadingEarlierMessages_ = value;
-  }
-  /**
-   * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
-   */
-  private void clearLoadingEarlierMessages() {
-
-    loadingEarlierMessages_ = false;
-  }
-
-  public static final int LOAD_EARLIER_LABEL_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text loadEarlierLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLoadEarlierLabel() {
-    return ((bitField0_ & 0x00000040) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLoadEarlierLabel() {
-    return loadEarlierLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : loadEarlierLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    loadEarlierLabel_ = value;
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (loadEarlierLabel_ != null &&
-        loadEarlierLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      loadEarlierLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(loadEarlierLabel_).mergeFrom(value).buildPartial();
-    } else {
-      loadEarlierLabel_ = value;
-    }
-    bitField0_ |= 0x00000040;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-   */
-  private void clearLoadEarlierLabel() {
-    loadEarlierLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int LOADING_EARLIER_LABEL_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text loadingEarlierLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLoadingEarlierLabel() {
-    return ((bitField0_ & 0x00000080) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel() {
-    return loadingEarlierLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : loadingEarlierLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    loadingEarlierLabel_ = value;
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (loadingEarlierLabel_ != null &&
-        loadingEarlierLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      loadingEarlierLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(loadingEarlierLabel_).mergeFrom(value).buildPartial();
-    } else {
-      loadingEarlierLabel_ = value;
-    }
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-   */
-  private void clearLoadingEarlierLabel() {
-    loadingEarlierLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
-  }
-
   public static final int BOTTOM_CARD_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.SessionBottomCardView bottomCard_;
   /**
@@ -513,7 +365,7 @@ public  final class SessionViewModel extends
    */
   @java.lang.Override
   public boolean hasBottomCard() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
@@ -529,7 +381,7 @@ public  final class SessionViewModel extends
   private void setBottomCard(io.github.lewin671.remoteagent.core.proto.SessionBottomCardView value) {
     value.getClass();  // minimal bytecode null check
     bottomCard_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
@@ -544,14 +396,14 @@ public  final class SessionViewModel extends
     } else {
       bottomCard_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
    */
   private void clearBottomCard() {
     bottomCard_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionViewModel parseFrom(
@@ -987,156 +839,6 @@ public  final class SessionViewModel extends
     }
 
     /**
-     * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
-     * @return The hasEarlierMessages.
-     */
-    @java.lang.Override
-    public boolean getHasEarlierMessages() {
-      return instance.getHasEarlierMessages();
-    }
-    /**
-     * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
-     * @param value The hasEarlierMessages to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasEarlierMessages(boolean value) {
-      copyOnWrite();
-      instance.setHasEarlierMessages(value);
-      return this;
-    }
-    /**
-     * <code>bool has_earlier_messages = 8 [json_name = "hasEarlierMessages"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasEarlierMessages() {
-      copyOnWrite();
-      instance.clearHasEarlierMessages();
-      return this;
-    }
-
-    /**
-     * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
-     * @return The loadingEarlierMessages.
-     */
-    @java.lang.Override
-    public boolean getLoadingEarlierMessages() {
-      return instance.getLoadingEarlierMessages();
-    }
-    /**
-     * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
-     * @param value The loadingEarlierMessages to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLoadingEarlierMessages(boolean value) {
-      copyOnWrite();
-      instance.setLoadingEarlierMessages(value);
-      return this;
-    }
-    /**
-     * <code>bool loading_earlier_messages = 9 [json_name = "loadingEarlierMessages"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLoadingEarlierMessages() {
-      copyOnWrite();
-      instance.clearLoadingEarlierMessages();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLoadEarlierLabel() {
-      return instance.hasLoadEarlierLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLoadEarlierLabel() {
-      return instance.getLoadEarlierLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-     */
-    public Builder setLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLoadEarlierLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-     */
-    public Builder setLoadEarlierLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLoadEarlierLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-     */
-    public Builder mergeLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLoadEarlierLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text load_earlier_label = 10 [json_name = "loadEarlierLabel"];</code>
-     */
-    public Builder clearLoadEarlierLabel() {  copyOnWrite();
-      instance.clearLoadEarlierLabel();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLoadingEarlierLabel() {
-      return instance.hasLoadingEarlierLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel() {
-      return instance.getLoadingEarlierLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-     */
-    public Builder setLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLoadingEarlierLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-     */
-    public Builder setLoadingEarlierLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLoadingEarlierLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-     */
-    public Builder mergeLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLoadingEarlierLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text loading_earlier_label = 11 [json_name = "loadingEarlierLabel"];</code>
-     */
-    public Builder clearLoadingEarlierLabel() {  copyOnWrite();
-      instance.clearLoadingEarlierLabel();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionBottomCardView bottom_card = 12 [json_name = "bottomCard"];</code>
      */
     @java.lang.Override
@@ -1207,16 +909,12 @@ public  final class SessionViewModel extends
             "composer_",
             "timeline_",
             "imageViewer_",
-            "hasEarlierMessages_",
-            "loadingEarlierMessages_",
-            "loadEarlierLabel_",
-            "loadingEarlierLabel_",
             "bottomCard_",
           };
           java.lang.String info =
-              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
+              "\u0000\b\u0000\u0001\u0001\f\b\u0000\u0000\u0000\u0001\u0208\u0002\u1009\u0000\u0003" +
               "\u1009\u0001\u0004\u1009\u0002\u0005\u1009\u0003\u0006\u1009\u0004\u0007\u1009\u0005" +
-              "\b\u0007\t\u0007\n\u1009\u0006\u000b\u1009\u0007\f\u1009\b";
+              "\f\u1009\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

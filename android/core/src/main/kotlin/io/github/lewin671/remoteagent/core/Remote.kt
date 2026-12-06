@@ -384,7 +384,7 @@ class Remote(
     fun cancelAllPaused(sid: String) = coreHost.cancelAllPaused(sid)
     fun undoCancel(sid: String) = coreHost.undoCancel(sid)
     fun setSessionQuestionIndex(sid: String, questionId: String, index: Int) = coreHost.setSessionQuestionIndex(sid, questionId, index)
-    fun loadEarlierSessionHistory(sid: String) = coreHost.loadEarlierSessionHistory(sid)
+    fun loadEarlierSessionHistory(sid: String, auto: Boolean = false, windowFirstSeq: Long = 0L) = coreHost.loadEarlierSessionHistory(sid, auto, windowFirstSeq)
     fun homeResolveApproval(sid: String, approvalId: String, allow: Boolean, always: Boolean = false, denyReason: String = "") = coreHost.homeResolveApproval(sid, approvalId, allow, always, denyReason)
     fun homeEditApprovalDeny(sid: String, approvalId: String, denyingOpen: Boolean) = coreHost.homeEditApprovalDeny(sid, approvalId, denyingOpen)
     fun homeAnswerQuestion(sid: String, questionId: String, optionNum: Int) = coreHost.homeAnswerQuestion(sid, questionId, optionNum)

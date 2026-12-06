@@ -25,7 +25,7 @@ private struct ChatPaneTestHost: View {
             sessionID: sessionID,
             vm: holder.vm,
             onTerminal: {},
-            onLoadEarlier: {},
+            onLoadEarlier: { _, _ in },
             onToggleGroup: { _ in }
         )
     }
@@ -52,9 +52,11 @@ private func sessionViewModel(
             $0.windowFirstSeq = firstSeq
             $0.totalItems = Int32(totalCount)
             $0.loaded = loaded
-            $0.hasEarlier_p = !loaded && firstSeq > 1
             $0.canLoadEarlier = !loaded && firstSeq > 1
-            $0.historyPartial = !loaded
+            $0.canAutoLoadEarlier = !loaded && firstSeq > 1
+            if !loaded && firstSeq > 1 {
+                $0.loadEarlierLabel = .with { $0.key = "session.load_earlier_messages" }
+            }
         }
         if let dock {
             $0.dock = dock

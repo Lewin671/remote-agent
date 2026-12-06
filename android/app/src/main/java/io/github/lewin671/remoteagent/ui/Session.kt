@@ -79,7 +79,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import io.github.lewin671.remoteagent.core.CORE_SESSION_WINDOW_LIMIT
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
@@ -108,23 +107,6 @@ object OpenTerminal {
 }
 
 @Composable
-internal fun HistoryPartialNotice(
-    sid: String,
-    partial: Boolean,
-    modifier: Modifier = Modifier,
-    waitForNotice: suspend () -> Unit = { delay(1_000) },
-) {
-    var visible by remember(sid, partial) { mutableStateOf(false) }
-    LaunchedEffect(sid, partial) {
-        if (partial) {
-            waitForNotice()
-            visible = true
-        }
-    }
-    if (partial && visible) Hint(uiText(UiMessages.sessionAndroidHistoryPartial()), modifier, inset = 0.dp)
-}
-
-@Composable
 fun SessionScreen(sid: String) {
     val copy = uiText()
     val remote = LocalRemote.current
@@ -132,18 +114,13 @@ fun SessionScreen(sid: String) {
     val p = pal
     val connView by remote.coreHost.connectionView.collectAsState()
 
-    var windowLimit by rememberSaveable(sid) { mutableIntStateOf(CORE_SESSION_WINDOW_LIMIT) }
     val pendingJump = ScheduleJump.requested[sid] ?: 0L
     var revealSeq by remember(sid) { mutableLongStateOf(pendingJump) }
-    LaunchedEffect(pendingJump) {
-        if (pendingJump > 0L) revealSeq = pendingJump
+    LaunchedEffect(pendingJump) { if (pendingJump > 0L) revealSeq = pendingJump }
+    val windowReq = remember(revealSeq) {
+        SessionWindowRequest.newBuilder().apply { if (revealSeq > 0L) this.revealSeq = revealSeq }.build()
     }
-
-    val initialWindow = remember(sid) {
-        SessionWindowRequest.newBuilder().setLimit(windowLimit).apply {
-            if (revealSeq > 0L) this.revealSeq = revealSeq
-        }.build()
-    }
+    val initialWindow = remember(sid) { windowReq }
     LaunchedEffect(remote, sid) { remote.openSession(sid) }
     val visibleOwnerId = remember { UUID.randomUUID().toString() }
     if (sid.isNotEmpty()) {
@@ -152,24 +129,11 @@ fun SessionScreen(sid: String) {
             onDispose { remote.setVisibleSession(visibleOwnerId, "") }
         }
     }
-    LaunchedEffect(remote, sid, windowLimit, revealSeq) {
-        remote.updateSessionWindow(
-            sid,
-            SessionWindowRequest.newBuilder().setLimit(windowLimit).apply {
-                if (revealSeq > 0L) this.revealSeq = revealSeq
-            }.build(),
-        )
-    }
+    LaunchedEffect(remote, sid, windowReq) { remote.updateSessionWindow(sid, windowReq) }
 
     val vm by remember(remote, sid, initialWindow) { remote.watchSession(sid, initialWindow) }
         .collectAsState(initial = remember(sid) { remote.currentSessionView(sid) ?: SessionViewModel.getDefaultInstance() })
     val header = vm.header
-    var loadEarlierPending by remember(sid) { mutableStateOf(false) }
-    LaunchedEffect(sid, vm) {
-        if (!vm.loadingEarlierMessages) {
-            loadEarlierPending = false
-        }
-    }
 
     LaunchedEffect(remote, sid, header.machineId) {
         remote.openDraft(sessionDraftScope(sid), header.machineId)
@@ -261,7 +225,6 @@ fun SessionScreen(sid: String) {
                 Column(Modifier.weight(1f)) {
                     val note = Modifier.padding(horizontal = 20.dp)
                     val tl = vm.timeline
-                    HistoryPartialNotice(sid, tl.historyPartial, note)
                     if (tl.hasHistoryNotice()) {
                         Hint(uiText(tl.historyNotice), note, inset = 0.dp)
                     }
@@ -270,19 +233,7 @@ fun SessionScreen(sid: String) {
                         vm = vm,
                         modifier = Modifier.weight(1f),
                         onTerminal = { tab = 1 },
-                        onLoadEarlierWindow = {
-                            if (tl.hasEarlier) {
-                                windowLimit += CORE_SESSION_WINDOW_LIMIT
-                            } else if (vm.hasEarlierMessages) {
-                                if (!vm.loadingEarlierMessages && !loadEarlierPending) {
-                                    loadEarlierPending = true
-                                    windowLimit += 200
-                                    remote.loadEarlierSessionHistory(sid)
-                                }
-                            } else if (tl.hasGap && !tl.backfilling && !tl.fetching) {
-                                remote.retrySessionLoad(sid)
-                            }
-                        },
+                        onLoadEarlierWindow = { auto, firstSeq -> remote.loadEarlierSessionHistory(sid, auto, firstSeq) },
                         onRetryHistory = { remote.retrySessionLoad(sid) },
                         onScheduleRevealed = {
                             if (ScheduleJump.requested[sid] != null) ScheduleJump.requested.remove(sid)
@@ -581,7 +532,7 @@ internal fun ChatPane(
     vm: SessionViewModel,
     modifier: Modifier,
     onTerminal: () -> Unit,
-    onLoadEarlierWindow: () -> Unit,
+    onLoadEarlierWindow: (Boolean, Long) -> Unit,
     onScheduleRevealed: () -> Unit,
     onRetryHistory: () -> Unit = {},
 ) {
@@ -597,18 +548,9 @@ internal fun ChatPane(
     val entrances = remember { RowEntrances() }
 
     val items = tl.itemsList
-    val loadingEarlier = isLoadingEarlier(vm)
-    val loadEarlierFailed = isLoadEarlierFailed(vm, loadingEarlier)
-    val canClickLoadEarlier = !loadingEarlier && !loadEarlierFailed && (vm.hasEarlierMessages || tl.hasEarlier || tl.canLoadEarlier) && items.isNotEmpty()
-    val showTopEarlierRow = ((loadingEarlier || loadEarlierFailed) && (items.isNotEmpty() || !tl.loading)) || canClickLoadEarlier
-    val canAutoLoadEarlier =
-        (tl.hasEarlier || tl.canLoadEarlier || vm.hasEarlierMessages) &&
-            !loadingEarlier &&
-            !tl.backfilling &&
-            !tl.fetching &&
-            !tl.hasFetchError() &&
-            !tl.hasError() &&
-            (items.isNotEmpty() || !tl.loading)
+    val topBanner = if (tl.hasTopBanner()) tl.topBanner else null
+    val showTopEarlierRow = tl.loadingEarlier || topBanner != null || (tl.canLoadEarlier && items.isNotEmpty())
+    val canAutoLoadEarlier = tl.canAutoLoadEarlier
 
     val timelineTracker = remember(sid) { TimelineScrollTracker() }
     SideEffect {
@@ -663,8 +605,6 @@ internal fun ChatPane(
     val canAutoLoadState = rememberUpdatedState(canAutoLoadEarlier)
     val itemCountState = rememberUpdatedState(items.size)
     val totalItemsState = rememberUpdatedState(tl.totalItems)
-    val hasEarlierState = rememberUpdatedState(tl.hasEarlier || vm.hasEarlierMessages)
-    val hasGapState = rememberUpdatedState(tl.hasGap)
     val firstSeqState = rememberUpdatedState(tl.windowFirstSeq)
     val topRowCountState = rememberUpdatedState(if (showTopEarlierRow) 1 else 0)
     val onLoadEarlierState = rememberUpdatedState(onLoadEarlierWindow)
@@ -685,8 +625,6 @@ internal fun ChatPane(
                 key = AutoLoadTopKey(
                     itemCount = itemCount,
                     totalItems = totalItemsState.value,
-                    hasEarlier = hasEarlierState.value,
-                    hasGap = hasGapState.value,
                     firstSeq = firstSeqState.value,
                 ),
             )
@@ -697,7 +635,7 @@ internal fun ChatPane(
             }
             if (settledCount == snap.key.itemCount && snap.nearTop && snap.canLoad && loadedTopKey != snap.key) {
                 loadedTopKey = snap.key
-                onLoadEarlierState.value()
+                onLoadEarlierState.value(true, snap.key.firstSeq)
             }
         }
     }
@@ -766,25 +704,25 @@ internal fun ChatPane(
                             fun currentTopKey() = AutoLoadTopKey(
                                 itemCount = items.size,
                                 totalItems = tl.totalItems,
-                                hasEarlier = tl.hasEarlier || vm.hasEarlierMessages,
-                                hasGap = tl.hasGap,
                                 firstSeq = tl.windowFirstSeq,
                             )
                             item(key = "load-earlier") {
-                                if (loadingEarlier) {
+                                if (tl.loadingEarlier) {
                                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
-                                        Text(copy(UiMessages.sessionLoadingEarlier()), style = T.s13, color = p.ink2)
+                                        Text(uiText(tl.loadingEarlierLabel), style = T.s13, color = p.ink2)
                                     }
-                                } else if (loadEarlierFailed) {
+                                } else if (topBanner != null) {
                                     Notice(
-                                        uiText(tl.fetchError),
+                                        uiText(topBanner.text),
                                         Modifier.padding(horizontal = ChatSide, vertical = 8.dp),
                                         NoticeTone.ERROR,
-                                        action = copy(UiMessages.commonRetry()),
-                                        onAction = {
-                                            loadedTopKey = currentTopKey()
-                                            onRetryHistory()
-                                        },
+                                        action = if (topBanner.canRetry) uiText(topBanner.retryLabel) else null,
+                                        onAction = if (topBanner.canRetry) {
+                                            {
+                                                loadedTopKey = currentTopKey()
+                                                onRetryHistory()
+                                            }
+                                        } else null,
                                     )
                                 } else {
                                     Box(
@@ -792,12 +730,12 @@ internal fun ChatPane(
                                             .fillMaxWidth()
                                             .clickable {
                                                 loadedTopKey = currentTopKey()
-                                                onLoadEarlierWindow()
+                                                onLoadEarlierWindow(false, 0L)
                                             }
                                             .padding(vertical = 8.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        Text(copy(UiMessages.sessionLoadEarlierMessages()), style = T.s13, color = p.ink2)
+                                        Text(uiText(tl.loadEarlierLabel), style = T.s13, color = p.ink2)
                                     }
                                 }
                             }
@@ -817,19 +755,15 @@ internal fun ChatPane(
                                 )
                             }
                         }
-                        if (tl.hasError() || (tl.hasFetchError() && !tl.fetchErrorIsEarlier)) {
+                        if (tl.hasBottomBanner()) {
+                            val banner = tl.bottomBanner
                             item(key = TAIL_ERROR_KEY) {
-                                val msg = if (tl.hasError()) {
-                                    copy(UiMessages.sessionAndroidHistoryTailFailed(reason = uiText(tl.error)))
-                                } else {
-                                    uiText(tl.fetchError)
-                                }
                                 Notice(
-                                    msg,
+                                    uiText(banner.text),
                                     Modifier.padding(horizontal = ChatSide, vertical = 8.dp),
                                     NoticeTone.ERROR,
-                                    action = uiText(UiMessages.commonRetry()),
-                                    onAction = onRetryHistory,
+                                    action = if (banner.canRetry) uiText(banner.retryLabel) else null,
+                                    onAction = if (banner.canRetry) onRetryHistory else null,
                                 )
                             }
                         }
@@ -1107,14 +1041,6 @@ fun rowsInFront(before: List<String>, after: List<String>): Int {
     return maxOf(0, after.size - before.size - maxOf(0, behind))
 }
 
-private fun isLoadingEarlier(vm: SessionViewModel, tl: SessionTimelineView = vm.timeline): Boolean =
-    vm.loadingEarlierMessages || tl.backfilling || (tl.fetching && (tl.hasGap || tl.tailRequested))
-
-internal fun isLoadEarlierFailed(vm: SessionViewModel, loadingEarlier: Boolean = isLoadingEarlier(vm)): Boolean {
-    val tl = vm.timeline
-    return tl.hasFetchError() && tl.fetchErrorIsEarlier && !loadingEarlier
-}
-
 private class TimelineScrollTracker {
     var lastTimeline: SessionTimelineView? = null
     var lastIds: List<String> = emptyList()
@@ -1124,8 +1050,6 @@ private class TimelineScrollTracker {
 private data class AutoLoadTopKey(
     val itemCount: Int,
     val totalItems: Int,
-    val hasEarlier: Boolean,
-    val hasGap: Boolean,
     val firstSeq: Long = 0L,
 )
 

@@ -117,58 +117,6 @@ public  final class SessionTimelineView extends
     items_.remove(index);
   }
 
-  public static final int HAS_EARLIER_FIELD_NUMBER = 2;
-  private boolean hasEarlier_;
-  /**
-   * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-   * @return The hasEarlier.
-   */
-  @java.lang.Override
-  public boolean getHasEarlier() {
-    return hasEarlier_;
-  }
-  /**
-   * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-   * @param value The hasEarlier to set.
-   */
-  private void setHasEarlier(boolean value) {
-    
-    hasEarlier_ = value;
-  }
-  /**
-   * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-   */
-  private void clearHasEarlier() {
-
-    hasEarlier_ = false;
-  }
-
-  public static final int NEXT_BEFORE_SEQ_FIELD_NUMBER = 3;
-  private long nextBeforeSeq_;
-  /**
-   * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-   * @return The nextBeforeSeq.
-   */
-  @java.lang.Override
-  public long getNextBeforeSeq() {
-    return nextBeforeSeq_;
-  }
-  /**
-   * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-   * @param value The nextBeforeSeq to set.
-   */
-  private void setNextBeforeSeq(long value) {
-    
-    nextBeforeSeq_ = value;
-  }
-  /**
-   * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-   */
-  private void clearNextBeforeSeq() {
-
-    nextBeforeSeq_ = 0L;
-  }
-
   public static final int WINDOW_FIRST_SEQ_FIELD_NUMBER = 4;
   private long windowFirstSeq_;
   /**
@@ -245,32 +193,6 @@ public  final class SessionTimelineView extends
   private void clearTotalItems() {
 
     totalItems_ = 0;
-  }
-
-  public static final int ANCHOR_SEQ_FIELD_NUMBER = 7;
-  private long anchorSeq_;
-  /**
-   * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-   * @return The anchorSeq.
-   */
-  @java.lang.Override
-  public long getAnchorSeq() {
-    return anchorSeq_;
-  }
-  /**
-   * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-   * @param value The anchorSeq to set.
-   */
-  private void setAnchorSeq(long value) {
-    
-    anchorSeq_ = value;
-  }
-  /**
-   * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-   */
-  private void clearAnchorSeq() {
-
-    anchorSeq_ = 0L;
   }
 
   public static final int ANCHOR_ITEM_ID_FIELD_NUMBER = 8;
@@ -373,214 +295,6 @@ public  final class SessionTimelineView extends
     loaded_ = false;
   }
 
-  public static final int AWAITING_CACHE_FIELD_NUMBER = 11;
-  private boolean awaitingCache_;
-  /**
-   * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-   * @return The awaitingCache.
-   */
-  @java.lang.Override
-  public boolean getAwaitingCache() {
-    return awaitingCache_;
-  }
-  /**
-   * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-   * @param value The awaitingCache to set.
-   */
-  private void setAwaitingCache(boolean value) {
-    
-    awaitingCache_ = value;
-  }
-  /**
-   * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-   */
-  private void clearAwaitingCache() {
-
-    awaitingCache_ = false;
-  }
-
-  public static final int BACKFILLING_FIELD_NUMBER = 12;
-  private boolean backfilling_;
-  /**
-   * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-   * @return The backfilling.
-   */
-  @java.lang.Override
-  public boolean getBackfilling() {
-    return backfilling_;
-  }
-  /**
-   * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-   * @param value The backfilling to set.
-   */
-  private void setBackfilling(boolean value) {
-    
-    backfilling_ = value;
-  }
-  /**
-   * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-   */
-  private void clearBackfilling() {
-
-    backfilling_ = false;
-  }
-
-  public static final int FETCHING_FIELD_NUMBER = 13;
-  private boolean fetching_;
-  /**
-   * <code>bool fetching = 13 [json_name = "fetching"];</code>
-   * @return The fetching.
-   */
-  @java.lang.Override
-  public boolean getFetching() {
-    return fetching_;
-  }
-  /**
-   * <code>bool fetching = 13 [json_name = "fetching"];</code>
-   * @param value The fetching to set.
-   */
-  private void setFetching(boolean value) {
-    
-    fetching_ = value;
-  }
-  /**
-   * <code>bool fetching = 13 [json_name = "fetching"];</code>
-   */
-  private void clearFetching() {
-
-    fetching_ = false;
-  }
-
-  public static final int HAS_GAP_FIELD_NUMBER = 14;
-  private boolean hasGap_;
-  /**
-   * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-   * @return The hasGap.
-   */
-  @java.lang.Override
-  public boolean getHasGap() {
-    return hasGap_;
-  }
-  /**
-   * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-   * @param value The hasGap to set.
-   */
-  private void setHasGap(boolean value) {
-    
-    hasGap_ = value;
-  }
-  /**
-   * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-   */
-  private void clearHasGap() {
-
-    hasGap_ = false;
-  }
-
-  public static final int RETIRED_FIELD_NUMBER = 15;
-  private boolean retired_;
-  /**
-   * <code>bool retired = 15 [json_name = "retired"];</code>
-   * @return The retired.
-   */
-  @java.lang.Override
-  public boolean getRetired() {
-    return retired_;
-  }
-  /**
-   * <code>bool retired = 15 [json_name = "retired"];</code>
-   * @param value The retired to set.
-   */
-  private void setRetired(boolean value) {
-    
-    retired_ = value;
-  }
-  /**
-   * <code>bool retired = 15 [json_name = "retired"];</code>
-   */
-  private void clearRetired() {
-
-    retired_ = false;
-  }
-
-  public static final int RETRYING_CORRUPT_CACHE_FIELD_NUMBER = 16;
-  private boolean retryingCorruptCache_;
-  /**
-   * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-   * @return The retryingCorruptCache.
-   */
-  @java.lang.Override
-  public boolean getRetryingCorruptCache() {
-    return retryingCorruptCache_;
-  }
-  /**
-   * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-   * @param value The retryingCorruptCache to set.
-   */
-  private void setRetryingCorruptCache(boolean value) {
-    
-    retryingCorruptCache_ = value;
-  }
-  /**
-   * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-   */
-  private void clearRetryingCorruptCache() {
-
-    retryingCorruptCache_ = false;
-  }
-
-  public static final int HISTORY_PARTIAL_FIELD_NUMBER = 17;
-  private boolean historyPartial_;
-  /**
-   * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-   * @return The historyPartial.
-   */
-  @java.lang.Override
-  public boolean getHistoryPartial() {
-    return historyPartial_;
-  }
-  /**
-   * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-   * @param value The historyPartial to set.
-   */
-  private void setHistoryPartial(boolean value) {
-    
-    historyPartial_ = value;
-  }
-  /**
-   * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-   */
-  private void clearHistoryPartial() {
-
-    historyPartial_ = false;
-  }
-
-  public static final int UNAVAILABLE_COUNT_FIELD_NUMBER = 18;
-  private int unavailableCount_;
-  /**
-   * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-   * @return The unavailableCount.
-   */
-  @java.lang.Override
-  public int getUnavailableCount() {
-    return unavailableCount_;
-  }
-  /**
-   * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-   * @param value The unavailableCount to set.
-   */
-  private void setUnavailableCount(int value) {
-    
-    unavailableCount_ = value;
-  }
-  /**
-   * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-   */
-  private void clearUnavailableCount() {
-
-    unavailableCount_ = 0;
-  }
-
   public static final int HISTORY_NOTICE_FIELD_NUMBER = 19;
   private io.github.lewin671.remoteagent.core.proto.Text historyNotice_;
   /**
@@ -629,102 +343,6 @@ public  final class SessionTimelineView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int ERROR_FIELD_NUMBER = 20;
-  private io.github.lewin671.remoteagent.core.proto.Text error_;
-  /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   */
-  @java.lang.Override
-  public boolean hasError() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getError() {
-    return error_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : error_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    error_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (error_ != null &&
-        error_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      error_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(error_).mergeFrom(value).buildPartial();
-    } else {
-      error_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-   */
-  private void clearError() {
-    error_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int FETCH_ERROR_FIELD_NUMBER = 21;
-  private io.github.lewin671.remoteagent.core.proto.Text fetchError_;
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFetchError() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFetchError() {
-    return fetchError_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fetchError_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFetchError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fetchError_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFetchError(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fetchError_ != null &&
-        fetchError_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fetchError_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fetchError_).mergeFrom(value).buildPartial();
-    } else {
-      fetchError_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-   */
-  private void clearFetchError() {
-    fetchError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int CAN_LOAD_EARLIER_FIELD_NUMBER = 22;
   private boolean canLoadEarlier_;
   /**
@@ -749,58 +367,6 @@ public  final class SessionTimelineView extends
   private void clearCanLoadEarlier() {
 
     canLoadEarlier_ = false;
-  }
-
-  public static final int TAIL_REQUESTED_FIELD_NUMBER = 23;
-  private boolean tailRequested_;
-  /**
-   * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-   * @return The tailRequested.
-   */
-  @java.lang.Override
-  public boolean getTailRequested() {
-    return tailRequested_;
-  }
-  /**
-   * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-   * @param value The tailRequested to set.
-   */
-  private void setTailRequested(boolean value) {
-    
-    tailRequested_ = value;
-  }
-  /**
-   * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-   */
-  private void clearTailRequested() {
-
-    tailRequested_ = false;
-  }
-
-  public static final int OFFLINE_FIELD_NUMBER = 24;
-  private boolean offline_;
-  /**
-   * <code>bool offline = 24 [json_name = "offline"];</code>
-   * @return The offline.
-   */
-  @java.lang.Override
-  public boolean getOffline() {
-    return offline_;
-  }
-  /**
-   * <code>bool offline = 24 [json_name = "offline"];</code>
-   * @param value The offline to set.
-   */
-  private void setOffline(boolean value) {
-    
-    offline_ = value;
-  }
-  /**
-   * <code>bool offline = 24 [json_name = "offline"];</code>
-   */
-  private void clearOffline() {
-
-    offline_ = false;
   }
 
   public static final int VIEWER_IMAGES_FIELD_NUMBER = 25;
@@ -900,30 +466,290 @@ public  final class SessionTimelineView extends
     viewerImages_.remove(index);
   }
 
-  public static final int FETCH_ERROR_IS_EARLIER_FIELD_NUMBER = 26;
-  private boolean fetchErrorIsEarlier_;
+  public static final int LOADING_EARLIER_FIELD_NUMBER = 27;
+  private boolean loadingEarlier_;
   /**
-   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
-   * @return The fetchErrorIsEarlier.
+   * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
+   * @return The loadingEarlier.
    */
   @java.lang.Override
-  public boolean getFetchErrorIsEarlier() {
-    return fetchErrorIsEarlier_;
+  public boolean getLoadingEarlier() {
+    return loadingEarlier_;
   }
   /**
-   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
-   * @param value The fetchErrorIsEarlier to set.
+   * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
+   * @param value The loadingEarlier to set.
    */
-  private void setFetchErrorIsEarlier(boolean value) {
+  private void setLoadingEarlier(boolean value) {
     
-    fetchErrorIsEarlier_ = value;
+    loadingEarlier_ = value;
   }
   /**
-   * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+   * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
    */
-  private void clearFetchErrorIsEarlier() {
+  private void clearLoadingEarlier() {
 
-    fetchErrorIsEarlier_ = false;
+    loadingEarlier_ = false;
+  }
+
+  public static final int CAN_AUTO_LOAD_EARLIER_FIELD_NUMBER = 28;
+  private boolean canAutoLoadEarlier_;
+  /**
+   * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+   * @return The canAutoLoadEarlier.
+   */
+  @java.lang.Override
+  public boolean getCanAutoLoadEarlier() {
+    return canAutoLoadEarlier_;
+  }
+  /**
+   * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+   * @param value The canAutoLoadEarlier to set.
+   */
+  private void setCanAutoLoadEarlier(boolean value) {
+    
+    canAutoLoadEarlier_ = value;
+  }
+  /**
+   * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+   */
+  private void clearCanAutoLoadEarlier() {
+
+    canAutoLoadEarlier_ = false;
+  }
+
+  public static final int LOAD_EARLIER_LABEL_FIELD_NUMBER = 29;
+  private io.github.lewin671.remoteagent.core.proto.Text loadEarlierLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLoadEarlierLabel() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLoadEarlierLabel() {
+    return loadEarlierLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : loadEarlierLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    loadEarlierLabel_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (loadEarlierLabel_ != null &&
+        loadEarlierLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      loadEarlierLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(loadEarlierLabel_).mergeFrom(value).buildPartial();
+    } else {
+      loadEarlierLabel_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+   */
+  private void clearLoadEarlierLabel() {
+    loadEarlierLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int LOADING_EARLIER_LABEL_FIELD_NUMBER = 30;
+  private io.github.lewin671.remoteagent.core.proto.Text loadingEarlierLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLoadingEarlierLabel() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel() {
+    return loadingEarlierLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : loadingEarlierLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    loadingEarlierLabel_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (loadingEarlierLabel_ != null &&
+        loadingEarlierLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      loadingEarlierLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(loadingEarlierLabel_).mergeFrom(value).buildPartial();
+    } else {
+      loadingEarlierLabel_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+   */
+  private void clearLoadingEarlierLabel() {
+    loadingEarlierLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int TOP_BANNER_FIELD_NUMBER = 31;
+  private io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView topBanner_;
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   */
+  @java.lang.Override
+  public boolean hasTopBanner() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView getTopBanner() {
+    return topBanner_ == null ? io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.getDefaultInstance() : topBanner_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTopBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    topBanner_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeTopBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    if (topBanner_ != null &&
+        topBanner_ != io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.getDefaultInstance()) {
+      topBanner_ =
+        io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.newBuilder(topBanner_).mergeFrom(value).buildPartial();
+    } else {
+      topBanner_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+   */
+  private void clearTopBanner() {
+    topBanner_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int BOTTOM_BANNER_FIELD_NUMBER = 32;
+  private io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView bottomBanner_;
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBottomBanner() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView getBottomBanner() {
+    return bottomBanner_ == null ? io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.getDefaultInstance() : bottomBanner_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBottomBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    bottomBanner_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeBottomBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    if (bottomBanner_ != null &&
+        bottomBanner_ != io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.getDefaultInstance()) {
+      bottomBanner_ =
+        io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.newBuilder(bottomBanner_).mergeFrom(value).buildPartial();
+    } else {
+      bottomBanner_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+   */
+  private void clearBottomBanner() {
+    bottomBanner_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int REVEAL_STATE_FIELD_NUMBER = 33;
+  private int revealState_;
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   * @return The enum numeric value on the wire for revealState.
+   */
+  @java.lang.Override
+  public int getRevealStateValue() {
+    return revealState_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   * @return The revealState.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState getRevealState() {
+    io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState result = io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState.forNumber(revealState_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   * @param value The enum numeric value on the wire for revealState to set.
+   */
+  private void setRevealStateValue(int value) {
+      revealState_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   * @param value The revealState to set.
+   */
+  private void setRevealState(io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState value) {
+    revealState_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+   */
+  private void clearRevealState() {
+
+    revealState_ = 0;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionTimelineView parseFrom(
@@ -1126,62 +952,6 @@ public  final class SessionTimelineView extends
     }
 
     /**
-     * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-     * @return The hasEarlier.
-     */
-    @java.lang.Override
-    public boolean getHasEarlier() {
-      return instance.getHasEarlier();
-    }
-    /**
-     * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-     * @param value The hasEarlier to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasEarlier(boolean value) {
-      copyOnWrite();
-      instance.setHasEarlier(value);
-      return this;
-    }
-    /**
-     * <code>bool has_earlier = 2 [json_name = "hasEarlier"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasEarlier() {
-      copyOnWrite();
-      instance.clearHasEarlier();
-      return this;
-    }
-
-    /**
-     * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-     * @return The nextBeforeSeq.
-     */
-    @java.lang.Override
-    public long getNextBeforeSeq() {
-      return instance.getNextBeforeSeq();
-    }
-    /**
-     * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-     * @param value The nextBeforeSeq to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNextBeforeSeq(long value) {
-      copyOnWrite();
-      instance.setNextBeforeSeq(value);
-      return this;
-    }
-    /**
-     * <code>uint64 next_before_seq = 3 [json_name = "nextBeforeSeq"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNextBeforeSeq() {
-      copyOnWrite();
-      instance.clearNextBeforeSeq();
-      return this;
-    }
-
-    /**
      * <code>uint64 window_first_seq = 4 [json_name = "windowFirstSeq"];</code>
      * @return The windowFirstSeq.
      */
@@ -1262,34 +1032,6 @@ public  final class SessionTimelineView extends
     public Builder clearTotalItems() {
       copyOnWrite();
       instance.clearTotalItems();
-      return this;
-    }
-
-    /**
-     * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-     * @return The anchorSeq.
-     */
-    @java.lang.Override
-    public long getAnchorSeq() {
-      return instance.getAnchorSeq();
-    }
-    /**
-     * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-     * @param value The anchorSeq to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAnchorSeq(long value) {
-      copyOnWrite();
-      instance.setAnchorSeq(value);
-      return this;
-    }
-    /**
-     * <code>uint64 anchor_seq = 7 [json_name = "anchorSeq"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAnchorSeq() {
-      copyOnWrite();
-      instance.clearAnchorSeq();
       return this;
     }
 
@@ -1399,230 +1141,6 @@ public  final class SessionTimelineView extends
     }
 
     /**
-     * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-     * @return The awaitingCache.
-     */
-    @java.lang.Override
-    public boolean getAwaitingCache() {
-      return instance.getAwaitingCache();
-    }
-    /**
-     * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-     * @param value The awaitingCache to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAwaitingCache(boolean value) {
-      copyOnWrite();
-      instance.setAwaitingCache(value);
-      return this;
-    }
-    /**
-     * <code>bool awaiting_cache = 11 [json_name = "awaitingCache"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAwaitingCache() {
-      copyOnWrite();
-      instance.clearAwaitingCache();
-      return this;
-    }
-
-    /**
-     * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-     * @return The backfilling.
-     */
-    @java.lang.Override
-    public boolean getBackfilling() {
-      return instance.getBackfilling();
-    }
-    /**
-     * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-     * @param value The backfilling to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackfilling(boolean value) {
-      copyOnWrite();
-      instance.setBackfilling(value);
-      return this;
-    }
-    /**
-     * <code>bool backfilling = 12 [json_name = "backfilling"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackfilling() {
-      copyOnWrite();
-      instance.clearBackfilling();
-      return this;
-    }
-
-    /**
-     * <code>bool fetching = 13 [json_name = "fetching"];</code>
-     * @return The fetching.
-     */
-    @java.lang.Override
-    public boolean getFetching() {
-      return instance.getFetching();
-    }
-    /**
-     * <code>bool fetching = 13 [json_name = "fetching"];</code>
-     * @param value The fetching to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFetching(boolean value) {
-      copyOnWrite();
-      instance.setFetching(value);
-      return this;
-    }
-    /**
-     * <code>bool fetching = 13 [json_name = "fetching"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFetching() {
-      copyOnWrite();
-      instance.clearFetching();
-      return this;
-    }
-
-    /**
-     * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-     * @return The hasGap.
-     */
-    @java.lang.Override
-    public boolean getHasGap() {
-      return instance.getHasGap();
-    }
-    /**
-     * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-     * @param value The hasGap to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasGap(boolean value) {
-      copyOnWrite();
-      instance.setHasGap(value);
-      return this;
-    }
-    /**
-     * <code>bool has_gap = 14 [json_name = "hasGap"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasGap() {
-      copyOnWrite();
-      instance.clearHasGap();
-      return this;
-    }
-
-    /**
-     * <code>bool retired = 15 [json_name = "retired"];</code>
-     * @return The retired.
-     */
-    @java.lang.Override
-    public boolean getRetired() {
-      return instance.getRetired();
-    }
-    /**
-     * <code>bool retired = 15 [json_name = "retired"];</code>
-     * @param value The retired to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRetired(boolean value) {
-      copyOnWrite();
-      instance.setRetired(value);
-      return this;
-    }
-    /**
-     * <code>bool retired = 15 [json_name = "retired"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRetired() {
-      copyOnWrite();
-      instance.clearRetired();
-      return this;
-    }
-
-    /**
-     * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-     * @return The retryingCorruptCache.
-     */
-    @java.lang.Override
-    public boolean getRetryingCorruptCache() {
-      return instance.getRetryingCorruptCache();
-    }
-    /**
-     * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-     * @param value The retryingCorruptCache to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRetryingCorruptCache(boolean value) {
-      copyOnWrite();
-      instance.setRetryingCorruptCache(value);
-      return this;
-    }
-    /**
-     * <code>bool retrying_corrupt_cache = 16 [json_name = "retryingCorruptCache"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRetryingCorruptCache() {
-      copyOnWrite();
-      instance.clearRetryingCorruptCache();
-      return this;
-    }
-
-    /**
-     * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-     * @return The historyPartial.
-     */
-    @java.lang.Override
-    public boolean getHistoryPartial() {
-      return instance.getHistoryPartial();
-    }
-    /**
-     * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-     * @param value The historyPartial to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHistoryPartial(boolean value) {
-      copyOnWrite();
-      instance.setHistoryPartial(value);
-      return this;
-    }
-    /**
-     * <code>bool history_partial = 17 [json_name = "historyPartial"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHistoryPartial() {
-      copyOnWrite();
-      instance.clearHistoryPartial();
-      return this;
-    }
-
-    /**
-     * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-     * @return The unavailableCount.
-     */
-    @java.lang.Override
-    public int getUnavailableCount() {
-      return instance.getUnavailableCount();
-    }
-    /**
-     * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-     * @param value The unavailableCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnavailableCount(int value) {
-      copyOnWrite();
-      instance.setUnavailableCount(value);
-      return this;
-    }
-    /**
-     * <code>uint32 unavailable_count = 18 [json_name = "unavailableCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnavailableCount() {
-      copyOnWrite();
-      instance.clearUnavailableCount();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text history_notice = 19 [json_name = "historyNotice"];</code>
      */
     @java.lang.Override
@@ -1670,100 +1188,6 @@ public  final class SessionTimelineView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-     */
-    @java.lang.Override
-    public boolean hasError() {
-      return instance.hasError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getError() {
-      return instance.getError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-     */
-    public Builder setError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setError(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-     */
-    public Builder setError(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setError(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-     */
-    public Builder mergeError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeError(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text error = 20 [json_name = "error"];</code>
-     */
-    public Builder clearError() {  copyOnWrite();
-      instance.clearError();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFetchError() {
-      return instance.hasFetchError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFetchError() {
-      return instance.getFetchError();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-     */
-    public Builder setFetchError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFetchError(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-     */
-    public Builder setFetchError(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFetchError(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-     */
-    public Builder mergeFetchError(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFetchError(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fetch_error = 21 [json_name = "fetchError"];</code>
-     */
-    public Builder clearFetchError() {  copyOnWrite();
-      instance.clearFetchError();
-      return this;
-    }
-
-    /**
      * <code>bool can_load_earlier = 22 [json_name = "canLoadEarlier"];</code>
      * @return The canLoadEarlier.
      */
@@ -1788,62 +1212,6 @@ public  final class SessionTimelineView extends
     public Builder clearCanLoadEarlier() {
       copyOnWrite();
       instance.clearCanLoadEarlier();
-      return this;
-    }
-
-    /**
-     * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-     * @return The tailRequested.
-     */
-    @java.lang.Override
-    public boolean getTailRequested() {
-      return instance.getTailRequested();
-    }
-    /**
-     * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-     * @param value The tailRequested to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTailRequested(boolean value) {
-      copyOnWrite();
-      instance.setTailRequested(value);
-      return this;
-    }
-    /**
-     * <code>bool tail_requested = 23 [json_name = "tailRequested"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTailRequested() {
-      copyOnWrite();
-      instance.clearTailRequested();
-      return this;
-    }
-
-    /**
-     * <code>bool offline = 24 [json_name = "offline"];</code>
-     * @return The offline.
-     */
-    @java.lang.Override
-    public boolean getOffline() {
-      return instance.getOffline();
-    }
-    /**
-     * <code>bool offline = 24 [json_name = "offline"];</code>
-     * @param value The offline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOffline(boolean value) {
-      copyOnWrite();
-      instance.setOffline(value);
-      return this;
-    }
-    /**
-     * <code>bool offline = 24 [json_name = "offline"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOffline() {
-      copyOnWrite();
-      instance.clearOffline();
       return this;
     }
 
@@ -1950,30 +1318,292 @@ public  final class SessionTimelineView extends
     }
 
     /**
-     * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
-     * @return The fetchErrorIsEarlier.
+     * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
+     * @return The loadingEarlier.
      */
     @java.lang.Override
-    public boolean getFetchErrorIsEarlier() {
-      return instance.getFetchErrorIsEarlier();
+    public boolean getLoadingEarlier() {
+      return instance.getLoadingEarlier();
     }
     /**
-     * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
-     * @param value The fetchErrorIsEarlier to set.
+     * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
+     * @param value The loadingEarlier to set.
      * @return This builder for chaining.
      */
-    public Builder setFetchErrorIsEarlier(boolean value) {
+    public Builder setLoadingEarlier(boolean value) {
       copyOnWrite();
-      instance.setFetchErrorIsEarlier(value);
+      instance.setLoadingEarlier(value);
       return this;
     }
     /**
-     * <code>bool fetch_error_is_earlier = 26 [json_name = "fetchErrorIsEarlier"];</code>
+     * <code>bool loading_earlier = 27 [json_name = "loadingEarlier"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearFetchErrorIsEarlier() {
+    public Builder clearLoadingEarlier() {
       copyOnWrite();
-      instance.clearFetchErrorIsEarlier();
+      instance.clearLoadingEarlier();
+      return this;
+    }
+
+    /**
+     * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+     * @return The canAutoLoadEarlier.
+     */
+    @java.lang.Override
+    public boolean getCanAutoLoadEarlier() {
+      return instance.getCanAutoLoadEarlier();
+    }
+    /**
+     * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+     * @param value The canAutoLoadEarlier to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanAutoLoadEarlier(boolean value) {
+      copyOnWrite();
+      instance.setCanAutoLoadEarlier(value);
+      return this;
+    }
+    /**
+     * <code>bool can_auto_load_earlier = 28 [json_name = "canAutoLoadEarlier"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanAutoLoadEarlier() {
+      copyOnWrite();
+      instance.clearCanAutoLoadEarlier();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLoadEarlierLabel() {
+      return instance.hasLoadEarlierLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLoadEarlierLabel() {
+      return instance.getLoadEarlierLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+     */
+    public Builder setLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLoadEarlierLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+     */
+    public Builder setLoadEarlierLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLoadEarlierLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+     */
+    public Builder mergeLoadEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLoadEarlierLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text load_earlier_label = 29 [json_name = "loadEarlierLabel"];</code>
+     */
+    public Builder clearLoadEarlierLabel() {  copyOnWrite();
+      instance.clearLoadEarlierLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLoadingEarlierLabel() {
+      return instance.hasLoadingEarlierLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLoadingEarlierLabel() {
+      return instance.getLoadingEarlierLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+     */
+    public Builder setLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLoadingEarlierLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+     */
+    public Builder setLoadingEarlierLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLoadingEarlierLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+     */
+    public Builder mergeLoadingEarlierLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLoadingEarlierLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_earlier_label = 30 [json_name = "loadingEarlierLabel"];</code>
+     */
+    public Builder clearLoadingEarlierLabel() {  copyOnWrite();
+      instance.clearLoadingEarlierLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+     */
+    @java.lang.Override
+    public boolean hasTopBanner() {
+      return instance.hasTopBanner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView getTopBanner() {
+      return instance.getTopBanner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+     */
+    public Builder setTopBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+      copyOnWrite();
+      instance.setTopBanner(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+     */
+    public Builder setTopBanner(
+        io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTopBanner(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+     */
+    public Builder mergeTopBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+      copyOnWrite();
+      instance.mergeTopBanner(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView top_banner = 31 [json_name = "topBanner"];</code>
+     */
+    public Builder clearTopBanner() {  copyOnWrite();
+      instance.clearTopBanner();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBottomBanner() {
+      return instance.hasBottomBanner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView getBottomBanner() {
+      return instance.getBottomBanner();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+     */
+    public Builder setBottomBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+      copyOnWrite();
+      instance.setBottomBanner(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+     */
+    public Builder setBottomBanner(
+        io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBottomBanner(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+     */
+    public Builder mergeBottomBanner(io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView value) {
+      copyOnWrite();
+      instance.mergeBottomBanner(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineBannerView bottom_banner = 32 [json_name = "bottomBanner"];</code>
+     */
+    public Builder clearBottomBanner() {  copyOnWrite();
+      instance.clearBottomBanner();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+     * @return The enum numeric value on the wire for revealState.
+     */
+    @java.lang.Override
+    public int getRevealStateValue() {
+      return instance.getRevealStateValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+     * @param value The revealState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRevealStateValue(int value) {
+      copyOnWrite();
+      instance.setRevealStateValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+     * @return The revealState.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState getRevealState() {
+      return instance.getRevealState();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+     * @param value The enum numeric value on the wire for revealState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRevealState(io.github.lewin671.remoteagent.core.proto.SessionTimelineRevealState value) {
+      copyOnWrite();
+      instance.setRevealState(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionTimelineRevealState reveal_state = 33 [json_name = "revealState"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRevealState() {
+      copyOnWrite();
+      instance.clearRevealState();
       return this;
     }
 
@@ -1996,39 +1626,29 @@ public  final class SessionTimelineView extends
             "bitField0_",
             "items_",
             io.github.lewin671.remoteagent.core.proto.SessionTimelineItem.class,
-            "hasEarlier_",
-            "nextBeforeSeq_",
             "windowFirstSeq_",
             "windowLastSeq_",
             "totalItems_",
-            "anchorSeq_",
             "anchorItemId_",
             "loading_",
             "loaded_",
-            "awaitingCache_",
-            "backfilling_",
-            "fetching_",
-            "hasGap_",
-            "retired_",
-            "retryingCorruptCache_",
-            "historyPartial_",
-            "unavailableCount_",
             "historyNotice_",
-            "error_",
-            "fetchError_",
             "canLoadEarlier_",
-            "tailRequested_",
-            "offline_",
             "viewerImages_",
             io.github.lewin671.remoteagent.core.proto.SessionViewerImageView.class,
-            "fetchErrorIsEarlier_",
+            "loadingEarlier_",
+            "canAutoLoadEarlier_",
+            "loadEarlierLabel_",
+            "loadingEarlierLabel_",
+            "topBanner_",
+            "bottomBanner_",
+            "revealState_",
           };
           java.lang.String info =
-              "\u0000\u001a\u0000\u0001\u0001\u001a\u001a\u0000\u0002\u0000\u0001\u001b\u0002\u0007" +
-              "\u0003\u0003\u0004\u0003\u0005\u0003\u0006\u0004\u0007\u0003\b\u0208\t\u0007\n\u0007" +
-              "\u000b\u0007\f\u0007\r\u0007\u000e\u0007\u000f\u0007\u0010\u0007\u0011\u0007\u0012" +
-              "\u000b\u0013\u1009\u0000\u0014\u1009\u0001\u0015\u1009\u0002\u0016\u0007\u0017\u0007" +
-              "\u0018\u0007\u0019\u001b\u001a\u0007";
+              "\u0000\u0011\u0000\u0001\u0001!\u0011\u0000\u0002\u0000\u0001\u001b\u0004\u0003\u0005" +
+              "\u0003\u0006\u0004\b\u0208\t\u0007\n\u0007\u0013\u1009\u0000\u0016\u0007\u0019\u001b" +
+              "\u001b\u0007\u001c\u0007\u001d\u1009\u0001\u001e\u1009\u0002\u001f\u1009\u0003 \u1009" +
+              "\u0004!\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

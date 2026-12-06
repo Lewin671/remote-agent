@@ -20,9 +20,7 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
-const val CORE_SESSION_WINDOW_LIMIT = 80
-private val DEFAULT_SESSION_WINDOW: SessionWindowRequest =
-    SessionWindowRequest.newBuilder().setLimit(CORE_SESSION_WINDOW_LIMIT).build()
+private val DEFAULT_SESSION_WINDOW: SessionWindowRequest = SessionWindowRequest.getDefaultInstance()
 private const val INITIAL_ENTROPY_IDS = 32
 private const val WORKER_BARRIER_TIMEOUT_SECONDS = 60L
 private const val INITIAL_ENTROPY_FLOATS = 32

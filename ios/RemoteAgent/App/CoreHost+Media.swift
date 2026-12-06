@@ -97,7 +97,7 @@ extension CoreHost {
 
     func acquireSessionWatch(
         _ sid: String,
-        initialWindow: PBSessionWindowRequest = .with { $0.limit = 80 }
+        initialWindow: PBSessionWindowRequest = PBSessionWindowRequest()
     ) async -> UUID? {
         guard !closed, !sid.isEmpty else { return nil }
         let token = UUID()
@@ -448,9 +448,9 @@ extension CoreHost {
         await dispatch { $0.session.sessionUndoCancel = .with { $0.sessionID = sessionID } }
     }
 
-    func loadEarlierSessionHistory(_ sid: String) async {
+    func loadEarlierSessionHistory(_ sid: String, auto: Bool = false, windowFirstSeq: UInt64 = 0) async {
         guard !closed, !sid.isEmpty else { return }
-        await dispatch { $0.session.sessionLoadEarlier = .with { $0.sessionID = sid } }
+        await dispatch { $0.session.sessionLoadEarlier = .with { $0.sessionID = sid; $0.auto = auto; $0.windowFirstSeq = windowFirstSeq } }
     }
 
     // MARK: - Attachment & Draft Actions

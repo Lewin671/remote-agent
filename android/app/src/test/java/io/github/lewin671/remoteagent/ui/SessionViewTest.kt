@@ -123,7 +123,7 @@ class SessionViewTest {
             ui.runOnIdle { remote.showForTest(st, sessions = mapOf(approval.sessionId to folded)) }
             ui.waitForIdle()
             val foldedTopOffset =
-                if (folded.timeline.backfilling || (folded.timeline.fetching && (folded.timeline.hasGap || folded.timeline.tailRequested))) 1 else 0
+                if (folded.timeline.loadingEarlier || folded.timeline.hasTopBanner() || folded.timeline.canLoadEarlier) 1 else 0
             val quietIdx = folded.timeline.itemsList.indexOfFirst { it.hasQuietScheduledGroup() } + foldedTopOffset
             ui.onNode(hasScrollToIndexAction()).performScrollToIndex(quietIdx)
             val quiet = folded.timeline.itemsList.first { it.hasQuietScheduledGroup() }
@@ -225,24 +225,38 @@ class SessionViewTest {
         fun timelineVm(
             firstSeq: Long,
             lastSeq: Long,
-            hasEarlier: Boolean,
-            canLoadEarlier: Boolean = hasEarlier,
-            hasGap: Boolean = false,
-            backfilling: Boolean = false,
-            fetchErrorKey: String? = null,
-            fetchErrorIsEarlier: Boolean = false,
+            canLoadEarlier: Boolean = false,
+            canAutoLoadEarlier: Boolean = canLoadEarlier,
+            loadingEarlier: Boolean = false,
+            topBannerKey: String? = null,
+            bottomBannerKey: String? = null,
         ): SessionViewModel {
             val tl = SessionTimelineView.newBuilder()
                 .setLoaded(true)
-                .setHasEarlier(hasEarlier)
                 .setCanLoadEarlier(canLoadEarlier)
-                .setHasGap(hasGap)
-                .setBackfilling(backfilling)
-                .setFetchErrorIsEarlier(fetchErrorIsEarlier)
+                .setCanAutoLoadEarlier(canAutoLoadEarlier)
+                .setLoadingEarlier(loadingEarlier)
                 .setWindowFirstSeq(firstSeq)
                 .setWindowLastSeq(lastSeq)
-                .setTotalItems((lastSeq - firstSeq + 1).toInt() + if (hasEarlier) 20 else 0)
-            if (fetchErrorKey != null) tl.setFetchError(Text.newBuilder().setKey(fetchErrorKey))
+                .setTotalItems((lastSeq - firstSeq + 1).toInt() + if (canLoadEarlier || loadingEarlier) 20 else 0)
+            if (canLoadEarlier) tl.setLoadEarlierLabel(Text.newBuilder().setKey("session.load_earlier_messages"))
+            if (loadingEarlier) tl.setLoadingEarlierLabel(Text.newBuilder().setKey("session.loading_earlier"))
+            if (topBannerKey != null) {
+                tl.setTopBanner(
+                    io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.newBuilder()
+                        .setText(Text.newBuilder().setKey(topBannerKey))
+                        .setCanRetry(true)
+                        .setRetryLabel(Text.newBuilder().setKey("common.retry")),
+                )
+            }
+            if (bottomBannerKey != null) {
+                tl.setBottomBanner(
+                    io.github.lewin671.remoteagent.core.proto.SessionTimelineBannerView.newBuilder()
+                        .setText(Text.newBuilder().setKey(bottomBannerKey))
+                        .setCanRetry(true)
+                        .setRetryLabel(Text.newBuilder().setKey("common.retry")),
+                )
+            }
             for (seq in firstSeq..lastSeq) {
                 tl.addItems(
                     SessionTimelineItem.newBuilder()
@@ -274,7 +288,7 @@ class SessionViewTest {
 
         val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
         val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
-        var currentVm by mutableStateOf(timelineVm(firstSeq = 21, lastSeq = 50, hasEarlier = true))
+        var currentVm by mutableStateOf(timelineVm(firstSeq = 21, lastSeq = 50, canLoadEarlier = true))
         var loadCalls = 0
         var retryCalls = 0
         try {
@@ -287,7 +301,7 @@ class SessionViewTest {
                                 vm = currentVm,
                                 modifier = Modifier.fillMaxSize(),
                                 onTerminal = {},
-                                onLoadEarlierWindow = { loadCalls++ },
+                                onLoadEarlierWindow = { _, _ -> loadCalls++ },
                                 onScheduleRevealed = {},
                                 onRetryHistory = { retryCalls++ },
                             )
@@ -314,7 +328,7 @@ class SessionViewTest {
 
             // Backfilling shows the loading-earlier indicator at the top.
             ui.runOnIdle {
-                currentVm = timelineVm(firstSeq = 21, lastSeq = 50, hasEarlier = true, canLoadEarlier = false, backfilling = true)
+                currentVm = timelineVm(firstSeq = 21, lastSeq = 50, loadingEarlier = true)
             }
             ui.waitForIdle()
             ui.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
@@ -329,7 +343,7 @@ class SessionViewTest {
             ui.waitForIdle()
             val anchorTop = ui.onNodeWithText("Message 21", substring = true).fetchSemanticsNode().boundsInRoot.top
             ui.runOnIdle {
-                currentVm = timelineVm(firstSeq = 1, lastSeq = 50, hasEarlier = false)
+                currentVm = timelineVm(firstSeq = 1, lastSeq = 50)
             }
             ui.waitForIdle()
             ui.onNodeWithText("正在读取更早的记录…").assertDoesNotExist()
@@ -342,11 +356,7 @@ class SessionViewTest {
                 currentVm = timelineVm(
                     firstSeq = 21,
                     lastSeq = 50,
-                    hasEarlier = false,
-                    canLoadEarlier = true,
-                    hasGap = true,
-                    fetchErrorKey = "errors.history_could_not_continue_loading_retry",
-                    fetchErrorIsEarlier = true,
+                    topBannerKey = "errors.history_could_not_continue_loading_retry",
                 )
             }
             ui.waitForIdle()
@@ -359,17 +369,14 @@ class SessionViewTest {
             assertEquals(1, loadCalls)
             assertEquals(1, retryCalls)
 
-            // Tail catch-up failure (fetchErrorIsEarlier=false) renders at the bottom, not the top,
-            // even when earlier messages exist and hasGap is true.
+            // Tail catch-up failure renders at the bottom, not the top, even when earlier messages exist.
             ui.runOnIdle {
                 currentVm = timelineVm(
                     firstSeq = 21,
                     lastSeq = 50,
-                    hasEarlier = true,
                     canLoadEarlier = true,
-                    hasGap = true,
-                    fetchErrorKey = "errors.history_could_not_continue_loading_retry",
-                    fetchErrorIsEarlier = false,
+                    canAutoLoadEarlier = false,
+                    bottomBannerKey = "errors.history_could_not_continue_loading_retry",
                 )
             }
             ui.waitForIdle()

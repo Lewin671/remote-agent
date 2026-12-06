@@ -798,7 +798,7 @@ export class CoreHost {
   sessionResumeTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionResumeTrayItem", sessionId, requestId); }
   sessionCancelAllPaused(sessionId: string): void { this.dispatchSession({ case: "sessionCancelAllPaused", value: create(SessionTraySessionActionSchema, { sessionId }) }); }
   sessionUndoCancel(sessionId: string): void { this.dispatchSession({ case: "sessionUndoCancel", value: create(SessionTraySessionActionSchema, { sessionId }) }); }
-  sessionLoadEarlier(sessionId: string): void { if (sessionId) this.dispatchSession({ case: "sessionLoadEarlier", value: create(SessionLoadEarlierActionSchema, { sessionId }) }); }
+  sessionLoadEarlier(sessionId: string, auto = false, windowFirstSeq = 0n): void { if (sessionId) this.dispatchSession({ case: "sessionLoadEarlier", value: create(SessionLoadEarlierActionSchema, { sessionId, auto, windowFirstSeq }) }); }
   onRestoreComposer(sessionId: string, fn: (eff: SessionRestoreComposerEffect) => void): () => void { return this.media.onRestoreComposer(sessionId, fn); }
 
   // --- Transport, Direct, Terminal & Machine Intents ---

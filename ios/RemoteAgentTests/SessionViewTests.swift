@@ -67,7 +67,7 @@ private struct ComposerWrapper: View {
                     sessionID: vm.sessionID,
                     vm: vm,
                     onTerminal: {},
-                    onLoadEarlier: {},
+                    onLoadEarlier: { _, _ in },
                     onToggleGroup: { _ in }
                 )
                 .environment(model)
@@ -181,7 +181,7 @@ private struct ComposerWrapper: View {
     @Test func goldenSessionContentsCaptureWindowDockRetryFoldAndErrorStates() {
         let longWin = ScreenGoldens.session("session_long_window")
         #expect(longWin.timeline.totalItems > Int32(longWin.timeline.items.count))
-        #expect(longWin.timeline.canLoadEarlier || longWin.timeline.hasEarlier_p)
+        #expect(longWin.timeline.canLoadEarlier)
 
         let approvals = ScreenGoldens.sessions("session_approval_flow")
         #expect(approvals.contains { $0.dock.kind == .approval })
@@ -531,30 +531,6 @@ private struct ComposerWrapper: View {
             )
         }
         await model.logout()
-    }
-
-    @Test func nearTopAutoLoadStopsWhenFetchOrHistoryErrorPresent() {
-        var vm = PBSessionViewModel()
-        vm.hasEarlierMessages_p = true
-        var tl = PBSessionTimelineView()
-        tl.canLoadEarlier = true
-
-        #expect(ChatPane.shouldAutoLoadNearTop(tl: tl, vm: vm))
-
-        // Fetch error must suppress automatic scroll-near-top retry loops.
-        var fetchFailed = tl
-        fetchFailed.fetchError = .with { $0.literal = "network error" }
-        #expect(!ChatPane.shouldAutoLoadNearTop(tl: fetchFailed, vm: vm))
-
-        // History error must also suppress automatic scroll-near-top retry loops.
-        var historyFailed = tl
-        historyFailed.error = .with { $0.literal = "corrupt ciphertext" }
-        #expect(!ChatPane.shouldAutoLoadNearTop(tl: historyFailed, vm: vm))
-
-        // In-flight loadingEarlierMessages suppresses duplicate auto-loads.
-        var loadingVM = vm
-        loadingVM.loadingEarlierMessages = true
-        #expect(!ChatPane.shouldAutoLoadNearTop(tl: tl, vm: loadingVM))
     }
 }
 #endif
