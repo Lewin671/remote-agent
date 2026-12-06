@@ -1555,47 +1555,47 @@ public  final class MachineSettingsViewModel extends
   }
 
   public static final int MANAGEMENT_FIELD_NUMBER = 31;
-  private io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView management_;
+  private io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView management_;
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    */
   @java.lang.Override
   public boolean hasManagement() {
     return ((bitField0_ & 0x00000080) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView getManagement() {
-    return management_ == null ? io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView.getDefaultInstance() : management_;
+  public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView getManagement() {
+    return management_ == null ? io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView.getDefaultInstance() : management_;
   }
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setManagement(io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView value) {
+  private void setManagement(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView value) {
     value.getClass();  // minimal bytecode null check
     management_ = value;
     bitField0_ |= 0x00000080;
   }
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeManagement(io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView value) {
+  private void mergeManagement(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView value) {
     value.getClass();  // minimal bytecode null check
     if (management_ != null &&
-        management_ != io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView.getDefaultInstance()) {
+        management_ != io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView.getDefaultInstance()) {
       management_ =
-        io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView.newBuilder(management_).mergeFrom(value).buildPartial();
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView.newBuilder(management_).mergeFrom(value).buildPartial();
     } else {
       management_ = value;
     }
     bitField0_ |= 0x00000080;
   }
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    */
   private void clearManagement() {
     management_ = null;
@@ -1652,58 +1652,6 @@ public  final class MachineSettingsViewModel extends
   private void clearShowCliSwitches() {
 
     showCliSwitches_ = false;
-  }
-
-  public static final int CLI_SWITCHES_EDITABLE_FIELD_NUMBER = 34;
-  private boolean cliSwitchesEditable_;
-  /**
-   * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-   * @return The cliSwitchesEditable.
-   */
-  @java.lang.Override
-  public boolean getCliSwitchesEditable() {
-    return cliSwitchesEditable_;
-  }
-  /**
-   * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-   * @param value The cliSwitchesEditable to set.
-   */
-  private void setCliSwitchesEditable(boolean value) {
-    
-    cliSwitchesEditable_ = value;
-  }
-  /**
-   * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-   */
-  private void clearCliSwitchesEditable() {
-
-    cliSwitchesEditable_ = false;
-  }
-
-  public static final int CLI_SWITCHES_LEASE_EXPIRED_FIELD_NUMBER = 35;
-  private boolean cliSwitchesLeaseExpired_;
-  /**
-   * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-   * @return The cliSwitchesLeaseExpired.
-   */
-  @java.lang.Override
-  public boolean getCliSwitchesLeaseExpired() {
-    return cliSwitchesLeaseExpired_;
-  }
-  /**
-   * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-   * @param value The cliSwitchesLeaseExpired to set.
-   */
-  private void setCliSwitchesLeaseExpired(boolean value) {
-    
-    cliSwitchesLeaseExpired_ = value;
-  }
-  /**
-   * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-   */
-  private void clearCliSwitchesLeaseExpired() {
-
-    cliSwitchesLeaseExpired_ = false;
   }
 
   public static final int CLI_SWITCHES_DISABLED_REASON_FIELD_NUMBER = 36;
@@ -2430,54 +2378,6 @@ public  final class MachineSettingsViewModel extends
     bitField0_ = (bitField0_ & ~0x00008000);
   }
 
-  public static final int DEVICE_ACTION_FIELD_NUMBER = 55;
-  private io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState deviceAction_;
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDeviceAction() {
-    return ((bitField0_ & 0x00010000) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction() {
-    return deviceAction_ == null ? io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.getDefaultInstance() : deviceAction_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
-    value.getClass();  // minimal bytecode null check
-    deviceAction_ = value;
-    bitField0_ |= 0x00010000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
-    value.getClass();  // minimal bytecode null check
-    if (deviceAction_ != null &&
-        deviceAction_ != io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.getDefaultInstance()) {
-      deviceAction_ =
-        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.newBuilder(deviceAction_).mergeFrom(value).buildPartial();
-    } else {
-      deviceAction_ = value;
-    }
-    bitField0_ |= 0x00010000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   */
-  private void clearDeviceAction() {
-    deviceAction_ = null;
-    bitField0_ = (bitField0_ & ~0x00010000);
-  }
-
   public static final int USAGE_SUMMARY_TEXT_FIELD_NUMBER = 56;
   private io.github.lewin671.remoteagent.core.proto.Text usageSummaryText_;
   /**
@@ -2485,7 +2385,7 @@ public  final class MachineSettingsViewModel extends
    */
   @java.lang.Override
   public boolean hasUsageSummaryText() {
-    return ((bitField0_ & 0x00020000) != 0);
+    return ((bitField0_ & 0x00010000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
@@ -2501,7 +2401,7 @@ public  final class MachineSettingsViewModel extends
   private void setUsageSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     usageSummaryText_ = value;
-    bitField0_ |= 0x00020000;
+    bitField0_ |= 0x00010000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
@@ -2516,14 +2416,14 @@ public  final class MachineSettingsViewModel extends
     } else {
       usageSummaryText_ = value;
     }
-    bitField0_ |= 0x00020000;
+    bitField0_ |= 0x00010000;
   }
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
    */
   private void clearUsageSummaryText() {
     usageSummaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00020000);
+    bitField0_ = (bitField0_ & ~0x00010000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel parseFrom(
@@ -4192,46 +4092,46 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+     * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
      */
     @java.lang.Override
     public boolean hasManagement() {
       return instance.hasManagement();
     }
     /**
-     * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+     * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView getManagement() {
+    public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView getManagement() {
       return instance.getManagement();
     }
     /**
-     * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+     * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
      */
-    public Builder setManagement(io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView value) {
+    public Builder setManagement(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView value) {
       copyOnWrite();
       instance.setManagement(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+     * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
      */
     public Builder setManagement(
-        io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView.Builder builderForValue) {
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView.Builder builderForValue) {
       copyOnWrite();
       instance.setManagement(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+     * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
      */
-    public Builder mergeManagement(io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView value) {
+    public Builder mergeManagement(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView value) {
       copyOnWrite();
       instance.mergeManagement(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+     * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
      */
     public Builder clearManagement() {  copyOnWrite();
       instance.clearManagement();
@@ -4291,62 +4191,6 @@ public  final class MachineSettingsViewModel extends
     public Builder clearShowCliSwitches() {
       copyOnWrite();
       instance.clearShowCliSwitches();
-      return this;
-    }
-
-    /**
-     * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-     * @return The cliSwitchesEditable.
-     */
-    @java.lang.Override
-    public boolean getCliSwitchesEditable() {
-      return instance.getCliSwitchesEditable();
-    }
-    /**
-     * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-     * @param value The cliSwitchesEditable to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCliSwitchesEditable(boolean value) {
-      copyOnWrite();
-      instance.setCliSwitchesEditable(value);
-      return this;
-    }
-    /**
-     * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCliSwitchesEditable() {
-      copyOnWrite();
-      instance.clearCliSwitchesEditable();
-      return this;
-    }
-
-    /**
-     * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-     * @return The cliSwitchesLeaseExpired.
-     */
-    @java.lang.Override
-    public boolean getCliSwitchesLeaseExpired() {
-      return instance.getCliSwitchesLeaseExpired();
-    }
-    /**
-     * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-     * @param value The cliSwitchesLeaseExpired to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCliSwitchesLeaseExpired(boolean value) {
-      copyOnWrite();
-      instance.setCliSwitchesLeaseExpired(value);
-      return this;
-    }
-    /**
-     * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCliSwitchesLeaseExpired() {
-      copyOnWrite();
-      instance.clearCliSwitchesLeaseExpired();
       return this;
     }
 
@@ -5092,53 +4936,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDeviceAction() {
-      return instance.hasDeviceAction();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction() {
-      return instance.getDeviceAction();
-    }
-    /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-     */
-    public Builder setDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
-      copyOnWrite();
-      instance.setDeviceAction(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-     */
-    public Builder setDeviceAction(
-        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDeviceAction(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-     */
-    public Builder mergeDeviceAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState value) {
-      copyOnWrite();
-      instance.mergeDeviceAction(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-     */
-    public Builder clearDeviceAction() {  copyOnWrite();
-      instance.clearDeviceAction();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
      */
     @java.lang.Override
@@ -5241,8 +5038,6 @@ public  final class MachineSettingsViewModel extends
             "management_",
             "loading_",
             "showCliSwitches_",
-            "cliSwitchesEditable_",
-            "cliSwitchesLeaseExpired_",
             "cliSwitchesDisabledReason_",
             "cliSwitchesConflictBanner_",
             "cliSwitchesFooter_",
@@ -5262,18 +5057,17 @@ public  final class MachineSettingsViewModel extends
             "appOnline_",
             "isManager_",
             "usageTokensText_",
-            "deviceAction_",
             "usageSummaryText_",
           };
           java.lang.String info =
-              "\u00008\u0000\u0001\u000188\u0000\u0007\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u00005\u0000\u0001\u000185\u0000\u0007\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
               "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0004\b\u0007\t\u1009\u0000\n\u1009\u0001" +
               "\u000b\u0007\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0010\u0007\u0011\u0007" +
               "\u0012\u1009\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0016,\u0017\f\u0018" +
               "\u1009\u0005\u0019\u001b\u001a\u0004\u001b\u001b\u001c\u0004\u001d\u1009\u0006\u001e" +
-              "\u001b\u001f\u1009\u0007 \u0007!\u0007\"\u0007#\u0007$\u1009\b%\u1009\t&\u1009\n" +
-              "\'\f(\u1009\u000b)\f*\u1009\f+\u0007,\u0007-\u0003.\u0007/\u00070\u1009\r1\u0004" +
-              "2\u1009\u000e3\u02084\u00075\u00076\u1009\u000f7\u1009\u00108\u1009\u0011";
+              "\u001b\u001f\u1009\u0007 \u0007!\u0007$\u1009\b%\u1009\t&\u1009\n\'\f(\u1009\u000b" +
+              ")\f*\u1009\f+\u0007,\u0007-\u0003.\u0007/\u00070\u1009\r1\u00042\u1009\u000e3\u0208" +
+              "4\u00075\u00076\u1009\u000f8\u1009\u0010";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

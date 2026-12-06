@@ -453,7 +453,6 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       usageFallbackThirtyDays: true,
       usageSummaryText: create(TextSchema, { literal: "近 30 天 3.4亿" }),
       showCliSwitches: true,
-      cliSwitchesEditable: true,
       cliVersions: [
         create(CliVersionViewSchema, {
           agent: Agent.CODEX,
@@ -463,6 +462,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
           enabled: true,
           lockedLastEnabled: false,
           saving: true,
+          canToggle: false,
           defaultModelLabel: create(TextSchema, { literal: "gpt-6-astra" }),
           defaultModeLabel: create(TextSchema, { literal: "完全放行" }),
           defaultModeDanger: true,
@@ -480,6 +480,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
           version: "2.1.0",
           verified: true,
           enabled: false,
+          canToggle: true,
           disabledLabel: create(TextSchema, { literal: "已停用" }),
         }),
       ],
@@ -715,7 +716,6 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       online: true,
       editable: true,
       showCliSwitches: true,
-      cliSwitchesEditable: true,
       cliSwitchesFooter: create(TextSchema, { literal: "停用只影响新建会话选项" }),
       cliVersions: [
         create(CliVersionViewSchema, {
@@ -724,6 +724,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
           version: "1.0.0",
           verified: true,
           enabled: true,
+          canToggle: true,
           defaults: create(MachineAgentDefaultsViewSchema, {
             agent: Agent.CODEX,
             agentName: "Codex",
@@ -736,6 +737,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
           version: "2.0.0",
           verified: true,
           enabled: true,
+          canToggle: true,
         }),
       ],
       attachmentStorage: create(AttachmentStorageViewSchema, { loaded: false }),

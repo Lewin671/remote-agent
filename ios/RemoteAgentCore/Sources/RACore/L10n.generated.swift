@@ -1093,6 +1093,7 @@ public enum L10n {
     public static func securityCompareTheManagingClientS4PatternsIfThey(locale: String = MessageLocale.current) -> String { f("security_compare_the_managing_client_s_4_patterns_if_they", locale) }
     public static func securityCompleteRecovery(locale: String = MessageLocale.current) -> String { f("security_complete_recovery", locale) }
     public static func securityCompletingTakeoverKeepThisPageInTheForegroundAnd(locale: String = MessageLocale.current) -> String { f("security_completing_takeover_keep_this_page_in_the_foreground_and", locale) }
+    public static func securityComputerRecordsDeleted(locale: String = MessageLocale.current) -> String { f("security_computer_records_deleted", locale) }
     public static func securityComputerRunRemoteAgentAccountJoinAndEnterThe(locale: String = MessageLocale.current) -> String { f("security_computer_run_remote_agent_account_join_and_enter_the", locale) }
     public static func securityComputersCanOnlyRunClisAndCannotTakeOver(locale: String = MessageLocale.current) -> String { f("security_computers_can_only_run_clis_and_cannot_take_over", locale) }
     public static func securityConfirmExit(locale: String = MessageLocale.current) -> String { f("security_confirm_exit", locale) }
@@ -1113,6 +1114,7 @@ public enum L10n {
     public static func securityDeleteThisComputerSRecordsDeviceManagement(locale: String = MessageLocale.current) -> String { f("security_delete_this_computer_s_records_device_management", locale) }
     public static func securityDeviceInformationChangedTheOriginalTransferRequestWasNot(locale: String = MessageLocale.current) -> String { f("security_device_information_changed_the_original_transfer_request_was_not", locale) }
     public static func securityDeviceJoined(locale: String = MessageLocale.current) -> String { f("security_device_joined", locale) }
+    public static func securityDeviceRemoved(locale: String = MessageLocale.current) -> String { f("security_device_removed", locale) }
     public static func securityDuration48Hours(locale: String = MessageLocale.current) -> String { f("security_duration_48_hours", locale) }
     public static func securityEntryE2EeNote(locale: String = MessageLocale.current) -> String { f("security_entry_e2ee_note", locale) }
     public static func securityExit(locale: String = MessageLocale.current) -> String { f("security_exit", locale) }
@@ -1144,7 +1146,6 @@ public enum L10n {
     public static func securityIosCannotAccountKeysWhileTheDeviceIsLockedUnlock(value: String, locale: String = MessageLocale.current) -> String { f("security_ios_cannot_account_keys_while_the_device_is_locked_unlock", locale, [value]) }
     public static func securityIosCannotReadAccountKeysFromKeychainRejoinTheAccount(locale: String = MessageLocale.current) -> String { f("security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account", locale) }
     public static func securityIosCompareTheManagingClientS4PatternsIfThey(locale: String = MessageLocale.current) -> String { f("security_ios_compare_the_managing_client_s_4_patterns_if_they", locale) }
-    public static func securityIosComputerRecordsDeleted(locale: String = MessageLocale.current) -> String { f("security_ios_computer_records_deleted", locale) }
     public static func securityIosConfirmPermanentDeletion(locale: String = MessageLocale.current) -> String { f("security_ios_confirm_permanent_deletion", locale) }
     public static func securityIosConnecting(locale: String = MessageLocale.current) -> String { f("security_ios_connecting", locale) }
     public static func securityIosContinueCreatingAccount(locale: String = MessageLocale.current) -> String { f("security_ios_continue_creating_account", locale) }
@@ -1156,7 +1157,6 @@ public enum L10n {
     public static func securityIosDeleting(locale: String = MessageLocale.current) -> String { f("security_ios_deleting", locale) }
     public static func securityIosDemoDataWillNotSendADeletionRequest(locale: String = MessageLocale.current) -> String { f("security_ios_demo_data_will_not_send_a_deletion_request", locale) }
     public static func securityIosDeviceJoined(locale: String = MessageLocale.current) -> String { f("security_ios_device_joined", locale) }
-    public static func securityIosDeviceRemoved(locale: String = MessageLocale.current) -> String { f("security_ios_device_removed", locale) }
     public static func securityIosEnter8DigitPairingCode(locale: String = MessageLocale.current) -> String { f("security_ios_enter_8_digit_pairing_code", locale) }
     public static func securityIosEnterDeleteAccountToConfirm(locale: String = MessageLocale.current) -> String { f("security_ios_enter_delete_account_to_confirm", locale) }
     public static func securityIosEnterDeleteAccountToConfirm136(locale: String = MessageLocale.current) -> String { f("security_ios_enter_delete_account_to_confirm_136", locale) }
@@ -1180,7 +1180,6 @@ public enum L10n {
     public static func securityIosRecoveryRequest(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_request", locale) }
     public static func securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid", locale) }
     public static func securityIosRefreshRecoveryStatus(locale: String = MessageLocale.current) -> String { f("security_ios_refresh_recovery_status", locale) }
-    public static func securityIosRejoinFromOriginalRecords(locale: String = MessageLocale.current) -> String { f("security_ios_rejoin_from_original_records", locale) }
     public static func securityIosRenewing(locale: String = MessageLocale.current) -> String { f("security_ios_renewing", locale) }
     public static func securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait(locale: String = MessageLocale.current) -> String { f("security_ios_request_management_takeover_with_your_offline_recovery_code_wait", locale) }
     public static func securityIosRestoreAccountPublicKeyInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_account_public_key_information", locale) }
@@ -1506,7 +1505,6 @@ public enum L10n {
     public static func settingsDark(locale: String = MessageLocale.current) -> String { f("settings_dark", locale) }
     public static func settingsDefault(locale: String = MessageLocale.current) -> String { f("settings_default", locale) }
     public static func settingsDefaultApprovalMode(locale: String = MessageLocale.current) -> String { f("settings_default_approval_mode", locale) }
-    public static func settingsDeleteComputerRecordsEllipsis(locale: String = MessageLocale.current) -> String { f("settings_delete_computer_records_ellipsis", locale) }
     public static func settingsDetails(locale: String = MessageLocale.current) -> String { f("settings_details", locale) }
     public static func settingsDeviceId(locale: String = MessageLocale.current) -> String { f("settings_device_id", locale) }
     public static func settingsDeviceNotFound(locale: String = MessageLocale.current) -> String { f("settings_device_not_found", locale) }
@@ -1557,7 +1555,6 @@ public enum L10n {
     public static func settingsIosTheAndroidAppAndHomeScreenWebAppCan(locale: String = MessageLocale.current) -> String { f("settings_ios_the_android_app_and_home_screen_web_app_can", locale) }
     public static func settingsIosTheNumberOnTheSessionsTab(locale: String = MessageLocale.current) -> String { f("settings_ios_the_number_on_the_sessions_tab", locale) }
     public static func settingsIosTheseLibrariesAreUsedByOptionalPartsOfConnect(locale: String = MessageLocale.current) -> String { f("settings_ios_these_libraries_are_used_by_optional_parts_of_connect", locale) }
-    public static func settingsIosThisClientIsNotInTheCurrentTrustedDirectory(locale: String = MessageLocale.current) -> String { f("settings_ios_this_client_is_not_in_the_current_trusted_directory", locale) }
     public static func settingsIosThisComputerIsNotInTheCurrentTrustedDirectory(locale: String = MessageLocale.current) -> String { f("settings_ios_this_computer_is_not_in_the_current_trusted_directory", locale) }
     public static func settingsIosThisIosVersionCannotSendAlertsYetYouWill(locale: String = MessageLocale.current) -> String { f("settings_ios_this_ios_version_cannot_send_alerts_yet_you_will", locale) }
     public static func settingsIosType(locale: String = MessageLocale.current) -> String { f("settings_ios_type", locale) }
@@ -3163,6 +3160,7 @@ public enum L10nMessage {
     public static func securityCompareTheManagingClientS4PatternsIfThey() -> LocalizedMessage { .init(key: "security_compare_the_managing_client_s_4_patterns_if_they") }
     public static func securityCompleteRecovery() -> LocalizedMessage { .init(key: "security_complete_recovery") }
     public static func securityCompletingTakeoverKeepThisPageInTheForegroundAnd() -> LocalizedMessage { .init(key: "security_completing_takeover_keep_this_page_in_the_foreground_and") }
+    public static func securityComputerRecordsDeleted() -> LocalizedMessage { .init(key: "security_computer_records_deleted") }
     public static func securityComputerRunRemoteAgentAccountJoinAndEnterThe() -> LocalizedMessage { .init(key: "security_computer_run_remote_agent_account_join_and_enter_the") }
     public static func securityComputersCanOnlyRunClisAndCannotTakeOver() -> LocalizedMessage { .init(key: "security_computers_can_only_run_clis_and_cannot_take_over") }
     public static func securityConfirmExit() -> LocalizedMessage { .init(key: "security_confirm_exit") }
@@ -3183,6 +3181,7 @@ public enum L10nMessage {
     public static func securityDeleteThisComputerSRecordsDeviceManagement() -> LocalizedMessage { .init(key: "security_delete_this_computer_s_records_device_management") }
     public static func securityDeviceInformationChangedTheOriginalTransferRequestWasNot() -> LocalizedMessage { .init(key: "security_device_information_changed_the_original_transfer_request_was_not") }
     public static func securityDeviceJoined() -> LocalizedMessage { .init(key: "security_device_joined") }
+    public static func securityDeviceRemoved() -> LocalizedMessage { .init(key: "security_device_removed") }
     public static func securityDuration48Hours() -> LocalizedMessage { .init(key: "security_duration_48_hours") }
     public static func securityEntryE2EeNote() -> LocalizedMessage { .init(key: "security_entry_e2ee_note") }
     public static func securityExit() -> LocalizedMessage { .init(key: "security_exit") }
@@ -3214,7 +3213,6 @@ public enum L10nMessage {
     public static func securityIosCannotAccountKeysWhileTheDeviceIsLockedUnlock(value: String) -> LocalizedMessage { .init(key: "security_ios_cannot_account_keys_while_the_device_is_locked_unlock", arguments: [.string(value)]) }
     public static func securityIosCannotReadAccountKeysFromKeychainRejoinTheAccount() -> LocalizedMessage { .init(key: "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account") }
     public static func securityIosCompareTheManagingClientS4PatternsIfThey() -> LocalizedMessage { .init(key: "security_ios_compare_the_managing_client_s_4_patterns_if_they") }
-    public static func securityIosComputerRecordsDeleted() -> LocalizedMessage { .init(key: "security_ios_computer_records_deleted") }
     public static func securityIosConfirmPermanentDeletion() -> LocalizedMessage { .init(key: "security_ios_confirm_permanent_deletion") }
     public static func securityIosConnecting() -> LocalizedMessage { .init(key: "security_ios_connecting") }
     public static func securityIosContinueCreatingAccount() -> LocalizedMessage { .init(key: "security_ios_continue_creating_account") }
@@ -3226,7 +3224,6 @@ public enum L10nMessage {
     public static func securityIosDeleting() -> LocalizedMessage { .init(key: "security_ios_deleting") }
     public static func securityIosDemoDataWillNotSendADeletionRequest() -> LocalizedMessage { .init(key: "security_ios_demo_data_will_not_send_a_deletion_request") }
     public static func securityIosDeviceJoined() -> LocalizedMessage { .init(key: "security_ios_device_joined") }
-    public static func securityIosDeviceRemoved() -> LocalizedMessage { .init(key: "security_ios_device_removed") }
     public static func securityIosEnter8DigitPairingCode() -> LocalizedMessage { .init(key: "security_ios_enter_8_digit_pairing_code") }
     public static func securityIosEnterDeleteAccountToConfirm() -> LocalizedMessage { .init(key: "security_ios_enter_delete_account_to_confirm") }
     public static func securityIosEnterDeleteAccountToConfirm136() -> LocalizedMessage { .init(key: "security_ios_enter_delete_account_to_confirm_136") }
@@ -3250,7 +3247,6 @@ public enum L10nMessage {
     public static func securityIosRecoveryRequest() -> LocalizedMessage { .init(key: "security_ios_recovery_request") }
     public static func securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid() -> LocalizedMessage { .init(key: "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid") }
     public static func securityIosRefreshRecoveryStatus() -> LocalizedMessage { .init(key: "security_ios_refresh_recovery_status") }
-    public static func securityIosRejoinFromOriginalRecords() -> LocalizedMessage { .init(key: "security_ios_rejoin_from_original_records") }
     public static func securityIosRenewing() -> LocalizedMessage { .init(key: "security_ios_renewing") }
     public static func securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait() -> LocalizedMessage { .init(key: "security_ios_request_management_takeover_with_your_offline_recovery_code_wait") }
     public static func securityIosRestoreAccountPublicKeyInformation() -> LocalizedMessage { .init(key: "security_ios_restore_account_public_key_information") }
@@ -3576,7 +3572,6 @@ public enum L10nMessage {
     public static func settingsDark() -> LocalizedMessage { .init(key: "settings_dark") }
     public static func settingsDefault() -> LocalizedMessage { .init(key: "settings_default") }
     public static func settingsDefaultApprovalMode() -> LocalizedMessage { .init(key: "settings_default_approval_mode") }
-    public static func settingsDeleteComputerRecordsEllipsis() -> LocalizedMessage { .init(key: "settings_delete_computer_records_ellipsis") }
     public static func settingsDetails() -> LocalizedMessage { .init(key: "settings_details") }
     public static func settingsDeviceId() -> LocalizedMessage { .init(key: "settings_device_id") }
     public static func settingsDeviceNotFound() -> LocalizedMessage { .init(key: "settings_device_not_found") }
@@ -3627,7 +3622,6 @@ public enum L10nMessage {
     public static func settingsIosTheAndroidAppAndHomeScreenWebAppCan() -> LocalizedMessage { .init(key: "settings_ios_the_android_app_and_home_screen_web_app_can") }
     public static func settingsIosTheNumberOnTheSessionsTab() -> LocalizedMessage { .init(key: "settings_ios_the_number_on_the_sessions_tab") }
     public static func settingsIosTheseLibrariesAreUsedByOptionalPartsOfConnect() -> LocalizedMessage { .init(key: "settings_ios_these_libraries_are_used_by_optional_parts_of_connect") }
-    public static func settingsIosThisClientIsNotInTheCurrentTrustedDirectory() -> LocalizedMessage { .init(key: "settings_ios_this_client_is_not_in_the_current_trusted_directory") }
     public static func settingsIosThisComputerIsNotInTheCurrentTrustedDirectory() -> LocalizedMessage { .init(key: "settings_ios_this_computer_is_not_in_the_current_trusted_directory") }
     public static func settingsIosThisIosVersionCannotSendAlertsYetYouWill() -> LocalizedMessage { .init(key: "settings_ios_this_ios_version_cannot_send_alerts_yet_you_will") }
     public static func settingsIosType() -> LocalizedMessage { .init(key: "settings_ios_type") }
@@ -4519,7 +4513,7 @@ security.automatically_renews_when_you_return_to_the_managing_client
 security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.cancel_pairing
 security.client,security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
 security.compare_the_managing_client_s_4_patterns_if_they,security.complete_recovery
-security.completing_takeover_keep_this_page_in_the_foreground_and
+security.completing_takeover_keep_this_page_in_the_foreground_and,security.computer_records_deleted
 security.computer_run_remote_agent_account_join_and_enter_the,security.computers_can_only_run_clis_and_cannot_take_over
 security.confirm_exit,security.confirm_recovery_code_saved_first
 security.confirm_the_patterns_on_the_new_device_before_approving,security.confirm_the_patterns_on_this_device_first
@@ -4527,7 +4521,7 @@ security.confirm_transfer,security.confirmed_here_waiting_for_managing_client_ap
 security.continue_creation,security.continue_original_draft,security.control_ai_coding_clis_on_your_computer_from_any
 security.create_account,security.current_managing_client,security.delete_local_keys_and_rejoin,security.delete_records
 security.delete_this_computer_s_records,security.delete_this_computer_s_records_device_management
-security.device_information_changed_the_original_transfer_request_was_not,security.device_joined
+security.device_information_changed_the_original_transfer_request_was_not,security.device_joined,security.device_removed
 security.duration_48_hours,security.entry_e2ee_note,security.exit,security.exit_and_delete_local_keys
 security.exit_and_start_over,security.exit_this_browser,security.exiting
 security.exiting_deletes_local_keys_you_will_need_to_pair,security.finish_the_current_security_operation_before_renewing
@@ -4542,11 +4536,11 @@ security.ios_approved_verifying_delivery_to_the_device_continue_the_original
 security.ios_automatically_renews_when_you_return_to_the_managing_client
 security.ios_camera_access_is_required_to_scan_you_can_also,security.ios_camera_preview_looking_for_a_pairing_qr_code
 security.ios_cannot_read_account_keys_from_keychain_rejoin_the_account
-security.ios_compare_the_managing_client_s_4_patterns_if_they,security.ios_computer_records_deleted
-security.ios_confirm_permanent_deletion,security.ios_connecting,security.ios_continue_creating_account
-security.ios_copy_pairing_code,security.ios_current_recovery_code,security.ios_delete_account
+security.ios_compare_the_managing_client_s_4_patterns_if_they,security.ios_confirm_permanent_deletion
+security.ios_connecting,security.ios_continue_creating_account,security.ios_copy_pairing_code
+security.ios_current_recovery_code,security.ios_delete_account
 security.ios_delete_from_the_current_account_s_managing_client_if,security.ios_deleting
-security.ios_demo_data_will_not_send_a_deletion_request,security.ios_device_joined,security.ios_device_removed
+security.ios_demo_data_will_not_send_a_deletion_request,security.ios_device_joined
 security.ios_enter_8_digit_pairing_code,security.ios_enter_delete_account_to_confirm
 security.ios_enter_delete_account_to_confirm_136,security.ios_generate_another_pairing_code
 security.ios_i_understand_there_is_no_backup_replace_the_code
@@ -4559,8 +4553,7 @@ security.ios_place_the_managing_client_s_pairing_qr_code_in,security.ios_prepare
 security.ios_publish,security.ios_publish_new_recovery_code,security.ios_read
 security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request,security.ios_recovery_request
 security.ios_recovery_request_vetoed_the_old_recovery_code_is_invalid,security.ios_refresh_recovery_status
-security.ios_rejoin_from_original_records,security.ios_renewing
-security.ios_request_management_takeover_with_your_offline_recovery_code_wait
+security.ios_renewing,security.ios_request_management_takeover_with_your_offline_recovery_code_wait
 security.ios_restore_account_public_key_information,security.ios_restore_information
 security.ios_save_the_new_recovery_code,security.ios_scan_qr_code,security.ios_setup_token
 security.ios_setup_token_if_required,security.ios_submit_and_verify_original_request
@@ -4660,11 +4653,11 @@ settings.clients_group_paired,settings.clients_pairing_incomplete_badge,settings
 settings.clients_summary_self_only,settings.clients_title,settings.computer
 settings.computer_offline_showing_the_last_reading,settings.could_not_download_retry_later
 settings.could_not_read_the_device_list,settings.current,settings.dark,settings.default,settings.default_approval_mode
-settings.delete_computer_records_ellipsis,settings.details,settings.device_id,settings.device_not_found
-settings.empty_computers_authority_body,settings.empty_computers_title,settings.enable
-settings.enable_security_notifications,settings.enabled,settings.exit_and_delete_local_keys,settings.how_to_enable
-settings.idle_close_off,settings.idle_close_short,settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at
-settings.ios_clear_reclaimable_images,settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
+settings.details,settings.device_id,settings.device_not_found,settings.empty_computers_authority_body
+settings.empty_computers_title,settings.enable,settings.enable_security_notifications,settings.enabled
+settings.exit_and_delete_local_keys,settings.how_to_enable,settings.idle_close_off,settings.idle_close_short
+settings.ios_approvals_questions_and_plans_waiting_for_you_appear_at,settings.ios_clear_reclaimable_images
+settings.ios_clears_reclaimable_originals_and_cache_unsynced_full_size_images
 settings.ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals
 settings.ios_connect_to_the_server_to_read_and_edit_new,settings.ios_copy_device_id,settings.ios_delete_entire_account
 settings.ios_event_projection_core,settings.ios_exit_and_delete_local_keys_from_settings
@@ -4679,7 +4672,6 @@ settings.ios_protocol_message_encoding,settings.ios_reload,settings.ios_saving
 settings.ios_sessions_end_automatically_after_this_much_inactivity_not_running,settings.ios_shared_core_message_encoding
 settings.ios_support_and_feedback,settings.ios_the_android_app_and_home_screen_web_app_can
 settings.ios_the_number_on_the_sessions_tab,settings.ios_these_libraries_are_used_by_optional_parts_of_connect
-settings.ios_this_client_is_not_in_the_current_trusted_directory
 settings.ios_this_computer_is_not_in_the_current_trusted_directory
 settings.ios_this_ios_version_cannot_send_alerts_yet_you_will,settings.ios_type,settings.ios_unknown
 settings.ios_unsure_whether_the_computer_saved_this_change_reload_to,settings.ios_while_the_app_is_open

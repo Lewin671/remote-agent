@@ -959,6 +959,7 @@
 "security_compare_the_managing_client_s_4_patterns_if_they" = "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。";
 "security_complete_recovery" = "完成恢复";
 "security_completing_takeover_keep_this_page_in_the_foreground_and" = "正在完成接管，请保持页面在前台，等待远程控制续期。";
+"security_computer_records_deleted" = "电脑记录已删除。";
 "security_computer_run_remote_agent_account_join_and_enter_the" = "电脑：运行 remote-agent account join，输入下面的配对码。客户端：扫二维码或输入配对码。";
 "security_computers_can_only_run_clis_and_cannot_take_over" = "电脑只能运行 CLI，不能接管管理权。";
 "security_confirm_exit" = "确认退出";
@@ -979,6 +980,7 @@
 "security_delete_this_computer_s_records_device_management" = "删除这台电脑的记录？";
 "security_device_information_changed_the_original_transfer_request_was_not" = "设备信息已变化，原交接申请未应用；可明确放弃后重新准备";
 "security_device_joined" = "设备已加入";
+"security_device_removed" = "设备已移除。";
 "security_duration_48_hours" = "48 小时";
 "security_entry_e2ee_note" = "中继服务器只转发密文，密钥留在你的设备里。";
 "security_exit" = "退出";
@@ -1010,7 +1012,6 @@
 "security_ios_cannot_account_keys_while_the_device_is_locked_unlock" = "设备锁定时不能%1$@账户密钥，解锁后再试";
 "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account" = "钥匙串里的账户密钥读不出来，需要重新加入账户";
 "security_ios_compare_the_managing_client_s_4_patterns_if_they" = "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。";
-"security_ios_computer_records_deleted" = "电脑记录已删除。";
 "security_ios_confirm_permanent_deletion" = "确认永久删除";
 "security_ios_connecting" = "正在连接…";
 "security_ios_continue_creating_account" = "继续创建账户";
@@ -1022,7 +1023,6 @@
 "security_ios_deleting" = "正在删除…";
 "security_ios_demo_data_will_not_send_a_deletion_request" = "示例数据不会发出删除请求。";
 "security_ios_device_joined" = "设备已加入";
-"security_ios_device_removed" = "设备已移除。";
 "security_ios_enter_8_digit_pairing_code" = "输入 8 位配对码";
 "security_ios_enter_delete_account_to_confirm" = "输入“删除账户”以确认";
 "security_ios_enter_delete_account_to_confirm_136" = "输入删除账户以确认";
@@ -1046,7 +1046,6 @@
 "security_ios_recovery_request" = "恢复申请";
 "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid" = "恢复申请已被否决。旧恢复码已经作废。";
 "security_ios_refresh_recovery_status" = "刷新恢复状态";
-"security_ios_rejoin_from_original_records" = "从原档案重新加入";
 "security_ios_renewing" = "续期中…";
 "security_ios_request_management_takeover_with_your_offline_recovery_code_wait" = "用离线保存的恢复码申请接管。等待 48 小时，期间当前管理端可以否决。恢复后会产生历史边界，部分旧内容可能无法读取。";
 "security_ios_restore_account_public_key_information" = "补齐账户公钥";
@@ -1367,7 +1366,6 @@
 "settings_dark" = "暗色";
 "settings_default" = "（默认）";
 "settings_default_approval_mode" = "默认审批模式";
-"settings_delete_computer_records_ellipsis" = "删除这台电脑的记录…";
 "settings_details" = "说明";
 "settings_device_id" = "设备 ID";
 "settings_device_not_found" = "没有这台设备";
@@ -1418,7 +1416,6 @@
 "settings_ios_the_android_app_and_home_screen_web_app_can" = "Android App 和添加到主屏幕的网页可以在各自的设置里开启提醒";
 "settings_ios_the_number_on_the_sessions_tab" = "「会话」标签上的数字";
 "settings_ios_these_libraries_are_used_by_optional_parts_of_connect" = "这些是 SwiftTerm 的可选部分用到的库，没有编进这个 App；许可证一并附上。";
-"settings_ios_this_client_is_not_in_the_current_trusted_directory" = "这个客户端不在当前可信目录中，撤销状态以回执为准";
 "settings_ios_this_computer_is_not_in_the_current_trusted_directory" = "这台电脑不在当前可信目录中，撤销状态以回执为准";
 "settings_ios_this_ios_version_cannot_send_alerts_yet_you_will" = "这个 iOS 版本还不能发提醒。有会话等你处理时不会收到系统通知，打开 App 后会显示在「会话」页最上面。";
 "settings_ios_type" = "种类";

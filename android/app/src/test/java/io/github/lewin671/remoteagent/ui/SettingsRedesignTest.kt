@@ -40,7 +40,7 @@ import io.github.lewin671.remoteagent.core.proto.MachineCardMetaIcon
 import io.github.lewin671.remoteagent.core.proto.MachineCardMetaSegment
 import io.github.lewin671.remoteagent.core.proto.MachineCardQuotaItem
 import io.github.lewin671.remoteagent.core.proto.MachineListCardView
-import io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView
+import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView
 import io.github.lewin671.remoteagent.core.proto.MachineRingKind
 import io.github.lewin671.remoteagent.core.proto.MachineRingTone
 import io.github.lewin671.remoteagent.core.proto.MachineRingView
@@ -465,7 +465,6 @@ class SettingsRedesignTest {
                     .setShowDiagnosticsEntry(true),
             )
             .setShowCliSwitches(true)
-            .setCliSwitchesEditable(true)
             .addCliVersions(
                 CliVersionView.newBuilder()
                     .setAgent(Agent.AGENT_CODEX)
@@ -474,6 +473,7 @@ class SettingsRedesignTest {
                     .setVerified(true)
                     .setEnabled(true)
                     .setLockedLastEnabled(false)
+                    .setCanToggle(true)
                     .setDefaultModelLabel(lit("gpt-5"))
                     .setDefaultModeLabel(lit("完全放行"))
                     .setDefaultModeDanger(true)
@@ -513,8 +513,9 @@ class SettingsRedesignTest {
             .setProjectCount(4)
             .setProjectCountText(lit("4 个"))
             .setManagement(
-                MachineManagementActionsView.newBuilder()
+                DeviceManagementActionsView.newBuilder()
                     .setCanRemove(true)
+                    .setRemoveLabel(Text.newBuilder().setKey("settings.remove_computer_ellipsis"))
                     .setExplanationText(lit("")),
             )
             .build()
@@ -694,12 +695,11 @@ class SettingsRedesignTest {
             .setOnline(true)
             .setEditable(true)
             .setShowCliSwitches(true)
-            .setCliSwitchesEditable(true)
             .addCliVersions(
-                CliVersionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setName("Claude Code").setVersion("1.0").setVerified(true).setEnabled(true),
+                CliVersionView.newBuilder().setAgent(Agent.AGENT_CLAUDE).setName("Claude Code").setVersion("1.0").setVerified(true).setEnabled(true).setCanToggle(true),
             )
             .addCliVersions(
-                CliVersionView.newBuilder().setAgent(Agent.AGENT_CODEX).setName("Codex").setVersion("0.2").setVerified(true).setEnabled(false),
+                CliVersionView.newBuilder().setAgent(Agent.AGENT_CODEX).setName("Codex").setVersion("0.2").setVerified(true).setEnabled(false).setCanToggle(true),
             )
             .setConnection(
                 ConnectionGroupView.newBuilder()
@@ -775,7 +775,6 @@ class SettingsRedesignTest {
             .setOnline(true)
             .setEditable(true)
             .setShowCliSwitches(true)
-            .setCliSwitchesEditable(true)
             .setCliSwitchesConflictBanner(lit("开关配置在其他设备修改过"))
             .addCliVersions(
                 CliVersionView.newBuilder()
@@ -784,6 +783,7 @@ class SettingsRedesignTest {
                     .setVersion("1.0.0")
                     .setVerified(true)
                     .setEnabled(true)
+                    .setCanToggle(true)
                     .setDefaults(
                         MachineAgentDefaultsView.newBuilder()
                             .setAgent(Agent.AGENT_CODEX)

@@ -822,11 +822,13 @@ export function ClientDetailScreenView({
     wasSaving.current = renameSaving;
   }, [vm.renameSuccessSeq, renameSaving, renameError]);
 
-  if (!vm.found && !vm.isSelf) {
+  if (!vm.found) {
     return (
       <div className="page set">
         <NavBar onBack={onBack} />
-        <div className="center muted">{l10n.t("settings.device_not_found")}</div>
+        <div className="center muted" data-late={vm.loading ? "1" : undefined}>
+          {renderText(vm.emptyText)}
+        </div>
       </div>
     );
   }
@@ -899,7 +901,7 @@ export function ClientDetailScreenView({
               <span className="row-name">{l10n.t("settings.exit_and_delete_local_keys")}</span>
             </button>
           </div>
-        ) : vm.canRemove ? (
+        ) : vm.management?.canRemove ? (
           removeSlot
         ) : null}
       </div>

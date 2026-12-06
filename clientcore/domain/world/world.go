@@ -146,6 +146,7 @@ type SyncState struct {
 	NetworkAvailable      bool
 	EverOnline            bool
 	ConnectFailures       int32
+	DevicesListed         bool
 	DevicesLoadFailed     bool
 	DevicesErrorText      *corev1.Text
 	LeaseRenewalAdvice    *corev1.Text

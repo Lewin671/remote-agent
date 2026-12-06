@@ -181,12 +181,6 @@ public interface ClientDetailViewModelOrBuilder extends
   boolean getShowExitAction();
 
   /**
-   * <code>bool can_remove = 20 [json_name = "canRemove"];</code>
-   * @return The canRemove.
-   */
-  boolean getCanRemove();
-
-  /**
    * <code>.remoteagent.core.v1.Text management_hint = 21 [json_name = "managementHint"];</code>
    * @return Whether the managementHint field is set.
    */
@@ -196,17 +190,6 @@ public interface ClientDetailViewModelOrBuilder extends
    * @return The managementHint.
    */
   io.github.lewin671.remoteagent.core.proto.Text getManagementHint();
-
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 22 [json_name = "deviceAction"];</code>
-   * @return Whether the deviceAction field is set.
-   */
-  boolean hasDeviceAction();
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 22 [json_name = "deviceAction"];</code>
-   * @return The deviceAction.
-   */
-  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction();
 
   /**
    * <pre>
@@ -226,35 +209,30 @@ public interface ClientDetailViewModelOrBuilder extends
   boolean getPairingIncomplete();
 
   /**
-   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
-   * @return Whether the removeLabel field is set.
+   * <code>bool loading = 28 [json_name = "loading"];</code>
+   * @return The loading.
    */
-  boolean hasRemoveLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
-   * @return The removeLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel();
+  boolean getLoading();
 
   /**
-   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
-   * @return Whether the removeConfirmTitle field is set.
+   * <code>.remoteagent.core.v1.Text empty_text = 29 [json_name = "emptyText"];</code>
+   * @return Whether the emptyText field is set.
    */
-  boolean hasRemoveConfirmTitle();
+  boolean hasEmptyText();
   /**
-   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
-   * @return The removeConfirmTitle.
+   * <code>.remoteagent.core.v1.Text empty_text = 29 [json_name = "emptyText"];</code>
+   * @return The emptyText.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle();
+  io.github.lewin671.remoteagent.core.proto.Text getEmptyText();
 
   /**
-   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
-   * @return Whether the removeConfirmText field is set.
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 30 [json_name = "management"];</code>
+   * @return Whether the management field is set.
    */
-  boolean hasRemoveConfirmText();
+  boolean hasManagement();
   /**
-   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
-   * @return The removeConfirmText.
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 30 [json_name = "management"];</code>
+   * @return The management.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText();
+  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView getManagement();
 }

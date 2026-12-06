@@ -216,7 +216,6 @@ function CliSettingsSheet({
   onUpdateAgentDefaults: (agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }) => void;
 }) {
   const [subPicker, setSubPicker] = useState<"model" | "effort" | "mode">();
-  const canToggleCli = vm.cliVersions.length >= 2 && vm.showCliSwitches;
   const locked = cli.lockedLastEnabled;
   const ad = cli.defaults;
 
@@ -301,25 +300,25 @@ function CliSettingsSheet({
       }
       action={{ label: l10n.t("common.done"), onClick: onClose }}
     >
-      {canToggleCli && renderText(vm.cliSwitchesConflictBanner) && (
+      {renderText(vm.cliSwitchesConflictBanner) && (
         <div className="set-banners">
           <Banner kind="warn">{renderText(vm.cliSwitchesConflictBanner)}</Banner>
         </div>
       )}
-      {canToggleCli && renderText(vm.cliSwitchesDisabledReason) && (
+      {renderText(vm.cliSwitchesDisabledReason) && (
         <div className="set-banners">
           <Banner kind="warn">{renderText(vm.cliSwitchesDisabledReason)}</Banner>
         </div>
       )}
       <div className="grp cli-sw-grp">
-        {canToggleCli && (
+        {vm.showCliSwitches && (
           <button
             type="button"
             role="switch"
             aria-checked={cli.enabled}
             aria-label={a11y}
             className={"row cli-sw-row" + (locked ? " locked" : "")}
-            disabled={!vm.cliSwitchesEditable || locked || cli.saving || !onToggleAgent}
+            disabled={!cli.canToggle || !onToggleAgent}
             onClick={() => onToggleAgent?.(cli.agent, !cli.enabled)}
           >
             <span className="row-name cli-sw-nm">
@@ -346,7 +345,7 @@ function CliSettingsSheet({
       {!cli.verified && (
         <div className="gf">{l10n.t("settings.version_unverified_run_remote_agent_doctor_on_this_computer")}</div>
       )}
-      {canToggleCli && renderText(vm.cliSwitchesFooter) && (
+      {renderText(vm.cliSwitchesFooter) && (
         <div className="gf">{renderText(vm.cliSwitchesFooter)}</div>
       )}
       {cli.enabled && ad ? (
@@ -425,7 +424,7 @@ export function AttachmentStorageScreenView({
       <div className="page set">
         <NavBar onBack={onBack} title={l10n.t("settings.attachment_storage")} />
         <div className="center muted" data-late={vm.loading ? "1" : undefined}>
-          {renderText(vm.offlineOrMismatchBanner) || l10n.t("settings.device_not_found")}
+          {renderText(vm.offlineOrMismatchBanner)}
         </div>
       </div>
     );
@@ -670,7 +669,7 @@ export function MachineSettingsScreenView({
       <div className="page set">
         <NavBar onBack={onBack} />
         <div className="center muted" data-late={vm.loading ? "1" : undefined}>
-          {renderText(vm.offlineOrMismatchBanner) || l10n.t("settings.device_not_found")}
+          {renderText(vm.offlineOrMismatchBanner)}
         </div>
       </div>
     );
@@ -795,7 +794,7 @@ export function MachineSettingsScreenView({
         {vm.cliVersions.length > 0 && (
           <>
             <div className="label">{l10n.t("settings.section_coding_clis")}</div>
-            {vm.showCliSwitches && renderText(vm.cliSwitchesConflictBanner) && (
+            {renderText(vm.cliSwitchesConflictBanner) && (
               <div className="set-banners"><Banner kind="warn">{renderText(vm.cliSwitchesConflictBanner)}</Banner></div>
             )}
             <div className="grp">

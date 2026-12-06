@@ -2,6 +2,7 @@ package screens
 
 import (
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
@@ -23,6 +24,13 @@ func hasReason(txt *corev1.Text, raw string) bool {
 // while connectivity is not definitively offline, without network, or unlinked.
 func waitingForMachineList(st *State) bool {
 	return !st.World.MachinesListed && len(st.World.Machines) == 0 &&
+		!(st.World.Unlinked != nil && *st.World.Unlinked) &&
+		st.World.Connection != lists.ConnOffline && st.World.Connection != lists.ConnNoNetwork
+}
+
+func waitingForDeviceList(st *State, sv *world.SyncState) bool {
+	return !sv.DevicesListed && len(sv.Devices) == 0 && !sv.DevicesLoadFailed &&
+		!sv.Unlinked && !sv.Removed && !st.Removed &&
 		!(st.World.Unlinked != nil && *st.World.Unlinked) &&
 		st.World.Connection != lists.ConnOffline && st.World.Connection != lists.ConnNoNetwork
 }

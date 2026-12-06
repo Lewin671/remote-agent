@@ -170,6 +170,7 @@ func (e *Engine) BuildSyncState(opts SyncStateOpts) *world.SyncState {
 		NetworkAvailable:      e.networkAvailable,
 		EverOnline:            e.everReady,
 		ConnectFailures:       int32(e.recovery.Failures()),
+		DevicesListed:         e.devicesListed,
 		DevicesLoadFailed:     e.devicesLoadFailed,
 		Devices:               devices,
 		DirectReadyMachines:   directReady,

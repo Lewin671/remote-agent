@@ -314,15 +314,15 @@ public interface MachineSettingsViewModelOrBuilder extends
   int getProjectsCount();
 
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    * @return Whether the management field is set.
    */
   boolean hasManagement();
   /**
-   * <code>.remoteagent.core.v1.MachineManagementActionsView management = 31 [json_name = "management"];</code>
+   * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
    * @return The management.
    */
-  io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView getManagement();
+  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView getManagement();
 
   /**
    * <code>bool loading = 32 [json_name = "loading"];</code>
@@ -335,18 +335,6 @@ public interface MachineSettingsViewModelOrBuilder extends
    * @return The showCliSwitches.
    */
   boolean getShowCliSwitches();
-
-  /**
-   * <code>bool cli_switches_editable = 34 [json_name = "cliSwitchesEditable"];</code>
-   * @return The cliSwitchesEditable.
-   */
-  boolean getCliSwitchesEditable();
-
-  /**
-   * <code>bool cli_switches_lease_expired = 35 [json_name = "cliSwitchesLeaseExpired"];</code>
-   * @return The cliSwitchesLeaseExpired.
-   */
-  boolean getCliSwitchesLeaseExpired();
 
   /**
    * <code>.remoteagent.core.v1.Text cli_switches_disabled_reason = 36 [json_name = "cliSwitchesDisabledReason"];</code>
@@ -517,17 +505,6 @@ public interface MachineSettingsViewModelOrBuilder extends
    * @return The usageTokensText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getUsageTokensText();
-
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   * @return Whether the deviceAction field is set.
-   */
-  boolean hasDeviceAction();
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 55 [json_name = "deviceAction"];</code>
-   * @return The deviceAction.
-   */
-  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction();
 
   /**
    * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>

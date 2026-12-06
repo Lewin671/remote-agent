@@ -1309,7 +1309,6 @@
     <string name="security_android_connecting" formatted="false">"Connecting…"</string>
     <string name="security_android_control_validity_advice">"Valid until %1$s. Open this client daily; it renews automatically when eligible. After expiry, remote control pauses, while chat and history remain viewable."</string>
     <string name="security_android_create_account" formatted="false">"Create account"</string>
-    <string name="security_android_current_client" formatted="false">"Current client"</string>
     <string name="security_android_do_not_publish_yet" formatted="false">"Do not publish yet"</string>
     <string name="security_android_enter_the_8_digit_pairing_code" formatted="false">"Enter the 8-digit pairing code"</string>
     <string name="security_android_enter_the_recovery_code_saved_during_setup_after_submitting_wait" formatted="false">"Enter the recovery code saved during setup. After submitting, wait 48 hours. The original managing client can see the request when opened (push may not arrive) and explicitly veto it during this period. Ordinary renewal does not invalidate recovery."</string>
@@ -1332,7 +1331,6 @@
     <string name="security_android_recovery_code_backup_status" formatted="false">"Recovery code backup status"</string>
     <string name="security_android_recovery_code_shown_only_once" formatted="false">"Recovery code · Shown only once"</string>
     <string name="security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" formatted="false">"Removal disconnects its login and clears push subscriptions. Computer sessions and history are kept. Rejoining requires approval on the managing client."</string>
-    <string name="security_android_removed" formatted="false">"Removed"</string>
     <string name="security_android_renew_on_authority" formatted="false">"Renew on the current managing client"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"Renews automatically when you return to the managing client. After expiry, remote control pauses, while chat and history remain viewable."</string>
     <string name="security_android_saving" formatted="false">"Saving…"</string>
@@ -1348,7 +1346,6 @@
     <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join."</string>
     <string name="security_android_the_original_managing_client_vetoed_this_recovery" formatted="false">"The original managing client vetoed this recovery."</string>
     <string name="security_android_the_server_rejected_this_device_s_login" formatted="false">"The server rejected this device\'s login"</string>
-    <string name="security_android_this_client_is_no_longer_in_the_current_member_list" formatted="false">"This client is no longer in the current member list"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"This is not a remote-agent pairing QR code"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"This phone will become the managing client. The account root key and device identity are stored only on the phone. The recovery code appears once; prepare paper or a camera."</string>
     <string name="security_android_this_recovery_was_submitted_if_you_have_not_saved_the" formatted="false">"This recovery was submitted. If you have not saved the new recovery code, replace it in Settings immediately after completion."</string>
@@ -1373,6 +1370,7 @@
     <string name="security_compare_the_managing_client_s_4_patterns_if_they" formatted="false">"Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client."</string>
     <string name="security_complete_recovery" formatted="false">"Complete recovery"</string>
     <string name="security_completing_takeover_keep_this_page_in_the_foreground_and" formatted="false">"Completing takeover. Keep this page in the foreground and wait for remote control renewal."</string>
+    <string name="security_computer_records_deleted" formatted="false">"Computer records deleted."</string>
     <string name="security_computer_run_remote_agent_account_join_and_enter_the" formatted="false">"Computer: run remote-agent account join and enter the code below. Client: scan the QR code or enter the pairing code."</string>
     <string name="security_computers_can_only_run_clis_and_cannot_take_over" formatted="false">"Computers can only run CLIs and cannot take over management."</string>
     <string name="security_confirm_exit" formatted="false">"Confirm exit"</string>
@@ -1393,6 +1391,7 @@
     <string name="security_delete_this_computer_s_records_device_management" formatted="false">"Delete this computer’s records"</string>
     <string name="security_device_information_changed_the_original_transfer_request_was_not" formatted="false">"Device information changed. The original transfer request was not applied; explicitly abandon it before preparing another."</string>
     <string name="security_device_joined" formatted="false">"Device joined"</string>
+    <string name="security_device_removed" formatted="false">"Device removed."</string>
     <string name="security_duration_48_hours" formatted="false">"48 hours"</string>
     <string name="security_entry_e2ee_note" formatted="false">"The relay server forwards ciphertext only; keys stay on your device."</string>
     <string name="security_exit" formatted="false">"Exit"</string>
@@ -1708,7 +1707,6 @@
     <string name="settings_android_pairing_qr_code" formatted="false">"Pairing QR code"</string>
     <string name="settings_android_pending_and_unconfirmed_attachments" formatted="false">"Pending and unconfirmed attachments"</string>
     <string name="settings_android_recovery_code_qr_code" formatted="false">"Recovery code QR code"</string>
-    <string name="settings_android_rejoin_this_computer_and_resume_sessions" formatted="false">"Rejoin this computer and resume sessions"</string>
     <string name="settings_android_release_information_is_missing_value1">"Release information is missing %1$s"</string>
     <string name="settings_android_release_protocol_is_not_a_number" formatted="false">"Release protocol is not a number"</string>
     <string name="settings_android_release_size_is_not_a_number" formatted="false">"Release size is not a number"</string>
@@ -1793,7 +1791,6 @@
     <string name="settings_daemon_version_tag">"daemon %1$s"</string>
     <string name="settings_dark" formatted="false">"Dark"</string>
     <string name="settings_default" formatted="false">" (default)"</string>
-    <string name="settings_delete_computer_records_ellipsis" formatted="false">"Delete computer records…"</string>
     <string name="settings_details" formatted="false">"Details"</string>
     <string name="settings_device_id" formatted="false">"Device ID"</string>
     <string name="settings_device_not_found" formatted="false">"Device not found"</string>

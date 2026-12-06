@@ -527,6 +527,32 @@ public  final class CliVersionView extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
+  public static final int CAN_TOGGLE_FIELD_NUMBER = 14;
+  private boolean canToggle_;
+  /**
+   * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+   * @return The canToggle.
+   */
+  @java.lang.Override
+  public boolean getCanToggle() {
+    return canToggle_;
+  }
+  /**
+   * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+   * @param value The canToggle to set.
+   */
+  private void setCanToggle(boolean value) {
+    
+    canToggle_ = value;
+  }
+  /**
+   * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+   */
+  private void clearCanToggle() {
+
+    canToggle_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.CliVersionView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1143,6 +1169,34 @@ public  final class CliVersionView extends
       return this;
     }
 
+    /**
+     * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+     * @return The canToggle.
+     */
+    @java.lang.Override
+    public boolean getCanToggle() {
+      return instance.getCanToggle();
+    }
+    /**
+     * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+     * @param value The canToggle to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanToggle(boolean value) {
+      copyOnWrite();
+      instance.setCanToggle(value);
+      return this;
+    }
+    /**
+     * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanToggle() {
+      copyOnWrite();
+      instance.clearCanToggle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.CliVersionView)
   }
   @java.lang.Override
@@ -1173,11 +1227,12 @@ public  final class CliVersionView extends
             "defaultModeDanger_",
             "disabledLabel_",
             "defaults_",
+            "canToggle_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0000\u0000\u0001\f\u0002\u0208\u0003\u0208" +
-              "\u0004\u0007\u0005\u1009\u0000\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0001\n\u1009" +
-              "\u0002\u000b\u0007\f\u1009\u0003\r\u1009\u0004";
+              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0003\u0208\u0004\u0007\u0005\u1009\u0000\u0006\u0007\u0007\u0007\b\u0007\t\u1009" +
+              "\u0001\n\u1009\u0002\u000b\u0007\f\u1009\u0003\r\u1009\u0004\u000e\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

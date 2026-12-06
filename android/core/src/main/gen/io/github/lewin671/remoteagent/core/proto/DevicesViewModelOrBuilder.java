@@ -175,17 +175,6 @@ public interface DevicesViewModelOrBuilder extends
   boolean getLoadFailed();
 
   /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
-   * @return Whether the deviceAction field is set.
-   */
-  boolean hasDeviceAction();
-  /**
-   * <code>.remoteagent.core.v1.DeviceManagementActionState device_action = 19 [json_name = "deviceAction"];</code>
-   * @return The deviceAction.
-   */
-  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction();
-
-  /**
    * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
    * @return Whether the leaseEndText field is set.
    */
@@ -195,4 +184,15 @@ public interface DevicesViewModelOrBuilder extends
    * @return The leaseEndText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText();
+
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * @return Whether the deviceAction field is set.
+   */
+  boolean hasDeviceAction();
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView device_action = 21 [json_name = "deviceAction"];</code>
+   * @return The deviceAction.
+   */
+  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getDeviceAction();
 }

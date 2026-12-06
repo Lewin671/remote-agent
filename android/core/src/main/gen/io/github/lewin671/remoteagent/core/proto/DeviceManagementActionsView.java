@@ -6,15 +6,15 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
- * Protobuf type {@code remoteagent.core.v1.MachineManagementActionsView}
+ * Protobuf type {@code remoteagent.core.v1.DeviceManagementActionsView}
  */
 @com.google.protobuf.Generated
-public  final class MachineManagementActionsView extends
+public  final class DeviceManagementActionsView extends
     com.google.protobuf.GeneratedMessageLite<
-        MachineManagementActionsView, MachineManagementActionsView.Builder> implements
-    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.MachineManagementActionsView)
-    MachineManagementActionsViewOrBuilder {
-  private MachineManagementActionsView() {
+        DeviceManagementActionsView, DeviceManagementActionsView.Builder> implements
+    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.DeviceManagementActionsView)
+    DeviceManagementActionsViewOrBuilder {
+  private DeviceManagementActionsView() {
   }
   private int bitField0_;
   public static final int CAN_REJOIN_FIELD_NUMBER = 1;
@@ -93,32 +93,6 @@ public  final class MachineManagementActionsView extends
   private void clearCanRemove() {
 
     canRemove_ = false;
-  }
-
-  public static final int IS_AUTHORITY_DEVICE_FIELD_NUMBER = 4;
-  private boolean isAuthorityDevice_;
-  /**
-   * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-   * @return The isAuthorityDevice.
-   */
-  @java.lang.Override
-  public boolean getIsAuthorityDevice() {
-    return isAuthorityDevice_;
-  }
-  /**
-   * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-   * @param value The isAuthorityDevice to set.
-   */
-  private void setIsAuthorityDevice(boolean value) {
-    
-    isAuthorityDevice_ = value;
-  }
-  /**
-   * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-   */
-  private void clearIsAuthorityDevice() {
-
-    isAuthorityDevice_ = false;
   }
 
   public static final int EXPLANATION_TEXT_FIELD_NUMBER = 5;
@@ -361,50 +335,338 @@ public  final class MachineManagementActionsView extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static final int REMOVE_LABEL_FIELD_NUMBER = 10;
+  private io.github.lewin671.remoteagent.core.proto.Text removeLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveLabel() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel() {
+    return removeLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeLabel_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeLabel_ != null &&
+        removeLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeLabel_).mergeFrom(value).buildPartial();
+    } else {
+      removeLabel_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   */
+  private void clearRemoveLabel() {
+    removeLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int REMOVE_CONFIRM_OK_FIELD_NUMBER = 11;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmOk_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmOk() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk() {
+    return removeConfirmOk_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmOk_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmOk_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmOk_ != null &&
+        removeConfirmOk_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmOk_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmOk_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmOk_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   */
+  private void clearRemoveConfirmOk() {
+    removeConfirmOk_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int REJOIN_LABEL_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text rejoinLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRejoinLabel() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRejoinLabel() {
+    return rejoinLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : rejoinLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRejoinLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    rejoinLabel_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRejoinLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (rejoinLabel_ != null &&
+        rejoinLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      rejoinLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(rejoinLabel_).mergeFrom(value).buildPartial();
+    } else {
+      rejoinLabel_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   */
+  private void clearRejoinLabel() {
+    rejoinLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int DELETE_RECORDS_LABEL_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text deleteRecordsLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteRecordsLabel() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsLabel() {
+    return deleteRecordsLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deleteRecordsLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteRecordsLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    deleteRecordsLabel_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeleteRecordsLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (deleteRecordsLabel_ != null &&
+        deleteRecordsLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      deleteRecordsLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deleteRecordsLabel_).mergeFrom(value).buildPartial();
+    } else {
+      deleteRecordsLabel_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   */
+  private void clearDeleteRecordsLabel() {
+    deleteRecordsLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
+  public static final int DELETE_RECORDS_CONFIRM_OK_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.Text deleteRecordsConfirmOk_;
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteRecordsConfirmOk() {
+    return ((bitField0_ & 0x00000200) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmOk() {
+    return deleteRecordsConfirmOk_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deleteRecordsConfirmOk_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteRecordsConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    deleteRecordsConfirmOk_ = value;
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeleteRecordsConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (deleteRecordsConfirmOk_ != null &&
+        deleteRecordsConfirmOk_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      deleteRecordsConfirmOk_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deleteRecordsConfirmOk_).mergeFrom(value).buildPartial();
+    } else {
+      deleteRecordsConfirmOk_ = value;
+    }
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   */
+  private void clearDeleteRecordsConfirmOk() {
+    deleteRecordsConfirmOk_ = null;
+    bitField0_ = (bitField0_ & ~0x00000200);
+  }
+
+  public static final int ACTION_FIELD_NUMBER = 15;
+  private io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView action_;
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   */
+  @java.lang.Override
+  public boolean hasAction() {
+    return ((bitField0_ & 0x00000400) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getAction() {
+    return action_ == null ? io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.getDefaultInstance() : action_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+    value.getClass();  // minimal bytecode null check
+    action_ = value;
+    bitField0_ |= 0x00000400;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+    value.getClass();  // minimal bytecode null check
+    if (action_ != null &&
+        action_ != io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.getDefaultInstance()) {
+      action_ =
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.newBuilder(action_).mergeFrom(value).buildPartial();
+    } else {
+      action_ = value;
+    }
+    bitField0_ |= 0x00000400;
+  }
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   */
+  private void clearAction() {
+    action_ = null;
+    bitField0_ = (bitField0_ & ~0x00000400);
+  }
+
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       java.nio.ByteBuffer data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       com.google.protobuf.ByteString data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       com.google.protobuf.ByteString data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(byte[] data)
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(byte[] data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       byte[] data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -412,24 +674,24 @@ public  final class MachineManagementActionsView extends
         DEFAULT_INSTANCE, input, extensionRegistry);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseDelimitedFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseDelimitedFrom(java.io.InputStream input)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseDelimitedFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseDelimitedFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       com.google.protobuf.CodedInputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView parseFrom(
       com.google.protobuf.CodedInputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -440,19 +702,19 @@ public  final class MachineManagementActionsView extends
   public static Builder newBuilder() {
     return (Builder) DEFAULT_INSTANCE.createBuilder();
   }
-  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView prototype) {
+  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView prototype) {
     return DEFAULT_INSTANCE.createBuilder(prototype);
   }
 
   /**
-   * Protobuf type {@code remoteagent.core.v1.MachineManagementActionsView}
+   * Protobuf type {@code remoteagent.core.v1.DeviceManagementActionsView}
    */
   public static final class Builder extends
       com.google.protobuf.GeneratedMessageLite.Builder<
-        io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView, Builder> implements
-      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.MachineManagementActionsView)
-      io.github.lewin671.remoteagent.core.proto.MachineManagementActionsViewOrBuilder {
-    // Construct using io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView.newBuilder()
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView, Builder> implements
+      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.DeviceManagementActionsView)
+      io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsViewOrBuilder {
+    // Construct using io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView.newBuilder()
     private Builder() {
       super(DEFAULT_INSTANCE);
     }
@@ -539,34 +801,6 @@ public  final class MachineManagementActionsView extends
     public Builder clearCanRemove() {
       copyOnWrite();
       instance.clearCanRemove();
-      return this;
-    }
-
-    /**
-     * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-     * @return The isAuthorityDevice.
-     */
-    @java.lang.Override
-    public boolean getIsAuthorityDevice() {
-      return instance.getIsAuthorityDevice();
-    }
-    /**
-     * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-     * @param value The isAuthorityDevice to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsAuthorityDevice(boolean value) {
-      copyOnWrite();
-      instance.setIsAuthorityDevice(value);
-      return this;
-    }
-    /**
-     * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsAuthorityDevice() {
-      copyOnWrite();
-      instance.clearIsAuthorityDevice();
       return this;
     }
 
@@ -805,7 +1039,289 @@ public  final class MachineManagementActionsView extends
       return this;
     }
 
-    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineManagementActionsView)
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveLabel() {
+      return instance.hasRemoveLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel() {
+      return instance.getRemoveLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+     */
+    public Builder setRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+     */
+    public Builder setRemoveLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+     */
+    public Builder mergeRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+     */
+    public Builder clearRemoveLabel() {  copyOnWrite();
+      instance.clearRemoveLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmOk() {
+      return instance.hasRemoveConfirmOk();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk() {
+      return instance.getRemoveConfirmOk();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder setRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmOk(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder setRemoveConfirmOk(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmOk(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder mergeRemoveConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmOk(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+     */
+    public Builder clearRemoveConfirmOk() {  copyOnWrite();
+      instance.clearRemoveConfirmOk();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRejoinLabel() {
+      return instance.hasRejoinLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRejoinLabel() {
+      return instance.getRejoinLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+     */
+    public Builder setRejoinLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRejoinLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+     */
+    public Builder setRejoinLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRejoinLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+     */
+    public Builder mergeRejoinLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRejoinLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+     */
+    public Builder clearRejoinLabel() {  copyOnWrite();
+      instance.clearRejoinLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteRecordsLabel() {
+      return instance.hasDeleteRecordsLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsLabel() {
+      return instance.getDeleteRecordsLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+     */
+    public Builder setDeleteRecordsLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDeleteRecordsLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+     */
+    public Builder setDeleteRecordsLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteRecordsLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+     */
+    public Builder mergeDeleteRecordsLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDeleteRecordsLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+     */
+    public Builder clearDeleteRecordsLabel() {  copyOnWrite();
+      instance.clearDeleteRecordsLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteRecordsConfirmOk() {
+      return instance.hasDeleteRecordsConfirmOk();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmOk() {
+      return instance.getDeleteRecordsConfirmOk();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+     */
+    public Builder setDeleteRecordsConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDeleteRecordsConfirmOk(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+     */
+    public Builder setDeleteRecordsConfirmOk(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteRecordsConfirmOk(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+     */
+    public Builder mergeDeleteRecordsConfirmOk(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDeleteRecordsConfirmOk(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+     */
+    public Builder clearDeleteRecordsConfirmOk() {  copyOnWrite();
+      instance.clearDeleteRecordsConfirmOk();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+     */
+    @java.lang.Override
+    public boolean hasAction() {
+      return instance.hasAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getAction() {
+      return instance.getAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+     */
+    public Builder setAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+      copyOnWrite();
+      instance.setAction(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+     */
+    public Builder setAction(
+        io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAction(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+     */
+    public Builder mergeAction(io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView value) {
+      copyOnWrite();
+      instance.mergeAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+     */
+    public Builder clearAction() {  copyOnWrite();
+      instance.clearAction();
+      return this;
+    }
+
+    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DeviceManagementActionsView)
   }
   @java.lang.Override
   @java.lang.SuppressWarnings({"ThrowNull"})
@@ -814,7 +1330,7 @@ public  final class MachineManagementActionsView extends
       java.lang.Object arg0, java.lang.Object arg1) {
     switch (method) {
       case NEW_MUTABLE_INSTANCE: {
-        return new io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView();
+        return new io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView();
       }
       case NEW_BUILDER: {
         return new Builder();
@@ -825,30 +1341,36 @@ public  final class MachineManagementActionsView extends
             "canRejoin_",
             "canDeleteRecords_",
             "canRemove_",
-            "isAuthorityDevice_",
             "explanationText_",
             "removeConfirmTitle_",
             "removeConfirmText_",
             "deleteRecordsConfirmTitle_",
             "deleteRecordsConfirmText_",
+            "removeLabel_",
+            "removeConfirmOk_",
+            "rejoinLabel_",
+            "deleteRecordsLabel_",
+            "deleteRecordsConfirmOk_",
+            "action_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
-              "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003" +
-              "\t\u1009\u0004";
+              "\u0000\u000e\u0000\u0001\u0001\u000f\u000e\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003" +
+              "\t\u1009\u0004\n\u1009\u0005\u000b\u1009\u0006\f\u1009\u0007\r\u1009\b\u000e\u1009" +
+              "\t\u000f\u1009\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
         return DEFAULT_INSTANCE;
       }
       case GET_PARSER: {
-        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView> parser = PARSER;
+        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView> parser = PARSER;
         if (parser == null) {
-          synchronized (io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView.class) {
+          synchronized (io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView.class) {
             parser = PARSER;
             if (parser == null) {
               parser =
-                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView>(
+                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView>(
                       DEFAULT_INSTANCE);
               PARSER = parser;
             }
@@ -868,24 +1390,24 @@ public  final class MachineManagementActionsView extends
   }
 
 
-  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.MachineManagementActionsView)
-  private static final io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView DEFAULT_INSTANCE;
+  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.DeviceManagementActionsView)
+  private static final io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView DEFAULT_INSTANCE;
   static {
-    MachineManagementActionsView defaultInstance = new MachineManagementActionsView();
+    DeviceManagementActionsView defaultInstance = new DeviceManagementActionsView();
     // New instances are implicitly immutable so no need to make
     // immutable.
     DEFAULT_INSTANCE = defaultInstance;
     com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
-      MachineManagementActionsView.class, defaultInstance);
+      DeviceManagementActionsView.class, defaultInstance);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView getDefaultInstance() {
+  public static io.github.lewin671.remoteagent.core.proto.DeviceManagementActionsView getDefaultInstance() {
     return DEFAULT_INSTANCE;
   }
 
-  private static volatile com.google.protobuf.Parser<MachineManagementActionsView> PARSER;
+  private static volatile com.google.protobuf.Parser<DeviceManagementActionsView> PARSER;
 
-  public static com.google.protobuf.Parser<MachineManagementActionsView> parser() {
+  public static com.google.protobuf.Parser<DeviceManagementActionsView> parser() {
     return DEFAULT_INSTANCE.getParserForType();
   }
 }

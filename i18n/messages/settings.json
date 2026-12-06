@@ -698,20 +698,6 @@
     }
   },
   {
-    "key": "settings.android_rejoin_this_computer_and_resume_sessions",
-    "zh-CN": "重新加入并接续会话",
-    "en": "Rejoin this computer and resume sessions",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_release_information_is_missing_value1",
     "zh-CN": "发布信息缺少 {value1}",
     "en": "Release information is missing {value1}",
@@ -1616,20 +1602,6 @@
     "zh-CN": "这些是 SwiftTerm 的可选部分用到的库，没有编进这个 App；许可证一并附上。",
     "en": "These libraries are used by optional parts of SwiftTerm and are not compiled into this app. Their licenses are included.",
     "notes": "iOS LicensesScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.ios_this_client_is_not_in_the_current_trusted_directory",
-    "zh-CN": "这个客户端不在当前可信目录中，撤销状态以回执为准",
-    "en": "This client is not in the current trusted directory. Revocation status is determined by the receipt.",
-    "notes": "iOS ClientScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4696,22 +4668,6 @@
     "zh-CN": "移除这台电脑…",
     "en": "Remove this computer…",
     "notes": "电脑页底部独立红字危险按钮：移除成员电脑。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.delete_computer_records_ellipsis",
-    "zh-CN": "删除这台电脑的记录…",
-    "en": "Delete computer records…",
-    "notes": "已移除电脑归档页底部红字按钮：清除历史记录。",
     "params": {},
     "platforms": [
       "web",

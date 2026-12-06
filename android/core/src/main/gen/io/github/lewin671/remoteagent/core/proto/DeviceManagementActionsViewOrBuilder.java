@@ -6,8 +6,8 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 @com.google.protobuf.Generated
-public interface MachineManagementActionsViewOrBuilder extends
-    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.MachineManagementActionsView)
+public interface DeviceManagementActionsViewOrBuilder extends
+    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.DeviceManagementActionsView)
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
@@ -27,12 +27,6 @@ public interface MachineManagementActionsViewOrBuilder extends
    * @return The canRemove.
    */
   boolean getCanRemove();
-
-  /**
-   * <code>bool is_authority_device = 4 [json_name = "isAuthorityDevice"];</code>
-   * @return The isAuthorityDevice.
-   */
-  boolean getIsAuthorityDevice();
 
   /**
    * <code>.remoteagent.core.v1.Text explanation_text = 5 [json_name = "explanationText"];</code>
@@ -88,4 +82,70 @@ public interface MachineManagementActionsViewOrBuilder extends
    * @return The deleteRecordsConfirmText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   * @return Whether the removeLabel field is set.
+   */
+  boolean hasRemoveLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 10 [json_name = "removeLabel"];</code>
+   * @return The removeLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   * @return Whether the removeConfirmOk field is set.
+   */
+  boolean hasRemoveConfirmOk();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_ok = 11 [json_name = "removeConfirmOk"];</code>
+   * @return The removeConfirmOk.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmOk();
+
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   * @return Whether the rejoinLabel field is set.
+   */
+  boolean hasRejoinLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text rejoin_label = 12 [json_name = "rejoinLabel"];</code>
+   * @return The rejoinLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRejoinLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   * @return Whether the deleteRecordsLabel field is set.
+   */
+  boolean hasDeleteRecordsLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_label = 13 [json_name = "deleteRecordsLabel"];</code>
+   * @return The deleteRecordsLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   * @return Whether the deleteRecordsConfirmOk field is set.
+   */
+  boolean hasDeleteRecordsConfirmOk();
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_ok = 14 [json_name = "deleteRecordsConfirmOk"];</code>
+   * @return The deleteRecordsConfirmOk.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmOk();
+
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   * @return Whether the action field is set.
+   */
+  boolean hasAction();
+  /**
+   * <code>.remoteagent.core.v1.DeviceManagementActionView action = 15 [json_name = "action"];</code>
+   * @return The action.
+   */
+  io.github.lewin671.remoteagent.core.proto.DeviceManagementActionView getAction();
 }

@@ -623,6 +623,7 @@ func (e *Engine) handleSeedDemoWorld(ctx *StepContext, ev *corev1.SeedDemoWorldE
 			}, false)
 		}
 		if len(ev.Devices) > 0 || ev.ReplaceDevices {
+			e.devicesListed = true
 			if ev.ReplaceDevices {
 				clear(e.devices)
 			}
@@ -1533,6 +1534,7 @@ func (e *Engine) finishDirectoryBatch(stepCtx *StepContext, op *pendingSecOp, re
 		if e.devicesApplyGen != m.devGen {
 			return
 		}
+		e.devicesListed = true
 		e.devicesLoadFailed = false
 		e.devicesError = world.Reason{}
 		e.reconcileDecodedDevices(e.buildAuthoritativeDevices(outD), m.mp, m.sp, true)

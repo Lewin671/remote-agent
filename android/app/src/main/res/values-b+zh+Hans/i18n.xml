@@ -1226,7 +1226,6 @@
     <string name="security_android_connecting" formatted="false">"正在连接…"</string>
     <string name="security_android_control_validity_advice">"有效期至 %1$s。建议每天打开本客户端；符合续期条件时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
     <string name="security_android_create_account" formatted="false">"创建账户"</string>
-    <string name="security_android_current_client" formatted="false">"当前客户端"</string>
     <string name="security_android_do_not_publish_yet" formatted="false">"先不发布"</string>
     <string name="security_android_enter_the_8_digit_pairing_code" formatted="false">"输入 8 位配对码"</string>
     <string name="security_android_enter_the_recovery_code_saved_during_setup_after_submitting_wait" formatted="false">"输入初始化时保存的恢复码。提交后要等 48 小时，原管理端打开客户端可看到请求（推送可能不到达）；期间它可以显式否决；普通续期不会使恢复作废。"</string>
@@ -1249,7 +1248,6 @@
     <string name="security_android_recovery_code_backup_status" formatted="false">"恢复码保存状态"</string>
     <string name="security_android_recovery_code_shown_only_once" formatted="false">"恢复码 · 只显示这一次"</string>
     <string name="security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" formatted="false">"移除会断开它的登录并清除推送订阅，不结束电脑上的会话，不删除会话历史。再次加入要在管理端上批准。"</string>
-    <string name="security_android_removed" formatted="false">"已移除"</string>
     <string name="security_android_renew_on_authority" formatted="false">"请在当前管理端续期"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
     <string name="security_android_saving" formatted="false">"正在保存…"</string>
@@ -1265,7 +1263,6 @@
     <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。"</string>
     <string name="security_android_the_original_managing_client_vetoed_this_recovery" formatted="false">"这次恢复被原管理端否决了。"</string>
     <string name="security_android_the_server_rejected_this_device_s_login" formatted="false">"服务器拒绝了这台设备的登录"</string>
-    <string name="security_android_this_client_is_no_longer_in_the_current_member_list" formatted="false">"这个客户端已不在当前成员列表中"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"这不是 remote-agent 的配对二维码"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"这台手机会成为管理端。账户根密钥和设备身份只保存在手机上；恢复码只显示一次，请准备好纸笔或相机。"</string>
     <string name="security_android_this_recovery_was_submitted_if_you_have_not_saved_the" formatted="false">"这次恢复已提交。若尚未保存新恢复码，完成后请立即在设置中更换恢复码。"</string>
@@ -1290,6 +1287,7 @@
     <string name="security_compare_the_managing_client_s_4_patterns_if_they" formatted="false">"核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。"</string>
     <string name="security_complete_recovery" formatted="false">"完成恢复"</string>
     <string name="security_completing_takeover_keep_this_page_in_the_foreground_and" formatted="false">"正在完成接管，请保持页面在前台，等待远程控制续期。"</string>
+    <string name="security_computer_records_deleted" formatted="false">"电脑记录已删除。"</string>
     <string name="security_computer_run_remote_agent_account_join_and_enter_the" formatted="false">"电脑：运行 remote-agent account join，输入下面的配对码。客户端：扫二维码或输入配对码。"</string>
     <string name="security_computers_can_only_run_clis_and_cannot_take_over" formatted="false">"电脑只能运行 CLI，不能接管管理权。"</string>
     <string name="security_confirm_exit" formatted="false">"确认退出"</string>
@@ -1310,6 +1308,7 @@
     <string name="security_delete_this_computer_s_records_device_management" formatted="false">"删除这台电脑的记录？"</string>
     <string name="security_device_information_changed_the_original_transfer_request_was_not" formatted="false">"设备信息已变化，原交接申请未应用；可明确放弃后重新准备"</string>
     <string name="security_device_joined" formatted="false">"设备已加入"</string>
+    <string name="security_device_removed" formatted="false">"设备已移除。"</string>
     <string name="security_duration_48_hours" formatted="false">"48 小时"</string>
     <string name="security_entry_e2ee_note" formatted="false">"中继服务器只转发密文，密钥留在你的设备里。"</string>
     <string name="security_exit" formatted="false">"退出"</string>
@@ -1620,7 +1619,6 @@
     <string name="settings_android_pairing_qr_code" formatted="false">"配对二维码"</string>
     <string name="settings_android_pending_and_unconfirmed_attachments" formatted="false">"待发和待确认附件"</string>
     <string name="settings_android_recovery_code_qr_code" formatted="false">"恢复码二维码"</string>
-    <string name="settings_android_rejoin_this_computer_and_resume_sessions" formatted="false">"重新加入并接续会话"</string>
     <string name="settings_android_release_information_is_missing_value1">"发布信息缺少 %1$s"</string>
     <string name="settings_android_release_protocol_is_not_a_number" formatted="false">"发布信息的 protocol 不是数字"</string>
     <string name="settings_android_release_size_is_not_a_number" formatted="false">"发布信息的 size 不是数字"</string>
@@ -1705,7 +1703,6 @@
     <string name="settings_daemon_version_tag">"daemon %1$s"</string>
     <string name="settings_dark" formatted="false">"暗色"</string>
     <string name="settings_default" formatted="false">"（默认）"</string>
-    <string name="settings_delete_computer_records_ellipsis" formatted="false">"删除这台电脑的记录…"</string>
     <string name="settings_details" formatted="false">"说明"</string>
     <string name="settings_device_id" formatted="false">"设备 ID"</string>
     <string name="settings_device_not_found" formatted="false">"没有这台设备"</string>

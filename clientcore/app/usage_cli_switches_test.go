@@ -133,8 +133,8 @@ func TestCliSwitchesToggleConflictAndDraftFallback(t *testing.T) {
 		t.Fatalf("view machine settings: %v", err)
 	}
 	ms := msVM.GetMachineSettings()
-	if !ms.GetShowCliSwitches() || !ms.GetCliSwitchesEditable() || len(ms.GetCliVersions()) != 3 {
-		t.Fatalf("expected ShowCliSwitches & 3 versions, got show=%v edit=%v len=%d", ms.GetShowCliSwitches(), ms.GetCliSwitchesEditable(), len(ms.GetCliVersions()))
+	if !ms.GetShowCliSwitches() || len(ms.GetCliVersions()) != 3 || !ms.GetCliVersions()[0].GetCanToggle() {
+		t.Fatalf("expected ShowCliSwitches & 3 toggleable versions, got show=%v versions=%+v", ms.GetShowCliSwitches(), ms.GetCliVersions())
 	}
 
 	// Toggle Claude OFF -> optimistic saving -> settled.

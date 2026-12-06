@@ -46,9 +46,9 @@ internal fun CliSettingsSheet(
 ) {
     val copy = uiText()
     val p = pal
-    val showToggle = vm.cliVersionsCount >= 2 && vm.showCliSwitches
+    val showToggle = vm.showCliSwitches
     val locked = cli.lockedLastEnabled
-    val toggleInteractive = vm.cliSwitchesEditable && !locked && !cli.saving && onToggleAgent != null
+    val toggleInteractive = cli.canToggle && onToggleAgent != null
     val verText = cli.version.ifEmpty { copy(UiMessages.settingsAndroidUnknown()) }
     val unverifiedWord = copy(UiMessages.settingsCliUnverifiedShort())
 
@@ -110,7 +110,7 @@ internal fun CliSettingsSheet(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (cli.saving) Spinner(p.ink2, size = 16.dp)
-                        Box(Modifier.alpha(if (locked) 0.4f else if (vm.cliSwitchesEditable) 1f else 0.5f)) {
+                        Box(Modifier.alpha(if (locked) 0.4f else if (cli.canToggle || cli.saving) 1f else 0.5f)) {
                             Sw(cli.enabled)
                         }
                     }
@@ -138,8 +138,9 @@ internal fun CliSettingsSheet(
             }
         }
 
-        if (vm.cliSwitchesLeaseExpired) {
-            Hint(copy(UiMessages.settingsCliSwitchesLeaseExpiredFooter()))
+        val switchesFooter = uiText(vm.cliSwitchesFooter)
+        if (switchesFooter.isNotEmpty()) {
+            Hint(switchesFooter)
         }
         if (!cli.verified) {
             Hint(copy(UiMessages.settingsVersionUnverifiedRunRemoteAgentDoctorOnThisComputer()))

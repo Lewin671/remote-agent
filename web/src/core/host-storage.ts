@@ -44,10 +44,9 @@ import {
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
   ConnectionQualityLoadedEventSchema,
-  DeviceManagementActionKind, DeviceManagementActionStatus,
   NotificationPermissionState, PushPrefsAppliedEventSchema, PushRegistrationState,
   SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
-  ThemePreference, type DeviceManagementActionState,
+  ThemePreference,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   UsageCacheLoadedEventSchema, UsageCacheWrittenEventSchema, UsageSortColumn,
@@ -847,7 +846,7 @@ export class HostStorageBridge {
 
 export {
   AccountSecurityActionKind, AccountSecurityBannerAction, AccountSecuritySubpage, AddDeviceActionKind, AddDeviceStep,
-  AppRootStage, CreateAccountStep, DeviceManagementActionKind, DeviceManagementActionStatus,
+  AppRootStage, CreateAccountStep,
   ExitConfirmStep, ExitIntentKind, HandoffActionKind,
   HandoffRole, JoinPairingStep, NotificationPermissionState, OnboardingMode,
   OnboardingRecoveryActionKind, PushRegistrationState,
@@ -856,5 +855,5 @@ export {
 };
 export type {
   AccountRuntimeChangedEffect, AccountSecurityViewModel, AddDeviceViewModel,
-  AppRootViewModel, DeviceManagementActionState, ExitConfirmView, HandoffViewModel, OnboardingViewModel,
+  AppRootViewModel, ExitConfirmView, HandoffViewModel, OnboardingViewModel,
 };

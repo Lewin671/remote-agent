@@ -168,31 +168,30 @@ it.each(["authority", "member", "machine"])(
 
 it("separates device removal from archive deletion and retains the actions after an error", async () => {
   const {
-    DeviceManagementActionKind,
-    DeviceManagementActionStateSchema,
-    DeviceManagementActionStatus,
-    DevicesViewModelSchema,
+    DeviceManagementActionViewSchema,
+    DeviceManagementActionsViewSchema,
+    MachineSettingsViewModelSchema,
   } = await import("../gen/remoteagent/core/v1/settings_view_pb");
   const { TextSchema } = await import("../gen/remoteagent/core/v1/text_pb");
   const r = demo("role=authority");
   const coreHost = getCoreHost(r);
-  const baseDevices = coreHost.viewDevices();
+  const baseMachine = coreHost.viewMachineSettings("mini");
   let failed = false;
   const origVersion = coreHost.version.bind(coreHost);
   vi.spyOn(coreHost, "version").mockImplementation((target) => origVersion(target) + (failed ? 1 : 0));
-  vi.spyOn(coreHost, "viewDevices").mockImplementation(() =>
-    failed
-      ? create(DevicesViewModelSchema, {
-          ...baseDevices,
-          deviceAction: create(DeviceManagementActionStateSchema, {
-            kind: DeviceManagementActionKind.REMOVE_DEVICE,
-            deviceId: "mini",
-            status: DeviceManagementActionStatus.FAILED,
-            errorText: create(TextSchema, { literal: "storage failed" }),
-            seq: 1n,
+  vi.spyOn(coreHost, "viewMachineSettings").mockImplementation((mid) =>
+    failed && mid === "mini"
+      ? create(MachineSettingsViewModelSchema, {
+          ...baseMachine,
+          management: create(DeviceManagementActionsViewSchema, {
+            ...(baseMachine.management ?? {}),
+            $typeName: undefined,
+            action: create(DeviceManagementActionViewSchema, {
+              errorText: create(TextSchema, { literal: "storage failed" }),
+            }),
           }),
         })
-      : baseDevices,
+      : baseMachine,
   );
   const remove = vi.spyOn(coreHost, "removeDevice").mockImplementation(() => {
     failed = true;

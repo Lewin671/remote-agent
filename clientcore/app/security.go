@@ -1870,9 +1870,7 @@ func (c *Core) handleDeleteAccount(ctx *sync.StepContext, act *corev1.DeleteAcco
 	if c.isExitOrDeleteInProgress() || ui.SecBusy || ui.HandoffBusy || ui.AddBusy {
 		return nil
 	}
-	if extra := c.m.settings; extra != nil &&
-		((extra.DeviceAction != nil && extra.DeviceAction.Status == corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY) ||
-			extra.RenameSaving) {
+	if extra := c.m.settings; extra != nil && (extra.DeviceAction.IsBusy() || extra.RenameSaving) {
 		return nil
 	}
 	if c.m.sync.IsDemoMode() {

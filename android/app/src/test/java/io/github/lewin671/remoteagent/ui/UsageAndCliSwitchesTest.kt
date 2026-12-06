@@ -178,7 +178,6 @@ class UsageAndCliSwitchesTest {
             .setOnline(true)
             .setEditable(true)
             .setShowCliSwitches(true)
-            .setCliSwitchesEditable(true)
             .setCliSwitchesConflictBanner(coreLit(conflictBanner))
             .addCliVersions(
                 CliVersionView.newBuilder()
@@ -188,6 +187,7 @@ class UsageAndCliSwitchesTest {
                     .setVerified(true)
                     .setEnabled(true)
                     .setLockedLastEnabled(true)
+                    .setCanToggle(false)
                     .setDefaults(claudeDefaults),
             )
             .addCliVersions(
@@ -197,7 +197,8 @@ class UsageAndCliSwitchesTest {
                     .setVersion("0.20.0")
                     .setVerified(true)
                     .setEnabled(false)
-                    .setLockedLastEnabled(false),
+                    .setLockedLastEnabled(false)
+                    .setCanToggle(true),
             )
             .addAvailableAgents(Agent.AGENT_CLAUDE)
             .setSelectedAgent(Agent.AGENT_CLAUDE)

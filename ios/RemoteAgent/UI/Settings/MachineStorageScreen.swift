@@ -62,7 +62,8 @@ struct MachineStorageContent: View {
 
         SettingsPage(refresh: onRefresh) {
             if !vm.found {
-                PageNote(L10n.settingsIosThisComputerIsNotInTheCurrentTrustedDirectory())
+                let missing = vm.offlineOrMismatchBanner.rendered()
+                if !missing.isEmpty { PageNote(missing) }
             } else {
                 content(vm)
             }

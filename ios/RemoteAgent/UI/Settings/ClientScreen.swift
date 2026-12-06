@@ -20,16 +20,15 @@ struct ClientScreen: View {
     }
 
     var body: some View {
-        let vm = context.core.clientDetail
+        let vm = context.core.clientDetail.deviceID == id ? context.core.clientDetail : PBClientDetailViewModel()
         let online = context.core.settings.online
-        let renameMatches = vm.deviceID == id
-        let renameSaving = renameMatches && vm.renameSaving
-        let renameErr = (renameMatches && !renameSaving) ? vm.renameError.rendered() : ""
-        let renameSuccessSeq = renameMatches ? vm.renameSuccessSeq : 0
+        let renameSaving = vm.renameSaving
+        let renameErr = renameSaving ? "" : vm.renameError.rendered()
+        let renameSuccessSeq = vm.renameSuccessSeq
         SettingsPage(refresh: refresh(online)) {
-            if !vm.found && online && !context.core.devices.clients.isEmpty {
-                // The list is read and it is not in it.
-                PageNote(L10n.settingsIosThisClientIsNotInTheCurrentTrustedDirectory())
+            if !vm.found {
+                let empty = vm.emptyText.rendered()
+                if !empty.isEmpty { PageNote(empty) }
             } else {
                 details(vm, renameSaving: renameSaving, renameErr: renameErr)
             }

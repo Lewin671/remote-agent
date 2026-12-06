@@ -129,4 +129,10 @@ public interface CliVersionViewOrBuilder extends
    * @return The defaults.
    */
   io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView getDefaults();
+
+  /**
+   * <code>bool can_toggle = 14 [json_name = "canToggle"];</code>
+   * @return The canToggle.
+   */
+  boolean getCanToggle();
 }

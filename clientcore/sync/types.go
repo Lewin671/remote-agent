@@ -626,6 +626,7 @@ type Engine struct {
 	lastDevicesPushSeq uint64
 	devicesSnapshotR   map[string]uint64
 	devicesSnapshotD   map[string]uint64
+	devicesListed      bool
 	devicesLoadFailed  bool
 	devicesError       world.Reason
 	sessionByIDOps     map[uint64]string

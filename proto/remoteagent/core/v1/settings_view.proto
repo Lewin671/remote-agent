@@ -427,6 +427,7 @@ message CliVersionView {
   bool default_mode_danger = 11;
   Text disabled_label = 12;
   MachineAgentDefaultsView defaults = 13;
+  bool can_toggle = 14;
 }
 
 message ModelChoiceView {
@@ -514,19 +515,35 @@ message MachineProjectView {
   Text last_active_text = 4;
 }
 
-message MachineManagementActionsView {
+message DeviceManagementActionView {
+  bool busy = 1;
+  Text error_text = 2;
+  Text succeeded_text = 3;
+  uint64 succeeded_seq = 4;
+}
+
+message DeviceManagementActionsView {
   bool can_rejoin = 1;
   bool can_delete_records = 2;
   bool can_remove = 3;
-  bool is_authority_device = 4;
+  reserved 4;
+  reserved "is_authority_device";
   Text explanation_text = 5;
   Text remove_confirm_title = 6;
   Text remove_confirm_text = 7;
   Text delete_records_confirm_title = 8;
   Text delete_records_confirm_text = 9;
+  Text remove_label = 10;
+  Text remove_confirm_ok = 11;
+  Text rejoin_label = 12;
+  Text delete_records_label = 13;
+  Text delete_records_confirm_ok = 14;
+  DeviceManagementActionView action = 15;
 }
 
 message MachineSettingsViewModel {
+  reserved 34, 35, 55;
+  reserved "cli_switches_editable", "cli_switches_lease_expired", "device_action";
   string machine_id = 1;
   string name = 2;
   bool found = 3;
@@ -557,11 +574,9 @@ message MachineSettingsViewModel {
   int32 selected_idle_close_minutes = 28;
   AttachmentStorageView attachment_storage = 29;
   repeated MachineProjectView projects = 30;
-  MachineManagementActionsView management = 31;
+  DeviceManagementActionsView management = 31;
   bool loading = 32;
   bool show_cli_switches = 33;
-  bool cli_switches_editable = 34;
-  bool cli_switches_lease_expired = 35;
   Text cli_switches_disabled_reason = 36;
   Text cli_switches_conflict_banner = 37;
   Text cli_switches_footer = 38;
@@ -581,36 +596,15 @@ message MachineSettingsViewModel {
   bool app_online = 52;
   bool is_manager = 53;
   Text usage_tokens_text = 54;
-  DeviceManagementActionState device_action = 55;
   Text usage_summary_text = 56;
 }
 
 // ---- Devices & Client Detail Screens ----
 
-enum DeviceManagementActionKind {
-  DEVICE_MANAGEMENT_ACTION_KIND_UNSPECIFIED = 0;
-  DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE = 1;
-  DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS = 2;
-}
-
-enum DeviceManagementActionStatus {
-  DEVICE_MANAGEMENT_ACTION_STATUS_IDLE = 0;
-  DEVICE_MANAGEMENT_ACTION_STATUS_BUSY = 1;
-  DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED = 2;
-  DEVICE_MANAGEMENT_ACTION_STATUS_FAILED = 3;
-}
-
-message DeviceManagementActionState {
-  DeviceManagementActionKind kind = 1;
-  string device_id = 2;
-  DeviceManagementActionStatus status = 3;
-  Text error_text = 4;
-  uint64 seq = 5;
-}
-
 message DevicesScreenRequest {}
 
 message DevicesViewModel {
+  reserved 19;
   bool is_manager = 1;
   bool online = 2;
   bool unlinked = 3;
@@ -629,8 +623,8 @@ message DevicesViewModel {
   bool recovery_pending = 16;
   int64 lease_end_ms = 17;
   bool load_failed = 18;
-  DeviceManagementActionState device_action = 19;
   Text lease_end_text = 20;
+  DeviceManagementActionView device_action = 21;
 }
 
 enum DiagCheckMark {
@@ -687,6 +681,8 @@ message ClientDetailScreenRequest {
 }
 
 message ClientDetailViewModel {
+  reserved 20, 22, 25, 26, 27;
+  reserved "can_remove", "device_action", "remove_label", "remove_confirm_title", "remove_confirm_text";
   string device_id = 1;
   bool found = 2;
   bool is_self = 3;
@@ -706,16 +702,14 @@ message ClientDetailViewModel {
   bool rename_saving = 17;
   Text rename_error = 18;
   bool show_exit_action = 19;
-  bool can_remove = 20;
   Text management_hint = 21;
-  DeviceManagementActionState device_action = 22;
   // Monotonic counter incremented by clientcore on each successful rename for this device,
   // allowing shells to close rename dialogs deterministically even on instant/demo completion.
   uint64 rename_success_seq = 23;
   bool pairing_incomplete = 24;
-  Text remove_label = 25;
-  Text remove_confirm_title = 26;
-  Text remove_confirm_text = 27;
+  bool loading = 28;
+  Text empty_text = 29;
+  DeviceManagementActionsView management = 30;
 }
 
 // ---- Events & Effects (Settings & Devices) ----

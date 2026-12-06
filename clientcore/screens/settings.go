@@ -16,7 +16,6 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"google.golang.org/protobuf/proto"
 )
 
 // MachineSettingsExtra holds per-machine transient and UI-owned settings state in Core.
@@ -104,6 +103,63 @@ type MachineStatusWatcher struct {
 	Mode      corev1.MachinePollMode
 }
 
+// DeviceActionKind identifies an in-flight or completed device management action.
+type DeviceActionKind uint8
+
+const (
+	DeviceActionKindUnspecified DeviceActionKind = iota
+	DeviceActionKindRemoveDevice
+	DeviceActionKindDeleteMachineRecords
+)
+
+// DeviceActionStatus tracks the lifecycle of the single active device management action.
+type DeviceActionStatus uint8
+
+const (
+	DeviceActionStatusIdle DeviceActionStatus = iota
+	DeviceActionStatusBusy
+	DeviceActionStatusSucceeded
+	DeviceActionStatusFailed
+)
+
+// DeviceActionState holds Core's internal device management action state.
+type DeviceActionState struct {
+	Kind      DeviceActionKind
+	DeviceID  string
+	Status    DeviceActionStatus
+	ErrorText *corev1.Text
+	Seq       uint64
+}
+
+// IsBusy reports whether a device management action is currently in flight.
+func (a *DeviceActionState) IsBusy() bool {
+	return a != nil && a.Status == DeviceActionStatusBusy
+}
+
+func buildDeviceActionView(a *DeviceActionState, targetID string, global bool) *corev1.DeviceManagementActionView {
+	if a == nil {
+		return nil
+	}
+	out := &corev1.DeviceManagementActionView{Busy: a.Status == DeviceActionStatusBusy}
+	if a.DeviceID != "" && (global || (targetID != "" && a.DeviceID == targetID)) {
+		switch a.Status {
+		case DeviceActionStatusFailed:
+			out.ErrorText = a.ErrorText
+		case DeviceActionStatusSucceeded:
+			out.SucceededSeq = a.Seq
+			if a.Kind == DeviceActionKindDeleteMachineRecords {
+				out.SucceededText = text.Msg(text.KeySecurityComputerRecordsDeleted)
+			} else {
+				out.SucceededText = text.Msg(text.KeySecurityDeviceRemoved)
+			}
+		}
+	}
+	if !out.Busy && out.ErrorText == nil && out.SucceededSeq == 0 {
+		return nil
+	}
+	return out
+}
+
 // SettingsExtra holds all screen & controller state owned by the Settings / Machine / Devices domain.
 type SettingsExtra struct {
 	Active                  bool
@@ -116,7 +172,7 @@ type SettingsExtra struct {
 	RenameError             *corev1.Text
 	RenameSuccessDeviceID   string
 	RenameSuccessSeq        uint64
-	DeviceAction            *corev1.DeviceManagementActionState
+	DeviceAction            *DeviceActionState
 	NextDeviceActionSeq     uint64
 	Notifications           NotificationPrefs
 	PushPrefsHydrated       bool
@@ -1044,12 +1100,13 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		AppOnline: onlineWorld,
 		IsManager: isMgr,
 	}
-	if extra.DeviceAction != nil && extra.DeviceAction.DeviceId == machineID {
-		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)
-	}
+	actionView := buildDeviceActionView(extra.DeviceAction, machineID, false)
 	if m == nil {
 		vm.Name = machine.ShortID(machineID)
 		vm.ShortId = machine.ShortMachineID(machineID)
+		if actionView != nil {
+			vm.Management = &corev1.DeviceManagementActionsView{Action: actionView}
+		}
 		if !unlinked && waitingForMachineList(st) {
 			vm.Loading = true
 			vm.OfflineOrMismatchBanner = text.Msg(text.KeyCommonLoading)
@@ -1243,6 +1300,10 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			enabledCount++
 		}
 	}
+	leaseExpired := syncView.SecurityLoaded && syncView.LeaseEndMs > 0 && st.Cal.NowMs > 0 && st.Cal.NowMs >= syncView.LeaseEndMs
+	hasCliSwitchesCap := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.CliSwitches
+	vm.ShowCliSwitches = hasCliSwitchesCap && len(installedAgents) >= 2 && len(versions) >= 2
+	cliSwitchesEditable := vm.Editable && !leaseExpired
 	for _, info := range versions {
 		if info == nil {
 			continue
@@ -1268,6 +1329,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			Enabled:           isEnabled,
 			LockedLastEnabled: isLocked,
 			Saving:            isSaving,
+			CanToggle:         vm.ShowCliSwitches && cliSwitchesEditable && !isLocked && !isSaving,
 			DefaultModelLabel: cliDef.SelectedModelLabel,
 			DefaultModeLabel:  defModeLbl,
 			DefaultModeDanger: defModeDanger,
@@ -1275,11 +1337,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			Defaults:          cliDef,
 		})
 	}
-	leaseExpired := syncView.SecurityLoaded && syncView.LeaseEndMs > 0 && st.Cal.NowMs > 0 && st.Cal.NowMs >= syncView.LeaseEndMs
-	hasCliSwitchesCap := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.CliSwitches
-	vm.ShowCliSwitches = hasCliSwitchesCap && len(installedAgents) >= 2
-	vm.CliSwitchesLeaseExpired = leaseExpired
-	vm.CliSwitchesEditable = vm.Editable && !leaseExpired
 	if vm.ShowCliSwitches {
 		if !vm.Online && vm.Member {
 			vm.CliSwitchesDisabledReason = text.Msg(text.KeySettingsCliSwitchesOfflineReason, text.Str("name", vm.Name))
@@ -1351,19 +1408,26 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			break
 		}
 	}
-	vm.Management = &corev1.MachineManagementActionsView{
-		IsAuthorityDevice: isAuth,
-		CanRejoin:         !vm.Member && isMgr && onlineWorld,
-		CanDeleteRecords:  !vm.Member && isMgr && !inDeviceDir && onlineWorld,
-		CanRemove:         vm.Member && isMgr && !isAuth && onlineWorld,
+	vm.Management = &corev1.DeviceManagementActionsView{
+		CanRejoin:        !vm.Member && isMgr && onlineWorld,
+		CanDeleteRecords: !vm.Member && isMgr && !inDeviceDir && onlineWorld,
+		CanRemove:        vm.Member && isMgr && !isAuth && onlineWorld,
+		Action:           actionView,
 	}
 	if vm.Management.CanRemove {
+		vm.Management.RemoveLabel = text.Msg(text.KeySettingsRemoveComputerEllipsis)
 		vm.Management.RemoveConfirmTitle = removeConfirmTitle(vm.Name)
 		vm.Management.RemoveConfirmText = text.Msg(text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe)
+		vm.Management.RemoveConfirmOk = text.Msg(text.KeyCommonRemove)
+	}
+	if vm.Management.CanRejoin {
+		vm.Management.RejoinLabel = text.Msg(text.KeySecurityRejoinAndResumeSessions)
 	}
 	if vm.Management.CanDeleteRecords {
+		vm.Management.DeleteRecordsLabel = text.Msg(text.KeySecurityDeleteThisComputerSRecords)
 		vm.Management.DeleteRecordsConfirmTitle = text.Msg(text.KeySecurityDeleteThisComputerSRecordsDeviceManagement)
 		vm.Management.DeleteRecordsConfirmText = text.Msg(text.KeySecurityThisPermanentlyDeletesSessionsEventsAndImagesOnThe)
+		vm.Management.DeleteRecordsConfirmOk = text.Msg(text.KeySecurityDeleteRecords)
 	}
 	if isAuth {
 		vm.Management.ExplanationText = text.Msg(text.KeySecurityThisDeviceManagesTheAccount)
@@ -1688,9 +1752,7 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 	if !isMgr && authName != "" {
 		vm.AddDeviceHint = text.Msg(text.KeySecurityAddOnAuthority, text.Str("name", authName))
 	}
-	if extra.DeviceAction != nil {
-		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)
-	}
+	vm.DeviceAction = buildDeviceActionView(extra.DeviceAction, "", true)
 	return vm
 }
 
@@ -1728,12 +1790,19 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	if extra.RenameSuccessDeviceID == deviceID {
 		vm.RenameSuccessSeq = extra.RenameSuccessSeq
 	}
-	if extra.DeviceAction != nil && extra.DeviceAction.DeviceId == deviceID {
-		vm.DeviceAction = proto.CloneOf(extra.DeviceAction)
-	}
+	actionView := buildDeviceActionView(extra.DeviceAction, deviceID, false)
 	if dev == nil {
 		vm.DisplayName = machine.ShortID(deviceID)
 		vm.ShortId = machine.ShortID(deviceID)
+		if actionView != nil {
+			vm.Management = &corev1.DeviceManagementActionsView{Action: actionView}
+		}
+		if waitingForDeviceList(st, syncView) {
+			vm.Loading = true
+			vm.EmptyText = text.Msg(text.KeyCommonLoading)
+		} else {
+			vm.EmptyText = text.Msg(text.KeySettingsDeviceNotFound)
+		}
 		return vm
 	}
 
@@ -1786,9 +1855,11 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	vm.AddedText = formatCalendarDay(dev.CreatedMs, st.Cal)
 	vm.CanRename = vm.IsSelf && online && vm.Member
 	vm.CanRestoreDefault = vm.CanRename && strings.TrimSpace(vm.CustomName) != ""
-	vm.CanRemove = isMgr && !vm.IsSelf && !vm.IsAuthority && online && (vm.Member || incomplete)
-	if vm.CanRemove {
-		vm.RemoveLabel, vm.RemoveConfirmTitle, vm.RemoveConfirmText = clientRemoveTexts(vm.DisplayName, incomplete)
+	canRemove := isMgr && !vm.IsSelf && !vm.IsAuthority && online && (vm.Member || incomplete)
+	vm.Management = &corev1.DeviceManagementActionsView{CanRemove: canRemove, Action: actionView}
+	if canRemove {
+		vm.Management.RemoveLabel, vm.Management.RemoveConfirmTitle, vm.Management.RemoveConfirmText = clientRemoveTexts(vm.DisplayName, incomplete)
+		vm.Management.RemoveConfirmOk = text.Msg(text.KeyCommonRemove)
 	}
 	return vm
 }

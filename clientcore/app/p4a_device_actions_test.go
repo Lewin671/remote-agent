@@ -717,10 +717,9 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 			}}},
 		}))
 		msVM := mustViewMachineSettings(t, h.core, h.machineID)
-		if msVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED ||
-			msVM.DeviceAction.GetKind() != corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS ||
-			text.IsEmpty(msVM.DeviceAction.GetErrorText()) {
-			t.Fatalf("delete records on live machine = %+v, want FAILED with error", msVM.DeviceAction)
+		act := msVM.GetManagement().GetAction()
+		if act.GetBusy() || act.GetSucceededSeq() != 0 || text.IsEmpty(act.GetErrorText()) {
+			t.Fatalf("delete records on live machine = %+v, want error", act)
 		}
 		if deleteRecordsRPCs != 0 {
 			t.Fatalf("expected 0 DELETE_MACHINE_RECORDS RPCs while live, got %d", deleteRecordsRPCs)
@@ -736,19 +735,19 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 			t.Fatal("expected PUT_SECURITY_STATE RPC during RemoveDeviceAction")
 		}
 		msVM = mustViewMachineSettings(t, h.core, h.machineID)
-		if msVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED ||
-			msVM.DeviceAction.GetKind() != corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE {
-			t.Fatalf("after removeDevice: DeviceAction = %+v, want SUCCEEDED REMOVE_DEVICE", msVM.DeviceAction)
+		act = msVM.GetManagement().GetAction()
+		if act.GetSucceededSeq() == 0 || act.GetSucceededText().GetKey() != text.KeySecurityDeviceRemoved {
+			t.Fatalf("after removeDevice: action = %+v, want succeeded device_removed", act)
 		}
-		if other := mustViewMachineSettings(t, h.core, "other-machine"); other.DeviceAction != nil {
-			t.Fatalf("DeviceAction leaked to unrelated machine: %+v", other.DeviceAction)
+		if other := mustViewMachineSettings(t, h.core, "other-machine"); other.GetManagement().GetAction() != nil {
+			t.Fatalf("DeviceAction leaked to unrelated machine: %+v", other.GetManagement().GetAction())
 		}
-		if devVM := mustViewDevices(t, h.core); devVM.DeviceAction.GetDeviceId() != h.machineID {
-			t.Fatalf("DevicesViewModel.DeviceAction = %+v, want device_id=%q", devVM.DeviceAction, h.machineID)
+		if devVM := mustViewDevices(t, h.core); devVM.GetDeviceAction().GetSucceededSeq() != act.GetSucceededSeq() {
+			t.Fatalf("DevicesViewModel.DeviceAction = %+v, want succeeded_seq=%d", devVM.GetDeviceAction(), act.GetSucceededSeq())
 		}
 
 		// Step 3: Now DeleteMachineRecordsAction succeeds on the archived machine.
-		prevSeq := msVM.DeviceAction.GetSeq()
+		prevSeq := act.GetSucceededSeq()
 		h.pump(h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_DeleteMachineRecords{
 				DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: h.machineID},
@@ -758,10 +757,9 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 			t.Fatalf("DELETE_MACHINE_RECORDS RPCs = %d, want 1", deleteRecordsRPCs)
 		}
 		msVM = mustViewMachineSettings(t, h.core, h.machineID)
-		if msVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED ||
-			msVM.DeviceAction.GetKind() != corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS ||
-			msVM.DeviceAction.GetSeq() <= prevSeq {
-			t.Fatalf("after deleteMachineRecords: DeviceAction = %+v (prevSeq=%d)", msVM.DeviceAction, prevSeq)
+		act = msVM.GetManagement().GetAction()
+		if act.GetSucceededSeq() <= prevSeq || act.GetSucceededText().GetKey() != text.KeySecurityComputerRecordsDeleted {
+			t.Fatalf("after deleteMachineRecords: action = %+v (prevSeq=%d)", act, prevSeq)
 		}
 
 		// MachineSettingsOpenEvent clears non-busy DeviceAction.
@@ -770,8 +768,8 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 				MachineSettingsOpen: &corev1.MachineSettingsOpenEvent{MachineId: h.machineID},
 			}}},
 		})
-		if vm := mustViewMachineSettings(t, h.core, h.machineID); vm.DeviceAction != nil {
-			t.Fatalf("expected MachineSettingsOpen to clear non-busy DeviceAction, got %+v", vm.DeviceAction)
+		if vm := mustViewMachineSettings(t, h.core, h.machineID); vm.GetManagement().GetAction() != nil {
+			t.Fatalf("expected MachineSettingsOpen to clear non-busy DeviceAction, got %+v", vm.GetManagement().GetAction())
 		}
 	})
 
@@ -789,17 +787,16 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 			}}},
 		}))
 		cdVM := mustViewClientDetail(t, h.core, h.selfID)
-		if cdVM.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED ||
-			cdVM.DeviceAction.GetErrorText().GetKey() != text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement {
-			t.Fatalf("self removal DeviceAction = %+v, want FAILED with manager-cannot-be-removed key", cdVM.DeviceAction)
+		if cdVM.GetManagement().GetAction().GetErrorText().GetKey() != text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement {
+			t.Fatalf("self removal action = %+v, want manager-cannot-be-removed key", cdVM.GetManagement().GetAction())
 		}
 		h.dispatch(&corev1.Event{
 			Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ClearDeviceAction{
 				ClearDeviceAction: &corev1.ClearDeviceActionEvent{DeviceId: h.selfID},
 			}}},
 		})
-		if vm := mustViewClientDetail(t, h.core, h.selfID); vm.DeviceAction != nil {
-			t.Fatalf("expected ClearDeviceAction to clear DeviceAction, got %+v", vm.DeviceAction)
+		if vm := mustViewClientDetail(t, h.core, h.selfID); vm.GetManagement().GetAction() != nil {
+			t.Fatalf("expected ClearDeviceAction to clear action, got %+v", vm.GetManagement().GetAction())
 		}
 	})
 
@@ -877,8 +874,8 @@ func TestRemoveDeviceAndDeleteMachineRecordsActions(t *testing.T) {
 			}}},
 		}))
 		msAfterRemove := mustViewMachineSettings(t, h.core, h.machineID)
-		if msAfterRemove.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED {
-			t.Fatalf("expected SUCCEEDED, got %+v", msAfterRemove.DeviceAction)
+		if msAfterRemove.GetManagement().GetAction().GetSucceededSeq() == 0 {
+			t.Fatalf("expected SUCCEEDED, got %+v", msAfterRemove.GetManagement().GetAction())
 		}
 		settingsAfterRemove, err := h.core.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
 		if err != nil {
@@ -1264,8 +1261,8 @@ func TestP4ADemoModeActions(t *testing.T) {
 			RemoveDevice: &corev1.RemoveDeviceAction{DeviceId: "mini"},
 		}}},
 	})
-	if vm := mustViewMachineSettings(t, c, "mini"); vm.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED || vm.Member {
-		t.Fatalf("after demo remove mini: member=%v action=%+v", vm.Member, vm.DeviceAction)
+	if vm := mustViewMachineSettings(t, c, "mini"); vm.GetManagement().GetAction().GetSucceededSeq() == 0 || vm.Member {
+		t.Fatalf("after demo remove mini: member=%v action=%+v", vm.Member, vm.GetManagement().GetAction())
 	}
 	c.Dispatch(&corev1.Event{
 		NowMs: 10_040,
@@ -1273,8 +1270,8 @@ func TestP4ADemoModeActions(t *testing.T) {
 			DeleteMachineRecords: &corev1.DeleteMachineRecordsAction{MachineId: "mini"},
 		}}},
 	})
-	if vm := mustViewMachineSettings(t, c, "mini"); vm.Found || vm.DeviceAction.GetStatus() != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED {
-		t.Fatalf("after demo delete records mini: found=%v action=%+v", vm.Found, vm.DeviceAction)
+	if vm := mustViewMachineSettings(t, c, "mini"); vm.Found || vm.GetManagement().GetAction().GetSucceededSeq() == 0 {
+		t.Fatalf("after demo delete records mini: found=%v action=%+v", vm.Found, vm.GetManagement().GetAction())
 	}
 
 	// Subsequent SeedDemoWorld re-sync with stale fixture data (simulating DemoRemote.syncDemoToCore / loadDevices)

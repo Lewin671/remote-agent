@@ -792,7 +792,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		id := a.MachineSettingsOpen.MachineId
 		me := extra.EnsureMachine(id)
 		me.ToggleBanner = nil
-		if extra.DeviceAction != nil && extra.DeviceAction.Status != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY {
+		if extra.DeviceAction != nil && !extra.DeviceAction.IsBusy() {
 			extra.DeviceAction = nil
 			c.m.settingsDirty.Devices = true
 			c.m.settingsDirty.ClientDetail = true
@@ -1051,32 +1051,21 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		if a.RemoveDevice == nil || a.RemoveDevice.DeviceId == "" {
 			return nil, true
 		}
-		c.startDeviceManagementAction(
-			ctx,
-			extra,
-			corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE,
-			a.RemoveDevice.DeviceId,
-		)
+		c.startDeviceManagementAction(ctx, extra, screens.DeviceActionKindRemoveDevice, a.RemoveDevice.DeviceId)
 
 	case *corev1.SettingsEvent_DeleteMachineRecords:
 		if a.DeleteMachineRecords == nil || a.DeleteMachineRecords.MachineId == "" {
 			return nil, true
 		}
-		c.startDeviceManagementAction(
-			ctx,
-			extra,
-			corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS,
-			a.DeleteMachineRecords.MachineId,
-		)
+		c.startDeviceManagementAction(ctx, extra, screens.DeviceActionKindDeleteMachineRecords, a.DeleteMachineRecords.MachineId)
 
 	case *corev1.SettingsEvent_ClearDeviceAction:
 		if a.ClearDeviceAction == nil {
 			return nil, true
 		}
 		id := a.ClearDeviceAction.DeviceId
-		if extra.DeviceAction != nil &&
-			extra.DeviceAction.Status != corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY &&
-			(id == "" || extra.DeviceAction.DeviceId == id) {
+		if extra.DeviceAction != nil && !extra.DeviceAction.IsBusy() &&
+			(id == "" || extra.DeviceAction.DeviceID == id) {
 			extra.DeviceAction = nil
 			c.m.settingsDirty.Devices = true
 			c.m.settingsDirty.ClientDetail = true
@@ -1297,21 +1286,18 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 func (c *Core) startDeviceManagementAction(
 	ctx *sync.StepContext,
 	extra *screens.SettingsExtra,
-	kind corev1.DeviceManagementActionKind,
+	kind screens.DeviceActionKind,
 	deviceID string,
 ) {
-	if deviceID == "" || c.isExitOrDeleteInProgress() {
-		return
-	}
-	if extra.DeviceAction != nil && extra.DeviceAction.Status == corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY {
+	if deviceID == "" || c.isExitOrDeleteInProgress() || extra.DeviceAction.IsBusy() {
 		return
 	}
 	extra.NextDeviceActionSeq++
 	seq := extra.NextDeviceActionSeq
-	extra.DeviceAction = &corev1.DeviceManagementActionState{
+	extra.DeviceAction = &screens.DeviceActionState{
 		Kind:     kind,
-		DeviceId: deviceID,
-		Status:   corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_BUSY,
+		DeviceID: deviceID,
+		Status:   screens.DeviceActionStatusBusy,
 		Seq:      seq,
 	}
 	c.m.settingsDirty.Devices = true
@@ -1322,19 +1308,19 @@ func (c *Core) startDeviceManagementAction(
 	if c.m.sync.IsDemoMode() {
 		snap := c.m.sync.SecuritySnapshot()
 		if !snap.IsManager {
-			extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+			extra.DeviceAction.Status = screens.DeviceActionStatusFailed
 			extra.DeviceAction.ErrorText = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
 			return
 		}
 		switch kind {
-		case corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_REMOVE_DEVICE:
+		case screens.DeviceActionKindRemoveDevice:
 			if deviceID == snap.SelfDeviceID {
-				extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+				extra.DeviceAction.Status = screens.DeviceActionStatusFailed
 				extra.DeviceAction.ErrorText = text.Msg(text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement)
 				return
 			}
 			c.m.sync.DemoRemoveDevice(ctx, deviceID)
-		case corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS:
+		case screens.DeviceActionKindDeleteMachineRecords:
 			var liveInDir bool
 			for _, d := range snap.Devices {
 				if d != nil && d.DeviceID == deviceID {
@@ -1343,18 +1329,18 @@ func (c *Core) startDeviceManagementAction(
 				}
 			}
 			if liveInDir {
-				extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+				extra.DeviceAction.Status = screens.DeviceActionStatusFailed
 				extra.DeviceAction.ErrorText = text.Msg(text.KeyErrorsThisDeviceSSecurityStateCouldNotBeVerified)
 				return
 			}
 			c.m.sync.DemoDeleteMachineRecords(ctx, deviceID)
 		}
-		extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
+		extra.DeviceAction.Status = screens.DeviceActionStatusSucceeded
 		return
 	}
 
 	wfKind := security.WorkflowRemoveDevice
-	if kind == corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS {
+	if kind == screens.DeviceActionKindDeleteMachineRecords {
 		wfKind = security.WorkflowDeleteMachineRecords
 	}
 	c.runSecOp(ctx, security.WorkflowRequest{
@@ -1369,13 +1355,13 @@ func (c *Core) startDeviceManagementAction(
 		c.m.settingsDirty.MachineSettings = true
 		c.m.settingsDirty.Settings = true
 		if !res.Ok {
-			extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_FAILED
+			extra.DeviceAction.Status = screens.DeviceActionStatusFailed
 			extra.DeviceAction.ErrorText = errTxt
 			return nil
 		}
-		extra.DeviceAction.Status = corev1.DeviceManagementActionStatus_DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
+		extra.DeviceAction.Status = screens.DeviceActionStatusSucceeded
 		extra.DeviceAction.ErrorText = nil
-		if kind == corev1.DeviceManagementActionKind_DEVICE_MANAGEMENT_ACTION_KIND_DELETE_MACHINE_RECORDS {
+		if kind == screens.DeviceActionKindDeleteMachineRecords {
 			c.m.sync.OnMachineRecordsDeleted(cbCtx, deviceID)
 		} else {
 			c.m.sync.OnDeviceRemoved(cbCtx, deviceID)

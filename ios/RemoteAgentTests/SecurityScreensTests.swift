@@ -479,20 +479,19 @@ private enum SwiftUIViewInspector {
         context.core.clientDetail.renameError = .with { $0.literal = "rename failed" }
         hostAndCheck(ClientScreen(id: context.me))
 
-        // DeviceManagementActions renders failed & succeeded states from MachineSettingsViewModel.deviceAction.
+        // DeviceManagementActions renders failed & succeeded states from MachineSettingsViewModel.management.action.
         context.core.machineSettings = .with {
             $0.machineID = "mac"
-            $0.deviceAction = .with {
-                $0.kind = .deleteMachineRecords
-                $0.deviceID = "mac"
-                $0.status = .failed
-                $0.errorText = .with { $0.literal = "delete failed" }
-                $0.seq = 1
+            $0.management = .with {
+                $0.action = .with {
+                    $0.errorText = .with { $0.literal = "delete failed" }
+                }
             }
         }
         hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
-        context.core.machineSettings.deviceAction.status = .succeeded
-        context.core.machineSettings.deviceAction.clearErrorText()
+        context.core.machineSettings.management.action.clearErrorText()
+        context.core.machineSettings.management.action.succeededSeq = 1
+        context.core.machineSettings.management.action.succeededText = .with { $0.literal = "Computer records deleted." }
         hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
 
         // DevicesScreen renders failed deviceAction banner.
@@ -500,11 +499,7 @@ private enum SwiftUIViewInspector {
             $0.online = true
             $0.isManager = true
             $0.deviceAction = .with {
-                $0.kind = .removeDevice
-                $0.deviceID = "peer-1"
-                $0.status = .failed
                 $0.errorText = .with { $0.literal = "remove failed" }
-                $0.seq = 2
             }
         }
         hostAndCheck(DevicesScreen())

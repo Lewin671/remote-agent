@@ -131,20 +131,6 @@
     }
   },
   {
-    "key": "security.android_current_client",
-    "zh-CN": "当前客户端",
-    "en": "Current client",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_do_not_publish_yet",
     "zh-CN": "先不发布",
     "en": "Do not publish yet",
@@ -453,20 +439,6 @@
     }
   },
   {
-    "key": "security.android_removed",
-    "zh-CN": "已移除",
-    "en": "Removed",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_renew_on_authority",
     "zh-CN": "请在当前管理端续期",
     "en": "Renew on the current managing client",
@@ -667,20 +639,6 @@
     "zh-CN": "服务器拒绝了这台设备的登录",
     "en": "The server rejected this device's login",
     "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_this_client_is_no_longer_in_the_current_member_list",
-    "zh-CN": "这个客户端已不在当前成员列表中",
-    "en": "This client is no longer in the current member list",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -3926,12 +3884,14 @@
     }
   },
   {
-    "key": "security.ios_computer_records_deleted",
+    "key": "security.computer_records_deleted",
     "zh-CN": "电脑记录已删除。",
     "en": "Computer records deleted.",
-    "notes": "iOS DeviceManagementActions.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "设备管理页删除电脑历史记录成功后的确认提示。保留现有中文；无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -4107,12 +4067,14 @@
     }
   },
   {
-    "key": "security.ios_device_removed",
+    "key": "security.device_removed",
     "zh-CN": "设备已移除。",
     "en": "Device removed.",
-    "notes": "iOS DeviceManagementActions.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "设备管理页移除设备成功后的确认提示。保留现有中文；无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -4438,20 +4400,6 @@
     "zh-CN": "刷新恢复状态",
     "en": "Refresh recovery status",
     "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_rejoin_from_original_records",
-    "zh-CN": "从原档案重新加入",
-    "en": "Rejoin from original records",
-    "notes": "iOS DeviceManagementActions.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"

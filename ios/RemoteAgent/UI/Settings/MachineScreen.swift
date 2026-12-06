@@ -169,7 +169,8 @@ struct MachineScreenContent<Management: View>: View {
             if vm.found {
                 details(vm)
             } else {
-                PageNote(L10n.settingsIosThisComputerIsNotInTheCurrentTrustedDirectory())
+                let missing = vm.offlineOrMismatchBanner.rendered()
+                if !missing.isEmpty { PageNote(missing) }
             }
         }
         .navBar(title, subtitle: subtitle, dot: dotColor)
@@ -387,8 +388,6 @@ struct MachineScreenContent<Management: View>: View {
             let switchesFooter = vm.cliSwitchesFooter.rendered()
             if !switchesFooter.isEmpty {
                 GroupNote(switchesFooter)
-            } else if vm.cliSwitchesLeaseExpired {
-                GroupNote(L10n.settingsCliSwitchesLeaseExpiredFooter())
             }
         }
     }
@@ -659,22 +658,21 @@ private struct CliSettingsSheet: View {
         let enabled = cli?.enabled ?? true
         let locked = cli?.lockedLastEnabled ?? false
         let saving = cli?.saving ?? false
-        let showSwitch = vm.cliVersions.count >= 2 && vm.showCliSwitches
-        let canToggle = vm.cliSwitchesEditable && !locked && !saving && vm.editable && !vm.savePending
+        let canToggle = cli?.canToggle ?? false
         let conflictBanner = vm.cliSwitchesConflictBanner.rendered()
         let disabledReason = vm.cliSwitchesDisabledReason.rendered()
         let switchesFooter = vm.cliSwitchesFooter.rendered()
         let readError = vm.settingsError.rendered()
 
-        if showSwitch && !conflictBanner.isEmpty {
+        if !conflictBanner.isEmpty {
             GroupBanner(conflictBanner, tone: .warn)
         }
-        if showSwitch && !disabledReason.isEmpty {
+        if !disabledReason.isEmpty {
             GroupBanner(disabledReason, tone: .warn)
         }
 
         GroupCard {
-            if showSwitch {
+            if vm.showCliSwitches {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.settingsCliEnableOnComputer())
@@ -717,7 +715,7 @@ private struct CliSettingsSheet: View {
         if !verified {
             GroupNote(L10n.settingsIosForUnverifiedVersionsRunRemoteAgentDoctorOnThe())
         }
-        if showSwitch && !switchesFooter.isEmpty {
+        if !switchesFooter.isEmpty {
             GroupNote(switchesFooter)
         }
 

@@ -959,6 +959,7 @@
 "security_compare_the_managing_client_s_4_patterns_if_they" = "Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client.";
 "security_complete_recovery" = "Complete recovery";
 "security_completing_takeover_keep_this_page_in_the_foreground_and" = "Completing takeover. Keep this page in the foreground and wait for remote control renewal.";
+"security_computer_records_deleted" = "Computer records deleted.";
 "security_computer_run_remote_agent_account_join_and_enter_the" = "Computer: run remote-agent account join and enter the code below. Client: scan the QR code or enter the pairing code.";
 "security_computers_can_only_run_clis_and_cannot_take_over" = "Computers can only run CLIs and cannot take over management.";
 "security_confirm_exit" = "Confirm exit";
@@ -979,6 +980,7 @@
 "security_delete_this_computer_s_records_device_management" = "Delete this computer’s records";
 "security_device_information_changed_the_original_transfer_request_was_not" = "Device information changed. The original transfer request was not applied; explicitly abandon it before preparing another.";
 "security_device_joined" = "Device joined";
+"security_device_removed" = "Device removed.";
 "security_duration_48_hours" = "48 hours";
 "security_entry_e2ee_note" = "The relay server forwards ciphertext only; keys stay on your device.";
 "security_exit" = "Exit";
@@ -1010,7 +1012,6 @@
 "security_ios_cannot_account_keys_while_the_device_is_locked_unlock" = "Cannot %1$@ account keys while the device is locked. Unlock it and retry.";
 "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account" = "Cannot read account keys from Keychain. Rejoin the account.";
 "security_ios_compare_the_managing_client_s_4_patterns_if_they" = "Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client.";
-"security_ios_computer_records_deleted" = "Computer records deleted.";
 "security_ios_confirm_permanent_deletion" = "Confirm permanent deletion";
 "security_ios_connecting" = "Connecting…";
 "security_ios_continue_creating_account" = "Continue creating account";
@@ -1022,7 +1023,6 @@
 "security_ios_deleting" = "Deleting…";
 "security_ios_demo_data_will_not_send_a_deletion_request" = "Demo data will not send a deletion request.";
 "security_ios_device_joined" = "Device joined.";
-"security_ios_device_removed" = "Device removed.";
 "security_ios_enter_8_digit_pairing_code" = "Enter 8-digit pairing code";
 "security_ios_enter_delete_account_to_confirm" = "Enter “Delete account” to confirm";
 "security_ios_enter_delete_account_to_confirm_136" = "Enter Delete account to confirm";
@@ -1046,7 +1046,6 @@
 "security_ios_recovery_request" = "Recovery request";
 "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid" = "Recovery request vetoed. The old recovery code is invalid.";
 "security_ios_refresh_recovery_status" = "Refresh recovery status";
-"security_ios_rejoin_from_original_records" = "Rejoin from original records";
 "security_ios_renewing" = "Renewing…";
 "security_ios_request_management_takeover_with_your_offline_recovery_code_wait" = "Request management takeover with your offline recovery code. Wait 48 hours; the current managing client can veto during this time. Recovery creates a history boundary, and some older content may become unreadable.";
 "security_ios_restore_account_public_key_information" = "Restore account public key information";
@@ -1367,7 +1366,6 @@
 "settings_dark" = "Dark";
 "settings_default" = " (default)";
 "settings_default_approval_mode" = "Default approval mode";
-"settings_delete_computer_records_ellipsis" = "Delete computer records…";
 "settings_details" = "Details";
 "settings_device_id" = "Device ID";
 "settings_device_not_found" = "Device not found";
@@ -1418,7 +1416,6 @@
 "settings_ios_the_android_app_and_home_screen_web_app_can" = "The Android app and home screen web app can enable alerts in their own settings";
 "settings_ios_the_number_on_the_sessions_tab" = "The number on the Sessions tab";
 "settings_ios_these_libraries_are_used_by_optional_parts_of_connect" = "These libraries are used by optional parts of SwiftTerm and are not compiled into this app. Their licenses are included.";
-"settings_ios_this_client_is_not_in_the_current_trusted_directory" = "This client is not in the current trusted directory. Revocation status is determined by the receipt.";
 "settings_ios_this_computer_is_not_in_the_current_trusted_directory" = "This computer is not in the current trusted directory. Revocation status is determined by the receipt.";
 "settings_ios_this_ios_version_cannot_send_alerts_yet_you_will" = "This iOS version cannot send alerts yet. You will not receive system notifications when a session needs attention. Open the app to see it at the top of Sessions.";
 "settings_ios_type" = "Type";

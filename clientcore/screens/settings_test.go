@@ -56,7 +56,7 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 		t.Fatalf("expected incomplete trusted machine in UnfinishedPairings, got %+v", dvm.UnfinishedPairings)
 	}
 	detail := BuildClientDetail(st, sv, nil, "m-incomplete")
-	if !detail.Found || !detail.Member || !detail.CanRemove {
+	if !detail.Found || !detail.Member || !detail.GetManagement().GetCanRemove() {
 		t.Fatalf("expected unfinished machine pairing detail to be removable, got %+v", detail)
 	}
 
@@ -1277,14 +1277,22 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 					sv.Devices = sv.Devices[:1]
 				}
 				det := BuildClientDetail(st, sv, nil, tc.targetID)
-				if det.CanRemove != tc.wantCanRemove || det.PairingIncomplete != tc.wantIncomplete {
-					t.Fatalf("detail CanRemove=%v PairingIncomplete=%v, want %v/%v", det.CanRemove, det.PairingIncomplete, tc.wantCanRemove, tc.wantIncomplete)
+				dm := det.GetManagement()
+				if dm.GetCanRemove() != tc.wantCanRemove || det.PairingIncomplete != tc.wantIncomplete {
+					t.Fatalf("detail CanRemove=%v PairingIncomplete=%v, want %v/%v", dm.GetCanRemove(), det.PairingIncomplete, tc.wantCanRemove, tc.wantIncomplete)
 				}
-				if got := det.GetRemoveLabel().GetKey(); got != tc.wantLabelKey {
+				if got := dm.GetRemoveLabel().GetKey(); got != tc.wantLabelKey {
 					t.Fatalf("detail RemoveLabel=%q, want %q", got, tc.wantLabelKey)
 				}
-				if got := det.GetRemoveConfirmText().GetKey(); got != tc.wantConfirmKey {
+				if got := dm.GetRemoveConfirmText().GetKey(); got != tc.wantConfirmKey {
 					t.Fatalf("detail RemoveConfirmText=%q, want %q", got, tc.wantConfirmKey)
+				}
+				wantOkKey := ""
+				if tc.wantCanRemove {
+					wantOkKey = text.KeyCommonRemove
+				}
+				if got := dm.GetRemoveConfirmOk().GetKey(); got != wantOkKey {
+					t.Fatalf("detail RemoveConfirmOk=%q, want %q", got, wantOkKey)
 				}
 				dvm := BuildDevices(st, sv, nil)
 				var row *corev1.ClientRowView
@@ -1342,11 +1350,20 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 				if got := m.GetExplanationText().GetKey(); got != tc.wantExpKey {
 					t.Fatalf("ExplanationText=%q, want %q", got, tc.wantExpKey)
 				}
-				if tc.wantRemove && (m.GetRemoveConfirmTitle().GetKey() != text.KeyProjectsRemoveTitle || m.GetRemoveConfirmText().GetKey() != text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe) {
-					t.Fatalf("unexpected remove confirm texts: %+v", m)
+				if tc.wantRemove && (m.GetRemoveLabel().GetKey() != text.KeySettingsRemoveComputerEllipsis ||
+					m.GetRemoveConfirmTitle().GetKey() != text.KeyProjectsRemoveTitle ||
+					m.GetRemoveConfirmText().GetKey() != text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe ||
+					m.GetRemoveConfirmOk().GetKey() != text.KeyCommonRemove) {
+					t.Fatalf("unexpected remove texts: %+v", m)
 				}
-				if tc.wantDelete && (m.GetDeleteRecordsConfirmTitle().GetKey() != text.KeySecurityDeleteThisComputerSRecordsDeviceManagement || m.GetDeleteRecordsConfirmText().GetKey() != text.KeySecurityThisPermanentlyDeletesSessionsEventsAndImagesOnThe) {
-					t.Fatalf("unexpected delete confirm texts: %+v", m)
+				if tc.wantRejoin && m.GetRejoinLabel().GetKey() != text.KeySecurityRejoinAndResumeSessions {
+					t.Fatalf("unexpected rejoin label: %+v", m.GetRejoinLabel())
+				}
+				if tc.wantDelete && (m.GetDeleteRecordsLabel().GetKey() != text.KeySecurityDeleteThisComputerSRecords ||
+					m.GetDeleteRecordsConfirmTitle().GetKey() != text.KeySecurityDeleteThisComputerSRecordsDeviceManagement ||
+					m.GetDeleteRecordsConfirmText().GetKey() != text.KeySecurityThisPermanentlyDeletesSessionsEventsAndImagesOnThe ||
+					m.GetDeleteRecordsConfirmOk().GetKey() != text.KeySecurityDeleteRecords) {
+					t.Fatalf("unexpected delete texts: %+v", m)
 				}
 			})
 		}
@@ -1594,5 +1611,285 @@ func TestBuildQuotaSubtitleAndOfflineNotice(t *testing.T) {
 	}
 	if len(offVM.GetSubtitle().GetJoin()) != 2 || offVM.Subtitle.Join[0].GetLiteral() != "Laptop" || offVM.Subtitle.Join[1].GetKey() != text.KeySettingsOffline {
 		t.Fatalf("unexpected offline subtitle: %+v", offVM.Subtitle)
+	}
+}
+
+func TestDeviceActionOwnershipAndGlobalBusy(t *testing.T) {
+	st := NewState(nil)
+	st.World.Connection = lists.ConnConnected
+	st.World.Machines = []*lists.Machine{
+		{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac1"}},
+		{ID: "m2", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac2"}},
+	}
+	sv := &world.SyncState{
+		SelfDeviceID:      "c-self",
+		AuthorityDeviceID: "c-self",
+		IsManager:         true,
+		DevicesListed:     true,
+		Devices: []*world.SyncDevice{
+			{DeviceID: "c-self", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true},
+			{DeviceID: "c1", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true, Meta: &v1.DeviceMeta{Name: "Phone"}},
+			{DeviceID: "c2", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true, Meta: &v1.DeviceMeta{Name: "Tablet"}},
+		},
+	}
+
+	cases := []struct {
+		name              string
+		act               *DeviceActionState
+		queryID           string
+		machine           bool
+		wantBusy          bool
+		wantErrLit        string
+		wantSucceededSeq  uint64
+		wantSucceededKey  string
+		wantGlobalBusy    bool
+		wantGlobalErrLit  string
+	}{
+		{
+			name:             "busy_on_other_device_disables_this_client",
+			act:              &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c2", Status: DeviceActionStatusBusy, Seq: 1},
+			queryID:          "c1",
+			wantBusy:         true,
+			wantGlobalBusy:   true,
+		},
+		{
+			name:             "failed_on_other_device_does_not_leak_error_to_this_client",
+			act:              &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c2", Status: DeviceActionStatusFailed, ErrorText: text.Plain("c2 failed"), Seq: 2},
+			queryID:          "c1",
+			wantGlobalErrLit: "c2 failed",
+		},
+		{
+			name:             "failed_on_this_client_shows_error",
+			act:              &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c1", Status: DeviceActionStatusFailed, ErrorText: text.Plain("c1 failed"), Seq: 3},
+			queryID:          "c1",
+			wantErrLit:       "c1 failed",
+			wantGlobalErrLit: "c1 failed",
+		},
+		{
+			name:    "empty_action_device_id_never_matches_any_device",
+			act:     &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "", Status: DeviceActionStatusFailed, ErrorText: text.Plain("orphan"), Seq: 4},
+			queryID: "c1",
+		},
+		{
+			name:    "empty_action_device_id_never_matches_empty_query",
+			act:     &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "", Status: DeviceActionStatusSucceeded, Seq: 5},
+			queryID: "",
+		},
+		{
+			name:             "succeeded_remove_on_matching_client",
+			act:              &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c1", Status: DeviceActionStatusSucceeded, Seq: 6},
+			queryID:          "c1",
+			wantSucceededSeq: 6,
+			wantSucceededKey: text.KeySecurityDeviceRemoved,
+		},
+		{
+			name:    "succeeded_remove_on_other_client_does_not_match",
+			act:     &DeviceActionState{Kind: DeviceActionKindRemoveDevice, DeviceID: "c2", Status: DeviceActionStatusSucceeded, Seq: 7},
+			queryID: "c1",
+		},
+		{
+			name:             "succeeded_delete_records_survives_missing_machine",
+			act:              &DeviceActionState{Kind: DeviceActionKindDeleteMachineRecords, DeviceID: "m-deleted", Status: DeviceActionStatusSucceeded, Seq: 8},
+			queryID:          "m-deleted",
+			machine:          true,
+			wantSucceededSeq: 8,
+			wantSucceededKey: text.KeySecurityComputerRecordsDeleted,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			extra := NewSettingsExtra()
+			extra.DeviceAction = tc.act
+			var got *corev1.DeviceManagementActionView
+			if tc.machine {
+				got = BuildMachineSettings(st, sv, extra, tc.queryID).GetManagement().GetAction()
+			} else {
+				got = BuildClientDetail(st, sv, extra, tc.queryID).GetManagement().GetAction()
+			}
+			if got.GetBusy() != tc.wantBusy {
+				t.Fatalf("Busy=%v, want %v", got.GetBusy(), tc.wantBusy)
+			}
+			if got.GetErrorText().GetLiteral() != tc.wantErrLit {
+				t.Fatalf("ErrorText=%q, want %q", got.GetErrorText().GetLiteral(), tc.wantErrLit)
+			}
+			if got.GetSucceededSeq() != tc.wantSucceededSeq {
+				t.Fatalf("SucceededSeq=%d, want %d", got.GetSucceededSeq(), tc.wantSucceededSeq)
+			}
+			if got.GetSucceededText().GetKey() != tc.wantSucceededKey {
+				t.Fatalf("SucceededText=%q, want %q", got.GetSucceededText().GetKey(), tc.wantSucceededKey)
+			}
+			g := BuildDevices(st, sv, extra).GetDeviceAction()
+			if g.GetBusy() != tc.wantGlobalBusy || g.GetErrorText().GetLiteral() != tc.wantGlobalErrLit {
+				t.Fatalf("DevicesViewModel.DeviceAction=(busy=%v, err=%q), want (%v, %q)", g.GetBusy(), g.GetErrorText().GetLiteral(), tc.wantGlobalBusy, tc.wantGlobalErrLit)
+			}
+		})
+	}
+}
+
+func TestClientDetailEmptyAndLoadingState(t *testing.T) {
+	cases := []struct {
+		name          string
+		conn          lists.ConnectionKind
+		devicesListed bool
+		loadFailed    bool
+		unlinked      bool
+		devices       []*world.SyncDevice
+		targetID      string
+		wantFound     bool
+		wantLoading   bool
+		wantEmptyKey  string
+	}{
+		{"connecting_before_listed_is_loading", lists.ConnConnecting, false, false, false, nil, "c1", false, true, text.KeyCommonLoading},
+		{"self_connecting_before_listed_is_loading", lists.ConnConnecting, false, false, false, nil, "c-self", false, true, text.KeyCommonLoading},
+		{"offline_before_listed_not_found", lists.ConnOffline, false, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"no_network_before_listed_not_found", lists.ConnNoNetwork, false, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"unlinked_before_listed_not_found", lists.ConnConnected, false, false, true, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"load_failed_not_found", lists.ConnConnected, false, true, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"listed_empty_not_found", lists.ConnConnected, true, false, false, nil, "c1", false, false, text.KeySettingsDeviceNotFound},
+		{"listed_other_devices_not_found", lists.ConnConnected, true, false, false, []*world.SyncDevice{{DeviceID: "c-self", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true}}, "c-gone", false, false, text.KeySettingsDeviceNotFound},
+		{"found_clears_loading_and_empty", lists.ConnConnected, true, false, false, []*world.SyncDevice{{DeviceID: "c1", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true}}, "c1", true, false, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.World.Connection = tc.conn
+			sv := &world.SyncState{
+				SelfDeviceID:      "c-self",
+				Unlinked:          tc.unlinked,
+				DevicesListed:     tc.devicesListed,
+				DevicesLoadFailed: tc.loadFailed,
+				Devices:           tc.devices,
+			}
+			vm := BuildClientDetail(st, sv, nil, tc.targetID)
+			if vm.Found != tc.wantFound || vm.Loading != tc.wantLoading || vm.GetEmptyText().GetKey() != tc.wantEmptyKey {
+				t.Fatalf("got (found=%v, loading=%v, empty=%q), want (%v, %v, %q)", vm.Found, vm.Loading, vm.GetEmptyText().GetKey(), tc.wantFound, tc.wantLoading, tc.wantEmptyKey)
+			}
+		})
+	}
+}
+
+func TestMachineSettingsCliSwitchesCanToggleAndLeaseExpired(t *testing.T) {
+	now := int64(1_791_633_600_000)
+	cases := []struct {
+		name           string
+		online         bool
+		capSwitches    bool
+		agents         []*v1.AgentInfo
+		disabled       []v1.Agent
+		savingAgent    v1.Agent
+		leaseEndMs     int64
+		wantShow       bool
+		wantCanToggle  []bool
+		wantFooterKey  string
+		wantOfflineKey string
+	}{
+		{
+			name:          "two_clis_online_valid_lease",
+			online:        true,
+			capSwitches:   true,
+			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			leaseEndMs:    now + 60_000,
+			wantShow:      true,
+			wantCanToggle: []bool{true, true},
+			wantFooterKey: text.KeySettingsCliSwitchesFooter,
+		},
+		{
+			name:          "last_enabled_locked_other_toggleable",
+			online:        true,
+			capSwitches:   true,
+			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			disabled:      []v1.Agent{v1.Agent_AGENT_CLAUDE},
+			leaseEndMs:    now + 60_000,
+			wantShow:      true,
+			wantCanToggle: []bool{false, true},
+			wantFooterKey: text.KeySettingsCliSwitchesFooter,
+		},
+		{
+			name:          "saving_cli_disables_only_saving_row",
+			online:        true,
+			capSwitches:   true,
+			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			savingAgent:   v1.Agent_AGENT_CODEX,
+			leaseEndMs:    now + 60_000,
+			wantShow:      true,
+			wantCanToggle: []bool{false, true},
+			wantFooterKey: text.KeySettingsCliSwitchesFooter,
+		},
+		{
+			name:          "lease_expired_disables_all_toggles_and_shows_lease_footer",
+			online:        true,
+			capSwitches:   true,
+			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			leaseEndMs:    now - 1,
+			wantShow:      true,
+			wantCanToggle: []bool{false, false},
+			wantFooterKey: text.KeySettingsCliSwitchesLeaseExpiredFooter,
+		},
+		{
+			name:           "offline_disables_all_toggles_and_shows_offline_reason",
+			online:         false,
+			capSwitches:    true,
+			agents:         []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}, {Agent: v1.Agent_AGENT_CLAUDE}},
+			leaseEndMs:     now + 60_000,
+			wantShow:       true,
+			wantCanToggle:  []bool{false, false},
+			wantFooterKey:  text.KeySettingsCliSwitchesFooter,
+			wantOfflineKey: text.KeySettingsCliSwitchesOfflineReason,
+		},
+		{
+			name:          "single_cli_hides_switches_even_when_lease_expired",
+			online:        true,
+			capSwitches:   true,
+			agents:        []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+			leaseEndMs:    now - 1,
+			wantShow:      false,
+			wantCanToggle: []bool{false},
+			wantFooterKey: "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.Cal = lists.Calendar{NowMs: now}
+			st.World.Connection = lists.ConnConnected
+			st.World.Machines = []*lists.Machine{{
+				ID:     "m1",
+				Online: tc.online,
+				Meta: &v1.MachineMeta{
+					Hostname:       "Studio",
+					Capabilities:   &v1.MachineCapabilities{CliSwitches: tc.capSwitches},
+					Agents:         tc.agents,
+					DisabledAgents: tc.disabled,
+				},
+			}}
+			sv := &world.SyncState{
+				SecurityLoaded: true,
+				LeaseEndMs:     tc.leaseEndMs,
+			}
+			extra := NewSettingsExtra()
+			if tc.savingAgent != v1.Agent_AGENT_UNSPECIFIED {
+				me := extra.EnsureMachine("m1")
+				me.ToggleSaving = map[v1.Agent]bool{tc.savingAgent: true}
+			}
+			vm := BuildMachineSettings(st, sv, extra, "m1")
+			if vm.ShowCliSwitches != tc.wantShow {
+				t.Fatalf("ShowCliSwitches=%v, want %v", vm.ShowCliSwitches, tc.wantShow)
+			}
+			if vm.GetCliSwitchesFooter().GetKey() != tc.wantFooterKey {
+				t.Fatalf("CliSwitchesFooter=%q, want %q", vm.GetCliSwitchesFooter().GetKey(), tc.wantFooterKey)
+			}
+			if vm.GetCliSwitchesDisabledReason().GetKey() != tc.wantOfflineKey {
+				t.Fatalf("CliSwitchesDisabledReason=%q, want %q", vm.GetCliSwitchesDisabledReason().GetKey(), tc.wantOfflineKey)
+			}
+			if len(vm.CliVersions) != len(tc.wantCanToggle) {
+				t.Fatalf("len(CliVersions)=%d, want %d", len(vm.CliVersions), len(tc.wantCanToggle))
+			}
+			for i, want := range tc.wantCanToggle {
+				if vm.CliVersions[i].CanToggle != want {
+					t.Fatalf("CliVersions[%d].CanToggle=%v, want %v", i, vm.CliVersions[i].CanToggle, want)
+				}
+			}
+		})
 	}
 }

@@ -1011,6 +1011,7 @@ export interface MessageArgs {
   "security.compare_the_managing_client_s_4_patterns_if_they": { [name: string]: never };
   "security.complete_recovery": { [name: string]: never };
   "security.completing_takeover_keep_this_page_in_the_foreground_and": { [name: string]: never };
+  "security.computer_records_deleted": { [name: string]: never };
   "security.computer_run_remote_agent_account_join_and_enter_the": { [name: string]: never };
   "security.computers_can_only_run_clis_and_cannot_take_over": { [name: string]: never };
   "security.confirm_exit": { [name: string]: never };
@@ -1031,6 +1032,7 @@ export interface MessageArgs {
   "security.delete_this_computer_s_records_device_management": { [name: string]: never };
   "security.device_information_changed_the_original_transfer_request_was_not": { [name: string]: never };
   "security.device_joined": { [name: string]: never };
+  "security.device_removed": { [name: string]: never };
   "security.duration_48_hours": { [name: string]: never };
   "security.entry_e2ee_note": { [name: string]: never };
   "security.exit": { [name: string]: never };
@@ -1338,7 +1340,6 @@ export interface MessageArgs {
   "settings.daemon_version_tag": { version: string };
   "settings.dark": { [name: string]: never };
   "settings.default": { [name: string]: never };
-  "settings.delete_computer_records_ellipsis": { [name: string]: never };
   "settings.details": { [name: string]: never };
   "settings.device_id": { [name: string]: never };
   "settings.device_not_found": { [name: string]: never };
@@ -3270,6 +3271,7 @@ export const defaultMessages = {
   "security.compare_the_managing_client_s_4_patterns_if_they": "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。",
   "security.complete_recovery": "完成恢复",
   "security.completing_takeover_keep_this_page_in_the_foreground_and": "正在完成接管，请保持页面在前台，等待远程控制续期。",
+  "security.computer_records_deleted": "电脑记录已删除。",
   "security.computer_run_remote_agent_account_join_and_enter_the": "电脑：运行 remote-agent account join，输入下面的配对码。客户端：扫二维码或输入配对码。",
   "security.computers_can_only_run_clis_and_cannot_take_over": "电脑只能运行 CLI，不能接管管理权。",
   "security.confirm_exit": "确认退出",
@@ -3290,6 +3292,7 @@ export const defaultMessages = {
   "security.delete_this_computer_s_records_device_management": "删除这台电脑的记录？",
   "security.device_information_changed_the_original_transfer_request_was_not": "设备信息已变化，原交接申请未应用；可明确放弃后重新准备",
   "security.device_joined": "设备已加入",
+  "security.device_removed": "设备已移除。",
   "security.duration_48_hours": "48 小时",
   "security.entry_e2ee_note": "中继服务器只转发密文，密钥留在你的设备里。",
   "security.exit": "退出",
@@ -3622,7 +3625,6 @@ export const defaultMessages = {
   "settings.daemon_version_tag": "daemon {version}",
   "settings.dark": "暗色",
   "settings.default": "（默认）",
-  "settings.delete_computer_records_ellipsis": "删除这台电脑的记录…",
   "settings.details": "说明",
   "settings.device_id": "设备 ID",
   "settings.device_not_found": "没有这台设备",

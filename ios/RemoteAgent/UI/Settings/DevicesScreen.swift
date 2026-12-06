@@ -95,7 +95,7 @@ struct DevicesScreen: View {
         }
         .confirm(
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            title: removing?.removeConfirmTitle.rendered().or(L10n.securityRemoveDeviceDeviceManagement()) ?? L10n.securityRemoveDeviceDeviceManagement(),
+            title: removing?.removeConfirmTitle.rendered() ?? "",
             text: removing?.removeConfirmText.rendered() ?? "",
             confirm: L10n.commonRemove(),
             danger: true
@@ -121,10 +121,8 @@ struct DevicesScreen: View {
 
     @ViewBuilder private func list(_ vm: PBDevicesViewModel) -> some View {
         let err = vm.errorText.rendered()
-        let actionBusy = vm.hasDeviceAction && vm.deviceAction.status == .busy
-        let actionErr = (vm.hasDeviceAction && vm.deviceAction.status == .failed)
-            ? vm.deviceAction.errorText.rendered()
-            : ""
+        let actionBusy = vm.deviceAction.busy
+        let actionErr = vm.deviceAction.errorText.rendered()
         if !err.isEmpty { GroupBanner(err, tone: .error) }
         if !actionErr.isEmpty { GroupBanner(actionErr, tone: .error) }
 

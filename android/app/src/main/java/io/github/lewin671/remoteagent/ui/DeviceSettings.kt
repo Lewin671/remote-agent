@@ -53,11 +53,9 @@ fun DeviceScreen(
     val initialVm = remember(remote, id) { remote.coreHost.snapshotMachineSettingsView(id) }
     val rawVm by remote.machineSettingsView.collectAsState()
     val vm = if (rawVm.machineId == id) rawVm else initialVm
-    val devicesVm by remote.devicesView.collectAsState()
     val diagVm by remote.coreHost.directDiagnosticsView.collectAsState()
     LaunchedEffect(remote, id) {
         remote.coreHost.clearDeviceAction(id)
-        remote.coreHost.openDevices()
         remote.coreHost.openMachineSettings(id)
     }
     DisposableEffect(remote, id) {
@@ -74,7 +72,6 @@ fun DeviceScreen(
     }
     DeviceScreenContent(
         vm = vm,
-        globalDeviceAction = devicesVm.deviceAction,
         directDiagnostics = diagVm,
         openDirect = openDirect,
         initialAgent = initialAgent,
@@ -112,7 +109,6 @@ fun DeviceScreen(
 @Composable
 internal fun DeviceScreenContent(
     vm: MachineSettingsViewModel,
-    globalDeviceAction: io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState = vm.deviceAction,
     directDiagnostics: DirectDiagnosticsViewModel = DirectDiagnosticsViewModel.getDefaultInstance(),
     openDirect: Boolean = false,
     initialAgent: Agent? = null,
@@ -139,7 +135,10 @@ internal fun DeviceScreenContent(
     val p = pal
     var confirmRemove by remember(vm.machineId) { mutableStateOf(false) }
     var confirmDeleteRecords by remember(vm.machineId) { mutableStateOf(false) }
-    val (actionBusy, actionError) = rememberDeviceActionState(vm.machineId, vm.deviceAction, globalDeviceAction, onRemoved)
+    val mgmt = vm.management
+    val actionBusy = mgmt.action.busy
+    val actionError = uiText(mgmt.action.errorText)
+    OnDeviceActionSucceeded(vm.machineId, mgmt.action.succeededSeq, onRemoved)
     var showDirectSheet by remember(vm.machineId, openDirect) { mutableStateOf(openDirect) }
     var openCliAgent by remember(vm.machineId, initialAgent) {
         mutableStateOf(
@@ -159,11 +158,7 @@ internal fun DeviceScreenContent(
     val headerDot = vm.headerDot.takeIf { it != MachineStatusDot.MACHINE_STATUS_DOT_UNSPECIFIED }
     PageScaffold(title, subtitle = headerSub, subtitleDot = headerDot) {
         if (!vm.found) {
-            val missingMsg = uiText(vm.offlineOrMismatchBanner).ifEmpty {
-                if (vm.loading) copy(UiMessages.commonLoading())
-                else copy(UiMessages.settingsAndroidThisComputerIsOutsideTheCurrentTrustedDirectoryCheckThe())
-            }
-            PageNote(missingMsg)
+            PageNote(uiText(vm.offlineOrMismatchBanner))
             return@PageScaffold
         }
         Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
@@ -436,42 +431,14 @@ internal fun DeviceScreenContent(
             }
             Group(rows = mgmtRows)
 
-            val mgmt = vm.management
             if (mgmt.canRejoin) {
-                Group(
-                    rows = listOf {
-                        GRow(
-                            copy(UiMessages.settingsAndroidRejoinThisComputerAndResumeSessions()),
-                            onClick = onRejoin,
-                            enabled = !actionBusy,
-                        )
-                    },
-                )
+                Group(rows = listOf { GRow(uiText(mgmt.rejoinLabel), onClick = onRejoin, enabled = !actionBusy) })
             }
             if (mgmt.canDeleteRecords) {
-                Group(
-                    rows = listOf {
-                        // It asks first, as every row that ends in an ellipsis does (design-system §8).
-                        GRow(
-                            copy(UiMessages.securityDeleteThisComputerSRecords()),
-                            onClick = { confirmDeleteRecords = true },
-                            danger = true,
-                            enabled = !actionBusy,
-                        )
-                    },
-                )
+                Group(rows = listOf { GRow(uiText(mgmt.deleteRecordsLabel), onClick = { confirmDeleteRecords = true }, danger = true, enabled = !actionBusy) })
             }
             if (mgmt.canRemove) {
-                Group(
-                    rows = listOf {
-                        GRow(
-                            copy(UiMessages.settingsRemoveComputerEllipsis()),
-                            onClick = { confirmRemove = true },
-                            danger = true,
-                            enabled = !actionBusy,
-                        )
-                    },
-                )
+                Group(rows = listOf { GRow(uiText(mgmt.removeLabel), onClick = { confirmRemove = true }, danger = true, enabled = !actionBusy) })
             }
             val expHint = uiText(mgmt.explanationText)
             if (expHint.isNotEmpty()) {
@@ -484,11 +451,11 @@ internal fun DeviceScreenContent(
         }
     }
 
-    if (confirmRemove && vm.management.canRemove) {
+    if (confirmRemove && mgmt.canRemove) {
         Alert(
-            uiText(vm.management.removeConfirmTitle).ifEmpty { copy(UiMessages.securityRemoveDeviceDeviceManagement()) },
-            uiText(vm.management.removeConfirmText),
-            uiText(UiMessages.commonRemove()),
+            uiText(mgmt.removeConfirmTitle),
+            uiText(mgmt.removeConfirmText),
+            uiText(mgmt.removeConfirmOk),
             danger = true,
             onDismiss = { confirmRemove = false },
         ) {
@@ -496,11 +463,11 @@ internal fun DeviceScreenContent(
             onRemove()
         }
     }
-    if (confirmDeleteRecords && vm.management.canDeleteRecords) {
+    if (confirmDeleteRecords && mgmt.canDeleteRecords) {
         Alert(
-            uiText(vm.management.deleteRecordsConfirmTitle).ifEmpty { copy(UiMessages.securityDeleteThisComputerSRecordsDeviceManagement()) },
-            uiText(vm.management.deleteRecordsConfirmText).ifEmpty { copy(UiMessages.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe()) },
-            copy(UiMessages.securityDeleteRecords()),
+            uiText(mgmt.deleteRecordsConfirmTitle),
+            uiText(mgmt.deleteRecordsConfirmText),
+            uiText(mgmt.deleteRecordsConfirmOk),
             danger = true,
             onDismiss = { confirmDeleteRecords = false },
         ) {
