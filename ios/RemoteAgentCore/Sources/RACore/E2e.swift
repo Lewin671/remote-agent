@@ -48,23 +48,4 @@ public enum Secret: Sendable {
     }
 }
 
-extension Data {
-    /// URL-safe base64, with or without padding.
-    public init?(base64URL text: String) {
-        var s = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
-        while s.hasSuffix("=") { s.removeLast() }
-        guard s.count % 4 != 1 else { return nil }
-        s += String(repeating: "=", count: (4 - s.count % 4) % 4)
-        guard let d = Data(base64Encoded: s) else { return nil }
-        self = d
-    }
-
-    public var base64URL: String {
-        base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
-    }
-}
-
 public func newRequestId() -> String { randomBytes(16).hex }
-
-public var retiredHistoryError: String { L10n.errorsThisHistoryUsesAnOldEncryptionFormatAndCan() }

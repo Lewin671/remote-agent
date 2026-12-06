@@ -63,11 +63,6 @@ public struct SharedFileStore: Sendable {
     private func metaURL(_ key: SharedFileKey) -> URL { directory(key).appending(path: ".meta") }
     private func fileFolderURL(_ key: SharedFileKey) -> URL { directory(key).appending(path: "file", directoryHint: .isDirectory) }
 
-    /// Where the finished copy of `name` is, or would be.
-    public func localURL(_ key: SharedFileKey, name: String) -> URL {
-        fileFolderURL(key).appending(path: safeLocalSharedFileName(name), directoryHint: .notDirectory)
-    }
-
     /// Returns the existing committed local copy on disk, or `nil` if absent (e.g. reclaimed by the OS cache cleaner).
     public func existingLocalURL(_ key: SharedFileKey, name: String) -> URL? {
         Self.firstCommittedFile(in: fileFolderURL(key), preferredName: name)
@@ -501,11 +496,6 @@ public struct SharedFileStore: Sendable {
             }
             return .readError(error)
         }
-    }
-
-    static func sha256(of url: URL, bytes: Int64) -> Data? {
-        if case .digest(let d) = sha256Result(of: url, bytes: bytes) { return d }
-        return nil
     }
 
     private static var protection: [FileAttributeKey: Any] {

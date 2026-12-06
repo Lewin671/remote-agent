@@ -107,59 +107,6 @@ public func isMissingFileError(_ error: Error) -> Bool {
 /// OS picker / pasteboard safety cap (80 MiB) to avoid OOM before Core receives a candidate.
 public let maxPickerReadBytes: Int64 = 80 * 1024 * 1024
 
-/// Core-supplied image preparation policy from `AttachmentPrepareImageEffect`.
-public struct ImagePrepareParams: Equatable, Sendable {
-    public var original: Bool
-    public var maxOriginalBytes: Int64
-    public var maxDimensionPx: Int
-    public var maxCompressedBytes: Int
-    public var maxSourceReadBytes: Int64
-    public var jpegQualities: [Int]
-    public var shrinkPercent: Int
-    public var minDimensionPx: Int
-    public var transparentJpegFallback: Bool
-    public var originalReencodeJpegQuality: Int
-
-    public init(
-        original: Bool,
-        maxOriginalBytes: Int64,
-        maxDimensionPx: Int,
-        maxCompressedBytes: Int,
-        maxSourceReadBytes: Int64,
-        jpegQualities: [Int],
-        shrinkPercent: Int,
-        minDimensionPx: Int,
-        transparentJpegFallback: Bool,
-        originalReencodeJpegQuality: Int
-    ) {
-        self.original = original
-        self.maxOriginalBytes = maxOriginalBytes
-        self.maxDimensionPx = maxDimensionPx
-        self.maxCompressedBytes = maxCompressedBytes
-        self.maxSourceReadBytes = maxSourceReadBytes
-        self.jpegQualities = jpegQualities
-        self.shrinkPercent = shrinkPercent
-        self.minDimensionPx = minDimensionPx
-        self.transparentJpegFallback = transparentJpegFallback
-        self.originalReencodeJpegQuality = originalReencodeJpegQuality
-    }
-
-    public init(effect: PBAttachmentPrepareImageEffect) {
-        self.init(
-            original: effect.original,
-            maxOriginalBytes: effect.maxOriginalBytes,
-            maxDimensionPx: Int(effect.maxDimensionPx),
-            maxCompressedBytes: Int(effect.maxCompressedBytes),
-            maxSourceReadBytes: effect.maxSourceReadBytes,
-            jpegQualities: effect.jpegQualities.map(Int.init),
-            shrinkPercent: Int(effect.shrinkPercent),
-            minDimensionPx: Int(effect.minDimensionPx),
-            transparentJpegFallback: effect.transparentJpegFallback,
-            originalReencodeJpegQuality: Int(effect.originalReencodeJpegQuality)
-        )
-    }
-}
-
 /// Refuses a source payload larger than `maxSourceReadBytes`.
 /// Reports `.originalTooLarge` in original mode and `.dimensions` in compressed mode.
 public func checkSourceReadLimit(bytes: Int64, original: Bool, maxSourceReadBytes: Int64) throws {
@@ -335,46 +282,47 @@ func encodeImage(_ image: CGImage, png: Bool, quality: Int) throws -> Data {
 }
 
 /// Prepares one picked image using the exact policy supplied by Core's `AttachmentPrepareImageEffect`.
-public func prepareImageNow(_ data: Data, params: ImagePrepareParams, budget: Int64? = nil) throws -> PreparedImage {
-    try prepareImageObserved(data, params: params, budget: budget, onCompressAttempt: nil)
+public func prepareImageNow(_ data: Data, effect: PBAttachmentPrepareImageEffect, budget: Int64? = nil) throws -> PreparedImage {
+    try prepareImageObserved(data, effect: effect, budget: budget, onCompressAttempt: nil)
 }
 
 /// `prepareImageNow` that reports every encode attempt (width, height, quality, isPng); the observer is for tests only.
 func prepareImageObserved(
     _ data: Data,
-    params: ImagePrepareParams,
+    effect: PBAttachmentPrepareImageEffect,
     budget: Int64? = nil,
     onCompressAttempt: ((Int, Int, Int, Bool) -> Void)?
 ) throws -> PreparedImage {
-    try checkSourceReadLimit(bytes: Int64(data.count), original: params.original, maxSourceReadBytes: params.maxSourceReadBytes)
+    try checkSourceReadLimit(bytes: Int64(data.count), original: effect.original, maxSourceReadBytes: effect.maxSourceReadBytes)
     let tooLarge = ImageTooLarge(
-        L10nMessage.imageIosOriginalExceedsMb(count: max(1, Int(params.maxOriginalBytes / 1024 / 1024))),
+        L10nMessage.imageIosOriginalExceedsMb(count: max(1, Int(effect.maxOriginalBytes / 1024 / 1024))),
         ioKind: .originalTooLarge
     )
-    if params.original {
+    if effect.original {
         if let clean = try stripOriginal(data), let format = detectFormat(clean) {
-            if Int64(clean.count) > params.maxOriginalBytes { throw tooLarge }
+            if Int64(clean.count) > effect.maxOriginalBytes { throw tooLarge }
             let size = imagePixelSize(clean)
             return PreparedImage(bytes: clean, format: format, width: size?.w ?? 0, height: size?.h ?? 0)
         }
         let turned = detectFormat(data) != nil
         let d = try decodeUpright(data, maxLong: 0, budget: budget)
         let png = d.alpha && hasTransparentPixel(d.image)
-        let reencodeQuality = turned ? 100 : max(1, min(100, params.originalReencodeJpegQuality))
+        let reencodeQuality = turned ? 100 : max(1, min(100, Int(effect.originalReencodeJpegQuality)))
         let source = d.alpha && !png ? try flattenedOnWhite(d.image) : d.image
         let out = try encodeImage(source, png: png, quality: reencodeQuality)
-        if Int64(out.count) > params.maxOriginalBytes { throw tooLarge }
+        if Int64(out.count) > effect.maxOriginalBytes { throw tooLarge }
         return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: d.image.width, height: d.image.height)
     }
 
-    let d = try decodeUpright(data, maxLong: params.maxDimensionPx, budget: budget)
+    let d = try decodeUpright(data, maxLong: Int(effect.maxDimensionPx), budget: budget)
     var image = d.image
     let png = d.alpha && hasTransparentPixel(image)
     if d.alpha && !png { image = try flattenedOnWhite(image) }
-    let qualities = (params.jpegQualities.isEmpty ? [85] : params.jpegQualities).map { max(1, min(100, $0)) }
+    let qualities = (effect.jpegQualities.isEmpty ? [85] : effect.jpegQualities.map(Int.init)).map { max(1, min(100, $0)) }
     let lowestQuality = qualities.last!
-    let minDim = max(1, params.minDimensionPx)
-    let shrinkPct = (1...99).contains(params.shrinkPercent) ? params.shrinkPercent : 80
+    let minDim = max(1, Int(effect.minDimensionPx))
+    let shrinkPct = (1...99).contains(Int(effect.shrinkPercent)) ? Int(effect.shrinkPercent) : 80
+    let maxCompressed = Int(effect.maxCompressedBytes)
     let initW = image.width
     let initH = image.height
 
@@ -382,14 +330,14 @@ func prepareImageObserved(
     if png {
         onCompressAttempt?(image.width, image.height, 100, true)
         let out = try encodeImage(image, png: true, quality: 100)
-        if out.count <= params.maxCompressedBytes {
+        if out.count <= maxCompressed {
             return PreparedImage(bytes: out, format: .png, width: image.width, height: image.height)
         }
     } else {
         for q in qualities {
             onCompressAttempt?(image.width, image.height, q, false)
             let out = try encodeImage(image, png: false, quality: q)
-            if out.count <= params.maxCompressedBytes {
+            if out.count <= maxCompressed {
                 return PreparedImage(bytes: out, format: .jpeg, width: image.width, height: image.height)
             }
         }
@@ -412,17 +360,17 @@ func prepareImageObserved(
         longSide = max(image.width, image.height)
         onCompressAttempt?(image.width, image.height, png ? 100 : lowestQuality, png)
         let out = try encodeImage(image, png: png, quality: lowestQuality)
-        if out.count <= params.maxCompressedBytes {
+        if out.count <= maxCompressed {
             return PreparedImage(bytes: out, format: png ? .png : .jpeg, width: image.width, height: image.height)
         }
     }
     // Real transparency that no PNG size within the floor could fit: JPEG on white, whole ladder at this size.
-    if png && params.transparentJpegFallback {
+    if png && effect.transparentJpegFallback {
         let flat = try flattenedOnWhite(image)
         for q in qualities {
             onCompressAttempt?(flat.width, flat.height, q, false)
             let out = try encodeImage(flat, png: false, quality: q)
-            if out.count <= params.maxCompressedBytes {
+            if out.count <= maxCompressed {
                 return PreparedImage(bytes: out, format: .jpeg, width: flat.width, height: flat.height)
             }
         }
@@ -436,13 +384,13 @@ private let preparing = DispatchQueue(label: "remote-agent.image-prepare", qos: 
 /// Prepares one picked image (`prepareImageNow`) after the ones asked for before it.
 public func prepareImage(
     _ data: Data,
-    params: ImagePrepareParams
+    effect: PBAttachmentPrepareImageEffect
 ) async throws -> PreparedImage {
     try await withCheckedThrowingContinuation { done in
         preparing.async {
             done.resume(with: Result {
                 try autoreleasepool {
-                    try prepareImageNow(data, params: params)
+                    try prepareImageNow(data, effect: effect)
                 }
             })
         }

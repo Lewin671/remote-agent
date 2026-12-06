@@ -5,13 +5,8 @@ import Testing
 @testable import RACore
 
 @Suite(.timeLimit(.minutes(2))) struct AgentsTests {
-    @Test func listsKnownClisInStableOrder() {
-        #expect(AGENTS.map(\.id) == ["codex", "claude", "agy"])
-        #expect(AGENTS.map(\.agent) == [.codex, .claude, .antigravity])
-        #expect(defaultAgent == .codex)
-    }
-
     @Test func mapsAgentEnumsToDisplayNames() {
+        #expect(defaultAgent == .codex)
         #expect(agentName(.codex) == "Codex")
         #expect(agentName(.claude) == "Claude Code")
         #expect(agentName(.antigravity) == "Antigravity")

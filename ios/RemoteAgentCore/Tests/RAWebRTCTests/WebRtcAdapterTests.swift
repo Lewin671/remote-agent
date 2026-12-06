@@ -79,26 +79,6 @@ import Testing
         #expect(normalizeCandidateSdp("   ", usernameFragment: "abcd") == "   ")
     }
 
-    @Test func isSrflxCandidateSdpTokenizesWhitespace() {
-        // Middle of line.
-        #expect(isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ srflx raddr 0.0.0.0 rport 0"))
-        // End of line (previously missed by `" typ srflx "` substring check).
-        #expect(isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ srflx"))
-        // Trailing CRLF and mixed whitespace.
-        #expect(isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ\tsrflx\r\n"))
-        #expect(isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ   srflx  "))
-
-        // Non-srflx types and false-positive token boundaries.
-        #expect(!isSrflxCandidateSdp("candidate:1 1 udp 2122260223 192.0.2.1 50000 typ host"))
-        #expect(!isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ relay"))
-        #expect(!isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ prflx"))
-        #expect(!isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 typ srflx2"))
-        #expect(!isSrflxCandidateSdp("candidate:1 1 udp 1686052607 203.0.113.9 50000 mytyp srflx"))
-        #expect(!isSrflxCandidateSdp("srflx typ"))
-        #expect(!isSrflxCandidateSdp("typ"))
-        #expect(!isSrflxCandidateSdp(""))
-    }
-
     @Test(.timeLimit(.minutes(1))) func pendingRegistrySingleResumeAndCancellation() async throws {
         let registry = PendingContinuationRegistry()
 

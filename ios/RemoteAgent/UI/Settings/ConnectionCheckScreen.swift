@@ -17,9 +17,7 @@ struct ConnectionCheckScreen: View {
     var body: some View {
         let settingsVM = context.core.settings
         let cc = settingsVM.connCheck
-        // Online first: those are the ones measured.
-        let byName = settingsVM.machines
-        let machines = byName.filter(\.online) + byName.filter { !$0.online }
+        let machines = settingsVM.machines
         let busy = cc.serverState == .checking || cc.machinesBusy
         SettingsPage {
             GroupCard {

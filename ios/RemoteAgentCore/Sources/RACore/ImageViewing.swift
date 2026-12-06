@@ -27,7 +27,7 @@ public func viewerNote(_ big: BigImage, sync: PBSessionImageSyncState) -> String
     case .offline: return L10n.imageLoadConnected()
     case .failed(let why): return L10n.imageIosDownloadFailed(reason: why)
     case .corrupt(let why): return L10n.imageIosVerificationFailed(reason: why)
-    case .retiredHistory: return retiredHistoryError
+    case .retiredHistory: return L10n.errorsThisHistoryUsesAnOldEncryptionFormatAndCan()
     }
 }
 
@@ -39,16 +39,29 @@ public func viewerCanRetry(_ big: BigImage) -> Bool {
     }
 }
 
-/// How fetching a display copy ended, as the viewer's state; the payload when it is there to decode.
-public func viewerOutcome(_ result: Result<ImageResult, any Error>, online: Bool) -> (
-    state: BigImage, payload: PBImagePayload?
+/// How fetching a display copy ended, as the viewer's state; the encoded bytes and format when ready.
+public func viewerOutcome(_ result: Result<PBSessionImageLoadedEffect, any Error>, online: Bool) -> (
+    state: BigImage, data: Data?, format: PBImageFormat
 ) {
     switch result {
-    case .success(.loaded(let payload)): return (.ready, payload)
-    case .success(.expired): return (.expired, nil)
-    case .success(.missing): return (.notSynced, nil)
-    case .success(.retiredHistory): return (.retiredHistory, nil)
-    case .success(.corrupt(let why)): return (.corrupt(why: why), nil)
-    case .failure(let error): return (online ? .failed(why: errorText(error)) : .offline, nil)
+    case .success(let res):
+        switch res.status {
+        case .ok:
+            return (.ready, res.data, res.format)
+        case .expired:
+            return (.expired, nil, .unspecified)
+        case .missing:
+            return (.notSynced, nil, .unspecified)
+        case .bad:
+            if res.retiredHistory { return (.retiredHistory, nil, .unspecified) }
+            let msg = res.hasErrorText ? renderCoreText(res.errorText) : ""
+            return (.corrupt(why: msg.isEmpty ? L10n.errorsInvalidCiphertextSignatureKeyOrContentVerificationFailed() : msg), nil, .unspecified)
+        default:
+            guard online else { return (.offline, nil, .unspecified) }
+            let rendered = res.hasErrorText ? renderCoreText(res.errorText) : ""
+            return (.failed(why: rendered.isEmpty ? L10n.connectionNoServer() : rendered), nil, .unspecified)
+        }
+    case .failure(let error):
+        return (online ? .failed(why: errorText(error)) : .offline, nil, .unspecified)
     }
 }

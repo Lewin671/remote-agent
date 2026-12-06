@@ -7,46 +7,43 @@ import Observation
 import RAProto
 import SwiftUI
 
-/// The appearance the user chose in settings; `system` follows the device.
-enum ThemeMode: String, Sendable, CaseIterable {
-    case system, light, dark
+extension PBThemePreference {
+    /// Normalizes `.unspecified` / unknown values to `.auto` (follow system).
+    var normalized: PBThemePreference {
+        switch self {
+        case .light, .dark: self
+        default: .auto
+        }
+    }
 
     /// For `preferredColorScheme`: nil leaves it to the system.
     var colorScheme: ColorScheme? {
         switch self {
-        case .system: nil
         case .light: .light
         case .dark: .dark
+        default: nil
         }
     }
 
-    var proto: PBThemePreference {
+    var storageValue: String {
         switch self {
-        case .system: .auto
-        case .light: .light
-        case .dark: .dark
+        case .light: "light"
+        case .dark: "dark"
+        default: "system"
         }
     }
 
-    static func from(_ proto: PBThemePreference) -> ThemeMode {
-        switch proto {
-        case .light: .light
-        case .dark: .dark
-        default: .system
+    init(storageValue: String) {
+        switch storageValue {
+        case "light": self = .light
+        case "dark": self = .dark
+        default: self = .auto
         }
     }
 }
 
 struct LocalSettings: Equatable, Sendable {
-    var theme: ThemeMode = .system
-    /// Push when a session waits for the user (approvals, questions, plans, popups).
-    var notifyAttention = true
-    /// Push when a turn ends.
-    var notifyTurnEnded = false
-    /// Show approval content in notifications and allow deciding there. Off by default.
-    var showContent = false
-    /// Web client address used in pairing QR codes; empty means derived from the server.
-    var webOrigin = ""
+    var theme: PBThemePreference = .auto
 }
 
 /// Reads and writes `LocalSettings`; views that read `settings` are redrawn when it changes.
@@ -58,11 +55,6 @@ final class SettingsStore {
 
     private enum Key {
         static let theme = "settings.theme"
-        static let attention = "settings.notify_attention"
-        static let turnEnded = "settings.notify_turn_ended"
-        static let content = "settings.notify_show_content"
-        static let web = "settings.web_origin"
-        static let all = [theme, attention, turnEnded, content, web]
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -74,28 +66,19 @@ final class SettingsStore {
     func update(_ change: (inout LocalSettings) -> Void) {
         var next = settings
         change(&next)
+        next.theme = next.theme.normalized
         guard next != settings else { return }
         settings = next
-        defaults.set(next.theme.rawValue, forKey: Key.theme)
-        defaults.set(next.notifyAttention, forKey: Key.attention)
-        defaults.set(next.notifyTurnEnded, forKey: Key.turnEnded)
-        defaults.set(next.showContent, forKey: Key.content)
-        defaults.set(next.webOrigin, forKey: Key.web)
+        defaults.set(next.theme.storageValue, forKey: Key.theme)
     }
 
     /// Back to the defaults, as on logging out.
     func clear() {
-        for key in Key.all { defaults.removeObject(forKey: key) }
+        defaults.removeObject(forKey: Key.theme)
         settings = LocalSettings()
     }
 
     private static func read(_ d: UserDefaults) -> LocalSettings {
-        let base = LocalSettings()
-        return LocalSettings(
-            theme: d.string(forKey: Key.theme).flatMap(ThemeMode.init(rawValue:)) ?? base.theme,
-            notifyAttention: d.object(forKey: Key.attention) as? Bool ?? base.notifyAttention,
-            notifyTurnEnded: d.object(forKey: Key.turnEnded) as? Bool ?? base.notifyTurnEnded,
-            showContent: d.object(forKey: Key.content) as? Bool ?? base.showContent,
-            webOrigin: d.string(forKey: Key.web) ?? base.webOrigin)
+        LocalSettings(theme: d.string(forKey: Key.theme).map(PBThemePreference.init(storageValue:)) ?? .auto)
     }
 }

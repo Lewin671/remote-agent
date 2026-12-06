@@ -4,38 +4,6 @@ import RAProto
 private let frameBytes = 16 << 10
 private let payloadBytes = frameBytes - 128
 
-/// Minimal platform sanity check before calling WebRTC SDP APIs; semantic validation lives in shared/peerwire.
-func validateMinimalSDP(_ raw: Data) throws -> String {
-    guard !raw.isEmpty, raw.count <= 60 * 1024 else { throw PathChanged() }
-    if raw.count >= 3, raw[0] == 0xEF, raw[1] == 0xBB, raw[2] == 0xBF {
-        throw PathChanged()
-    }
-    guard let text = String(data: raw, encoding: .utf8),
-          text.hasSuffix("\r\n"),
-          !text.unicodeScalars.contains(where: {
-              $0.value == 0x00 || $0.value == 0x0B || $0.value == 0x0C ||
-              $0.value == 0x85 || $0.value == 0x2028 || $0.value == 0x2029
-          }) else {
-        throw PathChanged()
-    }
-    var prevCR = false
-    for scalar in text.unicodeScalars {
-        if scalar.value == 0x0A {
-            if !prevCR { throw PathChanged() }
-            prevCR = false
-        } else if prevCR {
-            throw PathChanged()
-        } else if scalar.value == 0x0D {
-            prevCR = true
-        }
-    }
-    if prevCR { throw PathChanged() }
-    guard text.contains("m=application "), text.contains("a=fingerprint:sha-256 ") else {
-        throw PathChanged()
-    }
-    return text
-}
-
 /// Wakes writers waiting for the DataChannel buffer to drain without losing signals.
 final class AsyncSignal: @unchecked Sendable {
     private let lock = NSLock()
@@ -155,7 +123,6 @@ struct DirectChannelOptions: Sendable {
     var frame: @Sendable (Data) -> Void
     var closed: @Sendable (String) -> Void
     var probeReply: (@Sendable (Data) -> Void)? = nil
-    var clock: @Sendable () -> UInt64 = { UInt64(Date().timeIntervalSince1970 * 1000) }
     var monotonic: @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 }
     var autoTick: Bool = true
     var closeDispatch: @Sendable (@escaping @Sendable () -> Void) -> Void = { block in
@@ -323,16 +290,13 @@ final class DirectChannel: @unchecked Sendable {
         guard valid() else { throw PathChanged() }
         let sdp = offer ? try await pc.createOffer(iceRestart: restart) : try await pc.createAnswer()
         guard valid(), !sdp.isEmpty else { throw PathChanged() }
-        let raw = Data(sdp.utf8)
-        _ = try validateMinimalSDP(raw)
         try await pc.setLocalDescription(offer: offer, sdp: sdp)
         guard valid() else { throw PathChanged() }
-        return raw
+        return Data(sdp.utf8)
     }
 
     func remote(_ raw: Data, offer: Bool) async throws {
-        guard valid() else { throw PathChanged() }
-        let text = try validateMinimalSDP(raw)
+        guard valid(), !raw.isEmpty, let text = String(data: raw, encoding: .utf8) else { throw PathChanged() }
         try await pc.setRemoteDescription(offer: offer, sdp: text)
         guard valid() else { throw PathChanged() }
     }

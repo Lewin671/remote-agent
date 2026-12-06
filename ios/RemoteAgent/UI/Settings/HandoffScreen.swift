@@ -94,9 +94,6 @@ struct HandoffScreen: View {
             GroupLabel(L10n.securityTakeOverManagement())
             GroupNote(L10n.securitySaveTheNewRecoveryCodeFirstThenAskThe())
             GroupNote(iosAuthorityNotice)
-            #if DEBUG
-            if app.isDemo { AuthorityDemoCode(handoff: true) }
-            #endif
             if !app.isDemo {
                 if !vm.preparedCode.isEmpty {
                     RecoveryCodeFigure(

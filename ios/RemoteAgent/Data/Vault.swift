@@ -254,15 +254,6 @@ struct Vault: SecurityStoreV4Proxy, @unchecked Sendable {
             try KeychainStorage(service: service, kc: kc).read(account: account)
         }
     }
-
-    func readStoredBucketsForTest() -> [SecurityStoreBucketKey: SecurityStoreStoredBucket] {
-        lock.withLock {
-            guard let raw = try? KeychainStorage(service: service, kc: kc).read(account: KeychainAccount.buckets) else {
-                return [:]
-            }
-            return (try? SecurityStoreCodec.decodeBuckets(raw)) ?? [:]
-        }
-    }
     #endif
 }
 

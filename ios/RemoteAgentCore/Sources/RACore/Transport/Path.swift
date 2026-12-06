@@ -8,7 +8,6 @@ struct PathEnd: Sendable {
 protocol FrameStream: AnyObject, Sendable {
     func send(_ data: Data, done: @escaping @Sendable (Error?) -> Void)
     func cancel()
-    func close()
     func opened() async -> Bool
     func receive() async throws -> Data
     func ended() async -> PathEnd

@@ -64,23 +64,6 @@ import Testing
     }
 }
 
-/// Android's term/RedactTest.
-@Suite(.timeLimit(.minutes(2))) struct TerminalRedactTests {
-    @Test func logsOnlyTheSize() {
-        let m = "OSC Manipulate selection, invalid string 'sk-secret-token"
-        let out = terminalLogRedact(m)
-        #expect(!out.contains("secret"))
-        #expect(out == "terminal: emulator message of \(m.utf16.count) chars")
-    }
-
-    // --- not in Android's tests ---
-
-    @Test func countsAsAndroidDoes() {
-        #expect(terminalLogRedact(nil) == "terminal: emulator message of 0 chars")
-        #expect(terminalLogRedact("中😀") == "terminal: emulator message of 3 chars")
-    }
-}
-
 /// Android's term/TerminalFramesTest.
 @Suite(.timeLimit(.minutes(2))) struct TerminalFramesTests {
     private func output(_ text: String) -> PBTerminalDeliveredFrame {

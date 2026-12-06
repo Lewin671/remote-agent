@@ -25,7 +25,6 @@ public final class WebRtcFactory: RtcFactory, @unchecked Sendable {
         config.sdpSemantics = .unifiedPlan
         let observer = PeerObserver(listener: listener)
         guard let pc = Self.sdk.factory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: observer) else { throw SdkFailure.create }
-        observer.pc = pc
         return PeerConnection(pc: pc, observer: observer)
     }
 }
@@ -44,18 +43,6 @@ func normalizeCandidateSdp(_ candidate: String, usernameFragment: String) -> Str
     let tokens = trimmed.split(whereSeparator: \.isWhitespace)
     if tokens.contains("ufrag") { return candidate }
     return "\(trimmed) ufrag \(ufrag)"
-}
-
-/// Checks whether the candidate SDP contains adjacent `typ` and `srflx` whitespace-delimited tokens.
-func isSrflxCandidateSdp(_ sdp: String) -> Bool {
-    let tokens = sdp.split(whereSeparator: \.isWhitespace)
-    guard tokens.count >= 2 else { return false }
-    for idx in 1..<tokens.count {
-        if tokens[idx - 1] == "typ" && tokens[idx] == "srflx" {
-            return true
-        }
-    }
-    return false
 }
 
 /// Lock-protected registry of pending one-shot continuations for async ObjC WebRTC callbacks.
@@ -349,7 +336,6 @@ func parseDirectStatsReport(iceState: String, records: [DirectStatsRecord]) -> P
 
 private final class PeerObserver: NSObject, RTCPeerConnectionDelegate, @unchecked Sendable {
     let listener: any RtcPeerListener
-    weak var pc: RTCPeerConnection?
     init(listener: any RtcPeerListener) { self.listener = listener }
     func peerConnection(_ p: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {}
     func peerConnection(_ p: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
@@ -368,8 +354,7 @@ private final class PeerObserver: NSObject, RTCPeerConnectionDelegate, @unchecke
         listener.onIceCandidate(RtcIceCandidate(
             candidate: candidate.sdp,
             sdpMid: candidate.sdpMid ?? "",
-            sdpMLineIndex: Int(candidate.sdpMLineIndex),
-            isSrflx: isSrflxCandidateSdp(candidate.sdp)
+            sdpMLineIndex: Int(candidate.sdpMLineIndex)
         ))
     }
     func peerConnection(_ p: RTCPeerConnection, didFailToGatherIceCandidate event: RTCIceCandidateErrorEvent) {

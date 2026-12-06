@@ -6,9 +6,6 @@ import RAProto
 import SwiftUI
 
 /// The status graphic (design-system §2 「状态图形」).
-/// How a session stands, by colour family: running, waiting for you, idle, off.
-enum StatusTone: Sendable, CaseIterable { case run, wait, idle, off }
-
 enum StatusKind: Sendable, Equatable {
     /// 运行中: an ink ring, half open, turning; still when the system asks for less motion.
     case running

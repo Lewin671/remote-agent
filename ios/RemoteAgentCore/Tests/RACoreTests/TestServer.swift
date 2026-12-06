@@ -565,9 +565,9 @@ actor FakeDaemon {
         failReady(TestFailure("synthetic authority stream disconnected"))
         releaseTerminalReplay()
         ready = false
-        ws?.close()
+        ws?.cancel()
         ws = nil
-        for sock in termSockets { sock.close() }
+        for sock in termSockets { sock.cancel() }
         termSockets.removeAll()
     }
 

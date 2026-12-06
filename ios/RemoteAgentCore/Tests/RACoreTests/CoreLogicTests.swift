@@ -8,8 +8,8 @@ import Testing
     @Test func aRequestThatNeverLeftThePhoneNamesTheNetworkNotTheResolver() {
         let cause = URLError(.cannotFindHost)
         #expect(errorText(cause) == L10n.errorsIosCannotFindTheServerCheckYourNetwork())
-        #expect(unresolvedHost(cause))
-        #expect(!unresolvedHost(URLError(.timedOut)))
+        #expect(networkFailure(cause) == .unresolved)
+        #expect(networkFailure(URLError(.timedOut)) == .timedOut)
     }
 
     /// What Android says for java.net's failures, said for URLSession's.
@@ -20,7 +20,7 @@ import Testing
             .dataNotAllowed, .internationalRoamingOff,
         ] {
             #expect(errorText(URLError(code)) == L10n.errorsIosCannotFindTheServerCheckYourNetwork())
-            #expect(unresolvedHost(URLError(code)))
+            #expect(networkFailure(URLError(code)) == .unresolved)
         }
         #expect(errorText(URLError(.cannotConnectToHost)) == L10n.connectionNoServer())
         #expect(errorText(URLError(.timedOut)) == L10n.errorsConnectionTimedOut())
@@ -32,7 +32,6 @@ import Testing
     }
 
     @Test func anErrorOfTheAppsOwnIsSaidInItsOwnWords() {
-        #expect(errorText(CommandError("unimplemented", "这台电脑不支持")) == "这台电脑不支持")
         #expect(errorText(UserError(L10nMessage.errorsConnectionTimedOutReconnecting())) == L10n.errorsConnectionTimedOutReconnecting())
         // One without words is called by its type, never by NSError's sentence about it.
         struct Wordless: Error {}

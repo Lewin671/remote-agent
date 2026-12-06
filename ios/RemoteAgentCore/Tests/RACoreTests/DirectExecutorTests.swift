@@ -376,7 +376,7 @@ import Testing
         let beforeLate = emitted.items.count
 
         // Late SDK callbacks from pc1 must be suppressed and must not close pc2.
-        pc1.listener.onIceCandidate(RtcIceCandidate(candidate: "candidate:9 1 udp 1 192.0.2.9 9999 typ host", sdpMid: "0", sdpMLineIndex: 0, isSrflx: false))
+        pc1.listener.onIceCandidate(RtcIceCandidate(candidate: "candidate:9 1 udp 1 192.0.2.9 9999 typ host", sdpMid: "0", sdpMLineIndex: 0))
         pc1.listener.onConnectionStateChange(.failed)
         pc1.channels[0]?.set(.closed)
         await Task.yield()

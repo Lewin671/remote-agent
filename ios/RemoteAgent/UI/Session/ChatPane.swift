@@ -483,7 +483,7 @@ struct ChatPane: View {
             ChatActions(
                 image: { seq, index in nav.open(.image(session: sessionID, seq: seq, index: index)) },
                 session: { nav.open(.session(id: $0)) },
-                putBack: { requestId, _, _ in
+                putBack: { requestId in
                     Task {
                         await context.coreHost.putBackInput(sessionID: sessionID, requestID: requestId)
                     }

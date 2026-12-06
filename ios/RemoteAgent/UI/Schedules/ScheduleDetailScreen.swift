@@ -229,9 +229,9 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 GRow(L10n.scheduleWhen(), value: vm.timingText.rendered(), chevron: a.canEditDefinition, onTap: a.canEditDefinition ? onEditTiming : nil)
                 ToggleRow(L10n.scheduleNotifyOnCompletion(), isOn: Binding(get: { vm.notifyOnFinish }, set: { onSetNotify($0) })).disabled(!a.canToggleNotify)
                 if vm.hasLimits_p { GRow(L10n.sessionEnd(), value: vm.limitsText.rendered(), chevron: a.canEditDefinition, onTap: a.canEditDefinition ? onEditTiming : nil) }
-                let targetEditable = vm.targetType == .newSession ? a.canEditDefinition : (vm.machineOnline && !vm.targetSessionID.isEmpty)
+                let targetEditable = vm.targetType == .newSession ? a.canEditDefinition : (vm.canOpenTargetSession && !vm.targetSessionID.isEmpty)
                 GRow(vm.targetLabel.rendered(), value: vm.targetValue.rendered(), chevron: targetEditable, onTap: targetEditable ? {
-                    if vm.targetType == .newSession { onEditTarget() } else if vm.canOpenTargetSession && !vm.targetSessionID.isEmpty { onOpenSession(vm.targetSessionID, "", 0) }
+                    if vm.targetType == .newSession { onEditTarget() } else { onOpenSession(vm.targetSessionID, "", 0) }
                 } : nil)
                 let permEditable = vm.canEditPermissions && a.canEditDefinition
                 GRow(L10n.newSessionPermissions(), value: vm.permissionsText.rendered(), chevron: permEditable,

@@ -167,14 +167,10 @@ struct SessionScreen: View {
         let popup = header.status == .popup
         let machineID = header.machineID
         let actionError: String = {
-            for cmd in [actions.interrupt, actions.end] {
-                if cmd.status != .pending && !cmd.busy {
-                    if cmd.hasErrorText {
-                        let s = cmd.errorText.rendered()
-                        if !s.isEmpty { return s }
-                    }
-                    if !cmd.errorCode.isEmpty { return cmd.errorCode }
-                }
+            for cmd in [actions.interrupt, actions.end] where !cmd.isRunning {
+                let s = cmd.hasErrorText ? cmd.errorText.rendered() : ""
+                if !s.isEmpty { return s }
+                if !cmd.errorCode.isEmpty { return cmd.errorCode }
             }
             return ""
         }()
@@ -183,13 +179,13 @@ struct SessionScreen: View {
             if both {
                 HStack(spacing: 0) {
                     chatPane(vm: vm)
-                    TerminalPane(sessionId: id, running: true)
+                    TerminalPane(sessionId: id)
                         .background(TermColors.bg)
                         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.command, style: .continuous))
                         .padding(12)
                 }
             } else if term {
-                TerminalPane(sessionId: id, running: true)
+                TerminalPane(sessionId: id)
             } else {
                 chatPane(vm: vm)
             }

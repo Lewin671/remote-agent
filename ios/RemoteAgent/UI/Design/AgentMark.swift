@@ -76,17 +76,6 @@ extension AgentGlyph {
     /// The mark's outline on its own box, read once.
     var path: Path { Self.paths.value(for: self) }
     private static let paths = GlyphPaths()
-
-    /// The mark as a template image `side` points square, for where only an image fits, such as an item of a system menu.
-    func image(side: CGFloat) -> UIImage {
-        let drawn = AgentMarkShape(glyph: self).path(in: CGRect(x: 0, y: 0, width: side, height: side)).cgPath
-        let image = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { context in
-            UIColor.black.setFill()
-            context.cgContext.addPath(drawn)
-            context.cgContext.fillPath()
-        }
-        return image.withRenderingMode(.alwaysTemplate)
-    }
 }
 
 /// Each mark's path is parsed on first use and kept.

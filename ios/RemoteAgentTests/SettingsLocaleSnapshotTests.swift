@@ -56,7 +56,6 @@ import UIKit
                     ("retained-identity-denied", AnyView(RetainedIdentityDeniedScreen())),
                     ("removed", AnyView(RemovedScreen())),
                     ("account-security", AnyView(AccountSecurityScreen())),
-                    ("recovery-code", AnyView(AccountSecurityScreen(initialSubpage: .rotateRecovery))),
                     ("handoff", AnyView(HandoffScreen())),
                     ("add-device", AnyView(AddDeviceScreen())),
                     ("local-errors", AnyView(ScrollView {

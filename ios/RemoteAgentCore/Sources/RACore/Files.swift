@@ -173,7 +173,7 @@ public enum PickedFile {
         while true {
             let more = try autoreleasepool {
                 try Task.checkCancellation()
-                let chunk = try handle.read(upToCount: defaultChunkBytes) ?? Data()
+                let chunk = try handle.read(upToCount: 768 * 1024) ?? Data()
                 try Task.checkCancellation()
                 if chunk.isEmpty { return false }
                 hashed += Int64(chunk.count)

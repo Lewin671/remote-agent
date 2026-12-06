@@ -1,4 +1,5 @@
 import Foundation
+import RAProto
 import Testing
 
 @testable import RemoteAgent
@@ -13,33 +14,22 @@ import Testing
         defer { defaults().removePersistentDomain(forName: suite) }
         let s = SettingsStore(defaults: defaults()).settings
         #expect(s == LocalSettings())
-        #expect(s.theme == .system)
-        #expect(s.notifyAttention)
-        #expect(!s.notifyTurnEnded)
-        // Content in notifications is something the user turns on.
-        #expect(!s.showContent)
-        #expect(s.webOrigin.isEmpty)
+        #expect(s.theme == .auto)
     }
 
     @Test func aChangeIsStoredAndReadByTheNextStore() {
         defer { defaults().removePersistentDomain(forName: suite) }
         let store = SettingsStore(defaults: defaults())
-        store.update {
-            $0.theme = .dark
-            $0.notifyAttention = false
-            $0.notifyTurnEnded = true
-            $0.showContent = true
-            $0.webOrigin = "https://web.example.com"
-        }
+        store.update { $0.theme = .dark }
         #expect(store.settings.theme == .dark)
         let next = SettingsStore(defaults: defaults()).settings
-        #expect(next == LocalSettings(theme: .dark, notifyAttention: false, notifyTurnEnded: true, showContent: true, webOrigin: "https://web.example.com"))
+        #expect(next == LocalSettings(theme: .dark))
     }
 
     @Test func clearGoesBackToTheDefaults() {
         defer { defaults().removePersistentDomain(forName: suite) }
         let store = SettingsStore(defaults: defaults())
-        store.update { $0.theme = .light; $0.showContent = true }
+        store.update { $0.theme = .light }
         store.clear()
         #expect(store.settings == LocalSettings())
         #expect(SettingsStore(defaults: defaults()).settings == LocalSettings())
@@ -48,12 +38,12 @@ import Testing
     @Test func aStoredValueThatIsNotAThemeFallsBackToTheSystems() {
         defer { defaults().removePersistentDomain(forName: suite) }
         defaults().set("sepia", forKey: "settings.theme")
-        #expect(SettingsStore(defaults: defaults()).settings.theme == .system)
+        #expect(SettingsStore(defaults: defaults()).settings.theme == .auto)
     }
 
     @Test func themeModesMapToColorSchemes() {
-        #expect(ThemeMode.system.colorScheme == nil)
-        #expect(ThemeMode.light.colorScheme == .light)
-        #expect(ThemeMode.dark.colorScheme == .dark)
+        #expect(PBThemePreference.auto.colorScheme == nil)
+        #expect(PBThemePreference.light.colorScheme == .light)
+        #expect(PBThemePreference.dark.colorScheme == .dark)
     }
 }

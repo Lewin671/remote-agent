@@ -62,12 +62,6 @@ public protocol CipherCache: Sendable {
 }
 
 extension CipherCache {
-    public func eventPage(sessionId: String, afterSeq: UInt64) async throws -> [Data] {
-        try await eventPage(sessionId: sessionId, afterSeq: afterSeq, limit: cipherEventPageLimit)
-    }
-    public func newestEvents(sessionId: String) async throws -> [Data] {
-        try await newestEvents(sessionId: sessionId, limit: cipherEventPageLimit)
-    }
     public func eventsBefore(sessionId: String, beforeSeq: UInt64, limit: Int) async throws -> [Data] { [] }
     public func dropMachineEventCaches(machineId: String) async {}
     public func keepOwner(sessionId: String, machineId: String) async {}

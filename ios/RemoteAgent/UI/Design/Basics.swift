@@ -167,110 +167,19 @@ func projectName(_ key: String) -> String {
     key.split(separator: "/").last.map(String.init) ?? L10n.projectsUnknown()
 }
 
-/// The icon at the head of a device's row (design-system §6 「设备行」): the
-/// SF Symbol in `ink2`, no coloured tile. It grows with the row's text.
-struct DeviceIcon: View {
-    private let symbol: String
-
-    init(_ symbol: String) { self.symbol = symbol }
-
-    var body: some View {
-        Image(systemName: symbol)
-            .font(.body)
-            .foregroundStyle(DS.ink2)
-            .frame(minWidth: 26)
-            .accessibilityHidden(true)
-    }
-}
-
-/// A small pill of metadata; 44 pt tall to the finger when it can be tapped.
-struct Chip: View {
-    enum Tone: Sendable { case plain, warn, auto, danger }
-
-    private let text: String
-    private let tone: Tone
-    private let action: (() -> Void)?
-
-    init(_ text: String, tone: Tone = .plain, action: (() -> Void)? = nil) {
-        self.text = text
-        self.tone = tone
-        self.action = action
-    }
-
-    var body: some View {
-        let (ink, back): (Color, Color) = switch tone {
-        case .plain: (DS.ink2, DS.fill)
-        case .warn: (DS.orangeInk, DS.orangeSoft)
-        case .auto: (DS.blue, DS.fill)
-        case .danger: (DS.red, DS.fill)
-        }
-        let pill = Text(text).font(.footnote).ink(ink).lineLimit(1)
-            .padding(.horizontal, 9).padding(.vertical, 4)
-            .background(back, in: Capsule())
-        if let action {
-            Button(action: action) { pill.hitTarget(minWidth: 0) }.buttonStyle(PressStyle())
-        } else {
-            pill
-        }
-    }
-}
-
-/// A box with a 1 pt outline, radius 10.
-struct Bordered<Content: View>: View {
-    private let content: Content
-
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
-
-    var body: some View {
-        content.padding(12)
-            .overlay(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous).strokeBorder(DS.sep, lineWidth: 1))
-    }
-}
-
-/// A row at least 44 pt tall with the page's side padding; tappable when it has an action.
-struct Row44<Content: View>: View {
-    private let action: (() -> Void)?
-    private let content: Content
-
-    init(action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
-        self.action = action
-        self.content = content()
-    }
-
-    var body: some View {
-        let row = HStack(spacing: 12) { content }
-            .padding(.horizontal, DS.Space.l).padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: DS.minHit, alignment: .leading)
-        if let action {
-            Button(action: action) { row }.buttonStyle(RowPressStyle())
-        } else {
-            row
-        }
-    }
-}
-
 /// A code or command block outside the terminal: `gbg`, radius 14, mono (design-system §2, §6).
 struct Code: View {
     private let text: String
-    private let maxLines: Int?
-    private let background: Color?
-    private let border: Bool
 
-    init(_ text: String, maxLines: Int? = nil, background: Color? = nil, border: Bool = false) {
+    init(_ text: String) {
         self.text = text
-        self.maxLines = maxLines
-        self.background = background
-        self.border = border
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous)
         Text(text).font(.footnote.monospaced()).ink(DS.ink2)
-            .lineLimit(maxLines)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10).padding(.vertical, 7)
-            .background(background ?? DS.gbg, in: shape)
-            .overlay { if border { shape.strokeBorder(DS.sep, lineWidth: 1) } }
+            .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.code, style: .continuous))
     }
 }
 

@@ -292,10 +292,8 @@ public enum L10n {
     public static func errorsImageContentDoesNotMatchItsFormat(locale: String = MessageLocale.current) -> String { f("errors_image_content_does_not_match_its_format", locale) }
     public static func errorsInvalidCiphertextSignatureKeyOrContentVerificationFailed(locale: String = MessageLocale.current) -> String { f("errors_invalid_ciphertext_signature_key_or_content_verification_failed", locale) }
     public static func errorsInvalidCommand(locale: String = MessageLocale.current) -> String { f("errors_invalid_command", locale) }
-    public static func errorsIosAlreadyRegisteringWaitForTheResult(value: String, locale: String = MessageLocale.current) -> String { f("errors_ios_already_registering_wait_for_the_result", locale, [value]) }
     public static func errorsIosCannotFindTheServerCheckYourNetwork(locale: String = MessageLocale.current) -> String { f("errors_ios_cannot_find_the_server_check_your_network", locale) }
     public static func errorsIosInvalidServerAddress(locale: String = MessageLocale.current) -> String { f("errors_ios_invalid_server_address", locale) }
-    public static func errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe(locale: String = MessageLocale.current) -> String { f("errors_ios_joining_canceled_the_old_request_may_still_occupy_the", locale) }
     public static func errorsIosRecoveryRequestStateMayBeOutOfDateConnect(locale: String = MessageLocale.current) -> String { f("errors_ios_recovery_request_state_may_be_out_of_date_connect", locale) }
     public static func errorsIosSecureConnectionFailed(value: String, locale: String = MessageLocale.current) -> String { f("errors_ios_secure_connection_failed", locale, [value]) }
     public static func errorsIosTerminalClosed(locale: String = MessageLocale.current) -> String { f("errors_ios_terminal_closed", locale) }
@@ -1776,7 +1774,6 @@ public enum L10n {
     public static func terminalIosKeyboardHint(locale: String = MessageLocale.current) -> String { f("terminal_ios_keyboard_hint", locale) }
     public static func terminalIosKeys(locale: String = MessageLocale.current) -> String { f("terminal_ios_keys", locale) }
     public static func terminalIosLeaveHistory(locale: String = MessageLocale.current) -> String { f("terminal_ios_leave_history", locale) }
-    public static func terminalIosNotRunning(locale: String = MessageLocale.current) -> String { f("terminal_ios_not_running", locale) }
     public static func terminalIosPaused(locale: String = MessageLocale.current) -> String { f("terminal_ios_paused", locale) }
     public static func terminalIosRestoreHint(locale: String = MessageLocale.current) -> String { f("terminal_ios_restore_hint", locale) }
     public static func terminalIosRetryHistory(locale: String = MessageLocale.current) -> String { f("terminal_ios_retry_history", locale) }
@@ -2371,10 +2368,8 @@ public enum L10nMessage {
     public static func errorsImageContentDoesNotMatchItsFormat() -> LocalizedMessage { .init(key: "errors_image_content_does_not_match_its_format") }
     public static func errorsInvalidCiphertextSignatureKeyOrContentVerificationFailed() -> LocalizedMessage { .init(key: "errors_invalid_ciphertext_signature_key_or_content_verification_failed") }
     public static func errorsInvalidCommand() -> LocalizedMessage { .init(key: "errors_invalid_command") }
-    public static func errorsIosAlreadyRegisteringWaitForTheResult(value: String) -> LocalizedMessage { .init(key: "errors_ios_already_registering_wait_for_the_result", arguments: [.string(value)]) }
     public static func errorsIosCannotFindTheServerCheckYourNetwork() -> LocalizedMessage { .init(key: "errors_ios_cannot_find_the_server_check_your_network") }
     public static func errorsIosInvalidServerAddress() -> LocalizedMessage { .init(key: "errors_ios_invalid_server_address") }
-    public static func errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe() -> LocalizedMessage { .init(key: "errors_ios_joining_canceled_the_old_request_may_still_occupy_the") }
     public static func errorsIosRecoveryRequestStateMayBeOutOfDateConnect() -> LocalizedMessage { .init(key: "errors_ios_recovery_request_state_may_be_out_of_date_connect") }
     public static func errorsIosSecureConnectionFailed(value: String) -> LocalizedMessage { .init(key: "errors_ios_secure_connection_failed", arguments: [.string(value)]) }
     public static func errorsIosTerminalClosed() -> LocalizedMessage { .init(key: "errors_ios_terminal_closed") }
@@ -3855,7 +3850,6 @@ public enum L10nMessage {
     public static func terminalIosKeyboardHint() -> LocalizedMessage { .init(key: "terminal_ios_keyboard_hint") }
     public static func terminalIosKeys() -> LocalizedMessage { .init(key: "terminal_ios_keys") }
     public static func terminalIosLeaveHistory() -> LocalizedMessage { .init(key: "terminal_ios_leave_history") }
-    public static func terminalIosNotRunning() -> LocalizedMessage { .init(key: "terminal_ios_not_running") }
     public static func terminalIosPaused() -> LocalizedMessage { .init(key: "terminal_ios_paused") }
     public static func terminalIosRestoreHint() -> LocalizedMessage { .init(key: "terminal_ios_restore_hint") }
     public static func terminalIosRetryHistory() -> LocalizedMessage { .init(key: "terminal_ios_retry_history") }
@@ -4372,7 +4366,6 @@ errors.executed_result_unavailable,errors.history_could_not_continue_loading_ret
 errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
 errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
 errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
-errors.ios_joining_canceled_the_old_request_may_still_occupy_the
 errors.ios_recovery_request_state_may_be_out_of_date_connect,errors.ios_terminal_closed
 errors.ios_this_deletes_the_account_keys_and_cache_on_this,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
@@ -4759,14 +4752,14 @@ terminal.confirm_rebuild_input_body,terminal.confirm_rebuild_restart_body,termin
 terminal.connecting,terminal.disconnected,terminal.down,terminal.earlier,terminal.enter,terminal.fit,terminal.fit_short
 terminal.fresh,terminal.fresh_live,terminal.history,terminal.history_closed,terminal.history_expired
 terminal.history_start,terminal.ios_fit_hint,terminal.ios_font,terminal.ios_font_larger,terminal.ios_font_smaller
-terminal.ios_hide_details,terminal.ios_keyboard_hint,terminal.ios_keys,terminal.ios_leave_history
-terminal.ios_not_running,terminal.ios_paused,terminal.ios_restore_hint,terminal.ios_retry_history,terminal.ios_screen
-terminal.ios_screen_hint,terminal.ios_wait_connection,terminal.keyboard,terminal.left,terminal.live,terminal.read_failed
-terminal.reading,terminal.readonly,terminal.reconnect,terminal.replay_overflow,terminal.restore,terminal.right
-terminal.size_changed,terminal.size_note,terminal.up,terminal.view_details,time.just_now,time.today,time.tomorrow
-time.yesterday,tools.background,tools.background_agent,tools.background_returned,tools.background_terminal
-tools.background_timeout,tools.background_turn,tools.command,tools.ios_edit,tools.status_unknown,tools.tool
-tools.waiting_sync,transport.card_relay,transport.conn_footer_unsupported_app,transport.conn_footer_unsupported_browser
+terminal.ios_hide_details,terminal.ios_keyboard_hint,terminal.ios_keys,terminal.ios_leave_history,terminal.ios_paused
+terminal.ios_restore_hint,terminal.ios_retry_history,terminal.ios_screen,terminal.ios_screen_hint
+terminal.ios_wait_connection,terminal.keyboard,terminal.left,terminal.live,terminal.read_failed,terminal.reading
+terminal.readonly,terminal.reconnect,terminal.replay_overflow,terminal.restore,terminal.right,terminal.size_changed
+terminal.size_note,terminal.up,terminal.view_details,time.just_now,time.today,time.tomorrow,time.yesterday
+tools.background,tools.background_agent,tools.background_returned,tools.background_terminal,tools.background_timeout
+tools.background_turn,tools.command,tools.ios_edit,tools.status_unknown,tools.tool,tools.waiting_sync
+transport.card_relay,transport.conn_footer_unsupported_app,transport.conn_footer_unsupported_browser
 transport.detail_daemon_disabled,transport.detail_relay_only,transport.diag_active_path,transport.diag_channel
 transport.diag_check_path,transport.diag_check_peer,transport.diag_check_retry,transport.diag_close_background
 transport.diag_close_dc_closed,transport.diag_close_disabled,transport.diag_close_engine
@@ -4881,7 +4874,6 @@ dock.question_progress=i:count,i:index
 dock.selected=i:count
 dock.submit_failed=s:reason
 dock.submit_selected=i:count
-errors.ios_already_registering_wait_for_the_result=s:value
 errors.ios_secure_connection_failed=s:value
 errors.remote_agent_on_is_out_of_date_update_it=s:value
 errors.server_returned=s:value

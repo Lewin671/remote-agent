@@ -48,7 +48,6 @@ import UIKit
             let fitted = AgentMarkShape(glyph: glyph).path(in: CGRect(x: 0, y: 0, width: 20, height: 20)).boundingRect
             #expect(CGRect(x: -0.01, y: -0.01, width: 20.02, height: 20.02).contains(fitted), "\(agent)")
             #expect(abs(fitted.midX - 10) < 2 && abs(fitted.midY - 10) < 2, "\(agent)")
-            #expect(glyph.image(side: 17).size == CGSize(width: 17, height: 17))
         }
         // A CLI without a mark draws none.
         #expect(AgentGlyph(.unspecified) == nil)

@@ -38,11 +38,6 @@ func shouldDismissQuestionScreen(baseline: UInt64?, current: UInt64, isLastStep:
     shouldCloseAfterCommandSuccess(baseline: baseline, current: current) && isLastStep
 }
 
-/// Pure rule: multi-select questions require at least one chosen option before submitting.
-func shouldSubmitMultiSelect(_ optionNums: [Int32]) -> Bool {
-    !optionNums.isEmpty
-}
-
 /// Approval metadata + Core command state needed to decide or render a submitted decision line.
 struct ApprovalTarget {
     let isHome: Bool

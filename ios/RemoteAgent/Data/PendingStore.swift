@@ -12,11 +12,6 @@ import Foundation
 import RACore
 import RAProto
 
-/// Disk quota for pending drafts, outbox records, and local attachment blobs.
-enum PendingPolicy {
-    static let draftLimit = ImageDiskPolicy.draftLimit
-}
-
 final class PendingStore: @unchecked Sendable {
     private static let blobMagic = Data("RABLOB1\0".utf8)
     private static let blobHeaderSize = 20 // 8 magic + 8 plainSize + 4 chunkSize
@@ -53,7 +48,7 @@ final class PendingStore: @unchecked Sendable {
     init(
         directory: URL = PendingStore.defaultDirectory,
         vault: Vault = Vault(),
-        limit: Int64 = PendingPolicy.draftLimit
+        limit: Int64 = ImageDiskPolicy.draftLimit
     ) {
         self.directory = directory
         self.vault = vault
@@ -70,7 +65,7 @@ final class PendingStore: @unchecked Sendable {
     }
 
     /// In-memory store for `-demo` mode and unit tests: touches neither Keychain nor permanent storage.
-    static func ephemeral(limit: Int64 = PendingPolicy.draftLimit) -> PendingStore {
+    static func ephemeral(limit: Int64 = ImageDiskPolicy.draftLimit) -> PendingStore {
         PendingStore(ephemeralLimit: limit)
     }
 
@@ -131,7 +126,7 @@ final class PendingStore: @unchecked Sendable {
                 return .with {
                     $0.opID = opID
                     $0.errorKind = .other
-                    $0.errorDetail = Self.asciiErrorDetail(error)
+                    $0.errorDetail = coreErrorDetail(error)
                 }
             }
 
@@ -193,13 +188,6 @@ final class PendingStore: @unchecked Sendable {
                         localRefs.append("bmk:\(stem)")
                     }
                 }
-                if let videoDirs = try? fm.contentsOfDirectory(at: videosDir, includingPropertiesForKeys: [.isDirectoryKey]) {
-                    for dir in videoDirs {
-                        let name = dir.lastPathComponent
-                        if name.hasPrefix(".") { continue }
-                        localRefs.append("vid:\(name)")
-                    }
-                }
             }
 
             return .with {
@@ -238,7 +226,7 @@ final class PendingStore: @unchecked Sendable {
                 return .with {
                     $0.opID = opID; $0.bucket = bucket; $0.key = key
                     $0.found = false; $0.errorKind = attachmentIOErrorKind(for: error)
-                    $0.errorDetail = Self.asciiErrorDetail(error)
+                    $0.errorDetail = coreErrorDetail(error)
                 }
             }
 
@@ -256,7 +244,7 @@ final class PendingStore: @unchecked Sendable {
                 return .with {
                     $0.opID = opID; $0.bucket = bucket; $0.key = key
                     $0.found = false; $0.errorKind = .other
-                    $0.errorDetail = Self.asciiErrorDetail(error)
+                    $0.errorDetail = coreErrorDetail(error)
                 }
             }
 
@@ -309,7 +297,7 @@ final class PendingStore: @unchecked Sendable {
                     $0.opID = opID; $0.bucket = bucket; $0.key = key
                     $0.ok = false
                     $0.errorKind = attachmentIOErrorKind(for: error)
-                    $0.errorDetail = Self.asciiErrorDetail(error)
+                    $0.errorDetail = coreErrorDetail(error)
                 }
             }
         }
@@ -782,9 +770,6 @@ final class PendingStore: @unchecked Sendable {
                 } else if let id = Self.refID(ref, prefix: "bmk:") {
                     if ephemeral { memBookmarks.removeValue(forKey: ref) }
                     else { try? fm.removeItem(at: blobsDir.appending(path: id).appendingPathExtension("bmk")) }
-                } else if let id = Self.refID(ref, prefix: "vid:") {
-                    // Clean up any leftover pre-encryption dev-build video folders reported by list().
-                    try? fm.removeItem(at: videosDir.appending(path: id, directoryHint: .isDirectory))
                 }
             }
         }
@@ -796,7 +781,6 @@ final class PendingStore: @unchecked Sendable {
     private var draftsDir: URL { v1Root.appending(path: "drafts", directoryHint: .isDirectory) }
     private var outboxDir: URL { v1Root.appending(path: "outbox", directoryHint: .isDirectory) }
     private var blobsDir: URL { v1Root.appending(path: "blobs", directoryHint: .isDirectory) }
-    private var videosDir: URL { v1Root.appending(path: "videos", directoryHint: .isDirectory) }
 
     private func recordURL(bucket: PBDraftStorageBucket, key: String) -> URL {
         let dir = bucket == .outbox ? outboxDir : draftsDir
@@ -918,10 +902,6 @@ final class PendingStore: @unchecked Sendable {
 
     private static func blobAAD(ref: String, plainSize: Int64, chunkIndex: Int) -> Data {
         Data("\(ref):\(plainSize):\(chunkIndex)".utf8)
-    }
-
-    static func asciiErrorDetail(_ error: any Error) -> String {
-        coreErrorDetail(error)
     }
 
     // MARK: - Sealing

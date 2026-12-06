@@ -118,7 +118,7 @@ struct MachineStorageContent: View {
         let busy = vm.savePending || !vm.editable
         let enabled = !busy
         let quotaLabel = s.limitLabel.rendered()
-            .or(s.quotaChoices.first(where: \.selected)?.label.rendered() ?? wholeBytes(s.selectedQuotaBytes))
+            .or(s.quotaChoices.first(where: \.selected)?.label.rendered() ?? "")
         let usedText = s.usedTotalText.rendered().or("—")
         let uploaded = s.uploadedText.rendered().or("—")
         let uploadedDetail = s.uploadedDetail.rendered()
@@ -197,7 +197,7 @@ struct MachineStorageContent: View {
         SheetHead(L10n.settingsStorageLimit())
         ForEach(Array(choices.enumerated()), id: \.offset) { idx, c in
             ListItem(
-                c.label.rendered().or(wholeBytes(c.bytes)),
+                c.label.rendered(),
                 checked: c.selected,
                 last: idx == choices.count - 1
             ) {

@@ -117,10 +117,3 @@ public func terminalSteps(_ batch: [PBTerminalDeliveredFrame]) -> [TerminalStep]
     flush()
     return steps
 }
-
-/// The emulator's messages can quote terminal output (a bad OSC 52 payload,
-/// an unknown control string): only their size is logged. The size is in
-/// UTF-16 units, as Android counts it.
-public func terminalLogRedact(_ message: String?) -> String {
-    "terminal: emulator message of \(message?.utf16.count ?? 0) chars"
-}

@@ -62,9 +62,3 @@ public final class CoreClient: @unchecked Sendable {
 public func scopeHmacKey(localKey: Data) -> Data {
     deriveScopeKey(key: localKey, purpose: "home-scope")
 }
-
-/// Encodes a core scope key (`""` for all projects, otherwise a project path) as an opaque token.
-public func encodeScopeToken(scopeKey: String, hmacKey: Data) -> String {
-    if scopeKey.isEmpty { return "all" }
-    return "project:" + hmacSha256(key: hmacKey, Data(scopeKey.utf8)).hex
-}

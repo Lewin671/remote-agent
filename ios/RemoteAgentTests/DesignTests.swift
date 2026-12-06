@@ -7,6 +7,18 @@ import UIKit
 
 @testable import RemoteAgent
 
+private extension RGBA {
+    var luminance: Double {
+        func linear(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+
+    func contrast(with other: RGBA) -> Double {
+        let (hi, lo) = (max(luminance, other.luminance), min(luminance, other.luminance))
+        return (hi + 0.05) / (lo + 0.05)
+    }
+}
+
 @Suite struct DesignTests {
     @Test func contrastIsTheWcagRatio() {
         #expect(abs(RGBA(0x000000).contrast(with: RGBA(0xFFFFFF)) - 21) < 0.001)
@@ -66,17 +78,18 @@ import UIKit
     }
 }
 
-@Suite struct ConnectionBannerPresentationTests {
+@MainActor
+@Suite struct ConnectionStripTests {
     @Test func resolvesCoreConnBannerAndClockSkewText() {
         var conn = PBConnectionViewModel()
-        #expect(ConnectionBannerPresentation.resolve(connection: conn) == nil)
+        #expect(ConnectionStrip.stripData(for: conn) == nil)
 
         conn.banner = .with {
             $0.visible = true
             $0.kind = .noNetwork
             $0.text = .with { $0.key = "connection.no_network_empty" }
         }
-        let noNet = ConnectionBannerPresentation.resolve(connection: conn)
+        let noNet = ConnectionStrip.stripData(for: conn)
         #expect(noNet?.symbol == "wifi.slash")
         #expect(noNet?.showDetails == false)
         #expect(noNet?.text == L10n.connectionNoNetworkEmpty())
@@ -89,7 +102,7 @@ import UIKit
             $0.text = .with { $0.key = "connection.server_retrying" }
             $0.detailText = .with { $0.literal = "Server error: 503" }
         }
-        let errBanner = ConnectionBannerPresentation.resolve(connection: conn)
+        let errBanner = ConnectionStrip.stripData(for: conn)
         #expect(errBanner?.tone == .error)
         #expect(errBanner?.symbol == "xmark")
         #expect(errBanner?.showDetails == true)
@@ -97,7 +110,7 @@ import UIKit
 
         conn.clearBanner()
         conn.clockSkewNotice = .with { $0.key = "errors.this_device_s_clock_is_behind_the_account_state" }
-        let skew = ConnectionBannerPresentation.resolve(connection: conn)
+        let skew = ConnectionStrip.stripData(for: conn)
         #expect(skew?.tone == .attention)
         #expect(skew?.symbol == "clock")
         #expect(skew?.text == L10n.errorsThisDeviceSClockIsBehindTheAccountState())

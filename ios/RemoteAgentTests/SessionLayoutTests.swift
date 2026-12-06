@@ -255,7 +255,7 @@ import UIKit
                 let pick = SegPick(names, marks: [.codex, .claude, .antigravity], selected: .constant(0)).environment(\.dynamicTypeSize, size)
                 let picked = try await fitted(pick, width: width)
                 #expect(picked.width <= width + 0.5, "\(size) in \(width): the CLI picker is wider than the screen")
-                let heading = GroupLabel("Computer", action: "All devices") {}.environment(\.dynamicTypeSize, size)
+                let heading = GroupLabel("Computer", trailing: "All devices").environment(\.dynamicTypeSize, size)
                 #expect(try await fitted(heading, width: width).width <= width + 0.5, "\(size) in \(width): the heading")
                 let row = GRow("Claude Code", value: "· 5 hr", chevron: true, valueLines: 1) {}
                     .valueLead { Text("8% left").font(.subheadline) }

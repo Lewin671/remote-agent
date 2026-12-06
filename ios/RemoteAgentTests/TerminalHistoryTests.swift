@@ -113,10 +113,10 @@ import UIKit
 
         // Empty capture leaves idle.
         h.dispatch(.open)
-        #expect(h.state.phase == .opening && h.state.opening && !h.state.open && h.state.reading)
+        #expect(h.state.phase == .opening && h.state.opening && !h.state.open)
         #expect(h.sent.count == 1 && h.sent[0].cursor.isEmpty)
         h.dispatch(.pageReceived, page: page(h.sent[0].id))
-        #expect(h.state.phase == .idle && h.state.pages.isEmpty && !h.state.reading)
+        #expect(h.state.phase == .idle && h.state.pages.isEmpty)
 
         // First page opens; stale reply is ignored; earlier page prepends.
         h.dispatch(.open)
@@ -165,12 +165,12 @@ import UIKit
         let timer = h.scheduledTimers.first { $0.kind == .terminalHistoryTimeout }
         #expect(timer != nil)
         h.fireTimer(timer!)
-        #expect(h.state.phase == .openingFailed && h.state.canRetry && !h.state.pending)
+        #expect(h.state.phase == .openingFailed && h.state.canRetry)
         #expect(!renderCoreText(h.state.statusText).isEmpty)
 
         // Disconnected while openingFailed resets to idle.
         h.dispatch(.disconnected)
-        #expect(h.state.phase == .idle && !h.state.reading)
+        #expect(h.state.phase == .idle)
     }
 
     /// Core-parsed SGR runs render into expected UIKit foreground/background/trait attributes.

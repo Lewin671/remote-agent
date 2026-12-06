@@ -127,7 +127,7 @@ final class FakePC: RtcPeerConnection, @unchecked Sendable {
         lock.withLock { local = true }
         let works = net.stunWorks
         net.deliveryQueue.async { [self] in
-            if works { listener.onIceCandidate(RtcIceCandidate(candidate: "candidate:1 1 udp 1686052607 203.0.113.9 50000 typ srflx raddr 0.0.0.0 rport 0", sdpMid: "0", sdpMLineIndex: 0, isSrflx: true)) }
+            if works { listener.onIceCandidate(RtcIceCandidate(candidate: "candidate:1 1 udp 1686052607 203.0.113.9 50000 typ srflx raddr 0.0.0.0 rport 0", sdpMid: "0", sdpMLineIndex: 0)) }
             listener.onIceGatheringComplete()
         }
         try await tryConnect()

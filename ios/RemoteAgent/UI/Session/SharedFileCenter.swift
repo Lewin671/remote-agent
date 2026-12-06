@@ -241,8 +241,6 @@ final class SharedFileCenter {
         }
     }
 
-    func usedBytes() -> Int64 { store.usedBytes() }
-
     // MARK: Using a copy
 
     private func existingCopy(_ key: SharedFileKey, name: String) -> URL? {

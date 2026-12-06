@@ -163,7 +163,6 @@ actor CoreHost {
     var executor: (any CoreHostExecutor)?
     let accountBox: OSAllocatedUnfairLock<Account>
     nonisolated let sharedSecurityExecutor: SecurityExecutor?
-    nonisolated let sharedSecurityClient: SecurityClient?
     var securityCallbacks = SecurityHostCallbacks()
     let closedFlag: OSAllocatedUnfairLock<Bool>
     let lifecycleChain = SerialChain()
@@ -236,7 +235,6 @@ actor CoreHost {
     var demoDaemonSettings: PBDaemonSettings?
     var demoMachineStatusCalls = 0
     private var debugEventObserver: (@Sendable (PBCoreEvent) -> Void)?
-    private var debugEffectObserver: (@Sendable ([PBCoreEffect]) -> Void)?
     private var navigateSuspendHookForTesting: (@Sendable () async -> Void)?
     #endif
 
@@ -262,7 +260,6 @@ actor CoreHost {
         client: CoreClient,
         executor: (any CoreHostExecutor)?,
         sharedSecurityExecutor: SecurityExecutor? = nil,
-        sharedSecurityClient: SecurityClient? = nil,
         closedFlag: OSAllocatedUnfairLock<Bool> = OSAllocatedUnfairLock<Bool>(initialState: false),
         securityCallbacks: SecurityHostCallbacks = SecurityHostCallbacks(),
         screens: CoreScreens,
@@ -288,7 +285,6 @@ actor CoreHost {
         self.executor = executor
         self.accountBox = OSAllocatedUnfairLock(initialState: executor?.account ?? Account(server: "", deviceId: "", accountId: ""))
         self.sharedSecurityExecutor = sharedSecurityExecutor
-        self.sharedSecurityClient = sharedSecurityClient
         self.closedFlag = closedFlag
         self.securityCallbacks = securityCallbacks
         self.screens = screens
@@ -387,9 +383,6 @@ actor CoreHost {
         guard !hooksInstalled, let executor else { return }
         hooksInstalled = true
         await executor.installCoreHooks(Remote.CoreHooks(
-            onRefresh: { [weak self] in
-                await self?.reconnectNowAsync()
-            },
             onRefreshDevices: { [weak self] in
                 await self?.dispatch { $0.transport.refreshDevices = PBRefreshDevicesAction() }
             },
@@ -601,7 +594,6 @@ actor CoreHost {
         leavingExecutor?.detachDirectStreams()
         await leavingExecutor?.close()
         sharedSecurityExecutor?.close()
-        sharedSecurityClient?.rejectAll()
         client.close()
     }
 
@@ -622,10 +614,6 @@ actor CoreHost {
     #if DEBUG
     func setDebugEventObserver(_ observer: (@Sendable (PBCoreEvent) -> Void)?) {
         debugEventObserver = observer
-    }
-
-    func setDebugEffectObserver(_ observer: (@Sendable ([PBCoreEffect]) -> Void)?) {
-        debugEffectObserver = observer
     }
 
     func setNavigateSuspendHookForTesting(_ hook: (@Sendable () async -> Void)?) {
@@ -657,11 +645,7 @@ actor CoreHost {
             unitFloatPool.removeAll(keepingCapacity: true)
         }
         replenishEntropy(minIds: 8, minFloats: 8)
-        let batch = try client.dispatch(envelope)
-        #if DEBUG
-        debugEffectObserver?(batch.effects)
-        #endif
-        return batch
+        return try client.dispatch(envelope)
     }
 
     private func dispatch(_ event: PBCoreEvent, flushRenders: Bool) async {

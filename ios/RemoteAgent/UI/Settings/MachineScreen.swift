@@ -131,7 +131,6 @@ struct MachineScreenContent<Management: View>: View {
     var onToggleAgent: (PBAgent, Bool) -> Void = { _, _ in }
     let onUpdateAgentDefaults: (PBAgent, _ model: String?, _ effort: String?, _ mode: PBApprovalMode?) -> Void
     let onUpdateDaemonSettings: (_ timeoutSeconds: Int32?, _ idleCloseMinutes: Int32?, _ imageQuotaBytes: Int64?, _ cleanImages: Bool) -> Void
-    var onOpenProject: ((String) -> Void)? = nil
     @ViewBuilder let managementSection: () -> Management
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -163,7 +162,7 @@ struct MachineScreenContent<Management: View>: View {
             nil
         }
         let dotColor: Color? = if vm.found {
-            statusDotColor(vm.headerDot, fallbackOnline: vm.online)
+            vm.headerDot.color ?? (vm.online ? DS.green : DS.ink3)
         } else {
             nil
         }
@@ -262,16 +261,6 @@ struct MachineScreenContent<Management: View>: View {
         case .claude: "claude"
         case .antigravity: "antigravity"
         default: nil
-        }
-    }
-
-    private func statusDotColor(_ dot: PBMachineStatusDot, fallbackOnline: Bool) -> Color {
-        switch dot {
-        case .greenLive: DS.green
-        case .orangeStatic: DS.orange
-        case .redStatic: DS.red
-        case .grayStatic: DS.ink3
-        case .unspecified, .UNRECOGNIZED: fallbackOnline ? DS.green : DS.ink3
         }
     }
 
@@ -427,10 +416,7 @@ struct MachineScreenContent<Management: View>: View {
 
     @ViewBuilder private func cliRow(_ a: PBCliVersionView) -> some View {
         let ver = a.version.or(L10n.settingsIosUnknown())
-        let unverifiedWord = a.unverifiedLabel.rendered().or(L10n.settingsCliUnverifiedShort())
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .trimmingCharacters(in: CharacterSet(charactersIn: "·"))
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let unverifiedWord = L10n.settingsCliUnverifiedShort()
         let modelLabel = a.defaultModelLabel.rendered()
         let modeLabel = a.defaultModeLabel.rendered()
         let disabledLabel = a.disabledLabel.rendered().or(L10n.settingsCliDisabled())

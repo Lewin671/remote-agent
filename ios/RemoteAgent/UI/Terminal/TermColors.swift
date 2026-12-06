@@ -35,19 +35,5 @@ struct RGBA: Sendable, Equatable {
         b = Double(hex & 0xff) / 255
         a = alpha
     }
-
-    var uiColor: UIColor { UIColor(red: r, green: g, blue: b, alpha: a) }
-
-    /// Relative luminance (WCAG 2), ignoring alpha.
-    var luminance: Double {
-        func linear(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
-        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-    }
-
-    /// The WCAG contrast ratio against `other`, 1 to 21.
-    func contrast(with other: RGBA) -> Double {
-        let (hi, lo) = (max(luminance, other.luminance), min(luminance, other.luminance))
-        return (hi + 0.05) / (lo + 0.05)
-    }
 }
 

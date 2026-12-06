@@ -253,10 +253,6 @@ struct UsageScreenContent: View {
         vm.preset == .unspecified ? .sevenDays : vm.preset
     }
 
-    private var machineName: String {
-        vm.machineName.or(vm.machineID)
-    }
-
     private var clampedRange: (startMs: Int64, endMs: Int64) {
         let startMs = vm.customStartMs != 0 ? vm.customStartMs : vm.startMs
         let endMs = vm.customEndMs != 0
@@ -712,7 +708,7 @@ private struct UsageHeroBlock: View {
                     AgentMarkShape(glyph: glyph)
                         .fill(DS.ink2)
                         .frame(width: 13, height: 13)
-                        .accessibilityLabel(agentName(hero.selectedAgent))
+                        .accessibilityLabel(hero.selectedAgentName.or(agentName(hero.selectedAgent)))
                 }
                 Text(hero.hasScopeText ? hero.scopeText.rendered() : hero.selectedModel)
                     .font(.system(size: 12, weight: .medium))

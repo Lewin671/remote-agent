@@ -182,7 +182,7 @@ extension CoreHost {
                         $0.requestID = c.requestID; $0.attemptID = c.attemptID
                         $0.source = .server; $0.notForwarded = true
                         $0.outerReason = "machine_offline"
-                        $0.transportCode = CommandError.unavailable
+                        $0.transportCode = "unavailable"
                     }
                 }
                 return true
@@ -205,7 +205,7 @@ extension CoreHost {
                     $0.transport.commandOutcome = .with {
                         $0.requestID = c.requestID; $0.attemptID = c.attemptID
                         $0.source = .local; $0.notForwarded = true
-                        $0.transportCode = CommandError.unavailable
+                        $0.transportCode = "unavailable"
                     }
                 }
                 return true
@@ -224,7 +224,7 @@ extension CoreHost {
                         $0.requestID = c.requestID; $0.attemptID = c.attemptID
                         $0.source = .server; $0.notForwarded = true
                         $0.outerReason = "machine_offline"
-                        $0.transportCode = CommandError.unavailable
+                        $0.transportCode = "unavailable"
                     }
                 }
                 return true
@@ -245,7 +245,7 @@ extension CoreHost {
                         $0.requestID = c.requestID; $0.attemptID = c.attemptID
                         $0.source = .server; $0.notForwarded = true
                         $0.outerReason = "machine_offline"
-                        $0.transportCode = CommandError.unavailable
+                        $0.transportCode = "unavailable"
                     }
                 }
                 return true
@@ -277,7 +277,7 @@ extension CoreHost {
                         $0.requestID = c.requestID; $0.attemptID = c.attemptID
                         $0.source = .server; $0.notForwarded = true
                         $0.outerReason = "machine_offline"
-                        $0.transportCode = CommandError.unavailable
+                        $0.transportCode = "unavailable"
                     }
                 }
                 return true

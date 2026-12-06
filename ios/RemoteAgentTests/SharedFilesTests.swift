@@ -282,7 +282,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         // Resume and finish.
         h.center.startDownload(key, autoOpenIfStaying: false)
         try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
-        #expect(h.center.usedBytes() >= 2500)
+        #expect(h.center.store.usedBytes() >= 2500)
 
         // Record duration -> persisted in .meta and visible in Core.
         await h.host.recordSharedFileDuration(sessionID: "s1", fileID: "f1", durationMs: 102_000)
@@ -301,7 +301,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         try await awaitObservable("re-downloaded") { h.item()?.status == .downloaded }
         await h.center.clearAll()
         try await awaitObservable("cleared") { h.item()?.status == .available }
-        #expect(h.center.usedBytes() == 0)
+        #expect(h.center.store.usedBytes() == 0)
     }
 
     @Test func startupScanRestoresCompletedCopyAndDurationAcrossRestart() async throws {
@@ -523,7 +523,7 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         try await awaitObservable("deleted") { h.item()?.status == .available }
         await h.host.drainSharedFileQueue()
         #expect(h.center.thumbnail(key) == nil)
-        #expect(h.center.usedBytes() == 0)
+        #expect(h.center.store.usedBytes() == 0)
     }
 
     @Test func concurrentLoadMediaNeverSpawnsOverlappingTasks() async throws {

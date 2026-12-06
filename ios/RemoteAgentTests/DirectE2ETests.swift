@@ -198,10 +198,8 @@ struct DirectE2ETests {
         let remote = try Remote(
             account: account,
             http: http,
-            log: { [dir, started] line in e2eSay(dir, started, "remote: " + line) },
             securityStore: vault,
             securityExecutor: host.sharedSecurityExecutor,
-            securityClient: host.sharedSecurityClient,
             allowPlainHttp: true,
             rtc: factory,
             directPreferences: prefs,
@@ -217,35 +215,22 @@ struct DirectE2ETests {
             sharedFileStore: SharedFileStore(root: SharedFileCenter.defaultRoot)
         )
         await host.startAsync()
-        let initiationRes = try await remote.securityClient.runAction {
-            $0.startPairing = PBSecurityStartPairingAction.with { $0.webOrigin = "https://example.com" }
+        await host.addDeviceOpen(webOrigin: "https://example.com", autoStart: true)
+        _ = try await wait("pairing code generated", seconds: 30) {
+            screens.addDevice.step == .waitingJoiner && !screens.addDevice.qrURL.isEmpty
         }
-        let initiation = initiationRes.pairing
-        try initiation.url.write(toFile: dir + "/link", atomically: true, encoding: .utf8)
+        let qrURL = await MainActor.run { screens.addDevice.qrURL }
+        try qrURL.write(toFile: dir + "/link", atomically: true, encoding: .utf8)
         say("pairing code written")
-        var polled = initiation
         _ = try await wait("a joining computer", seconds: 90) {
-            let pollRes = try await remote.securityClient.runAction {
-                $0.pollPairing = PBSecurityStringAction.with { $0.value = initiation.pairingID }
-            }
-            polled = pollRes.pairing
-            return polled.joined
+            screens.addDevice.step == .compareSas
         }
-        _ = try await remote.securityClient.runAction {
-            $0.approvePairing = PBSecurityApprovePairingAction.with {
-                $0.pairingID = initiation.pairingID
-                $0.sasConfirmed = true
-            }
+        await host.addDeviceAction(.setSasConfirmed, flag: true)
+        await host.addDeviceAction(.approve)
+        _ = try await wait("pairing approved", seconds: 30) {
+            screens.addDevice.step == .done
         }
-        for _ in 0..<100 {
-            _ = try await remote.securityClient.runAction { $0.resumePendingOp = PBSecurityActionEmpty() }
-            _ = try await remote.securityClient.runAction {
-                $0.finishPairingDelivery = PBSecurityStringAction.with { $0.value = initiation.pairingID }
-            }
-            let cur = try await remote.securityClient.runAction { $0.getStatus = PBSecurityActionEmpty() }.status
-            if !cur.hasPendingOp { break }
-            try await Task.sleep(nanoseconds: 100_000_000)
-        }
+        await host.addDeviceClose()
         say("paired")
         var machine = ""
         _ = try await wait("the computer online", seconds: 90) {
@@ -287,7 +272,7 @@ struct DirectE2ETests {
             await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })
             await host.releaseDirPicker(token)
             if !errMsg.isEmpty {
-                throw CommandError("failed", LocalizedMessage(raw: errMsg))
+                throw UserError(errMsg)
             }
         } catch {
             await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = key } })

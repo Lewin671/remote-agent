@@ -432,8 +432,6 @@ func fixtureRemote(
         account: account,
         http: http,
         cache: cache,
-        log: log,
-        clock: clock,
         sleep: sleep,
         frameQueue: frameQueue,
         frameQueueBytes: frameQueueBytes,
@@ -728,9 +726,16 @@ func attachTestCoreDriver(
     clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
     sleep: @escaping Sleeper = realSleep
 ) async throws {
+    let client = SecurityClient(
+        dispatchEvent: { [weak remote] ev in
+            guard let remote else { return }
+            Task { await remote.emitCoreEvent(ev) }
+        },
+        isClosedFn: { [weak remote] in remote?.isClosedFlag ?? true }
+    )
     let driver = try TestCoreDriver(
         executor: remote.securityExecutor,
-        client: remote.securityClient,
+        client: client,
         clock: clock,
         sleep: sleep,
         onStatusSnapshot: { [weak remote] st in
@@ -757,15 +762,15 @@ func attachTestCoreDriver(
         },
         startSync: true
     )
-    TestCoreDriverRegistry.register(remote: remote, driver: driver)
+    TestCoreDriverRegistry.register(remote: remote, driver: driver, client: client)
     await remote.installCoreHooks(.init(
-        onRefresh: {},
         onRefreshDevices: {},
         onCoreEvent: { ev in
             driver.enqueueEvent(ev)
         },
         onClose: {
             TestCoreDriverRegistry.unregister(remote: remote)
+            client.rejectAll()
             driver.close()
         }
     ))
@@ -773,10 +778,10 @@ func attachTestCoreDriver(
 
 private enum TestCoreDriverRegistry {
     private static let lock = NSLock()
-    private nonisolated(unsafe) static var drivers: [ObjectIdentifier: TestCoreDriver] = [:]
+    private nonisolated(unsafe) static var drivers: [ObjectIdentifier: (driver: TestCoreDriver, client: SecurityClient)] = [:]
 
-    static func register(remote: Remote, driver: TestCoreDriver) {
-        lock.withLock { drivers[ObjectIdentifier(remote)] = driver }
+    static func register(remote: Remote, driver: TestCoreDriver, client: SecurityClient) {
+        lock.withLock { drivers[ObjectIdentifier(remote)] = (driver, client) }
     }
 
     static func unregister(remote: Remote) {
@@ -784,7 +789,124 @@ private enum TestCoreDriverRegistry {
     }
 
     static func driver(for remote: Remote) -> TestCoreDriver? {
-        lock.withLock { drivers[ObjectIdentifier(remote)] }
+        lock.withLock { drivers[ObjectIdentifier(remote)]?.driver }
+    }
+
+    static func client(for remote: Remote) -> SecurityClient? {
+        lock.withLock { drivers[ObjectIdentifier(remote)]?.client }
+    }
+}
+
+extension Remote {
+    var securityClient: SecurityClient {
+        TestCoreDriverRegistry.client(for: self)!
+    }
+}
+
+struct SecurityWorkflowError: Error, LocalizedError, Equatable, Sendable {
+    let message: String
+    let code: PBSecurityErrorCode
+    let retryable: Bool
+    let uncertain: Bool
+    let errorAction: String
+
+    init(
+        message: String,
+        code: PBSecurityErrorCode = .unspecified,
+        retryable: Bool = true,
+        uncertain: Bool = false,
+        errorAction: String = ""
+    ) {
+        self.message = message
+        self.code = code
+        self.retryable = retryable
+        self.uncertain = uncertain
+        self.errorAction = errorAction
+    }
+
+    var errorDescription: String? { message }
+}
+
+func translateSecurityErrorMessage(_ res: PBSecurityWorkflowResultEffect) -> String {
+    if res.hasErrorText {
+        let rendered = renderCoreText(res.errorText)
+        if !rendered.isEmpty { return rendered }
+    }
+    return res.structuredErrorCode != .unspecified ? String(describing: res.structuredErrorCode) : ""
+}
+
+final class SecurityClient: @unchecked Sendable {
+    private let lock = NSLock()
+    private let dispatchEvent: @Sendable (PBCoreEvent) -> Void
+    private let isClosedFn: @Sendable () -> Bool
+    private var nextActionID: UInt64 = 1
+    private var waiters: [UInt64: ContinuationWaiter<PBSecurityWorkflowResultEffect>] = [:]
+
+    init(
+        dispatchEvent: @escaping @Sendable (PBCoreEvent) -> Void,
+        isClosedFn: @escaping @Sendable () -> Bool
+    ) {
+        self.dispatchEvent = dispatchEvent
+        self.isClosedFn = isClosedFn
+    }
+
+    func handleWorkflowResult(_ res: PBSecurityWorkflowResultEffect) {
+        let waiter = lock.withLock { waiters.removeValue(forKey: res.actionID) }
+        guard let waiter else { return }
+        if !res.ok {
+            waiter.resolve(.failure(SecurityWorkflowError(
+                message: translateSecurityErrorMessage(res),
+                code: res.structuredErrorCode,
+                retryable: res.retryable,
+                uncertain: res.uncertain,
+                errorAction: res.errorAction
+            )))
+        } else {
+            waiter.resolve(.success(res))
+        }
+    }
+
+    func rejectAll(reason: String = "security client closed") {
+        let pending = lock.withLock { () -> [ContinuationWaiter<PBSecurityWorkflowResultEffect>] in
+            let all = Array(waiters.values)
+            waiters.removeAll()
+            return all
+        }
+        let err = SecurityWorkflowError(message: reason, code: .canceled, retryable: false)
+        for waiter in pending { waiter.resolve(.failure(err)) }
+    }
+
+    private static let closedErr = SecurityWorkflowError(message: "security client closed", code: .canceled, retryable: false)
+
+    @discardableResult
+    func runAction(_ build: @Sendable (inout PBSecurityWorkflowActionEvent) -> Void) async throws -> PBSecurityWorkflowResultEffect {
+        let waiter = ContinuationWaiter<PBSecurityWorkflowResultEffect>()
+        let id = try lock.withLock { () -> UInt64 in
+            guard !isClosedFn() else { throw Self.closedErr }
+            try Task.checkCancellation()
+            let id = nextActionID
+            nextActionID &+= 1
+            waiters[id] = waiter
+            return id
+        }
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                guard waiter.install(continuation) else { return }
+                if isClosedFn() {
+                    lock.withLock { waiters.removeValue(forKey: id) }?.resolve(.failure(Self.closedErr))
+                    return
+                }
+                var action = PBSecurityWorkflowActionEvent()
+                action.actionID = id
+                build(&action)
+                dispatchEvent(PBCoreEvent.with { $0.security.securityAction = action })
+                if isClosedFn() {
+                    lock.withLock { waiters.removeValue(forKey: id) }?.resolve(.failure(Self.closedErr))
+                }
+            }
+        } onCancel: {
+            lock.withLock { waiters.removeValue(forKey: id) }?.resolve(.failure(CancellationError()))
+        }
     }
 }
 

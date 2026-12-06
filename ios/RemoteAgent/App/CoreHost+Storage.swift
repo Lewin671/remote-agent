@@ -758,8 +758,7 @@ extension CoreHost {
             return true
 
         case .saveHomeScope(let s):
-            let token = encodeScopeToken(scopeKey: s.scopeKey, hmacKey: scopeHmacKey)
-            defaults.setHomeScopeToken(token)
+            defaults.setHomeScopeToken(s.scopeToken)
             return true
 
         case .scheduleReadCache(let r):

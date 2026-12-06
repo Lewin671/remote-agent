@@ -70,13 +70,6 @@ final class ImageCenter {
         centers.removeValue(forKey: ObjectIdentifier(remote))?.close()
     }
 
-    static func of(_ remote: Remote) -> ImageCenter {
-        guard let c = centers[ObjectIdentifier(remote)] else {
-            preconditionFailure("ImageCenter.install must be called before ImageCenter.of")
-        }
-        return c
-    }
-
     /// Returns the account's installed center, or a closed inert center ONLY when `context` has
     /// already been unloaded (a SwiftUI view finishing its teardown layout pass). Looking up an
     /// active context before `ImageCenter.install` triggers `assertionFailure`.

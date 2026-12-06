@@ -321,7 +321,6 @@ final class Harness {
     @Test func nothingIsReadInTheBackground() async {
         let h = Harness(); defer { h.cleanUp() }
         h.model.setForeground(false)
-        h.model.loadAccount()
         await Task.yield()
         #expect(!h.model.hasCoreHostForTest)
         #expect(h.model.screens.appRoot.stage == .unspecified)
@@ -361,7 +360,7 @@ final class Harness {
         let ctx = try #require(h.model.context)
         #expect(ctx.remote === h.executor.remote)
         // Media centers must already be installed the instant `context` is published (no inert fallback).
-        #expect(ImageCenter.of(ctx) === ImageCenter.of(ctx.remote))
+        #expect(ImageCenter.of(ctx).live)
         #expect(!ctx.isUnloaded)
         _ = SharedFileCenter.of(ctx)
         let key = CipherStore.accountKey(server: fix.server, deviceId: fix.clientId)
@@ -1110,7 +1109,6 @@ final class Harness {
             try directPrefs.setEnabled(server: acct.server, deviceId: acct.deviceId, machineId: "m1", enabled: false)
             h.settings.update {
                 $0.theme = .dark
-                $0.webOrigin = "https://web.example.com"
             }
             h.defaults.set(16, forKey: TerminalFont.key)
 

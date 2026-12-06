@@ -18,7 +18,6 @@ struct ProjectPageView: View {
     let machine: String?
     let focus: Bool
 
-    @Environment(AppModel.self) private var model
     @Environment(Navigator.self) private var nav
     @Environment(\.page) private var route
     @Environment(AccountContext.self) private var context

@@ -946,25 +946,6 @@
     "zh-CN": "{reason}。原请求和密钥已保留，可重试；若批准已过期或被拒绝，可退出并重新配对或创建。"
   },
   {
-    "en": "Already registering {value}. Wait for the result.",
-    "key": "errors.ios_already_registering_wait_for_the_result",
-    "notes": "iOS Launch.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 thisDeviceWord；用户内容和系统/CLI 原文不翻译。",
-    "params": {
-      "value": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "已经在登记{value}，稍等结果"
-  },
-  {
     "en": "Cannot find the server. Check your network.",
     "key": "errors.ios_cannot_find_the_server_check_your_network",
     "notes": "iOS Api.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
@@ -991,20 +972,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "server 地址无效"
-  },
-  {
-    "en": "Joining canceled. The old request may still occupy the code: reject it on the managing client, then generate a new pairing code.",
-    "key": "errors.ios_joining_canceled_the_old_request_may_still_occupy_the",
-    "notes": "iOS Launch.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "已取消本次加入。旧请求可能还占着配对码：请在管理端拒绝它，再生成新的配对码"
   },
   {
     "en": "Recovery request state may be out of date. Connect to the server and verify again.",

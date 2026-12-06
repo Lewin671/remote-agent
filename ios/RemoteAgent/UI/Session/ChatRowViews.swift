@@ -31,7 +31,7 @@ struct ChatEnv: Equatable, Sendable {
 struct ChatActions: Sendable {
     var image: @MainActor (_ seq: UInt64, _ index: Int) -> Void = { _, _ in }
     var session: @MainActor (String) -> Void = { _ in }
-    var putBack: @MainActor (_ requestId: String, _ text: String, _ files: [PBSessionFileRefView]) -> Void = { _, _, _ in }
+    var putBack: @MainActor (_ requestId: String) -> Void = { _ in }
     var toggleGroup: @MainActor (String) -> Void = { _ in }
     var select: @MainActor (String) -> Void = { _ in }
 }
@@ -74,7 +74,7 @@ struct ChatRowView: View, Equatable {
     @ViewBuilder private func rowBody(_ tlItem: PBSessionTimelineItem) -> some View {
         switch tlItem.kind {
         case .userMessage(let m):
-            let caption: String? = m.hasOriginCaption ? m.originCaption.rendered().nilIfEmpty : nil
+            let caption: String? = m.hasOriginCaption ? { let s = m.originCaption.rendered(); return s.isEmpty ? nil : s }() : nil
             let displayText = userMessageDisplayText(m)
             if !m.scheduledRunID.isEmpty {
                 ScheduledUserMessage(text: displayText ?? m.text, caption: caption)
@@ -155,7 +155,7 @@ struct ChatRowView: View, Equatable {
             if n.kind == .approval || n.kind == .question || n.kind == .interrupted {
                 let isFail = n.tone == .negative || n.tone == .warning
                 ChatToolLine(
-                    isFail ? "xmark" : "checkmark", color: DS.ink3, title: text, meta: meta,
+                    isFail ? .failed : .completed, color: DS.ink3, title: text, meta: meta,
                     metaColor: isFail ? DS.red : DS.ink2
                 )
                 .padding(.horizontal, chatMargin)
@@ -172,7 +172,7 @@ struct ChatRowView: View, Equatable {
             let caption = u.statusText.rendered()
             let bodyText = u.preview.isEmpty ? L10n.queueIosMessage() : u.preview
             let links: [ChatLink] = u.kind == .unsentOnExit && !u.preview.isEmpty
-                ? [ChatLink(L10n.composerRestore()) { actions.putBack(u.requestID, u.preview, []) }]
+                ? [ChatLink(L10n.composerRestore()) { actions.putBack(u.requestID) }]
                 : []
             ChatBubble(
                 bodyText,
@@ -241,10 +241,6 @@ struct ChatRowView: View, Equatable {
     }
 }
 
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
-}
-
 extension View {
     @ViewBuilder fileprivate func messageMenu(_ text: String, actions: ChatActions) -> some View {
         if text.isEmpty {
@@ -300,29 +296,18 @@ struct ChatBubble<Top: View>: View {
     private let text: String?
     private let caption: String?
     private let captionColor: Color
-    private let captionIcon: String?
-    private let failed: Bool
-    private let pending: Bool
-    private let lines: Int?
     private let links: [ChatLink]
-    private let padded: Bool
     private let top: Top
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(
-        _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, captionIcon: String? = nil,
-        failed: Bool = false, pending: Bool = false, lines: Int? = nil, links: [ChatLink] = [], padded: Bool = true,
+        _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, links: [ChatLink] = [],
         @ViewBuilder top: () -> Top
     ) {
         self.text = text
         self.caption = caption
         self.captionColor = captionColor
-        self.captionIcon = captionIcon
-        self.failed = failed
-        self.pending = pending
-        self.lines = lines
         self.links = links
-        self.padded = padded
         self.top = top()
     }
 
@@ -332,17 +317,9 @@ struct ChatBubble<Top: View>: View {
             top
             if let text {
                 TrailingFraction(fraction: 0.8, whole: typeSize.isAccessibilitySize) {
-                    Text(text).font(.body).foregroundStyle(pending ? DS.ink2 : DS.ink)
-                        .lineLimit(lines)
+                    Text(text).font(.body).foregroundStyle(DS.ink)
                         .padding(.horizontal, 14).padding(.vertical, 9)
-                        .background(pending ? Color.clear : DS.bubble, in: shape)
-                        .overlay {
-                            if failed {
-                                shape.strokeBorder(DS.red, lineWidth: 1.5)
-                            } else if pending {
-                                shape.strokeBorder(DS.faint, lineWidth: 1)
-                            }
-                        }
+                        .background(DS.bubble, in: shape)
                 }
             }
             if caption != nil || !links.isEmpty {
@@ -360,20 +337,17 @@ struct ChatBubble<Top: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.horizontal, padded ? chatMargin : 0).padding(.vertical, 8)
+        .padding(.horizontal, chatMargin).padding(.vertical, 8)
     }
 }
 
 extension ChatBubble {
     @ViewBuilder fileprivate var note: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 0) {
-            if let captionIcon { Mark(captionIcon, color: captionColor).padding(.trailing, 4) }
-            if let caption {
-                Text(caption).font(.footnote).foregroundStyle(captionColor).multilineTextAlignment(.trailing)
-                    .contentTransition(.opacity)
-            }
+        if let caption {
+            Text(caption).font(.footnote).foregroundStyle(captionColor).multilineTextAlignment(.trailing)
+                .contentTransition(.opacity)
+                .animation(Motion.enter(Motion.fast), value: caption)
         }
-        .animation(Motion.enter(Motion.fast), value: caption)
     }
 
     @ViewBuilder fileprivate var actions: some View {
@@ -390,14 +364,8 @@ extension ChatBubble {
 }
 
 extension ChatBubble where Top == EmptyView {
-    init(
-        _ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, captionIcon: String? = nil,
-        failed: Bool = false, pending: Bool = false, lines: Int? = nil, links: [ChatLink] = [], padded: Bool = true
-    ) {
-        self.init(
-            text, caption: caption, captionColor: captionColor, captionIcon: captionIcon, failed: failed, pending: pending,
-            lines: lines, links: links, padded: padded
-        ) { EmptyView() }
+    init(_ text: String?, caption: String? = nil, captionColor: Color = DS.ink2, links: [ChatLink] = []) {
+        self.init(text, caption: caption, captionColor: captionColor, links: links) { EmptyView() }
     }
 }
 
@@ -462,8 +430,28 @@ private struct ForkRow: View {
 
 // MARK: Tools
 
+enum ChatToolMark {
+    case completed, failed, running
+
+    @MainActor var symbol: String {
+        switch self {
+        case .completed: "checkmark"
+        case .failed: "xmark"
+        case .running: Mark.progress
+        }
+    }
+
+    func label(for title: String) -> String {
+        switch self {
+        case .completed: L10n.toolsIosCompletedLabel(title: title)
+        case .failed: L10n.toolsIosFailedLabel(title: title)
+        case .running: L10n.toolsIosRunningLabel(title: title)
+        }
+    }
+}
+
 struct ChatToolLine<Trailing: View>: View {
-    private let mark: String
+    private let mark: ChatToolMark
     private let color: Color
     private let title: String
     private let meta: String
@@ -473,7 +461,7 @@ struct ChatToolLine<Trailing: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(
-        _ mark: String, color: Color, title: String, meta: String = "", metaColor: Color = DS.ink2, bold: Bool = false,
+        _ mark: ChatToolMark, color: Color, title: String, meta: String = "", metaColor: Color = DS.ink2, bold: Bool = false,
         @ViewBuilder trailing: () -> Trailing
     ) {
         self.mark = mark
@@ -496,7 +484,7 @@ struct ChatToolLine<Trailing: View>: View {
             if typeSize.isAccessibilitySize && !meta.isEmpty {
                 VStack(alignment: .trailing, spacing: 0) {
                     HStack(spacing: 8) {
-                        Mark(mark, color: color)
+                        Mark(mark.symbol, color: color)
                         name
                         trailing
                     }
@@ -504,7 +492,7 @@ struct ChatToolLine<Trailing: View>: View {
                 }
             } else {
                 HStack(spacing: 8) {
-                    Mark(mark, color: color)
+                    Mark(mark.symbol, color: color)
                     name
                     if !meta.isEmpty { Text(meta).font(.footnote).foregroundStyle(metaColor).lineLimit(1).fixedSize() }
                     trailing
@@ -514,20 +502,13 @@ struct ChatToolLine<Trailing: View>: View {
         .padding(.vertical, 4)
         .frame(minHeight: 20)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(markedTitle)
+        .accessibilityLabel(mark.label(for: title))
         .accessibilityValue(meta)
-    }
-
-    private var markedTitle: String {
-        if mark == "checkmark" { return L10n.toolsIosCompletedLabel(title: title) }
-        if mark == "xmark" { return L10n.toolsIosFailedLabel(title: title) }
-        if mark == Mark.progress { return L10n.toolsIosRunningLabel(title: title) }
-        return title
     }
 }
 
 extension ChatToolLine where Trailing == EmptyView {
-    init(_ mark: String, color: Color, title: String, meta: String = "", metaColor: Color = DS.ink2, bold: Bool = false) {
+    init(_ mark: ChatToolMark, color: Color, title: String, meta: String = "", metaColor: Color = DS.ink2, bold: Bool = false) {
         self.init(mark, color: color, title: title, meta: meta, metaColor: metaColor, bold: bold) { EmptyView() }
     }
 }
@@ -647,16 +628,16 @@ private struct TimelineToolRow: View {
         switch call.status {
         case .running:
             if call.noResult {
-                ChatToolLine(Mark.progress, color: DS.faint, title: title, meta: L10n.toolsWaitingSync())
+                ChatToolLine(.running, color: DS.faint, title: title, meta: L10n.toolsWaitingSync())
             } else if call.unconfirmed {
-                ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: L10n.toolsWaitingSync())
+                ChatToolLine(.running, color: DS.ink, title: title, meta: L10n.toolsWaitingSync())
             } else {
                 let freeze = call.frozenAtMs > 0 ? call.frozenAtMs : env.frozenAt
                 if freeze > 0 {
-                    ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: runningTimer(sinceMs: call.sinceMs, now: freeze, frozenAt: freeze))
+                    ChatToolLine(.running, color: DS.ink, title: title, meta: runningTimer(sinceMs: call.sinceMs, now: freeze, frozenAt: freeze))
                 } else {
                     Ticking(every: 1) { now in
-                        ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: runningTimer(sinceMs: call.sinceMs, now: now, frozenAt: 0))
+                        ChatToolLine(.running, color: DS.ink, title: title, meta: runningTimer(sinceMs: call.sinceMs, now: now, frozenAt: 0))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
@@ -664,10 +645,10 @@ private struct TimelineToolRow: View {
             }
         case .background:
             let label = call.hasBackgroundLabel ? call.backgroundLabel.rendered() : ""
-            ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
+            ChatToolLine(.running, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
         case .unconfirmed:
             let meta = call.hasStatusLabel ? call.statusLabel.rendered() : ""
-            ChatToolLine(Mark.progress, color: DS.ink, title: title, meta: meta)
+            ChatToolLine(.running, color: DS.ink, title: title, meta: meta)
         default:
             let ok = call.status == .ok
             let exitPart = !ok && call.hasExitCode_p ? L10n.toolsExitCode(code: String(call.exitCode)) : ""
@@ -675,7 +656,7 @@ private struct TimelineToolRow: View {
             let parts = [exitPart, decisionPart].filter { !$0.isEmpty }
             let meta = parts.isEmpty ? (call.elapsedMs >= 1000 ? "\(call.elapsedMs / 1000)s" : "") : parts.joined(separator: " · ")
             ChatToolLine(
-                ok ? "checkmark" : "xmark", color: ok ? DS.ink3 : DS.red,
+                ok ? .completed : .failed, color: ok ? DS.ink3 : DS.red,
                 title: title, meta: meta,
                 metaColor: !ok || (call.hasDecisionLabel && !call.decisionAllowed) ? DS.red : DS.ink2
             )
@@ -704,7 +685,7 @@ private struct ToolGroupRow: View {
             Button {
                 open.toggle(key)
             } label: {
-                ChatToolLine("checkmark", color: DS.ink3, title: group.summary.rendered(), bold: true) {
+                ChatToolLine(.completed, color: DS.ink3, title: group.summary.rendered(), bold: true) {
                     Arrow(DS.ink2, style: .subheadline, direction: isOpen ? .up : .down)
                 }
                 .frame(minHeight: 28)

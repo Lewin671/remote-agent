@@ -15,7 +15,6 @@ import UIKit
 enum Motion {
     static let fast = 0.12
     static let base = 0.20
-    static let slow = 0.28
 
     /// How far a new bubble or 回到最新 rises while it fades in, and the dock.
     static let bubbleRise: CGFloat = 8
@@ -40,11 +39,6 @@ enum Motion {
     /// Something coming: it fades in and, unless reduced, rises `rise` points.
     static func appear(rise: CGFloat = 0) -> AnyTransition {
         reduced || rise == 0 ? .opacity : .opacity.combined(with: .offset(y: rise))
-    }
-
-    /// Something going: it fades out; a sliding one goes the other way, `rise` points down.
-    static func vanish(drop: CGFloat = 0) -> AnyTransition {
-        reduced || drop == 0 ? .opacity : .opacity.combined(with: .offset(y: drop))
     }
 
     /// The same curve for UIKit: coming and changing.

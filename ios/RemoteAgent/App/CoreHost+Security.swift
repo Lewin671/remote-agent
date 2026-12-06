@@ -79,7 +79,6 @@ extension Remote: CoreHostExecutor {}
 
 extension CoreHost {
     struct SecurityHostCallbacks: Sendable {
-        var onRequestStoragePersist: (@Sendable (PBRequestStoragePersistEffect) async -> Void)?
         var onUnregisterPushOnExit: @Sendable (PBUnregisterPushOnExitEffect) async -> Void = { _ in }
         var onClearAccountCaches: @Sendable (PBClearAccountCachesEffect) async -> Void = { _ in }
         var onAccountRuntimeChanged: @Sendable (PBAccountRuntimeChangedEffect) async -> Void = { _ in }
@@ -122,17 +121,10 @@ extension CoreHost {
                 await holder.host?.dispatch(ev)
             }
         )
-        let secClient = SecurityClient(
-            dispatchEvent: { ev in
-                Task { await holder.host?.dispatch(ev) }
-            },
-            isClosedFn: { closedFlag.withLock { $0 } }
-        )
         let host = CoreHost(
             client: client,
             executor: nil,
             sharedSecurityExecutor: secExec,
-            sharedSecurityClient: secClient,
             closedFlag: closedFlag,
             securityCallbacks: callbacks,
             screens: screens,
@@ -153,10 +145,6 @@ extension CoreHost {
         )
         holder.host = host
         return host
-    }
-
-    func setSecurityCallbacks(_ callbacks: SecurityHostCallbacks) {
-        securityCallbacks = callbacks
     }
 
     // MARK: - Single-Core Security Lifecycle & Semantic UI Actions
@@ -205,11 +193,6 @@ extension CoreHost {
                 $0.exitPushUnregisterMode = exitPushUnregisterMode
             }
         }
-    }
-
-    func setSecurityForeground(_ foreground: Bool) async {
-        foregrounded = foreground
-        await dispatch { $0.security.securityForeground = .with { $0.foreground = foreground } }
     }
 
     func storagePersistResult(opID: UInt64, persisted: Bool) async {
@@ -477,7 +460,6 @@ extension CoreHost {
 
         case .securityWorkflowResult(let resEff):
             guard !demoMode else { return true }
-            sharedSecurityClient?.handleWorkflowResult(resEff)
             if resEff.hasStatus, let exec = executor {
                 let st = resEff.status
                 spawnIO { _ in
@@ -506,11 +488,7 @@ extension CoreHost {
             return true
 
         case .requestStoragePersist(let persistEff):
-            if let handler = securityCallbacks.onRequestStoragePersist {
-                Task { await handler(persistEff) }
-            } else {
-                await storagePersistResult(opID: persistEff.opID, persisted: true)
-            }
+            await storagePersistResult(opID: persistEff.opID, persisted: true)
             return true
 
         case .unregisterPushOnExit(let exitEff):

@@ -424,7 +424,7 @@ import UIKit
         #expect(t.state == .live)
 
         t.readUp(40)
-        #expect(t.reading && t.history.phase == .opening && t.entryPull == 40)
+        #expect(t.history.phase == .opening && t.entryPull == 40)
         t.readUp(65)
         #expect(t.entryPull == 65)
         try await streams.waitForSent { $0.last?.historyRequest?.requestId.isEmpty == false }
@@ -439,7 +439,7 @@ import UIKit
             })
         streams.listener(0).onFrame(output(" output"))
         scheduler.drain()
-        try await awaitObservable("history ready and new output noted") { !t.history.pending && t.hasNewOutput }
+        try await awaitObservable("history ready and new output noted") { t.history.open && t.hasNewOutput }
         #expect(t.history.open && plainLines(t.history.pages.first) == ["older"])
         t.readUp(90)
         #expect(t.entryPull == 65)
@@ -450,7 +450,7 @@ import UIKit
 
         // A key leaves reading first, and then goes as it always did.
         t.send(Data("input".utf8))
-        #expect(!t.reading)
+        #expect(t.history.phase == .idle)
         try await streams.waitForSent { $0.last?.inputData == Data("input".utf8) }
         #expect(streams.sent.last?.inputData == Data("input".utf8))
     }
@@ -460,7 +460,7 @@ import UIKit
         let streams = Streams()
         let t = terminal(streams)
         t.readUp(40)
-        #expect(!t.reading && streams.sent.isEmpty)
+        #expect(t.history.phase == .idle && streams.sent.isEmpty)
     }
 
     /// A pull has to be worth something: an accidental small drag asks for nothing
@@ -478,7 +478,7 @@ import UIKit
         try await streams.waitForSent { $0.contains { $0.resizeFit == true } }
         let before = streams.sent.count
         t.readUp(RemoteTerminal.readPull - 1)
-        #expect(!t.reading && streams.sent.count == before)
+        #expect(t.history.phase == .idle && streams.sent.count == before)
         t.readUp(RemoteTerminal.readPull)
         try await streams.waitForSent { $0.count == before + 1 }
         #expect(t.history.phase == .opening && streams.sent.count == before + 1)
@@ -514,7 +514,7 @@ import UIKit
 
         // A key-bar key clears it first, and then goes as it always did.
         t.send(Data("x".utf8))
-        #expect(!t.reading && !t.history.opening)
+        #expect(t.history.phase == .idle && !t.history.opening)
         try await streams.waitForSent { $0.last?.inputData == Data("x".utf8) }
         #expect(streams.sent.last?.inputData == Data("x".utf8))
 
@@ -529,7 +529,7 @@ import UIKit
             })
         try await awaitObservable("openingFailed retry") { t.history.phase == .openingFailed }
         t.leaveReading()
-        #expect(!t.reading)
+        #expect(t.history.phase == .idle)
 
         // Another pull up asks for the capture again, with no cursor.
         let before = streams.sent.count
@@ -813,7 +813,7 @@ import UIKit
         t.send(Data("blocked".utf8))
         t.readUp(40)
         t.toggleFit()
-        #expect(!t.reading)
+        #expect(t.history.phase == .idle)
         #expect(streams.sent.count == before)
 
         // RECONCILED restores `.live` on the same stream and re-enables input.

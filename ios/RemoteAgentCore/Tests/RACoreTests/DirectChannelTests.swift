@@ -6,22 +6,6 @@ import Testing
 @testable import RACore
 
 @Suite struct DirectChannelTests {
-    @Test(.timeLimit(.minutes(1))) func validateMinimalSDPRules() throws {
-        let valid = "v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\na=fingerprint:sha-256 00:11\r\n"
-        #expect(try validateMinimalSDP(Data(valid.utf8)) == valid)
-
-        #expect(throws: PathChanged.self) { _ = try validateMinimalSDP(Data()) }
-        #expect(throws: PathChanged.self) {
-            _ = try validateMinimalSDP(Data([0xEF, 0xBB, 0xBF]) + Data(valid.utf8))
-        }
-        #expect(throws: PathChanged.self) {
-            _ = try validateMinimalSDP(Data("v=0\nm=application 9\na=fingerprint:sha-256 00\r\n".utf8))
-        }
-        #expect(throws: PathChanged.self) {
-            _ = try validateMinimalSDP(Data("v=0\r\nm=application 9 UDP/DTLS/SCTP\r\n".utf8))
-        }
-    }
-
     @Test(.timeLimit(.minutes(1))) func fragmentRoundTripAndUnknownFieldRejection() async throws {
         let net = FakeRtcNet()
         let factory = FakeRtcFactory(net: net)

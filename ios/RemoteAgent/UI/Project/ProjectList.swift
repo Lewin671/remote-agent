@@ -117,13 +117,9 @@ struct CoreProjectList<First: View, Row: View>: View {
     }
 
     var body: some View {
-        let query = onSearch != nil ? listing.searchQuery : search
-        let pinned = onSearch == nil && !query.isEmpty
-            ? listing.pinned.filter { matches($0, query: query) }
-            : listing.pinned
-        let others = onSearch == nil && !query.isEmpty
-            ? listing.others.filter { matches($0, query: query) }
-            : listing.others
+        let query = listing.searchQuery
+        let pinned = listing.pinned
+        let others = listing.others
         let emptyMatch = listing.emptyMatch.rendered()
         if listing.canSearch {
             FilterBox(text: $search, placeholder: L10n.projectsSearch(), inset: 0)
@@ -143,8 +139,6 @@ struct CoreProjectList<First: View, Row: View>: View {
         ForEach(others, id: \.key) { row($0) }
         if !emptyMatch.isEmpty {
             Hint(emptyMatch).padding(.bottom, 8)
-        } else if onSearch == nil && !query.isEmpty && pinned.isEmpty && others.isEmpty {
-            Hint(L10n.projectsSearchEmpty(query: query)).padding(.bottom, 8)
         }
         Button(action: onNew) {
             HStack(spacing: 12) {
@@ -154,13 +148,6 @@ struct CoreProjectList<First: View, Row: View>: View {
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         }
         .buttonStyle(RowPressStyle())
-    }
-
-    private func matches(_ row: PBCoreProjectRowView, query: String) -> Bool {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        return row.name.rendered().localizedCaseInsensitiveContains(trimmed)
-            || row.shortPath.localizedCaseInsensitiveContains(trimmed)
     }
 }
 

@@ -26,20 +26,24 @@ import Testing
     }
 
     @Test func howAFetchEndedBecomesAState() {
-        #expect(viewerNote(.retiredHistory, sync: .synced) == retiredHistoryError)
-        let payload = PBImagePayload.with {
+        #expect(viewerNote(.retiredHistory, sync: .synced) == L10n.errorsThisHistoryUsesAnOldEncryptionFormatAndCan())
+        let ok = PBSessionImageLoadedEffect.with {
+            $0.status = .ok
             $0.format = .png
             $0.data = Data([1, 2, 3])
         }
-        let loaded = viewerOutcome(.success(.loaded(payload)), online: true)
-        #expect(loaded.state == .ready && loaded.payload == payload)
-        #expect(viewerOutcome(.success(.expired), online: true).state == .expired)
-        #expect(viewerOutcome(.success(.missing), online: true).state == .notSynced)
-        #expect(
-            viewerOutcome(.success(.corrupt(why: "坏了")), online: true).state == .corrupt(why: "坏了"))
+        let loaded = viewerOutcome(.success(ok), online: true)
+        #expect(loaded.state == .ready && loaded.data == Data([1, 2, 3]) && loaded.format == .png)
+        #expect(viewerOutcome(.success(.with { $0.status = .expired }), online: true).state == .expired)
+        #expect(viewerOutcome(.success(.with { $0.status = .missing }), online: true).state == .notSynced)
+        let bad = PBSessionImageLoadedEffect.with {
+            $0.status = .bad
+            $0.errorText = .with { $0.literal = "坏了" }
+        }
+        #expect(viewerOutcome(.success(bad), online: true).state == .corrupt(why: "坏了"))
         // Without a connection a failure is no failure of the image's: it loads once there is one.
         #expect(viewerOutcome(.failure(UserError("断了")), online: false).state == .offline)
         #expect(viewerOutcome(.failure(UserError("断了")), online: true).state == .failed(why: "断了"))
-        #expect(viewerOutcome(.failure(UserError("断了")), online: true).payload == nil)
+        #expect(viewerOutcome(.failure(UserError("断了")), online: true).data == nil)
     }
 }

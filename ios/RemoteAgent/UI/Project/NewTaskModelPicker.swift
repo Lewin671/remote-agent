@@ -161,11 +161,11 @@ struct NewTaskModelPanel: View {
                 } else {
                     Text(L10n.modelsContextWindow()).font(.caption).ink(DS.ink2)
                     NewTaskModelSegments(
-                        items: ["extended", "standard"],
-                        selected: panel.standardContext ? "standard" : "extended",
-                        label: { $0 == "standard" ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow() }
-                    ) { choice in
-                        onSelectModel(vm.config.model, vm.config.effort, choice == "standard")
+                        items: [false, true],
+                        selected: panel.standardContext,
+                        label: { $0 ? L10n.modelsStandardWindow() : L10n.modelsExtendedWindow() }
+                    ) { standard in
+                        onSelectModel(vm.config.model, vm.config.effort, standard)
                     }
                 }
             }
@@ -185,11 +185,11 @@ struct NewTaskModelPanel: View {
     }
 }
 
-private struct NewTaskModelSegments: View {
-    let items: [String]
-    let selected: String
-    var label: (String) -> String = { $0 }
-    let onPick: (String) -> Void
+private struct NewTaskModelSegments<Item: Hashable>: View {
+    let items: [Item]
+    let selected: Item
+    let label: (Item) -> String
+    let onPick: (Item) -> Void
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items, id: \.self) { item in
@@ -204,6 +204,12 @@ private struct NewTaskModelSegments: View {
                 .accessibilityAddTraits(item == selected ? .isSelected : [])
             }
         }.background(DS.fill, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private extension NewTaskModelSegments where Item == String {
+    init(items: [String], selected: String, onPick: @escaping (String) -> Void) {
+        self.init(items: items, selected: selected, label: { $0 }, onPick: onPick)
     }
 }
 
@@ -243,12 +249,6 @@ struct NewTaskModelSummary: Equatable {
         self.effort = vm.effortLabel
         let singleAgent = vm.availableAgents.count <= 1
         self.prefix = singleAgent && !vm.agentName.isEmpty ? vm.agentName + " · " : ""
-    }
-
-    init(model: String, effort: String = "", prefix: String = "") {
-        self.model = model
-        self.effort = effort
-        self.prefix = prefix
     }
 }
 

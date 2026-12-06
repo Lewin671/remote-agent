@@ -261,12 +261,6 @@ final class Socket: FrameStream {
         task.cancel()
     }
 
-    /// Closes the connection normally.
-    func close() {
-        state.withLockUnchecked { $0.dropped = true }
-        task.cancel(with: .normalClosure, reason: nil)
-    }
-
     /// How the connection ended; waits until the task is done with.
     func ended() async -> PathEnd {
         await withCheckedContinuation { c in

@@ -46,34 +46,3 @@ struct PickProjectSheet: View {
         .onDisappear { Task { await context.coreHost.setManageActive(false) } }
     }
 }
-
-/// 新会话 · 选项目 as a pushed page.
-struct PickProjectScreen: View {
-    @Environment(Navigator.self) private var nav
-    @Environment(AccountContext.self) private var context
-
-    var body: some View {
-        Page {
-            VStack(spacing: 0) {
-                ConnectionBar()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        CoreProjectPickList(
-                            listing: context.core.manageProjects.listing,
-                            onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
-                            onPick: { nav.open(.project(key: $0, focusNew: true)) },
-                            onNew: { nav.open(.newProject) }
-                        )
-                    }
-                    .padding(.horizontal, DS.Space.l).padding(.bottom, 16)
-                    .readableColumn()
-                }
-                .scrollDismissesKeyboard(.immediately)
-            }
-        }
-        .navBar(L10n.newSessionIosChooseProject())
-        .task { await context.coreHost.setManageActive(true) }
-        .onDisappear { Task { await context.coreHost.setManageActive(false) } }
-        .homeLaunchTweaks()
-    }
-}

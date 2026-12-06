@@ -12,7 +12,7 @@ import Testing
         let link = Link(relay: path)
         let stopped = Counter(), notified = Counter()
         link.closeStreams()
-        let stream = link.openStream(stop: { _ in stopped.increment() }, onClose: { _ in notified.increment() })
+        let stream = link.openStream(stop: { stopped.increment() }, onClose: { _ in notified.increment() })
         #expect(stopped.value == 1)
         stream.end("late callback")
         link.closeStreams()
@@ -26,7 +26,7 @@ import Testing
         let path = RelayPath(origin: try RelayOrigin(server: server.url), http: HTTP(), sleep: Self.parkedSleep)
         let link = Link(relay: path)
         let closed = Counter(), stopped = Counter()
-        let stream = link.openStream(stop: { _ in stopped.increment() }, onClose: { _ in closed.increment() })
+        let stream = link.openStream(stop: { stopped.increment() }, onClose: { _ in closed.increment() })
         let socket = path.openStream("/v1/term", hello: Data("opaque".utf8))
         await #expect(throws: (any Error).self) { try await socket.receive() }
         #expect(await socket.ended().closeCode == 1000)

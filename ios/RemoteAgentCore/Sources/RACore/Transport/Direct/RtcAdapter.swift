@@ -55,9 +55,8 @@ public struct RtcIceCandidate: Sendable, Equatable {
     public var candidate: String
     public var sdpMid: String
     public var sdpMLineIndex: Int
-    public var isSrflx: Bool
-    public init(candidate: String, sdpMid: String, sdpMLineIndex: Int, isSrflx: Bool) {
-        self.candidate = candidate; self.sdpMid = sdpMid; self.sdpMLineIndex = sdpMLineIndex; self.isSrflx = isSrflx
+    public init(candidate: String, sdpMid: String, sdpMLineIndex: Int) {
+        self.candidate = candidate; self.sdpMid = sdpMid; self.sdpMLineIndex = sdpMLineIndex
     }
 }
 

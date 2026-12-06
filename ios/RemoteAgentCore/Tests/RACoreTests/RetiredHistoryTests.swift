@@ -23,7 +23,8 @@ extension ServerTests {
             }).lifecycle.cacheEventsLoaded
             #expect(events.rawEvents.count == 1)
             #expect(cache.allEvents(sessionId: "s1").count == 1)
-            #expect(try await r.image("s1", imageId: "retired") == .retiredHistory)
+            let retired = try await r.image("s1", imageId: "retired")
+            #expect(retired.status == .bad && retired.retiredHistory)
         }
     }
 }

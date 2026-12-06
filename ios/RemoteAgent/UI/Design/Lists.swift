@@ -4,86 +4,44 @@ import RACore
 // for a list that is empty, loading or failed.
 import SwiftUI
 
-/// A section label: 13 semibold muted, a count or one link at the right.
+/// A section label: 13 semibold muted, with an optional count at the right.
 struct SectionLabel: View {
     private let text: String
     private let count: Int?
-    private let action: String?
-    private let onAction: (() -> Void)?
 
-    init(_ text: String, count: Int? = nil, action: String? = nil, onAction: (() -> Void)? = nil) {
+    init(_ text: String, count: Int? = nil) {
         self.text = text
         self.count = count
-        self.action = action
-        self.onAction = onAction
     }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(text).font(.subheadline.weight(.semibold)).ink(DS.ink2).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            // A long label wraps beside them; the count and the link are never squeezed to a character a line.
             if let count { Text("\(count)").font(.subheadline).ink(DS.ink2).lineLimit(1).fixedSize() }
-            if let action, onAction != nil { ArrowText(action, style: .subheadline.weight(.semibold)).lineLimit(1).fixedSize() }
         }
         .padding(.init(top: 14, leading: 16, bottom: 6, trailing: 16))
-        // The link's 44 pt target is drawn over the padding, so the row keeps the mockup's height.
-        .overlay(alignment: .trailing) {
-            if let action, let onAction {
-                Button(action: onAction) { Color.clear.frame(width: 88, height: DS.minHit).contentShape(Rectangle()) }
-                    .accessibilityLabel(action)
-            }
-        }
     }
 }
 
 /// A label above a group (13, `ink2`): room above it apart from what is over it, a large title or the group before.
 struct GroupLabel: View {
-    private let count: Int?
     private let trailing: String?
     private let text: String
-    private let action: String?
-    private let onAction: (() -> Void)?
 
-    init(_ text: String, count: Int? = nil, trailing: String? = nil, action: String? = nil, onAction: (() -> Void)? = nil) {
-        self.count = count
+    init(_ text: String, trailing: String? = nil) {
         self.trailing = trailing
         self.text = text
-        self.action = action
-        self.onAction = onAction
     }
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
-        let trailingText = trailing.flatMap { $0.isEmpty ? nil : $0 } ?? count.map(String.init)
-        if typeSize.isAccessibilitySize, let action, let onAction {
-            // At accessibility sizes the heading and its link do not share a line: the link goes under it.
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(text).font(.subheadline).ink(DS.ink2).accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 0)
-                    if let trailingText { Text(trailingText).font(.subheadline).ink(DS.ink2) }
-                }
-                Button(action: onAction) { ArrowText(action, style: .subheadline).multilineTextAlignment(.leading) }
-                    .frame(minHeight: DS.minHit, alignment: .leading)
-            }
-            .padding(.init(top: 18, leading: 30, bottom: 8, trailing: 30))
-        } else {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(text).font(.subheadline).ink(DS.ink2).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                if let trailingText { Text(trailingText).font(.subheadline).ink(DS.ink2) }
-                if let action, onAction != nil { ArrowText(action, style: .subheadline).lineLimit(1).fixedSize() }
-            }
-            .padding(.init(top: 18, leading: 30, bottom: 8, trailing: 30))
-            .overlay(alignment: .trailing) {
-                if let action, let onAction {
-                    Button(action: onAction) { Color.clear.frame(width: 104, height: DS.minHit).contentShape(Rectangle()) }
-                        .accessibilityLabel(action)
-                }
-            }
+        let trailingText = trailing.flatMap { $0.isEmpty ? nil : $0 }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(text).font(.subheadline).ink(DS.ink2).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if let trailingText { Text(trailingText).font(.subheadline).ink(DS.ink2) }
         }
+        .padding(.init(top: 18, leading: 30, bottom: 8, trailing: 30))
     }
 }
 
@@ -200,7 +158,6 @@ struct GRow: View {
     private let enabled: Bool
     private let valueColor: Color?
     private let valueLines: Int?
-    private let icon: String?
     private let onTap: (() -> Void)?
     private var lead: AnyView?
     private var subView: AnyView?
@@ -211,7 +168,7 @@ struct GRow: View {
     /// `sub` is a second line under the text, 13 muted: what a client runs on, a computer's quota in short.
     init(
         _ text: String, tag: String? = nil, tagA11y: String? = nil, sub: String? = nil, value: String? = nil, chevron: Bool = false, action: Bool = false, danger: Bool = false,
-        enabled: Bool = true, valueColor: Color? = nil, valueLines: Int? = 2, icon: String? = nil, onTap: (() -> Void)? = nil
+        enabled: Bool = true, valueColor: Color? = nil, valueLines: Int? = 2, onTap: (() -> Void)? = nil
     ) {
         self.text = text
         self.tag = tag
@@ -224,7 +181,6 @@ struct GRow: View {
         self.enabled = enabled
         self.valueColor = valueColor
         self.valueLines = valueLines
-        self.icon = icon
         self.onTap = onTap
     }
 
@@ -263,7 +219,6 @@ struct GRow: View {
         let lines: Int? = typeSize.isAccessibilitySize ? nil : 2
         return VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                if let icon { SymbolImage(icon, style: .body, color: ink).padding(.trailing, 6) }
                 Text(text).font(.body).ink(ink).lineLimit(lines)
                 if let tag, !tag.isEmpty {
                     DisambiguatorTag(code: tag, a11y: tagA11y)

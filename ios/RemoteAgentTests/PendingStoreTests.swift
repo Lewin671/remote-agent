@@ -10,7 +10,7 @@ import Testing
     let dir = FileManager.default.temporaryDirectory.appending(path: "ra-pending-\(UUID().uuidString)", directoryHint: .isDirectory)
     let vault = Vault(service: "io.github.lewin671.remoteagent.tests.\(UUID().uuidString)")
 
-    private func store(limit: Int64 = PendingPolicy.draftLimit) -> PendingStore {
+    private func store(limit: Int64 = ImageDiskPolicy.draftLimit) -> PendingStore {
         PendingStore(directory: dir, vault: vault, limit: limit)
     }
 

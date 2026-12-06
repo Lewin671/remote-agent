@@ -763,12 +763,7 @@ private struct LiveLine: View {
     }
 
     @ViewBuilder private var dotView: some View {
-        let color: Color = switch dot {
-        case .greenLive: DS.green
-        case .orangeStatic: DS.orange
-        case .redStatic: DS.red
-        default: DS.ink3
-        }
+        let color = dot.color ?? DS.ink3
         ZStack {
             if dot == .greenLive {
                 Circle()
@@ -838,7 +833,7 @@ private struct HeroContent: View {
         if metric == .cpu {
             return (cpu.valueText.or("—"), cpu.value, cpu.unit)
         }
-        let unit = mem.unit == "GB" ? mem.caption.rendered().or("GB") : mem.unit
+        let unit = mem.hasValue_p ? mem.caption.rendered().or(mem.unit) : mem.unit
         return (mem.valueText.or("—"), mem.value, unit)
     }
 
@@ -1018,7 +1013,7 @@ private struct SmallTile: View {
         let ink = dim ? DS.ink3 : DS.ink
         let ink2 = dim ? DS.ink3 : DS.ink2
         let fig: (value: String, number: Double, unit: String) = if metric == .memory {
-            (mem.valueText.or("—"), mem.value, mem.unit == "GB" ? mem.caption.rendered().or("GB") : mem.unit)
+            (mem.valueText.or("—"), mem.value, mem.hasValue_p ? mem.caption.rendered().or(mem.unit) : mem.unit)
         } else {
             (cpu.valueText.or("—"), cpu.value, cpu.unit)
         }

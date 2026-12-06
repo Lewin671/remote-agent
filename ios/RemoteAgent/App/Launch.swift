@@ -100,11 +100,6 @@
 //   -viewerState <state>             with -demo: the viewer's display copy: loading, ready, notSynced, expired,
 //                                    offline, failed, corrupt
 //
-// The component gallery (UI/Gallery/Gallery.swift)
-//   -gallery [page]                  the list of pages, or one (tokens, icons, buttons, notices, lists, choices,
-//                                    fields, states, nav, sheet, dialog, input, saving, menu, cover)
-//   -galleryEnd                      a page scrolled to its end
-//
 // Signals, sent with `xcrun simctl spawn <udid> notifyutil -p
 // io.github.lewin671.remoteagent.debug.<name>`. Each does what a tap on
 // the control it names would, through the same code, and only while its
@@ -169,36 +164,15 @@ enum LaunchDriver {
         .contains { ProcessInfo.processInfo.environment[$0] != nil }
 
     static let demo: DemoSet? = args.contains("-demo") ? DemoSet(rawValue: value("-demo") ?? "") ?? .everyday : nil
-    static let joinStep = value("-joinStep")
-    static var joinRequested: Bool { code != nil }
     static let startRoute: Route? = (value("-demoRoute") ?? value("-route")).flatMap(Route.init(path:))
     private static var code = value("-joinCode")
     private static var reset = args.contains("-resetAccount")
 
-    /// The scanner's states that the simulator cannot be put in.
-    static var cameraAccess: CameraAccess? {
-        switch joinStep {
-        case "scanDenied": .denied
-        case "scanMissing": .missing
-        default: nil
-        }
-    }
-
     /// Called once, before the first frame: puts the model in sample mode when asked to.
     static func prepare(_ model: AppModel) {
-        if args.contains("-scheduleFixture"), ScheduleSamples.prepare(model) {
-            // Fixed, locally authored comparison data; never starts a Remote.
-        } else if joinStep != nil {
-            model.showJoinForDemo(lastServer: "https://ra.example.com")
-        } else if let demo {
+        if let demo {
             let remote = Demo.remote()
-            var world: DemoWorld
-            if let planB = value("-demoPlanB") {
-                world = Demo.planB(planB)
-            } else {
-                world = Demo.world(demo)
-                AuthorityDemo.apply(&world)
-            }
+            var world = Demo.world(demo)
             if args.contains("-demoRemoved") { world.removed = true }
             switch value("-demoLink") {
             case "waiting": world.connection = .connecting
@@ -222,14 +196,6 @@ enum LaunchDriver {
         DebugSignals.on("app.logout") { Task { await model.logout() } }
     }
 
-    /// Turns the window on its side when `-landscape` asks for it.
-    static func orient() {
-        guard args.contains("-landscape") else { return }
-        for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
-            scene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight))
-        }
-    }
-
     /// What the stage asks of the launch arguments: an account that is not
     /// the one asked for is forgotten, so that the join flow comes up.
     static func stageChanged(_ model: AppModel) async {
@@ -240,75 +206,14 @@ enum LaunchDriver {
         }
     }
 
-    /// Starts the join the launch arguments ask for, or shows the state they name.
+    /// Starts the join the launch arguments ask for.
     static func driveOnboarding(_ model: AppModel) async {
-        if let step = joinStep {
-            preview(model, step)
-        } else if let digits = code, let server = value("-joinServer") {
+        if let digits = code, let server = value("-joinServer") {
             code = nil
             await model.coreHost.onboardingSetMode(.join)
             await model.coreHost.onboardingJoinSubmit(serverInput: server, codeInput: digits)
         }
     }
-
-    private static func preview(_ model: AppModel, _ step: String) {
-        let emoji = ["🦊", "🌵", "🍉", "🌙"]
-        var join = PBJoinPairingView()
-        join.serverInput = "https://ra.example.com"
-        join.serverEditable = true
-        switch step {
-        case "filled":
-            join.step = .form
-            join.formattedCode = "4829 1756"
-            join.canSubmit = true
-        case "error":
-            join.step = .form
-            join.formattedCode = "4829 1756"
-            join.canSubmit = true
-            join.banner = .with {
-                $0.visible = true
-                $0.tone = .error
-                $0.text = .with { $0.literal = L10n.securityThePairingCodeIsWrongOrHasAlreadyBeen() }
-            }
-        case "cancelled":
-            join.step = .form
-            join.banner = .with {
-                $0.visible = true
-                $0.tone = .info
-                $0.text = .with { $0.literal = L10n.errorsIosJoiningCanceledTheOldRequestMayStillOccupyThe() }
-            }
-        case "working":
-            join.step = .working
-            join.formattedCode = "4829 1756"
-            join.busy = true
-            join.canCancel = true
-        case "emoji":
-            join.step = .compareSas
-            join.formattedCode = "4829 1756"
-            join.sasEmoji = emoji
-            join.canConfirmSas = true
-            join.canCancel = true
-        case "registering":
-            join.step = .waitingApproval
-            join.formattedCode = "4829 1756"
-            join.sasEmoji = emoji
-            join.busy = true
-            join.banner = .with {
-                $0.visible = true
-                $0.tone = .info
-                $0.text = .with { $0.literal = L10n.errorsIosAlreadyRegisteringWaitForTheResult(value: String(describing: thisDeviceWord)) }
-            }
-        default:
-            join.step = .form
-            join.serverInput = "https://"
-        }
-        model.screens.onboarding = PBOnboardingViewModel.with {
-            $0.mode = .join
-            $0.canBack = true
-            $0.join = join
-        }
-    }
-
 }
 
 /// Darwin notifications as buttons a script can press. Each name has one
@@ -368,7 +273,6 @@ enum LaunchDriver {
     static let isTesting = false
     static let startRoute: Route? = nil
     static func prepare(_ model: AppModel) {}
-    static func orient() {}
     static func stageChanged(_ model: AppModel) async {}
     static func driveOnboarding(_ model: AppModel) async {}
 }

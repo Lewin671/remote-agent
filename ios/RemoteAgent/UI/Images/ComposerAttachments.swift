@@ -62,8 +62,6 @@ struct ComposerAttachments {
         self.draft = draft
     }
 
-    var hasAttachments: Bool { !draft.items.isEmpty || draft.hasPendingPicks_p }
-    var ready: Bool { draft.ready }
     var canSend: Bool { draft.canSend && !draft.sending && !draft.restoring }
 
     var blocked: String? {

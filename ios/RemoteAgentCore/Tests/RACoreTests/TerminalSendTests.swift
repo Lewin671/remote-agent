@@ -108,17 +108,9 @@ import os
         let nextEffect = OSAllocatedUnfairLock<PBSessionImageLoadedEffect>(initialState: PBSessionImageLoadedEffect())
         let seenCachedEnvelope = OSAllocatedUnfairLock<Data>(initialState: Data())
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .media(let media):
                     if case .sessionFetchImage(let req)? = media.event {
                         seenCachedEnvelope.withLock { $0 = req.cachedEnvelope }
@@ -148,11 +140,7 @@ import os
             }
         }
         let okRes = try await remote.image("s1", imageId: "img1")
-        guard case .loaded(let payload) = okRes else {
-            Issue.record("expected .loaded, got \(okRes)")
-            return
-        }
-        #expect(payload.data == png && payload.format == .png && payload.width == 4 && payload.height == 3)
+        #expect(okRes.status == .ok && okRes.data == png && okRes.format == .png && okRes.width == 4 && okRes.height == 3)
         #expect(cache.images["s1/img1"] == envBytes)
 
         // 2. Subsequent call passes persisted cachedEnvelope bytes back to Core.
@@ -168,13 +156,14 @@ import os
 
         // 3. Missing, expired, retiredHistory, and corrupt statuses map accurately.
         nextEffect.withLock { $0 = .with { $0.status = .missing } }
-        #expect(try await remote.image("s1", imageId: "miss") == .missing)
+        #expect((try await remote.image("s1", imageId: "miss")).status == .missing)
 
         nextEffect.withLock { $0 = .with { $0.status = .expired } }
-        #expect(try await remote.image("s1", imageId: "exp") == .expired)
+        #expect((try await remote.image("s1", imageId: "exp")).status == .expired)
 
         nextEffect.withLock { $0 = .with { $0.status = .bad; $0.retiredHistory = true } }
-        #expect(try await remote.image("s1", imageId: "ret") == .retiredHistory)
+        let retRes = try await remote.image("s1", imageId: "ret")
+        #expect(retRes.status == .bad && retRes.retiredHistory)
 
         nextEffect.withLock {
             $0 = .with {
@@ -182,7 +171,8 @@ import os
                 $0.errorText = .with { $0.literal = "bad image bytes" }
             }
         }
-        #expect(try await remote.image("s1", imageId: "bad") == .corrupt(why: "bad image bytes"))
+        let badRes = try await remote.image("s1", imageId: "bad")
+        #expect(badRes.status == .bad && renderCoreText(badRes.errorText) == "bad image bytes")
     }
 
     private final class FakeFrameStream: FrameStream, @unchecked Sendable {
@@ -303,17 +293,9 @@ import os
         let legBytes = Data([0xAA, 0xBB])
 
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     switch tr.event {
                     case .terminalOpen(let req)?:
@@ -447,17 +429,9 @@ import os
         )
         defer { failRemote.close() }
         await failRemote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak failRemote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        failRemote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     if case .terminalOpen(let req)? = tr.event {
                         failRemote?.handleTerminalStateChanged(.with {
@@ -476,8 +450,8 @@ import os
         do {
             _ = try await failRemote.openTerminal("missing-sess", listener: RecordingListener())
             Issue.record("expected openTerminal to throw on open failure")
-        } catch let err as CommandError {
-            #expect(err.code == "not_found")
+        } catch let err as TerminalOpenError {
+            #expect(err.reason == .notFound)
             #expect(err.message == "session missing")
         }
     }
@@ -503,17 +477,9 @@ import os
         let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
 
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     switch tr.event {
                     case .terminalOpen(let req)?:
@@ -626,17 +592,9 @@ import os
         let settled = OSAllocatedUnfairLock(initialState: false)
 
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     switch tr.event {
                     case .terminalOpen(let req)?:
@@ -715,17 +673,9 @@ import os
         let leg = Data([0x05])
         let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     switch tr.event {
                     case .terminalOpen(let req)?:
@@ -785,17 +735,9 @@ import os
         let leg = Data([0x07])
         let openedOp = OSAllocatedUnfairLock<UInt64>(initialState: 0)
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     switch tr.event {
                     case .terminalOpen(let req)?:
@@ -862,17 +804,9 @@ import os
             )
             defer { errRemote.close() }
             await errRemote.installCoreHooks(Remote.CoreHooks(
-                onRefresh: {},
                 onRefreshDevices: {},
                 onCoreEvent: { [weak errRemote] ev in
                     switch ev.domain {
-                    case .security(let sec):
-                        if case .securityAction(let req)? = sec.event {
-                            errRemote?.securityClient.handleWorkflowResult(.with {
-                                $0.actionID = req.actionID
-                                $0.ok = true
-                            })
-                        }
                     case .transport(let tr):
                         if case .terminalOpen(let req)? = tr.event {
                             errRemote?.handleTerminalStateChanged(.with {
@@ -927,17 +861,9 @@ import os
         let sockBox = OSAllocatedUnfairLock<FakeFrameStream?>(initialState: nil)
 
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 switch ev.domain {
-                case .security(let sec):
-                    if case .securityAction(let req)? = sec.event {
-                        remote?.securityClient.handleWorkflowResult(.with {
-                            $0.actionID = req.actionID
-                            $0.ok = true
-                        })
-                    }
                 case .transport(let tr):
                     switch tr.event {
                     case .terminalOpen(let req)?:
@@ -1021,17 +947,9 @@ import os
             let closedEvent = Mailbox<PBTerminalSocketEvent>()
 
             await remote.installCoreHooks(Remote.CoreHooks(
-                onRefresh: {},
                 onRefreshDevices: {},
                 onCoreEvent: { [weak remote] ev in
                     switch ev.domain {
-                    case .security(let sec):
-                        if case .securityAction(let req)? = sec.event {
-                            remote?.securityClient.handleWorkflowResult(.with {
-                                $0.actionID = req.actionID
-                                $0.ok = true
-                            })
-                        }
                     case .transport(let tr):
                         switch tr.event {
                         case .terminalOpen(let req)?:
@@ -1088,7 +1006,6 @@ import os
         )
         let openEvents = Mailbox<PBTerminalOpenAction>()
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { ev in
                 if case .transport(let tr)? = ev.domain, case .terminalOpen(let req)? = tr.event {
@@ -1119,7 +1036,6 @@ import os
             securityStore: MemorySecurityStoreV4()
         )
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 if case .media(let media)? = ev.domain, case .sessionFetchImage(let req)? = media.event {
@@ -1169,7 +1085,6 @@ import os
 
         let nextStreamNum = OSAllocatedUnfairLock(initialState: 0)
         await remote.installCoreHooks(Remote.CoreHooks(
-            onRefresh: {},
             onRefreshDevices: {},
             onCoreEvent: { [weak remote] ev in
                 if case .transport(let tr)? = ev.domain, case .terminalOpen(let req)? = tr.event {

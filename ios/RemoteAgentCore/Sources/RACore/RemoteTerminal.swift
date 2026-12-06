@@ -38,29 +38,11 @@ public extension TermListener {
     func onUnsentInputDrafts(_ drafts: [Data]) {}
 }
 
-private func terminalErrorCode(_ reason: PBTerminalStateReason) -> String {
-    switch reason {
-    case .closed: "closed"
-    case .dropped: "dropped"
-    case .socketError: "socket_error"
-    case .timeout: "timeout"
-    case .canceled: "canceled"
-    case .notFound: "not_found"
-    case .unavailable: "unavailable"
-    case .unauthenticated: "unauthenticated"
-    case .leaseExpired: "lease_expired"
-    case .invalid: "invalid"
-    case .conflict: "conflict"
-    case .replayOverflow: "replay_overflow"
-    case .outputBacklog: "output_backlog"
-    case .inputBacklog: "input_backlog"
-    case .inputFailStop: "input_fail_stop"
-    case .instanceChanged: "instance_changed"
-    case .rebuildConfirmed: "rebuild_confirmed"
-    case .recovering: "recovering"
-    case .reconciled: "reconciled"
-    case .unspecified, .UNRECOGNIZED: "failed"
-    }
+public struct TerminalOpenError: Error, LocalizedError, Equatable, Sendable {
+    public let reason: PBTerminalStateReason
+    let localized: LocalizedMessage
+    public var message: String { localized.resolve() }
+    public var errorDescription: String? { message }
 }
 
 /// Stateless lookup table mapping pending open op_ids and active logical terminal
@@ -287,7 +269,7 @@ extension Remote {
             for ws in toCancel { ws.cancel() }
         }
 
-        let stream = deviceLink.openStream(stop: { [weak self] _ in
+        let stream = deviceLink.openStream(stop: { [weak self] in
             let first = closed.withLock { c -> Bool in
                 guard !c else { return false }
                 c = true
@@ -464,9 +446,9 @@ extension Remote {
                         : L10nMessage.errorsTerminalConnectionClosed()
                     err = UserError(rendered.isEmpty ? fallback : LocalizedMessage(raw: rendered))
                 } else {
-                    err = CommandError(
-                        terminalErrorCode(eff.reason),
-                        rendered.isEmpty ? L10nMessage.errorsTerminalConnectionClosed() : LocalizedMessage(raw: rendered)
+                    err = TerminalOpenError(
+                        reason: eff.reason,
+                        localized: rendered.isEmpty ? L10nMessage.errorsTerminalConnectionClosed() : LocalizedMessage(raw: rendered)
                     )
                 }
                 settleOpen(.failure(err))
@@ -479,7 +461,7 @@ extension Remote {
             case .confirmRestart:
                 listener.onConfirmRebuild(.restart)
             case .rebuild:
-                stream.end(cancelPath: true)
+                stream.end()
                 listener.onRebuildConfirmed()
             case .recovering:
                 listener.onRecovering()
@@ -575,7 +557,7 @@ extension Remote {
                     }
                 })
             },
-            closeLocal: { stream.end(cancelPath: false) },
+            closeLocal: { stream.end() },
             confirmRebuild: { [weak self] in
                 guard let self, !closed.withLock({ $0 }), !sidStr.isEmpty else { return }
                 Task { [weak self] in

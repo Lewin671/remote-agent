@@ -27,8 +27,6 @@ struct TerminalHistoryState: Equatable {
     var statusText: PBCoreText? = nil
     var canRetry: Bool = false
     var canLoadEarlier: Bool = false
-    var pending: Bool = false
-    var maxCells: Int32 = 0
     var pages: [PBCoreTerminalHistoryParsedPage] = []
 
     var reading: Bool { phase != .idle }
@@ -43,8 +41,6 @@ struct TerminalHistoryState: Equatable {
         statusText = upd.hasStatusText ? upd.statusText : nil
         canRetry = upd.canRetry
         canLoadEarlier = upd.canLoadEarlier
-        pending = upd.pending
-        maxCells = upd.maxCells
     }
 }
 
@@ -99,8 +95,6 @@ final class RemoteTerminal {
     private(set) var hasNewOutput = false
     /// How far the screen was pulled when reading was asked for: where the reader opens.
     private(set) var entryPull: CGFloat = 0
-    /// Reading the record: the reader is opening or on screen.
-    var reading: Bool { history.reading }
 
     /// How far the live screen has to be pulled before the record is read: a small
     /// drag is not a wish to read (the web asks for 12 CSS px, Android for three rows).
@@ -601,8 +595,7 @@ final class RemoteTerminal {
             status: failed ? .openingFailed : .opening,
             statusText: PBCoreText.with { $0.key = failed ? "terminal.read_failed" : "terminal.reading" },
             canRetry: failed,
-            canLoadEarlier: false,
-            pending: !failed
+            canLoadEarlier: false
         )
     }
     #endif

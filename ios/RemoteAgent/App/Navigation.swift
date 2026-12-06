@@ -30,12 +30,8 @@ enum Route: Hashable, Sendable {
     case session(id: String, terminal: Bool = false)
     /// A project's page, which is where a session is started in it; `focusNew` brings the keyboard up in the new-session box.
     case project(key: String, focusNew: Bool = false)
-    /// Choosing a folder on a computer for a new project.
-    case newProject
     /// A folder chosen for a new project, to start its first session in.
     case newProjectAt(machine: String, path: String)
-    /// Choosing which project a new session goes to.
-    case pickProject
     /// 管理项目: pinned and hidden projects.
     case manageProjects
     /// 管理项目 filtered to a specific computer.
@@ -51,7 +47,7 @@ enum Route: Hashable, Sendable {
     /// 客户端: paired clients and unfinished pairings.
     case devices
     case addDevice(replacing: String = "")
-    case accountSecurity, recoveryCode, handoff, rePair
+    case accountSecurity, handoff, rePair
     /// A computer's details and settings.
     case machine(id: String, initialDirect: Bool = false, initialCliAgent: String? = nil)
     /// A computer's attachment storage management screen.
@@ -85,9 +81,7 @@ enum Route: Hashable, Sendable {
         case .settings: "settings"
         case .session(let id, let terminal): (terminal ? "terminal/" : "session/") + id
         case .project(let key, let focus): (focus ? "project-new/" : "project/") + key
-        case .newProject: "new-project"
         case .newProjectAt(let machine, let path): "new-project/\(machine)/\(path)"
-        case .pickProject: "pick-project"
         case .manageProjects: "projects"
         case .machineProjects(let id): "projects/\(id)"
         case .approval(let sid, let aid): "approval/\(sid)/\(aid)"
@@ -95,7 +89,6 @@ enum Route: Hashable, Sendable {
         case .question(let sid, let qid): "question/\(sid)/\(qid)"
         case .image(let sid, let seq, let index): "image/\(sid)/\(seq)/\(index)"
         case .accountSecurity: "account-security"
-        case .recoveryCode: "recovery-code"
         case .handoff: "handoff"
         case .rePair: "re-pair"
         case .devices: "devices"
@@ -146,11 +139,9 @@ enum Route: Hashable, Sendable {
         case ("terminal", false): self = .session(id: rest, terminal: true)
         case ("project", false): self = .project(key: rest)
         case ("project-new", false): self = .project(key: rest, focusNew: true)
-        case ("new-project", true): self = .newProject
         case ("new-project", false):
             guard let (machine, path) = two() else { return nil }
             self = .newProjectAt(machine: machine, path: path)
-        case ("pick-project", true): self = .pickProject
         case ("projects", true): self = .manageProjects
         case ("projects", false): self = .machineProjects(id: rest)
         case ("approval", false):
@@ -165,7 +156,6 @@ enum Route: Hashable, Sendable {
             guard p.count == 3, let seq = UInt64(p[1]), let index = Int(p[2]) else { return nil }
             self = .image(session: p[0], seq: seq, index: index)
         case ("account-security", true): self = .accountSecurity
-        case ("recovery-code", true): self = .recoveryCode
         case ("handoff", true): self = .handoff
         case ("re-pair", true): self = .rePair
         case ("devices", true): self = .devices
@@ -248,11 +238,6 @@ final class Navigator {
         if !path.isEmpty { path.removeLast() }
     }
 
-    /// Back to the first-level page under the stack.
-    func backToRoot() {
-        path.removeAll()
-    }
-
     /// Whether `page` is what the user is looking at: the destination on
     /// top of the stack, or for nil a first-level page.
     func showing(_ page: Route?) -> Bool {
@@ -288,9 +273,7 @@ extension Route {
         case .settings: SettingsScreen()
         case .session(let id, let terminal): SessionScreen(id: id, terminal: terminal)
         case .project(let key, let focusNew): ProjectScreen(key: key, focusNew: focusNew)
-        case .newProject: NewProjectScreen()
         case .newProjectAt(let machine, let path): NewProjectAtScreen(machine: machine, path: path)
-        case .pickProject: PickProjectScreen()
         case .manageProjects: ManageProjectsScreen()
         case .machineProjects(let id): ManageProjectsScreen(initialMachineId: id)
         case .approval(let sid, let aid): ApprovalScreen(session: sid, approval: aid)
@@ -298,7 +281,6 @@ extension Route {
         case .question(let sid, let qid): QuestionScreen(session: sid, question: qid)
         case .image(let sid, let seq, let index): ImageViewerScreen(session: sid, seq: seq, index: index)
         case .accountSecurity: AccountSecurityScreen()
-        case .recoveryCode: AccountSecurityScreen(initialSubpage: .rotateRecovery)
         case .handoff: HandoffScreen()
         case .rePair: RePairScreen()
         case .devices: DevicesScreen()

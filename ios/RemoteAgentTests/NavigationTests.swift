@@ -7,13 +7,13 @@ import Testing
 @Suite(.timeLimit(.minutes(1))) struct NavigationTests {
     nonisolated static let routes: [Route] = [
         .home, .settings, .session(id: "abc"), .session(id: "abc", terminal: true),
-        .project(key: "/Users/me/Code/foo"), .project(key: "/Users/me/a b/项目?x=1&y", focusNew: true), .newProject,
-        .newProjectAt(machine: "m1", path: "/srv/www/site"), .pickProject, .manageProjects, .machineProjects(id: "m1"),
+        .project(key: "/Users/me/Code/foo"), .project(key: "/Users/me/a b/项目?x=1&y", focusNew: true),
+        .newProjectAt(machine: "m1", path: "/srv/www/site"), .manageProjects, .machineProjects(id: "m1"),
         .approval(session: "s", approval: "A1"), .plan(session: "s"), .question(session: "s", question: "toolu_01/x"),
         .image(session: "s", seq: 18_446_744_073_709_551_615, index: 2), .devices,
         .machine(id: "m1"), .machine(id: "m1", initialDirect: true), .machine(id: "m1", initialCliAgent: "claude"),
         .client(id: "c1"),
-        .addDevice(), .addDevice(replacing: "archived"), .accountSecurity, .recoveryCode, .handoff, .rePair,
+        .addDevice(), .addDevice(replacing: "archived"), .accountSecurity, .handoff, .rePair,
         .quota(machine: "m1"), .machineStatus(id: "m1"), .machineStorage(id: "m1"),
         .usage(machine: "m1"), .usage(machine: "m1", agent: .codex, model: "gpt-6-astra"),
         .notifications, .connectionCheck, .imageStorage, .licenses,
@@ -56,8 +56,6 @@ import Testing
         #expect(nav.path == [.session(id: "s", terminal: true)])
         nav.open(.session(id: "t"))
         #expect(nav.path.count == 2)
-        nav.backToRoot()
-        #expect(nav.path.isEmpty)
     }
 
     @Test func aCommandThatEndsNavigatesOnlyFromThePageThatSentIt() {
@@ -88,20 +86,5 @@ import Testing
         #expect(nav.path == [.session(id: "s")])
         nav.back(from: nil)
         #expect(nav.path == [.session(id: "s")])
-    }
-
-    @Test func aRemovalThatEndsAfterItsPageWasLeftDoesNotTakeAnotherPageAway() async throws {
-        let nav = Navigator()
-        nav.open(.devices)
-        nav.open(.client(id: "c"))
-        let remove = ActionRunner()
-        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
-        remove.run({ for await _ in answers { return } }, onDone: { nav.back(from: .client(id: "c")) })
-        // The answer is slow; the user goes back and opens the computer's page.
-        nav.back()
-        nav.open(.machine(id: "m"))
-        answer.yield()
-        try await awaitObservable("ended") { !remove.running }
-        #expect(nav.path == [.devices, .machine(id: "m")])
     }
 }

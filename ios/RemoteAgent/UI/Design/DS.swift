@@ -99,17 +99,12 @@ enum DS {
     static let tc = dynamic(0x1D1D1F, 0x141417)
     /// The dark card's outline, only in the dark, where its ground is near the page's.
     static let tcLine = dynamic(0x000000, 0xFFFFFF, alpha: (0, 0.12))
-    /// The terminal's ground.
-    static let term = dynamic(0x131315, 0x0D0D0F)
 
     /// Spacing, multiples of 4 (design-system §4).
     enum Space {
-        static let xs: CGFloat = 4
-        static let s: CGFloat = 8
         static let m: CGFloat = 12
         static let l: CGFloat = 16
         static let xl: CGFloat = 20
-        static let xxl: CGFloat = 24
         /// A phone's lists and large titles keep this from the screen's edge.
         static let page: CGFloat = 24
         /// Cards and grouped lists keep this from the screen's edge.

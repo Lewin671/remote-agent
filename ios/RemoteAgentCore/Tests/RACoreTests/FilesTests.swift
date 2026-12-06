@@ -39,7 +39,7 @@ import Testing
         #expect(emptyHash.sizeBytes == 0)
         #expect(emptyHash.sha256 == Data(SHA256.hash(data: Data())))
 
-        let payload = Data((0..<(defaultChunkBytes + 513)).map { UInt8($0 & 0xFF) })
+        let payload = Data((0..<(768 * 1024 + 513)).map { UInt8($0 & 0xFF) })
         let (bigDir, bigURL) = try makeFile(payload, name: "payload.bin")
         defer { try? FileManager.default.removeItem(at: bigDir) }
         let bigHash = try PickedFile.hashFile(at: bigURL, maxBytes: Int64(payload.count))

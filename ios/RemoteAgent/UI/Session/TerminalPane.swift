@@ -23,8 +23,6 @@ import SwiftUI
 
 struct TerminalPane: View {
     let sessionId: String
-    /// The session has not ended.
-    let running: Bool
 
     @Environment(AppModel.self) private var model
     @Environment(AccountContext.self) private var context
@@ -371,10 +369,7 @@ struct TerminalPane: View {
             case .closed(let reason):
                 Text(L10n.terminalClosed()).font(.body.weight(.semibold)).ink(TermColors.fg)
                     .accessibilityAddTraits(.isHeader)
-                Text(
-                    !online ? L10n.terminalIosWaitConnection()
-                        : running ? L10n.terminalClosedRunningNote() : L10n.terminalIosNotRunning()
-                )
+                Text(online ? L10n.terminalClosedRunningNote() : L10n.terminalIosWaitConnection())
                 .font(.subheadline).ink(TermColors.dim)
                 .padding(.top, 6).padding(.bottom, 14)
                 Btn(L10n.terminalReconnect(), kind: .primary, enabled: online) { if online { open() } }

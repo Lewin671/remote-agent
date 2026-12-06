@@ -20,7 +20,7 @@ import RAProto
 import SwiftProtobuf
 
 enum DemoSet: String, CaseIterable, Sendable {
-    case everyday, crowded, empty
+    case everyday, empty
 }
 
 enum Demo {
@@ -40,7 +40,6 @@ enum Demo {
     static func world(_ set: DemoSet, now: Int64 = nowMs()) -> DemoWorld {
         switch set {
         case .everyday: everyday(now)
-        case .crowded: crowded(now)
         case .empty: empty(now)
         }
     }
@@ -48,7 +47,6 @@ enum Demo {
     static func events(_ set: DemoSet, now: Int64 = nowMs()) -> [String: [PBEvent]] {
         switch set {
         case .everyday: everydayEvents(now)
-        case .crowded: crowdedEvents(now)
         case .empty: [:]
         }
     }
@@ -130,7 +128,7 @@ enum Demo {
     /// The made-up home, listed after a moment as a computer would; `-dirError` makes the listing fail.
     @MainActor static let directories = DirectorySource { _, path in
         try await Task.sleep(for: .milliseconds(120))
-        if HomeLaunch.flag("-dirError") { throw CommandError("not_found", "目录不存在") }
+        if HomeLaunch.flag("-dirError") { throw UserError("目录不存在") }
         return directory(path)
     }
 
@@ -483,230 +481,11 @@ enum Demo {
         ]
     }
 
-    // MARK: Crowded
-
-    private static let longTitle = "把结算服务里按商户维度聚合的对账任务从定时批处理迁到事件驱动，并补上幂等和重放的集成测试，顺便整理一下文档"
-
-    private static func crowded(_ now: Int64) -> DemoWorld {
-        var s = DemoWorld()
-        let nearlyOut: [PBAgentQuota] = [
-            .with {
-                $0.agent = .codex
-                $0.state = .ok
-                $0.plan = "Enterprise · 团队共享额度（华东二区）"
-                $0.observedMs = now - 5 * 60_000
-                $0.windows = [
-                    .with {
-                        $0.name = "primary"
-                        $0.windowMinutes = 300
-                        $0.usedPercent = 99.6
-                        $0.resetsAtMs = now + 12 * 60_000
-                    },
-                    .with {
-                        $0.name = "secondary"
-                        $0.windowMinutes = 10080
-                        $0.usedPercent = 100
-                        $0.resetsAtMs = now + 6 * 86_400_000
-                    },
-                ]
-            },
-            .with {
-                $0.agent = .claude
-                $0.state = .failed
-                $0.detail = "claude: not logged in"
-                $0.observedMs = now - 3 * 86_400_000
-            },
-            .with {
-                $0.agent = .antigravity
-                $0.state = .ok
-                $0.plan = "Google AI Ultra"
-                $0.observedMs = now - 60_000
-                $0.windows = [
-                    .with {
-                        $0.name = "gemini-5h"
-                        $0.windowMinutes = 300
-                        $0.usedPercent = 95
-                        $0.resetsAtMs = now + 15 * 60_000
-                    },
-                ]
-            },
-        ]
-        s.machines = keyed([
-            machine("mac", "alex-macbook-pro-16-inch-2026.local", now: now, agents: [.codex, .claude, .antigravity], quotas: nearlyOut),
-            machine("vps", "ip-10-0-12-231.ap-southeast-1.compute.internal", now: now, agents: [.codex]),
-            machine("imac", "iMac", now: now, online: false, agents: [.codex, .claude]),
-            machine("studio", "Mac-Studio-录音棚", now: now, agents: [.codex, .claude, .antigravity]),
-            machine("ci", "ci-runner-07", now: now, online: false, agents: [.codex]),
-            machine("nas", "", now: now, agents: [.codex]),
-        ], by: \.machineID)
-        let projects = [
-            foo, home + "/Code/billing", home + "/Code/shop", home + "/Code/remote-agent", home + "/work/blog",
-            home + "/Code/a-very-long-project-name-that-keeps-going-and-going/services/settlement-reconciliation-worker",
-            home + "/Code/数据平台/实时数仓", "/srv/www/site", home + "/Code/infra", home + "/Code/mobile",
-            home + "/Code/design-system", home + "/tmp/scratch",
-        ]
-        let hosts = ["mac", "vps", "imac", "studio", "ci", "nas"]
-        var list: [DemoSession] = [
-            // Everything that can wait, at once, on one session.
-            session("all", "mac", foo, longTitle, now: now, status: .running, agent: .claude, approvals: 3, questions: 2, plan: true, preview: "请求执行 kubectl --context prod-cn-east-2 -n settlement rollout restart deployment/reconciliation-worker", updated: now - 40 * 60_000, mode: .fullAccess, context: 752_000, queued: 4),
-            session("ask2", "vps", projects[5], "Fix flaky test TestReconcile_ReplayAfterPartialFailure_WithOutOfOrderEventsAndClockSkew", now: now, approvals: 12, preview: "rm -rf ./build && make -j16 all test integration-test e2e-test", updated: now - 3 * 60_000),
-            session("q2", "studio", projects[6], "口径核对", now: now, agent: .claude, questions: 1, updated: now - 9 * 60_000),
-            session("p2", "nas", projects[2], "", now: now, plan: true, updated: now - 70 * 60_000, mode: .plan),
-            session("popup", "vps", projects[7], "部署", now: now, status: .blocked, updated: now - 50_000, detail: "Do you trust the files in this folder? /srv/www/site/releases/2026-10-09T08-15-22Z/current"),
-            // Waiting on a computer that is offline.
-            session("offask", "imac", projects[1], "对账脚本（离线的电脑上还有审批）", now: now, approvals: 1, updated: now - 5 * 3_600_000),
-            session("offrun", "ci", projects[8], "夜间构建", now: now, status: .running, preview: "terraform plan -out=tfplan", updated: now - 9 * 3_600_000),
-            session("start", "studio", projects[9], "", now: now, status: .starting, updated: now - 4_000, created: now - 5_000),
-        ]
-        for i in 0..<18 {
-            let agent: PBAgent = i % 3 == 0 ? .claude : (i % 3 == 1 ? .antigravity : .codex)
-            list.append(session(
-                "live\(i)", hosts[i % hosts.count], projects[i % projects.count],
-                i % 5 == 0 ? "" : "进行中的任务 \(i + 1)：" + String(longTitle.prefix(6 + i * 3)), now: now,
-                status: i % 2 == 0 ? .running : .idle, agent: agent, preview: i % 4 == 0 ? "" : "正在处理第 \(i * 7 + 3) 个文件，共 \(i * 31 + 40) 个",
-                updated: now - Int64(i) * 11 * 60_000, created: now - Int64(i + 1) * 3_600_000, mode: i % 6 == 0 ? .auto : .ask,
-                context: i % 4 == 0 ? Int64(600_000 + i * 8_000) : 0, queued: i % 7 == 0 ? 2 : 0))
-        }
-        for i in 0..<60 {
-            list.append(session(
-                "old\(i)", hosts[i % hosts.count], projects[(i * 5) % projects.count],
-                i % 9 == 0 ? "" : "已结束 \(i + 1) · " + String(longTitle.dropFirst(i % 20).prefix(4 + i % 30)), now: now,
-                status: .exited, agent: i % 4 == 0 ? .claude : .codex, preview: "最后一条回复的开头，第 \(i) 条",
-                updated: now - Int64(i) * 9 * 3_600_000 - 30 * 60_000))
-        }
-        s.sessions = keyed(list, by: \.sessionID)
-        var devices = [client(me, now: now, name: "一个名字特别长的客户端，用来看一行放不放得下", platform: "ios", description: "iOS 26.0 · iPhone", ageMs: 200 * 86_400_000)]
-        for i in 0..<14 {
-            let id = String(repeating: String(i, radix: 16), count: 16)
-            devices.append(client(
-                id, now: now, name: i % 3 == 0 ? "" : ["我的手机", "公司的 iPad Pro 13 英寸（带键盘）", "Chrome 浏览器 - 家里的台式机", "备用机"][i % 4],
-                platform: ["android", "ios", "web", ""][i % 4], description: i % 5 == 0 ? "" : ["Android 16 · Pixel 9 Pro XL", "iOS 26.0 · iPad", "Chrome 141 · macOS 26"][i % 3],
-                ageMs: Int64(i + 1) * 20 * 86_400_000, seenMs: i % 4 == 0 ? 0 : Int64(i) * 3 * 86_400_000 + 60_000))
-        }
-        s.devices = keyed(devices, by: \.deviceID)
-        s.prefs = prefs(pinned: Array(projects.prefix(5)), hidden: [projects[11], home + "/Code/demo"])
-        return s
-    }
-
-    /// A command of some thirty lines, a few of them longer than a phone is wide.
-    private static let rollout = (["kubectl --context prod-cn-east-2 -n settlement rollout restart deployment/reconciliation-worker && \\", "set -euo pipefail"]
-        + (1...12).flatMap { i in
-            ["kubectl --context prod-cn-east-2 -n settlement rollout status deployment/reconciliation-worker-shard-\(i) --timeout=300s",
-             "echo \"shard \(i) ready\""]
-        }
-        + ["curl -fsS https://grafana.example.com/api/health", "echo done"]).joined(separator: "\n")
-
-    private static func crowdedEvents(_ now: Int64) -> [String: [PBEvent]] {
-        var long: [PBEvent.OneOf_Kind] = []
-        for i in 0..<40 {
-            long += [
-                turn, user(i % 7 == 0 ? longTitle + "。" + longTitle : "第 \(i + 1) 轮：继续"),
-                thought("看一下相关的调用。"), call("rg -n \"Reconcile\" services/ --glob '!**/testdata/**' | head -\(20 + i)"),
-                call("go test ./services/settlement/... -run TestReconcile -count=1", output: String(repeating: "ok  \tservices/settlement\t0.42s\n", count: 3), exit: i % 5 == 0 ? 1 : 0),
-                agent("第 \(i + 1) 轮的结果：\n\n| 模块 | 用例 | 结果 |\n|---|---|---|\n| settlement | \(12 + i) | 通过 |\n| replay | \(3 + i) | \(i % 5 == 0 ? "**失败**" : "通过") |\n\n```go\nfunc Reconcile(ctx context.Context, merchantID string) error {\n\treturn store.WithTx(ctx, func(tx *Tx) error { return tx.Apply(merchantID) })\n}\n```"),
-                turnEnd(Int64(8_000 + i * 900)),
-            ]
-        }
-        long += [
-            turn, user("部署到生产前再确认一遍"),
-            approval("A1", rollout, "重启生产环境的对账 worker，使新的幂等键生效；重启前先确认迁移已经跑完、旧版本的 worker 已经排空，重启后观察十分钟的错误率和对账延迟，超过阈值就回滚到上一个版本", now: now),
-            approval("A2", "psql \"$DATABASE_URL\" -c 'ALTER TABLE settlements ADD COLUMN idempotency_key text'", "给结算表加幂等键列", now: now),
-            approval("A3", "git push origin HEAD:release/2026-10", "推送发布分支", now: now),
-            question("Q1", [
-                ask("重放窗口取多长？这个值同时决定了去重表保留多久、补偿任务最多回看多远，以及凌晨批处理和事件流重叠时以谁为准。", [
-                    ("24 小时 (Recommended)", "覆盖一次完整的日切，去重表大约 40 GB"), ("7 天", "覆盖周末积压，去重表约 280 GB，需要先扩容"),
-                    ("不限", "所有事件永久可重放；去重表无限增长，不建议"),
-                ]),
-                ask("哪些环境一起上？", multi: true, [("staging", ""), ("prod-cn-east-2", ""), ("prod-ap-southeast-1", ""), ("prod-eu-central-1", "")]),
-            ]),
-            .planProposed(.with { $0.text = (1...12).map { "\($0). 第 \($0) 步：" + String(longTitle.prefix(20 + $0)) }.joined(separator: "\n") }),
-        ]
-        return [
-            "all": events(now, long),
-            "ask2": events(now, [turn, user("修一下这个不稳定的测试"), approval("B1", "rm -rf ./build && make -j16 all test integration-test e2e-test", "", now: now)]),
-            "old0": events(now, [turn, user("你好"), agent("你好。"), turnEnd(900)]),
-        ]
-    }
-
     // MARK: Empty
 
     private static func empty(_ now: Int64) -> DemoWorld {
         var s = DemoWorld()
         s.devices = keyed([client(me, now: now, platform: "ios", description: "iOS 26.0 · iPhone", ageMs: 60_000)], by: \.deviceID)
-        return s
-    }
-
-    // MARK: Plan B Settings Showcase (`-demoPlanB main|one|edges|empty`)
-
-    static func planB(_ mode: String, now: Int64 = nowMs()) -> DemoWorld {
-        func q(_ agent: PBAgent, used: Double) -> PBAgentQuota {
-            .with {
-                $0.agent = agent
-                $0.state = .ok
-                $0.observedMs = now - 60_000
-                $0.windows = [
-                    .with {
-                        $0.name = "five_hour"
-                        $0.windowMinutes = 300
-                        $0.usedPercent = used
-                        $0.resetsAtMs = now + 3 * 3_600_000
-                    },
-                ]
-            }
-        }
-        let iosDesc = "iOS 27.0 · iPhone"
-        let webDesc = "Chrome · macOS"
-        let authLabel = "Workstation"
-        var s = DemoWorld()
-        s.devices = keyed([
-            client(me, now: now, platform: "ios", description: iosDesc, ageMs: 86_400_000),
-            client(AuthorityDemo.other, now: now, name: authLabel, platform: "web", description: webDesc, ageMs: 3_600_000, seenMs: 600_000),
-        ], by: \.deviceID)
-        s.authorityDeviceId = (mode == "edges") ? AuthorityDemo.other : me
-        s.leaseEndMs = now + 48 * 3_600_000
-
-        switch mode {
-        case "one":
-            let m = machine(
-                "mac-00000000a7f2", "MacBook Pro", now: now,
-                agents: [.codex, .claude],
-                quotas: [q(.codex, used: 18), q(.claude, used: 36)]
-            )
-            s.machines = keyed([m], by: \.machineID)
-            s.directMachineIds = ["mac-00000000a7f2"]
-        case "edges":
-            var daemonOld = machine("studio-00001a2b", "Studio", now: now, agents: [.codex])
-            daemonOld.meta.protocolVersion = peerProtocolVersion > 1 ? peerProtocolVersion - 1 : 1
-            var clientOld = machine("studio-00003c4d", "Studio", now: now, agents: [.codex])
-            clientOld.meta.protocolVersion = peerProtocolVersion + 1
-            let offline = machine("vps-00009b20", "Old-VPS", now: now, online: false, agents: [.codex])
-            let removed = machine("mini-0000e512", "Old-MacMini", now: now, online: false, agents: [.codex])
-            s.machines = keyed([daemonOld, clientOld, offline, removed], by: \.machineID)
-            s.archivedMachineIds = ["mini-0000e512"]
-        case "empty":
-            break
-        default: // "main"
-            let macOnline = machine(
-                "mac-00000000a7f2", "MacBook Pro", now: now,
-                agents: [.codex, .claude, .antigravity],
-                quotas: [q(.codex, used: 18), q(.claude, used: 86), q(.antigravity, used: 32)]
-            )
-            var linux = machine(
-                "linux-0000003b91", "Linux Build", now: now,
-                agents: [.codex, .claude],
-                quotas: [q(.codex, used: 100), q(.claude, used: 55)]
-            )
-            linux.meta.diskStatus = .with {
-                $0.totalBytes = 256_000_000_000
-                $0.availableBytes = 1_600_000_000
-                $0.pressure = .warning
-            }
-            let macOffline = machine("mac-000000009c04", "MacBook Pro", now: now, online: false, agents: [.codex])
-            let removed = machine("mini-00000000e512", "Old MacMini", now: now, online: false, agents: [.codex])
-            s.machines = keyed([macOnline, linux, macOffline, removed], by: \.machineID)
-            s.archivedMachineIds = ["mini-00000000e512"]
-            s.directMachineIds = ["mac-00000000a7f2"]
-        }
         return s
     }
 }

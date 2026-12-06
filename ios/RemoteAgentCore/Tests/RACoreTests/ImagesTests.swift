@@ -117,8 +117,8 @@ private let exifHeader = Data("Exif\0\0".utf8)
     }
 
     @Test func readsTheOrientationOfAJpeg() {
-        #expect(jpegOrientation(exifJpeg(6)) == 6)
-        #expect(jpegOrientation(Pictures.halves("public.jpeg")) == 1)
+        #expect(orientationOf(exifJpeg(6)) == 6)
+        #expect(orientationOf(Pictures.halves("public.jpeg")) == 1)
         #expect(orientationOf(exifJpeg(6)) == 6)
     }
 
@@ -170,7 +170,7 @@ private let exifHeader = Data("Exif\0\0".utf8)
         #expect(!contains(out, "taken at home"))
         #expect(!contains(out, "LOCATION"))
         #expect(Pictures.decode(out)?.width == 40)
-        #expect(pngOrientation(pngWith(pngChunk("eXIf", tiff(6)))) == 6)
+        #expect(orientationOf(pngWith(pngChunk("eXIf", tiff(6)))) == 6)
         #expect(try stripOriginal(pngWith(pngChunk("eXIf", tiff(6)))) == nil)
     }
 
@@ -195,7 +195,7 @@ private let exifHeader = Data("Exif\0\0".utf8)
         #expect(out.count - 8 == Int(out[4]) | Int(out[5]) << 8)
         #expect(out[20] & 0x0C == 0)
         #expect(contains(Data(out), "VP8L"))
-        #expect(webpOrientation(webp(riffChunk("VP8X", vp8x), riffChunk("EXIF", tiff(6)))) == 6)
+        #expect(orientationOf(webp(riffChunk("VP8X", vp8x), riffChunk("EXIF", tiff(6)))) == 6)
     }
 
     @Test func strippingAGifDropsCommentsAndKeepsFrames() throws {
@@ -230,8 +230,8 @@ private let exifHeader = Data("Exif\0\0".utf8)
     @Test func theSharedFixturesReadAsTheWebClientReadsThem() throws {
         func fixture(_ name: String) throws -> Data { try Data(contentsOf: repoRoot.appendingPathComponent("web/src/testdata/images/\(name)")) }
         // They carry no Exif (the -oN ones are jpegtran's turned pixels, the web's oracle for rotation).
-        #expect(jpegOrientation(try fixture("s420.jpg")) == 1)
-        #expect(jpegOrientation(try fixture("s420-o6.jpg")) == 1)
+        #expect(orientationOf(try fixture("s420.jpg")) == 1)
+        #expect(orientationOf(try fixture("s420-o6.jpg")) == 1)
         // Every kind of JPEG the web client is tested with strips to the same picture.
         for name in ["s420.jpg", "s422.jpg", "s444.jpg", "gray.jpg", "prog.jpg", "restart.jpg", "odd420.jpg"] {
             let src = try fixture(name)
@@ -271,14 +271,13 @@ private let exifHeader = Data("Exif\0\0".utf8)
         let jpeg = exifJpeg(6)
         for n in stride(from: 0, to: jpeg.count, by: 7) {
             let cut = jpeg.prefix(n)
-            _ = jpegOrientation(cut)
             _ = orientationOf(cut)
             #expect(throws: UserError.self) { try stripJpeg(Data(cut)) }
         }
         let png = pngWith(pngChunk("eXIf", tiff(6).prefix(9)))
-        #expect(pngOrientation(png) == 1)
+        #expect(orientationOf(png) == 1)
         for n in stride(from: 0, to: png.count, by: 5) {
-            _ = pngOrientation(png.prefix(n))
+            _ = orientationOf(png.prefix(n))
             _ = try? stripPng(Data(png.prefix(n)))
         }
         let gif = try stripGif(Pictures.halves("com.compuserve.gif"))
@@ -291,18 +290,14 @@ private let exifHeader = Data("Exif\0\0".utf8)
         var vp8xExif = Data(count: 10)
         vp8xExif[0] = 0x08
         let webpFile = webp(riffChunk("VP8X", vp8xExif), riffChunk("EXIF", exifHeader + tiff(8)))
-        #expect(webpOrientation(webpFile) == 8)
+        #expect(orientationOf(webpFile) == 8)
         for n in 0..<webpFile.count {
-            _ = webpOrientation(webpFile.prefix(n))
+            _ = orientationOf(webpFile.prefix(n))
             _ = try? stripWebp(Data(webpFile.prefix(n)))
         }
-        // A TIFF block whose directory points past its end, or back before its start.
-        #expect(tiffOrientation(Data([0x49, 0x49, 42, 0, 0xff, 0xff, 0xff, 0xff])) == 1)
-        #expect(tiffOrientation(Data([0x4D, 0x4D, 0, 42, 0, 0, 0, 8, 0, 9])) == 1)
-        #expect(tiffOrientation(tiff(3)) == 3)
         // A slice of a larger buffer is read from its own start.
         let padded = Data([9, 9, 9]) + exifJpeg(6)
-        #expect(jpegOrientation(padded.dropFirst(3)) == 6)
+        #expect(orientationOf(padded.dropFirst(3)) == 6)
         #expect(detectFormat(padded.dropFirst(3)) == .jpeg)
     }
 
@@ -331,7 +326,6 @@ private let exifHeader = Data("Exif\0\0".utf8)
                 _ = try? stripPng(d)
                 _ = try? stripWebp(d)
                 _ = try? stripGif(d)
-                _ = tiffOrientation(d)
             }
         }
     }

@@ -22,11 +22,6 @@ struct AddDeviceScreen: View {
                 GroupNote(nonManagerHint)
             } else {
                 GroupNote(L10n.securityComputerRunRemoteAgentAccountJoinAndEnterThe())
-                #if DEBUG
-                if app.isDemo {
-                    AuthorityDemoPairCode(server: "https://relay.example.com")
-                }
-                #endif
                 if !app.isDemo {
                     stepContent(vm)
                     SecurityBanner(banner: vm.banner) {

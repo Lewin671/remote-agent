@@ -60,7 +60,6 @@ final class DirectExecutor: @unchecked Sendable {
 
     private let emit: @Sendable (PBCoreEvent) -> Void
     private let factory: (any RtcFactory)?
-    private let clock: @Sendable () -> UInt64
     private let monotonic: @Sendable () -> Double
     private let closeDispatch: @Sendable (@escaping @Sendable () -> Void) -> Void
 
@@ -74,7 +73,6 @@ final class DirectExecutor: @unchecked Sendable {
     init(
         emit: @escaping @Sendable (PBCoreEvent) -> Void,
         factory: (any RtcFactory)? = nil,
-        clock: @escaping @Sendable () -> UInt64 = { UInt64(Date().timeIntervalSince1970 * 1000) },
         monotonic: @escaping @Sendable () -> Double = { Double(DispatchTime.now().uptimeNanoseconds) / 1e6 },
         closeDispatch: @escaping @Sendable (@escaping @Sendable () -> Void) -> Void = { block in
             DispatchQueue.global(qos: .default).async(execute: block)
@@ -82,7 +80,6 @@ final class DirectExecutor: @unchecked Sendable {
     ) {
         self.emit = emit
         self.factory = factory
-        self.clock = clock
         self.monotonic = monotonic
         self.closeDispatch = closeDispatch
     }
@@ -222,7 +219,6 @@ final class DirectExecutor: @unchecked Sendable {
                         }
                     }
                 },
-                clock: clock,
                 monotonic: monotonic,
                 closeDispatch: closeDispatch
             ))

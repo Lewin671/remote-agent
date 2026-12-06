@@ -9,43 +9,33 @@ import UIKit
 
 /// A settings page: the grey surface with its readable column, the
 /// connection bar at the top, and the groups under it, scrolling. `refresh`
-/// is what pulling down does. `scrollTo` is the `id` of a group to bring to the top once `ready` (it is
-/// drawn only then): where a link into a page's middle leads.
+/// is what pulling down does.
 struct SettingsPage<Content: View>: View {
     private let refresh: (@MainActor @Sendable () async -> Void)?
-    private let scrollTo: (id: AnyHashable, ready: Bool)?
     private let content: Content
 
     init(
-        refresh: (@MainActor @Sendable () async -> Void)? = nil, scrollTo: (id: AnyHashable, ready: Bool)? = nil,
+        refresh: (@MainActor @Sendable () async -> Void)? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.refresh = refresh
-        self.scrollTo = scrollTo
         self.content = content()
     }
 
     var body: some View {
         Page(gray: true) {
-            ScrollViewReader { proxy in
-                let list = ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ConnectionBar()
-                        content
-                        Color.clear.frame(height: 24)
-                    }
-                    .padding(.top, 8)
+            let list = ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ConnectionBar()
+                    content
+                    Color.clear.frame(height: 24)
                 }
-                .task(id: scrollTo?.ready) {
-                    guard let scrollTo, scrollTo.ready else { return }
-                    try? await Task.sleep(for: .milliseconds(80))
-                    proxy.scrollTo(scrollTo.id, anchor: .top)
-                }
-                if let refresh {
-                    list.refreshable { await refresh() }.startAtEndForScreenshots()
-                } else {
-                    list.startAtEndForScreenshots()
-                }
+                .padding(.top, 8)
+            }
+            if let refresh {
+                list.refreshable { await refresh() }.startAtEndForScreenshots()
+            } else {
+                list.startAtEndForScreenshots()
             }
         }
     }
@@ -112,11 +102,15 @@ func wholeBytes(_ n: Int64) -> String {
     n >= 1 << 30 && n % (1 << 30) == 0 ? "\(n >> 30) GiB" : "\(n >> 20) MiB"
 }
 
-struct MachineRow: View {
-    let machine: PBMachineListCardView
-
-    var body: some View {
-        MachineCard(machine: machine)
+extension PBMachineStatusDot {
+    var color: Color? {
+        switch self {
+        case .greenLive: DS.green
+        case .orangeStatic: DS.orange
+        case .redStatic: DS.red
+        case .grayStatic: DS.ink3
+        case .unspecified, .UNRECOGNIZED: nil
+        }
     }
 }
 
@@ -124,17 +118,8 @@ struct MachineRow: View {
 @MainActor
 @ViewBuilder
 func machineStatusDotView(_ dot: PBMachineStatusDot, size: CGFloat = 8) -> some View {
-    switch dot {
-    case .greenLive:
-        Dot(DS.green, size: size)
-    case .orangeStatic:
-        Dot(DS.orange, size: size)
-    case .redStatic:
-        Dot(DS.red, size: size)
-    case .grayStatic:
-        Dot(DS.ink3, size: size)
-    case .unspecified, .UNRECOGNIZED:
-        EmptyView()
+    if let color = dot.color {
+        Dot(color, size: size)
     }
 }
 

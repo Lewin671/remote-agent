@@ -9,7 +9,6 @@ struct ClientScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
-    @Environment(\.page) private var page
     @State private var editing = false
     @State private var initialRenameSuccessSeq: UInt64?
 
@@ -123,9 +122,11 @@ struct ClientScreen: View {
                 GRow(L10n.settingsIosType(), value: vm.description_p)
             }
             GRow(L10n.settingsLastUsed(), value: vm.lastUsedText.rendered().or(L10n.settingsNoRecord()))
-            let added = vm.addedText.rendered()
-            if !added.isEmpty && added != L10n.settingsNoRecord() {
-                GRow(L10n.settingsAdded(), value: added)
+            if vm.hasAddedText, vm.addedText.key != "settings.no_record" {
+                let added = vm.addedText.rendered()
+                if !added.isEmpty {
+                    GRow(L10n.settingsAdded(), value: added)
+                }
             }
             GRow(L10n.settingsDeviceId(), value: vm.shortID)
         }

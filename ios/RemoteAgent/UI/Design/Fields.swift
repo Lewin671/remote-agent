@@ -59,7 +59,7 @@ struct WrappingPlaceholder<Field: View>: View {
 /// digit by digit. `focusOnAppear` brings the keyboard up with the field.
 /// `wrapPlaceholder` shows a whole instruction without changing the input's line limit.
 struct InputField: View {
-    enum Look: Sendable { case text, mono, code }
+    enum Look: Sendable { case text, mono }
 
     private let label: String?
     @Binding private var text: String
@@ -98,7 +98,6 @@ struct InputField: View {
         let style: Font = switch look {
         case .text: .body
         case .mono: .footnote.monospaced()
-        case .code: .title2.monospaced().weight(.semibold)
         }
         let field = { (prompt: Text?) in
             TextField(
@@ -106,9 +105,8 @@ struct InputField: View {
                 axis: lines.upperBound > 1 ? .vertical : .horizontal
             )
             .lineLimit(lines)
-            // The placeholder is a sentence in the text size; only what is typed takes the look.
-            .font(text.isEmpty && look == .code ? .body : style).ink(DS.ink)
-            .multilineTextAlignment(look == .code ? .center : .leading)
+            .font(style).ink(DS.ink)
+            .multilineTextAlignment(.leading)
             .keyboardType(keyboard)
             .textContentType(contentType)
             .textInputAutocapitalization(.never)

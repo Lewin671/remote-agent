@@ -15,7 +15,7 @@ struct ImageStorageScreen: View {
         SettingsPage {
             GroupLabel(L10n.imageIosAttachmentStorage(value: String(describing: thisDeviceWord)))
             GroupCard {
-                GRow(L10n.imageIosPendingAndUnconfirmedAttachments(), value: s?.pending.map { "\(imageBytes($0)) / \(wholeBytes(PendingPolicy.draftLimit))" } ?? L10n.projectsReadingDirectory())
+                GRow(L10n.imageIosPendingAndUnconfirmedAttachments(), value: s?.pending.map { "\(imageBytes($0)) / \(wholeBytes(ImageDiskPolicy.draftLimit))" } ?? L10n.projectsReadingDirectory())
                 GRow(L10n.imageIosViewingCache(), value: s?.cache.map { "\(imageBytes($0)) / \(wholeBytes(CipherStore.defaultImageLimit))" } ?? L10n.projectsReadingDirectory())
                 // The files the agent shared and this phone downloaded: counted here, cleared with the cache.
                 GRow(L10n.sharedFileStorageReceivedFiles(), value: s?.received.map { imageBytes($0) } ?? L10n.projectsReadingDirectory())

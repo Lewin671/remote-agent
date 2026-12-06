@@ -111,19 +111,11 @@ enum ScreenGoldens {
         }
     }
 
-    static func scheduleDetail(_ name: String, index: Int? = nil) -> PBScheduleDetailViewModel {
-        pick(scheduleDetails(name), index: index, kind: "scheduleDetail", name: name)
-    }
-
     static func scheduleForms(_ name: String) -> [PBScheduleFormViewModel] {
         viewModels(named: name).compactMap { vm -> PBScheduleFormViewModel? in
             guard case .scheduleForm(let f)? = vm.view else { return nil }
             return f
         }
-    }
-
-    static func scheduleForm(_ name: String, index: Int? = nil) -> PBScheduleFormViewModel {
-        pick(scheduleForms(name), index: index, kind: "scheduleForm", name: name)
     }
 
     static func scheduleStrips(_ name: String) -> [PBScheduleSessionStripViewModel] {

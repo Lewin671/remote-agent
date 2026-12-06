@@ -8,7 +8,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        content
+        Self.stageView(for: model.screens.appRoot, context: model.context, coreHost: model.coreHost)
             .modifier(ExitConfirmOverlay())
             .task(id: model.screens.appRoot.stage) {
                 await LaunchDriver.stageChanged(model)
@@ -16,22 +16,6 @@ struct RootView: View {
                 await ScheduleAcceptance.bootstrap(model)
                 #endif
             }
-    }
-
-    @ViewBuilder private var content: some View {
-        #if DEBUG
-        if let page = Gallery.requested {
-            GalleryRoot(page: page)
-        } else {
-            main
-        }
-        #else
-        main
-        #endif
-    }
-
-    @ViewBuilder private var main: some View {
-        Self.stageView(for: model.screens.appRoot, context: model.context, coreHost: model.coreHost)
     }
 
     @ViewBuilder static func stageView(

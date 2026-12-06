@@ -133,37 +133,25 @@ struct SheetAction {
     }
 }
 
-/// What 保存 of an input dialog does with the text: `.now` closes the dialog
-/// and hands the text over; `.saving` keeps the dialog while the work runs,
-/// closes it when the work is done, and when it fails stays open with what
-/// was typed and why (the kit's dialogs never say something went through
-/// before it did).
-enum InputSave {
-    case now((String) -> Void)
-    case saving((String) async throws -> Void)
-    /// Driven reactively by an external owner (such as Core's command state).
-    case driven(running: Bool, error: String, submit: (String) -> Void)
-}
-
 private struct InputDialog: View {
     let title: String
     let placeholder: String
     let confirm: String?
-    let dismissLabel: String?
     let text: String?
     let limit: Int
     let lines: ClosedRange<Int>
     /// What may be typed, as a title without line breaks; applied to every change.
     let filter: ((String) -> String)?
     let onDismiss: () -> Void
-    let save: InputSave
+    let running: Bool
+    let errorMessage: String
+    let submitAction: (String) -> Void
     /// Says whether the dialog may be left now: not while it saves.
     let busy: Binding<Bool>
     /// A signal that saves `debugText()` as if it had been typed (debug builds).
     let debugSignal: String?
     let debugText: () -> String
     @State var value: String
-    @State private var runner = ActionRunner()
 
     private func typed(_ new: String) {
         var kept = filter?(new) ?? new
@@ -172,36 +160,11 @@ private struct InputDialog: View {
     }
 
     private func submit() {
-        switch save {
-        case .now(let done):
-            Haptics.confirm()
-            onDismiss()
-            done(value)
-        case .saving(let work):
-            let text = value
-            runner.run({ try await work(text) }, onDone: {
-                Haptics.confirm()
-                onDismiss()
-            })
-        case .driven(let running, _, let send):
-            guard !running else { return }
-            send(value)
-        }
-    }
-
-    private var running: Bool {
-        if case .driven(let r, _, _) = save { return r }
-        return runner.running
-    }
-
-    private var errorMessage: String {
-        if case .driven(_, let e, _) = save { return e }
-        return runner.error
+        guard !running else { return }
+        submitAction(value)
     }
 
     var body: some View {
-        let running = self.running
-        let errorMessage = self.errorMessage
         DialogCard {
             Text(title).font(.headline).ink(DS.ink).multilineTextAlignment(.center).padding(.bottom, 12)
                 .accessibilityAddTraits(.isHeader)
@@ -218,7 +181,7 @@ private struct InputDialog: View {
                 Text(text).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
             }
             Btns {
-                Btn(dismissLabel ?? L10n.commonCancel(), enabled: !running, action: onDismiss)
+                Btn(L10n.commonCancel(), enabled: !running, action: onDismiss)
                 Btn(running ? L10n.commonIosSaving() : (confirm ?? L10n.commonSave()), kind: .primary, enabled: !running, action: submit)
             }
             .padding(.top, 6)
@@ -248,22 +211,23 @@ private struct InputAlert: ViewModifier {
     let initial: String
     let placeholder: String
     let confirm: String?
-    let dismiss: String?
     let text: String?
     let limit: Int
     let lines: ClosedRange<Int>
     let filter: ((String) -> String)?
     let debugSignal: String?
     let debugText: () -> String
-    let save: InputSave
+    let running: Bool
+    let error: String
+    let submit: (String) -> Void
     @State private var busy = false
 
     func body(content: Content) -> some View {
         content.modifier(OverlayCover(isPresented: $isPresented, alignment: .center, canDismiss: { !busy }) {
             InputDialog(
-                title: title, placeholder: placeholder, confirm: confirm, dismissLabel: dismiss, text: text, limit: limit, lines: lines,
-                filter: filter, onDismiss: { isPresented = false }, save: save, busy: $busy, debugSignal: debugSignal,
-                debugText: debugText, value: initial)
+                title: title, placeholder: placeholder, confirm: confirm, text: text, limit: limit, lines: lines,
+                filter: filter, onDismiss: { isPresented = false }, running: running, errorMessage: error,
+                submitAction: submit, busy: $busy, debugSignal: debugSignal, debugText: debugText, value: initial)
         })
     }
 }
@@ -348,52 +312,17 @@ extension View {
         })
     }
 
-    /// A confirmation with a line or two of text to enter, such as a name; at
-    /// most `limit` characters. The dialog closes on 保存 and hands the text over.
-    func inputAlert(isPresented: Binding<Bool>, title: String, initial: String = "", placeholder: String, confirm: String, dismiss: String? = nil, text: String? = nil, limit: Int = 40, onConfirm: @escaping (String) -> Void) -> some View {
-        modifier(InputAlert(
-            isPresented: isPresented, title: title, initial: initial, placeholder: placeholder, confirm: confirm, dismiss: dismiss,
-            text: text, limit: limit, lines: 1...4, filter: nil, debugSignal: nil, debugText: { "" }, save: .now(onConfirm)))
-    }
-
-    /// The same dialog for a text that is saved somewhere else, as a name
-    /// kept on a computer: it stays open, its buttons locked, while `save`
-    /// runs; it closes when that is done, and when it throws it keeps what
-    /// was typed and says why under the field. `lines` of one makes the
-    /// keyboard's 完成 save; `filter` says what may be typed. `debugSignal`
-    /// names a signal that saves `debugText()` as if typed (debug builds).
-    func inputAlert(
-        isPresented: Binding<Bool>, title: String, initial: String = "", placeholder: String, confirm: String? = nil,
-        dismiss: String? = nil, text: String? = nil, limit: Int = 40, lines: ClosedRange<Int> = 1...4,
-        filter: ((String) -> String)? = nil, debugSignal: String? = nil, debugText: @escaping () -> String = { "" },
-        save: @escaping (String) async throws -> Void
-    ) -> some View {
-        modifier(InputAlert(
-            isPresented: isPresented, title: title, initial: initial, placeholder: placeholder, confirm: confirm, dismiss: dismiss,
-            text: text, limit: limit, lines: lines, filter: filter, debugSignal: debugSignal, debugText: debugText, save: .saving(save)))
-    }
-
     /// Input dialog whose busy/error state is owned externally (for Core semantic actions).
     func inputAlert(
         isPresented: Binding<Bool>, title: String, initial: String = "", placeholder: String, confirm: String? = nil,
-        dismiss: String? = nil, text: String? = nil, limit: Int = 40, lines: ClosedRange<Int> = 1...4,
+        text: String? = nil, limit: Int = 40, lines: ClosedRange<Int> = 1...4,
         filter: ((String) -> String)? = nil, debugSignal: String? = nil, debugText: @escaping () -> String = { "" },
         running: Bool, error: String, submit: @escaping (String) -> Void
     ) -> some View {
         modifier(InputAlert(
-            isPresented: isPresented, title: title, initial: initial, placeholder: placeholder, confirm: confirm, dismiss: dismiss,
+            isPresented: isPresented, title: title, initial: initial, placeholder: placeholder, confirm: confirm,
             text: text, limit: limit, lines: lines, filter: filter, debugSignal: debugSignal, debugText: debugText,
-            save: .driven(running: running, error: error, submit: submit)))
-    }
-
-    /// A dialog of a screen's own over the whole window, on the scrim the
-    /// kit's dialogs stand on; give it a `DialogCard`. `canDismiss` says
-    /// whether a tap outside or the escape gesture may close it now.
-    func overlayCover<Overlay: View>(
-        isPresented: Binding<Bool>, alignment: Alignment = .center, canDismiss: @escaping () -> Bool = { true },
-        @ViewBuilder content: @escaping () -> Overlay
-    ) -> some View {
-        modifier(OverlayCover(isPresented: isPresented, alignment: alignment, canDismiss: canDismiss, overlay: content))
+            running: running, error: error, submit: submit))
     }
 
     /// A ⋯ menu of `actions` as the system's bottom sheet (`menuSheet`), `info`

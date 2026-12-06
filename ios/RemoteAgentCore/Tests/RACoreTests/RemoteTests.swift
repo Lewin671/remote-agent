@@ -229,7 +229,7 @@ extension SyncServerTests {
                 let r = try await w.client()
                 try await r.hydrateExecutorState()
                 let heard = Frames()
-                await #expect(throws: CommandError.self) {
+                await #expect(throws: TerminalOpenError.self) {
                     try await r.openTerminal("nope", listener: heard)
                 }
                 w.server.stop()
@@ -275,7 +275,7 @@ extension SyncServerTests {
                             throw CancellationError()
                         }
                     })
-                defer { socket.close() }
+                defer { socket.cancel() }
                 try #require(await socket.opened())
                 let first = try PBServerFrame(serializedBytes: try await socket.receive())
                 guard case .ready? = first.kind else {
@@ -292,7 +292,7 @@ extension SyncServerTests {
                 ready.set()
                 #expect(await answered.wait())
                 #expect(!ended.isSet)
-                socket.close()
+                socket.cancel()
                 #expect(await ended.wait())
                 #expect(await socket.ended().error == nil)
             }
@@ -372,24 +372,19 @@ extension SyncServerTests {
                 payload.data = png
                 try await w.daemon.putImage("s1", "00000000000000000000000000000001", payload)
                 let got = try await r.image("s1", imageId: "00000000000000000000000000000001")
-                guard case .loaded(let loaded) = got else {
-                    Issue.record("expected the image, got \(got)")
-                    return
-                }
-                #expect(loaded.data == png)
+                #expect(got.status == .ok && got.data == png)
 
                 let stored = try #require(cache.images["s1/00000000000000000000000000000001"])
                 #expect(stored.range(of: png) == nil)
-                #expect(try await r.image("s1", imageId: "00000000000000000000000000000001") == got)
-                #expect(try await r.image("s1", imageId: "ffffffffffffffffffffffffffffffff") == .missing)
+                let cached = try await r.image("s1", imageId: "00000000000000000000000000000001")
+                #expect(cached.status == .ok && cached.data == png)
+                #expect((try await r.image("s1", imageId: "ffffffffffffffffffffffffffffffff")).status == .missing)
                 var wrong = PBImagePayload()
                 wrong.format = .jpeg
                 wrong.data = png
                 try await w.daemon.putImage("s1", "00000000000000000000000000000002", wrong)
-                guard case .corrupt = try await r.image("s1", imageId: "00000000000000000000000000000002") else {
-                    Issue.record("expected a corrupt image")
-                    return
-                }
+                let corrupt = try await r.image("s1", imageId: "00000000000000000000000000000002")
+                #expect(corrupt.status == .bad && !corrupt.retiredHistory)
             }
         }
     }

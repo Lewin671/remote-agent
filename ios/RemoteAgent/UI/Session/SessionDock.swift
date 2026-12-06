@@ -382,7 +382,7 @@ struct QuestionBody: View {
     }
 
     private func submitMulti(_ optionNums: [Int32]) {
-        guard shouldSubmitMultiSelect(optionNums) else { return }
+        guard !optionNums.isEmpty else { return }
         if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
         SessionHaptics.tap()
         Task {

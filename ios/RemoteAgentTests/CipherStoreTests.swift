@@ -7,6 +7,16 @@ import Testing
 
 @testable import RemoteAgent
 
+extension CipherCache {
+    func eventPage(sessionId: String, afterSeq: UInt64) async throws -> [Data] {
+        try await eventPage(sessionId: sessionId, afterSeq: afterSeq, limit: cipherEventPageLimit)
+    }
+
+    func newestEvents(sessionId: String) async throws -> [Data] {
+        try await newestEvents(sessionId: sessionId, limit: cipherEventPageLimit)
+    }
+}
+
 @Suite struct CipherStoreTests {
     let root = FileManager.default.temporaryDirectory.appending(path: "ra-cache-\(UUID().uuidString)", directoryHint: .isDirectory)
     let account = CipherStore.accountKey(server: "https://ra.example.com", deviceId: "device-1")

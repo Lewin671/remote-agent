@@ -96,8 +96,6 @@ public enum SecurityStoreError: Error, LocalizedError, CoreDiagnosticError, Send
     case missingSigningKey
     case missingAgreementKey
     case invalidPeerPublicKey
-    case locked
-    case storage(String)
 
     public var coreDiagnosticDetail: String {
         switch self {
@@ -105,8 +103,6 @@ public enum SecurityStoreError: Error, LocalizedError, CoreDiagnosticError, Send
         case .missingSigningKey: return "missing signing key"
         case .missingAgreementKey: return "missing agreement key"
         case .invalidPeerPublicKey: return "invalid peer public key"
-        case .locked: return "key store locked"
-        case .storage(let msg): return msg
         }
     }
 
@@ -314,14 +310,6 @@ public final class SecurityStoreV4Core: @unchecked Sendable {
             if SecurityStoreCodec.decodeLoginToken(raw, server: server, deviceId: deviceId) != nil {
                 try? backend.deleteLoginToken()
             }
-        }
-    }
-
-    public func clearAll() throws {
-        try lock.withLock {
-            ephemeralKeys.removeAll()
-            try backend.clearAllBacking()
-            backend.onAfterClearAll()
         }
     }
 
@@ -675,9 +663,5 @@ public final class MemorySecurityStoreV4: SecurityStoreV4Proxy, SecurityStoreV4B
     public func clearAllBacking() {
         legacyMarker = false; buckets.removeAll(); keys.removeAll()
         notifyData = nil; loginTokenData = nil; upgradeNotice = false
-    }
-
-    public func seedLegacyStateForTesting() {
-        lock.withLock { legacyMarker = true }
     }
 }

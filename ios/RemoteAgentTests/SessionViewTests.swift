@@ -237,7 +237,6 @@ private struct ComposerWrapper: View {
 
         await context.coreHost.openSession(sid, refreshModels: false)
         await context.coreHost.loadEarlierSessionHistory(sid)
-        await context.coreHost.setSessionQuestionIndex(sessionID: sid, questionID: "q1", questionIndex: 1)
 
         // Release first watcher: second still keeps the session live.
         await context.coreHost.releaseSessionWatch(t1)
@@ -500,11 +499,6 @@ private struct ComposerWrapper: View {
         #expect(!shouldDismissQuestionScreen(baseline: 1, current: 1, isLastStep: true))
         #expect(!shouldDismissQuestionScreen(baseline: 1, current: 2, isLastStep: false))
         #expect(shouldDismissQuestionScreen(baseline: 1, current: 2, isLastStep: true))
-
-        // Multi-select submission requires non-empty optionNums.
-        #expect(!shouldSubmitMultiSelect([]))
-        #expect(shouldSubmitMultiSelect([1]))
-        #expect(shouldSubmitMultiSelect([1, 3]))
 
         // Shared command error text prefers the actual reason (errorText), then Core's generic
         // statusText, then errorCode, matching the web.

@@ -12,7 +12,7 @@ struct NotificationsScreen: View {
     var body: some View {
         SettingsPage {
             GroupLabel(L10n.settingsNotificationsOnThisClient())
-            NotificationsNote()
+            GroupNote(L10n.settingsIosThisIosVersionCannotSendAlertsYetYouWill())
             GroupLabel(L10n.settingsIosHowToKnowSomethingNeedsAttentionNow())
             GroupCard {
                 Fact(L10n.settingsIosWhileTheAppIsOpen(), L10n.settingsIosApprovalsQuestionsAndPlansWaitingForYouAppearAt())
@@ -22,13 +22,6 @@ struct NotificationsScreen: View {
             GroupNote(L10n.settingsIosComputerSessionsDoNotDependOnAlertsUnansweredApprovals())
         }
         .navBar(L10n.settingsIosNotifications())
-    }
-}
-
-/// The explanation as 设置 shows it under the group's label, in the grey of anything that is only said.
-struct NotificationsNote: View {
-    var body: some View {
-        GroupNote(L10n.settingsIosThisIosVersionCannotSendAlertsYetYouWill())
     }
 }
 

@@ -138,7 +138,7 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         }
 
         await host.dispatch(PBCoreEvent.with { $0.navigation.homeSetScope.scopeKey = "/Users/me/Code/foo" })
-        let expectedToken = encodeScopeToken(scopeKey: "/Users/me/Code/foo", hmacKey: key)
+        let expectedToken = "project:" + hmacSha256(key: key, Data("/Users/me/Code/foo".utf8)).hex
         try await waitForObservation(label: "homeScopeToken saved") {
             screens.home.scopeKey == "/Users/me/Code/foo"
                 && defaults.string(forKey: AccountDefaults.key("homeScopeToken")) == expectedToken

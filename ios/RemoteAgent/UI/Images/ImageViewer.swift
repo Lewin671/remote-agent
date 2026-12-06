@@ -51,16 +51,15 @@ struct ViewerLoader {
         if let held = held(imageID) {
             return (.ready, held)
         }
-        let fetched: Result<ImageResult, any Error>
+        let fetched: Result<PBSessionImageLoadedEffect, any Error>
         do {
             fetched = .success(try await center.remote.image(session, imageId: imageID))
         } catch {
             fetched = .failure(error)
         }
         if Task.isCancelled { return (.loading, nil) }
-        let (state, payload) = viewerOutcome(fetched, online: online)
-        guard let payload else { return (state, nil) }
-        let (data, format) = (payload.data, payload.format)
+        let (state, data, format) = viewerOutcome(fetched, online: online)
+        guard let data else { return (state, nil) }
         // Decoded off the main actor, and before it is shown rather than while it is drawn.
         let decoded = await Task.detached { () -> ViewedImage? in
             guard let image = UIImage(data: data) else { return nil }

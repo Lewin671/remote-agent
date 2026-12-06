@@ -14,53 +14,33 @@ import UIKit
     UIDevice.current.userInterfaceIdiom == .pad ? L10n.securityIosThisIpad() : L10n.securityIosThisPhone()
 }
 
-/// Resolved banner presentation derived from Core's `ConnectionViewModel` and clock-skew banner text.
-struct ConnectionBannerPresentation: Equatable {
-    enum Tone: Equatable { case plain, attention, error }
-    let text: String
-    let symbol: String?
-    let spinning: Bool
-    let tone: Tone
-    let showDetails: Bool
+/// The connection notice of a page, under its navigation bar, in from the page's sides.
+struct ConnectionBar: View {
+    var body: some View { ConnectionStrip(inset: true) }
+}
 
-    static func resolve(connection: PBConnectionViewModel) -> ConnectionBannerPresentation? {
+/// How the way to the server stands, as a strip of glass under a page's
+/// title (design-system §6 「连接状态」, architecture §9 「断线时显示什么」):
+/// driven directly by Core's `PBConnectionViewModel`.
+struct ConnectionStrip: View {
+    var inset = false
+    @Environment(AccountContext.self) private var context: AccountContext?
+    @State private var details = false
+
+    static func stripData(for connection: PBConnectionViewModel) -> (text: String, symbol: String?, spinning: Bool, tone: NoticeTone, showDetails: Bool)? {
         if connection.hasBanner && connection.banner.visible {
             let banner = connection.banner
             switch banner.kind {
             case .noNetwork:
-                return ConnectionBannerPresentation(
-                    text: banner.text.rendered(),
-                    symbol: "wifi.slash",
-                    spinning: false,
-                    tone: .plain,
-                    showDetails: banner.showDetails
-                )
+                return (banner.text.rendered(), "wifi.slash", false, .plain, banner.showDetails)
             case .waiting:
-                return ConnectionBannerPresentation(
-                    text: banner.text.rendered(),
-                    symbol: nil,
-                    spinning: true,
-                    tone: .plain,
-                    showDetails: banner.showDetails
-                )
+                return (banner.text.rendered(), nil, true, .plain, banner.showDetails)
             case .noServer:
                 if banner.errorTone {
                     let detail = banner.hasDetailText ? banner.detailText.rendered() : ""
-                    return ConnectionBannerPresentation(
-                        text: detail.or(banner.text.rendered()),
-                        symbol: "xmark",
-                        spinning: false,
-                        tone: .error,
-                        showDetails: banner.showDetails
-                    )
+                    return (detail.or(banner.text.rendered()), "xmark", false, .error, banner.showDetails)
                 }
-                return ConnectionBannerPresentation(
-                    text: banner.text.rendered(),
-                    symbol: "icloud.slash",
-                    spinning: false,
-                    tone: .plain,
-                    showDetails: banner.showDetails
-                )
+                return (banner.text.rendered(), "icloud.slash", false, .plain, banner.showDetails)
             case .none, .unspecified, .UNRECOGNIZED:
                 break
             }
@@ -68,60 +48,32 @@ struct ConnectionBannerPresentation: Equatable {
         if connection.hasClockSkewNotice {
             let clockText = connection.clockSkewNotice.rendered()
             if !clockText.isEmpty {
-                return ConnectionBannerPresentation(
-                    text: clockText, symbol: "clock", spinning: false, tone: .attention, showDetails: false)
+                return (clockText, "clock", false, .attention, false)
             }
         }
         return nil
     }
-}
-
-/// The connection notice of a page, under its navigation bar, in from the page's sides.
-struct ConnectionBar: View {
-    @Environment(AccountContext.self) private var context: AccountContext?
-
-    var body: some View {
-        if let context,
-           ConnectionBannerPresentation.resolve(connection: context.core.connection) != nil
-        {
-            ConnectionStrip().padding(.horizontal, DS.Space.l).padding(.vertical, 6)
-        }
-    }
-}
-
-/// How the way to the server stands, as a strip of glass under a page's
-/// title (design-system §6 「连接状态」, architecture §9 「断线时显示什么」):
-/// driven by Core's `ConnectionViewModel`.
-struct ConnectionStrip: View {
-    @Environment(AccountContext.self) private var context: AccountContext?
-    @State private var details = false
 
     var body: some View {
         if let context {
             let connection = context.core.connection
-            let banner = ConnectionBannerPresentation.resolve(connection: connection)
+            // The details sheet hangs off an unconditional container so it stays
+            // open when the connection recovers and the strip goes away.
             Group {
-                if let banner {
-                    let stripTone: NoticeTone = switch banner.tone {
-                    case .plain: .plain
-                    case .attention: .attention
-                    case .error: .error
+                if let item = Self.stripData(for: connection) {
+                    let strip = Group {
+                        if item.showDetails {
+                            GlassStrip(text: item.text, symbol: item.symbol, spinning: item.spinning, tone: item.tone, action: L10n.commonDetails()) {
+                                details = true
+                            }
+                        } else {
+                            GlassStrip(text: item.text, symbol: item.symbol, spinning: item.spinning, tone: item.tone)
+                        }
                     }
-                    if banner.showDetails {
-                        GlassStrip(
-                            text: banner.text,
-                            symbol: banner.symbol,
-                            spinning: banner.spinning,
-                            tone: stripTone,
-                            action: L10n.commonDetails()
-                        ) { details = true }
+                    if inset {
+                        strip.padding(.horizontal, DS.Space.l).padding(.vertical, 6)
                     } else {
-                        GlassStrip(
-                            text: banner.text,
-                            symbol: banner.symbol,
-                            spinning: banner.spinning,
-                            tone: stripTone
-                        )
+                        strip
                     }
                 }
             }
@@ -210,38 +162,5 @@ struct Ticking<Content: View>: View {
 
     var body: some View {
         content(now).ticking($now, every: seconds)
-    }
-}
-
-/// One command with its progress: running, and the error of the last try.
-/// Keep one in `@State` per button; `run` does nothing while one is running.
-/// The command goes on when its page is left, and `onDone` is called all the
-/// same: what it does to the stack goes through `Navigator.back(from:)` or
-/// `open(_:from:)`, which leave a stack the user has moved on in alone.
-@MainActor
-@Observable
-final class ActionRunner {
-    private(set) var running = false
-    var error = ""
-    /// The last failure left the outcome unknown: it may have run.
-    private(set) var unknown = false
-
-    func run(_ work: @escaping @MainActor () async throws -> Void, onDone: @escaping @MainActor () -> Void = {}) {
-        guard !running else { return }
-        running = true
-        error = ""
-        unknown = false
-        Task {
-            do {
-                try await work()
-                onDone()
-            } catch is CancellationError {
-                // The screen went away.
-            } catch {
-                self.error = errorText(error)
-                unknown = (error as? CommandError)?.unknown == true
-            }
-            running = false
-        }
     }
 }

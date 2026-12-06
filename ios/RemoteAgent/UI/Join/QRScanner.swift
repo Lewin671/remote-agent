@@ -62,12 +62,6 @@ struct QRScanner: View {
     }
 
     private func check(ask: Bool) async {
-        #if DEBUG
-        if let forced = LaunchDriver.cameraAccess {
-            access = forced
-            return
-        }
-        #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             if access != .missing { access = .granted }

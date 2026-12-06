@@ -448,17 +448,6 @@ extension CoreHost {
         await dispatch { $0.session.sessionUndoCancel = .with { $0.sessionID = sessionID } }
     }
 
-    func setSessionQuestionIndex(sessionID: String, questionID: String, questionIndex: Int32) async {
-        guard !closed else { return }
-        await dispatch {
-            $0.session.sessionSetQuestionIndex = .with {
-                $0.sessionID = sessionID
-                $0.questionID = questionID
-                $0.questionIndex = questionIndex
-            }
-        }
-    }
-
     func loadEarlierSessionHistory(_ sid: String) async {
         guard !closed, !sid.isEmpty else { return }
         await dispatch { $0.session.sessionLoadEarlier = .with { $0.sessionID = sid } }
@@ -492,13 +481,6 @@ extension CoreHost {
         guard !closed, !text.isEmpty else { return }
         await dispatch {
             $0.media.draftAppendText = .with { $0.scope = scope; $0.text = text; $0.machineID = machineID }
-        }
-    }
-
-    func setDraftTargetMachine(scope: PBDraftScope, machineID: String) async {
-        guard !closed else { return }
-        await dispatch {
-            $0.media.draftSetTargetMachine = .with { $0.scope = scope; $0.machineID = machineID }
         }
     }
 
@@ -547,11 +529,6 @@ extension CoreHost {
         await dispatch {
             $0.media.draftSetOriginal = .with { $0.scope = scope; $0.original = original }
         }
-    }
-
-    func clearDraft(scope: PBDraftScope) async {
-        guard !closed else { return }
-        await dispatch { $0.media.draftClear = .with { $0.scope = scope } }
     }
 
     func forgetDraftSession(_ sessionID: String) async {
@@ -878,7 +855,7 @@ extension CoreHost {
                 let raw = try store.readBlob(eff.sourceRef)
                 readingSource = false
                 try Task.checkCancellation()
-                let prepared = try await prepareImage(raw, params: ImagePrepareParams(effect: eff))
+                let prepared = try await prepareImage(raw, effect: eff)
                 try Task.checkCancellation()
                 let digest = Data(SHA256.hash(data: prepared.bytes))
                 let prepRef = try store.storeBlob(prepared.bytes, prefix: "prep")
@@ -910,7 +887,7 @@ extension CoreHost {
                 // Locked/unavailable Keychain is a transient storage failure, not a corrupt image decode.
                 ev.isReadingSource = readingSource && !(error is VaultError)
                 ev.errorKind = error is CancellationError ? .other : attachmentIOErrorKind(for: error)
-                ev.errorDetail = PendingStore.asciiErrorDetail(error)
+                ev.errorDetail = coreErrorDetail(error)
             }
             return ev
         }
@@ -961,7 +938,7 @@ extension CoreHost {
             } catch {
                 ev.ok = false
                 ev.errorKind = error is CancellationError ? .other : attachmentIOErrorKind(for: error)
-                ev.errorDetail = PendingStore.asciiErrorDetail(error)
+                ev.errorDetail = coreErrorDetail(error)
             }
             return ev
         }
@@ -1018,7 +995,7 @@ extension CoreHost {
             } catch {
                 ev.ok = false
                 ev.errorKind = error is CancellationError ? .other : attachmentIOErrorKind(for: error)
-                ev.errorDetail = PendingStore.asciiErrorDetail(error)
+                ev.errorDetail = coreErrorDetail(error)
             }
             return ev
         }

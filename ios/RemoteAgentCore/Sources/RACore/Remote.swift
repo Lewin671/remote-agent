@@ -98,23 +98,15 @@ public final actor Remote {
     // MARK: - Properties
 
     public nonisolated let account: Account
-    public nonisolated let origin: RelayOrigin
-    nonisolated let http: HTTP
-    nonisolated let allowPlainHttp: Bool
     nonisolated let cache: (any CipherCache)?
-    nonisolated let log: @Sendable (String) -> Void
-    nonisolated let clock: @Sendable () -> Int64
-    nonisolated let sleep: Sleeper
     public nonisolated let securityStore: any SecurityStoreV4
     public nonisolated let securityExecutor: SecurityExecutor
-    public nonisolated let securityClient: SecurityClient
     private nonisolated let closedLock = OSAllocatedUnfairLock(initialState: false)
     nonisolated var isClosedFlag: Bool { closedLock.withLock { $0 } }
     nonisolated let directPreferences: any DirectPreferenceStore
     public nonisolated let directServerHost: String
     public nonisolated let directConfiguredStun: String
     public nonisolated let directSupported: Bool
-    private nonisolated let coreEventChain: SerialChain
     nonisolated let directExecutor: DirectExecutor
     nonisolated let activeTerminals = ActiveTerminalRegistry()
     private nonisolated let imageWaiters = OSAllocatedUnfairLock<(waiters: [UInt64: ContinuationWaiter<PBSessionImageLoadedEffect>], nextOpId: UInt64)>(initialState: ([:], 1))
@@ -132,17 +124,14 @@ public final actor Remote {
     // Hooks installed by CoreHost so Core receives executor events and drives direct transport.
     var hostHooks: CoreHooks?
     public struct CoreHooks: Sendable {
-        public var onRefresh: @Sendable () async -> Void
         public var onRefreshDevices: @Sendable () async -> Void
         public var onCoreEvent: @Sendable (PBCoreEvent) async -> Void
         public var onClose: (@Sendable () -> Void)?
         public init(
-            onRefresh: @escaping @Sendable () async -> Void,
             onRefreshDevices: @escaping @Sendable () async -> Void,
             onCoreEvent: @escaping @Sendable (PBCoreEvent) async -> Void = { _ in },
             onClose: (@Sendable () -> Void)? = nil
         ) {
-            self.onRefresh = onRefresh
             self.onRefreshDevices = onRefreshDevices
             self.onCoreEvent = onCoreEvent
             self.onClose = onClose
@@ -155,14 +144,11 @@ public final actor Remote {
         account: Account,
         http: HTTP,
         cache: (any CipherCache)? = nil,
-        log: @escaping @Sendable (String) -> Void = { _ in },
-        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sleep: @escaping Sleeper = realSleep,
         frameQueue: Int = 1024,
         frameQueueBytes: Int = 32 << 20,
         securityStore: (any SecurityStoreV4)? = nil,
         securityExecutor: SecurityExecutor? = nil,
-        securityClient: SecurityClient? = nil,
         allowPlainHttp: Bool = false,
         monotonic: (@Sendable () -> Int64)? = nil,
         rtc: (any RtcFactory)? = nil,
@@ -173,14 +159,11 @@ public final actor Remote {
             account: account,
             http: http,
             cache: cache,
-            log: log,
-            clock: clock,
             sleep: sleep,
             frameQueue: frameQueue,
             frameQueueBytes: frameQueueBytes,
             securityStore: securityStore,
             securityExecutor: securityExecutor,
-            securityClient: securityClient,
             allowPlainHttp: allowPlainHttp,
             monotonic: monotonic,
             rtc: rtc,
@@ -194,14 +177,11 @@ public final actor Remote {
         account: Account,
         http: HTTP,
         cache: (any CipherCache)? = nil,
-        log: @escaping @Sendable (String) -> Void = { _ in },
-        clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         sleep: @escaping Sleeper = realSleep,
         frameQueue: Int = 1024,
         frameQueueBytes: Int = 32 << 20,
         securityStore: (any SecurityStoreV4)? = nil,
         securityExecutor: SecurityExecutor? = nil,
-        securityClient: SecurityClient? = nil,
         allowPlainHttp: Bool = false,
         monotonic: (@Sendable () -> Int64)? = nil,
         rtc: (any RtcFactory)? = nil,
@@ -210,7 +190,6 @@ public final actor Remote {
         relayPath: (any Path)?
     ) throws {
         self.account = account
-        self.allowPlainHttp = allowPlainHttp
         self.directPreferences = directPreferences
         if let overrideStun = directStun {
             self.directServerHost = ""
@@ -222,17 +201,11 @@ public final actor Remote {
         self.directSupported = rtc != nil
         let store = securityStore ?? MemorySecurityStoreV4()
         self.securityStore = store
-        self.http = http
         self.cache = cache
-        self.log = log
-        self.clock = clock
-        self.sleep = sleep
         self.frameQueue = frameQueue
         self.frameQueueBytes = frameQueueBytes
         let builtOrigin = try RelayOrigin(server: account.server)
-        self.origin = builtOrigin
         let holder = WeakRemote()
-        let closedFlag = self.closedLock
         let eventChain = SerialChain()
         self.securityExecutor = securityExecutor ?? SecurityExecutor(
             store: store,
@@ -241,16 +214,9 @@ public final actor Remote {
             defaultServer: builtOrigin.server,
             defaultDeviceId: account.deviceId,
             emit: { ev in
-                await holder.remote?.emitSecurityCoreEvent(ev)
+                await holder.remote?.emitCoreEvent(ev)
             }
         )
-        self.securityClient = securityClient ?? SecurityClient(
-            dispatchEvent: { ev in
-                eventChain.run { await holder.remote?.emitSecurityCoreEvent(ev) }
-            },
-            isClosedFn: { closedFlag.withLock { $0 } }
-        )
-        self.coreEventChain = eventChain
         directExecutor = DirectExecutor(
             emit: { ev in
                 eventChain.run {
@@ -258,7 +224,6 @@ public final actor Remote {
                 }
             },
             factory: rtc,
-            clock: { UInt64(max(0, clock())) },
             monotonic: {
                 if let monotonic {
                     return Double(monotonic())
@@ -491,5 +456,44 @@ public final actor Remote {
 
     public func refreshDevices() async {
         await hostHooks?.onRefreshDevices()
+    }
+}
+
+/// Lock-protected one-shot bridge between a `CheckedContinuation` and async completion or task cancellation.
+final class ContinuationWaiter<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var earlyResult: Result<T, Error>?
+    private var settled = false
+
+    @discardableResult
+    func install(_ cont: CheckedContinuation<T, Error>) -> Bool {
+        let immediate: Result<T, Error>? = lock.withLock {
+            if let early = earlyResult {
+                earlyResult = nil
+                return early
+            }
+            continuation = cont
+            return nil
+        }
+        if let immediate {
+            cont.resume(with: immediate)
+            return false
+        }
+        return true
+    }
+
+    func resolve(_ result: Result<T, Error>) {
+        let cont: CheckedContinuation<T, Error>? = lock.withLock {
+            guard !settled else { return nil }
+            settled = true
+            if let c = continuation {
+                continuation = nil
+                return c
+            }
+            earlyResult = result
+            return nil
+        }
+        cont?.resume(with: result)
     }
 }

@@ -153,7 +153,6 @@ struct SessionComposer: View {
     @State private var text = ""
     @State private var textRelay = DraftTextRelay()
 
-    private var machineID: String { header.machineID }
     private var scope: PBDraftScope { .session(sessionID) }
     private var draft: PBAttachmentDraftView { composer.draft }
 
@@ -195,12 +194,11 @@ struct SessionComposer: View {
         let hasDraft = draft.hasUnsavedContent_p || !text.allSatisfy(\.isWhitespace)
         let canSend = composer.enabled && !header.protocolMismatch && draft.canSend && !draft.sending && !draft.restoring
         let placeholder = composer.hasPlaceholder ? composer.placeholder.rendered() : L10n.composerMessage()
-        let interruptBusy = actions.interrupt.status == .pending || actions.interrupt.busy
+        let interruptBusy = actions.interrupt.isRunning
         let interruptError: String = {
             let s = actions.interrupt
-            if commandRunning(s) { return "" }
-            if s.hasErrorText { return s.errorText.rendered() }
-            return s.errorCode
+            if s.isRunning { return "" }
+            return s.hasErrorText ? s.errorText.rendered() : s.errorCode
         }()
         let sendHint: String = {
             if !composer.enabled {
@@ -275,9 +273,5 @@ struct SessionComposer: View {
                 text = draft.text
             }
         }
-    }
-
-    private func commandRunning(_ st: PBCoreSessionCommandState) -> Bool {
-        st.status == .pending || st.busy
     }
 }

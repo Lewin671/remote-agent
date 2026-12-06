@@ -20,7 +20,6 @@ import os
 final class AccountContext {
     let account: Account
     let remote: Remote
-    let preferenceDefaults: UserDefaults
     let pendingStore: PendingScope
     /// What this run keeps in memory for the account: UI state and the like.
     let memory = AccountMemory()
@@ -55,7 +54,6 @@ final class AccountContext {
     ) {
         self.account = account
         self.remote = remote
-        self.preferenceDefaults = preferenceDefaults
         self.pendingStore = pendingStore
         let screens = core ?? CoreScreens()
         self.core = screens
@@ -86,54 +84,8 @@ final class AccountContext {
         dispatch(ev)
     }
 
-    func submitNewSession(
-        projectKey: String,
-        autoModeSupported: Bool
-    ) {
-        Task {
-            await coreHost.submitNewSession(
-                projectKey: projectKey,
-                autoModeSupported: autoModeSupported
-            )
-        }
-    }
-
     func selectProjectsMachine(_ machineID: String) {
         Task { await coreHost.selectProjectsMachine(machineID) }
-    }
-
-    func openUsageScreen(
-        machineID: String,
-        focusAgent: PBAgent = .unspecified,
-        focusModel: String = ""
-    ) {
-        Task {
-            await coreHost.openUsageScreen(
-                machineID: machineID,
-                focusAgent: focusAgent,
-                focusModel: focusModel
-            )
-        }
-    }
-
-    func usageSelectRange(_ preset: PBUsageRangePreset) {
-        Task { await coreHost.usageSelectRange(preset) }
-    }
-
-    func usageSelectCustomDates(startMs: Int64, endMs: Int64) {
-        Task { await coreHost.usageSelectCustomDates(startMs: startMs, endMs: endMs) }
-    }
-
-    func usageSelectSort(machineID: String, sortBy: PBCoreUsageSortColumn) {
-        Task { await coreHost.usageSelectSort(machineID: machineID, sortBy: sortBy) }
-    }
-
-    func usageSelectSeries(machineID: String, seriesKey: String, toggle: Bool = true) {
-        Task { await coreHost.usageSelectSeries(machineID: machineID, seriesKey: seriesKey, toggle: toggle) }
-    }
-
-    func usageScrub(machineID: String, bucketIndex: Int32, clear: Bool = false) {
-        Task { await coreHost.usageScrub(machineID: machineID, bucketIndex: bucketIndex, clear: clear) }
     }
 }
 
@@ -195,13 +147,10 @@ final class AppModel {
                 _ defaults: UserDefaults,
                 _ allowPlainHttp: Bool
             ) throws -> Remote = { account, cache, securityStore, securityExecutor, defaults, allowPlainHttp in
-                let log = Logger(subsystem: "io.github.lewin671.remoteagent", category: "sync")
-                // The engine hands over error texts only, never content or keys.
-                return try Remote(
+                try Remote(
                     account: account,
                     http: AppModel.http,
                     cache: cache,
-                    log: { log.info("\($0, privacy: .public)") },
                     securityStore: securityStore,
                     securityExecutor: securityExecutor,
                     allowPlainHttp: allowPlainHttp,
@@ -276,7 +225,6 @@ final class AppModel {
             sharedFileQueue: parts.sharedFileQueue,
             draftStorageQueue: parts.draftStorageQueue,
             callbacks: CoreHost.SecurityHostCallbacks(
-                onRequestStoragePersist: nil,
                 onUnregisterPushOnExit: { [weak self] eff in
                     await self?.enqueueRuntimeWork { model in
                         await model.handleUnregisterPushOnExit(eff)
@@ -375,12 +323,7 @@ final class AppModel {
     let settings: SettingsStore
 
     var account: Account? { context?.account }
-    var remote: Remote? { context?.remote }
     func reconnectNow() { _coreHost?.reconnectNow() }
-    /// The server turned this device away (architecture §13 「移除设备」): only the notice is shown.
-    var removed: Bool {
-        screens.appRoot.stage == .removed
-    }
 
     /// The account's cache of ciphertext, where viewed images are kept as sealed envelopes; nil while none is
     /// open (no account, sample data, or a cache that did not open).
@@ -474,20 +417,6 @@ final class AppModel {
     func networkChanged(_ new: NetworkPath) {
         observedPath = new
         _coreHost?.networkChanged(new.signature, available: new.available)
-    }
-
-    func dismissUpgradeNotice() {
-        guard !isDemo else { return }
-        let host = ensureCoreHost()
-        host.enqueueLifecycle { await $0.appRootDismissUpgradeNotice() }
-    }
-
-    func loadAccount() {
-        guard !isDemo, foreground else { return }
-        let host = ensureForegroundCoreHost()
-        if screens.appRoot.stage == .bootstrapError {
-            host.enqueueLifecycle { await $0.appRootRetryBootstrap() }
-        }
     }
 
     // MARK: Single-Core Effect Handlers
@@ -642,9 +571,9 @@ final class AppModel {
         }
         await host.setSessionRemovedHandler(cleanup)
         await host.setPersistClientPrefsHandler { [weak self] eff in
-            self?.settings.update { $0.theme = ThemeMode.from(eff.theme) }
+            self?.settings.update { $0.theme = eff.theme.normalized }
         }
-        await host.reportAppearancePref(settings.settings.theme.proto)
+        await host.reportAppearancePref(settings.settings.theme)
         await host.reportNotificationPref(supported: false)
         await host.setAttachmentHandlers(imageCenter.handlers())
         await host.configureAttachments(persistDrafts: !isDemo, persistOutbox: !isDemo, scanStorage: !isDemo)
@@ -805,12 +734,12 @@ final class AppModel {
                 }
             }
             let host = ctx.coreHost
-            let initialTheme = settings.settings.theme.proto
+            let initialTheme = settings.settings.theme
             Task { [weak self] in
                 await host.setAttachmentHandlers(imageCenter.handlers())
                 await host.setSharedFileHandlers(sharedCenter.handlers())
                 await host.setPersistClientPrefsHandler { eff in
-                    self?.settings.update { $0.theme = ThemeMode.from(eff.theme) }
+                    self?.settings.update { $0.theme = eff.theme.normalized }
                 }
                 await host.configureAttachments(
                     persistDrafts: true,
@@ -826,20 +755,6 @@ final class AppModel {
                 )
                 await host.reportAppearancePref(initialTheme)
                 await host.reportNotificationPref(supported: false)
-            }
-        }
-
-        func showJoinForDemo(lastServer: String) {
-            isDemo = true
-            self.lastServer = lastServer
-            screens.appRoot = PBAppRootViewModel.with { $0.stage = .onboarding }
-            screens.onboarding = PBOnboardingViewModel.with {
-                $0.mode = .join
-                $0.join = .with {
-                    $0.step = .form
-                    $0.serverInput = lastServer
-                    $0.serverEditable = true
-                }
             }
         }
 

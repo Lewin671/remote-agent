@@ -57,12 +57,6 @@ public func detectFormat(_ data: Data) -> PBImageFormat? {
     return formatFromCore(CorebindSniffImageFormat(head))
 }
 
-/// The orientation (1 to 8) a TIFF/Exif block records; 1 when it says none or cannot be read.
-public func tiffOrientation(_ data: Data) -> Int {
-    let raw = data.startIndex == 0 ? data : Data(data)
-    return Int(CorebindTiffOrientation(raw))
-}
-
 private func u32le(_ d: Data, _ at: Int) -> Int {
     let base = d.startIndex + at
     return Int(d[base]) | (Int(d[base + 1]) << 8) | (Int(d[base + 2]) << 16) | (Int(d[base + 3]) << 24)
@@ -207,15 +201,6 @@ private func inspectOrientation(_ data: Data, expectedFormat: Int32) -> Int {
     return Int(done[done.startIndex + 2])
 }
 
-/// A JPEG's Exif orientation, 1 when none.
-public func jpegOrientation(_ data: Data) -> Int { inspectOrientation(data, expectedFormat: imgFmtJpeg) }
-
-/// A PNG's orientation from its eXIf chunk, 1 when none.
-public func pngOrientation(_ data: Data) -> Int { inspectOrientation(data, expectedFormat: imgFmtPng) }
-
-/// A WebP's orientation from its EXIF chunk, 1 when none.
-public func webpOrientation(_ data: Data) -> Int { inspectOrientation(data, expectedFormat: imgFmtWebp) }
-
 /// An image's orientation, by format; 1 for GIF and anything without one.
 public func orientationOf(_ data: Data) -> Int { inspectOrientation(data, expectedFormat: imgFmtUnknown) }
 
@@ -287,9 +272,6 @@ public func stripOriginal(_ data: Data) throws -> Data? {
 
 /// Orientations 5 to 8 swap width and height.
 public func swapsSides(orientation: Int) -> Bool { (5...8).contains(orientation) }
-
-/// Default streaming buffer size for local SHA-256 hashing and chunk reads.
-public let defaultChunkBytes = 768 * 1024
 
 /// Most pixels an image is decoded at on the phone, whatever its size: 40 MP, ARGB, is 160 MB.
 public let maxDecodePixels: Int64 = 40_000_000

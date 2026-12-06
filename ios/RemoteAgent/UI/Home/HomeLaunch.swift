@@ -18,13 +18,6 @@ enum HomeLaunch {
     static func flag(_ name: String) -> Bool { args.contains(name) }
 
     private static var applied = false
-    private static var done = false
-
-    /// Returns once the sample account is as the arguments ask; at once with a real account.
-    static func settled(_ model: AppModel) async {
-        guard model.isDemo else { return }
-        for _ in 0..<150 where !done { try? await Task.sleep(for: .milliseconds(20)) }
-    }
 
     /// Puts the sample account in the state the arguments ask for, once, after the sample data is in place.
     static func apply(_ model: AppModel, _ context: AccountContext) async {
@@ -85,7 +78,6 @@ enum HomeLaunch {
         if let scope = value("-homeScope") {
             context.dispatch { $0.navigation.homeSetScope.scopeKey = scope == "all" ? "" : scope }
         }
-        done = true
     }
 
     private static func setPrefs(_ w: inout DemoWorld, _ change: (inout PBProjectPrefs) -> Void) {
@@ -103,9 +95,9 @@ enum HomeLaunch {
                 meta.hostname = "MacBook"
                 meta.home = Demo.home
                 meta.protocolVersion = peerProtocolVersion
-                meta.agents = AGENTS.map { entry in
+                meta.agents = [PBAgent.codex, .claude, .antigravity].map { agent in
                     .with {
-                        $0.agent = entry.agent
+                        $0.agent = agent
                         $0.defaultMode = .ask
                         $0.defaultModeSource = .cliConfig
                     }
@@ -118,7 +110,6 @@ enum HomeLaunch {
     static func value(_ name: String) -> String? { nil }
     static func flag(_ name: String) -> Bool { false }
     static func apply(_ model: AppModel, _ context: AccountContext) async {}
-    static func settled(_ model: AppModel) async {}
     #endif
 }
 

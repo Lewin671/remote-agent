@@ -6,29 +6,7 @@ import SwiftUI
 
 var iosAuthorityNotice: String { L10n.securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen() }
 
-struct RecoveryPendingEntry: View {
-    @Environment(AccountContext.self) private var context
-    @Environment(Navigator.self) private var nav
-    var body: some View {
-        let sec = context.core.settings.security
-        if sec.isManager {
-            if sec.recoveryPending {
-                GroupBanner(
-                    L10n.securitySomeoneIsRequestingManagementTakeoverWithARecoveryCode(
-                        value: String(describing: securityTime(UInt64(max(0, sec.recoveryReadyMs))))
-                    ),
-                    tone: .warn,
-                    action: L10n.dockHandle()
-                ) { nav.open(.accountSecurity) }
-            } else if sec.recoveryStatusStale {
-                GroupBanner(L10n.errorsIosRecoveryRequestStateMayBeOutOfDateConnect(), tone: .warn)
-            }
-        }
-    }
-}
-
 struct AccountSecurityScreen: View {
-    var initialSubpage: PBAccountSecuritySubpage = .overview
     @Environment(AppModel.self) private var app
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
@@ -38,8 +16,8 @@ struct AccountSecurityScreen: View {
     var body: some View {
         let vm = context.core.accountSecurity
         let showPending = !app.isDemo && vm.subpage == .pendingOp && vm.hasPendingOp_p
-        let showRotate = app.isDemo ? (initialSubpage == .rotateRecovery) : (vm.subpage == .rotateRecovery)
-        let inSubpage = !app.isDemo && (showPending || showRotate) && initialSubpage == .overview
+        let showRotate = !app.isDemo && vm.subpage == .rotateRecovery
+        let inSubpage = showPending || showRotate
         let navTitle = showPending
             ? L10n.securityUnfinishedSecurityOperation()
             : (showRotate ? L10n.securityRecoveryCode() : L10n.securityAccountSecurity())
@@ -79,7 +57,7 @@ struct AccountSecurityScreen: View {
         .task {
             await context.coreHost.openSettings()
             guard !app.isDemo else { return }
-            await context.coreHost.accountSecurityOpen(subpage: initialSubpage)
+            await context.coreHost.accountSecurityOpen(subpage: .overview)
         }
         .onDisappear {
             guard !app.isDemo else { return }
@@ -195,7 +173,7 @@ struct AccountSecurityScreen: View {
         GroupCard {
             if isManager {
                 GRow(L10n.securityRecoveryCode(), chevron: true) {
-                    if app.isDemo { nav.open(.recoveryCode) } else { openRotateSubpage() }
+                    if !app.isDemo { openRotateSubpage() }
                 }
                 GRow(L10n.securityTransferManagement(), chevron: true) { nav.open(.handoff) }
             } else if vm.canOpenHandoff || (app.isDemo && context.core.settings.hasAccount_p && !context.core.settings.security.unlinked) {
@@ -257,12 +235,14 @@ struct RecoveryCodeContent: View {
         let addHint = context.core.settings.addDeviceHint.rendered()
             .or(L10n.securityAddOnAuthority(name: context.core.settings.security.authorityName))
         if isManager {
-            RecoveryPendingEntry()
+            if vm.recoveryPending {
+                let banner = vm.recoveryTakeoverBanner.rendered()
+                if !banner.isEmpty { GroupBanner(banner, tone: .warn) }
+            } else if vm.recoveryStatusStale {
+                GroupBanner(L10n.errorsIosRecoveryRequestStateMayBeOutOfDateConnect(), tone: .warn)
+            }
             GroupLabel(L10n.securityRecoveryCode())
             GroupNote(L10n.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode())
-            #if DEBUG
-            if app.isDemo { AuthorityDemoCode(handoff: false) }
-            #endif
             if !app.isDemo {
                 if !vm.preparedCode.isEmpty {
                     RecoveryCodeFigure(

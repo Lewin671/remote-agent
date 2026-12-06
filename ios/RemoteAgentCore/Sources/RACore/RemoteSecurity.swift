@@ -5,15 +5,8 @@ import SwiftProtobuf
 extension Remote {
     // MARK: - Core Security Lifecycle & Workflows
 
-    func emitSecurityCoreEvent(_ ev: PBCoreEvent) async {
-        guard !closed else { return }
-        if let onCore = hostHooks?.onCoreEvent {
-            await onCore(ev)
-        }
-    }
-
     public func setSecurityForeground(_ foreground: Bool) async {
-        await emitSecurityCoreEvent(PBCoreEvent.with {
+        await emitCoreEvent(PBCoreEvent.with {
             $0.security.securityForeground = .with { $0.foreground = foreground }
         })
     }

@@ -33,7 +33,6 @@ struct HomeScreen: View {
             onOpenScope: { menu = true },
             onRetryLoad: { context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() } },
             onLoadMoreEnded: { context.dispatch { $0.navigation.homeLoadMoreEnded = PBCoreHomeLoadMoreEndedAction() } },
-            onOpenSession: { sid in nav.open(.session(id: sid)) },
             onOpenAddDevice: { nav.open(.addDevice()) },
             onOpenSecurity: { nav.open(.accountSecurity) }
         )
@@ -51,6 +50,7 @@ struct HomeScreen: View {
         }
         .kitSheet(isPresented: $menu, size: browsing || home.sidebarProjects.canSearch ? .large : .fit, onDismiss: {
             browsing = false
+            context.dispatch { $0.navigation.projectSetSearch.query = "" }
         }) {
             HomeScopeSheet(
                 home: home,
@@ -97,7 +97,6 @@ struct HomeContent: View {
     var onOpenScope: () -> Void = {}
     var onRetryLoad: () -> Void = {}
     var onLoadMoreEnded: () -> Void = {}
-    var onOpenSession: (String) -> Void = { _ in }
     var onOpenAddDevice: () -> Void = {}
     var onOpenSecurity: () -> Void = {}
 
@@ -446,7 +445,11 @@ private struct HomeScopeSheet: View {
             }
         } else {
             SheetHead(L10n.homeChooseScope(), action: L10n.commonCancel(), onAction: onClose)
-            CoreProjectList(listing: home.sidebarProjects, onNew: { browsing = true }) {
+            CoreProjectList(
+                listing: home.sidebarProjects,
+                onSearch: { q in context.dispatch { $0.navigation.projectSetSearch.query = q } },
+                onNew: { browsing = true }
+            ) {
                 if let all = home.scopeMenu.first(where: { $0.allProjects }) {
                     Button {
                         choose("")

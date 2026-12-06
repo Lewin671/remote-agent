@@ -44,7 +44,6 @@ struct NewSessionBox: View {
             text: Binding(get: { text }, set: { updateText(scope: scope, next: $0) }),
             focus: focus,
             images: images,
-            blockedReason: vm.prefsBlocked ? vm.prefsBlockedReason.rendered() : nil,
             onPromptChanged: { prompt in
                 updateText(scope: scope, next: prompt)
             },
@@ -134,7 +133,6 @@ struct NewSessionContent: View {
     @Binding var text: String
     var focus = false
     var images: ComposerAttachments? = nil
-    var blockedReason: String? = nil
     var onPromptChanged: (String) -> Void = { _ in }
     var onSelectAgent: (PBAgent) -> Void = { _ in }
     var onSelectMachineChoice: (String) -> Void = { _ in }
@@ -316,7 +314,7 @@ struct NewSessionContent: View {
                             NewTaskModelPanel(
                                 vm: vm,
                                 settled: vm.settled,
-                                blocked: blockedReason,
+                                blocked: vm.prefsBlocked ? vm.prefsBlockedReason.rendered() : nil,
                                 onRetryModels: onRetryModels,
                                 onSelectModel: onSelectModel,
                                 onClose: { sheet.modelOpen = false }
@@ -404,7 +402,7 @@ struct NewSessionContent: View {
         } else {
             switch n.kind {
             case .readingPrevious:
-                EarlierTail(message, retry: n.action == .retryReadSettings)
+                EarlierTail(message, retry: false)
                     .padding(.horizontal, 4)
                     .accessibilityIdentifier("settings-unread")
             case .starting:

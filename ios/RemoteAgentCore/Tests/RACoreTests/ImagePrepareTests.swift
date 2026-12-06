@@ -115,19 +115,19 @@ enum TestPictures {
         minDimensionPx: Int = 800,
         transparentJpegFallback: Bool = true,
         originalReencodeJpegQuality: Int = 95
-    ) -> ImagePrepareParams {
-        ImagePrepareParams(
-            original: original,
-            maxOriginalBytes: maxOriginalBytes,
-            maxDimensionPx: maxDimensionPx,
-            maxCompressedBytes: maxCompressedBytes,
-            maxSourceReadBytes: maxSourceReadBytes ?? (original ? maxOriginalBytes * 3 : 80 * 1024 * 1024),
-            jpegQualities: jpegQualities,
-            shrinkPercent: shrinkPercent,
-            minDimensionPx: minDimensionPx,
-            transparentJpegFallback: transparentJpegFallback,
-            originalReencodeJpegQuality: originalReencodeJpegQuality
-        )
+    ) -> PBAttachmentPrepareImageEffect {
+        PBAttachmentPrepareImageEffect.with {
+            $0.original = original
+            $0.maxOriginalBytes = maxOriginalBytes
+            $0.maxDimensionPx = Int32(maxDimensionPx)
+            $0.maxCompressedBytes = Int64(maxCompressedBytes)
+            $0.maxSourceReadBytes = maxSourceReadBytes ?? (original ? maxOriginalBytes * 3 : 80 * 1024 * 1024)
+            $0.jpegQualities = jpegQualities.map(Int32.init)
+            $0.shrinkPercent = Int32(shrinkPercent)
+            $0.minDimensionPx = Int32(minDimensionPx)
+            $0.transparentJpegFallback = transparentJpegFallback
+            $0.originalReencodeJpegQuality = Int32(originalReencodeJpegQuality)
+        }
     }
 
     private static let upright: [Int: [[UInt8]]] = [
@@ -147,7 +147,7 @@ enum TestPictures {
         #expect(throws: ImageTooLarge(L10nMessage.imageCompressedTooLarge(), ioKind: .compressedTooLarge)) {
             try prepareImageObserved(
                 png,
-                params: Self.makeParams(maxCompressedBytes: 1, minDimensionPx: 800),
+                effect: Self.makeParams(maxCompressedBytes: 1, minDimensionPx: 800),
                 onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) }
             )
         }
@@ -165,7 +165,7 @@ enum TestPictures {
         let png = P.encode(P.noise(w: 1200, h: 600, alpha: 128), .png)
         var attempts: [(Int, Int, Bool)] = []
         let p = try prepareImageObserved(
-            png, params: Self.makeParams(), onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) })
+            png, effect: Self.makeParams(), onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) })
         #expect(p.format == .jpeg && detectFormat(p.bytes) == .jpeg)
         #expect(p.width == 800 && p.height == 400)
         #expect(p.bytes.count <= Self.testMaxCompressedBytes)
@@ -179,7 +179,7 @@ enum TestPictures {
         #expect(P.properties(png)[kCGImagePropertyHasAlpha] as? Bool == true)
         var attempts: [(Int, Int, Bool)] = []
         let p = try prepareImageObserved(
-            png, params: Self.makeParams(), onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) })
+            png, effect: Self.makeParams(), onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) })
         #expect(p.format == .jpeg)
         #expect(attempts.allSatisfy { !$0.2 })
     }
@@ -190,7 +190,7 @@ enum TestPictures {
         #expect(throws: ImageTooLarge(L10nMessage.imageCompressedTooLarge(), ioKind: .compressedTooLarge)) {
             try prepareImageObserved(
                 photo,
-                params: Self.makeParams(maxCompressedBytes: 1, jpegQualities: [85, 75, 65, 55], shrinkPercent: 80, minDimensionPx: 800),
+                effect: Self.makeParams(maxCompressedBytes: 1, jpegQualities: [85, 75, 65, 55], shrinkPercent: 80, minDimensionPx: 800),
                 onCompressAttempt: { w, _, q, isPng in attempts.append((w, q, isPng)) }
             )
         }
@@ -239,14 +239,14 @@ enum TestPictures {
     @Test func aPhotoIsShrunkToCoreDimensionTurnedUprightAndLosesItsLocation() throws {
         let photo = P.encode(P.quarters(w: 4000, h: 3000), .jpeg, orientation: 6, gps: true)
         #expect(P.properties(photo)[kCGImagePropertyGPSDictionary] != nil)
-        #expect(jpegOrientation(photo) == 6)
+        #expect(orientationOf(photo) == 6)
 
-        let p = try prepareImageNow(photo, params: Self.makeParams())
+        let p = try prepareImageNow(photo, effect: Self.makeParams())
         #expect(p.format == .jpeg && detectFormat(p.bytes) == .jpeg)
         #expect(p.width == 1536 && p.height == 2048)
         #expect(p.bytes.count <= Self.testMaxCompressedBytes)
         #expect(P.corners(P.decoded(p.bytes)) == Self.upright[6])
-        #expect(jpegOrientation(p.bytes) == 1)
+        #expect(orientationOf(p.bytes) == 1)
         let props = P.properties(p.bytes)
         #expect(props[kCGImagePropertyGPSDictionary] == nil)
         #expect((props[kCGImagePropertyExifDictionary] as? [CFString: Any])?[kCGImagePropertyExifUserComment] == nil)
@@ -254,7 +254,7 @@ enum TestPictures {
         #expect(p.bytes.range(of: Data("Exif".utf8)) == nil && p.bytes.range(of: Data("taken at home".utf8)) == nil)
 
         // Custom Core maxDimensionPx is obeyed instead of any hardcoded shell constant.
-        let custom = try prepareImageNow(photo, params: Self.makeParams(maxDimensionPx: 1024))
+        let custom = try prepareImageNow(photo, effect: Self.makeParams(maxDimensionPx: 1024))
         #expect(custom.width == 768 && custom.height == 1024)
     }
 
@@ -262,7 +262,7 @@ enum TestPictures {
         for o in 1...8 {
             let p = try prepareImageNow(
                 P.encode(P.quarters(w: 60, h: 40), .jpeg, orientation: o, quality: 1),
-                params: Self.makeParams()
+                effect: Self.makeParams()
             )
             #expect(P.corners(P.decoded(p.bytes)) == Self.upright[o], "orientation \(o)")
             #expect((p.width, p.height) == (o >= 5 ? (40, 60) : (60, 40)), "orientation \(o)")
@@ -282,48 +282,48 @@ enum TestPictures {
 
     @Test func aTagImageIODoesNotActOnStillTurnsThePicture() throws {
         let plain = try stripPng(P.encode(P.quarters(w: 60, h: 40), .png))
-        #expect(pngOrientation(plain) == 1)
+        #expect(orientationOf(plain) == 1)
         let tiff = Data("MM".utf8) + Data([0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0])
         let body = Data("eXIf".utf8) + tiff
         let crc = body.withUnsafeBytes { UInt32(crc32(0, $0.bindMemory(to: UInt8.self).baseAddress, UInt32($0.count))) }
         let chunk = Data([0, 0, 0, UInt8(tiff.count)]) + body + withUnsafeBytes(of: crc.bigEndian) { Data($0) }
         let idat = try #require(plain.range(of: Data("IDAT".utf8))).lowerBound - 4
         let tagged = plain.prefix(idat) + chunk + plain.suffix(from: idat)
-        #expect(pngOrientation(tagged) == 6)
+        #expect(orientationOf(tagged) == 6)
 
-        let p = try prepareImageNow(tagged, params: Self.makeParams())
+        let p = try prepareImageNow(tagged, effect: Self.makeParams())
         #expect(P.corners(P.decoded(p.bytes)) == Self.upright[6])
         #expect((p.width, p.height) == (40, 60))
         #expect(orientationOf(p.bytes) == 1)
     }
 
     @Test func transparencyKeepsAPngAndEverythingElseBecomesAJpeg() throws {
-        let clear = try prepareImageNow(P.encode(P.quarters(w: 64, h: 48, alpha: true), .png), params: Self.makeParams())
+        let clear = try prepareImageNow(P.encode(P.quarters(w: 64, h: 48, alpha: true), .png), effect: Self.makeParams())
         #expect(clear.format == .png && detectFormat(clear.bytes) == .png)
         #expect(try stripPng(clear.bytes) == clear.bytes)
-        let opaque = try prepareImageNow(P.encode(P.quarters(w: 64, h: 48), .png), params: Self.makeParams())
+        let opaque = try prepareImageNow(P.encode(P.quarters(w: 64, h: 48), .png), effect: Self.makeParams())
         #expect(opaque.format == .jpeg)
-        let tiff = try prepareImageNow(P.encode(P.quarters(w: 64, h: 48), .tiff), params: Self.makeParams())
+        let tiff = try prepareImageNow(P.encode(P.quarters(w: 64, h: 48), .tiff), effect: Self.makeParams())
         #expect(tiff.format == .jpeg && (tiff.width, tiff.height) == (64, 48))
     }
 
     @Test func anOriginalGoesAsItIsWithoutItsMetadataAndEnforcesCoreLimit() throws {
         let photo = P.encode(P.quarters(w: 400, h: 300), .jpeg, gps: true)
-        let p = try prepareImageNow(photo, params: Self.makeParams(original: true))
+        let p = try prepareImageNow(photo, effect: Self.makeParams(original: true))
         #expect(p.bytes == (try stripJpeg(photo)))
         #expect(p.format == .jpeg && (p.width, p.height) == (400, 300))
         #expect(P.properties(p.bytes)[kCGImagePropertyGPSDictionary] == nil)
         #expect(throws: ImageTooLarge.self) {
-            try prepareImageNow(photo, params: Self.makeParams(original: true, maxOriginalBytes: Int64(p.bytes.count - 1)))
+            try prepareImageNow(photo, effect: Self.makeParams(original: true, maxOriginalBytes: Int64(p.bytes.count - 1)))
         }
     }
 
     @Test func anOriginalTurnedByItsTagIsReencodedAtItsOwnSize() throws {
         let photo = P.encode(P.quarters(w: 400, h: 300), .jpeg, orientation: 8, gps: true)
-        let p = try prepareImageNow(photo, params: Self.makeParams(original: true))
+        let p = try prepareImageNow(photo, effect: Self.makeParams(original: true))
         #expect((p.width, p.height) == (300, 400))
         #expect(P.corners(P.decoded(p.bytes)) == Self.upright[8])
-        #expect(jpegOrientation(p.bytes) == 1)
+        #expect(orientationOf(p.bytes) == 1)
         #expect(P.properties(p.bytes)[kCGImagePropertyGPSDictionary] == nil)
     }
 
@@ -334,14 +334,14 @@ enum TestPictures {
         guard CGImageDestinationFinalize(dest) else { return }
         let heic = out as Data
         #expect(detectFormat(heic) == nil)
-        let p = try prepareImageNow(heic, params: Self.makeParams())
+        let p = try prepareImageNow(heic, effect: Self.makeParams())
         #expect(p.format == .jpeg && (p.width, p.height) == (480, 640))
         #expect(P.corners(P.decoded(p.bytes)) == Self.upright[6])
     }
 
     @Test func aPictureOverThePixelBudgetIsSampledDownNotDecodedWhole() throws {
         let big = P.encode(P.quarters(w: 4000, h: 3000), .tiff)
-        let p = try prepareImageNow(big, params: Self.makeParams(original: true), budget: 4_000_000)
+        let p = try prepareImageNow(big, effect: Self.makeParams(original: true), budget: 4_000_000)
         #expect((p.width, p.height) == (2000, 1500))
         let d = try decodeUpright(big, maxLong: Self.testMaxDimensionPx, budget: 1_000_000)
         #expect(d.sample == 4 && (d.image.width, d.image.height) == (1000, 750))
@@ -349,7 +349,7 @@ enum TestPictures {
 
     @Test func whatIsNotAnImageIsRefusedAndMappedToDecodeKind() {
         #expect(throws: UserError(L10nMessage.imageIosCannotDecodeThisImage())) {
-            try prepareImageNow(Data("hello, not a picture".utf8), params: Self.makeParams())
+            try prepareImageNow(Data("hello, not a picture".utf8), effect: Self.makeParams())
         }
         #expect(attachmentIOErrorKind(for: UserError("bad", problemKind: .decode)) == .decode)
         #expect(attachmentIOErrorKind(for: UserError("big", problemKind: .compressedTooLarge)) == .compressedTooLarge)

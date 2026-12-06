@@ -156,64 +156,6 @@ public struct RelayOrigin: Sendable, Equatable {
     }
 }
 
-/// Command outcome classification reported back from daemon/command execution.
-public enum Outcome: String, Sendable {
-    case notSent = "not_sent", rejected, executed, unknown, conflict
-}
-
-/// A daemon's answer, or a failure to get one. `code` is a Connect code name.
-public struct CommandError: Error, LocalizedError, Equatable, Sendable, CustomStringConvertible {
-    public let code: String
-    /// Raw local cause for outbox captions, without the unknown-outcome heading.
-    public let outcomeDetail: String?
-    let localized: LocalizedMessage
-    public var message: String { localized.resolve() }
-    /// A verified daemon answer, including an explicit unknown result.
-    /// Certainty comes from outcome, not authentication alone.
-    public let fromDaemon: Bool
-    public let readOnly: Bool
-    public let outcome: Outcome
-    public let conflictKind: String
-    public let resultAvailable: Bool
-
-    public init(_ code: String, _ message: String, fromDaemon: Bool = false, readOnly: Bool = false, outcomeDetail: String? = nil, outcome: Outcome? = nil, conflictKind: String = "", resultAvailable: Bool = true) {
-        self.code = code
-        self.outcomeDetail = outcomeDetail
-        self.localized = (outcome == .executed && !resultAvailable) || conflictKind == "identity" ? LocalizedMessage(raw: message) : code == "disk_full" ? L10nMessage.machineStatusDiskFull() : code == "storage_exhausted" ? L10nMessage.machineStatusStorageExhausted() : LocalizedMessage(raw: message)
-        self.fromDaemon = fromDaemon
-        self.readOnly = readOnly
-        self.outcome = outcome ?? (fromDaemon ? .unknown : .notSent)
-        self.conflictKind = conflictKind
-        self.resultAvailable = resultAvailable
-    }
-
-    public init(_ code: String, _ message: LocalizedMessage, fromDaemon: Bool = false, readOnly: Bool = false, outcomeDetail: String? = nil, outcome: Outcome? = nil, conflictKind: String = "", resultAvailable: Bool = true) {
-        self.code = code
-        self.localized = message
-        self.fromDaemon = fromDaemon
-        self.readOnly = readOnly
-        self.outcome = outcome ?? (fromDaemon ? .unknown : .notSent)
-        self.conflictKind = conflictKind
-        self.resultAvailable = resultAvailable
-        self.outcomeDetail = outcomeDetail
-    }
-
-    /// Reconciliation retains the original request for unknown results, missing
-    /// bodies and identity conflicts. The explicit outcome remains authoritative.
-    public var needsResultRefresh: Bool { conflictKind == "identity" || (outcome == .executed && !resultAvailable) }
-    public var unknown: Bool { outcome == .unknown || needsResultRefresh }
-    public static func == (lhs: CommandError, rhs: CommandError) -> Bool { lhs.localized == rhs.localized && lhs.code == rhs.code && lhs.fromDaemon == rhs.fromDaemon && lhs.readOnly == rhs.readOnly && lhs.outcomeDetail == rhs.outcomeDetail && lhs.outcome == rhs.outcome && lhs.conflictKind == rhs.conflictKind && lhs.resultAvailable == rhs.resultAvailable }
-    public var errorDescription: String? { message }
-    public var description: String { message }
-
-    public static let unknownOutcome = "unknown_outcome"
-    public static let unavailable = "unavailable"
-    public static let expired = "expired"
-    public static let diskFull = "disk_full"
-    public static let internalFailure = "internal"
-    public static let canceled = "canceled"
-}
-
 /// What kept a request from getting an answer, as far as the system says.
 enum NetworkFailure: Equatable {
     /// No address for the server, or no network to ask on: on a phone, nearly always no network.
@@ -284,13 +226,8 @@ private func ownText(_ e: Error) -> String {
 
 /// Short text for an error, without content.
 public func errorText(_ e: Error) -> String {
-    if let sw = e as? SecurityWorkflowError { return sw.message }
-    if let c = e as? CommandError { return c.message }
-    return networkText(e) ?? ownText(e)
+    networkText(e) ?? ownText(e)
 }
-
-/// The server's address did not resolve: on a phone, the network is down whatever the status bar shows.
-public func unresolvedHost(_ e: Error) -> Bool { networkFailure(e) == .unresolved }
 
 /// Non-localized ASCII diagnostic detail safe to pass across the shell → Go `clientcore` boundary.
 public protocol CoreDiagnosticError: Error {
