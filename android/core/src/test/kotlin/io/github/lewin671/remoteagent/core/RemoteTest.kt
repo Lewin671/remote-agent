@@ -14,7 +14,6 @@ import io.github.lewin671.remoteagent.proto.UserMessage
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -107,8 +106,6 @@ class RemoteTest {
         assertEquals(RETIRED_HISTORY_ERROR, img.note)
     }
 
-    private val Remote.conn: io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
-        get() = coreHost.connectionView.value
     private val io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.isOnline: Boolean
         get() = connected
 
@@ -174,33 +171,6 @@ class RemoteTest {
                 val restored = cold.watchSession(sid, win).first { it.timeline.itemsCount == eventsPerSession }
                 assertEquals(eventsPerSession, restored.timeline.itemsCount)
             }
-        }
-
-    @Test
-    fun preferencesThatCouldNotBeReadAreReadAgainWhileTheConnectionHolds() =
-        runBlocking<Unit> {
-            val reads = java.util.concurrent.atomic.AtomicInteger()
-            val flaky =
-                http
-                    .newBuilder()
-                    .addInterceptor { chain ->
-                        if (
-                            chain.request().url.encodedPath.endsWith("/GetAccountPrefs") &&
-                                reads.incrementAndGet() == 1
-                        )
-                            throw java.io.IOException("connection lost")
-                        chain.proceed(chain.request())
-                    }
-                    .build()
-            val r = fixtureRemote(approvedClient(daemon.phone, http), flaky)
-            closers += AutoCloseable { r.close() }
-            r.start()
-            // The stream stays up throughout: nothing but the read itself brings them.
-            combine(r.coreHost.connectionView, r.coreHost.projectView) { conn, proj ->
-                conn.isOnline && !proj.manage.listing.loading && reads.get() >= 2
-            }.first { it }
-            assertTrue(r.conn.isOnline)
-            assertEquals(2, reads.get())
         }
 
 }

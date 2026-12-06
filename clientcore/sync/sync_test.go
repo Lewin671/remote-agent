@@ -3931,3 +3931,229 @@ func TestRemovedDeviceStopsReconnectingAndRetryLoginRecovers(t *testing.T) {
 		}
 	})
 }
+
+// Regression guard (#3): prevents a transient initial GetAccountPrefs failure from dropping a
+// healthy push stream or stopping retries, and verifies TIMER_KIND_PREFS_RETRY backs off up to
+// PrefsRetryMaxMs and resets once prefs load cleanly.
+func TestInitialPrefsLoadFailureKeepsStreamUpAndRetriesOnTimer(t *testing.T) {
+	findPrefsTimer := func(effs []*corev1.Effect) *corev1.ScheduleTimerEffect {
+		for _, ef := range effs {
+			if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_PREFS_RETRY {
+				return st
+			}
+		}
+		return nil
+	}
+	assertNoCloseStream := func(t *testing.T, label string, effs []*corev1.Effect) {
+		t.Helper()
+		for _, ef := range effs {
+			if cs := ef.GetTransport().GetCloseStream(); cs != nil {
+				t.Fatalf("%s must keep the live push stream open, got CloseStreamEffect %+v", label, cs)
+			}
+		}
+	}
+	bootToStreamReady := func(t *testing.T, now int64) (*Engine, *testrelay.Fixture, uint64, *corev1.RelayRpcEffect) {
+		t.Helper()
+		e := NewEngine()
+		fx := testrelay.New(t, now)
+		fx.Bootstrap(dispatchEngine(e), now)
+		e.secEngine.SetAuthToken("tok-1", now+7*86_400_000)
+		ids, fs := seedEntropy(16)
+		_, startRes := e.HandleEvent(&corev1.Event{
+			NowMs:      now,
+			MonoMs:     1_000,
+			RandomIds:  ids,
+			UnitFloats: fs,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		var legID uint64
+		for _, ef := range startRes.Effects {
+			if os := ef.GetTransport().GetOpenStream(); os != nil {
+				legID = os.LegId
+			}
+		}
+		if legID == 0 {
+			t.Fatal("expected OpenStreamEffect on START")
+		}
+		_, readyRes := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 20,
+			MonoMs: 1_020,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+				StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: now + 20},
+			}}},
+		})
+		getRpc := testrelay.FindRelayRpc(readyRes.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS)
+		if getRpc == nil {
+			t.Fatalf("expected initial GET_ACCOUNT_PREFS on StreamReady, got %+v", readyRes.Effects)
+		}
+		return e, fx, legID, getRpc
+	}
+
+	t.Run("exponential_backoff_keeps_stream_up_and_recovers_on_retry", func(t *testing.T) {
+		now := int64(1_791_078_500_000)
+		mono := int64(1_000)
+		e, fx, legID, getRpc := bootToStreamReady(t, now)
+
+		wantDelays := []int64{2_000, 4_000, 8_000, 16_000, 30_000, 30_000}
+		curOpID := getRpc.OpId
+		curNow := now + 50
+		curMono := mono + 50
+
+		for i, wantDelay := range wantDelays {
+			_, failRes := e.HandleEvent(&corev1.Event{
+				NowMs:  curNow,
+				MonoMs: curMono,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{
+						OpId:               curOpID,
+						TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+						DiagnosticMessage:  "connection lost",
+					},
+				}}},
+			})
+			assertNoCloseStream(t, "prefs_fail", failRes.Effects)
+			if !e.w.LivePushConnected || e.legID != legID || e.w.World.Connection != lists.ConnConnected {
+				t.Fatalf("attempt %d: stream must remain connected, got live=%v leg=%d conn=%v",
+					i, e.w.LivePushConnected, e.legID, e.w.World.Connection)
+			}
+			if !e.World().World.PrefsLoadFailed || e.World().World.PrefsLoaded {
+				t.Fatalf("attempt %d: expected PrefsLoadFailed=true PrefsLoaded=false, got failed=%v loaded=%v",
+					i, e.World().World.PrefsLoadFailed, e.World().World.PrefsLoaded)
+			}
+			pt := findPrefsTimer(failRes.Effects)
+			if pt == nil || pt.DelayMs != wantDelay {
+				t.Fatalf("attempt %d: expected TIMER_KIND_PREFS_RETRY delay=%dms, got %+v", i, wantDelay, pt)
+			}
+
+			curNow += wantDelay
+			curMono += wantDelay
+			_, retryRes := e.HandleEvent(&corev1.Event{
+				NowMs:  curNow,
+				MonoMs: curMono,
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+					TimerFired: &corev1.TimerFiredEvent{TimerId: pt.TimerId, Kind: corev1.TimerKind_TIMER_KIND_PREFS_RETRY},
+				}}},
+			})
+			assertNoCloseStream(t, "prefs_retry_fire", retryRes.Effects)
+			nextRpc := testrelay.FindRelayRpc(retryRes.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS)
+			if nextRpc == nil || nextRpc.OpId == curOpID {
+				t.Fatalf("attempt %d: expected fresh GET_ACCOUNT_PREFS on timer fire, got %+v", i, nextRpc)
+			}
+			curOpID = nextRpc.OpId
+		}
+
+		// Succeeding on the retry clears PrefsLoadFailed, loads prefs, resets backoff, and keeps legID intact.
+		prefsObj := fx.PrefsWire(1, &v1.ProjectPrefs{Schema: 1, Pinned: []*v1.ProjectPref{{Path: "/recovered"}}})
+		_, okRes := e.HandleEvent(&corev1.Event{
+			NowMs:  curNow + 20,
+			MonoMs: curMono + 20,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:          curOpID,
+					ResponseBytes: testrelay.MarshalGetPrefsResp(prefsObj),
+				},
+			}}},
+		})
+		assertNoCloseStream(t, "prefs_ok", okRes.Effects)
+		if findPrefsTimer(okRes.Effects) != nil {
+			t.Fatal("successful prefs read must not schedule another TIMER_KIND_PREFS_RETRY")
+		}
+		fx.Pump(dispatchEngine(e), curNow+25, okRes.Effects)
+		if e.World().World.PrefsLoadFailed || !e.World().World.PrefsLoaded || e.prefs.Broken {
+			t.Fatalf("expected loaded prefs with LoadFailed=false, got failed=%v loaded=%v broken=%v",
+				e.World().World.PrefsLoadFailed, e.World().World.PrefsLoaded, e.prefs.Broken)
+		}
+		if e.prefsBackoffMs != PrefsRetryInitialMs {
+			t.Fatalf("expected prefsBackoffMs reset to %d, got %d", PrefsRetryInitialMs, e.prefsBackoffMs)
+		}
+		if e.legID != legID || !e.w.LivePushConnected {
+			t.Fatalf("stream leg changed during prefs retry: got leg=%d live=%v, want leg=%d", e.legID, e.w.LivePushConnected, legID)
+		}
+		if !slices.ContainsFunc(e.prefs.Prefs.Pinned, func(p *v1.ProjectPref) bool { return p.Path == "/recovered" }) {
+			t.Fatalf("expected /recovered pinned after retry succeeded, got %+v", e.prefs.Prefs)
+		}
+	})
+
+	t.Run("timer_is_noop_after_stream_push_loads_prefs_or_stream_drops", func(t *testing.T) {
+		now := int64(1_791_078_600_000)
+
+		// Case A: stream push loads prefs before TIMER_KIND_PREFS_RETRY fires.
+		e1, fx1, leg1, get1 := bootToStreamReady(t, now)
+		_, fail1 := e1.HandleEvent(&corev1.Event{
+			NowMs:  now + 40,
+			MonoMs: 1_040,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:               get1.OpId,
+					TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+					DiagnosticMessage:  "transient",
+				},
+			}}},
+		})
+		pt1 := findPrefsTimer(fail1.Effects)
+		if pt1 == nil {
+			t.Fatal("expected TIMER_KIND_PREFS_RETRY after failure")
+		}
+		pushedObj := fx1.PrefsWire(1, &v1.ProjectPrefs{Schema: 1, Pinned: []*v1.ProjectPref{{Path: "/pushed"}}})
+		_, pushRes := e1.HandleEvent(&corev1.Event{
+			NowMs:  now + 60,
+			MonoMs: 1_060,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+				StreamRawFrame: &corev1.StreamRawFrameEvent{
+					LegId: leg1,
+					RawServerFrame: testrelay.MarshalStd(&v1.ServerFrame{
+						Kind: &v1.ServerFrame_AccountPrefsUpdated{AccountPrefsUpdated: &v1.AccountPrefsUpdated{Object: pushedObj}},
+					}),
+				},
+			}}},
+		})
+		fx1.Pump(dispatchEngine(e1), now+65, pushRes.Effects)
+		_, fireAfterPush := e1.HandleEvent(&corev1.Event{
+			NowMs:  now + 2_100,
+			MonoMs: 3_100,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: pt1.TimerId, Kind: corev1.TimerKind_TIMER_KIND_PREFS_RETRY},
+			}}},
+		})
+		if testrelay.FindRelayRpc(fireAfterPush.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS) != nil {
+			t.Fatal("TIMER_KIND_PREFS_RETRY must not refetch once prefs are already loaded")
+		}
+
+		// Case B: stream closes before TIMER_KIND_PREFS_RETRY fires.
+		e2, _, leg2, get2 := bootToStreamReady(t, now)
+		_, fail2 := e2.HandleEvent(&corev1.Event{
+			NowMs:  now + 40,
+			MonoMs: 1_040,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:               get2.OpId,
+					TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+					DiagnosticMessage:  "transient",
+				},
+			}}},
+		})
+		pt2 := findPrefsTimer(fail2.Effects)
+		if pt2 == nil {
+			t.Fatal("expected TIMER_KIND_PREFS_RETRY after failure")
+		}
+		e2.HandleEvent(&corev1.Event{
+			NowMs:  now + 50,
+			MonoMs: 1_050,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamClosed{
+				StreamClosed: &corev1.StreamClosedEvent{LegId: leg2, Reason: corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED},
+			}}},
+		})
+		_, fireWhileOffline := e2.HandleEvent(&corev1.Event{
+			NowMs:  now + 2_100,
+			MonoMs: 3_100,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: pt2.TimerId, Kind: corev1.TimerKind_TIMER_KIND_PREFS_RETRY},
+			}}},
+		})
+		if testrelay.FindRelayRpc(fireWhileOffline.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS) != nil {
+			t.Fatal("TIMER_KIND_PREFS_RETRY must not issue GET_ACCOUNT_PREFS while stream is disconnected")
+		}
+	})
+}

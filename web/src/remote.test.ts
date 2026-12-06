@@ -1,9 +1,8 @@
 import { create, toBinary } from "@bufbuild/protobuf";
 import { afterEach, expect, it, vi } from "vitest";
 import { newRequestID } from "./crypto";
-import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
-import { readyStreamFrame, SyntheticRemote } from "./test/remote-fixture";
-import { deferred, waitForScreen } from "./test/wait";
+import { SyntheticRemote } from "./test/remote-fixture";
+import { deferred } from "./test/wait";
 const liveFixtures: SyntheticRemote[] = [];
 async function probe() {
   const r = await SyntheticRemote.create();
@@ -15,34 +14,6 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-it("reports an unreadable prefs object and allows a fresh read retry", async () => {
-  const r = await probe();
-  vi.spyOn(console, "warn").mockImplementation(() => undefined);
-  let fail = true;
-  (r as unknown as { token: string; tokenExpires: number; api: object }).token = "tok";
-  (r as unknown as { tokenExpires: number }).tokenExpires = Date.now() + 7 * 86_400_000;
-  (r as unknown as { api: object }).api = {
-    listMachines: async () => ({ machines: [] }),
-    listRemoteSessions: async () => ({ sessions: [] }),
-    listDevices: async () => ({ devices: [] }),
-    getAccountPrefs: async () => {
-      if (fail) {
-        fail = false;
-        throw new Error("invalid synthetic prefs reply");
-      }
-      return {};
-    },
-  };
-  (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
-    cb.onRawFrame(legId, readyStreamFrame());
-  r.start();
-  const { getCoreHost } = await import("./core/host");
-  const { TimerKind } = await import("./gen/remoteagent/core/v1/app_pb");
-  await waitForScreen(getCoreHost(r), ScreenTarget.HOME, () => getCoreHost(r).viewHome(1).prefsBanner?.errorTone === true);
-  getCoreHost(r).fireActiveTimer(TimerKind.PREFS_RETRY);
-  await waitForScreen(getCoreHost(r), ScreenTarget.HOME, () => !getCoreHost(r).viewHome(1).prefsBanner?.errorTone);
 });
 
 it("does not run a duplicate shell-side 12s security sync timer (Core drives AuthorizeEveryMs) (audit opt 1)", async () => {
