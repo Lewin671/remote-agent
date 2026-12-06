@@ -135,6 +135,12 @@ core_output_current() {
   [[ -z "$newer" ]]
 }
 
+# Disable inlining in our own packages (clientcore, gen, shared) while keeping
+# stdlib, crypto, and google.golang.org/protobuf inlined. gomobile bind accepts
+# a single -gcflags value, so one module-prefix pattern works identically for
+# go build and gomobile bind across web, android, android-host, and ios.
+CORE_GCFLAGS="github.com/Lewin671/remote-agent/...=-l"
+
 # Size ceilings for the shipped core libraries, frozen at their 2026-12-04
 # size plus about 3% headroom (docs/architecture.md, "体积与性能预算").
 # Growing past one is a deliberate decision: shrink the core, or raise the
@@ -201,7 +207,7 @@ build_web() {
   CLEANUP_DIRS+=("$raw_tmp")
   (
     cd "$CORE_ROOT"
-    GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o "$raw_tmp" ./cmd/corewasm
+    GOOS=js GOARCH=wasm go build -trimpath -gcflags="$CORE_GCFLAGS" -ldflags="-s -w" -o "$raw_tmp" ./cmd/corewasm
   )
   # Optional wasm-opt post-pass when binaryen is on PATH (RA_WASM_OPT=0 disables,
   # or pass an explicit level like RA_WASM_OPT=-Oz). Default -O1 cuts both raw
@@ -253,6 +259,7 @@ build_android() {
       -androidapi=26 \
       -javapkg=io.github.lewin671.remoteagent \
       -trimpath \
+      -gcflags="$CORE_GCFLAGS" \
       -ldflags="-s -w" \
       -o "$out/corebind.aar" \
       ./corebind
@@ -397,7 +404,7 @@ PY
     # when CI restores a Go cache that omits transitive test-only deps (e.g. go-cmp).
     GOPROXY=off go mod tidy 2>/dev/null || go mod tidy
     env CGO_ENABLED=1 ${host_cc:+CC="$host_cc"} CGO_CFLAGS="${CGO_CFLAGS:-} $cflags" \
-      go build -trimpath -ldflags="-s -w" -buildmode=c-shared -o "$work/$lib_name" ./gobind
+      go build -trimpath -gcflags="$CORE_GCFLAGS" -ldflags="-s -w" -buildmode=c-shared -o "$work/$lib_name" ./gobind
   )
   cp -f "$work/$lib_name" "$out/$lib_name"
   echo "built android-host: $out/$lib_name"
@@ -430,6 +437,7 @@ build_ios() {
       -target=ios/arm64,iossimulator/arm64,macos/arm64 \
       -iosversion=17.0 \
       -trimpath \
+      -gcflags="$CORE_GCFLAGS" \
       -ldflags="-s -w" \
       -o "$xcf" \
       ./corebind
