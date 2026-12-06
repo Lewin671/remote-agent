@@ -320,7 +320,7 @@ extension SyncServerTests {
                     $0.startJoinPairing = .with { $0.rawLink = started.url }
                 }.pairing
 
-                try await joinPosted.wait(timeoutMs: 5_000, label: "JoinPairing response")
+                try await joinPosted.wait()
                 let polled = try await admin.securityClient.runAction {
                     $0.pollPairing = .with { $0.value = started.pairingID }
                 }.pairing

@@ -84,7 +84,7 @@ import Testing
         try await chA.write(payload) { handoffCount.withValue { $0 += 1 } }
         #expect(handoffCount.get() == 1)
 
-        try await deliveredLatch.wait(timeoutMs: 5_000, label: "fragment delivery")
+        try await deliveredLatch.wait()
         #expect(deliveredB.get() == [payload])
 
         // Injecting an unknown protobuf field into the fragment stream must close the receiving channel.
@@ -93,7 +93,7 @@ import Testing
         bogus.append(contentsOf: [0xF8, 0x01, 0x01]) // field 31, varint = 1
         _ = try #require(pcA.channels[0]).send(bogus)
 
-        try await closedBLatch.wait(timeoutMs: 5_000, label: "unknown field close")
+        try await closedBLatch.wait()
         #expect(closedB.get())
 
         chA.close()
@@ -275,7 +275,7 @@ import Testing
             dc.listener.onMessage(try frag.serializedData())
         }
 
-        try await delivered.wait(timeoutMs: 5_000, label: "768 KiB reassembly")
+        try await delivered.wait()
         #expect(received.get().count == 1)
         #expect(received.get()[0] == payload)
 
@@ -326,7 +326,7 @@ import Testing
             frag.fragment = payload128.subdata(in: start..<(start + chunk128))
             dc128.listener.onMessage(try frag.serializedData())
         }
-        try await delivered128.wait(timeoutMs: 5_000, label: "128-fragment reassembly")
+        try await delivered128.wait()
         #expect(received128.get() == [payload128])
         #expect(budget128.reserve("m2", "61", 2, 1, 2 << 20, 128))
         budget128.free("m2", 1, 2 << 20, 128)

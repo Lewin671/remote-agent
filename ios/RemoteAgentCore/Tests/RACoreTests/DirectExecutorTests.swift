@@ -258,7 +258,7 @@ import Testing
         }
         let multiPayload = Data(repeating: 0xAB, count: 40_000)
         exec.dcSendMessage(.with { $0.pcID = 601; $0.sendID = 20; $0.payload = multiPayload })
-        try await frag0Sent.wait(timeoutMs: 2_000, label: "fragment 0 handed off")
+        try await frag0Sent.wait()
         senderDc.onSend = nil
         exec.dcCancelSend(.with { $0.pcID = 601; $0.sendID = 20 })
         try await emitted.wait { items in
@@ -512,7 +512,7 @@ import Testing
 
         // Core-driven dcReadStats succeeds while PC is open, then Core pcClose closes cleanly.
         let statsTask = Task { await exec.dcReadStats(.with { $0.pcID = 501 }) }
-        try await statsEntered.wait(timeoutMs: 2_000, label: "stats entered on pc1")
+        try await statsEntered.wait()
         await statsGate.open()
         await statsTask.value
         #expect(emitted.items.contains {
@@ -535,7 +535,7 @@ import Testing
             return PBCoreDirectStatsReport.with { $0.iceState = "late-hung" }
         }
         let lateStatsTask = Task { await exec.dcReadStats(.with { $0.pcID = 502 }) }
-        try await hungEntered.wait(timeoutMs: 2_000, label: "hung stats entered on pc2")
+        try await hungEntered.wait()
         exec.pcClose(.with { $0.pcID = 502; $0.reason = "pc_failed" })
         await hungGate.open()
         await lateStatsTask.value
@@ -679,7 +679,7 @@ import Testing
 
         // Push a normal frame that blocks processStream's consumer, followed by signaling frames.
         path.stream.push(heartbeatBytes)
-        try await normalEntered.wait(timeoutMs: 2_000, label: "normal frame entered")
+        try await normalEntered.wait()
 
         path.stream.push(deliveryBytes)
         path.stream.push(resultBytes)
@@ -689,9 +689,9 @@ import Testing
 
         // Closing Remote must finish signalQueue and cancel signalTask just like closeStream.
         path.stream.push(deliveryBytes)
-        try await signalHoldEntered.wait(timeoutMs: 2_000, label: "third signal entered")
+        try await signalHoldEntered.wait()
         remote.close()
-        try await signalHoldCancelled.wait(timeoutMs: 2_000, label: "signalTask cancelled by remote.close")
+        try await signalHoldCancelled.wait()
 
         // Opening a stream after close must be a no-op and must not spawn leaked signal/receive tasks.
         let postCloseClosed = Recorder<PBCoreStreamClosedEvent>()

@@ -342,7 +342,7 @@ import os
         // 1. Open -> TerminalOpenAction -> OpenSocket -> socket opened -> openTerminal resolves.
         let listener = RecordingListener()
         let conn = try await remote.openTerminal("sess-1", listener: listener, terminalId: "tid-9", machineId: "m-hint")
-        try await socketOpenedLatch.wait(timeoutMs: 5_000, label: "terminal socket opened")
+        try await socketOpenedLatch.wait()
         #expect(openEvents.all.count == 1)
         #expect(openEvents.all[0].sessionID == "sess-1")
         #expect(openEvents.all[0].terminalID == "tid-9")
@@ -920,7 +920,7 @@ import os
         sock.pushInbound(Data("tail-2".utf8))
         sock.finishInbound()
 
-        try await closedArrived.wait(timeoutMs: 5_000, label: "terminal socket closed")
+        try await closedArrived.wait()
         #expect(trace.withLock { $0 } == ["in:tail-1:start", "in:tail-1:end", "in:tail-2", "socket:closed"])
     }
 

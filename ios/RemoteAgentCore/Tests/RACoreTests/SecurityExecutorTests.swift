@@ -189,7 +189,7 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
             isClosedFn: { false }
         )
         let waiter = Task { try await client.bootstrap() }
-        try await dispatched.wait(timeoutMs: 5_000, label: "bootstrap dispatch")
+        try await dispatched.wait()
         waiter.cancel()
         await #expect(throws: CancellationError.self) {
             _ = try await waiter.value
@@ -216,9 +216,9 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
             $0.path = "/remoteagent.v1.ClientService/GetSecurityStates"
             $0.server = "https://\(stallHost)"
         })
-        try await started.wait(timeoutMs: 5_000, label: "stalled security rpc start")
+        try await started.wait()
         stalledExec.close()
-        try await stopped.wait(timeoutMs: 5_000, label: "stalled security rpc cancel")
+        try await stopped.wait()
 
         // 3. Structured transportErrorKind mapping (timeout, dnsUnresolved, network, invalidInput) without shell connectCode.
         let errCfg = HTTP.defaultConfiguration()
@@ -312,7 +312,7 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
         let timedOutRes = try await stallTimeoutMailbox.take().transport.relayRpcResult
         #expect(timedOutRes.opID == 82)
         #expect(timedOutRes.transportErrorKind == .timeout)
-        try await stallTimeoutStopped.wait(timeoutMs: 5_000, label: "timed out relay rpc cancelled")
+        try await stallTimeoutStopped.wait()
     }
 
     @Test func relayRpcTimeoutPosixDnsAndInvalidUrlSemantics() async throws {
@@ -547,9 +547,9 @@ private final class TimeoutInspectRPCProtocol: URLProtocol, @unchecked Sendable 
             $0.method = .listMachines
             $0.path = "/remoteagent.v1.ClientService/ListMachines"
         })
-        try await started.wait(timeoutMs: 5_000, label: "stalled relay rpc start")
+        try await started.wait()
         cancelExec.cancelRelayRpc(.with { $0.opID = 99 })
-        try await stopped.wait(timeoutMs: 5_000, label: "stalled relay rpc cancel")
+        try await stopped.wait()
         #expect(cancelMailbox.all.isEmpty)
     }
 
