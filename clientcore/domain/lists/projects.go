@@ -764,13 +764,14 @@ func ApplyPrefsOp(base *v1.ProjectPrefs, op *FullPrefsOp, opID string, nowMs int
 }
 
 // PlanAddProject computes the FullPrefsOp needed to add/re-show path on machineID, or nil if no-op.
+// An empty machineID names no machine, so re-adding a known project keeps its saved machine and settings.
 func PlanAddProject(w *World, machineID, path string) *FullPrefsOp {
 	var prefs *v1.ProjectPrefs
 	if w != nil {
 		prefs = w.Prefs
 	}
 	saved := SavedSettings(prefs, path)
-	if saved == nil || saved.MachineId != machineID {
+	if saved == nil || (machineID != "" && saved.MachineId != machineID) {
 		return &FullPrefsOp{
 			Kind: PrefsOpSetSettings,
 			Path: path,
