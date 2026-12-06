@@ -869,6 +869,7 @@ export interface MessageArgs {
   "schedule.new_york_time": { [name: string]: never };
   "schedule.next": { value: string };
   "schedule.next_run_pending": { [name: string]: never };
+  "schedule.no_approval_is_required_for_any_operation_whenever_this": { [name: string]: never };
   "schedule.no_approval_will_be_required_for_future_runs_existing": { [name: string]: never };
   "schedule.no_new_results": { [name: string]: never };
   "schedule.no_notification": { [name: string]: never };
@@ -3094,6 +3095,7 @@ export const defaultMessages = {
   "schedule.new_york_time": "纽约时间",
   "schedule.next": "下次 {value}",
   "schedule.next_run_pending": "下次待定",
+  "schedule.no_approval_is_required_for_any_operation_whenever_this": "任务每次运行时，所有操作都不审批。",
   "schedule.no_approval_will_be_required_for_future_runs_existing": "以后每次运行都不审批。已开出的对话不变。",
   "schedule.no_new_results": "没有新结果",
   "schedule.no_notification": "没有通知",

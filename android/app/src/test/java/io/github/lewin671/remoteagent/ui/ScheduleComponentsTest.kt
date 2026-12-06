@@ -7,11 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import io.github.lewin671.remoteagent.core.*
 import io.github.lewin671.remoteagent.core.proto.*
@@ -197,53 +195,6 @@ class ScheduleComponentsTest {
         ui.onNodeWithText("无事发生").assertDoesNotExist()
         ui.onNodeWithText("2 次，都没有通知", substring = true).performClick()
         ui.onNodeWithText("无事发生").assertExists()
-    }
-
-    @Test fun renameShowsSelectedTitleAndSkipsUnchanged() {
-        var closed = false
-        var saves = 0
-        val title = "项目早报"
-        ui.setContent {
-            RaTheme(ThemeMode.LIGHT) {
-                ScheduleRenameDialog(
-                    initialTitle = title,
-                    mutation = ScheduleMutationView.getDefaultInstance(),
-                    enabled = true,
-                    onClose = { closed = true },
-                    onSave = { saves++ },
-                )
-            }
-        }
-        ui.onNode(hasSetTextAction()).assert(SemanticsMatcher.expectValue(SemanticsProperties.TextSelectionRange, TextRange(0, title.length)))
-        ui.onNodeWithText("留空保存会用消息的第一句").assertExists()
-        ui.onNodeWithText("保存").performClick()
-        ui.runOnIdle { assertTrue(closed); assertEquals(0, saves) }
-    }
-
-    @Test fun frozenRenameCannotBeSubmittedAgain() {
-        var saves = 0
-        var mutation by mutableStateOf(ScheduleMutationView.getDefaultInstance())
-        ui.setContent {
-            RaTheme(ThemeMode.LIGHT) {
-                ScheduleRenameDialog(
-                    initialTitle = "项目早报",
-                    mutation = mutation,
-                    enabled = true,
-                    onClose = {},
-                    onSave = {
-                        saves++
-                        mutation = ScheduleMutationView.newBuilder()
-                            .setFrozen(true)
-                            .setError(corePlainText("结果未确认"))
-                            .build()
-                    },
-                )
-            }
-        }
-        ui.onNode(hasSetTextAction()).performTextReplacement("新任务名")
-        ui.onNodeWithText("保存").performClick()
-        ui.onNodeWithText("保存").assertIsNotEnabled().performClick()
-        ui.runOnIdle { assertEquals(1, saves) }
     }
 
     @Test fun weeklySelectionDisabledWithoutDaysAndIntervalHidesTimezone() {

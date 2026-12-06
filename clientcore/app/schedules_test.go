@@ -1157,3 +1157,410 @@ func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *
 		t.Fatalf("fresh apply = (applied=%v, At=%q), want (true, 2027-07-01T17:00:00Z)", afterFresh.Timing.TimingApplied, form.Trigger.At)
 	}
 }
+
+func TestScheduleMenuItemsPermissionsAndTakeover(t *testing.T) {
+	c, listBatch := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+	dcs := findScheduleDispatches(listBatch, "list")
+	if len(dcs) != 1 {
+		t.Fatalf("expected 1 list dispatch, got %d", len(dcs))
+	}
+	payload := []byte(`{"tasks":[
+		{"id":"t-active-read","revision":1,"status":"active","source":"agent","takeover":{"session":"s-run-1","via":"local"},
+		 "spec":{"title":"Active read","message":"check","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"full"}},
+		 "runs":[{"id":"r1","status":"completed","notified":true,"ended_at":"2026-10-10T08:00:00Z"}]},
+		{"id":"t-unread","revision":1,"status":"active","source":"client","takeover":{"session":"s-run-1","via":"client"},
+		 "spec":{"title":"Unread","message":"check","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"resume_session","session":"s-resume"}},
+		 "runs":[{"id":"r2","status":"completed","notified":true,"ended_at":"2026-10-10T09:00:00Z"}]},
+		{"id":"t-paused","revision":1,"status":"paused","source":"client",
+		 "spec":{"title":"Paused","message":"check","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}},
+		{"id":"t-ended","revision":1,"status":"completed","source":"client",
+		 "spec":{"title":"Ended","message":"check","trigger":{"type":"at","at":"2026-10-09T08:00:00Z"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}
+	]}`)
+	seenOp := findScheduleLoadSeenOp(listBatch, "m-1")
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600045,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleSeenLoaded{
+			ScheduleSeenLoaded: &corev1.ScheduleSeenLoadedEvent{OpId: seenOp, MachineId: "m-1", Found: true},
+		}}},
+	})
+	settleScheduleCommand(t, c, dcs[0], 1791633600050, payload, "", "")
+	// Mark t-active-read as read so it exposes MARK_UNREAD while t-unread stays unread (MARK_READ).
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600060,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleMarkRead{
+			ScheduleMarkRead: &corev1.ScheduleMarkReadAction{
+				Tasks: []*corev1.ScheduleTaskRef{{MachineId: "m-1", TaskId: "t-active-read"}},
+			},
+		}}},
+	})
+
+	type itemExpect struct {
+		kind    corev1.ScheduleMenuItemKind
+		group   int32
+		enabled bool
+		hasNote bool
+	}
+	cases := []struct {
+		taskID      string
+		canEditPerm bool
+		permDanger  bool
+		hasTakeover bool
+		takeoverKey string
+		want        []itemExpect
+	}{
+		{
+			taskID: "t-active-read", canEditPerm: true, permDanger: true,
+			hasTakeover: true, takeoverKey: text.KeyScheduleTakeoverViaLocal,
+			want: []itemExpect{
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_PAUSE, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE, 1, true, false},
+			},
+		},
+		{
+			taskID: "t-unread", canEditPerm: false, permDanger: false, hasTakeover: false,
+			want: []itemExpect{
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_READ, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_PAUSE, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE, 1, true, false},
+			},
+		},
+		{
+			taskID: "t-paused", canEditPerm: true, permDanger: false, hasTakeover: false,
+			want: []itemExpect{
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RESUME, 0, true, false},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE, 1, true, false},
+			},
+		},
+		{
+			taskID: "t-ended", canEditPerm: true, permDanger: false, hasTakeover: false,
+			want: []itemExpect{
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW, 0, false, true},
+				{corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE, 1, true, false},
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		d := viewDetailVM(t, c, "m-1", tc.taskID)
+		if d.CanEditPermissions != tc.canEditPerm || d.PermissionsIsDanger != tc.permDanger {
+			t.Fatalf("%s: perm = (edit=%v, danger=%v), want (%v, %v)", tc.taskID, d.CanEditPermissions, d.PermissionsIsDanger, tc.canEditPerm, tc.permDanger)
+		}
+		if d.GetTakeover().GetHasTakeover() != tc.hasTakeover {
+			t.Fatalf("%s: hasTakeover=%v, want %v", tc.taskID, d.GetTakeover().GetHasTakeover(), tc.hasTakeover)
+		}
+		if tc.hasTakeover && d.GetTakeover().GetLabel().GetKey() != tc.takeoverKey {
+			t.Fatalf("%s: takeover label key = %q, want %q", tc.taskID, d.GetTakeover().GetLabel().GetKey(), tc.takeoverKey)
+		}
+		got := d.GetActions().GetMenuItems()
+		if len(got) != len(tc.want) {
+			t.Fatalf("%s: menu items len = %d, want %d (%+v)", tc.taskID, len(got), len(tc.want), got)
+		}
+		for i, w := range tc.want {
+			g := got[i]
+			if g.Kind != w.kind || g.Group != w.group || g.Enabled != w.enabled || (g.NoteText != nil) != w.hasNote {
+				t.Fatalf("%s[%d]: got (%v, g=%d, en=%v, note=%v), want %+v", tc.taskID, i, g.Kind, g.Group, g.Enabled, g.NoteText != nil, w)
+			}
+		}
+	}
+
+	// List context menu puts read/unread before run-now, while detail puts run-now first.
+	listVM := viewSchedulesVM(t, c)
+	var listItem *corev1.ScheduleTaskItemView
+	for _, it := range append(append([]*corev1.ScheduleTaskItemView{}, listVM.Fresh...), listVM.Others...) {
+		if it.TaskId == "t-active-read" {
+			listItem = it
+			break
+		}
+	}
+	if listItem == nil || len(listItem.Actions.MenuItems) < 2 ||
+		listItem.Actions.MenuItems[0].Kind != corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD ||
+		listItem.Actions.MenuItems[1].Kind != corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW {
+		t.Fatalf("list menu order mismatch for t-active-read: %+v", listItem.GetActions().GetMenuItems())
+	}
+
+	// Offline machine disables mutating menu items with notes while keeping local mark-unread enabled.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600070,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Machines: []*corev1.DemoMachine{
+					testrelay.DemoMachine("m-1", false, 0, &v1.MachineMeta{
+						Hostname:         "MacStudio",
+						ProtocolVersion:  18,
+						ScheduleRevision: 1,
+						Capabilities:     &v1.MachineCapabilities{ScheduledTasks: true},
+					}),
+				},
+			},
+		}}},
+	})
+	off := viewDetailVM(t, c, "m-1", "t-active-read")
+	if off.CanEditPermissions {
+		t.Fatalf("offline task should not allow editing permissions")
+	}
+	for _, item := range off.GetActions().GetMenuItems() {
+		wantEnabled := item.Kind == corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD
+		if item.Enabled != wantEnabled || (!wantEnabled && item.NoteText == nil) {
+			t.Fatalf("offline menu item %v: enabled=%v note=%v, want enabled=%v", item.Kind, item.Enabled, item.NoteText, wantEnabled)
+		}
+	}
+}
+
+func TestScheduleFullAccessConfirmFrozenBannerAndRenameForm(t *testing.T) {
+	c, listBatch := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS)
+	dcs := findScheduleDispatches(listBatch, "list")
+	payload := []byte(`{"tasks":[
+		{"id":"t-1","revision":2,"status":"active","source":"client",
+		 "spec":{"title":"Original","message":"Check repo","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"full"}}}
+	]}`)
+	settleScheduleCommand(t, c, dcs[0], 1791633600050, payload, "", "")
+
+	// 1) CREATE_NEW with full access uses the new-task confirmation body.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600060,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW,
+				MachineId:     "m-1",
+				ProjectKey:    "/Users/me/app",
+				LocalTimezone: "UTC",
+			},
+		}}},
+	})
+	createVM := viewFormVM(t, c, "")
+	if !createVM.RequiresFullAccessConfirm ||
+		createVM.FullAccessConfirmTitle.GetKey() != text.KeyScheduleRunWithFullAccess ||
+		createVM.FullAccessConfirmBody.GetKey() != text.KeyScheduleNoApprovalIsRequiredForAnyOperationWheneverThis ||
+		createVM.FullAccessConfirmAction.GetKey() != text.KeyModesFullAccess {
+		t.Fatalf("create full access confirm = (%v, %q, %q, %q)", createVM.RequiresFullAccessConfirm, createVM.FullAccessConfirmTitle.GetKey(), createVM.FullAccessConfirmBody.GetKey(), createVM.FullAccessConfirmAction.GetKey())
+	}
+
+	// Frozen create surfaces create-specific FrozenHint + Retry/Abandon labels with no duplicate frozen notice.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600070,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetMessage{
+			ScheduleFormSetMessage: &corev1.ScheduleFormStringAction{FormKey: createVM.FormKey, Value: "Run daily check"},
+		}}},
+	})
+	subBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600080,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: createVM.FormKey, Value: true},
+		}}},
+	})
+	createDC := findScheduleDispatches(subBatch, "create")
+	if len(createDC) != 1 {
+		t.Fatalf("expected 1 create dispatch, got %d", len(createDC))
+	}
+	settleUnknownCommand(c, createDC[0], 1791633600090)
+	frozenCreate := viewFormVM(t, c, createVM.FormKey)
+	if !frozenCreate.Mutation.Frozen || !frozenCreate.Mutation.CanRetry || !frozenCreate.Mutation.CanAbandon ||
+		frozenCreate.Mutation.FrozenHint.GetKey() != text.KeyScheduleThePreviousCreationResultIsUnconfirmedRetryingUsesThe ||
+		frozenCreate.Mutation.RetryLabel.GetKey() != text.KeyScheduleRetrySameRequest ||
+		frozenCreate.Mutation.AbandonLabel.GetKey() != text.KeyNewSessionAndroidAbandon {
+		t.Fatalf("frozen create mutation = %+v", frozenCreate.Mutation)
+	}
+	for _, n := range frozenCreate.Notices {
+		if n.Text.GetKey() == text.KeyScheduleThePreviousCreationResultIsUnconfirmedRetryingUsesThe {
+			t.Fatalf("unexpected duplicate frozen notice in form notices: %+v", n)
+		}
+	}
+
+	// 2) EDIT_MODE with full access uses the existing-task confirmation body.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600100,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_MODE,
+				MachineId: "m-1",
+				TaskId:    "t-1",
+			},
+		}}},
+	})
+	editModeVM := viewFormVM(t, c, "")
+	if !editModeVM.RequiresFullAccessConfirm ||
+		editModeVM.FullAccessConfirmBody.GetKey() != text.KeyScheduleNoApprovalWillBeRequiredForFutureRunsExisting {
+		t.Fatalf("edit mode full access confirm = (%v, %q)", editModeVM.RequiresFullAccessConfirm, editModeVM.FullAccessConfirmBody.GetKey())
+	}
+
+	// 3) EDIT_RENAME: unchanged submit closes without sending update; changed submit freezes & retries same RequestId, then closes on success.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600110,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME,
+				MachineId: "m-1",
+				TaskId:    "t-1",
+			},
+		}}},
+	})
+	renVM := viewFormVM(t, c, "")
+	noopBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600120,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: renVM.FormKey, Value: false},
+		}}},
+	})
+	if len(findScheduleDispatches(noopBatch, "update")) != 0 || viewFormVM(t, c, renVM.FormKey).Open {
+		t.Fatalf("unchanged rename should close form without dispatching update")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600130,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME,
+				MachineId: "m-1",
+				TaskId:    "t-1",
+			},
+		}}},
+	})
+	renVM = viewFormVM(t, c, "")
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600140,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetTitle{
+			ScheduleFormSetTitle: &corev1.ScheduleFormStringAction{FormKey: renVM.FormKey, Value: "Renamed"},
+		}}},
+	})
+	renBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600150,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: renVM.FormKey, Value: false},
+		}}},
+	})
+	renDC := findScheduleDispatches(renBatch, "update")
+	if len(renDC) != 1 {
+		t.Fatalf("expected 1 rename update dispatch, got %d", len(renDC))
+	}
+	settleUnknownCommand(c, renDC[0], 1791633600160)
+	frozenRen := viewFormVM(t, c, renVM.FormKey)
+	if !frozenRen.Open || frozenRen.Editable || !frozenRen.CanSubmit || frozenRen.SubmitLabel.GetKey() != text.KeyScheduleRetrySameRequest {
+		t.Fatalf("frozen rename form = (open=%v, editable=%v, canSubmit=%v, label=%q)", frozenRen.Open, frozenRen.Editable, frozenRen.CanSubmit, frozenRen.SubmitLabel.GetKey())
+	}
+	// Editing title while frozen is ignored by Core.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600170,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetTitle{
+			ScheduleFormSetTitle: &corev1.ScheduleFormStringAction{FormKey: renVM.FormKey, Value: "Tampered"},
+		}}},
+	})
+	if viewFormVM(t, c, renVM.FormKey).Title != "Renamed" {
+		t.Fatalf("frozen rename allowed title mutation: %q", viewFormVM(t, c, renVM.FormKey).Title)
+	}
+	// Submitting again while frozen retries the exact same RequestId, and closes when executed.
+	retryRen := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600180,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: renVM.FormKey, Value: false},
+		}}},
+	})
+	retryDC := findScheduleDispatches(retryRen, "update")
+	if len(retryDC) != 1 || retryDC[0].RequestId != renDC[0].RequestId {
+		t.Fatalf("frozen rename retry must reuse request id %q, got %+v", renDC[0].RequestId, retryDC)
+	}
+	afterRen3 := settleScheduleCommand(t, c, retryDC[0], 1791633600190, []byte(`{"id":"t-1","revision":3,"status":"active","source":"client","spec":{"title":"Renamed","message":"Check repo","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"full"}}}`), "", "")
+	if viewFormVM(t, c, renVM.FormKey).Open {
+		t.Fatalf("rename form should close after update executes")
+	}
+
+	// 4) EDIT_RENAME uses latest task revision & spec when task advances while dialog is open.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600200,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME,
+				MachineId: "m-1",
+				TaskId:    "t-1",
+			},
+		}}},
+	})
+	ren2 := viewFormVM(t, c, "")
+	// Settle the in-flight list refresh with an advanced task revision (e.g., a run started/finished) while dialog stays open.
+	refDC := findScheduleDispatches(afterRen3, "list")
+	if len(refDC) != 1 {
+		t.Fatalf("expected 1 post-rename refresh list dispatch, got %d", len(refDC))
+	}
+	settleScheduleCommand(t, c, refDC[0], 1791633600210, []byte(`{"tasks":[{"id":"t-1","revision":5,"status":"active","source":"client","spec":{"title":"Renamed","message":"Updated body","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"full"}}}]}`), "", "")
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600215,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSetTitle{
+			ScheduleFormSetTitle: &corev1.ScheduleFormStringAction{FormKey: ren2.FormKey, Value: "After run"},
+		}}},
+	})
+	advBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600220,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: ren2.FormKey, Value: false},
+		}}},
+	})
+	advDC := findScheduleDispatches(advBatch, "update")
+	if len(advDC) != 1 {
+		t.Fatalf("expected 1 rename update after revision advance, got %d", len(advDC))
+	}
+	var advCmd v1.Command
+	if err := proto.Unmarshal(advDC[0].CommandBytes, &advCmd); err != nil {
+		t.Fatalf("unmarshal advCmd: %v", err)
+	}
+	if advCmd.GetSchedule().GetExpectedRevision() != 5 {
+		t.Fatalf("rename ExpectedRevision = %d, want latest 5", advCmd.GetSchedule().GetExpectedRevision())
+	}
+	if gotJSON := string(advCmd.GetSchedule().GetSpecJson()); !containsAll(gotJSON, `"After run"`, `"Updated body"`) {
+		t.Fatalf("rename spec lost latest fields or title: %s", gotJSON)
+	}
+	settleScheduleCommand(t, c, advDC[0], 1791633600225, []byte(`{"id":"t-1","revision":6,"status":"active","source":"client","spec":{"title":"After run","message":"Updated body","trigger":{"type":"daily","at":"08:00","timezone":"UTC"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"full"}}}`), "", "")
+	if viewFormVM(t, c, ren2.FormKey).Open {
+		t.Fatalf("rename form should close after update with latest revision executes")
+	}
+
+	// 5) Frozen edit mutation without a cached frozenSchedOps entry must not recurse on submit or retry.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1791633600230,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:      corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME,
+				MachineId: "m-1",
+				TaskId:    "t-1",
+			},
+		}}},
+	})
+	orphaned := viewFormVM(t, c, "")
+	ensureSchedMutation(c.m.state.Schedules, "op:m-1/t-1").Frozen = true
+	delete(c.m.frozenSchedOps, "schedule_op:m-1/t-1")
+	noRecSubmit := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600235,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSubmit{
+			ScheduleFormSubmit: &corev1.ScheduleFormBoolAction{FormKey: orphaned.FormKey, Value: false},
+		}}},
+	})
+	if len(findScheduleDispatches(noRecSubmit, "")) != 0 {
+		t.Fatalf("frozen edit without frozenSchedOps should dispatch nothing on submit")
+	}
+	noRecRetry := c.Dispatch(&corev1.Event{
+		NowMs: 1791633600240,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleRetryMutation{
+			ScheduleRetryMutation: &corev1.ScheduleMutationRef{FormKey: orphaned.FormKey, MachineId: "m-1", TaskId: "t-1"},
+		}}},
+	})
+	if len(findScheduleDispatches(noRecRetry, "")) != 0 {
+		t.Fatalf("frozen edit without frozenSchedOps should dispatch nothing on retry")
+	}
+}
+
+func containsAll(s string, subs ...string) bool {
+	for _, sub := range subs {
+		found := false
+		for i := 0; i+len(sub) <= len(s); i++ {
+			if s[i:i+len(sub)] == sub {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return false
+		}
+	}
+	return true
+}

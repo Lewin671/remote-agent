@@ -55,17 +55,14 @@ enum ScheduleTargetType {
   SCHEDULE_TARGET_TYPE_RESUME_SESSION = 2;
 }
 
-enum ScheduleSource {
-  SCHEDULE_SOURCE_UNSPECIFIED = 0;
-  SCHEDULE_SOURCE_CLIENT = 1;
-  SCHEDULE_SOURCE_AGENT = 2;
-  SCHEDULE_SOURCE_LOCAL = 3;
-}
-
-enum ScheduleTakeoverVia {
-  SCHEDULE_TAKEOVER_VIA_UNSPECIFIED = 0;
-  SCHEDULE_TAKEOVER_VIA_CLIENT = 1;
-  SCHEDULE_TAKEOVER_VIA_LOCAL = 2;
+enum ScheduleMenuItemKind {
+  SCHEDULE_MENU_ITEM_KIND_UNSPECIFIED = 0;
+  SCHEDULE_MENU_ITEM_KIND_RUN_NOW = 1;
+  SCHEDULE_MENU_ITEM_KIND_MARK_READ = 2;
+  SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD = 3;
+  SCHEDULE_MENU_ITEM_KIND_PAUSE = 4;
+  SCHEDULE_MENU_ITEM_KIND_RESUME = 5;
+  SCHEDULE_MENU_ITEM_KIND_DELETE = 6;
 }
 
 enum ScheduleHeadlineKind {
@@ -136,6 +133,8 @@ enum ScheduleFormNoticeSeverity {
 }
 
 enum ScheduleFormNoticeKind {
+  reserved 8;
+  reserved "SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT";
   SCHEDULE_FORM_NOTICE_KIND_UNSPECIFIED = 0;
   SCHEDULE_FORM_NOTICE_KIND_UNSUPPORTED_MACHINE = 1;
   SCHEDULE_FORM_NOTICE_KIND_MACHINE_OFFLINE = 2;
@@ -144,7 +143,6 @@ enum ScheduleFormNoticeKind {
   SCHEDULE_FORM_NOTICE_KIND_READING_PREVIOUS = 5;
   SCHEDULE_FORM_NOTICE_KIND_INTERVAL_HINT = 6;
   SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT = 7;
-  SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT = 8;
 }
 
 enum ScheduleNavigateRoute {
@@ -179,30 +177,34 @@ message ScheduleSessionStripScreenRequest {
 // --- Shared Sub-Views ---
 
 message ScheduleTakeoverView {
+  reserved 3;
+  reserved "via";
   bool has_takeover = 1;
   string session_id = 2;
-  ScheduleTakeoverVia via = 3;
   Text label = 4;
 }
 
+message ScheduleMenuItemView {
+  reserved 6;
+  reserved "danger";
+  ScheduleMenuItemKind kind = 1;
+  int32 group = 2;
+  Text label = 3;
+  Text note_text = 4;
+  bool enabled = 5;
+}
+
 message ScheduleTaskActionsView {
-  bool can_run_now = 1;
-  Text run_now_disabled_reason = 2;
-  bool show_toggle_action = 3;
-  bool is_resume_action = 4;
-  Text toggle_label = 5;
-  bool can_toggle = 6;
-  Text toggle_disabled_reason = 7;
-  bool can_delete = 8;
-  Text delete_disabled_reason = 9;
+  reserved 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 15, 17;
+  reserved "can_run_now", "run_now_disabled_reason", "show_toggle_action", "is_resume_action",
+      "toggle_label", "can_toggle", "toggle_disabled_reason", "can_delete", "delete_disabled_reason",
+      "rename_disabled_reason", "edit_definition_disabled_reason", "notify_disabled_reason";
   bool can_mark_read = 10;
   bool can_mark_unread = 11;
   bool can_rename = 12;
-  Text rename_disabled_reason = 13;
   bool can_edit_definition = 14;
-  Text edit_definition_disabled_reason = 15;
   bool can_toggle_notify = 16;
-  Text notify_disabled_reason = 17;
+  repeated ScheduleMenuItemView menu_items = 18;
 }
 
 message ScheduleMutationView {
@@ -214,6 +216,8 @@ message ScheduleMutationView {
   bool can_retry = 6;
   bool can_abandon = 7;
   Text frozen_hint = 8;
+  Text retry_label = 9;
+  Text abandon_label = 10;
 }
 
 // --- List Screen ViewModel ---
@@ -253,9 +257,9 @@ message ScheduleTaskItemView {
   Text timing_text = 18;
   Text next_run_text = 19;
   int64 next_run_ms = 20;
+  reserved 22, 23;
+  reserved "is_agent_created", "takeover";
   bool has_notification = 21;
-  bool is_agent_created = 22;
-  ScheduleTakeoverView takeover = 23;
   bool read_only = 24;
   Text read_only_reason = 25;
   ScheduleTaskActionsView actions = 26;
@@ -396,12 +400,11 @@ message ScheduleDetailViewModel {
   bool permissions_is_danger = 39;
   bool can_edit_permissions = 40;
   string task_name = 41;
+  reserved 44, 46, 47;
+  reserved "source", "scoped_session_id", "scoped_mode";
   Text creation_footer = 42;
   Text run_once_footer = 43;
-  ScheduleSource source = 44;
   ScheduleTakeoverView takeover = 45;
-  string scoped_session_id = 46;
-  string scoped_mode = 47;
   ScheduleTaskActionsView actions = 48;
   Text menu_subtitle = 49;
   bool initial_loaded = 50;
@@ -477,6 +480,7 @@ message ScheduleModelPanelView {
   repeated string effort_choices = 6;
   string selected_effort = 7;
   bool panel_enabled = 8;
+  bool has_more_models = 9;
 }
 
 message ScheduleFormNoticeView {
@@ -532,6 +536,9 @@ message ScheduleFormViewModel {
   bool has_unsaved_changes = 44;
   repeated ScheduleFormNoticeView notices = 45;
   ScheduleMutationView mutation = 46;
+  Text full_access_confirm_title = 47;
+  Text full_access_confirm_body = 48;
+  Text full_access_confirm_action = 49;
 }
 
 // --- Session Strip ViewModel ---

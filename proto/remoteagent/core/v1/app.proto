@@ -506,8 +506,8 @@ message MediaEvent {
 }
 
 message ScheduleEvent {
-  reserved 6;
-  reserved "schedule_set_visible_session";
+  reserved 6, 20, 22;
+  reserved "schedule_set_visible_session", "schedule_rename", "schedule_update_message";
   oneof event {
     ScheduleCacheLoadedEvent schedule_cache_loaded = 1;
     ScheduleCacheWrittenEvent schedule_cache_written = 2;
@@ -527,9 +527,7 @@ message ScheduleEvent {
     ScheduleTaskBoolAction schedule_detail_show_all_runs = 17;
     ScheduleTaskStringAction schedule_detail_open_run = 18;
     ScheduleOperateAction schedule_operate = 19;
-    ScheduleTaskStringAction schedule_rename = 20;
     ScheduleTaskBoolAction schedule_set_notify = 21;
-    ScheduleTaskStringAction schedule_update_message = 22;
     ScheduleMutationRef schedule_abandon_mutation = 23;
     ScheduleMutationRef schedule_retry_mutation = 24;
     ScheduleFormOpenAction schedule_form_open = 25;

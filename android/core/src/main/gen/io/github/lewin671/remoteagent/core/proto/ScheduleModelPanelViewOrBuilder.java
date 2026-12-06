@@ -100,4 +100,10 @@ public interface ScheduleModelPanelViewOrBuilder extends
    * @return The panelEnabled.
    */
   boolean getPanelEnabled();
+
+  /**
+   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+   * @return The hasMoreModels.
+   */
+  boolean getHasMoreModels();
 }

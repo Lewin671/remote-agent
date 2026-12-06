@@ -2,7 +2,7 @@ import RACore
 import RAProto
 import SwiftUI
 
-private enum ScheduleDetailEditor: String, Identifiable { case message, timing, target, mode; var id: String { rawValue } }
+private enum ScheduleDetailEditor: String, Identifiable { case message, timing, target, mode, rename; var id: String { rawValue } }
 
 struct ScheduleDetailScreen: View {
     let machine: String
@@ -11,7 +11,6 @@ struct ScheduleDetailScreen: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.page) private var page
     @State private var editor: ScheduleDetailEditor?
-    @State private var rename = false
     @State private var delete = false
     @State private var menu = false
 
@@ -21,6 +20,9 @@ struct ScheduleDetailScreen: View {
     }
     private func openEdit(_ kind: ScheduleDetailEditor, mode: PBScheduleFormMode) {
         editor = kind; Task { await context.coreHost.openScheduleForm(mode: mode, machineID: machine, taskID: id) }
+    }
+    private func closeForm(_ formKey: String) {
+        context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = formKey; $0.value = true } }
     }
     private func openSession(_ sid: String, runID: String = "", seq: UInt64 = 0) {
         guard !sid.isEmpty else { return }
@@ -57,11 +59,11 @@ struct ScheduleDetailScreen: View {
             onSetNotify: { on in context.dispatch { $0.schedules.scheduleSetNotify = .with { $0.machineID = machine; $0.taskID = id; $0.value = on } } },
             onEditTarget: { openEdit(.target, mode: .editTarget) },
             onEditMode: { openEdit(.mode, mode: .editMode) },
-            onRename: { rename = true }
+            onRename: { openEdit(.rename, mode: .editRename) }
         )
         .navBar(displayed.found ? displayed.title : L10n.scheduleIosTaskDetails(),
                 subtitle: displayed.found ? displayed.subtitle.rendered() : nil, onMore: displayed.found ? { menu = true } : nil)
-        .actionMenu(isPresented: $menu, actions: menuActions(displayed)) {
+        .menuSheet(isPresented: $menu, groups: menuGroups(displayed)) {
             if displayed.found {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayed.title).font(.body.weight(.semibold)).ink(DS.ink)
@@ -69,27 +71,30 @@ struct ScheduleDetailScreen: View {
                 }
             }
         }
-        .kitSheet(item: $editor, size: .large, onDismiss: {
-            let key = form.formKey; context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = key; $0.value = true } }
-        }) { which in
+        .kitSheet(item: Binding(get: { (editor == .timing || editor == .target || editor == .mode) ? editor : nil }, set: { if $0 == nil { editor = nil } }),
+                  size: .large, onDismiss: { closeForm(form.formKey) }) { which in
             switch which {
             case .timing: ScheduleTimingSheet(submitOnApply: true, onClose: { editor = nil })
             case .target: ScheduleConfigSheet(focus: .target, showSaveButton: true, onClose: { editor = nil })
             case .mode: ScheduleConfigSheet(focus: .mode, showSaveButton: true, onClose: { editor = nil })
-            case .message: EmptyView()
+            case .message, .rename: EmptyView()
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { editor == .message }, set: { if !$0 { editor = nil } }), onDismiss: {
-            let key = form.formKey; context.dispatch { $0.schedules.scheduleFormClose = .with { $0.formKey = key; $0.value = true } }
-        }) { ScheduleMessageEditor(onClose: { editor = nil }) }
+        .fullScreenCover(isPresented: Binding(get: { editor == .message }, set: { if !$0 { editor = nil } }), onDismiss: { closeForm(form.formKey) }) {
+            ScheduleMessageEditor(onClose: { editor = nil })
+        }
         .modifier(ScheduleRenameDialog(
-            isPresented: $rename, initialTitle: displayed.taskName, mutation: displayed.mutation, enabled: displayed.actions.canRename,
-            onSave: { t in context.dispatch { $0.schedules.scheduleRename = .with { $0.machineID = machine; $0.taskID = id; $0.value = t } } }
+            isPresented: Binding(get: { editor == .rename && form.open && form.mode == .editRename }, set: { if !$0 && editor == .rename { editor = nil; closeForm(form.formKey) } }),
+            form: form,
+            onSetTitle: { t in context.dispatch { $0.schedules.scheduleFormSetTitle = .with { $0.formKey = form.formKey; $0.value = t } } },
+            onSave: { context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = form.formKey; $0.value = false } } }
         ))
         .confirm(isPresented: $delete, title: L10n.scheduleIosDeleteThisTask(),
                  text: L10n.scheduleIosStopsFutureAutomaticRunsMessagesAlreadySentAndConversations(),
                  confirm: L10n.scheduleDelete(), danger: true) { operate(.cancel) }
-        .onChange(of: form.open) { wasOpen, isOpen in if wasOpen && !isOpen { editor = nil } }
+        .onChange(of: form.open) { wasOpen, isOpen in
+            if wasOpen && !isOpen { if editor == .rename && !form.mutation.hasError { Haptics.confirm() }; editor = nil }
+        }
         .debugSignal("schedule.more") { menu = true }
         .debugSignal("schedule.result.latest") { context.dispatch { $0.schedules.scheduleDetailShowLatestResult = taskRef } }
         .debugSignal("schedule.mark-unread") { markUnreadAndBack() }
@@ -118,22 +123,27 @@ struct ScheduleDetailScreen: View {
         }
     }
 
-    private func menuActions(_ vm: PBScheduleDetailViewModel) -> [SheetAction] {
+    private func menuGroups(_ vm: PBScheduleDetailViewModel) -> [[SheetAction]] {
         guard vm.found else { return [] }
-        let a = vm.actions
-        var actions: [SheetAction] = [
-            SheetAction(L10n.scheduleRunOnceNow(), enabled: a.canRunNow, note: a.canRunNow ? "" : a.runNowDisabledReason.rendered()) { operate(.run) }
-        ]
-        if a.canMarkUnread { actions.append(SheetAction(L10n.scheduleMarkAsUnread()) { afterMenu { markUnreadAndBack() } }) }
-        if a.showToggleAction {
-            actions.append(SheetAction(a.toggleLabel.rendered(), enabled: a.canToggle, note: a.canToggle ? "" : a.toggleDisabledReason.rendered()) {
-                if a.isResumeAction { afterMenu { operate(.recover) } } else { operate(.pause) }
-            })
+        var groups: [[SheetAction]] = []
+        var lastGroup: Int32?
+        for item in vm.actions.menuItems {
+            if lastGroup != item.group { groups.append([]); lastGroup = item.group }
+            groups[groups.count - 1].append(
+                SheetAction(item.label.rendered(), danger: item.kind == .delete, enabled: item.enabled, note: item.hasNoteText ? item.noteText.rendered() : "") {
+                    switch item.kind {
+                    case .runNow: operate(.run)
+                    case .markRead: context.dispatch { $0.schedules.scheduleMarkRead = .with { $0.tasks = [taskRef] } }
+                    case .markUnread: afterMenu { markUnreadAndBack() }
+                    case .pause: operate(.pause)
+                    case .resume: afterMenu { operate(.recover) }
+                    case .delete: afterMenu { delete = true }
+                    case .unspecified, .UNRECOGNIZED: break
+                    }
+                }
+            )
         }
-        actions.append(SheetAction(L10n.scheduleDeleteTask(), danger: true, enabled: a.canDelete, note: a.canDelete ? "" : a.deleteDisabledReason.rendered()) {
-            afterMenu { delete = true }
-        })
-        return actions
+        return groups
     }
     private func afterMenu(_ action: @escaping @MainActor () -> Void) { Task { try? await Task.sleep(for: .milliseconds(220)); action() } }
 }
@@ -233,13 +243,20 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
                 GRow(vm.targetLabel.rendered(), value: vm.targetValue.rendered(), chevron: targetEditable, onTap: targetEditable ? {
                     if vm.targetType == .newSession { onEditTarget() } else { onOpenSession(vm.targetSessionID, "", 0) }
                 } : nil)
-                let permEditable = vm.canEditPermissions && a.canEditDefinition
-                GRow(L10n.newSessionPermissions(), value: vm.permissionsText.rendered(), chevron: permEditable,
-                     valueColor: vm.permissionsIsDanger ? DS.red : nil, onTap: permEditable ? onEditMode : nil)
+                GRow(L10n.newSessionPermissions(), value: vm.permissionsText.rendered(), chevron: vm.canEditPermissions,
+                     valueColor: vm.permissionsIsDanger ? DS.red : nil, onTap: vm.canEditPermissions ? onEditMode : nil)
                 GRow(L10n.scheduleTaskName(), value: vm.taskName, chevron: a.canRename, valueLines: 1, onTap: a.canRename ? onRename : nil)
             }
             if vm.hasCreationFooter { Hint(vm.creationFooter.rendered()).padding(.horizontal, 16).padding(.bottom, 8) }
-            if vm.hasRunOnceFooter { Hint(vm.runOnceFooter.rendered()).padding(.horizontal, 16).padding(.bottom, 16) }
+            if vm.hasRunOnceFooter { Hint(vm.runOnceFooter.rendered()).padding(.horizontal, 16).padding(.bottom, vm.takeover.hasTakeover_p ? 8 : 16) }
+            if vm.takeover.hasTakeover_p {
+                let label = vm.takeover.label.rendered()
+                if !vm.takeover.sessionID.isEmpty {
+                    TextAction(label) { onOpenSession(vm.takeover.sessionID, "", 0) }.padding(.horizontal, 16).padding(.bottom, 16)
+                } else {
+                    Hint(label).padding(.horizontal, 16).padding(.bottom, 16)
+                }
+            }
         }
     }
 
@@ -276,48 +293,36 @@ struct ScheduleDetailContent<ConnectionView: View>: View {
 
 private struct ScheduleRenameDialog: ViewModifier {
     @Binding var isPresented: Bool
-    let initialTitle: String
-    let mutation: PBScheduleMutationView
-    let enabled: Bool
-    let onSave: (String) -> Void
+    let form: PBScheduleFormViewModel
+    let onSetTitle: (String) -> Void
+    let onSave: () -> Void
     @State private var value = ""
-    @State private var submitted = false
-    @State private var sawBusy = false
 
     func body(content: Content) -> some View {
-        let busy = mutation.busy, hasError = mutation.hasError
+        let busy = form.mutation.busy, hasError = form.mutation.hasError
         content.modifier(OverlayCover(isPresented: $isPresented, alignment: .center, canDismiss: { !busy }) {
             DialogCard {
                 Text(L10n.scheduleRenameTask()).font(.headline).ink(DS.ink).multilineTextAlignment(.center).padding(.bottom, 12).accessibilityAddTraits(.isHeader)
-                InputField(text: $value, placeholder: L10n.scheduleLeaveBlankToUseTheMessageSFirstSentence(), lines: 1...1, focusOnAppear: true, onSubmit: { submit() })
-                    .onChange(of: value) { _, new in let s = titleInput(new); if s != new { value = s } }
+                InputField(text: $value, placeholder: L10n.scheduleLeaveBlankToUseTheMessageSFirstSentence(), lines: 1...1, focusOnAppear: true, onSubmit: { if form.canSubmit { onSave() } })
+                    .disabled(!form.editable)
+                    .onChange(of: value) { _, new in
+                        let s = titleInput(new)
+                        if s != new { value = s; return }
+                        if s != form.title { onSetTitle(s) }
+                    }
                     .padding(.bottom, 8)
                 if hasError {
-                    Text(L10n.commonIosSaveFailed(reason: mutation.error.rendered())).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
+                    Text(L10n.commonIosSaveFailed(reason: form.mutation.error.rendered())).font(.subheadline).ink(DS.red).multilineTextAlignment(.center).padding(.bottom, 8)
                 } else {
                     Text(L10n.scheduleSavingBlankUsesTheMessageSFirstSentence()).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center).padding(.bottom, 8)
                 }
                 Btns {
                     Btn(L10n.commonCancel(), enabled: !busy) { isPresented = false }
-                    Btn(busy ? L10n.commonIosSaving() : L10n.commonSave(), kind: .primary, enabled: enabled && !busy && !mutation.frozen, action: submit)
+                    Btn(form.submitLabel.rendered(), kind: .primary, enabled: form.canSubmit, action: onSave)
                 }.padding(.top, 6)
             }
         })
-        .onChange(of: isPresented) { _, open in if open { value = initialTitle; submitted = false; sawBusy = false } }
-        .onChange(of: busy) { _, nowBusy in if nowBusy { sawBusy = true }; checkAutoClose() }
-        .onChange(of: hasError) { _, _ in checkAutoClose() }
-        .onChange(of: mutation.frozen) { _, _ in checkAutoClose() }
-    }
-
-    private func submit() {
-        guard enabled && !mutation.busy && !mutation.frozen else { return }
-        if value == initialTitle { isPresented = false; return }
-        submitted = true; sawBusy = false; onSave(value)
-    }
-    private func checkAutoClose() {
-        guard submitted, !mutation.busy && (sawBusy || (!mutation.hasError && !mutation.frozen)) else { return }
-        submitted = false
-        if !mutation.hasError && !mutation.frozen { Haptics.confirm(); isPresented = false }
+        .onChange(of: isPresented) { _, open in if open { value = form.title } }
     }
 }
 

@@ -23,9 +23,9 @@ struct ScheduleConfigSheet: View {
             projectPickerView(enabled: enabled)
         } else {
             configBody(enabled: enabled, busy: busy)
-                .confirm(isPresented: $confirmFullAccess, title: L10n.scheduleRunWithFullAccess(),
-                         text: L10n.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis(),
-                         confirm: L10n.modesFullAccess(), danger: true) { submitForm(true) }
+                .confirm(isPresented: $confirmFullAccess, title: vm.fullAccessConfirmTitle.rendered(),
+                         text: vm.fullAccessConfirmBody.rendered(),
+                         confirm: vm.fullAccessConfirmAction.rendered(), danger: true) { submitForm(true) }
         }
     }
 
@@ -86,9 +86,9 @@ struct ScheduleConfigSheet: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if showSaveButton {
-                        Button(busy ? L10n.commonIosSaving() : L10n.commonSave()) {
+                        Button(vm.submitLabel.rendered()) {
                             if vm.requiresFullAccessConfirm { confirmFullAccess = true } else { submitForm(false) }
-                        }.fontWeight(.semibold).disabled(!vm.canSubmit || !enabled)
+                        }.fontWeight(.semibold).disabled(!vm.canSubmit)
                     } else { Button(L10n.commonDone(), action: onClose).fontWeight(.semibold) }
                 }
             }
@@ -110,14 +110,14 @@ struct ScheduleConfigSheet: View {
             } else if panel.effortChoices.count > 1 {
                 ChoiceGrid(panel.effortChoices, selected: panel.selectedEffort, enabled: panelEnabled) { selectModel(vm.model, effort: $0) }
             }
-            let shown = visibleModels(panel.models)
+            let shown = showAllModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
             GroupCard {
-                ListItem(panel.hasDefaultModelLabel ? panel.defaultModelLabel.rendered() : L10n.modelsDefault(),
+                ListItem(panel.defaultModelLabel.rendered(),
                          checked: panel.defaultModelChecked, enabled: panelEnabled) { selectModel("", effort: "") }
                 ForEach(shown, id: \.slug) { m in
                     ListItem(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked, enabled: panelEnabled) { selectModel(m.slug, effort: "") }
                 }
-                if !showAllModels && shown.count < panel.models.count { GRow(L10n.modelsAll(), chevron: true) { showAllModels = true } }
+                if !showAllModels && panel.hasMoreModels_p { GRow(L10n.modelsAll(), chevron: true) { showAllModels = true } }
             }
         }
     }
@@ -150,13 +150,6 @@ struct ScheduleConfigSheet: View {
     }
 
     private func finishProjectPick() { browsingNewDir = false; if focus == .project { onClose() } else { pickingProject = false } }
-    private func visibleModels(_ all: [PBCoreModelOptionView]) -> [PBCoreModelOptionView] {
-        let limit = 8
-        if showAllModels || all.count <= limit { return all }
-        var head = Array(all.prefix(limit))
-        if let checked = all.first(where: \.checked), !head.contains(where: { $0.slug == checked.slug }) { head[limit - 1] = checked }
-        return head
-    }
     private func selectModel(_ model: String, effort: String, mode: PBApprovalMode? = nil) {
         context.dispatch { $0.schedules.scheduleFormSelectModel = .with { $0.formKey = formKey; $0.model = model; $0.effort = effort; if let mode { $0.mode = mode } } }
     }

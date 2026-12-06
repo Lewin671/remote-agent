@@ -205,23 +205,6 @@ public interface ScheduleTaskItemViewOrBuilder extends
   boolean getHasNotification();
 
   /**
-   * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-   * @return The isAgentCreated.
-   */
-  boolean getIsAgentCreated();
-
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   * @return Whether the takeover field is set.
-   */
-  boolean hasTakeover();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   * @return The takeover.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView getTakeover();
-
-  /**
    * <code>bool read_only = 24 [json_name = "readOnly"];</code>
    * @return The readOnly.
    */

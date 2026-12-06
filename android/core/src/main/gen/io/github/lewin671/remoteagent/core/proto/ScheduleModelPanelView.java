@@ -434,6 +434,32 @@ public  final class ScheduleModelPanelView extends
     panelEnabled_ = false;
   }
 
+  public static final int HAS_MORE_MODELS_FIELD_NUMBER = 9;
+  private boolean hasMoreModels_;
+  /**
+   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+   * @return The hasMoreModels.
+   */
+  @java.lang.Override
+  public boolean getHasMoreModels() {
+    return hasMoreModels_;
+  }
+  /**
+   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+   * @param value The hasMoreModels to set.
+   */
+  private void setHasMoreModels(boolean value) {
+    
+    hasMoreModels_ = value;
+  }
+  /**
+   * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+   */
+  private void clearHasMoreModels() {
+
+    hasMoreModels_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleModelPanelView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -952,6 +978,34 @@ public  final class ScheduleModelPanelView extends
       return this;
     }
 
+    /**
+     * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+     * @return The hasMoreModels.
+     */
+    @java.lang.Override
+    public boolean getHasMoreModels() {
+      return instance.getHasMoreModels();
+    }
+    /**
+     * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+     * @param value The hasMoreModels to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasMoreModels(boolean value) {
+      copyOnWrite();
+      instance.setHasMoreModels(value);
+      return this;
+    }
+    /**
+     * <code>bool has_more_models = 9 [json_name = "hasMoreModels"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasMoreModels() {
+      copyOnWrite();
+      instance.clearHasMoreModels();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleModelPanelView)
   }
   @java.lang.Override
@@ -978,10 +1032,11 @@ public  final class ScheduleModelPanelView extends
             "effortChoices_",
             "selectedEffort_",
             "panelEnabled_",
+            "hasMoreModels_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0002\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
-              "\u1009\u0001\u0004\u0007\u0005\u001b\u0006\u021a\u0007\u0208\b\u0007";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0002\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
+              "\u1009\u0001\u0004\u0007\u0005\u001b\u0006\u021a\u0007\u0208\b\u0007\t\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

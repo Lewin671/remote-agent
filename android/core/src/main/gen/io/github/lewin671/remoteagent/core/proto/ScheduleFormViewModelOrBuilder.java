@@ -484,4 +484,37 @@ public interface ScheduleFormViewModelOrBuilder extends
    * @return The mutation.
    */
   io.github.lewin671.remoteagent.core.proto.ScheduleMutationView getMutation();
+
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   * @return Whether the fullAccessConfirmTitle field is set.
+   */
+  boolean hasFullAccessConfirmTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   * @return The fullAccessConfirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   * @return Whether the fullAccessConfirmBody field is set.
+   */
+  boolean hasFullAccessConfirmBody();
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   * @return The fullAccessConfirmBody.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmBody();
+
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   * @return Whether the fullAccessConfirmAction field is set.
+   */
+  boolean hasFullAccessConfirmAction();
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   * @return The fullAccessConfirmAction.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmAction();
 }

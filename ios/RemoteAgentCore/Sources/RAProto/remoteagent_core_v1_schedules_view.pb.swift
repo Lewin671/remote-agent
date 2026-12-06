@@ -271,12 +271,15 @@ public enum PBScheduleTargetType: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBScheduleSource: SwiftProtobuf.Enum, Swift.CaseIterable {
+public enum PBScheduleMenuItemKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
-  case client // = 1
-  case agent // = 2
-  case local // = 3
+  case runNow // = 1
+  case markRead // = 2
+  case markUnread // = 3
+  case pause // = 4
+  case resume // = 5
+  case delete // = 6
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -286,9 +289,12 @@ public enum PBScheduleSource: SwiftProtobuf.Enum, Swift.CaseIterable {
   public init?(rawValue: Int) {
     switch rawValue {
     case 0: self = .unspecified
-    case 1: self = .client
-    case 2: self = .agent
-    case 3: self = .local
+    case 1: self = .runNow
+    case 2: self = .markRead
+    case 3: self = .markUnread
+    case 4: self = .pause
+    case 5: self = .resume
+    case 6: self = .delete
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -296,57 +302,25 @@ public enum PBScheduleSource: SwiftProtobuf.Enum, Swift.CaseIterable {
   public var rawValue: Int {
     switch self {
     case .unspecified: return 0
-    case .client: return 1
-    case .agent: return 2
-    case .local: return 3
+    case .runNow: return 1
+    case .markRead: return 2
+    case .markUnread: return 3
+    case .pause: return 4
+    case .resume: return 5
+    case .delete: return 6
     case .UNRECOGNIZED(let i): return i
     }
   }
 
   // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBScheduleSource] = [
+  public static let allCases: [PBScheduleMenuItemKind] = [
     .unspecified,
-    .client,
-    .agent,
-    .local,
-  ]
-
-}
-
-public enum PBScheduleTakeoverVia: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case client // = 1
-  case local // = 2
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .client
-    case 2: self = .local
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .client: return 1
-    case .local: return 2
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBScheduleTakeoverVia] = [
-    .unspecified,
-    .client,
-    .local,
+    .runNow,
+    .markRead,
+    .markUnread,
+    .pause,
+    .resume,
+    .delete,
   ]
 
 }
@@ -741,7 +715,6 @@ public enum PBScheduleFormNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
   case readingPrevious // = 5
   case intervalHint // = 6
   case targetInfoHint // = 7
-  case frozenAttempt // = 8
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -758,7 +731,6 @@ public enum PBScheduleFormNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case 5: self = .readingPrevious
     case 6: self = .intervalHint
     case 7: self = .targetInfoHint
-    case 8: self = .frozenAttempt
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -773,7 +745,6 @@ public enum PBScheduleFormNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     case .readingPrevious: return 5
     case .intervalHint: return 6
     case .targetInfoHint: return 7
-    case .frozenAttempt: return 8
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -788,7 +759,6 @@ public enum PBScheduleFormNoticeKind: SwiftProtobuf.Enum, Swift.CaseIterable {
     .readingPrevious,
     .intervalHint,
     .targetInfoHint,
-    .frozenAttempt,
   ]
 
 }
@@ -904,8 +874,6 @@ public struct PBScheduleTakeoverView: Sendable {
 
   public var sessionID: String = String()
 
-  public var via: PBScheduleTakeoverVia = .unspecified
-
   public var label: PBCoreText {
     get {return _label ?? PBCoreText()}
     set {_label = newValue}
@@ -922,129 +890,71 @@ public struct PBScheduleTakeoverView: Sendable {
   fileprivate var _label: PBCoreText? = nil
 }
 
-public struct PBScheduleTaskActionsView: @unchecked Sendable {
+public struct PBScheduleMenuItemView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var canRunNow: Bool {
-    get {return _storage._canRunNow}
-    set {_uniqueStorage()._canRunNow = newValue}
+  public var kind: PBScheduleMenuItemKind {
+    get {return _storage._kind}
+    set {_uniqueStorage()._kind = newValue}
   }
 
-  public var runNowDisabledReason: PBCoreText {
-    get {return _storage._runNowDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._runNowDisabledReason = newValue}
-  }
-  /// Returns true if `runNowDisabledReason` has been explicitly set.
-  public var hasRunNowDisabledReason: Bool {return _storage._runNowDisabledReason != nil}
-  /// Clears the value of `runNowDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearRunNowDisabledReason() {_uniqueStorage()._runNowDisabledReason = nil}
-
-  public var showToggleAction: Bool {
-    get {return _storage._showToggleAction}
-    set {_uniqueStorage()._showToggleAction = newValue}
+  public var group: Int32 {
+    get {return _storage._group}
+    set {_uniqueStorage()._group = newValue}
   }
 
-  public var isResumeAction: Bool {
-    get {return _storage._isResumeAction}
-    set {_uniqueStorage()._isResumeAction = newValue}
+  public var label: PBCoreText {
+    get {return _storage._label ?? PBCoreText()}
+    set {_uniqueStorage()._label = newValue}
   }
+  /// Returns true if `label` has been explicitly set.
+  public var hasLabel: Bool {return _storage._label != nil}
+  /// Clears the value of `label`. Subsequent reads from it will return its default value.
+  public mutating func clearLabel() {_uniqueStorage()._label = nil}
 
-  public var toggleLabel: PBCoreText {
-    get {return _storage._toggleLabel ?? PBCoreText()}
-    set {_uniqueStorage()._toggleLabel = newValue}
+  public var noteText: PBCoreText {
+    get {return _storage._noteText ?? PBCoreText()}
+    set {_uniqueStorage()._noteText = newValue}
   }
-  /// Returns true if `toggleLabel` has been explicitly set.
-  public var hasToggleLabel: Bool {return _storage._toggleLabel != nil}
-  /// Clears the value of `toggleLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearToggleLabel() {_uniqueStorage()._toggleLabel = nil}
+  /// Returns true if `noteText` has been explicitly set.
+  public var hasNoteText: Bool {return _storage._noteText != nil}
+  /// Clears the value of `noteText`. Subsequent reads from it will return its default value.
+  public mutating func clearNoteText() {_uniqueStorage()._noteText = nil}
 
-  public var canToggle: Bool {
-    get {return _storage._canToggle}
-    set {_uniqueStorage()._canToggle = newValue}
+  public var enabled: Bool {
+    get {return _storage._enabled}
+    set {_uniqueStorage()._enabled = newValue}
   }
-
-  public var toggleDisabledReason: PBCoreText {
-    get {return _storage._toggleDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._toggleDisabledReason = newValue}
-  }
-  /// Returns true if `toggleDisabledReason` has been explicitly set.
-  public var hasToggleDisabledReason: Bool {return _storage._toggleDisabledReason != nil}
-  /// Clears the value of `toggleDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearToggleDisabledReason() {_uniqueStorage()._toggleDisabledReason = nil}
-
-  public var canDelete: Bool {
-    get {return _storage._canDelete}
-    set {_uniqueStorage()._canDelete = newValue}
-  }
-
-  public var deleteDisabledReason: PBCoreText {
-    get {return _storage._deleteDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._deleteDisabledReason = newValue}
-  }
-  /// Returns true if `deleteDisabledReason` has been explicitly set.
-  public var hasDeleteDisabledReason: Bool {return _storage._deleteDisabledReason != nil}
-  /// Clears the value of `deleteDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearDeleteDisabledReason() {_uniqueStorage()._deleteDisabledReason = nil}
-
-  public var canMarkRead: Bool {
-    get {return _storage._canMarkRead}
-    set {_uniqueStorage()._canMarkRead = newValue}
-  }
-
-  public var canMarkUnread: Bool {
-    get {return _storage._canMarkUnread}
-    set {_uniqueStorage()._canMarkUnread = newValue}
-  }
-
-  public var canRename: Bool {
-    get {return _storage._canRename}
-    set {_uniqueStorage()._canRename = newValue}
-  }
-
-  public var renameDisabledReason: PBCoreText {
-    get {return _storage._renameDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._renameDisabledReason = newValue}
-  }
-  /// Returns true if `renameDisabledReason` has been explicitly set.
-  public var hasRenameDisabledReason: Bool {return _storage._renameDisabledReason != nil}
-  /// Clears the value of `renameDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearRenameDisabledReason() {_uniqueStorage()._renameDisabledReason = nil}
-
-  public var canEditDefinition: Bool {
-    get {return _storage._canEditDefinition}
-    set {_uniqueStorage()._canEditDefinition = newValue}
-  }
-
-  public var editDefinitionDisabledReason: PBCoreText {
-    get {return _storage._editDefinitionDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._editDefinitionDisabledReason = newValue}
-  }
-  /// Returns true if `editDefinitionDisabledReason` has been explicitly set.
-  public var hasEditDefinitionDisabledReason: Bool {return _storage._editDefinitionDisabledReason != nil}
-  /// Clears the value of `editDefinitionDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearEditDefinitionDisabledReason() {_uniqueStorage()._editDefinitionDisabledReason = nil}
-
-  public var canToggleNotify: Bool {
-    get {return _storage._canToggleNotify}
-    set {_uniqueStorage()._canToggleNotify = newValue}
-  }
-
-  public var notifyDisabledReason: PBCoreText {
-    get {return _storage._notifyDisabledReason ?? PBCoreText()}
-    set {_uniqueStorage()._notifyDisabledReason = newValue}
-  }
-  /// Returns true if `notifyDisabledReason` has been explicitly set.
-  public var hasNotifyDisabledReason: Bool {return _storage._notifyDisabledReason != nil}
-  /// Clears the value of `notifyDisabledReason`. Subsequent reads from it will return its default value.
-  public mutating func clearNotifyDisabledReason() {_uniqueStorage()._notifyDisabledReason = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
   fileprivate var _storage = _StorageClass.defaultInstance
+}
+
+public struct PBScheduleTaskActionsView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var canMarkRead: Bool = false
+
+  public var canMarkUnread: Bool = false
+
+  public var canRename: Bool = false
+
+  public var canEditDefinition: Bool = false
+
+  public var canToggleNotify: Bool = false
+
+  public var menuItems: [PBScheduleMenuItemView] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public struct PBScheduleMutationView: @unchecked Sendable {
@@ -1103,6 +1013,24 @@ public struct PBScheduleMutationView: @unchecked Sendable {
   public var hasFrozenHint: Bool {return _storage._frozenHint != nil}
   /// Clears the value of `frozenHint`. Subsequent reads from it will return its default value.
   public mutating func clearFrozenHint() {_uniqueStorage()._frozenHint = nil}
+
+  public var retryLabel: PBCoreText {
+    get {return _storage._retryLabel ?? PBCoreText()}
+    set {_uniqueStorage()._retryLabel = newValue}
+  }
+  /// Returns true if `retryLabel` has been explicitly set.
+  public var hasRetryLabel: Bool {return _storage._retryLabel != nil}
+  /// Clears the value of `retryLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearRetryLabel() {_uniqueStorage()._retryLabel = nil}
+
+  public var abandonLabel: PBCoreText {
+    get {return _storage._abandonLabel ?? PBCoreText()}
+    set {_uniqueStorage()._abandonLabel = newValue}
+  }
+  /// Returns true if `abandonLabel` has been explicitly set.
+  public var hasAbandonLabel: Bool {return _storage._abandonLabel != nil}
+  /// Clears the value of `abandonLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearAbandonLabel() {_uniqueStorage()._abandonLabel = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1315,20 +1243,6 @@ public struct PBScheduleTaskItemView: @unchecked Sendable {
     get {return _storage._hasNotification_p}
     set {_uniqueStorage()._hasNotification_p = newValue}
   }
-
-  public var isAgentCreated: Bool {
-    get {return _storage._isAgentCreated}
-    set {_uniqueStorage()._isAgentCreated = newValue}
-  }
-
-  public var takeover: PBScheduleTakeoverView {
-    get {return _storage._takeover ?? PBScheduleTakeoverView()}
-    set {_uniqueStorage()._takeover = newValue}
-  }
-  /// Returns true if `takeover` has been explicitly set.
-  public var hasTakeover: Bool {return _storage._takeover != nil}
-  /// Clears the value of `takeover`. Subsequent reads from it will return its default value.
-  public mutating func clearTakeover() {_uniqueStorage()._takeover = nil}
 
   public var readOnly: Bool {
     get {return _storage._readOnly}
@@ -2155,11 +2069,6 @@ public struct PBScheduleDetailViewModel: @unchecked Sendable {
   /// Clears the value of `runOnceFooter`. Subsequent reads from it will return its default value.
   public mutating func clearRunOnceFooter() {_uniqueStorage()._runOnceFooter = nil}
 
-  public var source: PBScheduleSource {
-    get {return _storage._source}
-    set {_uniqueStorage()._source = newValue}
-  }
-
   public var takeover: PBScheduleTakeoverView {
     get {return _storage._takeover ?? PBScheduleTakeoverView()}
     set {_uniqueStorage()._takeover = newValue}
@@ -2168,16 +2077,6 @@ public struct PBScheduleDetailViewModel: @unchecked Sendable {
   public var hasTakeover: Bool {return _storage._takeover != nil}
   /// Clears the value of `takeover`. Subsequent reads from it will return its default value.
   public mutating func clearTakeover() {_uniqueStorage()._takeover = nil}
-
-  public var scopedSessionID: String {
-    get {return _storage._scopedSessionID}
-    set {_uniqueStorage()._scopedSessionID = newValue}
-  }
-
-  public var scopedMode: String {
-    get {return _storage._scopedMode}
-    set {_uniqueStorage()._scopedMode = newValue}
-  }
 
   public var actions: PBScheduleTaskActionsView {
     get {return _storage._actions ?? PBScheduleTaskActionsView()}
@@ -2552,6 +2451,11 @@ public struct PBScheduleModelPanelView: @unchecked Sendable {
     set {_uniqueStorage()._panelEnabled = newValue}
   }
 
+  public var hasMoreModels_p: Bool {
+    get {return _storage._hasMoreModels_p}
+    set {_uniqueStorage()._hasMoreModels_p = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2866,6 +2770,33 @@ public struct PBScheduleFormViewModel: @unchecked Sendable {
   public var hasMutation: Bool {return _storage._mutation != nil}
   /// Clears the value of `mutation`. Subsequent reads from it will return its default value.
   public mutating func clearMutation() {_uniqueStorage()._mutation = nil}
+
+  public var fullAccessConfirmTitle: PBCoreText {
+    get {return _storage._fullAccessConfirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._fullAccessConfirmTitle = newValue}
+  }
+  /// Returns true if `fullAccessConfirmTitle` has been explicitly set.
+  public var hasFullAccessConfirmTitle: Bool {return _storage._fullAccessConfirmTitle != nil}
+  /// Clears the value of `fullAccessConfirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearFullAccessConfirmTitle() {_uniqueStorage()._fullAccessConfirmTitle = nil}
+
+  public var fullAccessConfirmBody: PBCoreText {
+    get {return _storage._fullAccessConfirmBody ?? PBCoreText()}
+    set {_uniqueStorage()._fullAccessConfirmBody = newValue}
+  }
+  /// Returns true if `fullAccessConfirmBody` has been explicitly set.
+  public var hasFullAccessConfirmBody: Bool {return _storage._fullAccessConfirmBody != nil}
+  /// Clears the value of `fullAccessConfirmBody`. Subsequent reads from it will return its default value.
+  public mutating func clearFullAccessConfirmBody() {_uniqueStorage()._fullAccessConfirmBody = nil}
+
+  public var fullAccessConfirmAction: PBCoreText {
+    get {return _storage._fullAccessConfirmAction ?? PBCoreText()}
+    set {_uniqueStorage()._fullAccessConfirmAction = newValue}
+  }
+  /// Returns true if `fullAccessConfirmAction` has been explicitly set.
+  public var hasFullAccessConfirmAction: Bool {return _storage._fullAccessConfirmAction != nil}
+  /// Clears the value of `fullAccessConfirmAction`. Subsequent reads from it will return its default value.
+  public mutating func clearFullAccessConfirmAction() {_uniqueStorage()._fullAccessConfirmAction = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -3614,12 +3545,8 @@ extension PBScheduleTargetType: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TARGET_TYPE_UNSPECIFIED\0\u{1}SCHEDULE_TARGET_TYPE_NEW_SESSION\0\u{1}SCHEDULE_TARGET_TYPE_RESUME_SESSION\0")
 }
 
-extension PBScheduleSource: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_SOURCE_UNSPECIFIED\0\u{1}SCHEDULE_SOURCE_CLIENT\0\u{1}SCHEDULE_SOURCE_AGENT\0\u{1}SCHEDULE_SOURCE_LOCAL\0")
-}
-
-extension PBScheduleTakeoverVia: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_TAKEOVER_VIA_UNSPECIFIED\0\u{1}SCHEDULE_TAKEOVER_VIA_CLIENT\0\u{1}SCHEDULE_TAKEOVER_VIA_LOCAL\0")
+extension PBScheduleMenuItemKind: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_MENU_ITEM_KIND_UNSPECIFIED\0\u{1}SCHEDULE_MENU_ITEM_KIND_RUN_NOW\0\u{1}SCHEDULE_MENU_ITEM_KIND_MARK_READ\0\u{1}SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD\0\u{1}SCHEDULE_MENU_ITEM_KIND_PAUSE\0\u{1}SCHEDULE_MENU_ITEM_KIND_RESUME\0\u{1}SCHEDULE_MENU_ITEM_KIND_DELETE\0")
 }
 
 extension PBScheduleHeadlineKind: SwiftProtobuf._ProtoNameProviding {
@@ -3655,7 +3582,7 @@ extension PBScheduleFormNoticeSeverity: SwiftProtobuf._ProtoNameProviding {
 }
 
 extension PBScheduleFormNoticeKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_FORM_NOTICE_KIND_UNSPECIFIED\0\u{1}SCHEDULE_FORM_NOTICE_KIND_UNSUPPORTED_MACHINE\0\u{1}SCHEDULE_FORM_NOTICE_KIND_MACHINE_OFFLINE\0\u{1}SCHEDULE_FORM_NOTICE_KIND_PLAN_MODE_BLOCKED\0\u{1}SCHEDULE_FORM_NOTICE_KIND_MODE_REQUIRED\0\u{1}SCHEDULE_FORM_NOTICE_KIND_READING_PREVIOUS\0\u{1}SCHEDULE_FORM_NOTICE_KIND_INTERVAL_HINT\0\u{1}SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT\0\u{1}SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SCHEDULE_FORM_NOTICE_KIND_UNSPECIFIED\0\u{1}SCHEDULE_FORM_NOTICE_KIND_UNSUPPORTED_MACHINE\0\u{1}SCHEDULE_FORM_NOTICE_KIND_MACHINE_OFFLINE\0\u{1}SCHEDULE_FORM_NOTICE_KIND_PLAN_MODE_BLOCKED\0\u{1}SCHEDULE_FORM_NOTICE_KIND_MODE_REQUIRED\0\u{1}SCHEDULE_FORM_NOTICE_KIND_READING_PREVIOUS\0\u{1}SCHEDULE_FORM_NOTICE_KIND_INTERVAL_HINT\0\u{1}SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT\0")
 }
 
 extension PBScheduleNavigateRoute: SwiftProtobuf._ProtoNameProviding {
@@ -3794,7 +3721,7 @@ extension PBScheduleSessionStripScreenRequest: SwiftProtobuf.Message, SwiftProto
 
 extension PBScheduleTakeoverView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTakeoverView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_takeover\0\u{3}session_id\0\u{1}via\0\u{1}label\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_takeover\0\u{3}session_id\0\u{2}\u{2}label\0\u{b}via\0\u{c}\u{3}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3804,7 +3731,6 @@ extension PBScheduleTakeoverView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularBoolField(value: &self.hasTakeover_p) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      case 3: try { try decoder.decodeSingularEnumField(value: &self.via) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._label) }()
       default: break
       }
@@ -3822,9 +3748,6 @@ extension PBScheduleTakeoverView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     if !self.sessionID.isEmpty {
       try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 2)
     }
-    if self.via != .unspecified {
-      try visitor.visitSingularEnumField(value: self.via, fieldNumber: 3)
-    }
     try { if let v = self._label {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
@@ -3834,35 +3757,22 @@ extension PBScheduleTakeoverView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   public static func ==(lhs: PBScheduleTakeoverView, rhs: PBScheduleTakeoverView) -> Bool {
     if lhs.hasTakeover_p != rhs.hasTakeover_p {return false}
     if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.via != rhs.via {return false}
     if lhs._label != rhs._label {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
 }
 
-extension PBScheduleTaskActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".ScheduleTaskActionsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_run_now\0\u{3}run_now_disabled_reason\0\u{3}show_toggle_action\0\u{3}is_resume_action\0\u{3}toggle_label\0\u{3}can_toggle\0\u{3}toggle_disabled_reason\0\u{3}can_delete\0\u{3}delete_disabled_reason\0\u{3}can_mark_read\0\u{3}can_mark_unread\0\u{3}can_rename\0\u{3}rename_disabled_reason\0\u{3}can_edit_definition\0\u{3}edit_definition_disabled_reason\0\u{3}can_toggle_notify\0\u{3}notify_disabled_reason\0")
+extension PBScheduleMenuItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ScheduleMenuItemView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}group\0\u{1}label\0\u{3}note_text\0\u{1}enabled\0\u{b}danger\0\u{c}\u{6}\u{1}")
 
   fileprivate class _StorageClass {
-    var _canRunNow: Bool = false
-    var _runNowDisabledReason: PBCoreText? = nil
-    var _showToggleAction: Bool = false
-    var _isResumeAction: Bool = false
-    var _toggleLabel: PBCoreText? = nil
-    var _canToggle: Bool = false
-    var _toggleDisabledReason: PBCoreText? = nil
-    var _canDelete: Bool = false
-    var _deleteDisabledReason: PBCoreText? = nil
-    var _canMarkRead: Bool = false
-    var _canMarkUnread: Bool = false
-    var _canRename: Bool = false
-    var _renameDisabledReason: PBCoreText? = nil
-    var _canEditDefinition: Bool = false
-    var _editDefinitionDisabledReason: PBCoreText? = nil
-    var _canToggleNotify: Bool = false
-    var _notifyDisabledReason: PBCoreText? = nil
+    var _kind: PBScheduleMenuItemKind = .unspecified
+    var _group: Int32 = 0
+    var _label: PBCoreText? = nil
+    var _noteText: PBCoreText? = nil
+    var _enabled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3873,23 +3783,11 @@ extension PBScheduleTaskActionsView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     private init() {}
 
     init(copying source: _StorageClass) {
-      _canRunNow = source._canRunNow
-      _runNowDisabledReason = source._runNowDisabledReason
-      _showToggleAction = source._showToggleAction
-      _isResumeAction = source._isResumeAction
-      _toggleLabel = source._toggleLabel
-      _canToggle = source._canToggle
-      _toggleDisabledReason = source._toggleDisabledReason
-      _canDelete = source._canDelete
-      _deleteDisabledReason = source._deleteDisabledReason
-      _canMarkRead = source._canMarkRead
-      _canMarkUnread = source._canMarkUnread
-      _canRename = source._canRename
-      _renameDisabledReason = source._renameDisabledReason
-      _canEditDefinition = source._canEditDefinition
-      _editDefinitionDisabledReason = source._editDefinitionDisabledReason
-      _canToggleNotify = source._canToggleNotify
-      _notifyDisabledReason = source._notifyDisabledReason
+      _kind = source._kind
+      _group = source._group
+      _label = source._label
+      _noteText = source._noteText
+      _enabled = source._enabled
     }
   }
 
@@ -3908,23 +3806,11 @@ extension PBScheduleTaskActionsView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._canRunNow) }()
-        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._runNowDisabledReason) }()
-        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._showToggleAction) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._isResumeAction) }()
-        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._toggleLabel) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._canToggle) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._toggleDisabledReason) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._canDelete) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._deleteDisabledReason) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._canMarkRead) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._canMarkUnread) }()
-        case 12: try { try decoder.decodeSingularBoolField(value: &_storage._canRename) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._renameDisabledReason) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._canEditDefinition) }()
-        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._editDefinitionDisabledReason) }()
-        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._canToggleNotify) }()
-        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._notifyDisabledReason) }()
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
+        case 2: try { try decoder.decodeSingularInt32Field(value: &_storage._group) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._label) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._noteText) }()
+        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._enabled) }()
         default: break
         }
       }
@@ -3937,83 +3823,35 @@ extension PBScheduleTaskActionsView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._canRunNow != false {
-        try visitor.visitSingularBoolField(value: _storage._canRunNow, fieldNumber: 1)
+      if _storage._kind != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 1)
       }
-      try { if let v = _storage._runNowDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      if _storage._group != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._group, fieldNumber: 2)
+      }
+      try { if let v = _storage._label {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
       } }()
-      if _storage._showToggleAction != false {
-        try visitor.visitSingularBoolField(value: _storage._showToggleAction, fieldNumber: 3)
-      }
-      if _storage._isResumeAction != false {
-        try visitor.visitSingularBoolField(value: _storage._isResumeAction, fieldNumber: 4)
-      }
-      try { if let v = _storage._toggleLabel {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      try { if let v = _storage._noteText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
       } }()
-      if _storage._canToggle != false {
-        try visitor.visitSingularBoolField(value: _storage._canToggle, fieldNumber: 6)
+      if _storage._enabled != false {
+        try visitor.visitSingularBoolField(value: _storage._enabled, fieldNumber: 5)
       }
-      try { if let v = _storage._toggleDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
-      if _storage._canDelete != false {
-        try visitor.visitSingularBoolField(value: _storage._canDelete, fieldNumber: 8)
-      }
-      try { if let v = _storage._deleteDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      if _storage._canMarkRead != false {
-        try visitor.visitSingularBoolField(value: _storage._canMarkRead, fieldNumber: 10)
-      }
-      if _storage._canMarkUnread != false {
-        try visitor.visitSingularBoolField(value: _storage._canMarkUnread, fieldNumber: 11)
-      }
-      if _storage._canRename != false {
-        try visitor.visitSingularBoolField(value: _storage._canRename, fieldNumber: 12)
-      }
-      try { if let v = _storage._renameDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
-      if _storage._canEditDefinition != false {
-        try visitor.visitSingularBoolField(value: _storage._canEditDefinition, fieldNumber: 14)
-      }
-      try { if let v = _storage._editDefinitionDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-      } }()
-      if _storage._canToggleNotify != false {
-        try visitor.visitSingularBoolField(value: _storage._canToggleNotify, fieldNumber: 16)
-      }
-      try { if let v = _storage._notifyDisabledReason {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
-      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBScheduleTaskActionsView, rhs: PBScheduleTaskActionsView) -> Bool {
+  public static func ==(lhs: PBScheduleMenuItemView, rhs: PBScheduleMenuItemView) -> Bool {
     if lhs._storage !== rhs._storage {
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._canRunNow != rhs_storage._canRunNow {return false}
-        if _storage._runNowDisabledReason != rhs_storage._runNowDisabledReason {return false}
-        if _storage._showToggleAction != rhs_storage._showToggleAction {return false}
-        if _storage._isResumeAction != rhs_storage._isResumeAction {return false}
-        if _storage._toggleLabel != rhs_storage._toggleLabel {return false}
-        if _storage._canToggle != rhs_storage._canToggle {return false}
-        if _storage._toggleDisabledReason != rhs_storage._toggleDisabledReason {return false}
-        if _storage._canDelete != rhs_storage._canDelete {return false}
-        if _storage._deleteDisabledReason != rhs_storage._deleteDisabledReason {return false}
-        if _storage._canMarkRead != rhs_storage._canMarkRead {return false}
-        if _storage._canMarkUnread != rhs_storage._canMarkUnread {return false}
-        if _storage._canRename != rhs_storage._canRename {return false}
-        if _storage._renameDisabledReason != rhs_storage._renameDisabledReason {return false}
-        if _storage._canEditDefinition != rhs_storage._canEditDefinition {return false}
-        if _storage._editDefinitionDisabledReason != rhs_storage._editDefinitionDisabledReason {return false}
-        if _storage._canToggleNotify != rhs_storage._canToggleNotify {return false}
-        if _storage._notifyDisabledReason != rhs_storage._notifyDisabledReason {return false}
+        if _storage._kind != rhs_storage._kind {return false}
+        if _storage._group != rhs_storage._group {return false}
+        if _storage._label != rhs_storage._label {return false}
+        if _storage._noteText != rhs_storage._noteText {return false}
+        if _storage._enabled != rhs_storage._enabled {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4023,9 +3861,64 @@ extension PBScheduleTaskActionsView: SwiftProtobuf.Message, SwiftProtobuf._Messa
   }
 }
 
+extension PBScheduleTaskActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ScheduleTaskActionsView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{a}can_mark_read\0\u{3}can_mark_unread\0\u{3}can_rename\0\u{4}\u{2}can_edit_definition\0\u{4}\u{2}can_toggle_notify\0\u{4}\u{2}menu_items\0\u{b}can_run_now\0\u{b}run_now_disabled_reason\0\u{b}show_toggle_action\0\u{b}is_resume_action\0\u{b}toggle_label\0\u{b}can_toggle\0\u{b}toggle_disabled_reason\0\u{b}can_delete\0\u{b}delete_disabled_reason\0\u{b}rename_disabled_reason\0\u{b}edit_definition_disabled_reason\0\u{b}notify_disabled_reason\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}\u{c}\u{11}\u{1}")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.canMarkRead) }()
+      case 11: try { try decoder.decodeSingularBoolField(value: &self.canMarkUnread) }()
+      case 12: try { try decoder.decodeSingularBoolField(value: &self.canRename) }()
+      case 14: try { try decoder.decodeSingularBoolField(value: &self.canEditDefinition) }()
+      case 16: try { try decoder.decodeSingularBoolField(value: &self.canToggleNotify) }()
+      case 18: try { try decoder.decodeRepeatedMessageField(value: &self.menuItems) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.canMarkRead != false {
+      try visitor.visitSingularBoolField(value: self.canMarkRead, fieldNumber: 10)
+    }
+    if self.canMarkUnread != false {
+      try visitor.visitSingularBoolField(value: self.canMarkUnread, fieldNumber: 11)
+    }
+    if self.canRename != false {
+      try visitor.visitSingularBoolField(value: self.canRename, fieldNumber: 12)
+    }
+    if self.canEditDefinition != false {
+      try visitor.visitSingularBoolField(value: self.canEditDefinition, fieldNumber: 14)
+    }
+    if self.canToggleNotify != false {
+      try visitor.visitSingularBoolField(value: self.canToggleNotify, fieldNumber: 16)
+    }
+    if !self.menuItems.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.menuItems, fieldNumber: 18)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBScheduleTaskActionsView, rhs: PBScheduleTaskActionsView) -> Bool {
+    if lhs.canMarkRead != rhs.canMarkRead {return false}
+    if lhs.canMarkUnread != rhs.canMarkUnread {return false}
+    if lhs.canRename != rhs.canRename {return false}
+    if lhs.canEditDefinition != rhs.canEditDefinition {return false}
+    if lhs.canToggleNotify != rhs.canToggleNotify {return false}
+    if lhs.menuItems != rhs.menuItems {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleMutationView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}busy\0\u{1}frozen\0\u{1}expired\0\u{1}error\0\u{1}notice\0\u{3}can_retry\0\u{3}can_abandon\0\u{3}frozen_hint\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}busy\0\u{1}frozen\0\u{1}expired\0\u{1}error\0\u{1}notice\0\u{3}can_retry\0\u{3}can_abandon\0\u{3}frozen_hint\0\u{3}retry_label\0\u{3}abandon_label\0")
 
   fileprivate class _StorageClass {
     var _busy: Bool = false
@@ -4036,6 +3929,8 @@ extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _canRetry: Bool = false
     var _canAbandon: Bool = false
     var _frozenHint: PBCoreText? = nil
+    var _retryLabel: PBCoreText? = nil
+    var _abandonLabel: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4054,6 +3949,8 @@ extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _canRetry = source._canRetry
       _canAbandon = source._canAbandon
       _frozenHint = source._frozenHint
+      _retryLabel = source._retryLabel
+      _abandonLabel = source._abandonLabel
     }
   }
 
@@ -4080,6 +3977,8 @@ extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._canAbandon) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._frozenHint) }()
+        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._retryLabel) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._abandonLabel) }()
         default: break
         }
       }
@@ -4116,6 +4015,12 @@ extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       try { if let v = _storage._frozenHint {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
+      try { if let v = _storage._retryLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
+      try { if let v = _storage._abandonLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4133,6 +4038,8 @@ extension PBScheduleMutationView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._canRetry != rhs_storage._canRetry {return false}
         if _storage._canAbandon != rhs_storage._canAbandon {return false}
         if _storage._frozenHint != rhs_storage._frozenHint {return false}
+        if _storage._retryLabel != rhs_storage._retryLabel {return false}
+        if _storage._abandonLabel != rhs_storage._abandonLabel {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4284,7 +4191,7 @@ extension PBScheduleMachineErrorView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTaskItemView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}group\0\u{1}status\0\u{1}tone\0\u{3}has_unread\0\u{3}in_progress\0\u{1}paused\0\u{3}machine_offline\0\u{1}selected\0\u{3}time_text\0\u{3}attention_lead\0\u{3}attention_reason\0\u{1}preview\0\u{3}preview_is_placeholder\0\u{1}metadata\0\u{3}timing_text\0\u{3}next_run_text\0\u{3}next_run_ms\0\u{3}has_notification\0\u{3}is_agent_created\0\u{1}takeover\0\u{3}read_only\0\u{3}read_only_reason\0\u{1}actions\0\u{3}menu_subtitle\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}task_id\0\u{1}title\0\u{1}group\0\u{1}status\0\u{1}tone\0\u{3}has_unread\0\u{3}in_progress\0\u{1}paused\0\u{3}machine_offline\0\u{1}selected\0\u{3}time_text\0\u{3}attention_lead\0\u{3}attention_reason\0\u{1}preview\0\u{3}preview_is_placeholder\0\u{1}metadata\0\u{3}timing_text\0\u{3}next_run_text\0\u{3}next_run_ms\0\u{3}has_notification\0\u{4}\u{3}read_only\0\u{3}read_only_reason\0\u{1}actions\0\u{3}menu_subtitle\0\u{b}is_agent_created\0\u{b}takeover\0\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -4308,8 +4215,6 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _nextRunText: PBCoreText? = nil
     var _nextRunMs: Int64 = 0
     var _hasNotification_p: Bool = false
-    var _isAgentCreated: Bool = false
-    var _takeover: PBScheduleTakeoverView? = nil
     var _readOnly: Bool = false
     var _readOnlyReason: PBCoreText? = nil
     var _actions: PBScheduleTaskActionsView? = nil
@@ -4345,8 +4250,6 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _nextRunText = source._nextRunText
       _nextRunMs = source._nextRunMs
       _hasNotification_p = source._hasNotification_p
-      _isAgentCreated = source._isAgentCreated
-      _takeover = source._takeover
       _readOnly = source._readOnly
       _readOnlyReason = source._readOnlyReason
       _actions = source._actions
@@ -4390,8 +4293,6 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._nextRunText) }()
         case 20: try { try decoder.decodeSingularInt64Field(value: &_storage._nextRunMs) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._hasNotification_p) }()
-        case 22: try { try decoder.decodeSingularBoolField(value: &_storage._isAgentCreated) }()
-        case 23: try { try decoder.decodeSingularMessageField(value: &_storage._takeover) }()
         case 24: try { try decoder.decodeSingularBoolField(value: &_storage._readOnly) }()
         case 25: try { try decoder.decodeSingularMessageField(value: &_storage._readOnlyReason) }()
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._actions) }()
@@ -4471,12 +4372,6 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       if _storage._hasNotification_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasNotification_p, fieldNumber: 21)
       }
-      if _storage._isAgentCreated != false {
-        try visitor.visitSingularBoolField(value: _storage._isAgentCreated, fieldNumber: 22)
-      }
-      try { if let v = _storage._takeover {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
-      } }()
       if _storage._readOnly != false {
         try visitor.visitSingularBoolField(value: _storage._readOnly, fieldNumber: 24)
       }
@@ -4519,8 +4414,6 @@ extension PBScheduleTaskItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._nextRunText != rhs_storage._nextRunText {return false}
         if _storage._nextRunMs != rhs_storage._nextRunMs {return false}
         if _storage._hasNotification_p != rhs_storage._hasNotification_p {return false}
-        if _storage._isAgentCreated != rhs_storage._isAgentCreated {return false}
-        if _storage._takeover != rhs_storage._takeover {return false}
         if _storage._readOnly != rhs_storage._readOnly {return false}
         if _storage._readOnlyReason != rhs_storage._readOnlyReason {return false}
         if _storage._actions != rhs_storage._actions {return false}
@@ -5370,7 +5263,7 @@ extension PBScheduleHistoryGroupView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{1}loading\0\u{3}not_found_text\0\u{3}machine_id\0\u{3}task_id\0\u{1}revision\0\u{1}title\0\u{1}subtitle\0\u{1}connection\0\u{3}machine_online\0\u{3}machine_supported\0\u{3}read_only\0\u{3}read_only_notice\0\u{3}machine_error\0\u{3}can_retry_machine_list\0\u{1}mutation\0\u{1}attention\0\u{3}active_run\0\u{3}result_card\0\u{3}earlier_groups\0\u{3}total_earlier_runs\0\u{3}has_more_earlier_runs\0\u{3}show_all_runs\0\u{3}earlier_count_text\0\u{3}view_all_text\0\u{3}empty_history\0\u{3}empty_history_text\0\u{1}message\0\u{3}timing_text\0\u{3}notify_on_finish\0\u{3}has_limits\0\u{3}limits_text\0\u{3}target_type\0\u{3}target_session_id\0\u{3}target_label\0\u{3}target_value\0\u{3}can_open_target_session\0\u{3}permissions_text\0\u{3}permissions_is_danger\0\u{3}can_edit_permissions\0\u{3}task_name\0\u{3}creation_footer\0\u{3}run_once_footer\0\u{1}source\0\u{1}takeover\0\u{3}scoped_session_id\0\u{3}scoped_mode\0\u{1}actions\0\u{3}menu_subtitle\0\u{3}initial_loaded\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}found\0\u{1}loading\0\u{3}not_found_text\0\u{3}machine_id\0\u{3}task_id\0\u{1}revision\0\u{1}title\0\u{1}subtitle\0\u{1}connection\0\u{3}machine_online\0\u{3}machine_supported\0\u{3}read_only\0\u{3}read_only_notice\0\u{3}machine_error\0\u{3}can_retry_machine_list\0\u{1}mutation\0\u{1}attention\0\u{3}active_run\0\u{3}result_card\0\u{3}earlier_groups\0\u{3}total_earlier_runs\0\u{3}has_more_earlier_runs\0\u{3}show_all_runs\0\u{3}earlier_count_text\0\u{3}view_all_text\0\u{3}empty_history\0\u{3}empty_history_text\0\u{1}message\0\u{3}timing_text\0\u{3}notify_on_finish\0\u{3}has_limits\0\u{3}limits_text\0\u{3}target_type\0\u{3}target_session_id\0\u{3}target_label\0\u{3}target_value\0\u{3}can_open_target_session\0\u{3}permissions_text\0\u{3}permissions_is_danger\0\u{3}can_edit_permissions\0\u{3}task_name\0\u{3}creation_footer\0\u{3}run_once_footer\0\u{2}\u{2}takeover\0\u{2}\u{3}actions\0\u{3}menu_subtitle\0\u{3}initial_loaded\0\u{b}source\0\u{b}scoped_session_id\0\u{b}scoped_mode\0\u{c},\u{1}\u{c}.\u{1}\u{c}/\u{1}")
 
   fileprivate class _StorageClass {
     var _found: Bool = false
@@ -5416,10 +5309,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _taskName: String = String()
     var _creationFooter: PBCoreText? = nil
     var _runOnceFooter: PBCoreText? = nil
-    var _source: PBScheduleSource = .unspecified
     var _takeover: PBScheduleTakeoverView? = nil
-    var _scopedSessionID: String = String()
-    var _scopedMode: String = String()
     var _actions: PBScheduleTaskActionsView? = nil
     var _menuSubtitle: PBCoreText? = nil
     var _initialLoaded: Bool = false
@@ -5476,10 +5366,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _taskName = source._taskName
       _creationFooter = source._creationFooter
       _runOnceFooter = source._runOnceFooter
-      _source = source._source
       _takeover = source._takeover
-      _scopedSessionID = source._scopedSessionID
-      _scopedMode = source._scopedMode
       _actions = source._actions
       _menuSubtitle = source._menuSubtitle
       _initialLoaded = source._initialLoaded
@@ -5544,10 +5431,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 41: try { try decoder.decodeSingularStringField(value: &_storage._taskName) }()
         case 42: try { try decoder.decodeSingularMessageField(value: &_storage._creationFooter) }()
         case 43: try { try decoder.decodeSingularMessageField(value: &_storage._runOnceFooter) }()
-        case 44: try { try decoder.decodeSingularEnumField(value: &_storage._source) }()
         case 45: try { try decoder.decodeSingularMessageField(value: &_storage._takeover) }()
-        case 46: try { try decoder.decodeSingularStringField(value: &_storage._scopedSessionID) }()
-        case 47: try { try decoder.decodeSingularStringField(value: &_storage._scopedMode) }()
         case 48: try { try decoder.decodeSingularMessageField(value: &_storage._actions) }()
         case 49: try { try decoder.decodeSingularMessageField(value: &_storage._menuSubtitle) }()
         case 50: try { try decoder.decodeSingularBoolField(value: &_storage._initialLoaded) }()
@@ -5692,18 +5576,9 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._runOnceFooter {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 43)
       } }()
-      if _storage._source != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._source, fieldNumber: 44)
-      }
       try { if let v = _storage._takeover {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
       } }()
-      if !_storage._scopedSessionID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._scopedSessionID, fieldNumber: 46)
-      }
-      if !_storage._scopedMode.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._scopedMode, fieldNumber: 47)
-      }
       try { if let v = _storage._actions {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
       } }()
@@ -5765,10 +5640,7 @@ extension PBScheduleDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._taskName != rhs_storage._taskName {return false}
         if _storage._creationFooter != rhs_storage._creationFooter {return false}
         if _storage._runOnceFooter != rhs_storage._runOnceFooter {return false}
-        if _storage._source != rhs_storage._source {return false}
         if _storage._takeover != rhs_storage._takeover {return false}
-        if _storage._scopedSessionID != rhs_storage._scopedSessionID {return false}
-        if _storage._scopedMode != rhs_storage._scopedMode {return false}
         if _storage._actions != rhs_storage._actions {return false}
         if _storage._menuSubtitle != rhs_storage._menuSubtitle {return false}
         if _storage._initialLoaded != rhs_storage._initialLoaded {return false}
@@ -6278,7 +6150,7 @@ extension PBScheduleModeOptionView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleModelPanelView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}models_loading\0\u{3}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}panel_enabled\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}models_loading\0\u{3}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}panel_enabled\0\u{3}has_more_models\0")
 
   fileprivate class _StorageClass {
     var _modelsLoading: Bool = false
@@ -6289,6 +6161,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _effortChoices: [String] = []
     var _selectedEffort: String = String()
     var _panelEnabled: Bool = false
+    var _hasMoreModels_p: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6307,6 +6180,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _effortChoices = source._effortChoices
       _selectedEffort = source._selectedEffort
       _panelEnabled = source._panelEnabled
+      _hasMoreModels_p = source._hasMoreModels_p
     }
   }
 
@@ -6333,6 +6207,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 6: try { try decoder.decodeRepeatedStringField(value: &_storage._effortChoices) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._selectedEffort) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._panelEnabled) }()
+        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._hasMoreModels_p) }()
         default: break
         }
       }
@@ -6369,6 +6244,9 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if _storage._panelEnabled != false {
         try visitor.visitSingularBoolField(value: _storage._panelEnabled, fieldNumber: 8)
       }
+      if _storage._hasMoreModels_p != false {
+        try visitor.visitSingularBoolField(value: _storage._hasMoreModels_p, fieldNumber: 9)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6386,6 +6264,7 @@ extension PBScheduleModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._effortChoices != rhs_storage._effortChoices {return false}
         if _storage._selectedEffort != rhs_storage._selectedEffort {return false}
         if _storage._panelEnabled != rhs_storage._panelEnabled {return false}
+        if _storage._hasMoreModels_p != rhs_storage._hasMoreModels_p {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -6441,7 +6320,7 @@ extension PBScheduleFormNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleFormViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}mode\0\u{1}open\0\u{3}machine_id\0\u{3}task_id\0\u{3}session_id\0\u{3}project_key\0\u{3}lock_machine\0\u{1}message\0\u{3}message_valid\0\u{3}message_too_long\0\u{3}message_error\0\u{1}title\0\u{3}title_placeholder\0\u{3}auto_title\0\u{3}notify_on_finish\0\u{3}timing_summary\0\u{1}timing\0\u{3}project_name\0\u{3}project_short_path\0\u{3}has_project\0\u{3}project_choices\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}machine_choices\0\u{1}agent\0\u{3}agent_name\0\u{3}available_agents\0\u{1}model\0\u{1}effort\0\u{3}model_label\0\u{3}effort_label\0\u{3}model_panel\0\u{3}approval_mode\0\u{3}approval_mode_label\0\u{3}approval_mode_is_danger\0\u{3}mode_choices\0\u{3}requires_full_access_confirm\0\u{3}location_text\0\u{1}editable\0\u{3}can_submit\0\u{3}submit_label\0\u{3}submit_disabled_reason\0\u{3}has_unsaved_changes\0\u{1}notices\0\u{1}mutation\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}mode\0\u{1}open\0\u{3}machine_id\0\u{3}task_id\0\u{3}session_id\0\u{3}project_key\0\u{3}lock_machine\0\u{1}message\0\u{3}message_valid\0\u{3}message_too_long\0\u{3}message_error\0\u{1}title\0\u{3}title_placeholder\0\u{3}auto_title\0\u{3}notify_on_finish\0\u{3}timing_summary\0\u{1}timing\0\u{3}project_name\0\u{3}project_short_path\0\u{3}has_project\0\u{3}project_choices\0\u{3}machine_name\0\u{3}machine_selectable\0\u{3}machine_choices\0\u{1}agent\0\u{3}agent_name\0\u{3}available_agents\0\u{1}model\0\u{1}effort\0\u{3}model_label\0\u{3}effort_label\0\u{3}model_panel\0\u{3}approval_mode\0\u{3}approval_mode_label\0\u{3}approval_mode_is_danger\0\u{3}mode_choices\0\u{3}requires_full_access_confirm\0\u{3}location_text\0\u{1}editable\0\u{3}can_submit\0\u{3}submit_label\0\u{3}submit_disabled_reason\0\u{3}has_unsaved_changes\0\u{1}notices\0\u{1}mutation\0\u{3}full_access_confirm_title\0\u{3}full_access_confirm_body\0\u{3}full_access_confirm_action\0")
 
   fileprivate class _StorageClass {
     var _formKey: String = String()
@@ -6490,6 +6369,9 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _hasUnsavedChanges_p: Bool = false
     var _notices: [PBScheduleFormNoticeView] = []
     var _mutation: PBScheduleMutationView? = nil
+    var _fullAccessConfirmTitle: PBCoreText? = nil
+    var _fullAccessConfirmBody: PBCoreText? = nil
+    var _fullAccessConfirmAction: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -6546,6 +6428,9 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _hasUnsavedChanges_p = source._hasUnsavedChanges_p
       _notices = source._notices
       _mutation = source._mutation
+      _fullAccessConfirmTitle = source._fullAccessConfirmTitle
+      _fullAccessConfirmBody = source._fullAccessConfirmBody
+      _fullAccessConfirmAction = source._fullAccessConfirmAction
     }
   }
 
@@ -6610,6 +6495,9 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 44: try { try decoder.decodeSingularBoolField(value: &_storage._hasUnsavedChanges_p) }()
         case 45: try { try decoder.decodeRepeatedMessageField(value: &_storage._notices) }()
         case 46: try { try decoder.decodeSingularMessageField(value: &_storage._mutation) }()
+        case 47: try { try decoder.decodeSingularMessageField(value: &_storage._fullAccessConfirmTitle) }()
+        case 48: try { try decoder.decodeSingularMessageField(value: &_storage._fullAccessConfirmBody) }()
+        case 49: try { try decoder.decodeSingularMessageField(value: &_storage._fullAccessConfirmAction) }()
         default: break
         }
       }
@@ -6760,6 +6648,15 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._mutation {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
       } }()
+      try { if let v = _storage._fullAccessConfirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
+      } }()
+      try { if let v = _storage._fullAccessConfirmBody {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 48)
+      } }()
+      try { if let v = _storage._fullAccessConfirmAction {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 49)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6815,6 +6712,9 @@ extension PBScheduleFormViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._hasUnsavedChanges_p != rhs_storage._hasUnsavedChanges_p {return false}
         if _storage._notices != rhs_storage._notices {return false}
         if _storage._mutation != rhs_storage._mutation {return false}
+        if _storage._fullAccessConfirmTitle != rhs_storage._fullAccessConfirmTitle {return false}
+        if _storage._fullAccessConfirmBody != rhs_storage._fullAccessConfirmBody {return false}
+        if _storage._fullAccessConfirmAction != rhs_storage._fullAccessConfirmAction {return false}
         return true
       }
       if !storagesAreEqual {return false}

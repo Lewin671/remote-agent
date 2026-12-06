@@ -635,6 +635,7 @@ describe("golden SessionScreenView layout and interaction", () => {
           onSelectAgent: vi.fn(),
           onOpenConfig: vi.fn(),
           onSubmit,
+          onRetryMutation: vi.fn(),
           onAbandonMutation: vi.fn(),
         }}
       />,

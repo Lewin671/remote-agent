@@ -22,8 +22,6 @@ public  final class ScheduleDetailViewModel extends
     message_ = "";
     targetSessionId_ = "";
     taskName_ = "";
-    scopedSessionId_ = "";
-    scopedMode_ = "";
   }
   private int bitField0_;
   public static final int FOUND_FIELD_NUMBER = 1;
@@ -1781,48 +1779,6 @@ public  final class ScheduleDetailViewModel extends
     bitField0_ = (bitField0_ & ~0x00040000);
   }
 
-  public static final int SOURCE_FIELD_NUMBER = 44;
-  private int source_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   * @return The enum numeric value on the wire for source.
-   */
-  @java.lang.Override
-  public int getSourceValue() {
-    return source_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   * @return The source.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleSource getSource() {
-    io.github.lewin671.remoteagent.core.proto.ScheduleSource result = io.github.lewin671.remoteagent.core.proto.ScheduleSource.forNumber(source_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ScheduleSource.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   * @param value The enum numeric value on the wire for source to set.
-   */
-  private void setSourceValue(int value) {
-      source_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   * @param value The source to set.
-   */
-  private void setSource(io.github.lewin671.remoteagent.core.proto.ScheduleSource value) {
-    source_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   */
-  private void clearSource() {
-
-    source_ = 0;
-  }
-
   public static final int TAKEOVER_FIELD_NUMBER = 45;
   private io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView takeover_;
   /**
@@ -1869,102 +1825,6 @@ public  final class ScheduleDetailViewModel extends
   private void clearTakeover() {
     takeover_ = null;
     bitField0_ = (bitField0_ & ~0x00080000);
-  }
-
-  public static final int SCOPED_SESSION_ID_FIELD_NUMBER = 46;
-  private java.lang.String scopedSessionId_;
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   * @return The scopedSessionId.
-   */
-  @java.lang.Override
-  public java.lang.String getScopedSessionId() {
-    return scopedSessionId_;
-  }
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   * @return The bytes for scopedSessionId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getScopedSessionIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(scopedSessionId_);
-  }
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   * @param value The scopedSessionId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScopedSessionId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    scopedSessionId_ = value;
-  }
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   */
-  private void clearScopedSessionId() {
-
-    scopedSessionId_ = getDefaultInstance().getScopedSessionId();
-  }
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   * @param value The bytes for scopedSessionId to set.
-   */
-  private void setScopedSessionIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    scopedSessionId_ = value.toStringUtf8();
-
-  }
-
-  public static final int SCOPED_MODE_FIELD_NUMBER = 47;
-  private java.lang.String scopedMode_;
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   * @return The scopedMode.
-   */
-  @java.lang.Override
-  public java.lang.String getScopedMode() {
-    return scopedMode_;
-  }
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   * @return The bytes for scopedMode.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getScopedModeBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(scopedMode_);
-  }
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   * @param value The scopedMode to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScopedMode(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    scopedMode_ = value;
-  }
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   */
-  private void clearScopedMode() {
-
-    scopedMode_ = getDefaultInstance().getScopedMode();
-  }
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   * @param value The bytes for scopedMode to set.
-   */
-  private void setScopedModeBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    scopedMode_ = value.toStringUtf8();
-
   }
 
   public static final int ACTIONS_FIELD_NUMBER = 48;
@@ -3970,52 +3830,6 @@ public  final class ScheduleDetailViewModel extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-     * @return The enum numeric value on the wire for source.
-     */
-    @java.lang.Override
-    public int getSourceValue() {
-      return instance.getSourceValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-     * @param value The source to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSourceValue(int value) {
-      copyOnWrite();
-      instance.setSourceValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-     * @return The source.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleSource getSource() {
-      return instance.getSource();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-     * @param value The enum numeric value on the wire for source to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSource(io.github.lewin671.remoteagent.core.proto.ScheduleSource value) {
-      copyOnWrite();
-      instance.setSource(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSource() {
-      copyOnWrite();
-      instance.clearSource();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
      */
     @java.lang.Override
@@ -4059,104 +3873,6 @@ public  final class ScheduleDetailViewModel extends
      */
     public Builder clearTakeover() {  copyOnWrite();
       instance.clearTakeover();
-      return this;
-    }
-
-    /**
-     * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-     * @return The scopedSessionId.
-     */
-    @java.lang.Override
-    public java.lang.String getScopedSessionId() {
-      return instance.getScopedSessionId();
-    }
-    /**
-     * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-     * @return The bytes for scopedSessionId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getScopedSessionIdBytes() {
-      return instance.getScopedSessionIdBytes();
-    }
-    /**
-     * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-     * @param value The scopedSessionId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScopedSessionId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setScopedSessionId(value);
-      return this;
-    }
-    /**
-     * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearScopedSessionId() {
-      copyOnWrite();
-      instance.clearScopedSessionId();
-      return this;
-    }
-    /**
-     * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-     * @param value The bytes for scopedSessionId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScopedSessionIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setScopedSessionIdBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-     * @return The scopedMode.
-     */
-    @java.lang.Override
-    public java.lang.String getScopedMode() {
-      return instance.getScopedMode();
-    }
-    /**
-     * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-     * @return The bytes for scopedMode.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getScopedModeBytes() {
-      return instance.getScopedModeBytes();
-    }
-    /**
-     * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-     * @param value The scopedMode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScopedMode(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setScopedMode(value);
-      return this;
-    }
-    /**
-     * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearScopedMode() {
-      copyOnWrite();
-      instance.clearScopedMode();
-      return this;
-    }
-    /**
-     * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-     * @param value The bytes for scopedMode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScopedModeBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setScopedModeBytes(value);
       return this;
     }
 
@@ -4343,23 +4059,20 @@ public  final class ScheduleDetailViewModel extends
             "taskName_",
             "creationFooter_",
             "runOnceFooter_",
-            "source_",
             "takeover_",
-            "scopedSessionId_",
-            "scopedMode_",
             "actions_",
             "menuSubtitle_",
             "initialLoaded_",
           };
           java.lang.String info =
-              "\u00002\u0000\u0001\u000122\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
+              "\u0000/\u0000\u0001\u00012/\u0000\u0001\u0000\u0001\u0007\u0002\u0007\u0003\u1009" +
               "\u0000\u0004\u0208\u0005\u0208\u0006\u0003\u0007\u0208\b\u1009\u0001\t\u1009\u0002" +
               "\n\u0007\u000b\u0007\f\u0007\r\u1009\u0003\u000e\u1009\u0004\u000f\u0007\u0010\u1009" +
               "\u0005\u0011\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\u001b\u0015\u0004" +
               "\u0016\u0007\u0017\u0007\u0018\u1009\t\u0019\u1009\n\u001a\u0007\u001b\u1009\u000b" +
               "\u001c\u0208\u001d\u1009\f\u001e\u0007\u001f\u0007 \u1009\r!\f\"\u0208#\u1009\u000e" +
               "$\u1009\u000f%\u0007&\u1009\u0010\'\u0007(\u0007)\u0208*\u1009\u0011+\u1009\u0012" +
-              ",\f-\u1009\u0013.\u0208/\u02080\u1009\u00141\u1009\u00152\u0007";
+              "-\u1009\u00130\u1009\u00141\u1009\u00152\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

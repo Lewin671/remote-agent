@@ -567,6 +567,7 @@
 "modes_title" = "审批模式";
 "new_session_abandon_start" = "放弃这次启动";
 "new_session_account_no_auto" = "当前账户不支持自动模式，而 %1$@ 的新项目默认审批模式是自动。到「设置 › 这台电脑」改默认后再开始";
+"new_session_android_abandon" = "放弃";
 "new_session_attachments_moved" = "已换到 %1$@，附件正在重新上传";
 "new_session_change_defaults" = "去改默认";
 "new_session_change_machine" = "换电脑";
@@ -837,6 +838,7 @@
 "schedule_next" = "下次 %1$@";
 "schedule_next_run_pending" = "下次待定";
 "schedule_no_approval_is_required_for_any_operation_whenever_this" = "任务每次运行时，所有操作都不审批。";
+"schedule_no_approval_will_be_required_for_future_runs_existing" = "以后每次运行都不审批。已开出的对话不变。";
 "schedule_no_new_results" = "没有新结果";
 "schedule_no_notification" = "没有通知";
 "schedule_no_results_yet" = "还没有结果";

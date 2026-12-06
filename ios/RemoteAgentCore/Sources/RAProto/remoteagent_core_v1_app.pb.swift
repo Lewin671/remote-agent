@@ -2768,28 +2768,12 @@ public struct PBCoreScheduleEvent: Sendable {
     set {event = .scheduleOperate(newValue)}
   }
 
-  public var scheduleRename: PBScheduleTaskStringAction {
-    get {
-      if case .scheduleRename(let v)? = event {return v}
-      return PBScheduleTaskStringAction()
-    }
-    set {event = .scheduleRename(newValue)}
-  }
-
   public var scheduleSetNotify: PBScheduleTaskBoolAction {
     get {
       if case .scheduleSetNotify(let v)? = event {return v}
       return PBScheduleTaskBoolAction()
     }
     set {event = .scheduleSetNotify(newValue)}
-  }
-
-  public var scheduleUpdateMessage: PBScheduleTaskStringAction {
-    get {
-      if case .scheduleUpdateMessage(let v)? = event {return v}
-      return PBScheduleTaskStringAction()
-    }
-    set {event = .scheduleUpdateMessage(newValue)}
   }
 
   public var scheduleAbandonMutation: PBScheduleMutationRef {
@@ -2925,9 +2909,7 @@ public struct PBCoreScheduleEvent: Sendable {
     case scheduleDetailShowAllRuns(PBScheduleTaskBoolAction)
     case scheduleDetailOpenRun(PBScheduleTaskStringAction)
     case scheduleOperate(PBScheduleOperateAction)
-    case scheduleRename(PBScheduleTaskStringAction)
     case scheduleSetNotify(PBScheduleTaskBoolAction)
-    case scheduleUpdateMessage(PBScheduleTaskStringAction)
     case scheduleAbandonMutation(PBScheduleMutationRef)
     case scheduleRetryMutation(PBScheduleMutationRef)
     case scheduleFormOpen(PBScheduleFormOpenAction)
@@ -9704,7 +9686,7 @@ extension PBCoreMediaEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
 
 extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{4}\u{2}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{3}schedule_rename\0\u{3}schedule_set_notify\0\u{3}schedule_update_message\0\u{3}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0\u{b}schedule_set_visible_session\0\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}schedule_cache_loaded\0\u{3}schedule_cache_written\0\u{3}schedule_seen_loaded\0\u{3}schedule_local_context\0\u{3}schedule_refresh\0\u{4}\u{2}schedule_list_open\0\u{3}schedule_select_task\0\u{3}schedule_toggle_ended\0\u{3}schedule_mark_read\0\u{3}schedule_mark_unread\0\u{3}schedule_detail_open\0\u{3}schedule_detail_hide\0\u{3}schedule_detail_close\0\u{3}schedule_detail_show_latest_result\0\u{3}schedule_detail_toggle_quiet_group\0\u{3}schedule_detail_show_all_runs\0\u{3}schedule_detail_open_run\0\u{3}schedule_operate\0\u{4}\u{2}schedule_set_notify\0\u{4}\u{2}schedule_abandon_mutation\0\u{3}schedule_retry_mutation\0\u{3}schedule_form_open\0\u{3}schedule_form_close\0\u{3}schedule_form_set_message\0\u{3}schedule_form_set_title\0\u{3}schedule_form_set_notify\0\u{3}schedule_form_select_project\0\u{3}schedule_form_select_machine\0\u{3}schedule_form_select_agent\0\u{3}schedule_form_select_model\0\u{3}schedule_form_update_timing\0\u{3}schedule_form_submit\0\u{3}schedule_form_retry_models\0\u{b}schedule_set_visible_session\0\u{b}schedule_rename\0\u{b}schedule_update_message\0\u{c}\u{6}\u{1}\u{c}\u{14}\u{1}\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9946,19 +9928,6 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.event = .scheduleOperate(v)
         }
       }()
-      case 20: try {
-        var v: PBScheduleTaskStringAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .scheduleRename(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .scheduleRename(v)
-        }
-      }()
       case 21: try {
         var v: PBScheduleTaskBoolAction?
         var hadOneofValue = false
@@ -9970,19 +9939,6 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .scheduleSetNotify(v)
-        }
-      }()
-      case 22: try {
-        var v: PBScheduleTaskStringAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .scheduleUpdateMessage(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .scheduleUpdateMessage(v)
         }
       }()
       case 23: try {
@@ -10250,17 +10206,9 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       guard case .scheduleOperate(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
     }()
-    case .scheduleRename?: try {
-      guard case .scheduleRename(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
-    }()
     case .scheduleSetNotify?: try {
       guard case .scheduleSetNotify(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 21)
-    }()
-    case .scheduleUpdateMessage?: try {
-      guard case .scheduleUpdateMessage(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 22)
     }()
     case .scheduleAbandonMutation?: try {
       guard case .scheduleAbandonMutation(let v)? = self.event else { preconditionFailure() }

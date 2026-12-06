@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import {
   ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeKind, ScheduleFormNoticeSeverity,
-  ScheduleIntervalUnit, ScheduleOperationKind, ScheduleRunStatus, ScheduleSource,
+  ScheduleIntervalUnit, ScheduleMenuItemKind, ScheduleOperationKind, ScheduleRunStatus,
   ScheduleTargetType, ScheduleTimingEnd, ScheduleTimingKind, ScheduleTone,
   type ScheduleFormViewModel, type ScheduleMutationView, type ScheduleResultCardView,
   type ScheduleDetailViewModel, type ScheduleSessionStripViewModel, type SchedulesViewModel,
@@ -43,8 +43,24 @@ function ChoiceRow({ label, sub, selected, disabled, danger, end = "check", onCl
   );
 }
 
-function FullAccessAlert({ onCancel, onConfirm }: { onCancel: () => void; onConfirm: () => void }) {
-  return <Alert title={t("schedule.run_with_full_access")} text={t("schedule.no_approval_will_be_required_for_future_runs_existing")} ok={t("modes.full_access")} danger onCancel={onCancel} onOk={onConfirm} />;
+function FullAccessAlert({ vm, onCancel, onConfirm }: { vm: ScheduleFormViewModel; onCancel: () => void; onConfirm: () => void }) {
+  return <Alert title={renderText(vm.fullAccessConfirmTitle)} text={renderText(vm.fullAccessConfirmBody)} ok={renderText(vm.fullAccessConfirmAction)} danger onCancel={onCancel} onOk={onConfirm} />;
+}
+
+function ScheduleMutationBanner({ mutation, onRetry, onAbandon }: {
+  mutation?: ScheduleMutationView; onRetry?: () => void; onAbandon?: () => void;
+}) {
+  const err = renderText(mutation?.error), notice = renderText(mutation?.notice), hint = mutation?.frozen ? renderText(mutation.frozenHint) : "";
+  const retry = mutation?.canRetry && onRetry ? renderText(mutation.retryLabel) : "";
+  const abandon = mutation?.canAbandon && onAbandon ? renderText(mutation.abandonLabel) : "";
+  if (!err && !notice && !hint && !retry && !abandon) return null;
+  return (
+    <>
+      {err && <Banner kind="err">{err}</Banner>}
+      {notice && <Banner>{notice}</Banner>}
+      {(hint || retry || abandon) && <div className="banner warn"><span>{hint}</span>{retry && <button onClick={onRetry}>{retry}</button>}{abandon && <button onClick={onAbandon}>{abandon}</button>}</div>}
+    </>
+  );
 }
 
 // --- Browser WASM Intl timezone & DST resolution (WASM builds lack tzdata) ---
@@ -144,55 +160,56 @@ export interface ScheduleListActions {
   onRetryMachine(machineId: string): void;
 }
 
+const MENU_OPS: Partial<Record<ScheduleMenuItemKind, ScheduleOperationKind>> = {
+  [ScheduleMenuItemKind.RUN_NOW]: ScheduleOperationKind.RUN,
+  [ScheduleMenuItemKind.PAUSE]: ScheduleOperationKind.PAUSE,
+  [ScheduleMenuItemKind.RESUME]: ScheduleOperationKind.RECOVER,
+};
+
 export function ScheduleMenu({
-  title, subtitle, actions, contextMenu = false, mutation, anchor, onClose,
-  onRunNow, onToggle, onMarkRead, onMarkUnread, onDelete, onAbandonMutation,
+  title, subtitle, actions, mutation, anchor, onClose,
+  onOperate, onMarkRead, onMarkUnread, onRetryMutation, onAbandonMutation,
 }: {
-  title: string; subtitle: string; actions?: ScheduleTaskActionsView; contextMenu?: boolean;
+  title: string; subtitle: string; actions?: ScheduleTaskActionsView;
   mutation?: ScheduleMutationView; anchor?: React.RefObject<HTMLElement | null>; onClose: () => void;
-  onRunNow: () => void; onToggle: () => void; onMarkRead: () => void; onMarkUnread: () => void; onDelete: () => void; onAbandonMutation?: () => void;
+  onOperate: (op: ScheduleOperationKind) => void; onMarkRead: () => void; onMarkUnread: () => void;
+  onRetryMutation?: () => void; onAbandonMutation?: () => void;
 }) {
   const [deleting, setDeleting] = useState(false);
-  const busy = !!mutation?.busy, frozen = !!mutation?.frozen;
+  const busy = !!mutation?.busy;
   if (deleting) {
     return (
       <Alert title={t("schedule.delete_task_schedules")} text={t("schedule.stops_automatic_runs_existing_conversations_remain")} ok={t("schedule.delete")} danger
-        onCancel={() => !busy && setDeleting(false)} onOk={() => { setDeleting(false); onDelete(); onClose(); }} />
+        onCancel={() => !busy && setDeleting(false)} onOk={() => { setDeleting(false); onOperate(ScheduleOperationKind.CANCEL); onClose(); }} />
     );
   }
-  const readAction = (actions?.canMarkRead || actions?.canMarkUnread) ? (
-    <button className="mi" role="menuitem" disabled={busy} onClick={() => { if (actions.canMarkRead) onMarkRead(); else onMarkUnread(); onClose(); }}>
-      <span className="mt">{actions.canMarkRead ? t("schedule.mark_as_read") : t("schedule.mark_as_unread")}</span>
-    </button>
-  ) : null;
-  const toggleLabel = renderText(actions?.toggleLabel) || (actions?.isResumeAction ? t("schedule.resume") : t("schedule.pause"));
+  const groups: Array<Array<{ kind: ScheduleMenuItemKind; group: number; cls: string; enabled: boolean; text: string; sub: string }>> = [];
+  for (const item of actions?.menuItems ?? []) {
+    const cls = "mi" + (item.kind === ScheduleMenuItemKind.DELETE ? " danger" : "") + (!item.enabled ? " dis" : "");
+    const row = { kind: item.kind, group: item.group, cls, enabled: item.enabled, text: renderText(item.label), sub: renderText(item.noteText) };
+    if (!groups.length || groups.at(-1)![0].group !== item.group) groups.push([row]);
+    else groups.at(-1)!.push(row);
+  }
+  const trigger = (kind: ScheduleMenuItemKind) => {
+    if (kind === ScheduleMenuItemKind.DELETE) { setDeleting(true); return; }
+    onClose();
+    if (kind === ScheduleMenuItemKind.MARK_READ) onMarkRead();
+    else if (kind === ScheduleMenuItemKind.MARK_UNREAD) onMarkUnread();
+    else if (MENU_OPS[kind] !== undefined) onOperate(MENU_OPS[kind]!);
+  };
   return (
     <Sheet onClose={() => !busy && onClose()} className="menu schedule-menu" anchor={anchor}>
       <div className="menu-info"><b>{title}</b>{subtitle}</div>
-      <div className="list" role="menu">
-        {contextMenu && readAction}
-        <button className="mi" role="menuitem" disabled={busy || frozen || !actions?.canRunNow} onClick={() => { onClose(); onRunNow(); }}>
-          <span className="mt">{t("schedule.run_once_now")}</span>
-        </button>
-        {!contextMenu && readAction}
-        {actions?.showToggleAction && (
-          <button className="mi" role="menuitem" disabled={busy || frozen || !actions.canToggle} onClick={() => { onClose(); onToggle(); }}>
-            <span className="mt">{toggleLabel}</span>
-          </button>
-        )}
-      </div>
-      {actions?.canDelete !== undefined && (
-        <div className="list" role="menu">
-          <button className="mi danger" role="menuitem" disabled={busy || frozen || !actions.canDelete} onClick={() => setDeleting(true)}>
-            <span className="mt">{t("schedule.delete_task")}</span>
-          </button>
+      {groups.map((group, gi) => (
+        <div className="list" role="menu" key={gi}>
+          {group.map((row) => (
+            <button key={row.kind} className={row.cls} role="menuitem" disabled={!row.enabled} onClick={() => trigger(row.kind)}>
+              <div className="mt">{row.text}{row.sub && <div className="md">{row.sub}</div>}</div>
+            </button>
+          ))}
         </div>
-      )}
-      {frozen && (
-        <Banner kind="warn" action={onAbandonMutation ? t("common.cancel") : undefined} onAction={onAbandonMutation}>
-          {renderText(mutation?.frozenHint) || t("schedule.the_previous_operation_s_result_is_unconfirmed_verify_the")}
-        </Banner>
-      )}
+      ))}
+      {mutation?.frozen && <ScheduleMutationBanner mutation={mutation} onRetry={onRetryMutation} onAbandon={onAbandonMutation} />}
     </Sheet>
   );
 }
@@ -231,12 +248,10 @@ export function ScheduleItemRow({ item, layout, gut = false, selected: selectedP
         </button>
       )}
       {menuOpen && (
-        <ScheduleMenu title={item.title} subtitle={renderText(item.menuSubtitle)} actions={item.actions} contextMenu anchor={wrap} onClose={() => setMenuOpen(false)}
-          onRunNow={() => actions.onOperate(item.machineId, item.taskId, ScheduleOperationKind.RUN)}
-          onToggle={() => actions.onOperate(item.machineId, item.taskId, item.actions?.isResumeAction ? ScheduleOperationKind.RECOVER : ScheduleOperationKind.PAUSE)}
+        <ScheduleMenu title={item.title} subtitle={renderText(item.menuSubtitle)} actions={item.actions} anchor={wrap} onClose={() => setMenuOpen(false)}
+          onOperate={(op) => actions.onOperate(item.machineId, item.taskId, op)}
           onMarkRead={() => actions.onMarkRead(item.machineId, item.taskId)}
-          onMarkUnread={() => actions.onMarkUnread(item.machineId, item.taskId, isSelected)}
-          onDelete={() => actions.onOperate(item.machineId, item.taskId, ScheduleOperationKind.CANCEL)} />
+          onMarkUnread={() => actions.onMarkUnread(item.machineId, item.taskId, isSelected)} />
       )}
     </div>
   );
@@ -553,11 +568,13 @@ function TimingSheetForm({ host, form, submitOnApply = false, onApplied, onClose
 
 // --- Shared Target & Config Modals ---
 
-function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectModel, onRetryModels, onDone, onClose }: {
+function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectModel, onRetryModels, onRetryMutation, onAbandonMutation, onDone, onClose }: {
   vm: ScheduleFormViewModel; focusMode?: boolean; onSelectMachine?: (machineId: string) => void;
-  onSelectModel: (model: string, effort: string, mode?: ApprovalMode) => void; onRetryModels: () => void; onDone?: () => void; onClose: () => void;
+  onSelectModel: (model: string, effort: string, mode?: ApprovalMode) => void; onRetryModels: () => void;
+  onRetryMutation?: () => void; onAbandonMutation?: () => void; onDone?: () => void; onClose: () => void;
 }) {
   const [pickingMachine, setPickingMachine] = useState(false);
+  const [showAllModels, setShowAllModels] = useState(false);
   const panel = vm.modelPanel, enabled = !!panel?.panelEnabled, busy = !!vm.mutation?.busy;
   if (pickingMachine && onSelectMachine) {
     return (
@@ -571,17 +588,19 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
       </Sheet>
     );
   }
+  const shownModels = showAllModels ? (panel?.models ?? []) : (panel?.models ?? []).filter((m) => !m.hiddenWhenFolded);
   const modelChoices = [
     ...(panel?.defaultModelLabel ? [{ value: "", label: renderText(panel.defaultModelLabel), selected: !!panel.defaultModelChecked, meta: "" }] : []),
-    ...(panel?.models ?? []).map((m) => ({ value: m.slug, label: m.displayName, selected: m.checked, meta: renderText(m.fixedEffortNote) })),
+    ...shownModels.map((m) => ({ value: m.slug, label: m.displayName, selected: m.checked, meta: renderText(m.fixedEffortNote) })),
   ];
-  const errText = renderText(panel?.modelsError) || renderText(vm.mutation?.error);
+  const modelsErr = renderText(panel?.modelsError);
   return (
     <Sheet onClose={() => !busy && onClose()} dirty={!!onDone && vm.hasUnsavedChanges} title={focusMode ? t("new_session.permissions") : t("schedule.model_and_permissions")}
-      action={{ label: onDone ? (renderText(vm.submitLabel) || t("common.save")) : t("common.done"), disabled: busy || (!!onDone && !vm.canSubmit), onClick: onDone ?? onClose }}>
+      action={{ label: onDone ? renderText(vm.submitLabel) : t("common.done"), disabled: !!onDone && !vm.canSubmit, onClick: onDone ?? onClose }}>
+      {onDone && <ScheduleMutationBanner mutation={vm.mutation} onRetry={onRetryMutation} onAbandon={onAbandonMutation} />}
       {!focusMode && vm.machineSelectable && vm.machineChoices.length > 1 && onSelectMachine && (
         <div className="list" style={{ marginBottom: 10 }}>
-          <button className="mi" disabled={!vm.editable || busy} onClick={() => setPickingMachine(true)}>
+          <button className="mi" disabled={!vm.editable} onClick={() => setPickingMachine(true)}>
             <span className="mt">{t("common.machine")}</span><span className="v">{vm.machineName}</span><ChevronRight className="chev" />
           </button>
         </div>
@@ -592,7 +611,7 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
           <div className="list">
             {vm.modeChoices.map((mc) => (
               <ChoiceRow key={mc.mode} label={renderText(mc.label)} sub={!mc.enabled ? renderText(mc.disabledReason) : undefined}
-                selected={mc.selected} disabled={!mc.enabled || !vm.editable || busy} danger={mc.isDanger} onClick={() => onSelectModel(vm.model, vm.effort, mc.mode)} />
+                selected={mc.selected} disabled={!mc.enabled || !vm.editable} danger={mc.isDanger} onClick={() => onSelectModel(vm.model, vm.effort, mc.mode)} />
             ))}
           </div>
         </>
@@ -608,6 +627,7 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
                 <ChoiceRow key={m.value || "__default"} label={m.label} sub={m.meta} selected={m.selected} disabled={!enabled}
                   onClick={() => onSelectModel(m.value, vm.effort)} />
               ))}
+              {!showAllModels && panel.hasMoreModels && <ChoiceRow label={t("models.all")} end="chev" onClick={() => setShowAllModels(true)} />}
             </div>
           )}
           {panel.effortChoices.length > 0 && (
@@ -616,10 +636,9 @@ function ScheduleConfigSheet({ vm, focusMode = false, onSelectMachine, onSelectM
                 options={panel.effortChoices.map((v) => ({ value: v, label: v, disabled: !enabled }))} />
             </div>
           )}
-          {errText && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{errText}</Banner>}
+          {modelsErr && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{modelsErr}</Banner>}
         </>
       )}
-      {focusMode && errText && <Banner kind="err">{errText}</Banner>}
     </Sheet>
   );
 }
@@ -675,20 +694,18 @@ function ScheduleProjectSheet({ host, vm, onPickProject, onClose }: {
 function TargetFields({ vm, showMachine = false, onOpenProject, onSelectAgent, onOpenConfig }: {
   vm: ScheduleFormViewModel; showMachine?: boolean; onOpenProject: () => void; onSelectAgent?: (a: Agent) => void; onOpenConfig: () => void;
 }) {
-  const modelPermLabel = [
-    ...(showMachine ? [vm.machineName] : []),
-    renderText(vm.modelLabel) || t("new_session.default_model"),
-    renderText(vm.approvalModeLabel) || t("schedule.select_permissions"),
-  ].filter(Boolean).join(" · ");
+  const head = [showMachine ? vm.machineName : "", renderText(vm.modelLabel)].filter(Boolean).join(" · ");
+  const modeLabel = renderText(vm.approvalModeLabel);
   return (
     <>
-      <Field name={t("schedule.project")} value={renderText(vm.projectName) || t("schedule.android_choose_a_project")} onClick={onOpenProject} />
+      <Field name={t("schedule.project")} value={renderText(vm.projectName)} onClick={onOpenProject} />
       {vm.hasProject && (
         <>
           <Field name="CLI" value={vm.availableAgents.length > 1 && onSelectAgent
             ? <Segmented label="CLI" value={String(vm.agent)} onChange={(v) => onSelectAgent(Number(v) as Agent)} options={vm.availableAgents.map((a) => ({ value: String(a.agent), label: a.displayName }))} />
             : vm.agentName} />
-          <Field name={showMachine ? t("schedule.computer_and_model") : t("schedule.model_and_permissions")} value={modelPermLabel} onClick={onOpenConfig} />
+          <Field name={showMachine ? t("schedule.computer_and_model") : t("schedule.model_and_permissions")}
+            value={<>{head}{head && modeLabel ? " · " : ""}{modeLabel && <span className={vm.approvalModeIsDanger ? "red" : ""}>{modeLabel}</span>}</>} onClick={onOpenConfig} />
         </>
       )}
     </>
@@ -698,9 +715,12 @@ function TargetFields({ vm, showMachine = false, onOpenProject, onSelectAgent, o
 function ScheduleTargetEditorSheet({ host, vm, onClose }: { host: CoreHost; vm: ScheduleFormViewModel; onClose: () => void }) {
   const [sub, setSub] = useState<"" | "project" | "config">(vm.mode === ScheduleFormMode.EDIT_MODE ? "config" : "");
   const [confirmFull, setConfirmFull] = useState(false);
-  const busy = !!vm.mutation?.busy, errText = renderText(vm.mutation?.error);
+  const busy = !!vm.mutation?.busy;
   const submit = () => (vm.requiresFullAccessConfirm ? setConfirmFull(true) : host.scheduleFormSubmit(vm.formKey, false));
-  const confirmModal = confirmFull && <FullAccessAlert onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); host.scheduleFormSubmit(vm.formKey, true); }} />;
+  const retryMut = () => host.scheduleRetryMutation(vm.machineId, vm.taskId, vm.formKey);
+  const abandonMut = () => host.scheduleAbandonMutation(vm.machineId, vm.taskId, vm.formKey);
+  const onCancelFull = () => setConfirmFull(false);
+  const onConfirmFull = () => { setConfirmFull(false); host.scheduleFormSubmit(vm.formKey, true); };
 
   if (sub === "project") return <ScheduleProjectSheet host={host} vm={vm} onPickProject={(key, mid) => host.scheduleFormSelectProject(vm.formKey, key, mid)} onClose={() => setSub("")} />;
   if (sub === "config") {
@@ -709,20 +729,21 @@ function ScheduleTargetEditorSheet({ host, vm, onClose }: { host: CoreHost; vm: 
         <ScheduleConfigSheet vm={vm} focusMode={vm.mode === ScheduleFormMode.EDIT_MODE}
           onSelectModel={(model, effort, mode) => host.scheduleFormSelectModel(vm.formKey, model, effort, mode)}
           onRetryModels={() => host.scheduleFormRetryModels(vm.formKey)}
+          onRetryMutation={retryMut} onAbandonMutation={abandonMut}
           onDone={vm.mode === ScheduleFormMode.EDIT_MODE ? submit : undefined}
           onClose={() => (vm.mode === ScheduleFormMode.EDIT_MODE ? onClose() : setSub(""))} />
-        {confirmModal}
+        {confirmFull && <FullAccessAlert vm={vm} onCancel={onCancelFull} onConfirm={onConfirmFull} />}
       </>
     );
   }
   return (
-    <Sheet onClose={() => !busy && onClose()} dirty={vm.hasUnsavedChanges} title={t("schedule.run_in")} action={{ label: renderText(vm.submitLabel) || t("common.save"), disabled: busy || !vm.editable || !vm.canSubmit, onClick: submit }}>
+    <Sheet onClose={() => !busy && onClose()} dirty={vm.hasUnsavedChanges} title={t("schedule.run_in")} action={{ label: renderText(vm.submitLabel), disabled: !vm.canSubmit, onClick: submit }}>
+      <ScheduleMutationBanner mutation={vm.mutation} onRetry={retryMut} onAbandon={abandonMut} />
       <div className="grp">
         <TargetFields vm={vm} onOpenProject={() => setSub("project")} onSelectAgent={(a) => host.scheduleFormSelectAgent(vm.formKey, a)} onOpenConfig={() => setSub("config")} />
       </div>
       <p className="hint">{t("schedule.only_changes_this_task_it_still_runs_on_the")}</p>
-      {errText && <Banner kind="err">{errText}</Banner>}
-      {confirmModal}
+      {confirmFull && <FullAccessAlert vm={vm} onCancel={onCancelFull} onConfirm={onConfirmFull} />}
     </Sheet>
   );
 }
@@ -740,14 +761,14 @@ function TaskNameDialog({ vm, onSetTitle, onSave, onClose }: { vm: ScheduleFormV
     <div className="overlay" ref={root}>
       <div className="dim" onClick={() => !busy && onClose()} />
       <form className="dialog rename" role="dialog" aria-modal="true" aria-label={t("schedule.rename_task")}
-        onSubmit={(e) => { e.preventDefault(); if (!busy) onSave(); }}>
+        onSubmit={(e) => { e.preventDefault(); if (vm.canSubmit) onSave(); }}>
         <h5>{t("schedule.rename_task")}</h5>
         <input ref={input} className="field" aria-label={t("schedule.task_name")} placeholder={t("schedule.leave_blank_to_use_the_message_s_first_sentence")}
-          enterKeyHint="done" value={vm.title} onChange={(e) => onSetTitle(e.target.value)} />
+          enterKeyHint="done" readOnly={!vm.editable} value={vm.title} onChange={(e) => onSetTitle(e.target.value)} />
         {errText ? <p className="red">{t("settings.save_error", { reason: errText })}</p> : <p>{t("schedule.saving_blank_uses_the_message_s_first_sentence")}</p>}
         <div className="btns">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
-          <button type="submit" className="btn pri" disabled={busy}>{busy ? t("common.saving") : t("common.save")}</button>
+          <button type="submit" className="btn pri" disabled={!vm.canSubmit}>{renderText(vm.submitLabel)}</button>
         </div>
       </form>
     </div>
@@ -853,11 +874,10 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
       </div>
     );
   }
-  const busy = !!vm.mutation?.busy, frozen = !!vm.mutation?.frozen;
-  const mutErr = renderText(vm.mutation?.error), machineErr = renderText(vm.machineError), takeover = vm.takeover;
-  const canEditDef = !!vm.actions?.canEditDefinition && !busy && !frozen;
-  const canRename = !!vm.actions?.canRename && !busy && !frozen;
-  const canToggleNotify = !!vm.actions?.canToggleNotify && !busy && !frozen;
+  const machineErr = renderText(vm.machineError), takeover = vm.takeover;
+  const canEditDef = !!vm.actions?.canEditDefinition;
+  const canRename = !!vm.actions?.canRename;
+  const canToggleNotify = !!vm.actions?.canToggleNotify;
   const showEmptyHistory = vm.emptyHistory || (!vm.activeRun?.hasActive && vm.earlierGroups.length === 0);
 
   return (
@@ -868,8 +888,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
         <div className="schedule-detail-content">
           {vm.readOnly && vm.readOnlyNotice && <Banner kind="warn">{renderText(vm.readOnlyNotice)}</Banner>}
           {machineErr && <Banner kind="err" action={vm.canRetryMachineList ? t("common.retry") : undefined} onAction={actions.onRetryMachine}>{machineErr}</Banner>}
-          {frozen && <Banner kind="warn" action={t("schedule.retry_same_request")} onAction={actions.onRetryMutation}>{renderText(vm.mutation?.frozenHint) || t("schedule.the_previous_operation_s_result_is_unconfirmed_verify_the")}</Banner>}
-          {mutErr && !frozen && <Banner kind="err">{mutErr}</Banner>}
+          <ScheduleMutationBanner mutation={vm.mutation} onRetry={actions.onRetryMutation} onAbandon={actions.onAbandonMutation} />
           {(vm.attention?.show || renderText(vm.attention?.message)) && (
             <>
               <div className={ATTN_BANNER_CLS}>
@@ -887,7 +906,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
               </div>
               {vm.attention?.show && vm.attention.showPrimaryAction && (
                 <div className="schedule-recovery">
-                  <button className="btn pri" disabled={!vm.attention.primaryActionEnabled || busy || frozen} onClick={() => actions.onOperate(ScheduleOperationKind.RECOVER)}>
+                  <button className="btn pri" disabled={!vm.attention.primaryActionEnabled} onClick={() => actions.onOperate(ScheduleOperationKind.RECOVER)}>
                     {renderText(vm.attention.primaryActionLabel)}
                   </button>
                 </div>
@@ -941,31 +960,26 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
             <Field name={t("schedule.when")} value={renderText(vm.timingText)} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TIMING)} />
             {vm.hasLimits && <Field name={t("session.end")} value={renderText(vm.limitsText)} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TIMING)} />}
             <Field name={t("schedule.notify_on_completion")} value={<Switch label={t("schedule.notify_on_completion")} on={vm.notifyOnFinish} disabled={!canToggleNotify} onChange={actions.onSetNotify} />} />
-            {vm.targetType === ScheduleTargetType.NEW_SESSION ? (
-              <>
-                <Field name={renderText(vm.targetLabel) || t("schedule.project")} value={renderText(vm.targetValue)} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_TARGET)} />
-                <Field name={t("new_session.permissions")} value={<span className={vm.permissionsIsDanger ? "red" : ""}>{renderText(vm.permissionsText)}</span>} disabled={!canEditDef} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_MODE)} />
-              </>
-            ) : (
-              <Field name={renderText(vm.targetLabel) || t("schedule.conversation")} value={renderText(vm.targetValue)} disabled={!vm.canOpenTargetSession} onClick={() => vm.canOpenTargetSession && actions.onOpenSession(vm.targetSessionId)} />
-            )}
+            <Field name={renderText(vm.targetLabel)} value={renderText(vm.targetValue)}
+              disabled={vm.targetType === ScheduleTargetType.NEW_SESSION ? !canEditDef : !vm.canOpenTargetSession}
+              onClick={() => (vm.targetType === ScheduleTargetType.NEW_SESSION ? actions.onOpenEdit(ScheduleFormMode.EDIT_TARGET) : vm.canOpenTargetSession && actions.onOpenSession(vm.targetSessionId))} />
+            <Field name={t("new_session.permissions")} value={<span className={vm.permissionsIsDanger ? "red" : ""}>{renderText(vm.permissionsText)}</span>}
+              disabled={!vm.canEditPermissions} onClick={vm.canEditPermissions ? () => actions.onOpenEdit(ScheduleFormMode.EDIT_MODE) : undefined} />
             <Field name={t("schedule.task_name")} value={<span className="task-title">{vm.taskName}</span>} disabled={!canRename} onClick={() => actions.onOpenEdit(ScheduleFormMode.EDIT_RENAME)} />
           </div>
 
           {vm.creationFooter && <p className="foot">{renderText(vm.creationFooter)}</p>}
           {vm.runOnceFooter && <p className="foot">{renderText(vm.runOnceFooter)}</p>}
           {!vm.machineOnline && !vm.readOnly && vm.readOnlyNotice && <p className="foot">{renderText(vm.readOnlyNotice)}</p>}
-          {vm.source === ScheduleSource.AGENT && takeover?.hasTakeover && (
+          {takeover?.hasTakeover && (
             <p className="foot">{takeover.sessionId ? <button className="link" onClick={() => actions.onOpenSession(takeover.sessionId)}>{renderText(takeover.label)}</button> : renderText(takeover.label)}</p>
           )}
         </div>
       </div>
       {menuOpen && (
         <ScheduleMenu title={vm.title} subtitle={renderText(vm.menuSubtitle)} actions={vm.actions} mutation={vm.mutation} anchor={moreRef} onClose={() => setMenuOpen(false)}
-          onRunNow={() => actions.onOperate(ScheduleOperationKind.RUN)}
-          onToggle={() => actions.onOperate(vm.actions?.isResumeAction ? ScheduleOperationKind.RECOVER : ScheduleOperationKind.PAUSE)}
-          onMarkRead={actions.onMarkRead} onMarkUnread={actions.onMarkUnread}
-          onDelete={() => actions.onOperate(ScheduleOperationKind.CANCEL)} onAbandonMutation={actions.onAbandonMutation} />
+          onOperate={actions.onOperate} onMarkRead={actions.onMarkRead} onMarkUnread={actions.onMarkUnread}
+          onRetryMutation={actions.onRetryMutation} onAbandonMutation={actions.onAbandonMutation} />
       )}
     </div>
   );
@@ -1025,6 +1039,7 @@ export interface ScheduleFormActions {
   onSelectAgent?(agent: Agent): void;
   onOpenConfig?(): void;
   onSubmit(allowFullAccess?: boolean): void;
+  onRetryMutation(): void;
   onAbandonMutation(): void;
 }
 
@@ -1033,8 +1048,7 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
   children?: (parts: { rows: ReactNode; notes: ReactNode; button: ReactNode }) => ReactNode;
 }) {
   const [confirmFull, setConfirmFull] = useState(false);
-  const busy = !!vm.mutation?.busy, frozen = !!vm.mutation?.frozen, errText = renderText(vm.mutation?.error);
-  const titleHint = renderText(vm.titlePlaceholder) || t("schedule.leave_blank_to_use_the_message_s_first_sentence");
+  const titleHint = renderText(vm.titlePlaceholder);
   const submit = () => (vm.requiresFullAccessConfirm ? setConfirmFull(true) : actions.onSubmit(false));
 
   const rows = (
@@ -1071,18 +1085,13 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
           <Banner key={i} kind={noticeKind(n.severity)}>{renderText(n.text)}</Banner>
         ),
       )}
-      {frozen && (
-        <Banner kind="warn" action={t("schedule.retry_same_request")} onAction={actions.onAbandonMutation}>
-          {t("schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the")}
-        </Banner>
-      )}
-      {errText && !frozen && <Banner kind="err">{errText}</Banner>}
-      {confirmFull && <FullAccessAlert onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); actions.onSubmit(true); }} />}
+      <ScheduleMutationBanner mutation={vm.mutation} onRetry={actions.onRetryMutation} onAbandon={actions.onAbandonMutation} />
+      {confirmFull && <FullAccessAlert vm={vm} onCancel={() => setConfirmFull(false)} onConfirm={() => { setConfirmFull(false); actions.onSubmit(true); }} />}
     </>
   );
   const button = (
-    <button className={"btn pri" + (sessionScoped ? "" : " sm")} disabled={busy || !vm.editable || !vm.canSubmit} onClick={submit}>
-      {busy ? t("schedule.creating") : frozen ? t("common.retry") : renderText(vm.submitLabel) || t("schedule.create")}
+    <button className={"btn pri" + (sessionScoped ? "" : " sm")} disabled={!vm.canSubmit} onClick={submit}>
+      {renderText(vm.submitLabel)}
     </button>
   );
   return children ? <>{children({ rows, notes, button })}</> : <>{rows}{notes}{button}</>;
@@ -1113,6 +1122,7 @@ export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remo
     onSelectAgent: (a) => host.scheduleFormSelectAgent(vm.formKey, a),
     onOpenConfig: () => setConfigOpen(true),
     onSubmit: (allowFull = false) => host.scheduleFormSubmit(vm.formKey, allowFull),
+    onRetryMutation: () => host.scheduleRetryMutation(vm.machineId, "", vm.formKey),
     onAbandonMutation: () => host.scheduleAbandonMutation(vm.machineId, "", vm.formKey),
   };
   return (

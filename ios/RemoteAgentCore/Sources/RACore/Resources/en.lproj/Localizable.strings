@@ -567,6 +567,7 @@
 "modes_title" = "Approval mode";
 "new_session_abandon_start" = "Abandon this start";
 "new_session_account_no_auto" = "This account does not support Auto mode, but %1$@ uses Auto by default for new projects. Change the default in “Settings › This computer” before starting.";
+"new_session_android_abandon" = "Abandon";
 "new_session_attachments_moved" = "Switched to %1$@. Uploading attachments again";
 "new_session_change_defaults" = "Change defaults";
 "new_session_change_machine" = "Change computer";
@@ -837,6 +838,7 @@
 "schedule_next" = "Next %1$@";
 "schedule_next_run_pending" = "Next run pending";
 "schedule_no_approval_is_required_for_any_operation_whenever_this" = "No approval is required for any operation whenever this task runs.";
+"schedule_no_approval_will_be_required_for_future_runs_existing" = "No approval will be required for future runs. Existing conversations stay unchanged.";
 "schedule_no_new_results" = "No new results";
 "schedule_no_notification" = "No notification";
 "schedule_no_results_yet" = "No results yet";

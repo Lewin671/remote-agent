@@ -92,48 +92,6 @@ public  final class ScheduleTakeoverView extends
 
   }
 
-  public static final int VIA_FIELD_NUMBER = 3;
-  private int via_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   * @return The enum numeric value on the wire for via.
-   */
-  @java.lang.Override
-  public int getViaValue() {
-    return via_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   * @return The via.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia getVia() {
-    io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia result = io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia.forNumber(via_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   * @param value The enum numeric value on the wire for via to set.
-   */
-  private void setViaValue(int value) {
-      via_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   * @param value The via to set.
-   */
-  private void setVia(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia value) {
-    via_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   */
-  private void clearVia() {
-
-    via_ = 0;
-  }
-
   public static final int LABEL_FIELD_NUMBER = 4;
   private io.github.lewin671.remoteagent.core.proto.Text label_;
   /**
@@ -357,52 +315,6 @@ public  final class ScheduleTakeoverView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-     * @return The enum numeric value on the wire for via.
-     */
-    @java.lang.Override
-    public int getViaValue() {
-      return instance.getViaValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-     * @param value The via to set.
-     * @return This builder for chaining.
-     */
-    public Builder setViaValue(int value) {
-      copyOnWrite();
-      instance.setViaValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-     * @return The via.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia getVia() {
-      return instance.getVia();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-     * @param value The enum numeric value on the wire for via to set.
-     * @return This builder for chaining.
-     */
-    public Builder setVia(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia value) {
-      copyOnWrite();
-      instance.setVia(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearVia() {
-      copyOnWrite();
-      instance.clearVia();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text label = 4 [json_name = "label"];</code>
      */
     @java.lang.Override
@@ -468,12 +380,11 @@ public  final class ScheduleTakeoverView extends
             "bitField0_",
             "hasTakeover_",
             "sessionId_",
-            "via_",
             "label_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
-              "\u0003\f\u0004\u1009\u0000";
+              "\u0000\u0003\u0000\u0001\u0001\u0004\u0003\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
+              "\u0004\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

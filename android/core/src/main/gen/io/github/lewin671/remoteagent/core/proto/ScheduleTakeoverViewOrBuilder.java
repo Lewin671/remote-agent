@@ -29,17 +29,6 @@ public interface ScheduleTakeoverViewOrBuilder extends
       getSessionIdBytes();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   * @return The enum numeric value on the wire for via.
-   */
-  int getViaValue();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverVia via = 3 [json_name = "via"];</code>
-   * @return The via.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverVia getVia();
-
-  /**
    * <code>.remoteagent.core.v1.Text label = 4 [json_name = "label"];</code>
    * @return Whether the label field is set.
    */

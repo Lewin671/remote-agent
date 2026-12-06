@@ -37,9 +37,9 @@ struct NewScheduleScreen: View {
                 else { context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = false } } }
             }
         )
-        .confirm(isPresented: $confirmFullAccess, title: L10n.scheduleRunWithFullAccess(),
-                 text: L10n.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis(),
-                 confirm: L10n.modesFullAccess(), danger: true) {
+        .confirm(isPresented: $confirmFullAccess, title: vm.fullAccessConfirmTitle.rendered(),
+                 text: vm.fullAccessConfirmBody.rendered(),
+                 confirm: vm.fullAccessConfirmAction.rendered(), danger: true) {
             context.dispatch { $0.schedules.scheduleFormSubmit = .with { $0.formKey = formKey; $0.value = true } }
         }
         .kitSheet(item: $sheet, size: .large) { which in
@@ -176,9 +176,9 @@ struct NewScheduleContent: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button(action: onCreate) {
-                    Text(busy ? L10n.scheduleCreating() : vm.mutation.frozen ? L10n.commonRetry() : vm.hasSubmitLabel ? vm.submitLabel.rendered() : L10n.scheduleCreate())
+                    Text(vm.submitLabel.rendered())
                         .font(.body.weight(.semibold))
-                }.buttonStyle(.borderedProminent).tint(DS.btn).foregroundStyle(DS.btnFg).disabled(!vm.canSubmit || !vm.editable || busy || vm.mutation.expired)
+                }.buttonStyle(.borderedProminent).tint(DS.btn).foregroundStyle(DS.btnFg).disabled(!vm.canSubmit)
             }
         }
         .onChange(of: vm.formKey, initial: true) { _, key in

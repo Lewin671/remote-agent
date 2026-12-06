@@ -958,7 +958,6 @@
     <string name="schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" formatted="false">"立即运行一次不占自动次数及日历当天名额。删除任务会停止后续调度，已发出的消息和已开的对话保留。"</string>
     <string name="schedule_android_running_label" formatted="false">"正在运行 ·"</string>
     <string name="schedule_android_saving" formatted="false">"保存中…"</string>
-    <string name="schedule_android_saving_ff509c" formatted="false">"保存中…"</string>
     <string name="schedule_android_seconds" formatted="false">"秒"</string>
     <string name="schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept" formatted="false">"停止后续调度，已发出的消息和已开的对话保留。"</string>
     <string name="schedule_android_task" formatted="false">"任务"</string>

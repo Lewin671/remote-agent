@@ -2207,6 +2207,150 @@ public  final class ScheduleFormViewModel extends
     bitField0_ = (bitField0_ & ~0x00000800);
   }
 
+  public static final int FULL_ACCESS_CONFIRM_TITLE_FIELD_NUMBER = 47;
+  private io.github.lewin671.remoteagent.core.proto.Text fullAccessConfirmTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasFullAccessConfirmTitle() {
+    return ((bitField0_ & 0x00001000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmTitle() {
+    return fullAccessConfirmTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fullAccessConfirmTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setFullAccessConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    fullAccessConfirmTitle_ = value;
+    bitField0_ |= 0x00001000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeFullAccessConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (fullAccessConfirmTitle_ != null &&
+        fullAccessConfirmTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      fullAccessConfirmTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fullAccessConfirmTitle_).mergeFrom(value).buildPartial();
+    } else {
+      fullAccessConfirmTitle_ = value;
+    }
+    bitField0_ |= 0x00001000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+   */
+  private void clearFullAccessConfirmTitle() {
+    fullAccessConfirmTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00001000);
+  }
+
+  public static final int FULL_ACCESS_CONFIRM_BODY_FIELD_NUMBER = 48;
+  private io.github.lewin671.remoteagent.core.proto.Text fullAccessConfirmBody_;
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   */
+  @java.lang.Override
+  public boolean hasFullAccessConfirmBody() {
+    return ((bitField0_ & 0x00002000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmBody() {
+    return fullAccessConfirmBody_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fullAccessConfirmBody_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setFullAccessConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    fullAccessConfirmBody_ = value;
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeFullAccessConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (fullAccessConfirmBody_ != null &&
+        fullAccessConfirmBody_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      fullAccessConfirmBody_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fullAccessConfirmBody_).mergeFrom(value).buildPartial();
+    } else {
+      fullAccessConfirmBody_ = value;
+    }
+    bitField0_ |= 0x00002000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+   */
+  private void clearFullAccessConfirmBody() {
+    fullAccessConfirmBody_ = null;
+    bitField0_ = (bitField0_ & ~0x00002000);
+  }
+
+  public static final int FULL_ACCESS_CONFIRM_ACTION_FIELD_NUMBER = 49;
+  private io.github.lewin671.remoteagent.core.proto.Text fullAccessConfirmAction_;
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   */
+  @java.lang.Override
+  public boolean hasFullAccessConfirmAction() {
+    return ((bitField0_ & 0x00004000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmAction() {
+    return fullAccessConfirmAction_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fullAccessConfirmAction_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setFullAccessConfirmAction(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    fullAccessConfirmAction_ = value;
+    bitField0_ |= 0x00004000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeFullAccessConfirmAction(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (fullAccessConfirmAction_ != null &&
+        fullAccessConfirmAction_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      fullAccessConfirmAction_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fullAccessConfirmAction_).mergeFrom(value).buildPartial();
+    } else {
+      fullAccessConfirmAction_ = value;
+    }
+    bitField0_ |= 0x00004000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+   */
+  private void clearFullAccessConfirmAction() {
+    fullAccessConfirmAction_ = null;
+    bitField0_ = (bitField0_ & ~0x00004000);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleFormViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -4538,6 +4682,147 @@ public  final class ScheduleFormViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasFullAccessConfirmTitle() {
+      return instance.hasFullAccessConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmTitle() {
+      return instance.getFullAccessConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+     */
+    public Builder setFullAccessConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setFullAccessConfirmTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+     */
+    public Builder setFullAccessConfirmTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setFullAccessConfirmTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+     */
+    public Builder mergeFullAccessConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeFullAccessConfirmTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_title = 47 [json_name = "fullAccessConfirmTitle"];</code>
+     */
+    public Builder clearFullAccessConfirmTitle() {  copyOnWrite();
+      instance.clearFullAccessConfirmTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+     */
+    @java.lang.Override
+    public boolean hasFullAccessConfirmBody() {
+      return instance.hasFullAccessConfirmBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmBody() {
+      return instance.getFullAccessConfirmBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+     */
+    public Builder setFullAccessConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setFullAccessConfirmBody(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+     */
+    public Builder setFullAccessConfirmBody(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setFullAccessConfirmBody(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+     */
+    public Builder mergeFullAccessConfirmBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeFullAccessConfirmBody(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_body = 48 [json_name = "fullAccessConfirmBody"];</code>
+     */
+    public Builder clearFullAccessConfirmBody() {  copyOnWrite();
+      instance.clearFullAccessConfirmBody();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+     */
+    @java.lang.Override
+    public boolean hasFullAccessConfirmAction() {
+      return instance.hasFullAccessConfirmAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getFullAccessConfirmAction() {
+      return instance.getFullAccessConfirmAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+     */
+    public Builder setFullAccessConfirmAction(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setFullAccessConfirmAction(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+     */
+    public Builder setFullAccessConfirmAction(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setFullAccessConfirmAction(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+     */
+    public Builder mergeFullAccessConfirmAction(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeFullAccessConfirmAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text full_access_confirm_action = 49 [json_name = "fullAccessConfirmAction"];</code>
+     */
+    public Builder clearFullAccessConfirmAction() {  copyOnWrite();
+      instance.clearFullAccessConfirmAction();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleFormViewModel)
   }
   @java.lang.Override
@@ -4606,15 +4891,19 @@ public  final class ScheduleFormViewModel extends
             "notices_",
             io.github.lewin671.remoteagent.core.proto.ScheduleFormNoticeView.class,
             "mutation_",
+            "fullAccessConfirmTitle_",
+            "fullAccessConfirmBody_",
+            "fullAccessConfirmAction_",
           };
           java.lang.String info =
-              "\u0000.\u0000\u0001\u0001..\u0000\u0005\u0000\u0001\u0208\u0002\f\u0003\u0007\u0004" +
+              "\u00001\u0000\u0001\u000111\u0000\u0005\u0000\u0001\u0208\u0002\f\u0003\u0007\u0004" +
               "\u0208\u0005\u0208\u0006\u0208\u0007\u0208\b\u0007\t\u0208\n\u0007\u000b\u0007\f" +
               "\u1009\u0000\r\u0208\u000e\u1009\u0001\u000f\u0208\u0010\u0007\u0011\u1009\u0002" +
               "\u0012\u1009\u0003\u0013\u1009\u0004\u0014\u0208\u0015\u0007\u0016\u001b\u0017\u0208" +
               "\u0018\u0007\u0019\u001b\u001a\f\u001b\u0208\u001c\u001b\u001d\u0208\u001e\u0208" +
               "\u001f\u1009\u0005 \u0208!\u1009\u0006\"\f#\u1009\u0007$\u0007%\u001b&\u0007\'\u1009" +
-              "\b(\u0007)\u0007*\u1009\t+\u1009\n,\u0007-\u001b.\u1009\u000b";
+              "\b(\u0007)\u0007*\u1009\t+\u1009\n,\u0007-\u001b.\u1009\u000b/\u1009\f0\u1009\r1" +
+              "\u1009\u000e";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -391,7 +391,6 @@ internal fun ScheduleDetailScreenContent(
     val copy = uiText()
     var menu by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf(false) }
     val taskRef = ScheduleTaskRef.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId)
     fun operate(op: ScheduleOperationKind) = onEvent {
         setScheduleOperate(ScheduleOperateAction.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId).setOperation(op))
@@ -502,41 +501,63 @@ internal fun ScheduleDetailScreenContent(
                     Box(Modifier.bottomLine(pal.sep)) {
                         GRow(copy(UiMessages.newSessionPermissions()), uiText(vm.permissionsText),
                             onClick = if (vm.canEditPermissions) ({ onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MODE) }) else null,
-                            chevron = vm.canEditPermissions, enabled = vm.canEditPermissions, singleLineValue = true)
+                            chevron = vm.canEditPermissions, enabled = vm.canEditPermissions,
+                            valueColor = if (vm.permissionsIsDanger) pal.red else null, singleLineValue = true)
                     }
-                    ScheduleSetting(copy(UiMessages.scheduleTaskName()), vm.taskName, vm.actions.canRename) { renaming = true }
+                    ScheduleSetting(copy(UiMessages.scheduleTaskName()), vm.taskName, vm.actions.canRename) {
+                        onOpenEdit(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_RENAME)
+                    }
                 }
             }
             Hint(uiText(vm.creationFooter))
             if (vm.readOnlyNotice.isCoreTextNotEmpty()) Hint(uiText(vm.readOnlyNotice), Modifier.padding(bottom = 8.dp))
             if (vm.runOnceFooter.isCoreTextNotEmpty()) Hint(uiText(vm.runOnceFooter), Modifier.padding(bottom = 8.dp))
+            if (vm.takeover.hasTakeover) {
+                val lbl = uiText(vm.takeover.label)
+                if (vm.takeover.sessionId.isNotEmpty()) TextAction(lbl, { onOpenTargetSession(vm.takeover.sessionId) }, Modifier.padding(horizontal = 16.dp), style = T.s13)
+                else Hint(lbl, Modifier.padding(bottom = 8.dp))
+            }
         }
     }
 
     if (vm.found) {
         if (menu) {
+            val menuGroups = buildList<MutableList<SheetAction>> {
+                var lastGroup: Int? = null
+                vm.actions.menuItemsList.forEach { item ->
+                    if (lastGroup != item.group) { add(mutableListOf()); lastGroup = item.group }
+                    last().add(
+                        SheetAction(
+                            uiText(item.label),
+                            danger = item.kind == ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE,
+                            enabled = item.enabled,
+                            note = uiText(item.noteText),
+                        ) {
+                            when (item.kind) {
+                                ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RUN_NOW -> operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RUN)
+                                ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_READ -> onEvent {
+                                    setScheduleMarkRead(ScheduleMarkReadAction.newBuilder().addTasks(taskRef))
+                                }
+                                ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD -> onMarkUnreadAndBackToInbox()
+                                ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_PAUSE -> operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_PAUSE)
+                                ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_RESUME -> operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER)
+                                ScheduleMenuItemKind.SCHEDULE_MENU_ITEM_KIND_DELETE -> deleting = true
+                                else -> {}
+                            }
+                        },
+                    )
+                }
+            }
             ActionSheet(
                 info = { SheetInfo(vm.title, uiText(vm.menuSubtitle)) },
-                groups = listOf(
-                    buildList {
-                        add(SheetAction(copy(UiMessages.scheduleRunOnceNow()), enabled = vm.actions.canRunNow) { operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RUN) })
-                        add(SheetAction(copy(UiMessages.scheduleMarkAsUnread()), enabled = vm.actions.canMarkUnread, onClick = onMarkUnreadAndBackToInbox))
-                        if (vm.actions.showToggleAction) add(SheetAction(uiText(vm.actions.toggleLabel), enabled = vm.actions.canToggle) {
-                            if (vm.actions.isResumeAction) operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RECOVER)
-                            else operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_PAUSE)
-                        })
-                    },
-                    listOf(SheetAction(copy(UiMessages.scheduleDeleteTask()), danger = true, enabled = vm.actions.canDelete) { deleting = true }),
-                ),
+                groups = menuGroups,
                 onDismiss = { menu = false },
             )
-        }
-        if (renaming) ScheduleRenameDialog(vm.taskName, vm.mutation, vm.actions.canRename, { renaming = false }) { name ->
-            onEvent { setScheduleRename(ScheduleTaskStringAction.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId).setValue(name)) }
         }
         if (editForm != null) {
             fun closeEdit() = onEvent { setScheduleFormClose(ScheduleFormBoolAction.newBuilder().setFormKey(editForm.formKey).setValue(true)) }
             when (editForm.mode) {
+                ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_RENAME -> ScheduleRenameDialog(editForm, onEvent, ::closeEdit)
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_MESSAGE -> ScheduleMessageEditor(editForm, onEvent, ::closeEdit)
                 ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_TIMING -> ScheduleTimeSheet(
                     editForm.timing, editForm.mutation, editForm.formKey, editForm.editable, submitOnApply = true,
@@ -571,36 +592,33 @@ internal fun ScheduleMutationBanner(
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val copy = uiText()
     if (!mutation.error.isCoreTextNotEmpty() && !mutation.notice.isCoreTextNotEmpty() && !mutation.frozenHint.isCoreTextNotEmpty() && !mutation.canRetry && !mutation.canAbandon) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (mutation.error.isCoreTextNotEmpty()) Notice(uiText(mutation.error), tone = NoticeTone.ERROR)
         if (mutation.notice.isCoreTextNotEmpty()) Notice(uiText(mutation.notice))
         if (mutation.frozen && mutation.frozenHint.isCoreTextNotEmpty()) Notice(uiText(mutation.frozenHint), tone = NoticeTone.WARN)
         if (mutation.canRetry || mutation.canAbandon) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (mutation.canRetry) TextAction(copy(UiMessages.commonRetry()), { onEvent { setScheduleRetryMutation(ref) } })
-            if (mutation.canAbandon) TextAction(copy(UiMessages.newSessionAndroidAbandon()), { onEvent { setScheduleAbandonMutation(ref) } })
+            if (mutation.canRetry) TextAction(uiText(mutation.retryLabel), { onEvent { setScheduleRetryMutation(ref) } })
+            if (mutation.canAbandon) TextAction(uiText(mutation.abandonLabel), { onEvent { setScheduleAbandonMutation(ref) } })
         }
     }
 }
 
 @Composable
 private fun FullAccessConfirmAlert(
-    currentConversation: Boolean,
-    formKey: String,
+    vm: ScheduleFormViewModel,
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val copy = uiText()
     Alert(
-        copy(UiMessages.scheduleRunWithFullAccess()),
-        copy(if (currentConversation) UiMessages.scheduleNoApprovalWillBeRequiredForFutureRunsExisting() else UiMessages.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis()),
-        copy(UiMessages.modesFullAccess()),
+        uiText(vm.fullAccessConfirmTitle),
+        uiText(vm.fullAccessConfirmBody),
+        uiText(vm.fullAccessConfirmAction),
         danger = true,
         onDismiss = onDismiss,
     ) {
         onDismiss()
-        onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(formKey).setValue(true)) }
+        onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(true)) }
     }
 }
 
@@ -657,42 +675,40 @@ fun ScheduleDescription(message: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun ScheduleRenameDialog(initialTitle: String, mutation: ScheduleMutationView, enabled: Boolean, onClose: () -> Unit, onSave: (String) -> Unit) {
+internal fun ScheduleRenameDialog(
+    vm: ScheduleFormViewModel,
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
+    onClose: () -> Unit,
+) {
     val copy = uiText()
-    var value by remember { mutableStateOf(TextFieldValue(initialTitle, TextRange(0, initialTitle.length))) }
-    var submitted by remember { mutableStateOf(false) }
-    var sawBusy by remember { mutableStateOf(false) }
-    val busy = mutation.busy
-    val hasError = mutation.error.isCoreTextNotEmpty()
+    var value by remember(vm.formKey) { mutableStateOf(TextFieldValue(vm.title, TextRange(0, vm.title.length))) }
+    val busy = vm.mutation.busy
+    val hasError = vm.mutation.error.isCoreTextNotEmpty()
     val focus = remember { FocusRequester() }
-    LaunchedEffect(submitted, busy, hasError, mutation.frozen) {
-        if (!submitted) return@LaunchedEffect
-        if (busy) sawBusy = true
-        else if (sawBusy || (!hasError && !mutation.frozen)) {
-            submitted = false
-            if (!hasError && !mutation.frozen) onClose()
-        }
-    }
     fun save() {
-        if (busy || mutation.frozen || !enabled) return
-        if (value.text == initialTitle) { onClose(); return }
-        submitted = true; sawBusy = false; onSave(value.text)
+        if (!vm.canSubmit) return
+        onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(false)) }
     }
     DialogCard({ if (!busy) onClose() }) {
         LaunchedEffect(Unit) { focus.requestFocus() }
         Text(copy(UiMessages.scheduleRenameTask()), style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
         BasicTextField(
-            value, { value = it.copy(text = it.text.replace('\n', ' ').replace('\r', ' ')) },
+            value,
+            {
+                val clean = it.text.replace('\n', ' ').replace('\r', ' ')
+                value = it.copy(text = clean)
+                onEvent { setScheduleFormSetTitle(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(clean)) }
+            },
             Modifier.fillMaxWidth().padding(bottom = 8.dp).focusRequester(focus),
             textStyle = T.s15.copy(color = pal.ink), cursorBrush = SolidColor(pal.blue), singleLine = true,
-            readOnly = !enabled || busy, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            readOnly = !vm.editable, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { save() }), decorationBox = { inner -> FieldBox { inner() } },
         )
-        Text(if (hasError) uiText(mutation.error) else copy(UiMessages.scheduleSavingBlankUsesTheMessageSFirstSentence()),
+        Text(if (hasError) uiText(vm.mutation.error) else copy(UiMessages.scheduleSavingBlankUsesTheMessageSFirstSentence()),
             style = T.s13, color = if (hasError) pal.red else pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp))
         Btns {
             PillButton(copy(UiMessages.commonCancel()), onClose, Modifier.weight(1f), enabled = !busy)
-            PillButton(if (busy) copy(UiMessages.scheduleAndroidSavingFf509C()) else copy(UiMessages.commonSave()), ::save, Modifier.weight(1f), ButtonKind.INK, enabled && !busy && !mutation.frozen)
+            PillButton(uiText(vm.submitLabel), ::save, Modifier.weight(1f), ButtonKind.INK, vm.canSubmit)
         }
     }
 }
@@ -761,8 +777,8 @@ internal fun ScheduleRunGroup(group: ScheduleHistoryGroupView, onToggleQuiet: ()
 }
 
 @Composable
-fun ScheduleSetting(label: String, value: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(Modifier.bottomLine(pal.sep)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, singleLineValue = true) }
+fun ScheduleSetting(label: String, value: String, enabled: Boolean = true, valueColor: Color? = null, onClick: () -> Unit) {
+    Box(Modifier.bottomLine(pal.sep)) { GRow(label, value, onClick = onClick, chevron = enabled, enabled = enabled, valueColor = valueColor, singleLineValue = true) }
 }
 
 @Composable
@@ -856,7 +872,8 @@ internal fun ScheduleEditorContent(
                     ScheduleAgentSetting(vm.availableAgentsList, vm.agent, vm.editable) { ag ->
                         onEvent { setScheduleFormSelectAgent(ScheduleFormSelectAgentAction.newBuilder().setFormKey(vm.formKey).setAgent(ag)) }
                     }
-                    ScheduleSetting(copy(UiMessages.newSessionPermissions()), uiText(vm.approvalModeLabel), vm.editable) { settingsFocus = ScheduleConfigFocus.MODE }
+                    ScheduleSetting(copy(UiMessages.newSessionPermissions()), uiText(vm.approvalModeLabel), vm.editable,
+                        valueColor = if (vm.approvalModeIsDanger) pal.red else null) { settingsFocus = ScheduleConfigFocus.MODE }
                     val multiMachine = vm.machineChoicesCount > 1
                     val modelDisplay = listOfNotNull(
                         vm.machineName.takeIf { multiMachine && it.isNotEmpty() },
@@ -876,7 +893,7 @@ internal fun ScheduleEditorContent(
         }
     }
 
-    if (confirmFullAccess) FullAccessConfirmAlert(current, vm.formKey, onEvent) { confirmFullAccess = false }
+    if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
     if (timeOpen) ScheduleTimeSheet(vm.timing, formKey = vm.formKey, enabled = vm.editable, submitOnApply = false, onEvent = onEvent,
         onAppliedSubmit = { timeOpen = false },
         close = { onEvent { setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(vm.formKey).setResetDraft(true)) }; timeOpen = false })
@@ -935,7 +952,7 @@ private fun ScheduleConfigSheet(
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(if (focus == ScheduleConfigFocus.MODE) copy(UiMessages.newSessionPermissions()) else copy(UiMessages.modelsTitle()), Modifier.weight(1f), style = T.s17b, color = pal.ink)
             TextAction(copy(UiMessages.commonCancel()), { if (!vm.mutation.busy) onClose() }, enabled = !vm.mutation.busy)
-            TextAction(if (showSaveButton) copy(UiMessages.commonSave()) else copy(UiMessages.commonDone()), ::done, enabled = !showSaveButton || vm.canSubmit)
+            TextAction(if (showSaveButton) uiText(vm.submitLabel) else copy(UiMessages.commonDone()), ::done, enabled = !showSaveButton || vm.canSubmit)
         }
         if (showSaveButton) ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
         if (focus != ScheduleConfigFocus.MODE && !vm.lockMachine && vm.machineSelectable && vm.machineChoicesCount > 1) {
@@ -983,10 +1000,10 @@ private fun ScheduleConfigSheet(
                     }
                     val shown = if (showAllModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                     Column(Modifier.selectableGroup()) {
-                        ModelPanelRow(uiText(panel.defaultModelLabel).ifEmpty { copy(UiMessages.modelsDefault()) }, panel.defaultModelChecked, panelEnabled) { selectModel("", "") }
+                        ModelPanelRow(uiText(panel.defaultModelLabel), panel.defaultModelChecked, panelEnabled) { selectModel("", "") }
                         shown.forEach { m -> ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled) { selectModel(m.slug, "") } }
                     }
-                    if (!showAllModels && shown.size < panel.modelsCount) {
+                    if (!showAllModels && panel.hasMoreModels) {
                         Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).clickable(role = Role.Button) { showAllModels = true }, verticalAlignment = Alignment.CenterVertically) {
                             Text(copy(UiMessages.modelsAll()), style = T.s15, color = pal.ink2, modifier = Modifier.weight(1f))
                             Ic(Lucide.ChevronRight, 18.dp, pal.ink3)
@@ -996,7 +1013,7 @@ private fun ScheduleConfigSheet(
             }
         }
     }
-    if (confirmFullAccess) FullAccessConfirmAlert(false, vm.formKey, onEvent) { confirmFullAccess = false }
+    if (confirmFullAccess) FullAccessConfirmAlert(vm, onEvent) { confirmFullAccess = false }
 }
 
 @Composable

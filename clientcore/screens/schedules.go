@@ -267,31 +267,13 @@ func mapRunStatus(s string) corev1.ScheduleRunStatus {
 	}
 }
 
-func mapScheduleSource(src string) corev1.ScheduleSource {
-	switch src {
-	case "agent":
-		return corev1.ScheduleSource_SCHEDULE_SOURCE_AGENT
-	case "local":
-		return corev1.ScheduleSource_SCHEDULE_SOURCE_LOCAL
-	case "client":
-		return corev1.ScheduleSource_SCHEDULE_SOURCE_CLIENT
-	default:
-		return corev1.ScheduleSource_SCHEDULE_SOURCE_UNSPECIFIED
-	}
-}
-
 func mapTakeoverView(t *schedule.Task) *corev1.ScheduleTakeoverView {
-	if t == nil || t.Takeover == nil {
+	if t == nil || t.Source != "agent" || t.Takeover == nil {
 		return nil
-	}
-	via := corev1.ScheduleTakeoverVia_SCHEDULE_TAKEOVER_VIA_CLIENT
-	if t.Takeover.Via == "local" {
-		via = corev1.ScheduleTakeoverVia_SCHEDULE_TAKEOVER_VIA_LOCAL
 	}
 	return &corev1.ScheduleTakeoverView{
 		HasTakeover: true,
 		SessionId:   t.Takeover.Session,
-		Via:         via,
 		Label:       schedule.TakeoverText(t),
 	}
 }
@@ -353,27 +335,41 @@ func offlineOrUnsupportedReason(st *State, machineID string) *corev1.Text {
 	return text.Msg(text.KeyScheduleAndroidComputerOfflineTasksCannotBeEdited)
 }
 
-func mutationView(mut *ScheduleMutationState) *corev1.ScheduleMutationView {
+func mutationView(mut *ScheduleMutationState, isCreate bool) *corev1.ScheduleMutationView {
 	if mut == nil {
 		return &corev1.ScheduleMutationView{}
 	}
-	var frozenHint *corev1.Text
+	var frozenHint, retryLabel, abandonLabel *corev1.Text
 	if mut.Frozen {
-		frozenHint = text.Msg(text.KeyScheduleThePreviousOperationSResultIsUnconfirmedVerifyThe)
+		if isCreate {
+			frozenHint = text.Msg(text.KeyScheduleThePreviousCreationResultIsUnconfirmedRetryingUsesThe)
+		} else {
+			frozenHint = text.Msg(text.KeyScheduleThePreviousOperationSResultIsUnconfirmedVerifyThe)
+		}
+	}
+	canRetry := mut.Frozen && !mut.Expired && !mut.Busy
+	canAbandon := mut.Frozen && !mut.Busy
+	if canRetry {
+		retryLabel = text.Msg(text.KeyScheduleRetrySameRequest)
+	}
+	if canAbandon {
+		abandonLabel = text.Msg(text.KeyNewSessionAndroidAbandon)
 	}
 	return &corev1.ScheduleMutationView{
-		Busy:       mut.Busy,
-		Frozen:     mut.Frozen,
-		Expired:    mut.Expired,
-		Error:      mut.ErrorText,
-		Notice:     mut.NoticeText,
-		CanRetry:   mut.Frozen && !mut.Expired && !mut.Busy,
-		CanAbandon: mut.Frozen && !mut.Busy,
-		FrozenHint: frozenHint,
+		Busy:         mut.Busy,
+		Frozen:       mut.Frozen,
+		Expired:      mut.Expired,
+		Error:        mut.ErrorText,
+		Notice:       mut.NoticeText,
+		CanRetry:     canRetry,
+		CanAbandon:   canAbandon,
+		FrozenHint:   frozenHint,
+		RetryLabel:   retryLabel,
+		AbandonLabel: abandonLabel,
 	}
 }
 
-func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread bool, mut *ScheduleMutationState) *corev1.ScheduleTaskActionsView {
+func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread bool, mut *ScheduleMutationState, listContext bool) (*corev1.ScheduleTaskActionsView, *corev1.Text) {
 	writable := schedule.Writable(&st.World, machineID)
 	var busy, frozen bool
 	if mut != nil {
@@ -392,11 +388,6 @@ func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread b
 		baseDisabled = text.Msg(text.KeyScheduleReadOnlyUnconfirmed)
 	}
 
-	defDisabled := baseDisabled
-	if defDisabled == nil && t != nil && t.Active != nil {
-		defDisabled = text.Msg(text.KeyScheduleReadOnlyActiveRun)
-	}
-
 	runDisabled := baseDisabled
 	if runDisabled == nil && t != nil {
 		switch {
@@ -409,38 +400,83 @@ func buildTaskActions(st *State, machineID string, t *schedule.Task, hasUnread b
 		}
 	}
 
-	var toggleLabel *corev1.Text
-	if acc.ShowToggleAction {
-		if acc.IsResumeAction {
-			toggleLabel = text.Msg(text.KeyScheduleResume)
-		} else {
-			toggleLabel = text.Msg(text.KeySchedulePause)
-		}
-	}
-
 	ln := schedule.LatestNotification(t)
 	canMarkRead := ln != nil && hasUnread
 	canMarkUnread := ln != nil && !hasUnread && schedule.GroupOf(t) != schedule.GroupAttention
 
-	return &corev1.ScheduleTaskActionsView{
-		CanRunNow:                    acc.CanRunNow,
-		RunNowDisabledReason:         runDisabled,
-		ShowToggleAction:             acc.ShowToggleAction,
-		IsResumeAction:               acc.IsResumeAction,
-		ToggleLabel:                  toggleLabel,
-		CanToggle:                    acc.CanToggle,
-		ToggleDisabledReason:         baseDisabled,
-		CanDelete:                    acc.CanDelete,
-		DeleteDisabledReason:         baseDisabled,
-		CanMarkRead:                  canMarkRead,
-		CanMarkUnread:                canMarkUnread,
-		CanRename:                    acc.CanRename,
-		RenameDisabledReason:         baseDisabled,
-		CanEditDefinition:            acc.CanEditDefinition,
-		EditDefinitionDisabledReason: defDisabled,
-		CanToggleNotify:              acc.CanToggleNotify,
-		NotifyDisabledReason:         baseDisabled,
+	menu := make([]*corev1.ScheduleMenuItemView, 0, 4)
+	var readItem *corev1.ScheduleMenuItemView
+	if canMarkRead {
+		readItem = &corev1.ScheduleMenuItemView{
+			Kind:    corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_READ,
+			Group:   0,
+			Label:   text.Msg(text.KeyScheduleMarkAsRead),
+			Enabled: !busy,
+		}
+	} else if canMarkUnread {
+		readItem = &corev1.ScheduleMenuItemView{
+			Kind:    corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_MARK_UNREAD,
+			Group:   0,
+			Label:   text.Msg(text.KeyScheduleMarkAsUnread),
+			Enabled: !busy,
+		}
 	}
+	if listContext && readItem != nil {
+		menu = append(menu, readItem)
+	}
+	var runNote *corev1.Text
+	if !acc.CanRunNow {
+		runNote = runDisabled
+	}
+	menu = append(menu, &corev1.ScheduleMenuItemView{
+		Kind:     corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RUN_NOW,
+		Group:    0,
+		Label:    text.Msg(text.KeyScheduleRunOnceNow),
+		NoteText: runNote,
+		Enabled:  acc.CanRunNow,
+	})
+	if !listContext && readItem != nil {
+		menu = append(menu, readItem)
+	}
+	if acc.ShowToggleAction {
+		kind := corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_PAUSE
+		lbl := text.Msg(text.KeySchedulePause)
+		if acc.IsResumeAction {
+			kind = corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_RESUME
+			lbl = text.Msg(text.KeyScheduleResume)
+		}
+		var toggleNote *corev1.Text
+		if !acc.CanToggle {
+			toggleNote = baseDisabled
+		}
+		menu = append(menu, &corev1.ScheduleMenuItemView{
+			Kind:     kind,
+			Group:    0,
+			Label:    lbl,
+			NoteText: toggleNote,
+			Enabled:  acc.CanToggle,
+		})
+	}
+	var delNote *corev1.Text
+	if !acc.CanDelete {
+		delNote = baseDisabled
+	}
+	menu = append(menu, &corev1.ScheduleMenuItemView{
+		Kind:     corev1.ScheduleMenuItemKind_SCHEDULE_MENU_ITEM_KIND_DELETE,
+		Group:    1,
+		Label:    text.Msg(text.KeyScheduleDeleteTask),
+		NoteText: delNote,
+		Enabled:  acc.CanDelete,
+	})
+
+	return &corev1.ScheduleTaskActionsView{
+		CanMarkRead:       canMarkRead,
+		CanMarkUnread:     canMarkUnread,
+		CanRename:         acc.CanRename,
+		CanEditDefinition: acc.CanEditDefinition,
+		CanToggleNotify:   acc.CanToggleNotify,
+		MenuItems:         menu,
+	}, baseDisabled
 }
 
 func visibleScheduleEntries(st *State) []schedule.TaskEntry {
@@ -664,6 +700,7 @@ func buildTaskItemView(
 		readOnlyReason = offlineOrUnsupportedReason(st, e.MachineID)
 	}
 	mut := ss.Mutations["op:"+e.MachineID+"/"+t.ID]
+	actions, _ := buildTaskActions(st, e.MachineID, t, hasUnread, mut, true)
 
 	return &corev1.ScheduleTaskItemView{
 		MachineId:            e.MachineID,
@@ -687,11 +724,9 @@ func buildTaskItemView(
 		NextRunText:          schedule.NextText(t, bounds),
 		NextRunMs:            schedule.ParseRFC3339Ms(t.NextRunAt),
 		HasNotification:      ln != nil,
-		IsAgentCreated:       t.Source == "agent",
-		Takeover:             mapTakeoverView(t),
 		ReadOnly:             !writable,
 		ReadOnlyReason:       readOnlyReason,
-		Actions:              buildTaskActions(st, e.MachineID, t, hasUnread, mut),
+		Actions:              actions,
 		MenuSubtitle:         taskMenuSubtitle(st, e, bounds),
 	}
 }
@@ -962,7 +997,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		frozen = mut.Frozen
 	}
 	hasUnread := ss.Seen.HasNewResult(machineID, task)
-	actions := buildTaskActions(st, machineID, task, hasUnread, mut)
+	actions, baseDisabled := buildTaskActions(st, machineID, task, hasUnread, mut, false)
 
 	tg := schedule.GroupOf(task)
 	timingTxt := schedule.TimingText(task.Spec.Trigger, bounds)
@@ -1031,7 +1066,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 				task.ManualRequest == nil
 			attView.PrimaryActionEnabled = canRecover
 			if !canRecover {
-				attView.PrimaryActionDisabledReason = actions.ToggleDisabledReason
+				attView.PrimaryActionDisabledReason = baseDisabled
 			}
 		}
 	} else if disabledAgentName != "" {
@@ -1266,7 +1301,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		ReadOnlyNotice:       readOnlyNotice,
 		MachineError:         machineErr,
 		CanRetryMachineList:  writable,
-		Mutation:             mutationView(mut),
+		Mutation:             mutationView(mut, false),
 		Attention:            attView,
 		ActiveRun:            activeView,
 		ResultCard:           resultCard,
@@ -1294,10 +1329,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 		TaskName:             task.Spec.Title,
 		CreationFooter:       schedule.CreationFooterText(task, bounds),
 		RunOnceFooter:        text.Msg(text.KeyScheduleAndroidRunOnceNowDoesNotCountTowardAutomaticRunsOr),
-		Source:               mapScheduleSource(task.Source),
 		Takeover:             mapTakeoverView(task),
-		ScopedSessionId:      task.ScopedSession,
-		ScopedMode:           task.ScopedMode,
 		Actions:              actions,
 		MenuSubtitle:         taskMenuSubtitle(st, entry, bounds),
 		InitialLoaded:        st.World.MachinesListed || st.World.SessionsListed || st.World.PrefsLoaded,
@@ -1597,6 +1629,13 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		})
 	}
 	markFoldedModelOptions(modelList, modelOpts)
+	hasMoreModels := false
+	for _, o := range modelOpts {
+		if o != nil && o.HiddenWhenFolded {
+			hasMoreModels = true
+			break
+		}
+	}
 
 	panelEnabled := editable && (len(modelList) > 0 || !modelsLoading)
 	modelPanel := &corev1.ScheduleModelPanelView{
@@ -1608,6 +1647,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		EffortChoices:       efforts,
 		SelectedEffort:      selectedEffort,
 		PanelEnabled:        panelEnabled,
+		HasMoreModels:       hasMoreModels,
 	}
 
 	dm := lists.DefaultModeOf(mac, cfg.Agent)
@@ -1711,17 +1751,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			Text:     hint,
 		})
 	}
-	if frozen {
-		msg := text.Msg(text.KeyScheduleThePreviousOperationSResultIsUnconfirmedVerifyThe)
-		if isCreate {
-			msg = text.Msg(text.KeyScheduleThePreviousCreationResultIsUnconfirmedRetryingUsesThe)
-		}
-		notices = append(notices, &corev1.ScheduleFormNoticeView{
-			Kind:     corev1.ScheduleFormNoticeKind_SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT,
-			Severity: corev1.ScheduleFormNoticeSeverity_SCHEDULE_FORM_NOTICE_SEVERITY_WARN,
-			Text:     msg,
-		})
-	}
 
 	canSubmit := true
 	var disabledReason *corev1.Text
@@ -1801,6 +1830,18 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		}
 	}
 
+	requiresFullAccess := isNewSessionConfig && effectiveMode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !frozen
+	var fullConfirmTitle, fullConfirmBody, fullConfirmAction *corev1.Text
+	if requiresFullAccess {
+		fullConfirmTitle = text.Msg(text.KeyScheduleRunWithFullAccess)
+		if isCreate {
+			fullConfirmBody = text.Msg(text.KeyScheduleNoApprovalIsRequiredForAnyOperationWheneverThis)
+		} else {
+			fullConfirmBody = text.Msg(text.KeyScheduleNoApprovalWillBeRequiredForFutureRunsExisting)
+		}
+		fullConfirmAction = text.Msg(text.KeyModesFullAccess)
+	}
+
 	return &corev1.ScheduleFormViewModel{
 		FormKey:                   form.FormKey,
 		Mode:                      form.Mode,
@@ -1839,7 +1880,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		ApprovalModeLabel:         modeLabel,
 		ApprovalModeIsDanger:      effectiveMode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS,
 		ModeChoices:               modeChoices,
-		RequiresFullAccessConfirm: isNewSessionConfig && effectiveMode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !frozen,
+		RequiresFullAccessConfirm: requiresFullAccess,
 		LocationText:              locationTxt,
 		Editable:                  editable,
 		CanSubmit:                 canSubmit,
@@ -1847,7 +1888,10 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		SubmitDisabledReason:      disabledReason,
 		HasUnsavedChanges:         form.Dirty,
 		Notices:                   notices,
-		Mutation:                  mutationView(mut),
+		Mutation:                  mutationView(mut, isCreate),
+		FullAccessConfirmTitle:    fullConfirmTitle,
+		FullAccessConfirmBody:     fullConfirmBody,
+		FullAccessConfirmAction:   fullConfirmAction,
 	}
 }
 

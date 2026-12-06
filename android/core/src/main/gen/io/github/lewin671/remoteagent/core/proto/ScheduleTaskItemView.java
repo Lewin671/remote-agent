@@ -834,80 +834,6 @@ public  final class ScheduleTaskItemView extends
     hasNotification_ = false;
   }
 
-  public static final int IS_AGENT_CREATED_FIELD_NUMBER = 22;
-  private boolean isAgentCreated_;
-  /**
-   * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-   * @return The isAgentCreated.
-   */
-  @java.lang.Override
-  public boolean getIsAgentCreated() {
-    return isAgentCreated_;
-  }
-  /**
-   * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-   * @param value The isAgentCreated to set.
-   */
-  private void setIsAgentCreated(boolean value) {
-    
-    isAgentCreated_ = value;
-  }
-  /**
-   * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-   */
-  private void clearIsAgentCreated() {
-
-    isAgentCreated_ = false;
-  }
-
-  public static final int TAKEOVER_FIELD_NUMBER = 23;
-  private io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView takeover_;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   */
-  @java.lang.Override
-  public boolean hasTakeover() {
-    return ((bitField0_ & 0x00000080) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView getTakeover() {
-    return takeover_ == null ? io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView.getDefaultInstance() : takeover_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setTakeover(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView value) {
-    value.getClass();  // minimal bytecode null check
-    takeover_ = value;
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeTakeover(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView value) {
-    value.getClass();  // minimal bytecode null check
-    if (takeover_ != null &&
-        takeover_ != io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView.getDefaultInstance()) {
-      takeover_ =
-        io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView.newBuilder(takeover_).mergeFrom(value).buildPartial();
-    } else {
-      takeover_ = value;
-    }
-    bitField0_ |= 0x00000080;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-   */
-  private void clearTakeover() {
-    takeover_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
-  }
-
   public static final int READ_ONLY_FIELD_NUMBER = 24;
   private boolean readOnly_;
   /**
@@ -941,7 +867,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasReadOnlyReason() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
@@ -957,7 +883,7 @@ public  final class ScheduleTaskItemView extends
   private void setReadOnlyReason(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     readOnlyReason_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
@@ -972,14 +898,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       readOnlyReason_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text read_only_reason = 25 [json_name = "readOnlyReason"];</code>
    */
   private void clearReadOnlyReason() {
     readOnlyReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static final int ACTIONS_FIELD_NUMBER = 26;
@@ -989,7 +915,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasActions() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -1005,7 +931,7 @@ public  final class ScheduleTaskItemView extends
   private void setActions(io.github.lewin671.remoteagent.core.proto.ScheduleTaskActionsView value) {
     value.getClass();  // minimal bytecode null check
     actions_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
@@ -1020,14 +946,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       actions_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 26 [json_name = "actions"];</code>
    */
   private void clearActions() {
     actions_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int MENU_SUBTITLE_FIELD_NUMBER = 27;
@@ -1037,7 +963,7 @@ public  final class ScheduleTaskItemView extends
    */
   @java.lang.Override
   public boolean hasMenuSubtitle() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
@@ -1053,7 +979,7 @@ public  final class ScheduleTaskItemView extends
   private void setMenuSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     menuSubtitle_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
@@ -1068,14 +994,14 @@ public  final class ScheduleTaskItemView extends
     } else {
       menuSubtitle_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.Text menu_subtitle = 27 [json_name = "menuSubtitle"];</code>
    */
   private void clearMenuSubtitle() {
     menuSubtitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTaskItemView parseFrom(
@@ -2014,81 +1940,6 @@ public  final class ScheduleTaskItemView extends
     }
 
     /**
-     * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-     * @return The isAgentCreated.
-     */
-    @java.lang.Override
-    public boolean getIsAgentCreated() {
-      return instance.getIsAgentCreated();
-    }
-    /**
-     * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-     * @param value The isAgentCreated to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsAgentCreated(boolean value) {
-      copyOnWrite();
-      instance.setIsAgentCreated(value);
-      return this;
-    }
-    /**
-     * <code>bool is_agent_created = 22 [json_name = "isAgentCreated"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsAgentCreated() {
-      copyOnWrite();
-      instance.clearIsAgentCreated();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-     */
-    @java.lang.Override
-    public boolean hasTakeover() {
-      return instance.hasTakeover();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView getTakeover() {
-      return instance.getTakeover();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-     */
-    public Builder setTakeover(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView value) {
-      copyOnWrite();
-      instance.setTakeover(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-     */
-    public Builder setTakeover(
-        io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setTakeover(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-     */
-    public Builder mergeTakeover(io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView value) {
-      copyOnWrite();
-      instance.mergeTakeover(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 23 [json_name = "takeover"];</code>
-     */
-    public Builder clearTakeover() {  copyOnWrite();
-      instance.clearTakeover();
-      return this;
-    }
-
-    /**
      * <code>bool read_only = 24 [json_name = "readOnly"];</code>
      * @return The readOnly.
      */
@@ -2295,19 +2146,17 @@ public  final class ScheduleTaskItemView extends
             "nextRunText_",
             "nextRunMs_",
             "hasNotification_",
-            "isAgentCreated_",
-            "takeover_",
             "readOnly_",
             "readOnlyReason_",
             "actions_",
             "menuSubtitle_",
           };
           java.lang.String info =
-              "\u0000\u001b\u0000\u0001\u0001\u001b\u001b\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0019\u0000\u0001\u0001\u001b\u0019\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\f\u0005\f\u0006\f\u0007\u0007\b\u0007\t\u0007\n\u0007\u000b\u0007" +
               "\f\u1009\u0000\r\u1009\u0001\u000e\u1009\u0002\u000f\u1009\u0003\u0010\u0007\u0011" +
-              "\u1009\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u0002\u0015\u0007\u0016\u0007" +
-              "\u0017\u1009\u0007\u0018\u0007\u0019\u1009\b\u001a\u1009\t\u001b\u1009\n";
+              "\u1009\u0004\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u0002\u0015\u0007\u0018\u0007" +
+              "\u0019\u1009\u0007\u001a\u1009\b\u001b\u1009\t";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

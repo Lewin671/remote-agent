@@ -655,6 +655,7 @@ public enum L10n {
     public static func modesTitle(locale: String = MessageLocale.current) -> String { f("modes_title", locale) }
     public static func newSessionAbandonStart(locale: String = MessageLocale.current) -> String { f("new_session_abandon_start", locale) }
     public static func newSessionAccountNoAuto(name: String, locale: String = MessageLocale.current) -> String { f("new_session_account_no_auto", locale, [name]) }
+    public static func newSessionAndroidAbandon(locale: String = MessageLocale.current) -> String { f("new_session_android_abandon", locale) }
     public static func newSessionAttachmentsMoved(name: String, locale: String = MessageLocale.current) -> String { f("new_session_attachments_moved", locale, [name]) }
     public static func newSessionChangeDefaults(locale: String = MessageLocale.current) -> String { f("new_session_change_defaults", locale) }
     public static func newSessionChangeMachine(locale: String = MessageLocale.current) -> String { f("new_session_change_machine", locale) }
@@ -964,6 +965,7 @@ public enum L10n {
     public static func scheduleNext(value: String, locale: String = MessageLocale.current) -> String { f("schedule_next", locale, [value]) }
     public static func scheduleNextRunPending(locale: String = MessageLocale.current) -> String { f("schedule_next_run_pending", locale) }
     public static func scheduleNoApprovalIsRequiredForAnyOperationWheneverThis(locale: String = MessageLocale.current) -> String { f("schedule_no_approval_is_required_for_any_operation_whenever_this", locale) }
+    public static func scheduleNoApprovalWillBeRequiredForFutureRunsExisting(locale: String = MessageLocale.current) -> String { f("schedule_no_approval_will_be_required_for_future_runs_existing", locale) }
     public static func scheduleNoNewResults(locale: String = MessageLocale.current) -> String { f("schedule_no_new_results", locale) }
     public static func scheduleNoNotification(locale: String = MessageLocale.current) -> String { f("schedule_no_notification", locale) }
     public static func scheduleNoResultsYet(locale: String = MessageLocale.current) -> String { f("schedule_no_results_yet", locale) }
@@ -2737,6 +2739,7 @@ public enum L10nMessage {
     public static func modesTitle() -> LocalizedMessage { .init(key: "modes_title") }
     public static func newSessionAbandonStart() -> LocalizedMessage { .init(key: "new_session_abandon_start") }
     public static func newSessionAccountNoAuto(name: String) -> LocalizedMessage { .init(key: "new_session_account_no_auto", arguments: [.string(name)]) }
+    public static func newSessionAndroidAbandon() -> LocalizedMessage { .init(key: "new_session_android_abandon") }
     public static func newSessionAttachmentsMoved(name: String) -> LocalizedMessage { .init(key: "new_session_attachments_moved", arguments: [.string(name)]) }
     public static func newSessionChangeDefaults() -> LocalizedMessage { .init(key: "new_session_change_defaults") }
     public static func newSessionChangeMachine() -> LocalizedMessage { .init(key: "new_session_change_machine") }
@@ -3046,6 +3049,7 @@ public enum L10nMessage {
     public static func scheduleNext(value: String) -> LocalizedMessage { .init(key: "schedule_next", arguments: [.string(value)]) }
     public static func scheduleNextRunPending() -> LocalizedMessage { .init(key: "schedule_next_run_pending") }
     public static func scheduleNoApprovalIsRequiredForAnyOperationWheneverThis() -> LocalizedMessage { .init(key: "schedule_no_approval_is_required_for_any_operation_whenever_this") }
+    public static func scheduleNoApprovalWillBeRequiredForFutureRunsExisting() -> LocalizedMessage { .init(key: "schedule_no_approval_will_be_required_for_future_runs_existing") }
     public static func scheduleNoNewResults() -> LocalizedMessage { .init(key: "schedule_no_new_results") }
     public static func scheduleNoNotification() -> LocalizedMessage { .init(key: "schedule_no_notification") }
     public static func scheduleNoResultsYet() -> LocalizedMessage { .init(key: "schedule_no_results_yet") }
@@ -4448,12 +4452,12 @@ models.standard_window,models.title,models.unknown_cli,modes.account_no_auto,mod
 modes.agy_ask_desc,modes.agy_plan_desc,modes.ask,modes.ask_desc,modes.ask_generic_desc,modes.auto,modes.full_access
 modes.full_current_note,modes.full_new_note,modes.full_title,modes.locked_note,modes.model_no_auto
 modes.permission_notice,modes.plan,modes.switch,modes.switching,modes.title,new_session.abandon_start
-new_session.change_defaults,new_session.change_machine,new_session.change_model,new_session.choose_cli
-new_session.cli_picker_label,new_session.default_model,new_session.draft_kept,new_session.enable_agent
-new_session.expired_start,new_session.first_message,new_session.follow_cli,new_session.ios_abandon
-new_session.ios_attach,new_session.ios_change_computer,new_session.ios_change_project,new_session.ios_choose_project
-new_session.ios_cli_label,new_session.ios_describe,new_session.ios_prompt_label,new_session.ios_start
-new_session.ios_where,new_session.permissions,new_session.prompt,new_session.reading_previous
+new_session.android_abandon,new_session.change_defaults,new_session.change_machine,new_session.change_model
+new_session.choose_cli,new_session.cli_picker_label,new_session.default_model,new_session.draft_kept
+new_session.enable_agent,new_session.expired_start,new_session.first_message,new_session.follow_cli
+new_session.ios_abandon,new_session.ios_attach,new_session.ios_change_computer,new_session.ios_change_project
+new_session.ios_choose_project,new_session.ios_cli_label,new_session.ios_describe,new_session.ios_prompt_label
+new_session.ios_start,new_session.ios_where,new_session.permissions,new_session.prompt,new_session.reading_previous
 new_session.reading_settings,new_session.removed_blocked,new_session.retry_save,new_session.save_failed
 new_session.saved_machine_unavailable_choose,new_session.start,new_session.unexpected_reply
 new_session.unknown_start_retry,notifications.android_a_conversation_turn_finished
@@ -4499,7 +4503,8 @@ schedule.london_time,schedule.los_angeles_time,schedule.manage,schedule.mark_all
 schedule.mark_as_unread,schedule.message_required,schedule.messages_go_to_the_current_conversation_and_wait_for
 schedule.messages_will_go_to_the_current_conversation_and_wait,schedule.mon,schedule.never
 schedule.new_results_schedules,schedule.new_york_time,schedule.next_run_pending
-schedule.no_approval_is_required_for_any_operation_whenever_this,schedule.no_new_results,schedule.no_notification
+schedule.no_approval_is_required_for_any_operation_whenever_this
+schedule.no_approval_will_be_required_for_future_runs_existing,schedule.no_new_results,schedule.no_notification
 schedule.no_results_yet,schedule.no_scheduled_tasks_yet,schedule.not_connected_showing_the_previous_state
 schedule.notified_you,schedule.notify_on_completion,schedule.once_schedules,schedule.other_tasks,schedule.pause
 schedule.paused_the_schedule_expired_in_the_meantime

@@ -2446,11 +2446,6 @@
   },
   {
     "path": "web/src/views/Schedules.tsx",
-    "literal": ") : null; const toggleLabel = renderText(actions?.toggleLabel) || (actions?.isResumeAction ? t(\"schedule.resume\") : t(\"schedule.pause\")); return (",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
     "literal": "(null); const [menuOpen, setMenuOpen] = useState(false); const attention = item.group === ScheduleDisplayGroup.ATTENTION || item.tone === ScheduleTone.BAD || item.tone === ScheduleTone.WARN; const fresh = item.hasUnread, isSelected = item.selected || selectedProp, card = layout === \"card\" && (attention || fresh); const dot = (attention || fresh) &&",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
@@ -2492,11 +2487,6 @@
   {
     "path": "web/src/views/Schedules.tsx",
     "literal": "1 && onSelectAgent ?",
-    "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
-  },
-  {
-    "path": "web/src/views/Schedules.tsx",
-    "literal": "(vm.requiresFullAccessConfirm ? setConfirmFull(true) : host.scheduleFormSubmit(vm.formKey, false)); const confirmModal = confirmFull &&",
     "reason": "Lexical JSX scanner false positive: TypeScript/JSX expression between angle brackets, not a rendered text node."
   },
   {

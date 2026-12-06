@@ -15,330 +15,8 @@ public  final class ScheduleTaskActionsView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.ScheduleTaskActionsView)
     ScheduleTaskActionsViewOrBuilder {
   private ScheduleTaskActionsView() {
+    menuItems_ = emptyProtobufList();
   }
-  private int bitField0_;
-  public static final int CAN_RUN_NOW_FIELD_NUMBER = 1;
-  private boolean canRunNow_;
-  /**
-   * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-   * @return The canRunNow.
-   */
-  @java.lang.Override
-  public boolean getCanRunNow() {
-    return canRunNow_;
-  }
-  /**
-   * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-   * @param value The canRunNow to set.
-   */
-  private void setCanRunNow(boolean value) {
-    
-    canRunNow_ = value;
-  }
-  /**
-   * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-   */
-  private void clearCanRunNow() {
-
-    canRunNow_ = false;
-  }
-
-  public static final int RUN_NOW_DISABLED_REASON_FIELD_NUMBER = 2;
-  private io.github.lewin671.remoteagent.core.proto.Text runNowDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRunNowDisabledReason() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getRunNowDisabledReason() {
-    return runNowDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : runNowDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRunNowDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    runNowDisabledReason_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRunNowDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (runNowDisabledReason_ != null &&
-        runNowDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      runNowDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(runNowDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      runNowDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   */
-  private void clearRunNowDisabledReason() {
-    runNowDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int SHOW_TOGGLE_ACTION_FIELD_NUMBER = 3;
-  private boolean showToggleAction_;
-  /**
-   * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-   * @return The showToggleAction.
-   */
-  @java.lang.Override
-  public boolean getShowToggleAction() {
-    return showToggleAction_;
-  }
-  /**
-   * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-   * @param value The showToggleAction to set.
-   */
-  private void setShowToggleAction(boolean value) {
-    
-    showToggleAction_ = value;
-  }
-  /**
-   * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-   */
-  private void clearShowToggleAction() {
-
-    showToggleAction_ = false;
-  }
-
-  public static final int IS_RESUME_ACTION_FIELD_NUMBER = 4;
-  private boolean isResumeAction_;
-  /**
-   * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-   * @return The isResumeAction.
-   */
-  @java.lang.Override
-  public boolean getIsResumeAction() {
-    return isResumeAction_;
-  }
-  /**
-   * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-   * @param value The isResumeAction to set.
-   */
-  private void setIsResumeAction(boolean value) {
-    
-    isResumeAction_ = value;
-  }
-  /**
-   * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-   */
-  private void clearIsResumeAction() {
-
-    isResumeAction_ = false;
-  }
-
-  public static final int TOGGLE_LABEL_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text toggleLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasToggleLabel() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getToggleLabel() {
-    return toggleLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : toggleLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    toggleLabel_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (toggleLabel_ != null &&
-        toggleLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      toggleLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(toggleLabel_).mergeFrom(value).buildPartial();
-    } else {
-      toggleLabel_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   */
-  private void clearToggleLabel() {
-    toggleLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int CAN_TOGGLE_FIELD_NUMBER = 6;
-  private boolean canToggle_;
-  /**
-   * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-   * @return The canToggle.
-   */
-  @java.lang.Override
-  public boolean getCanToggle() {
-    return canToggle_;
-  }
-  /**
-   * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-   * @param value The canToggle to set.
-   */
-  private void setCanToggle(boolean value) {
-    
-    canToggle_ = value;
-  }
-  /**
-   * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-   */
-  private void clearCanToggle() {
-
-    canToggle_ = false;
-  }
-
-  public static final int TOGGLE_DISABLED_REASON_FIELD_NUMBER = 7;
-  private io.github.lewin671.remoteagent.core.proto.Text toggleDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasToggleDisabledReason() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getToggleDisabledReason() {
-    return toggleDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : toggleDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setToggleDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    toggleDisabledReason_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeToggleDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (toggleDisabledReason_ != null &&
-        toggleDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      toggleDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(toggleDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      toggleDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   */
-  private void clearToggleDisabledReason() {
-    toggleDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int CAN_DELETE_FIELD_NUMBER = 8;
-  private boolean canDelete_;
-  /**
-   * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-   * @return The canDelete.
-   */
-  @java.lang.Override
-  public boolean getCanDelete() {
-    return canDelete_;
-  }
-  /**
-   * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-   * @param value The canDelete to set.
-   */
-  private void setCanDelete(boolean value) {
-    
-    canDelete_ = value;
-  }
-  /**
-   * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-   */
-  private void clearCanDelete() {
-
-    canDelete_ = false;
-  }
-
-  public static final int DELETE_DISABLED_REASON_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text deleteDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDeleteDisabledReason() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getDeleteDisabledReason() {
-    return deleteDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deleteDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeleteDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    deleteDisabledReason_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDeleteDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (deleteDisabledReason_ != null &&
-        deleteDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      deleteDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deleteDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      deleteDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   */
-  private void clearDeleteDisabledReason() {
-    deleteDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
   public static final int CAN_MARK_READ_FIELD_NUMBER = 10;
   private boolean canMarkRead_;
   /**
@@ -417,54 +95,6 @@ public  final class ScheduleTaskActionsView extends
     canRename_ = false;
   }
 
-  public static final int RENAME_DISABLED_REASON_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.Text renameDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRenameDisabledReason() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getRenameDisabledReason() {
-    return renameDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : renameDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRenameDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    renameDisabledReason_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRenameDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (renameDisabledReason_ != null &&
-        renameDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      renameDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(renameDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      renameDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   */
-  private void clearRenameDisabledReason() {
-    renameDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int CAN_EDIT_DEFINITION_FIELD_NUMBER = 14;
   private boolean canEditDefinition_;
   /**
@@ -489,54 +119,6 @@ public  final class ScheduleTaskActionsView extends
   private void clearCanEditDefinition() {
 
     canEditDefinition_ = false;
-  }
-
-  public static final int EDIT_DEFINITION_DISABLED_REASON_FIELD_NUMBER = 15;
-  private io.github.lewin671.remoteagent.core.proto.Text editDefinitionDisabledReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasEditDefinitionDisabledReason() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getEditDefinitionDisabledReason() {
-    return editDefinitionDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : editDefinitionDisabledReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEditDefinitionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    editDefinitionDisabledReason_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeEditDefinitionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (editDefinitionDisabledReason_ != null &&
-        editDefinitionDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      editDefinitionDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(editDefinitionDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      editDefinitionDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   */
-  private void clearEditDefinitionDisabledReason() {
-    editDefinitionDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int CAN_TOGGLE_NOTIFY_FIELD_NUMBER = 16;
@@ -565,52 +147,101 @@ public  final class ScheduleTaskActionsView extends
     canToggleNotify_ = false;
   }
 
-  public static final int NOTIFY_DISABLED_REASON_FIELD_NUMBER = 17;
-  private io.github.lewin671.remoteagent.core.proto.Text notifyDisabledReason_;
+  public static final int MENU_ITEMS_FIELD_NUMBER = 18;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> menuItems_;
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
   @java.lang.Override
-  public boolean hasNotifyDisabledReason() {
-    return ((bitField0_ & 0x00000040) != 0);
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> getMenuItemsList() {
+    return menuItems_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemViewOrBuilder> 
+      getMenuItemsOrBuilderList() {
+    return menuItems_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getNotifyDisabledReason() {
-    return notifyDisabledReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : notifyDisabledReason_;
+  public int getMenuItemsCount() {
+    return menuItems_.size();
   }
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView getMenuItems(int index) {
+    return menuItems_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemViewOrBuilder getMenuItemsOrBuilder(
+      int index) {
+    return menuItems_.get(index);
+  }
+  private void ensureMenuItemsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> tmp = menuItems_;
+    if (!tmp.isModifiable()) {
+      menuItems_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setNotifyDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setMenuItems(
+      int index, io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView value) {
     value.getClass();  // minimal bytecode null check
-    notifyDisabledReason_ = value;
-    bitField0_ |= 0x00000040;
+    ensureMenuItemsIsMutable();
+    menuItems_.set(index, value);
   }
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeNotifyDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addMenuItems(io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView value) {
     value.getClass();  // minimal bytecode null check
-    if (notifyDisabledReason_ != null &&
-        notifyDisabledReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      notifyDisabledReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(notifyDisabledReason_).mergeFrom(value).buildPartial();
-    } else {
-      notifyDisabledReason_ = value;
-    }
-    bitField0_ |= 0x00000040;
+    ensureMenuItemsIsMutable();
+    menuItems_.add(value);
   }
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
-  private void clearNotifyDisabledReason() {
-    notifyDisabledReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addMenuItems(
+      int index, io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureMenuItemsIsMutable();
+    menuItems_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  private void addAllMenuItems(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> values) {
+    ensureMenuItemsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, menuItems_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  private void clearMenuItems() {
+    menuItems_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  private void removeMenuItems(int index) {
+    ensureMenuItemsIsMutable();
+    menuItems_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTaskActionsView parseFrom(
@@ -711,334 +342,6 @@ public  final class ScheduleTaskActionsView extends
 
 
     /**
-     * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-     * @return The canRunNow.
-     */
-    @java.lang.Override
-    public boolean getCanRunNow() {
-      return instance.getCanRunNow();
-    }
-    /**
-     * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-     * @param value The canRunNow to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanRunNow(boolean value) {
-      copyOnWrite();
-      instance.setCanRunNow(value);
-      return this;
-    }
-    /**
-     * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanRunNow() {
-      copyOnWrite();
-      instance.clearCanRunNow();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRunNowDisabledReason() {
-      return instance.hasRunNowDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getRunNowDisabledReason() {
-      return instance.getRunNowDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-     */
-    public Builder setRunNowDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setRunNowDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-     */
-    public Builder setRunNowDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRunNowDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-     */
-    public Builder mergeRunNowDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeRunNowDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-     */
-    public Builder clearRunNowDisabledReason() {  copyOnWrite();
-      instance.clearRunNowDisabledReason();
-      return this;
-    }
-
-    /**
-     * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-     * @return The showToggleAction.
-     */
-    @java.lang.Override
-    public boolean getShowToggleAction() {
-      return instance.getShowToggleAction();
-    }
-    /**
-     * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-     * @param value The showToggleAction to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShowToggleAction(boolean value) {
-      copyOnWrite();
-      instance.setShowToggleAction(value);
-      return this;
-    }
-    /**
-     * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShowToggleAction() {
-      copyOnWrite();
-      instance.clearShowToggleAction();
-      return this;
-    }
-
-    /**
-     * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-     * @return The isResumeAction.
-     */
-    @java.lang.Override
-    public boolean getIsResumeAction() {
-      return instance.getIsResumeAction();
-    }
-    /**
-     * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-     * @param value The isResumeAction to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsResumeAction(boolean value) {
-      copyOnWrite();
-      instance.setIsResumeAction(value);
-      return this;
-    }
-    /**
-     * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsResumeAction() {
-      copyOnWrite();
-      instance.clearIsResumeAction();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasToggleLabel() {
-      return instance.hasToggleLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getToggleLabel() {
-      return instance.getToggleLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-     */
-    public Builder setToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setToggleLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-     */
-    public Builder setToggleLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setToggleLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-     */
-    public Builder mergeToggleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeToggleLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-     */
-    public Builder clearToggleLabel() {  copyOnWrite();
-      instance.clearToggleLabel();
-      return this;
-    }
-
-    /**
-     * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-     * @return The canToggle.
-     */
-    @java.lang.Override
-    public boolean getCanToggle() {
-      return instance.getCanToggle();
-    }
-    /**
-     * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-     * @param value The canToggle to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanToggle(boolean value) {
-      copyOnWrite();
-      instance.setCanToggle(value);
-      return this;
-    }
-    /**
-     * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanToggle() {
-      copyOnWrite();
-      instance.clearCanToggle();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasToggleDisabledReason() {
-      return instance.hasToggleDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getToggleDisabledReason() {
-      return instance.getToggleDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-     */
-    public Builder setToggleDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setToggleDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-     */
-    public Builder setToggleDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setToggleDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-     */
-    public Builder mergeToggleDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeToggleDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-     */
-    public Builder clearToggleDisabledReason() {  copyOnWrite();
-      instance.clearToggleDisabledReason();
-      return this;
-    }
-
-    /**
-     * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-     * @return The canDelete.
-     */
-    @java.lang.Override
-    public boolean getCanDelete() {
-      return instance.getCanDelete();
-    }
-    /**
-     * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-     * @param value The canDelete to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanDelete(boolean value) {
-      copyOnWrite();
-      instance.setCanDelete(value);
-      return this;
-    }
-    /**
-     * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanDelete() {
-      copyOnWrite();
-      instance.clearCanDelete();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDeleteDisabledReason() {
-      return instance.hasDeleteDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getDeleteDisabledReason() {
-      return instance.getDeleteDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-     */
-    public Builder setDeleteDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setDeleteDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-     */
-    public Builder setDeleteDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDeleteDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-     */
-    public Builder mergeDeleteDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeDeleteDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-     */
-    public Builder clearDeleteDisabledReason() {  copyOnWrite();
-      instance.clearDeleteDisabledReason();
-      return this;
-    }
-
-    /**
      * <code>bool can_mark_read = 10 [json_name = "canMarkRead"];</code>
      * @return The canMarkRead.
      */
@@ -1123,53 +426,6 @@ public  final class ScheduleTaskActionsView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRenameDisabledReason() {
-      return instance.hasRenameDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getRenameDisabledReason() {
-      return instance.getRenameDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-     */
-    public Builder setRenameDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setRenameDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-     */
-    public Builder setRenameDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRenameDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-     */
-    public Builder mergeRenameDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeRenameDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-     */
-    public Builder clearRenameDisabledReason() {  copyOnWrite();
-      instance.clearRenameDisabledReason();
-      return this;
-    }
-
-    /**
      * <code>bool can_edit_definition = 14 [json_name = "canEditDefinition"];</code>
      * @return The canEditDefinition.
      */
@@ -1194,53 +450,6 @@ public  final class ScheduleTaskActionsView extends
     public Builder clearCanEditDefinition() {
       copyOnWrite();
       instance.clearCanEditDefinition();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasEditDefinitionDisabledReason() {
-      return instance.hasEditDefinitionDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getEditDefinitionDisabledReason() {
-      return instance.getEditDefinitionDisabledReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-     */
-    public Builder setEditDefinitionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setEditDefinitionDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-     */
-    public Builder setEditDefinitionDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEditDefinitionDisabledReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-     */
-    public Builder mergeEditDefinitionDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeEditDefinitionDisabledReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-     */
-    public Builder clearEditDefinitionDisabledReason() {  copyOnWrite();
-      instance.clearEditDefinitionDisabledReason();
       return this;
     }
 
@@ -1273,49 +482,104 @@ public  final class ScheduleTaskActionsView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
      */
     @java.lang.Override
-    public boolean hasNotifyDisabledReason() {
-      return instance.hasNotifyDisabledReason();
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> getMenuItemsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getMenuItemsList());
     }
     /**
-     * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getNotifyDisabledReason() {
-      return instance.getNotifyDisabledReason();
+    public int getMenuItemsCount() {
+      return instance.getMenuItemsCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView getMenuItems(int index) {
+      return instance.getMenuItems(index);
     }
     /**
-     * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
      */
-    public Builder setNotifyDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView value) {
       copyOnWrite();
-      instance.setNotifyDisabledReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
-     */
-    public Builder setNotifyDisabledReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setNotifyDisabledReason(builderForValue.build());
+      instance.setMenuItems(index, value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
      */
-    public Builder mergeNotifyDisabledReason(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView.Builder builderForValue) {
       copyOnWrite();
-      instance.mergeNotifyDisabledReason(value);
+      instance.setMenuItems(index,
+          builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
      */
-    public Builder clearNotifyDisabledReason() {  copyOnWrite();
-      instance.clearNotifyDisabledReason();
+    public Builder addMenuItems(io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView value) {
+      copyOnWrite();
+      instance.addMenuItems(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView value) {
+      copyOnWrite();
+      instance.addMenuItems(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addMenuItems(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    public Builder addMenuItems(
+        int index, io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addMenuItems(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    public Builder addAllMenuItems(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> values) {
+      copyOnWrite();
+      instance.addAllMenuItems(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    public Builder clearMenuItems() {
+      copyOnWrite();
+      instance.clearMenuItems();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+     */
+    public Builder removeMenuItems(int index) {
+      copyOnWrite();
+      instance.removeMenuItems(index);
       return this;
     }
 
@@ -1335,30 +599,17 @@ public  final class ScheduleTaskActionsView extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
-            "bitField0_",
-            "canRunNow_",
-            "runNowDisabledReason_",
-            "showToggleAction_",
-            "isResumeAction_",
-            "toggleLabel_",
-            "canToggle_",
-            "toggleDisabledReason_",
-            "canDelete_",
-            "deleteDisabledReason_",
             "canMarkRead_",
             "canMarkUnread_",
             "canRename_",
-            "renameDisabledReason_",
             "canEditDefinition_",
-            "editDefinitionDisabledReason_",
             "canToggleNotify_",
-            "notifyDisabledReason_",
+            "menuItems_",
+            io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView.class,
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0000\u0000\u0001\u0007\u0002\u1009" +
-              "\u0000\u0003\u0007\u0004\u0007\u0005\u1009\u0001\u0006\u0007\u0007\u1009\u0002\b" +
-              "\u0007\t\u1009\u0003\n\u0007\u000b\u0007\f\u0007\r\u1009\u0004\u000e\u0007\u000f" +
-              "\u1009\u0005\u0010\u0007\u0011\u1009\u0006";
+              "\u0000\u0006\u0000\u0000\n\u0012\u0006\u0000\u0001\u0000\n\u0007\u000b\u0007\f\u0007" +
+              "\u000e\u0007\u0010\u0007\u0012\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

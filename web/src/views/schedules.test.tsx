@@ -10,6 +10,8 @@ import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
 import {
   ScheduleCacheLoadedEventSchema,
   ScheduleFormMode,
+  ScheduleFormViewModelSchema,
+  ScheduleMutationViewSchema,
   ScheduleOperationKind,
   ScheduleTimingDraftViewSchema,
   ScheduleTimingKind,
@@ -34,6 +36,7 @@ import {
   ScheduleCreate,
   ScheduleDetail,
   ScheduleDetailView,
+  ScheduleFormView,
   ScheduleStrip,
   SchedulesPage,
   TimingSheetView,
@@ -267,11 +270,7 @@ it("renders detail menu order, delete alertdialog guard, and offline disabled it
     onRetryMutation: vi.fn(),
     onAbandonMutation: vi.fn(),
   };
-  const withMarkUnread = {
-    ...vm,
-    actions: vm.actions ? { ...vm.actions, canMarkUnread: true } : undefined,
-  };
-  await mount(<ScheduleDetailView vm={withMarkUnread} actions={baseActions} />);
+  await mount(<ScheduleDetailView vm={vm} actions={baseActions} />);
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
   expect([...host.querySelectorAll(".schedule-menu .mi")].map((b) => b.textContent)).toEqual([
     message("schedule.run_once_now"),
@@ -288,16 +287,57 @@ it("renders detail menu order, delete alertdialog guard, and offline disabled it
   );
   await click(message("schedule.delete"));
   expect(onOperate).toHaveBeenCalledWith(ScheduleOperationKind.CANCEL);
-  // Offline/read-only disables menu actions.
+  // Offline/read-only disables menu actions from Core's menuItems.
   const offlineVm = {
     ...vm,
     readOnly: true,
-    actions: vm.actions ? { ...vm.actions, canRunNow: false, canDelete: false } : undefined,
+    actions: vm.actions
+      ? { ...vm.actions, menuItems: vm.actions.menuItems.map((m) => ({ ...m, enabled: false })) }
+      : undefined,
   };
   await act(async () => root!.render(<ScheduleDetailView vm={offlineVm} actions={baseActions} />));
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
   expect(button(message("schedule.run_once_now"))?.disabled).toBe(true);
   expect(button(message("schedule.delete_task"))?.disabled).toBe(true);
+});
+
+it("wires frozen create banner retry and abandon buttons to their distinct callbacks", async () => {
+  const onRetryMutation = vi.fn();
+  const onAbandonMutation = vi.fn();
+  const vm = create(ScheduleFormViewModelSchema, {
+    formKey: "create:new",
+    mode: ScheduleFormMode.CREATE_NEW,
+    open: true,
+    canSubmit: true,
+    submitLabel: create(TextSchema, { key: "schedule.retry_creation" }),
+    mutation: create(ScheduleMutationViewSchema, {
+      frozen: true,
+      canRetry: true,
+      canAbandon: true,
+      frozenHint: create(TextSchema, { key: "schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the" }),
+      retryLabel: create(TextSchema, { key: "schedule.retry_same_request" }),
+      abandonLabel: create(TextSchema, { key: "new_session.android_abandon" }),
+    }),
+  });
+  await mount(
+    <ScheduleFormView
+      vm={vm}
+      actions={{
+        onSetMessage: vi.fn(),
+        onSetTitle: vi.fn(),
+        onSetNotify: vi.fn(),
+        onOpenTiming: vi.fn(),
+        onSubmit: vi.fn(),
+        onRetryMutation,
+        onAbandonMutation,
+      }}
+    />,
+  );
+  await click(message("schedule.retry_same_request"));
+  expect(onRetryMutation).toHaveBeenCalledTimes(1);
+  expect(onAbandonMutation).not.toHaveBeenCalled();
+  await click(message("new_session.android_abandon"));
+  expect(onAbandonMutation).toHaveBeenCalledTimes(1);
 });
 
 it("offers the scheduled-send menu and links the conversation strip to its task", async () => {

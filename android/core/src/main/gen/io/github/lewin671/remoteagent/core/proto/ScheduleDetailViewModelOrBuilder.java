@@ -413,17 +413,6 @@ public interface ScheduleDetailViewModelOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getRunOnceFooter();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   * @return The enum numeric value on the wire for source.
-   */
-  int getSourceValue();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleSource source = 44 [json_name = "source"];</code>
-   * @return The source.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleSource getSource();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleTakeoverView takeover = 45 [json_name = "takeover"];</code>
    * @return Whether the takeover field is set.
    */
@@ -433,30 +422,6 @@ public interface ScheduleDetailViewModelOrBuilder extends
    * @return The takeover.
    */
   io.github.lewin671.remoteagent.core.proto.ScheduleTakeoverView getTakeover();
-
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   * @return The scopedSessionId.
-   */
-  java.lang.String getScopedSessionId();
-  /**
-   * <code>string scoped_session_id = 46 [json_name = "scopedSessionId"];</code>
-   * @return The bytes for scopedSessionId.
-   */
-  com.google.protobuf.ByteString
-      getScopedSessionIdBytes();
-
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   * @return The scopedMode.
-   */
-  java.lang.String getScopedMode();
-  /**
-   * <code>string scoped_mode = 47 [json_name = "scopedMode"];</code>
-   * @return The bytes for scopedMode.
-   */
-  com.google.protobuf.ByteString
-      getScopedModeBytes();
 
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskActionsView actions = 48 [json_name = "actions"];</code>

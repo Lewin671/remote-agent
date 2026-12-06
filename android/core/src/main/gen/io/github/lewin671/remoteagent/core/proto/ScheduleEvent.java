@@ -37,9 +37,7 @@ public  final class ScheduleEvent extends
     SCHEDULE_DETAIL_SHOW_ALL_RUNS(17),
     SCHEDULE_DETAIL_OPEN_RUN(18),
     SCHEDULE_OPERATE(19),
-    SCHEDULE_RENAME(20),
     SCHEDULE_SET_NOTIFY(21),
-    SCHEDULE_UPDATE_MESSAGE(22),
     SCHEDULE_ABANDON_MUTATION(23),
     SCHEDULE_RETRY_MUTATION(24),
     SCHEDULE_FORM_OPEN(25),
@@ -87,9 +85,7 @@ public  final class ScheduleEvent extends
         case 17: return SCHEDULE_DETAIL_SHOW_ALL_RUNS;
         case 18: return SCHEDULE_DETAIL_OPEN_RUN;
         case 19: return SCHEDULE_OPERATE;
-        case 20: return SCHEDULE_RENAME;
         case 21: return SCHEDULE_SET_NOTIFY;
-        case 22: return SCHEDULE_UPDATE_MESSAGE;
         case 23: return SCHEDULE_ABANDON_MUTATION;
         case 24: return SCHEDULE_RETRY_MUTATION;
         case 25: return SCHEDULE_FORM_OPEN;
@@ -1061,58 +1057,6 @@ public  final class ScheduleEvent extends
     }
   }
 
-  public static final int SCHEDULE_RENAME_FIELD_NUMBER = 20;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   */
-  @java.lang.Override
-  public boolean hasScheduleRename() {
-    return eventCase_ == 20;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction getScheduleRename() {
-    if (eventCase_ == 20) {
-       return (io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScheduleRename(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 20;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeScheduleRename(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 20 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.newBuilder((io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 20;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   */
-  private void clearScheduleRename() {
-    if (eventCase_ == 20) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
   public static final int SCHEDULE_SET_NOTIFY_FIELD_NUMBER = 21;
   /**
    * <code>.remoteagent.core.v1.ScheduleTaskBoolAction schedule_set_notify = 21 [json_name = "scheduleSetNotify"];</code>
@@ -1160,58 +1104,6 @@ public  final class ScheduleEvent extends
    */
   private void clearScheduleSetNotify() {
     if (eventCase_ == 21) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int SCHEDULE_UPDATE_MESSAGE_FIELD_NUMBER = 22;
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   */
-  @java.lang.Override
-  public boolean hasScheduleUpdateMessage() {
-    return eventCase_ == 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction getScheduleUpdateMessage() {
-    if (eventCase_ == 22) {
-       return (io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setScheduleUpdateMessage(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeScheduleUpdateMessage(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 22 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.newBuilder((io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 22;
-  }
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   */
-  private void clearScheduleUpdateMessage() {
-    if (eventCase_ == 22) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -2919,54 +2811,6 @@ public  final class ScheduleEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-     */
-    @java.lang.Override
-    public boolean hasScheduleRename() {
-      return instance.hasScheduleRename();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction getScheduleRename() {
-      return instance.getScheduleRename();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-     */
-    public Builder setScheduleRename(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-      copyOnWrite();
-      instance.setScheduleRename(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-     */
-    public Builder setScheduleRename(
-        io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setScheduleRename(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-     */
-    public Builder mergeScheduleRename(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-      copyOnWrite();
-      instance.mergeScheduleRename(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-     */
-    public Builder clearScheduleRename() {
-      copyOnWrite();
-      instance.clearScheduleRename();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.ScheduleTaskBoolAction schedule_set_notify = 21 [json_name = "scheduleSetNotify"];</code>
      */
     @java.lang.Override
@@ -3011,54 +2855,6 @@ public  final class ScheduleEvent extends
     public Builder clearScheduleSetNotify() {
       copyOnWrite();
       instance.clearScheduleSetNotify();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-     */
-    @java.lang.Override
-    public boolean hasScheduleUpdateMessage() {
-      return instance.hasScheduleUpdateMessage();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction getScheduleUpdateMessage() {
-      return instance.getScheduleUpdateMessage();
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-     */
-    public Builder setScheduleUpdateMessage(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-      copyOnWrite();
-      instance.setScheduleUpdateMessage(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-     */
-    public Builder setScheduleUpdateMessage(
-        io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setScheduleUpdateMessage(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-     */
-    public Builder mergeScheduleUpdateMessage(io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction value) {
-      copyOnWrite();
-      instance.mergeScheduleUpdateMessage(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-     */
-    public Builder clearScheduleUpdateMessage() {
-      copyOnWrite();
-      instance.clearScheduleUpdateMessage();
       return this;
     }
 
@@ -3770,9 +3566,7 @@ public  final class ScheduleEvent extends
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskBoolAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleOperateAction.class,
-            io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleTaskBoolAction.class,
-            io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleMutationRef.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleMutationRef.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleFormOpenAction.class,
@@ -3789,12 +3583,12 @@ public  final class ScheduleEvent extends
             io.github.lewin671.remoteagent.core.proto.ScheduleFormStringAction.class,
           };
           java.lang.String info =
-              "\u0000#\u0001\u0000\u0001$#\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0000!\u0001\u0000\u0001$!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b<\u0000\f" +
               "<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012<\u0000" +
-              "\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
-              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
-              " <\u0000!<\u0000\"<\u0000#<\u0000$<\u0000";
+              "\u0013<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b" +
+              "<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000\"<\u0000" +
+              "#<\u0000$<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

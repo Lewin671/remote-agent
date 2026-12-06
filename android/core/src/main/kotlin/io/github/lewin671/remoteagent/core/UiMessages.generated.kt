@@ -827,7 +827,6 @@ object UiMessages {
     fun scheduleAndroidRunOnceNowDoesNotCountTowardAutomaticRunsOr(): UiMessage = UiMessage("schedule.android_run_once_now_does_not_count_toward_automatic_runs_or")
     fun scheduleAndroidRunningLabel(): UiMessage = UiMessage("schedule.android_running_label")
     fun scheduleAndroidSaving(): UiMessage = UiMessage("schedule.android_saving")
-    fun scheduleAndroidSavingFf509C(): UiMessage = UiMessage("schedule.android_saving_ff509c")
     fun scheduleAndroidSeconds(): UiMessage = UiMessage("schedule.android_seconds")
     fun scheduleAndroidStopFutureSchedulingSentMessagesAndOpenedConversationsAreKept(): UiMessage = UiMessage("schedule.android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept")
     fun scheduleAndroidTask(): UiMessage = UiMessage("schedule.android_task")

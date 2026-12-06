@@ -695,20 +695,6 @@
     }
   },
   {
-    "key": "schedule.android_saving_ff509c",
-    "zh-CN": "保存中…",
-    "en": "Saving…",
-    "notes": "Android ScheduleRename 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "schedule.android_seconds",
     "zh-CN": "秒",
     "en": "Seconds",
@@ -3218,7 +3204,8 @@
     "params": {},
     "platforms": [
       "web",
-      "android"
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -3474,6 +3461,7 @@
     "notes": "Schedules 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
     "params": {},
     "platforms": [
+      "web",
       "android",
       "ios"
     ],

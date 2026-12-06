@@ -11,80 +11,6 @@ public interface ScheduleTaskActionsViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>bool can_run_now = 1 [json_name = "canRunNow"];</code>
-   * @return The canRunNow.
-   */
-  boolean getCanRunNow();
-
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   * @return Whether the runNowDisabledReason field is set.
-   */
-  boolean hasRunNowDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text run_now_disabled_reason = 2 [json_name = "runNowDisabledReason"];</code>
-   * @return The runNowDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRunNowDisabledReason();
-
-  /**
-   * <code>bool show_toggle_action = 3 [json_name = "showToggleAction"];</code>
-   * @return The showToggleAction.
-   */
-  boolean getShowToggleAction();
-
-  /**
-   * <code>bool is_resume_action = 4 [json_name = "isResumeAction"];</code>
-   * @return The isResumeAction.
-   */
-  boolean getIsResumeAction();
-
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   * @return Whether the toggleLabel field is set.
-   */
-  boolean hasToggleLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_label = 5 [json_name = "toggleLabel"];</code>
-   * @return The toggleLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getToggleLabel();
-
-  /**
-   * <code>bool can_toggle = 6 [json_name = "canToggle"];</code>
-   * @return The canToggle.
-   */
-  boolean getCanToggle();
-
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   * @return Whether the toggleDisabledReason field is set.
-   */
-  boolean hasToggleDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text toggle_disabled_reason = 7 [json_name = "toggleDisabledReason"];</code>
-   * @return The toggleDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getToggleDisabledReason();
-
-  /**
-   * <code>bool can_delete = 8 [json_name = "canDelete"];</code>
-   * @return The canDelete.
-   */
-  boolean getCanDelete();
-
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   * @return Whether the deleteDisabledReason field is set.
-   */
-  boolean hasDeleteDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text delete_disabled_reason = 9 [json_name = "deleteDisabledReason"];</code>
-   * @return The deleteDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getDeleteDisabledReason();
-
-  /**
    * <code>bool can_mark_read = 10 [json_name = "canMarkRead"];</code>
    * @return The canMarkRead.
    */
@@ -103,32 +29,10 @@ public interface ScheduleTaskActionsViewOrBuilder extends
   boolean getCanRename();
 
   /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   * @return Whether the renameDisabledReason field is set.
-   */
-  boolean hasRenameDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text rename_disabled_reason = 13 [json_name = "renameDisabledReason"];</code>
-   * @return The renameDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRenameDisabledReason();
-
-  /**
    * <code>bool can_edit_definition = 14 [json_name = "canEditDefinition"];</code>
    * @return The canEditDefinition.
    */
   boolean getCanEditDefinition();
-
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   * @return Whether the editDefinitionDisabledReason field is set.
-   */
-  boolean hasEditDefinitionDisabledReason();
-  /**
-   * <code>.remoteagent.core.v1.Text edit_definition_disabled_reason = 15 [json_name = "editDefinitionDisabledReason"];</code>
-   * @return The editDefinitionDisabledReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getEditDefinitionDisabledReason();
 
   /**
    * <code>bool can_toggle_notify = 16 [json_name = "canToggleNotify"];</code>
@@ -137,13 +41,16 @@ public interface ScheduleTaskActionsViewOrBuilder extends
   boolean getCanToggleNotify();
 
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
-   * @return Whether the notifyDisabledReason field is set.
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
-  boolean hasNotifyDisabledReason();
+  java.util.List<io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView> 
+      getMenuItemsList();
   /**
-   * <code>.remoteagent.core.v1.Text notify_disabled_reason = 17 [json_name = "notifyDisabledReason"];</code>
-   * @return The notifyDisabledReason.
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
    */
-  io.github.lewin671.remoteagent.core.proto.Text getNotifyDisabledReason();
+  io.github.lewin671.remoteagent.core.proto.ScheduleMenuItemView getMenuItems(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.ScheduleMenuItemView menu_items = 18 [json_name = "menuItems"];</code>
+   */
+  int getMenuItemsCount();
 }

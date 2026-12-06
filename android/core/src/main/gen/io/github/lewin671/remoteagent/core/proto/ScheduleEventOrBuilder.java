@@ -209,17 +209,6 @@ public interface ScheduleEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.ScheduleOperateAction getScheduleOperate();
 
   /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   * @return Whether the scheduleRename field is set.
-   */
-  boolean hasScheduleRename();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_rename = 20 [json_name = "scheduleRename"];</code>
-   * @return The scheduleRename.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction getScheduleRename();
-
-  /**
    * <code>.remoteagent.core.v1.ScheduleTaskBoolAction schedule_set_notify = 21 [json_name = "scheduleSetNotify"];</code>
    * @return Whether the scheduleSetNotify field is set.
    */
@@ -229,17 +218,6 @@ public interface ScheduleEventOrBuilder extends
    * @return The scheduleSetNotify.
    */
   io.github.lewin671.remoteagent.core.proto.ScheduleTaskBoolAction getScheduleSetNotify();
-
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   * @return Whether the scheduleUpdateMessage field is set.
-   */
-  boolean hasScheduleUpdateMessage();
-  /**
-   * <code>.remoteagent.core.v1.ScheduleTaskStringAction schedule_update_message = 22 [json_name = "scheduleUpdateMessage"];</code>
-   * @return The scheduleUpdateMessage.
-   */
-  io.github.lewin671.remoteagent.core.proto.ScheduleTaskStringAction getScheduleUpdateMessage();
 
   /**
    * <code>.remoteagent.core.v1.ScheduleMutationRef schedule_abandon_mutation = 23 [json_name = "scheduleAbandonMutation"];</code>

@@ -1025,7 +1025,6 @@
     <string name="schedule_android_run_once_now_does_not_count_toward_automatic_runs_or" formatted="false">"Run once now does not count toward automatic runs or the calendar day\'s limit. Deleting stops future scheduling; sent messages and opened conversations are kept."</string>
     <string name="schedule_android_running_label" formatted="false">"Running ·"</string>
     <string name="schedule_android_saving" formatted="false">"Saving…"</string>
-    <string name="schedule_android_saving_ff509c" formatted="false">"Saving…"</string>
     <string name="schedule_android_seconds" formatted="false">"Seconds"</string>
     <string name="schedule_android_stop_future_scheduling_sent_messages_and_opened_conversations_are_kept" formatted="false">"Stop future scheduling. Sent messages and opened conversations are kept."</string>
     <string name="schedule_android_task" formatted="false">"Task"</string>

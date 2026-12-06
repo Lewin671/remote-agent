@@ -271,8 +271,8 @@ struct ScheduleMutationBanner: View {
                 if !frozenHint.isEmpty { Banner(frozenHint, tone: .warn) }
                 if mutation.canRetry || mutation.canAbandon {
                     HStack(spacing: 12) {
-                        if mutation.canRetry { TextAction(L10n.commonRetry(), action: onRetry) }
-                        if mutation.canAbandon { TextAction(L10n.newSessionIosAbandon(), color: DS.red, action: onAbandon) }
+                        if mutation.canRetry { TextAction(mutation.retryLabel.rendered(), action: onRetry) }
+                        if mutation.canAbandon { TextAction(mutation.abandonLabel.rendered(), color: DS.red, action: onAbandon) }
                     }.padding(.horizontal, 4)
                 }
             }

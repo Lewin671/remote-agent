@@ -1460,21 +1460,9 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 		}
 		return effects, true
 
-	case *corev1.ScheduleEvent_ScheduleRename:
-		if k.ScheduleRename != nil {
-			c.handleScheduleRename(ctx, k.ScheduleRename)
-		}
-		return nil, true
-
 	case *corev1.ScheduleEvent_ScheduleSetNotify:
 		if k.ScheduleSetNotify != nil {
 			c.handleScheduleSetNotify(ctx, k.ScheduleSetNotify)
-		}
-		return nil, true
-
-	case *corev1.ScheduleEvent_ScheduleUpdateMessage:
-		if k.ScheduleUpdateMessage != nil {
-			c.handleScheduleUpdateMessage(ctx, k.ScheduleUpdateMessage)
 		}
 		return nil, true
 
@@ -1507,7 +1495,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleFormSetMessage:
 		if k.ScheduleFormSetMessage != nil {
-			if f := c.resolveFormByKey(k.ScheduleFormSetMessage.FormKey); f != nil {
+			if f := c.resolveFormByKey(k.ScheduleFormSetMessage.FormKey); f != nil && scheduleFormEditable(ss, f) {
 				f.Message = k.ScheduleFormSetMessage.Value
 				f.Dirty = true
 				c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
@@ -1517,7 +1505,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleFormSetTitle:
 		if k.ScheduleFormSetTitle != nil {
-			if f := c.resolveFormByKey(k.ScheduleFormSetTitle.FormKey); f != nil {
+			if f := c.resolveFormByKey(k.ScheduleFormSetTitle.FormKey); f != nil && scheduleFormEditable(ss, f) {
 				f.Title = schedule.NameInput(k.ScheduleFormSetTitle.Value)
 				f.Dirty = true
 				c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
@@ -1527,7 +1515,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleFormSetNotify:
 		if k.ScheduleFormSetNotify != nil {
-			if f := c.resolveFormByKey(k.ScheduleFormSetNotify.FormKey); f != nil {
+			if f := c.resolveFormByKey(k.ScheduleFormSetNotify.FormKey); f != nil && scheduleFormEditable(ss, f) {
 				f.NotifyOnFinish = k.ScheduleFormSetNotify.Value
 				f.Dirty = true
 				c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
@@ -1568,9 +1556,9 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleFormSubmit:
 		if k.ScheduleFormSubmit != nil {
-			c.handleScheduleFormSubmit(ctx, k.ScheduleFormSubmit)
+			c.handleScheduleFormSubmit(ctx, k.ScheduleFormSubmit, &effects)
 		}
-		return nil, true
+		return effects, true
 
 	case *corev1.ScheduleEvent_ScheduleFormRetryModels:
 		if k.ScheduleFormRetryModels != nil {
@@ -1680,17 +1668,18 @@ func (c *Core) handleScheduleOperate(ctx *sync.StepContext, act *corev1.Schedule
 	c.submitSchedTaskMutation(ctx, slotKey, mutKey, act.MachineId, act.TaskId, "", opName, cmdKindScheduleOperate, cmd)
 }
 
-func (c *Core) handleScheduleRename(ctx *sync.StepContext, act *corev1.ScheduleTaskStringAction) {
-	ss := ensureSchedState(c.m.state)
-	t := findSchedTask(ss, act.MachineId, act.TaskId)
-	if t == nil {
-		return
+func scheduleFormEditable(ss *screens.ScheduleState, f *screens.ScheduleFormState) bool {
+	if ss == nil || f == nil {
+		return false
 	}
-	spec, changed := schedule.RenamedSpec(t, act.Value)
-	if !changed {
-		return
+	var mut *screens.ScheduleMutationState
+	if f.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW ||
+		f.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_FOR_SESSION {
+		mut = ss.Mutations["form:"+f.FormKey]
+	} else if f.MachineID != "" && f.TaskID != "" {
+		mut = ss.Mutations["op:"+f.MachineID+"/"+f.TaskID]
 	}
-	c.submitTaskUpdateSpec(ctx, act.MachineId, act.TaskId, "", "rename", t.Revision, spec)
+	return mut == nil || (!mut.Busy && !mut.Frozen)
 }
 
 func (c *Core) handleScheduleSetNotify(ctx *sync.StepContext, act *corev1.ScheduleTaskBoolAction) {
@@ -1706,17 +1695,6 @@ func (c *Core) handleScheduleSetNotify(ctx *sync.StepContext, act *corev1.Schedu
 		spec.Notify = "agent_only"
 	}
 	c.submitTaskUpdateSpec(ctx, act.MachineId, act.TaskId, "", "notify", t.Revision, spec)
-}
-
-func (c *Core) handleScheduleUpdateMessage(ctx *sync.StepContext, act *corev1.ScheduleTaskStringAction) {
-	ss := ensureSchedState(c.m.state)
-	t := findSchedTask(ss, act.MachineId, act.TaskId)
-	if t == nil || !schedule.MessageValid(act.Value) {
-		return
-	}
-	spec := t.Spec
-	spec.Message = act.Value
-	c.submitTaskUpdateSpec(ctx, act.MachineId, act.TaskId, "", "message", t.Revision, spec)
 }
 
 func (c *Core) submitTaskUpdateSpec(ctx *sync.StepContext, machineID, taskID, formKey, opName string, revision uint64, spec schedule.Spec) {
@@ -1798,10 +1776,11 @@ func (c *Core) handleScheduleRetryMutation(ctx *sync.StepContext, act *corev1.Sc
 	frozen, ok := c.m.frozenSchedOps[slotKey]
 	if !ok || frozen.cmd == nil {
 		if act.FormKey != "" {
+			var ignored []*corev1.Effect
 			c.handleScheduleFormSubmit(ctx, &corev1.ScheduleFormBoolAction{
 				FormKey: act.FormKey,
 				Value:   true,
-			})
+			}, &ignored)
 		}
 		return
 	}
@@ -1874,6 +1853,9 @@ func (c *Core) openEditFormForTask(ctx *sync.StepContext, mode corev1.ScheduleFo
 		}
 		form.ConfigInitialized = true
 		c.m.maybeFetchMachineConfig(ctx, machineID, form.Config.Agent)
+	}
+	if mut := ss.Mutations["op:"+machineID+"/"+taskID]; mut != nil && !mut.Busy && !mut.Frozen {
+		mut.ErrorText = nil
 	}
 	ss.Forms[formKey] = form
 	ss.ActiveFormKey = formKey
@@ -2301,7 +2283,7 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 	c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 }
 
-func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.ScheduleFormBoolAction) {
+func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.ScheduleFormBoolAction, effects *[]*corev1.Effect) {
 	st := c.m.state
 	ss := ensureSchedState(st)
 	form := c.resolveFormByKey(act.FormKey)
@@ -2415,7 +2397,28 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 	}
 
 	// Edit existing task modes.
+	if mut := ss.Mutations["op:"+effMachineID+"/"+form.TaskID]; mut != nil {
+		if mut.Busy {
+			return
+		}
+		if mut.Frozen {
+			slotKey := "schedule_op:" + effMachineID + "/" + form.TaskID
+			if frozen, ok := c.m.frozenSchedOps[slotKey]; !mut.Expired && ok && frozen.cmd != nil {
+				c.handleScheduleRetryMutation(ctx, &corev1.ScheduleMutationRef{
+					FormKey:   form.FormKey,
+					MachineId: effMachineID,
+					TaskId:    form.TaskID,
+				})
+			}
+			return
+		}
+	}
 	base := form.BaseTask
+	if form.Mode == corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_RENAME {
+		if latest := findSchedTask(ss, effMachineID, form.TaskID); latest != nil {
+			base = latest
+		}
+	}
 	if base == nil {
 		base = findSchedTask(ss, effMachineID, form.TaskID)
 	}
@@ -2435,6 +2438,7 @@ func (c *Core) handleScheduleFormSubmit(ctx *sync.StepContext, act *corev1.Sched
 		renamed, changed := schedule.RenamedSpec(base, form.Title)
 		if !changed {
 			c.handleScheduleFormClose(&corev1.ScheduleFormBoolAction{FormKey: form.FormKey, Value: true})
+			*effects = append(*effects, navEffect(corev1.ScheduleNavigateRoute_SCHEDULE_NAVIGATE_ROUTE_CLOSE_FORM, effMachineID, form.TaskID, "", "", 0, form.FormKey))
 			return
 		}
 		spec = renamed

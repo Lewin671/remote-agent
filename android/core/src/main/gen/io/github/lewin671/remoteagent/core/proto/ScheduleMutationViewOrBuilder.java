@@ -72,4 +72,26 @@ public interface ScheduleMutationViewOrBuilder extends
    * @return The frozenHint.
    */
   io.github.lewin671.remoteagent.core.proto.Text getFrozenHint();
+
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   * @return Whether the retryLabel field is set.
+   */
+  boolean hasRetryLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   * @return The retryLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRetryLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   * @return Whether the abandonLabel field is set.
+   */
+  boolean hasAbandonLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   * @return The abandonLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getAbandonLabel();
 }

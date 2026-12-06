@@ -291,6 +291,102 @@ public  final class ScheduleMutationView extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int RETRY_LABEL_FIELD_NUMBER = 9;
+  private io.github.lewin671.remoteagent.core.proto.Text retryLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRetryLabel() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRetryLabel() {
+    return retryLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : retryLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    retryLabel_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (retryLabel_ != null &&
+        retryLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      retryLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(retryLabel_).mergeFrom(value).buildPartial();
+    } else {
+      retryLabel_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+   */
+  private void clearRetryLabel() {
+    retryLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int ABANDON_LABEL_FIELD_NUMBER = 10;
+  private io.github.lewin671.remoteagent.core.proto.Text abandonLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasAbandonLabel() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getAbandonLabel() {
+    return abandonLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : abandonLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setAbandonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    abandonLabel_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeAbandonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (abandonLabel_ != null &&
+        abandonLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      abandonLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(abandonLabel_).mergeFrom(value).buildPartial();
+    } else {
+      abandonLabel_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+   */
+  private void clearAbandonLabel() {
+    abandonLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleMutationView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -669,6 +765,100 @@ public  final class ScheduleMutationView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRetryLabel() {
+      return instance.hasRetryLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRetryLabel() {
+      return instance.getRetryLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+     */
+    public Builder setRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRetryLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+     */
+    public Builder setRetryLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRetryLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+     */
+    public Builder mergeRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRetryLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 9 [json_name = "retryLabel"];</code>
+     */
+    public Builder clearRetryLabel() {  copyOnWrite();
+      instance.clearRetryLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasAbandonLabel() {
+      return instance.hasAbandonLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getAbandonLabel() {
+      return instance.getAbandonLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+     */
+    public Builder setAbandonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setAbandonLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+     */
+    public Builder setAbandonLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setAbandonLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+     */
+    public Builder mergeAbandonLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeAbandonLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text abandon_label = 10 [json_name = "abandonLabel"];</code>
+     */
+    public Builder clearAbandonLabel() {  copyOnWrite();
+      instance.clearAbandonLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleMutationView)
   }
   @java.lang.Override
@@ -694,10 +884,13 @@ public  final class ScheduleMutationView extends
             "canRetry_",
             "canAbandon_",
             "frozenHint_",
+            "retryLabel_",
+            "abandonLabel_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
-              "\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u0007\u0007\u0007\b\u1009\u0002";
+              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u0007\u0007\u0007\b\u1009\u0002\t\u1009" +
+              "\u0003\n\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

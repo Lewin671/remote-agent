@@ -43,10 +43,6 @@ public enum ScheduleFormNoticeKind
    * <code>SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT = 7;</code>
    */
   SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT(7),
-  /**
-   * <code>SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT = 8;</code>
-   */
-  SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT(8),
   UNRECOGNIZED(-1),
   ;
 
@@ -82,10 +78,6 @@ public enum ScheduleFormNoticeKind
    * <code>SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT = 7;</code>
    */
   public static final int SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT_VALUE = 7;
-  /**
-   * <code>SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT = 8;</code>
-   */
-  public static final int SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT_VALUE = 8;
 
 
   @java.lang.Override
@@ -117,7 +109,6 @@ public enum ScheduleFormNoticeKind
       case 5: return SCHEDULE_FORM_NOTICE_KIND_READING_PREVIOUS;
       case 6: return SCHEDULE_FORM_NOTICE_KIND_INTERVAL_HINT;
       case 7: return SCHEDULE_FORM_NOTICE_KIND_TARGET_INFO_HINT;
-      case 8: return SCHEDULE_FORM_NOTICE_KIND_FROZEN_ATTEMPT;
       default: return null;
     }
   }

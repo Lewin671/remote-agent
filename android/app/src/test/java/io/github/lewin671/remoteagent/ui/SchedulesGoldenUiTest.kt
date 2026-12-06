@@ -61,17 +61,17 @@ class SchedulesGoldenUiTest {
         var currentDetail by mutableStateOf(detail4)
         var openedSession: Pair<String, Long>? = null
         val ops = mutableListOf<ScheduleOperationKind>()
-        var renamed: String? = null
+        var openedEdit: ScheduleFormMode? = null
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalMessageLocale provides "zh-CN") {
                     ScheduleDetailScreenContent(
                         vm = currentDetail,
                         onOpenSession = { sid, seq -> openedSession = sid to seq },
+                        onOpenEdit = { openedEdit = it },
                         onEvent = { block ->
                             val ev = ScheduleEvent.newBuilder().apply(block).build()
                             if (ev.hasScheduleOperate()) ops += ev.scheduleOperate.operation
-                            if (ev.hasScheduleRename()) renamed = ev.scheduleRename.value
                         },
                     )
                 }
@@ -95,9 +95,7 @@ class SchedulesGoldenUiTest {
         assertEquals(listOf(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_RUN), ops)
 
         ui.onNodeWithText("任务名").performScrollTo().performClick()
-        ui.onNode(hasSetTextAction()).performTextReplacement("Renamed task")
-        ui.onNodeWithText("保存").performClick()
-        assertEquals("Renamed task", renamed)
+        assertEquals(ScheduleFormMode.SCHEDULE_FORM_MODE_EDIT_RENAME, openedEdit)
     }
 
     @Test fun sessionStripGoldenOpensAssociatedTask() {
@@ -146,7 +144,7 @@ class SchedulesGoldenUiTest {
         assertEquals(false, submitted)
 
         ui.runOnIdle { currentForm = form3 }
-        ui.onNodeWithText(messageTextForTest(UiMessages.commonRetry())).performScrollTo().performClick()
+        ui.onNodeWithText(messageTextForTest(UiMessages.scheduleRetrySameRequest())).performScrollTo().performClick()
         ui.onNodeWithText(messageTextForTest(UiMessages.newSessionAndroidAbandon())).performScrollTo().performClick()
         assertEquals(1, retries)
         assertEquals(1, abandons)
@@ -155,6 +153,9 @@ class SchedulesGoldenUiTest {
         ui.runOnIdle {
             currentForm = form2.toBuilder()
                 .setRequiresFullAccessConfirm(true)
+                .setFullAccessConfirmTitle(Text.newBuilder().setKey("schedule.run_with_full_access"))
+                .setFullAccessConfirmBody(Text.newBuilder().setKey("schedule.no_approval_is_required_for_any_operation_whenever_this"))
+                .setFullAccessConfirmAction(Text.newBuilder().setKey("modes.full_access"))
                 .setCanSubmit(true)
                 .build()
         }
