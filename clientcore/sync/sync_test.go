@@ -3483,3 +3483,196 @@ func TestCommandProtocolMismatchPreSendGuard(t *testing.T) {
 		})
 	}
 }
+
+// Regression guard (#1): prevents a hanging stream handshake from leaving the sync engine stuck
+// in connecting=true forever without closing the stalled leg or scheduling backoff, and ensures
+// RECONNECT_NOW replaces an active or pending attempt with a fresh leg.
+func TestStreamOpenTimeoutClosesHangingLegAndReconnectNowReplaces(t *testing.T) {
+	now := int64(1_791_078_200_000)
+	mono := int64(1_000)
+	e := NewEngine()
+	fx := testrelay.New(t, now)
+	fx.Bootstrap(dispatchEngine(e), now)
+	e.secEngine.SetAuthToken("tok-1", now+7*86_400_000)
+
+	findTimer := func(effs []*corev1.Effect, kind corev1.TimerKind) *corev1.ScheduleTimerEffect {
+		for _, ef := range effs {
+			if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == kind {
+				return st
+			}
+		}
+		return nil
+	}
+	findCancelTimer := func(effs []*corev1.Effect, kind corev1.TimerKind, id uint64) bool {
+		for _, ef := range effs {
+			if ct := ef.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == kind && (id == 0 || ct.TimerId == id) {
+				return true
+			}
+		}
+		return false
+	}
+	findOpenStream := func(effs []*corev1.Effect) *corev1.OpenStreamEffect {
+		for _, ef := range effs {
+			if os := ef.GetTransport().GetOpenStream(); os != nil {
+				return os
+			}
+		}
+		return nil
+	}
+	findCloseStream := func(effs []*corev1.Effect) *corev1.CloseStreamEffect {
+		for _, ef := range effs {
+			if cs := ef.GetTransport().GetCloseStream(); cs != nil {
+				return cs
+			}
+		}
+		return nil
+	}
+
+	ids, fs := seedEntropy(16)
+	_, startRes := e.HandleEvent(&corev1.Event{
+		NowMs:      now,
+		MonoMs:     mono,
+		RandomIds:  ids,
+		UnitFloats: fs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	open1 := findOpenStream(startRes.Effects)
+	openTimer1 := findTimer(startRes.Effects, corev1.TimerKind_TIMER_KIND_STREAM_OPEN)
+	if open1 == nil || open1.TimeoutMs != StreamOpenTimeoutMs {
+		t.Fatalf("expected OpenStreamEffect with TimeoutMs=%d, got %+v", StreamOpenTimeoutMs, open1)
+	}
+	if openTimer1 == nil || openTimer1.DelayMs != StreamOpenTimeoutMs {
+		t.Fatalf("expected TIMER_KIND_STREAM_OPEN scheduled for %dms, got %+v", StreamOpenTimeoutMs, openTimer1)
+	}
+
+	// 13s into the handshake (< 15s timeout): leg1 remains open and connecting.
+	_, tick13 := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 13_000,
+		MonoMs: mono + 13_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{NowMs: now + 13_000},
+		}}},
+	})
+	if findCloseStream(tick13.Effects) != nil || !e.connecting || e.legID != open1.LegId {
+		t.Fatalf("leg1 must remain open before 15s timeout: connecting=%v legID=%d effects=%+v", e.connecting, e.legID, tick13.Effects)
+	}
+
+	// At 15s: firing TIMER_KIND_STREAM_OPEN closes leg1, marks offline with timeout reason, and schedules reconnect backoff.
+	_, timeoutRes := e.HandleEvent(&corev1.Event{
+		NowMs:  now + StreamOpenTimeoutMs,
+		MonoMs: mono + StreamOpenTimeoutMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: openTimer1.TimerId, Kind: corev1.TimerKind_TIMER_KIND_STREAM_OPEN},
+		}}},
+	})
+	close1 := findCloseStream(timeoutRes.Effects)
+	if close1 == nil || close1.LegId != open1.LegId {
+		t.Fatalf("expected CloseStreamEffect for leg %d on stream-open timeout, got %+v", open1.LegId, close1)
+	}
+	if findOpenStream(timeoutRes.Effects) != nil {
+		t.Fatalf("stream-open timeout must back off rather than immediately opening a second stream")
+	}
+	if e.connecting || e.legID != 0 || e.w.World.Connection != lists.ConnOffline {
+		t.Fatalf("expected offline after stream-open timeout, got connecting=%v leg=%d conn=%v", e.connecting, e.legID, e.w.World.Connection)
+	}
+	if e.w.ConnectionReason.Kind != world.ReasonConnectionTimedOutReconnecting {
+		t.Fatalf("expected ReasonConnectionTimedOutReconnecting, got %+v", e.w.ConnectionReason)
+	}
+	reconnTimer1 := findTimer(timeoutRes.Effects, corev1.TimerKind_TIMER_KIND_RECONNECT)
+	if reconnTimer1 == nil || reconnTimer1.DelayMs <= 0 {
+		t.Fatalf("expected positive TIMER_KIND_RECONNECT backoff after timeout, got %+v", reconnTimer1)
+	}
+
+	// Network drops and returns quickly: backoff is retained (schedules reconnect timer instead of immediate OpenStream).
+	_, netOff := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 15_100,
+		MonoMs: mono + 15_100,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: false, Signature: "wifi-1"},
+		}}},
+	})
+	if !findCancelTimer(netOff.Effects, corev1.TimerKind_TIMER_KIND_RECONNECT, reconnTimer1.TimerId) {
+		t.Fatalf("expected NetworkChanged(false) to cancel pending reconnect timer")
+	}
+	_, netOn := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 15_200,
+		MonoMs: mono + 15_200,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+			NetworkChanged: &corev1.NetworkChangedEvent{Available: true, Signature: "wifi-2"},
+		}}},
+	})
+	if findOpenStream(netOn.Effects) != nil {
+		t.Fatalf("network return during backoff must retain backoff rather than opening immediately")
+	}
+	reconnTimer2 := findTimer(netOn.Effects, corev1.TimerKind_TIMER_KIND_RECONNECT)
+	if reconnTimer2 == nil || reconnTimer2.DelayMs <= 0 {
+		t.Fatalf("expected TIMER_KIND_RECONNECT re-scheduled with remaining backoff, got %+v", reconnTimer2)
+	}
+
+	// Explicit RECONNECT_NOW cancels backoff and opens a fresh leg2 with a new 15s open timer.
+	_, reconnNow1 := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 15_300,
+		MonoMs: mono + 15_300,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW},
+		}}},
+	})
+	if !findCancelTimer(reconnNow1.Effects, corev1.TimerKind_TIMER_KIND_RECONNECT, reconnTimer2.TimerId) {
+		t.Fatalf("expected RECONNECT_NOW to cancel pending reconnect timer")
+	}
+	open2 := findOpenStream(reconnNow1.Effects)
+	openTimer2 := findTimer(reconnNow1.Effects, corev1.TimerKind_TIMER_KIND_STREAM_OPEN)
+	if open2 == nil || open2.LegId == open1.LegId || openTimer2 == nil || openTimer2.DelayMs != StreamOpenTimeoutMs {
+		t.Fatalf("expected fresh leg2 and 15s TIMER_KIND_STREAM_OPEN on RECONNECT_NOW, got open=%+v timer=%+v", open2, openTimer2)
+	}
+
+	// RECONNECT_NOW while leg2 is still hanging closes leg2, cancels openTimer2, and opens leg3.
+	_, reconnNow2 := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 16_000,
+		MonoMs: mono + 16_000,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW},
+		}}},
+	})
+	close2 := findCloseStream(reconnNow2.Effects)
+	open3 := findOpenStream(reconnNow2.Effects)
+	openTimer3 := findTimer(reconnNow2.Effects, corev1.TimerKind_TIMER_KIND_STREAM_OPEN)
+	if close2 == nil || close2.LegId != open2.LegId {
+		t.Fatalf("expected RECONNECT_NOW to close hanging leg2 %d, got %+v", open2.LegId, close2)
+	}
+	if !findCancelTimer(reconnNow2.Effects, corev1.TimerKind_TIMER_KIND_STREAM_OPEN, openTimer2.TimerId) {
+		t.Fatalf("expected RECONNECT_NOW to cancel leg2 stream-open timer")
+	}
+	if open3 == nil || open3.LegId == open2.LegId || openTimer3 == nil {
+		t.Fatalf("expected leg3 and openTimer3 on second RECONNECT_NOW, got open=%+v timer=%+v", open3, openTimer3)
+	}
+
+	// Stale openTimer2 firing must be ignored and leave leg3 intact.
+	_, staleRes := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 16_500,
+		MonoMs: mono + 16_500,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: openTimer2.TimerId, Kind: corev1.TimerKind_TIMER_KIND_STREAM_OPEN},
+		}}},
+	})
+	if findCloseStream(staleRes.Effects) != nil || e.legID != open3.LegId {
+		t.Fatalf("stale TIMER_KIND_STREAM_OPEN must be ignored; legID=%d effects=%+v", e.legID, staleRes.Effects)
+	}
+
+	// StreamReady on leg3 cancels openTimer3 and establishes the connection.
+	_, readyRes := e.HandleEvent(&corev1.Event{
+		NowMs:  now + 17_000,
+		MonoMs: mono + 17_000,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: open3.LegId, ServerTimeMs: now + 17_000},
+		}}},
+	})
+	if !findCancelTimer(readyRes.Effects, corev1.TimerKind_TIMER_KIND_STREAM_OPEN, openTimer3.TimerId) {
+		t.Fatalf("expected StreamReady to cancel TIMER_KIND_STREAM_OPEN")
+	}
+	if e.w.World.Connection != lists.ConnConnected || !e.w.LivePushConnected {
+		t.Fatalf("expected connected after StreamReady on leg3, got conn=%v live=%v", e.w.World.Connection, e.w.LivePushConnected)
+	}
+}
