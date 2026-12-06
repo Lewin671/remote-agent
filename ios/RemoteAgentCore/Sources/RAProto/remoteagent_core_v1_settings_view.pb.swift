@@ -8,6 +8,7 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
+import Foundation
 import SwiftProtobuf
 
 // If the compiler emits an error on this type, it is because this file
@@ -1725,6 +1726,12 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
   public var hasServerFailureText: Bool {return _storage._serverFailureText != nil}
   /// Clears the value of `serverFailureText`. Subsequent reads from it will return its default value.
   public mutating func clearServerFailureText() {_uniqueStorage()._serverFailureText = nil}
+
+  /// Device-local 14-day connection quality summary groups (empty when no data recorded).
+  public var qualityGroups: [PBDiagGroupView] {
+    get {return _storage._qualityGroups}
+    set {_uniqueStorage()._qualityGroups = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4297,6 +4304,43 @@ public struct PBPersistClientPrefsEffect: Sendable {
   public init() {}
 }
 
+/// op: 1 = load, 2 = save, 3 = delete.
+public struct PBConnectionQualityStoreEffect: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var op: UInt32 = 0
+
+  public var payload: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBConnectionQualityLoadedEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var payload: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+public struct PBConnectionQualityResetAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate let _protobuf_package = "remoteagent.core.v1"
@@ -5736,7 +5780,7 @@ extension PBClientUpdateView: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
 
 extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ConnCheckSummaryView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{3}latency_ms\0\u{3}status_word\0\u{3}summary_text\0\u{3}last_failure_text\0\u{3}conn_state\0\u{3}network_available\0\u{3}live_push_connected\0\u{3}ever_online\0\u{1}failures\0\u{3}conn_started_at_ms\0\u{3}conn_step\0\u{3}display_grace\0\u{3}is_connecting\0\u{3}banner_text\0\u{3}footer_text\0\u{3}machines_busy\0\u{3}server_failure_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}server_state\0\u{3}latency_ms\0\u{3}status_word\0\u{3}summary_text\0\u{3}last_failure_text\0\u{3}conn_state\0\u{3}network_available\0\u{3}live_push_connected\0\u{3}ever_online\0\u{1}failures\0\u{3}conn_started_at_ms\0\u{3}conn_step\0\u{3}display_grace\0\u{3}is_connecting\0\u{3}banner_text\0\u{3}footer_text\0\u{3}machines_busy\0\u{3}server_failure_text\0\u{3}quality_groups\0")
 
   fileprivate class _StorageClass {
     var _serverState: PBConnProbeState = .unspecified
@@ -5757,6 +5801,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _footerText: PBCoreText? = nil
     var _machinesBusy: Bool = false
     var _serverFailureText: PBCoreText? = nil
+    var _qualityGroups: [PBDiagGroupView] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5785,6 +5830,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _footerText = source._footerText
       _machinesBusy = source._machinesBusy
       _serverFailureText = source._serverFailureText
+      _qualityGroups = source._qualityGroups
     }
   }
 
@@ -5821,6 +5867,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._footerText) }()
         case 17: try { try decoder.decodeSingularBoolField(value: &_storage._machinesBusy) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._serverFailureText) }()
+        case 19: try { try decoder.decodeRepeatedMessageField(value: &_storage._qualityGroups) }()
         default: break
         }
       }
@@ -5887,6 +5934,9 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       try { if let v = _storage._serverFailureText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
       } }()
+      if !_storage._qualityGroups.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._qualityGroups, fieldNumber: 19)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5914,6 +5964,7 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._footerText != rhs_storage._footerText {return false}
         if _storage._machinesBusy != rhs_storage._machinesBusy {return false}
         if _storage._serverFailureText != rhs_storage._serverFailureText {return false}
+        if _storage._qualityGroups != rhs_storage._qualityGroups {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9922,6 +9973,90 @@ extension PBPersistClientPrefsEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     if lhs.showContent != rhs.showContent {return false}
     if lhs.theme != rhs.theme {return false}
     if lhs.pushApplyOpID != rhs.pushApplyOpID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBConnectionQualityStoreEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ConnectionQualityStoreEffect"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}op\0\u{1}payload\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt32Field(value: &self.op) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.payload) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.op != 0 {
+      try visitor.visitSingularUInt32Field(value: self.op, fieldNumber: 1)
+    }
+    if !self.payload.isEmpty {
+      try visitor.visitSingularBytesField(value: self.payload, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBConnectionQualityStoreEffect, rhs: PBConnectionQualityStoreEffect) -> Bool {
+    if lhs.op != rhs.op {return false}
+    if lhs.payload != rhs.payload {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBConnectionQualityLoadedEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ConnectionQualityLoadedEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}payload\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBytesField(value: &self.payload) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.payload.isEmpty {
+      try visitor.visitSingularBytesField(value: self.payload, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBConnectionQualityLoadedEvent, rhs: PBConnectionQualityLoadedEvent) -> Bool {
+    if lhs.payload != rhs.payload {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBConnectionQualityResetAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ConnectionQualityResetAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap()
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    // Load everything into unknown fields
+    while try decoder.nextFieldNumber() != nil {}
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBConnectionQualityResetAction, rhs: PBConnectionQualityResetAction) -> Bool {
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

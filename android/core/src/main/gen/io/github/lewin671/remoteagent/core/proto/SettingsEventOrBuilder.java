@@ -340,5 +340,27 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent getClearDeviceAction();
 
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   * @return Whether the connectionQualityLoaded field is set.
+   */
+  boolean hasConnectionQualityLoaded();
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   * @return The connectionQualityLoaded.
+   */
+  io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent getConnectionQualityLoaded();
+
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   * @return Whether the connectionQualityReset field is set.
+   */
+  boolean hasConnectionQualityReset();
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   * @return The connectionQualityReset.
+   */
+  io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction getConnectionQualityReset();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

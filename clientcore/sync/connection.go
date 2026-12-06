@@ -42,6 +42,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.stopped = false
 		e.foreground = true
 		e.removed = false
+		e.onQualityStart()
 		e.wasConnectedForPush = false
 		e.selfDescribeAttempted = false
 		e.selfDescribeActionID = 0
@@ -111,6 +112,8 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
 		e.running = false
 		e.stopped = true
+		e.pendingRecovery = pendingRecoveryState{}
+		e.fgResumeMonoMs = 0
 		e.wasConnectedForPush = false
 		e.selfDescribeActionID = 0
 		e.w.World.Connection = lists.ConnOffline
@@ -170,6 +173,7 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND:
 		wasForeground := e.foreground
 		e.foreground = true
+		e.onQualityForeground(ctx, wasForeground)
 		if e.secEngine != nil {
 			e.emitSecurityEffects(ctx, e.secEngine.HandleForeground(e.nowMs, true))
 		}
@@ -213,6 +217,11 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 
 	case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
 		e.foreground = false
+		if e.everReady && !e.removed {
+			e.wasBackgrounded = true
+		}
+		e.fgResumeMonoMs = 0
+		e.pendingRecovery = pendingRecoveryState{}
 		if e.secEngine != nil {
 			e.emitSecurityEffects(ctx, e.secEngine.HandleForeground(e.nowMs, false))
 		}
@@ -285,6 +294,8 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 	e.networkAvailable = ev.Available
 
 	if !ev.Available {
+		e.pendingRecovery = pendingRecoveryState{}
+		e.fgResumeMonoMs = 0
 		if !availChanged && e.w.World.Connection == lists.ConnNoNetwork && e.legID == 0 && !e.connecting {
 			return
 		}
@@ -331,6 +342,11 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 			e.setSecNetworkGen(ctx, e.networkGen)
 		}
 		e.emitCoordEffects(ctx, e.ensureTransportCoord().SetNetworkChanged(e.nowMs))
+		if e.everReady && e.running && e.foreground && !e.removed {
+			e.pendingRecovery = pendingRecoveryState{origin: recoveryNetwork, startedMono: e.monoMs}
+			e.wasBackgrounded = false
+			e.fgResumeMonoMs = 0
+		}
 	}
 
 	if e.w.World.Connection == lists.ConnNoNetwork {
@@ -348,7 +364,7 @@ func (e *Engine) handleNetworkChanged(ctx *StepContext, ev *corev1.NetworkChange
 	if sigChanged && e.w.LivePushConnected && e.legID > 0 {
 		legID := e.legID
 		e.emitCloseStream(ctx, legID)
-		e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, 0)
+		e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_DISCONNECTED, 0, true, false)
 		ctx.Dirty.MarkAll()
 		return
 	}
@@ -446,6 +462,7 @@ func (e *Engine) handleTokenResult(ctx *StepContext, ev tokenResult) {
 	e.activeTokenOpID = 0
 	if ev.Removed {
 		e.removed = true
+		e.pendingRecovery, e.wasBackgrounded, e.fgResumeMonoMs = pendingRecoveryState{}, false, 0
 		e.wasConnectedForPush = false
 		e.clearDisplayGrace(ctx)
 		e.clearColdStartGrace(ctx)
@@ -528,6 +545,7 @@ func (e *Engine) handleStreamReady(ctx *StepContext, ev *corev1.StreamReadyEvent
 	if legID == 0 || legID != e.legID {
 		return
 	}
+	e.onQualityStreamReady(ctx)
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_STREAM_OPEN, "")
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_LINK_GRACE, "")
 	e.cancelTimer(ctx, corev1.TimerKind_TIMER_KIND_RECONNECT, "")
@@ -598,13 +616,14 @@ func (e *Engine) handleStreamClosed(ctx *StepContext, ev *corev1.StreamClosedEve
 	if e.demoMode && legID == 0 {
 		legID = e.legID
 	}
-	e.onLegDropped(ctx, legID, ev.Reason, ev.WsCloseCode)
+	e.onLegDropped(ctx, legID, ev.Reason, ev.WsCloseCode, false, false)
 }
 
-func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, closeReason corev1.StreamCloseReason, wsCloseCode uint32) {
+func (e *Engine) onLegDropped(ctx *StepContext, legID uint64, closeReason corev1.StreamCloseReason, wsCloseCode uint32, planned bool, livenessSuspect bool) {
 	if legID == 0 || legID != e.legID {
 		return
 	}
+	e.onQualityLegDropped(ctx, closeReason, planned, livenessSuspect)
 	e.legID = 0
 	e.w.LivePushConnected = false
 	e.connecting = false

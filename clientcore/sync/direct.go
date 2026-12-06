@@ -595,6 +595,7 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 			)
 		}
 	}
+	e.drainDirectQuality(ctx)
 	e.syncDirectTimers(ctx)
 }
 

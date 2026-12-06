@@ -108,6 +108,7 @@ type Engine struct {
 	signal  linkcore.Tokens
 	inbound inbound
 	diag    Diag
+	quality []QualityEvent
 
 	out     []Effect
 	changed bool

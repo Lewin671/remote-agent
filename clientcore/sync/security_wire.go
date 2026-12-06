@@ -2404,6 +2404,7 @@ func (e *Engine) InvalidateAccountAuthForExit(ctx *StepContext) {
 		return
 	}
 	e.exitingAccount = true
+	e.pendingRecovery, e.wasBackgrounded, e.fgResumeMonoMs = pendingRecoveryState{}, false, 0
 	e.cachedToken = ""
 	e.tokenExpiresMs = 0
 	if e.activeTokenOpID != 0 {
@@ -2462,6 +2463,7 @@ func (e *Engine) StopAllForLogout(ctx *StepContext) {
 		return
 	}
 	e.exitingAccount = true
+	e.pendingRecovery, e.wasBackgrounded, e.fgResumeMonoMs = pendingRecoveryState{}, false, 0
 	prevCtx := e.activeStepCtx
 	e.activeStepCtx = ctx
 	defer func() { e.activeStepCtx = prevCtx }()

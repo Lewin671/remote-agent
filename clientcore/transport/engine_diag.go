@@ -122,6 +122,36 @@ func (e *Engine) Diagnostics(m string) (rounds []*RoundData, blockedAt int64, bl
 	return e.diag.Rounds(m), blockedAt, blocked
 }
 
+type QualityEventKind uint8
+
+const (
+	QualityDirectEstablished QualityEventKind = iota + 1
+	QualityDirectSelectedPair
+	QualityDirectFinished
+)
+
+type QualityEvent struct {
+	Kind          QualityEventKind
+	EstablishedMs int64
+	SelectedPair  SelectedPairKind
+	Established   bool
+	End           EndReason
+	CloseCause    CloseCause
+	Verdict       Verdict
+}
+
+func (e *Engine) pushQuality(ev QualityEvent) {
+	if len(e.quality) >= 128 {
+		e.quality = e.quality[1:]
+	}
+	e.quality = append(e.quality, ev)
+}
+
+func (e *Engine) DrainQualityEvents() (out []QualityEvent) {
+	out, e.quality = e.quality, nil
+	return out
+}
+
 func (e *Engine) began(now int64, p *round) { e.diag.begin(p.machine, p.id, now) }
 
 func (e *Engine) blocked(now int64, m string) {
@@ -131,8 +161,16 @@ func (e *Engine) blocked(now int64, m string) {
 
 func (e *Engine) pathUp(now int64, p *round, u Use) {
 	if r := e.diag.round(p.id); r != nil {
+		wasEst := r.HasEstablished
 		r.Pc(u).mark(r.since(now), MarkReady)
 		r.establish(now)
+		if !wasEst && r.HasEstablished {
+			e.pushQuality(QualityEvent{Kind: QualityDirectEstablished, EstablishedMs: r.Established})
+			if r.qualityPairPending && !r.qualityPairEmitted {
+				r.qualityPairEmitted, r.qualityPairPending = true, false
+				e.pushQuality(QualityEvent{Kind: QualityDirectSelectedPair, SelectedPair: r.qualityPair})
+			}
+		}
 	}
 }
 
@@ -171,6 +209,13 @@ func (e *Engine) finished(now int64, p *round, timedOut bool, cause CloseCause) 
 		}
 	}
 	r.finish(now, end)
+	if !r.qualityEndEmitted {
+		r.qualityEndEmitted = true
+		e.pushQuality(QualityEvent{
+			Kind: QualityDirectFinished, Established: r.HasEstablished,
+			End: r.End, CloseCause: r.CloseCause, Verdict: VerdictOf(r, false),
+		})
+	}
 }
 
 func (e *Engine) handleDiag(now int64, ev Event) bool {
@@ -253,6 +298,14 @@ func (e *Engine) handleDiag(now int64, ev Event) bool {
 			a.sampling = false
 			if ev.Report != nil {
 				a.take(t, *ev.Report)
+				if a.HasSelectedPair && !r.qualityPairEmitted {
+					if r.HasEstablished {
+						r.qualityPairEmitted, r.qualityPairPending = true, false
+						e.pushQuality(QualityEvent{Kind: QualityDirectSelectedPair, SelectedPair: a.SelectedPair})
+					} else {
+						r.qualityPairPending, r.qualityPair = true, a.SelectedPair
+					}
+				}
 			}
 		}
 	case DiagPathEnd:

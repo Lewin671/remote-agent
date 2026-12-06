@@ -203,6 +203,35 @@ export const messages = {
   "connection.no_server": "Cannot connect to server",
   "connection.not_checked": "Not checked",
   "connection.previous_below": "Showing previous content below",
+  "connection.quality_approval_routes": "Approvals",
+  "connection.quality_approval_val": "{total} (direct/relay/fail/unknown {dist}) · p50/p95 {lat}",
+  "connection.quality_count_hist": "{count} · p50/p95/max {lat}",
+  "connection.quality_direct_attempts": "Direct establish",
+  "connection.quality_direct_fails": "Failure reasons",
+  "connection.quality_direct_pairs": "Selected paths",
+  "connection.quality_direct_rate": "{ratio} · drops {lost} · p50/p95 {lat}",
+  "connection.quality_drops_val": {
+    "forms": {
+      "one": "{count} time ({suspect} liveness)",
+      "other": "{count} times ({suspect} liveness)"
+    },
+    "plural": "count"
+  },
+  "connection.quality_fg_resume": "Foreground resume",
+  "connection.quality_fg_val": "{total} ({instant} instant) · p50/p95/max {lat}",
+  "connection.quality_net_recovery": "Network switch",
+  "connection.quality_other_only": "other ×{other}",
+  "connection.quality_relay_drops": "Unexpected drops",
+  "connection.quality_relay_reasons": "Drop reasons",
+  "connection.quality_relay_recovery": "Recovery time",
+  "connection.quality_top_other": "{top}, other ×{other}",
+  "connection.quality_window": {
+    "forms": {
+      "one": "Last 14 days (1 day recorded)",
+      "other": "Last 14 days ({days} days recorded)"
+    },
+    "plural": "days"
+  },
   "connection.reconnect_now": "Reconnect now",
   "connection.reconnecting": "Reconnecting…",
   "connection.reconnecting_conn_check": "Reconnecting",

@@ -43,6 +43,7 @@ import {
   type ScheduleFormMode,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
+  ConnectionQualityLoadedEventSchema,
   DeviceManagementActionKind, DeviceManagementActionStatus,
   NotificationPermissionState, PushPrefsAppliedEventSchema, PushRegistrationState,
   SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
@@ -717,6 +718,16 @@ export class HostStorageBridge {
         if (remote && !this.host.isClosed) void restorePushPrefs(remote);
         return true;
       }
+
+      case "connectionQualityStore":
+        // Batch 1 placeholder: op 1=LOAD replies empty so Core completes hydration; real localStorage lands in Batch 2a.
+        if (val.value.op === 1 && !this.host.isClosed) {
+          this.host.dispatchSettings({
+            case: "connectionQualityLoaded",
+            value: create(ConnectionQualityLoadedEventSchema, {}),
+          });
+        }
+        return true;
 
       default:
         return false;

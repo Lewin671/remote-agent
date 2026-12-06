@@ -901,6 +901,13 @@ extension CoreHost {
         case .syncPushSubscription:
             return true
 
+        case .connectionQualityStore(let req):
+            // Batch 1 placeholder: op 1=LOAD replies empty so Core completes hydration; real persistence lands in Batch 2c.
+            if req.op == 1 && !closed {
+                await dispatch { $0.settings.connectionQualityLoaded = PBConnectionQualityLoadedEvent() }
+            }
+            return true
+
         default:
             return false
         }

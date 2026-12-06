@@ -66,6 +66,7 @@ type Model struct {
 	settings                *screens.SettingsExtra
 	settingsDirty           settingsDirtyFlags
 	connCheck               *connCheckController
+	connQuality             *connQualityController
 	sessions                *sessionStore
 	sharedFiles             *sfManager
 	attachments             *attManager

@@ -194,6 +194,29 @@
     <string name="connection_no_server" formatted="false">"Cannot connect to server"</string>
     <string name="connection_not_checked" formatted="false">"Not checked"</string>
     <string name="connection_previous_below" formatted="false">"Showing previous content below"</string>
+    <string name="connection_quality_approval_routes" formatted="false">"Approvals"</string>
+    <string name="connection_quality_approval_val">"%3$s (direct/relay/fail/unknown %1$s) · p50/p95 %2$s"</string>
+    <string name="connection_quality_count_hist">"%1$s · p50/p95/max %2$s"</string>
+    <string name="connection_quality_direct_attempts" formatted="false">"Direct establish"</string>
+    <string name="connection_quality_direct_fails" formatted="false">"Failure reasons"</string>
+    <string name="connection_quality_direct_pairs" formatted="false">"Selected paths"</string>
+    <string name="connection_quality_direct_rate">"%3$s · drops %2$s · p50/p95 %1$s"</string>
+    <plurals name="connection_quality_drops_val">
+        <item quantity="one">"%1$d time (%2$s liveness)"</item>
+        <item quantity="other">"%1$d times (%2$s liveness)"</item>
+    </plurals>
+    <string name="connection_quality_fg_resume" formatted="false">"Foreground resume"</string>
+    <string name="connection_quality_fg_val">"%3$s (%1$s instant) · p50/p95/max %2$s"</string>
+    <string name="connection_quality_net_recovery" formatted="false">"Network switch"</string>
+    <string name="connection_quality_other_only">"other ×%1$s"</string>
+    <string name="connection_quality_relay_drops" formatted="false">"Unexpected drops"</string>
+    <string name="connection_quality_relay_reasons" formatted="false">"Drop reasons"</string>
+    <string name="connection_quality_relay_recovery" formatted="false">"Recovery time"</string>
+    <string name="connection_quality_top_other">"%2$s, other ×%1$s"</string>
+    <plurals name="connection_quality_window">
+        <item quantity="one">"Last 14 days (1 day recorded)"</item>
+        <item quantity="other">"Last 14 days (%1$d days recorded)"</item>
+    </plurals>
     <string name="connection_reconnect_now" formatted="false">"Reconnect now"</string>
     <string name="connection_reconnecting" formatted="false">"Reconnecting…"</string>
     <string name="connection_reconnecting_conn_check" formatted="false">"Reconnecting"</string>

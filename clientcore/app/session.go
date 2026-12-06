@@ -32,15 +32,16 @@ const (
 )
 
 type sessionSlotMeta struct {
-	_             [0]func()
-	sessionID     string
-	machineID     string
-	kind          sessionSlotKind
-	approvalID    string
-	outgoingReqID string
-	questionID    string
-	questionIndex int32
-	questionTotal int32
+	_               [0]func()
+	sessionID       string
+	machineID       string
+	kind            sessionSlotKind
+	approvalID      string
+	outgoingReqID   string
+	questionID      string
+	questionIndex   int32
+	questionTotal   int32
+	submittedMonoMs int64
 }
 
 type pendingPlanPreflight struct {
@@ -778,6 +779,9 @@ func (c *Core) processSessionSettled(
 		c.notifyHomeAttentionSettled(meta, false, nil, effects, dirty)
 	}
 
+	if meta.kind == slotKindResolveApproval {
+		c.recordApprovalQuality(sc, meta.submittedMonoMs, effects)
+	}
 	if meta.kind == slotKindSend && meta.outgoingReqID != "" {
 		store.settleOutgoing(ui, meta.outgoingReqID, sc)
 	}
@@ -810,13 +814,14 @@ func (c *Core) submitSessionCommandDirect(
 		approvalID = ra.ApprovalId
 	}
 	store.slotMeta[slotKey] = sessionSlotMeta{
-		sessionID:     sid,
-		machineID:     machineID,
-		kind:          kind,
-		approvalID:    approvalID,
-		outgoingReqID: outReqID,
-		questionID:    qID,
-		questionIndex: qIdx,
+		sessionID:       sid,
+		machineID:       machineID,
+		kind:            kind,
+		approvalID:      approvalID,
+		outgoingReqID:   outReqID,
+		questionID:      qID,
+		questionIndex:   qIdx,
+		submittedMonoMs: c.m.sync.MonoMs(),
 	}
 	if reqID != "" {
 		store.slotsByReqID[reqID] = slotKey

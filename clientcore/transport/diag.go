@@ -310,6 +310,11 @@ type RoundData struct {
 	Limited        int
 	Offline        int
 	Pcs            [2]PcData
+
+	qualityPairPending bool
+	qualityPair        SelectedPairKind
+	qualityPairEmitted bool
+	qualityEndEmitted  bool
 }
 
 func (r *RoundData) since(now int64) int64 { return max(0, now-r.StartedAt) }

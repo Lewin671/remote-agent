@@ -186,5 +186,16 @@ public interface StorageEffectOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.ScheduleNavigateEffect getScheduleNavigate();
 
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   * @return Whether the connectionQualityStore field is set.
+   */
+  boolean hasConnectionQualityStore();
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   * @return The connectionQualityStore.
+   */
+  io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect getConnectionQualityStore();
+
   public io.github.lewin671.remoteagent.core.proto.StorageEffect.EffectCase getEffectCase();
 }

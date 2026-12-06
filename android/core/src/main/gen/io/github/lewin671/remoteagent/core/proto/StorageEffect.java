@@ -35,6 +35,7 @@ public  final class StorageEffect extends
     SCHEDULE_SAVE_SEEN(15),
     SCHEDULE_DISMISS_NOTIFICATIONS(16),
     SCHEDULE_NAVIGATE(17),
+    CONNECTION_QUALITY_STORE(18),
     EFFECT_NOT_SET(0);
     private final int value;
     private EffectCase(int value) {
@@ -66,6 +67,7 @@ public  final class StorageEffect extends
         case 15: return SCHEDULE_SAVE_SEEN;
         case 16: return SCHEDULE_DISMISS_NOTIFICATIONS;
         case 17: return SCHEDULE_NAVIGATE;
+        case 18: return CONNECTION_QUALITY_STORE;
         case 0: return EFFECT_NOT_SET;
         default: return null;
       }
@@ -914,6 +916,58 @@ public  final class StorageEffect extends
    */
   private void clearScheduleNavigate() {
     if (effectCase_ == 17) {
+      effectCase_ = 0;
+      effect_ = null;
+    }
+  }
+
+  public static final int CONNECTION_QUALITY_STORE_FIELD_NUMBER = 18;
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   */
+  @java.lang.Override
+  public boolean hasConnectionQualityStore() {
+    return effectCase_ == 18;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect getConnectionQualityStore() {
+    if (effectCase_ == 18) {
+       return (io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect) effect_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setConnectionQualityStore(io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect value) {
+    value.getClass();  // minimal bytecode null check
+    effect_ = value;
+    effectCase_ = 18;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeConnectionQualityStore(io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect value) {
+    value.getClass();  // minimal bytecode null check
+    if (effectCase_ == 18 &&
+        effect_ != io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect.getDefaultInstance()) {
+      effect_ = io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect.newBuilder((io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect) effect_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      effect_ = value;
+    }
+    effectCase_ = 18;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+   */
+  private void clearConnectionQualityStore() {
+    if (effectCase_ == 18) {
       effectCase_ = 0;
       effect_ = null;
     }
@@ -1796,6 +1850,54 @@ public  final class StorageEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+     */
+    @java.lang.Override
+    public boolean hasConnectionQualityStore() {
+      return instance.hasConnectionQualityStore();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect getConnectionQualityStore() {
+      return instance.getConnectionQualityStore();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+     */
+    public Builder setConnectionQualityStore(io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect value) {
+      copyOnWrite();
+      instance.setConnectionQualityStore(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+     */
+    public Builder setConnectionQualityStore(
+        io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect.Builder builderForValue) {
+      copyOnWrite();
+      instance.setConnectionQualityStore(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+     */
+    public Builder mergeConnectionQualityStore(io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect value) {
+      copyOnWrite();
+      instance.mergeConnectionQualityStore(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityStoreEffect connection_quality_store = 18 [json_name = "connectionQualityStore"];</code>
+     */
+    public Builder clearConnectionQualityStore() {
+      copyOnWrite();
+      instance.clearConnectionQualityStore();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.StorageEffect)
   }
   @java.lang.Override
@@ -1830,12 +1932,13 @@ public  final class StorageEffect extends
             io.github.lewin671.remoteagent.core.proto.ScheduleSaveSeenEffect.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleDismissNotificationsEffect.class,
             io.github.lewin671.remoteagent.core.proto.ScheduleNavigateEffect.class,
+            io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect.class,
           };
           java.lang.String info =
-              "\u0000\u0010\u0001\u0000\u0001\u0011\u0010\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u0011\u0001\u0000\u0001\u0012\u0011\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000" +
               "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
-              "";
+              "\u0012<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

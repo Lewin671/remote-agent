@@ -15,6 +15,7 @@ public  final class ConnCheckSummaryView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.ConnCheckSummaryView)
     ConnCheckSummaryViewOrBuilder {
   private ConnCheckSummaryView() {
+    qualityGroups_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int SERVER_STATE_FIELD_NUMBER = 1;
@@ -694,6 +695,147 @@ public  final class ConnCheckSummaryView extends
   private void clearServerFailureText() {
     serverFailureText_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int QUALITY_GROUPS_FIELD_NUMBER = 19;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.DiagGroupView> qualityGroups_;
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.DiagGroupView> getQualityGroupsList() {
+    return qualityGroups_;
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.DiagGroupViewOrBuilder> 
+      getQualityGroupsOrBuilderList() {
+    return qualityGroups_;
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  @java.lang.Override
+  public int getQualityGroupsCount() {
+    return qualityGroups_.size();
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.DiagGroupView getQualityGroups(int index) {
+    return qualityGroups_.get(index);
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.DiagGroupViewOrBuilder getQualityGroupsOrBuilder(
+      int index) {
+    return qualityGroups_.get(index);
+  }
+  private void ensureQualityGroupsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.DiagGroupView> tmp = qualityGroups_;
+    if (!tmp.isModifiable()) {
+      qualityGroups_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setQualityGroups(
+      int index, io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureQualityGroupsIsMutable();
+    qualityGroups_.set(index, value);
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addQualityGroups(io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureQualityGroupsIsMutable();
+    qualityGroups_.add(value);
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addQualityGroups(
+      int index, io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureQualityGroupsIsMutable();
+    qualityGroups_.add(index, value);
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  private void addAllQualityGroups(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.DiagGroupView> values) {
+    ensureQualityGroupsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, qualityGroups_);
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  private void clearQualityGroups() {
+    qualityGroups_ = emptyProtobufList();
+  }
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  private void removeQualityGroups(int index) {
+    ensureQualityGroupsIsMutable();
+    qualityGroups_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView parseFrom(
@@ -1496,6 +1638,156 @@ public  final class ConnCheckSummaryView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.DiagGroupView> getQualityGroupsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getQualityGroupsList());
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    @java.lang.Override
+    public int getQualityGroupsCount() {
+      return instance.getQualityGroupsCount();
+    }/**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.DiagGroupView getQualityGroups(int index) {
+      return instance.getQualityGroups(index);
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder setQualityGroups(
+        int index, io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
+      copyOnWrite();
+      instance.setQualityGroups(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder setQualityGroups(
+        int index, io.github.lewin671.remoteagent.core.proto.DiagGroupView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setQualityGroups(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder addQualityGroups(io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
+      copyOnWrite();
+      instance.addQualityGroups(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder addQualityGroups(
+        int index, io.github.lewin671.remoteagent.core.proto.DiagGroupView value) {
+      copyOnWrite();
+      instance.addQualityGroups(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder addQualityGroups(
+        io.github.lewin671.remoteagent.core.proto.DiagGroupView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addQualityGroups(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder addQualityGroups(
+        int index, io.github.lewin671.remoteagent.core.proto.DiagGroupView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addQualityGroups(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder addAllQualityGroups(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.DiagGroupView> values) {
+      copyOnWrite();
+      instance.addAllQualityGroups(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder clearQualityGroups() {
+      copyOnWrite();
+      instance.clearQualityGroups();
+      return this;
+    }
+    /**
+     * <pre>
+     * Device-local 14-day connection quality summary groups (empty when no data recorded).
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+     */
+    public Builder removeQualityGroups(int index) {
+      copyOnWrite();
+      instance.removeQualityGroups(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnCheckSummaryView)
   }
   @java.lang.Override
@@ -1531,12 +1823,14 @@ public  final class ConnCheckSummaryView extends
             "footerText_",
             "machinesBusy_",
             "serverFailureText_",
+            "qualityGroups_",
+            io.github.lewin671.remoteagent.core.proto.DiagGroupView.class,
           };
           java.lang.String info =
-              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0000\u0000\u0001\f\u0002\u0004" +
+              "\u0000\u0013\u0000\u0001\u0001\u0013\u0013\u0000\u0001\u0000\u0001\f\u0002\u0004" +
               "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\f\u0007\u0007\b\u0007" +
               "\t\u0007\n\u0004\u000b\u0002\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u1009\u0004" +
-              "\u0010\u1009\u0005\u0011\u0007\u0012\u1009\u0006";
+              "\u0010\u1009\u0005\u0011\u0007\u0012\u1009\u0006\u0013\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -141,7 +141,7 @@ func (e *Engine) handleTimerFired(ctx *StepContext, ev *corev1.TimerFiredEvent) 
 		if e.running && e.connecting && e.legID > 0 {
 			legID := e.legID
 			e.emitCloseStream(ctx, legID)
-			e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT, 0)
+			e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT, 0, false, false)
 		}
 	case corev1.TimerKind_TIMER_KIND_LIVENESS:
 		if !e.running || !e.w.LivePushConnected || e.liveness == nil {
@@ -150,7 +150,7 @@ func (e *Engine) handleTimerFired(ctx *StepContext, ev *corev1.TimerFiredEvent) 
 		if e.liveness.Suspect(e.monoMs) {
 			legID := e.legID
 			e.emitCloseStream(ctx, legID)
-			e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT, 0)
+			e.onLegDropped(ctx, legID, corev1.StreamCloseReason_STREAM_CLOSE_REASON_TIMEOUT, 0, false, true)
 			return
 		}
 		e.scheduleTimer(ctx, corev1.TimerKind_TIMER_KIND_LIVENESS, "", LivenessTickMs)

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/connquality"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/domain/quota"
@@ -129,6 +130,7 @@ type SettingsExtra struct {
 	PushRetryScheduled      bool
 	Theme                   corev1.ThemePreference
 	ConnCheck               ConnCheckState
+	ConnQuality             *connquality.Store
 	MachineLatency          map[string]*MachineLatencySnapshot
 	Update                  UpdateState
 }
@@ -640,7 +642,7 @@ func buildAppearanceView(theme corev1.ThemePreference) *corev1.AppearanceView {
 	}
 }
 
-func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckState, machines []*corev1.MachineListCardView, _ map[string]bool) *corev1.ConnCheckSummaryView {
+func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckState, cq *connquality.Store, machines []*corev1.MachineListCardView, _ map[string]bool) *corev1.ConnCheckSummaryView {
 	connState := mapSessionConnState(st.World.Connection)
 	isConnecting := st.World.Connection == lists.ConnConnecting || st.World.Connection == lists.ConnReconnecting
 	networkAvailable := st.World.Connection != lists.ConnNoNetwork
@@ -703,6 +705,7 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 		IsConnecting:      isConnecting,
 		FooterText:        footerTxt,
 		MachinesBusy:      machinesBusy,
+		QualityGroups:     BuildConnectionQualitySummary(cq),
 	}
 	if cc.ServerFailureText != nil {
 		out.ServerFailureText = cc.ServerFailureText
@@ -838,7 +841,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		Notifications:     buildNotificationsView(extra.Notifications),
 		Appearance:        buildAppearanceView(extra.Theme),
 		Update:            buildClientUpdateView(extra.Update, st.World.ClientVersion),
-		ConnCheck:         buildConnCheckSummary(st, syncView, extra.ConnCheck, machineCards, pingDirect),
+		ConnCheck:         buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, pingDirect),
 		DiskReminders:     machine.BuildDiskReminders(st.World.Machines),
 		QuotaBanner:       quota.Banner(st.World.Machines, st.Cal.NowMs),
 		CanExitAccount:    syncView.SelfDeviceID != "",

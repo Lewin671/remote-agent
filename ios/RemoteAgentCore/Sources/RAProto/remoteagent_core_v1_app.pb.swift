@@ -3188,6 +3188,22 @@ public struct PBCoreSettingsEvent: Sendable {
     set {event = .clearDeviceAction_p(newValue)}
   }
 
+  public var connectionQualityLoaded: PBConnectionQualityLoadedEvent {
+    get {
+      if case .connectionQualityLoaded(let v)? = event {return v}
+      return PBConnectionQualityLoadedEvent()
+    }
+    set {event = .connectionQualityLoaded(newValue)}
+  }
+
+  public var connectionQualityReset: PBConnectionQualityResetAction {
+    get {
+      if case .connectionQualityReset(let v)? = event {return v}
+      return PBConnectionQualityResetAction()
+    }
+    set {event = .connectionQualityReset(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Event: Equatable, Sendable {
@@ -3221,6 +3237,8 @@ public struct PBCoreSettingsEvent: Sendable {
     case removeDevice(PBRemoveDeviceAction)
     case deleteMachineRecords(PBDeleteMachineRecordsAction)
     case clearDeviceAction_p(PBClearDeviceActionEvent)
+    case connectionQualityLoaded(PBConnectionQualityLoadedEvent)
+    case connectionQualityReset(PBConnectionQualityResetAction)
 
   }
 
@@ -4640,6 +4658,14 @@ public struct PBCoreStorageEffect: Sendable {
     set {effect = .scheduleNavigate(newValue)}
   }
 
+  public var connectionQualityStore: PBConnectionQualityStoreEffect {
+    get {
+      if case .connectionQualityStore(let v)? = effect {return v}
+      return PBConnectionQualityStoreEffect()
+    }
+    set {effect = .connectionQualityStore(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum OneOf_Effect: Equatable, Sendable {
@@ -4659,6 +4685,7 @@ public struct PBCoreStorageEffect: Sendable {
     case scheduleSaveSeen(PBScheduleSaveSeenEffect)
     case scheduleDismissNotifications(PBScheduleDismissNotificationsEffect)
     case scheduleNavigate(PBScheduleNavigateEffect)
+    case connectionQualityStore(PBConnectionQualityStoreEffect)
 
   }
 
@@ -10288,7 +10315,7 @@ extension PBCoreScheduleEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SettingsEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{2}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{3}push_prefs_applied\0\u{3}remove_device\0\u{3}delete_machine_records\0\u{3}clear_device_action\0\u{b}conn_check_status\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_status_watch\0\u{3}machine_status_retry\0\u{3}machine_status_tab\0\u{3}machine_status_scrub\0\u{3}machine_status_cleanup\0\u{3}machine_status_poll_tick\0\u{3}machine_settings_open\0\u{3}machine_settings_select_agent\0\u{3}update_machine_agent_defaults\0\u{3}update_machine_daemon_settings\0\u{3}update_direct_preference\0\u{3}toggle_machine_agent\0\u{3}usage_screen_open\0\u{3}usage_screen_retry\0\u{3}usage_cache_loaded\0\u{3}usage_screen_select_sort\0\u{3}usage_screen_select_series\0\u{3}usage_screen_scrub\0\u{3}usage_cache_written\0\u{3}conn_check_start\0\u{3}conn_check_stop\0\u{4}\u{2}update_client_name\0\u{3}set_notification_pref\0\u{3}set_appearance_pref\0\u{3}client_update_state\0\u{3}check_for_updates\0\u{3}push_prefs_applied\0\u{3}remove_device\0\u{3}delete_machine_records\0\u{3}clear_device_action\0\u{3}connection_quality_loaded\0\u{3}connection_quality_reset\0\u{b}conn_check_status\0\u{c}\u{16}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10686,6 +10713,32 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.event = .clearDeviceAction_p(v)
         }
       }()
+      case 32: try {
+        var v: PBConnectionQualityLoadedEvent?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .connectionQualityLoaded(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .connectionQualityLoaded(v)
+        }
+      }()
+      case 33: try {
+        var v: PBConnectionQualityResetAction?
+        var hadOneofValue = false
+        if let current = self.event {
+          hadOneofValue = true
+          if case .connectionQualityReset(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.event = .connectionQualityReset(v)
+        }
+      }()
       default: break
       }
     }
@@ -10816,6 +10869,14 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .clearDeviceAction_p?: try {
       guard case .clearDeviceAction_p(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 31)
+    }()
+    case .connectionQualityLoaded?: try {
+      guard case .connectionQualityLoaded(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 32)
+    }()
+    case .connectionQualityReset?: try {
+      guard case .connectionQualityReset(let v)? = self.event else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
     }()
     case nil: break
     }
@@ -13377,7 +13438,7 @@ extension PBCoreLifecycleEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StorageEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}cache_read\0\u{3}cache_write\0\u{3}cache_delete\0\u{3}save_home_scope\0\u{4}\u{2}check_updates\0\u{3}persist_client_prefs\0\u{3}usage_cache_write\0\u{3}usage_cache_request\0\u{3}sync_push_subscription\0\u{3}schedule_read_cache\0\u{3}schedule_write_cache\0\u{3}schedule_delete_cache\0\u{3}schedule_load_seen\0\u{3}schedule_save_seen\0\u{3}schedule_dismiss_notifications\0\u{3}schedule_navigate\0\u{b}rename_client\0\u{c}\u{5}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}cache_read\0\u{3}cache_write\0\u{3}cache_delete\0\u{3}save_home_scope\0\u{4}\u{2}check_updates\0\u{3}persist_client_prefs\0\u{3}usage_cache_write\0\u{3}usage_cache_request\0\u{3}sync_push_subscription\0\u{3}schedule_read_cache\0\u{3}schedule_write_cache\0\u{3}schedule_delete_cache\0\u{3}schedule_load_seen\0\u{3}schedule_save_seen\0\u{3}schedule_dismiss_notifications\0\u{3}schedule_navigate\0\u{3}connection_quality_store\0\u{b}rename_client\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -13593,6 +13654,19 @@ extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
           self.effect = .scheduleNavigate(v)
         }
       }()
+      case 18: try {
+        var v: PBConnectionQualityStoreEffect?
+        var hadOneofValue = false
+        if let current = self.effect {
+          hadOneofValue = true
+          if case .connectionQualityStore(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.effect = .connectionQualityStore(v)
+        }
+      }()
       default: break
       }
     }
@@ -13667,6 +13741,10 @@ extension PBCoreStorageEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     case .scheduleNavigate?: try {
       guard case .scheduleNavigate(let v)? = self.effect else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+    }()
+    case .connectionQualityStore?: try {
+      guard case .connectionQualityStore(let v)? = self.effect else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
     }()
     case nil: break
     }

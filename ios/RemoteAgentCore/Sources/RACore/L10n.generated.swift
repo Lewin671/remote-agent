@@ -228,6 +228,23 @@ public enum L10n {
     public static func connectionNoServer(locale: String = MessageLocale.current) -> String { f("connection_no_server", locale) }
     public static func connectionNotChecked(locale: String = MessageLocale.current) -> String { f("connection_not_checked", locale) }
     public static func connectionPreviousBelow(locale: String = MessageLocale.current) -> String { f("connection_previous_below", locale) }
+    public static func connectionQualityApprovalRoutes(locale: String = MessageLocale.current) -> String { f("connection_quality_approval_routes", locale) }
+    public static func connectionQualityApprovalVal(dist: String, lat: String, total: String, locale: String = MessageLocale.current) -> String { f("connection_quality_approval_val", locale, [dist, lat, total]) }
+    public static func connectionQualityCountHist(count: String, lat: String, locale: String = MessageLocale.current) -> String { f("connection_quality_count_hist", locale, [count, lat]) }
+    public static func connectionQualityDirectAttempts(locale: String = MessageLocale.current) -> String { f("connection_quality_direct_attempts", locale) }
+    public static func connectionQualityDirectFails(locale: String = MessageLocale.current) -> String { f("connection_quality_direct_fails", locale) }
+    public static func connectionQualityDirectPairs(locale: String = MessageLocale.current) -> String { f("connection_quality_direct_pairs", locale) }
+    public static func connectionQualityDirectRate(lat: String, lost: String, ratio: String, locale: String = MessageLocale.current) -> String { f("connection_quality_direct_rate", locale, [lat, lost, ratio]) }
+    public static func connectionQualityDropsVal(count: Int, suspect: String, locale: String = MessageLocale.current) -> String { f("connection_quality_drops_val", locale, [Int64(count), suspect]) }
+    public static func connectionQualityFgResume(locale: String = MessageLocale.current) -> String { f("connection_quality_fg_resume", locale) }
+    public static func connectionQualityFgVal(instant: String, lat: String, total: String, locale: String = MessageLocale.current) -> String { f("connection_quality_fg_val", locale, [instant, lat, total]) }
+    public static func connectionQualityNetRecovery(locale: String = MessageLocale.current) -> String { f("connection_quality_net_recovery", locale) }
+    public static func connectionQualityOtherOnly(other: String, locale: String = MessageLocale.current) -> String { f("connection_quality_other_only", locale, [other]) }
+    public static func connectionQualityRelayDrops(locale: String = MessageLocale.current) -> String { f("connection_quality_relay_drops", locale) }
+    public static func connectionQualityRelayReasons(locale: String = MessageLocale.current) -> String { f("connection_quality_relay_reasons", locale) }
+    public static func connectionQualityRelayRecovery(locale: String = MessageLocale.current) -> String { f("connection_quality_relay_recovery", locale) }
+    public static func connectionQualityTopOther(other: String, top: String, locale: String = MessageLocale.current) -> String { f("connection_quality_top_other", locale, [other, top]) }
+    public static func connectionQualityWindow(days: Int, locale: String = MessageLocale.current) -> String { f("connection_quality_window", locale, [Int64(days)]) }
     public static func connectionReconnectNow(locale: String = MessageLocale.current) -> String { f("connection_reconnect_now", locale) }
     public static func connectionReconnecting(locale: String = MessageLocale.current) -> String { f("connection_reconnecting", locale) }
     public static func connectionReconnectingConnCheck(locale: String = MessageLocale.current) -> String { f("connection_reconnecting_conn_check", locale) }
@@ -2296,6 +2313,23 @@ public enum L10nMessage {
     public static func connectionNoServer() -> LocalizedMessage { .init(key: "connection_no_server") }
     public static func connectionNotChecked() -> LocalizedMessage { .init(key: "connection_not_checked") }
     public static func connectionPreviousBelow() -> LocalizedMessage { .init(key: "connection_previous_below") }
+    public static func connectionQualityApprovalRoutes() -> LocalizedMessage { .init(key: "connection_quality_approval_routes") }
+    public static func connectionQualityApprovalVal(dist: String, lat: String, total: String) -> LocalizedMessage { .init(key: "connection_quality_approval_val", arguments: [.string(dist), .string(lat), .string(total)]) }
+    public static func connectionQualityCountHist(count: String, lat: String) -> LocalizedMessage { .init(key: "connection_quality_count_hist", arguments: [.string(count), .string(lat)]) }
+    public static func connectionQualityDirectAttempts() -> LocalizedMessage { .init(key: "connection_quality_direct_attempts") }
+    public static func connectionQualityDirectFails() -> LocalizedMessage { .init(key: "connection_quality_direct_fails") }
+    public static func connectionQualityDirectPairs() -> LocalizedMessage { .init(key: "connection_quality_direct_pairs") }
+    public static func connectionQualityDirectRate(lat: String, lost: String, ratio: String) -> LocalizedMessage { .init(key: "connection_quality_direct_rate", arguments: [.string(lat), .string(lost), .string(ratio)]) }
+    public static func connectionQualityDropsVal(count: Int, suspect: String) -> LocalizedMessage { .init(key: "connection_quality_drops_val", arguments: [.integer(Int64(count)), .string(suspect)]) }
+    public static func connectionQualityFgResume() -> LocalizedMessage { .init(key: "connection_quality_fg_resume") }
+    public static func connectionQualityFgVal(instant: String, lat: String, total: String) -> LocalizedMessage { .init(key: "connection_quality_fg_val", arguments: [.string(instant), .string(lat), .string(total)]) }
+    public static func connectionQualityNetRecovery() -> LocalizedMessage { .init(key: "connection_quality_net_recovery") }
+    public static func connectionQualityOtherOnly(other: String) -> LocalizedMessage { .init(key: "connection_quality_other_only", arguments: [.string(other)]) }
+    public static func connectionQualityRelayDrops() -> LocalizedMessage { .init(key: "connection_quality_relay_drops") }
+    public static func connectionQualityRelayReasons() -> LocalizedMessage { .init(key: "connection_quality_relay_reasons") }
+    public static func connectionQualityRelayRecovery() -> LocalizedMessage { .init(key: "connection_quality_relay_recovery") }
+    public static func connectionQualityTopOther(other: String, top: String) -> LocalizedMessage { .init(key: "connection_quality_top_other", arguments: [.string(other), .string(top)]) }
+    public static func connectionQualityWindow(days: Int) -> LocalizedMessage { .init(key: "connection_quality_window", arguments: [.integer(Int64(days))]) }
     public static func connectionReconnectNow() -> LocalizedMessage { .init(key: "connection_reconnect_now") }
     public static func connectionReconnecting() -> LocalizedMessage { .init(key: "connection_reconnecting") }
     public static func connectionReconnectingConnCheck() -> LocalizedMessage { .init(key: "connection_reconnecting_conn_check") }
@@ -4336,9 +4370,12 @@ connection.latency_no_reply,connection.latency_outdated,connection.latency_outda
 connection.latency_outdated_computer,connection.latency_pending,connection.latency_rerouted,connection.latency_slow
 connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
 connection.network_required,connection.no_network,connection.no_network_empty,connection.no_network_previous
-connection.no_response,connection.no_server,connection.not_checked,connection.previous_below,connection.reconnect_now
-connection.reconnecting,connection.reconnecting_conn_check,connection.reconnecting_conn_check_label
-connection.server_retrying,connection.slow,connection.test_again
+connection.no_response,connection.no_server,connection.not_checked,connection.previous_below
+connection.quality_approval_routes,connection.quality_direct_attempts,connection.quality_direct_fails
+connection.quality_direct_pairs,connection.quality_fg_resume,connection.quality_net_recovery
+connection.quality_relay_drops,connection.quality_relay_reasons,connection.quality_relay_recovery
+connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
+connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow,connection.test_again
 connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
 connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
 dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear,dock.plan_clear_record
@@ -4837,6 +4874,14 @@ connection.latency_ms_slow=s:ms
 connection.latency_over_seconds=i:seconds
 connection.latency_runs_range=i:count,s:max,s:min
 connection.live_push_is_not_connected_session_changes_may_be=s:value
+connection.quality_approval_val=s:dist,s:lat,s:total
+connection.quality_count_hist=s:count,s:lat
+connection.quality_direct_rate=s:lat,s:lost,s:ratio
+connection.quality_drops_val=i:count,s:suspect
+connection.quality_fg_val=s:instant,s:lat,s:total
+connection.quality_other_only=s:other
+connection.quality_top_other=s:other,s:top
+connection.quality_window=i:days
 connection.sec_elapsed=i:count,s:detail,s:previousFailure,s:value
 connection.server_details=s:reason
 connection.server_failed=s:reason

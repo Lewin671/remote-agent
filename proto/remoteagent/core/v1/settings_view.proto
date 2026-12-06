@@ -303,6 +303,8 @@ message ConnCheckSummaryView {
   // Server /healthz probe failure message (localized or diagnostic), distinct from
   // last_failure_text which may carry the live-push ConnectionReason.
   Text server_failure_text = 18;
+  // Device-local 14-day connection quality summary groups (empty when no data recorded).
+  repeated DiagGroupView quality_groups = 19;
 }
 
 message SettingsViewModel {
@@ -840,3 +842,15 @@ message PersistClientPrefsEffect {
   // push service and reply via PushPrefsAppliedEvent(op_id = push_apply_op_id).
   uint64 push_apply_op_id = 6;
 }
+
+// op: 1 = load, 2 = save, 3 = delete.
+message ConnectionQualityStoreEffect {
+  uint32 op = 1;
+  bytes payload = 2;
+}
+
+message ConnectionQualityLoadedEvent {
+  bytes payload = 1;
+}
+
+message ConnectionQualityResetAction {}

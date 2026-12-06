@@ -379,6 +379,7 @@ func (c *Core) onSyncEventConsumed(ev *corev1.Event, stepRes sync.StepResult, ef
 	}
 	c.onAttachmentsSyncEvent(ev, effects)
 	c.onPushLifecycleSyncEvent(ev, stepRes, effects)
+	c.onConnQualitySyncEvent(ev, effects)
 	if ev.GetTransport().GetDirectPcProbeReceived() != nil {
 		c.onConnCheckDirectProbeReceived(effects)
 	}

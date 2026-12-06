@@ -210,6 +210,23 @@ export interface MessageArgs {
   "connection.no_server": { [name: string]: never };
   "connection.not_checked": { [name: string]: never };
   "connection.previous_below": { [name: string]: never };
+  "connection.quality_approval_routes": { [name: string]: never };
+  "connection.quality_approval_val": { dist: string; lat: string; total: string };
+  "connection.quality_count_hist": { count: string; lat: string };
+  "connection.quality_direct_attempts": { [name: string]: never };
+  "connection.quality_direct_fails": { [name: string]: never };
+  "connection.quality_direct_pairs": { [name: string]: never };
+  "connection.quality_direct_rate": { lat: string; lost: string; ratio: string };
+  "connection.quality_drops_val": { count: number; suspect: string };
+  "connection.quality_fg_resume": { [name: string]: never };
+  "connection.quality_fg_val": { instant: string; lat: string; total: string };
+  "connection.quality_net_recovery": { [name: string]: never };
+  "connection.quality_other_only": { other: string };
+  "connection.quality_relay_drops": { [name: string]: never };
+  "connection.quality_relay_reasons": { [name: string]: never };
+  "connection.quality_relay_recovery": { [name: string]: never };
+  "connection.quality_top_other": { other: string; top: string };
+  "connection.quality_window": { days: number };
   "connection.reconnect_now": { [name: string]: never };
   "connection.reconnecting": { [name: string]: never };
   "connection.reconnecting_conn_check": { [name: string]: never };
@@ -2063,6 +2080,33 @@ export const defaultMessages = {
   "connection.no_server": "连不上服务器",
   "connection.not_checked": "未检测",
   "connection.previous_below": "下面是上次的内容",
+  "connection.quality_approval_routes": "审批操作",
+  "connection.quality_approval_val": "{total} 次（直连/中继/失败/未知 {dist}）· 中位/P95 {lat}",
+  "connection.quality_count_hist": "{count} 次 · 中位/P95/最长 {lat}",
+  "connection.quality_direct_attempts": "直连建立",
+  "connection.quality_direct_fails": "失败原因",
+  "connection.quality_direct_pairs": "选定路径",
+  "connection.quality_direct_rate": "{ratio} · 掉线 {lost} · 中位/P95 {lat}",
+  "connection.quality_drops_val": {
+    "forms": {
+      "other": "{count} 次（含活性探测 {suspect}）"
+    },
+    "plural": "count"
+  },
+  "connection.quality_fg_resume": "切回前台恢复",
+  "connection.quality_fg_val": "{total} 次（即连 {instant}）· 中位/P95/最长 {lat}",
+  "connection.quality_net_recovery": "切换网络恢复",
+  "connection.quality_other_only": "其他 ×{other}",
+  "connection.quality_relay_drops": "意外断开",
+  "connection.quality_relay_reasons": "断开原因",
+  "connection.quality_relay_recovery": "恢复耗时",
+  "connection.quality_top_other": "{top}，其他 ×{other}",
+  "connection.quality_window": {
+    "forms": {
+      "other": "近 14 天（记录 {days} 天）"
+    },
+    "plural": "days"
+  },
   "connection.reconnect_now": "立即重连",
   "connection.reconnecting": "正在重连…",
   "connection.reconnecting_conn_check": "重连中",

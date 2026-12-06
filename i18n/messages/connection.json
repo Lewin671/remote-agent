@@ -1214,5 +1214,375 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "connection.quality_window",
+    "zh-CN": {
+      "forms": {
+        "other": "近 14 天（记录 {days} 天）"
+      },
+      "plural": "days"
+    },
+    "en": {
+      "forms": {
+        "one": "Last 14 days (1 day recorded)",
+        "other": "Last 14 days ({days} days recorded)"
+      },
+      "plural": "days"
+    },
+    "notes": "连接检测页连接质量记录分组标题：近 14 天内有记录的天数。",
+    "params": {
+      "days": {
+        "type": "integer",
+        "example": 3
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_relay_drops",
+    "zh-CN": "意外断开",
+    "en": "Unexpected drops",
+    "notes": "连接质量行标签：中继意外断开次数。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_relay_reasons",
+    "zh-CN": "断开原因",
+    "en": "Drop reasons",
+    "notes": "连接质量行标签：中继断开原因前 3 名分布。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_relay_recovery",
+    "zh-CN": "恢复耗时",
+    "en": "Recovery time",
+    "notes": "连接质量行标签：中继断开后自动恢复耗时分布。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_fg_resume",
+    "zh-CN": "切回前台恢复",
+    "en": "Foreground resume",
+    "notes": "连接质量行标签：从后台切回前台后的恢复情况。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_net_recovery",
+    "zh-CN": "切换网络恢复",
+    "en": "Network switch",
+    "notes": "连接质量行标签：切换网络后恢复耗时分布。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_direct_attempts",
+    "zh-CN": "直连建立",
+    "en": "Direct establish",
+    "notes": "连接质量行标签：直连建立成功率、耗时与中途掉线次数。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_direct_pairs",
+    "zh-CN": "选定路径",
+    "en": "Selected paths",
+    "notes": "连接质量行标签：直连选定候选对前 3 名分布。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_direct_fails",
+    "zh-CN": "失败原因",
+    "en": "Failure reasons",
+    "notes": "连接质量行标签：直连建立失败原因前 3 名分布。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_approval_routes",
+    "zh-CN": "审批操作",
+    "en": "Approvals",
+    "notes": "连接质量行标签：审批操作路径分布与往返耗时。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_drops_val",
+    "zh-CN": {
+      "forms": {
+        "other": "{count} 次（含活性探测 {suspect}）"
+      },
+      "plural": "count"
+    },
+    "en": {
+      "forms": {
+        "one": "{count} time ({suspect} liveness)",
+        "other": "{count} times ({suspect} liveness)"
+      },
+      "plural": "count"
+    },
+    "notes": "中继意外断开数值：总次数及活性探测子计数。",
+    "params": {
+      "count": {
+        "type": "integer",
+        "example": 5
+      },
+      "suspect": {
+        "type": "string",
+        "example": "2"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_count_hist",
+    "zh-CN": "{count} 次 · 中位/P95/最长 {lat}",
+    "en": "{count} · p50/p95/max {lat}",
+    "notes": "通用耗时直方图摘要：样本数及中位/P95/最长耗时。",
+    "params": {
+      "count": {
+        "type": "string",
+        "example": "12"
+      },
+      "lat": {
+        "type": "string",
+        "example": "0.5-1s / 2-5s / 3.4s"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_fg_val",
+    "zh-CN": "{total} 次（即连 {instant}）· 中位/P95/最长 {lat}",
+    "en": "{total} ({instant} instant) · p50/p95/max {lat}",
+    "notes": "切回前台恢复总次数、即时已连次数及重建耗时。",
+    "params": {
+      "total": {
+        "type": "string",
+        "example": "10"
+      },
+      "instant": {
+        "type": "string",
+        "example": "6"
+      },
+      "lat": {
+        "type": "string",
+        "example": "0.5-1s / 2-5s / 3.4s"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_direct_rate",
+    "zh-CN": "{ratio} · 掉线 {lost} · 中位/P95 {lat}",
+    "en": "{ratio} · drops {lost} · p50/p95 {lat}",
+    "notes": "直连建立成功率、中途掉线次数与建立耗时。",
+    "params": {
+      "ratio": {
+        "type": "string",
+        "example": "8/10 (80%)"
+      },
+      "lost": {
+        "type": "string",
+        "example": "1"
+      },
+      "lat": {
+        "type": "string",
+        "example": "0.5-1s / 2-5s"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_approval_val",
+    "zh-CN": "{total} 次（直连/中继/失败/未知 {dist}）· 中位/P95 {lat}",
+    "en": "{total} (direct/relay/fail/unknown {dist}) · p50/p95 {lat}",
+    "notes": "审批操作按直连/中继/失败/未知分布及往返耗时。",
+    "params": {
+      "total": {
+        "type": "string",
+        "example": "10"
+      },
+      "dist": {
+        "type": "string",
+        "example": "7/2/1/0"
+      },
+      "lat": {
+        "type": "string",
+        "example": "<=200ms / 0.5-1s"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_top_other",
+    "zh-CN": "{top}，其他 ×{other}",
+    "en": "{top}, other ×{other}",
+    "notes": "连接质量分布前 3 名加「其他」合计。",
+    "params": {
+      "top": {
+        "type": "string",
+        "example": "srflx_v4->host_v4 ×8"
+      },
+      "other": {
+        "type": "string",
+        "example": "2"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_other_only",
+    "zh-CN": "其他 ×{other}",
+    "en": "other ×{other}",
+    "notes": "连接质量分布仅含「其他」归类。",
+    "params": {
+      "other": {
+        "type": "string",
+        "example": "2"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

@@ -49,6 +49,8 @@ public  final class SettingsEvent extends
     REMOVE_DEVICE(29),
     DELETE_MACHINE_RECORDS(30),
     CLEAR_DEVICE_ACTION(31),
+    CONNECTION_QUALITY_LOADED(32),
+    CONNECTION_QUALITY_RESET(33),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -94,6 +96,8 @@ public  final class SettingsEvent extends
         case 29: return REMOVE_DEVICE;
         case 30: return DELETE_MACHINE_RECORDS;
         case 31: return CLEAR_DEVICE_ACTION;
+        case 32: return CONNECTION_QUALITY_LOADED;
+        case 33: return CONNECTION_QUALITY_RESET;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1675,6 +1679,110 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int CONNECTION_QUALITY_LOADED_FIELD_NUMBER = 32;
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   */
+  @java.lang.Override
+  public boolean hasConnectionQualityLoaded() {
+    return eventCase_ == 32;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent getConnectionQualityLoaded() {
+    if (eventCase_ == 32) {
+       return (io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setConnectionQualityLoaded(io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 32;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeConnectionQualityLoaded(io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 32 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 32;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+   */
+  private void clearConnectionQualityLoaded() {
+    if (eventCase_ == 32) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
+  public static final int CONNECTION_QUALITY_RESET_FIELD_NUMBER = 33;
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   */
+  @java.lang.Override
+  public boolean hasConnectionQualityReset() {
+    return eventCase_ == 33;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction getConnectionQualityReset() {
+    if (eventCase_ == 33) {
+       return (io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setConnectionQualityReset(io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 33;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeConnectionQualityReset(io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 33 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.newBuilder((io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 33;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+   */
+  private void clearConnectionQualityReset() {
+    if (eventCase_ == 33) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3224,6 +3332,102 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+     */
+    @java.lang.Override
+    public boolean hasConnectionQualityLoaded() {
+      return instance.hasConnectionQualityLoaded();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent getConnectionQualityLoaded() {
+      return instance.getConnectionQualityLoaded();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+     */
+    public Builder setConnectionQualityLoaded(io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent value) {
+      copyOnWrite();
+      instance.setConnectionQualityLoaded(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+     */
+    public Builder setConnectionQualityLoaded(
+        io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setConnectionQualityLoaded(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+     */
+    public Builder mergeConnectionQualityLoaded(io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent value) {
+      copyOnWrite();
+      instance.mergeConnectionQualityLoaded(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityLoadedEvent connection_quality_loaded = 32 [json_name = "connectionQualityLoaded"];</code>
+     */
+    public Builder clearConnectionQualityLoaded() {
+      copyOnWrite();
+      instance.clearConnectionQualityLoaded();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+     */
+    @java.lang.Override
+    public boolean hasConnectionQualityReset() {
+      return instance.hasConnectionQualityReset();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction getConnectionQualityReset() {
+      return instance.getConnectionQualityReset();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+     */
+    public Builder setConnectionQualityReset(io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction value) {
+      copyOnWrite();
+      instance.setConnectionQualityReset(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+     */
+    public Builder setConnectionQualityReset(
+        io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setConnectionQualityReset(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+     */
+    public Builder mergeConnectionQualityReset(io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction value) {
+      copyOnWrite();
+      instance.mergeConnectionQualityReset(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ConnectionQualityResetAction connection_quality_reset = 33 [json_name = "connectionQualityReset"];</code>
+     */
+    public Builder clearConnectionQualityReset() {
+      copyOnWrite();
+      instance.clearConnectionQualityReset();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -3272,14 +3476,16 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.RemoveDeviceAction.class,
             io.github.lewin671.remoteagent.core.proto.DeleteMachineRecordsAction.class,
             io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.class,
+            io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.class,
+            io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.class,
           };
           java.lang.String info =
-              "\u0000\u001e\u0001\u0000\u0001\u001f\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
-              "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
-              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000" +
-              "\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e" +
-              "<\u0000\u001f<\u0000";
+              "\u0000 \u0001\u0000\u0001! \u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
+              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
+              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000" +
+              "\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <" +
+              "\u0000!<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

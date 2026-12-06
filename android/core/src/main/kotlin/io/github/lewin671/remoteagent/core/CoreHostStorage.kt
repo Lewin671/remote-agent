@@ -698,6 +698,18 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         StorageEffect.EffectCase.USAGE_CACHE_WRITE -> onUsageCacheWrite(effect.usageCacheWrite)
         StorageEffect.EffectCase.USAGE_CACHE_REQUEST -> onUsageCacheRequest(effect.usageCacheRequest)
         StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> onSyncPushSubscription()
+        StorageEffect.EffectCase.CONNECTION_QUALITY_STORE -> {
+            // Batch 1 placeholder: op 1=LOAD replies empty so Core completes hydration; real persistence lands in Batch 2b.
+            if (effect.connectionQualityStore.op == 1) {
+                send {
+                    setSettings(
+                        SettingsEvent.newBuilder().setConnectionQualityLoaded(
+                            ConnectionQualityLoadedEvent.getDefaultInstance(),
+                        ),
+                    )
+                }
+            }
+        }
         StorageEffect.EffectCase.EFFECT_NOT_SET, null -> return false
     }
     return true

@@ -172,4 +172,30 @@ public interface ConnCheckSummaryViewOrBuilder extends
    * @return The serverFailureText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getServerFailureText();
+
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.DiagGroupView> 
+      getQualityGroupsList();
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.DiagGroupView getQualityGroups(int index);
+  /**
+   * <pre>
+   * Device-local 14-day connection quality summary groups (empty when no data recorded).
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
+   */
+  int getQualityGroupsCount();
 }

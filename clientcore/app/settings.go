@@ -58,6 +58,9 @@ func (c *Core) viewSettings(screen *corev1.Screen) (*corev1.ViewModel, bool, err
 	if extra == nil {
 		extra = screens.NewSettingsExtra()
 	}
+	if c.m.connQuality != nil {
+		extra.ConnQuality = c.m.connQuality.store
+	}
 
 	switch s := screen.Screen.(type) {
 	case *corev1.Screen_Settings:
@@ -1218,6 +1221,12 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 
 	case *corev1.SettingsEvent_ConnCheckStop:
 		c.stopConnCheck(ctx, true)
+
+	case *corev1.SettingsEvent_ConnectionQualityLoaded:
+		effects = append(effects, c.handleConnQuality(connQualityOpLoad, a.ConnectionQualityLoaded.GetPayload())...)
+
+	case *corev1.SettingsEvent_ConnectionQualityReset:
+		effects = append(effects, c.handleConnQuality(connQualityOpDelete, nil)...)
 
 	case *corev1.SettingsEvent_ClientUpdateState:
 		if a.ClientUpdateState == nil {

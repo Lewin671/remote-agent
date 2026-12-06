@@ -189,6 +189,27 @@
     <string name="connection_no_server" formatted="false">"连不上服务器"</string>
     <string name="connection_not_checked" formatted="false">"未检测"</string>
     <string name="connection_previous_below" formatted="false">"下面是上次的内容"</string>
+    <string name="connection_quality_approval_routes" formatted="false">"审批操作"</string>
+    <string name="connection_quality_approval_val">"%3$s 次（直连/中继/失败/未知 %1$s）· 中位/P95 %2$s"</string>
+    <string name="connection_quality_count_hist">"%1$s 次 · 中位/P95/最长 %2$s"</string>
+    <string name="connection_quality_direct_attempts" formatted="false">"直连建立"</string>
+    <string name="connection_quality_direct_fails" formatted="false">"失败原因"</string>
+    <string name="connection_quality_direct_pairs" formatted="false">"选定路径"</string>
+    <string name="connection_quality_direct_rate">"%3$s · 掉线 %2$s · 中位/P95 %1$s"</string>
+    <plurals name="connection_quality_drops_val">
+        <item quantity="other">"%1$d 次（含活性探测 %2$s）"</item>
+    </plurals>
+    <string name="connection_quality_fg_resume" formatted="false">"切回前台恢复"</string>
+    <string name="connection_quality_fg_val">"%3$s 次（即连 %1$s）· 中位/P95/最长 %2$s"</string>
+    <string name="connection_quality_net_recovery" formatted="false">"切换网络恢复"</string>
+    <string name="connection_quality_other_only">"其他 ×%1$s"</string>
+    <string name="connection_quality_relay_drops" formatted="false">"意外断开"</string>
+    <string name="connection_quality_relay_reasons" formatted="false">"断开原因"</string>
+    <string name="connection_quality_relay_recovery" formatted="false">"恢复耗时"</string>
+    <string name="connection_quality_top_other">"%2$s，其他 ×%1$s"</string>
+    <plurals name="connection_quality_window">
+        <item quantity="other">"近 14 天（记录 %1$d 天）"</item>
+    </plurals>
     <string name="connection_reconnect_now" formatted="false">"立即重连"</string>
     <string name="connection_reconnecting" formatted="false">"正在重连…"</string>
     <string name="connection_reconnecting_conn_check" formatted="false">"重连中"</string>

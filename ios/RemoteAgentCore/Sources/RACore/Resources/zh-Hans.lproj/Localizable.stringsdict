@@ -72,6 +72,34 @@
 			<string>%1$lld 次测量：%3$@～%2$@ ms</string>
 		</dict>
 	</dict>
+	<key>connection_quality_drops_val</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>%1$lld 次（含活性探测 %2$@）</string>
+		</dict>
+	</dict>
+	<key>connection_quality_window</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@days@</string>
+		<key>days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>lld</string>
+			<key>other</key>
+			<string>近 14 天（记录 %1$lld 天）</string>
+		</dict>
+	</dict>
 	<key>connection_sec_elapsed</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

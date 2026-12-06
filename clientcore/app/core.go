@@ -258,6 +258,10 @@ func isAccountCacheWriteEffect(eff *corev1.Effect) bool {
 			*corev1.StorageEffect_ScheduleWriteCache,
 			*corev1.StorageEffect_ScheduleSaveSeen:
 			return true
+		case *corev1.StorageEffect_ConnectionQualityStore:
+			if cq := st.GetConnectionQualityStore(); cq != nil && cq.Op != connQualityOpDelete {
+				return true
+			}
 		}
 	}
 	if md := eff.GetMedia(); md != nil {
@@ -448,6 +452,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	for _, hr := range res.HealthzProbeResults {
 		effects = append(effects, c.onConnCheckHealthzResult(hr)...)
 	}
+	c.applySyncQualityRecords(res.QualityRecords, &effects)
 	if len(res.ExitPushUnregisterDone) > 0 {
 		prev, exCtx := c.m.sync.BeginStep()
 		for _, opID := range res.ExitPushUnregisterDone {

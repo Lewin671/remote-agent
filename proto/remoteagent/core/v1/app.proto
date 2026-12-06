@@ -576,6 +576,8 @@ message SettingsEvent {
     RemoveDeviceAction remove_device = 29;
     DeleteMachineRecordsAction delete_machine_records = 30;
     ClearDeviceActionEvent clear_device_action = 31;
+    ConnectionQualityLoadedEvent connection_quality_loaded = 32;
+    ConnectionQualityResetAction connection_quality_reset = 33;
   }
 }
 
@@ -894,6 +896,7 @@ message StorageEffect {
     ScheduleSaveSeenEffect schedule_save_seen = 15;
     ScheduleDismissNotificationsEffect schedule_dismiss_notifications = 16;
     ScheduleNavigateEffect schedule_navigate = 17;
+    ConnectionQualityStoreEffect connection_quality_store = 18;
   }
 }
 

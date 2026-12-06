@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
+	"github.com/Lewin671/remote-agent/clientcore/domain/connquality"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -353,6 +354,7 @@ type StepContext struct {
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
 	SecurityNotifyOutcomes    map[uint64]security.NotifyOutcome
 	SecurityBootstrapError    security.BootstrapErrorMeta
+	QualityRecords            []connquality.Event
 }
 
 func (c *StepContext) noteRemovedSession(sid string) {
@@ -386,6 +388,7 @@ type StepResult struct {
 	SecurityWorkflowMeta      map[uint64]security.WorkflowMeta
 	SecurityNotifyOutcomes    map[uint64]security.NotifyOutcome
 	SecurityBootstrapError    security.BootstrapErrorMeta
+	QualityRecords            []connquality.Event
 }
 
 // Merge appends effects, settled commands, deliveries, dirty flags, and security metadata from other into r.
@@ -440,6 +443,9 @@ func (r *StepResult) Merge(other StepResult) {
 	}
 	if other.SecurityBootstrapError.Reason != security.WorkflowReasonNone || other.SecurityBootstrapError.Raw != "" {
 		r.SecurityBootstrapError = other.SecurityBootstrapError
+	}
+	if len(other.QualityRecords) > 0 {
+		r.QualityRecords = append(r.QualityRecords, other.QualityRecords...)
 	}
 }
 
@@ -709,6 +715,10 @@ type Engine struct {
 	authRetryQueue          []*pendingAuthRetry
 	activeTerminals         map[string]*activeTerminal
 	terminalOpenByReqID     map[string]string
+
+	pendingRecovery pendingRecoveryState
+	wasBackgrounded bool
+	fgResumeMonoMs  int64
 }
 
 type connStateSnap struct {
@@ -1120,6 +1130,7 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 }
 
 func (e *Engine) finishStep(ctx *StepContext) StepResult {
+	e.drainDirectQuality(ctx)
 	e.refreshWorld()
 	e.detectConnectionChange(ctx)
 	return finalizeResult(ctx)
@@ -1142,6 +1153,7 @@ func finalizeResult(ctx *StepContext) StepResult {
 		SecurityWorkflowMeta:      ctx.SecurityWorkflowMeta,
 		SecurityNotifyOutcomes:    ctx.SecurityNotifyOutcomes,
 		SecurityBootstrapError:    ctx.SecurityBootstrapError,
+		QualityRecords:            ctx.QualityRecords,
 	}
 }
 
