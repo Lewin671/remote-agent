@@ -544,7 +544,7 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		}, allSettingsTargets...),
 	)
 
-	// 3. Pure Project UI (ProjectSetSearch): ONLY PROJECT.
+	// 3. Project search (ProjectSetSearch): every project listing that filters by it.
 	bProjSearch := c.Dispatch(&corev1.Event{
 		NowMs:  nowMs + 45,
 		MonoMs: 1_045,
@@ -553,11 +553,12 @@ func TestCrossScreenRenderPropagationMatrix(t *testing.T) {
 		}}},
 	})
 	assertRenderTargets(t, "ProjectSetSearch", bProjSearch,
-		[]corev1.ScreenTarget{corev1.ScreenTarget_SCREEN_TARGET_PROJECT},
-		append([]corev1.ScreenTarget{
+		[]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_HOME,
+			corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
 			corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
-			corev1.ScreenTarget_SCREEN_TARGET_SESSION,
+		},
+		append([]corev1.ScreenTarget{
 			corev1.ScreenTarget_SCREEN_TARGET_CONNECTION,
 		}, allSettingsTargets...),
 	)

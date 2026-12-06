@@ -939,7 +939,8 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 	case *corev1.NavigationEvent_ProjectSetSearch:
 		if k.ProjectSetSearch != nil {
 			st.ProjectSearch = k.ProjectSetSearch.Query
-			ctx.Dirty.Add(false, true, false)
+			// Home's scope sheet and the new-session picker filter by the same query.
+			ctx.Dirty.Add(true, true, true)
 		}
 
 	case *corev1.NavigationEvent_ProjectTogglePin:
