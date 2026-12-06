@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/creack/pty"
+	"golang.org/x/term"
 )
 
 func shortTempDir(t *testing.T) string {
@@ -313,6 +314,7 @@ type fakePTYWriter struct {
 	mu       sync.Mutex
 	deadline time.Time
 	blocked  bool
+	partial  int // if > 0, next blocked write accepts this many bytes before blocking
 	unblock  chan struct{}
 	writing  chan struct{}
 	buf      bytes.Buffer
@@ -340,6 +342,12 @@ func (w *fakePTYWriter) Write(p []byte) (int, error) {
 		w.mu.Unlock()
 		return n, nil
 	}
+	partial := 0
+	if w.partial > 0 {
+		partial = min(w.partial, len(p))
+		w.partial = 0
+		w.buf.Write(p[:partial])
+	}
 	unblock := w.unblock
 	dl := w.deadline
 	select {
@@ -353,20 +361,20 @@ func (w *fakePTYWriter) Write(p []byte) (int, error) {
 	} else {
 		rem := time.Until(dl)
 		if rem <= 0 {
-			return 0, os.ErrDeadlineExceeded
+			return partial, os.ErrDeadlineExceeded
 		}
 		timer := time.NewTimer(rem)
 		defer timer.Stop()
 		select {
 		case <-unblock:
 		case <-timer.C:
-			return 0, os.ErrDeadlineExceeded
+			return partial, os.ErrDeadlineExceeded
 		}
 	}
 	w.mu.Lock()
-	n, _ := w.buf.Write(p)
+	n, _ := w.buf.Write(p[partial:])
 	w.mu.Unlock()
-	return n, nil
+	return partial + n, nil
 }
 
 func (w *fakePTYWriter) releaseAll() {
@@ -640,10 +648,6 @@ func TestPtyhostRunHelper(t *testing.T) {
 			trapCmd := "kill $pid 2>/dev/null; wait $pid 2>/dev/null; " + script + "; exit 0"
 			script = "trap " + shellQuote(trapCmd) + ` HUP; sleep 60 & pid=$!; printf ready > "$PTYHOST_TEST_GRANDCHILD"; wait`
 		}
-	case "blocked-input":
-		// Acknowledge the first byte before blocking further reads, so the
-		// parent can synchronize on actual PTY I/O rather than client state.
-		script = `stty raw -echo; printf ready > "$PTYHOST_TEST_GRANDCHILD"; dd bs=1 count=1 > "$PTYHOST_TEST_TERM" 2>/dev/null; printf started > "$PTYHOST_TEST_MARKER"; while [ ! -f "$PTYHOST_TEST_COMPLETE" ]; do sleep 0.01; done; cat >> "$PTYHOST_TEST_TERM"`
 	case "ignore-signals":
 		grandchildScript := "trap '' HUP TERM; printf '%s' \"$$\" > " + shellQuote(grandchild) + "; while :; do sleep 1; done"
 		script = "trap '' HUP TERM; sh -c " + shellQuote(grandchildScript) + " & wait"
@@ -793,136 +797,179 @@ func waitForProcessExit(pid int, d time.Duration) error {
 // it reads again, buffered local keys precede subsequent remote input.
 func TestBlockedPTYWriteExpiresAndRestoresLocalInput(t *testing.T) {
 	t.Parallel()
-	h := startRunHelper(t, "blocked-input")
-	if err := waitForFile(h.grandchild, 5*time.Second); err != nil {
-		t.Fatal(err)
-	}
-	c := waitForSocket(t, h.socket)
-	defer c.Close()
-	observer := waitForSocket(t, h.socket)
-	defer observer.Close()
-	// The lease is clearly shorter than remoteWriteTimeout so it expires
-	// while the paste is blocked, but long enough for the write request to
-	// reach the PTY first.
-	const lease = time.Second
-	if _, err := c.Hold(lease); err != nil {
-		t.Fatal(err)
-	}
-	result := make(chan error, 1)
-	go func() { result <- c.Write(bytes.Repeat([]byte("x"), 1<<20)) }()
-	// The child reads exactly one byte and acknowledges it before it stops
-	// reading. This proves the paste reached the PTY before local input is
-	// queued; holding Conn.mu alone would not even prove JSON was encoded.
-	if err := waitForFile(h.marker, 5*time.Second); err != nil {
-		t.Fatal(err)
-	}
-	// A timed-out large PTY write does not guarantee that a small write
-	// will also block: the terminal may still accept a few bytes. Queue
-	// more local input than fits in its buffers so the next hold really
-	// must wait for a blocked local flush, on Linux as well as macOS.
-	local := bytes.Repeat([]byte("LOCAL"), (1<<20)/len("LOCAL")+1)
-	if _, err := h.stdin.Write(local); err != nil {
-		t.Fatal(err)
-	}
-	// Status must keep answering while the write is blocked, and the lease
-	// must lapse on its own before the write's two-second deadline. Each
-	// status call is bounded so a stuck status cannot hang the test.
-	statusWithin := func(d time.Duration) (Response, error) {
-		type status struct {
-			st  Response
-			err error
-		}
-		ch := make(chan status, 1)
-		go func() {
-			st, err := observer.Status()
-			ch <- status{st, err}
-		}()
-		select {
-		case r := <-ch:
-			return r.st, r.err
-		case <-time.After(d):
-			return Response{}, fmt.Errorf("status did not return within %s", d)
-		}
-	}
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		st, err := statusWithin(5 * time.Second)
-		if err != nil {
+	synctest.Test(t, func(t *testing.T) {
+		const partialLen = 16
+		w := newFakePTYWriter(true)
+		w.partial = partialLen
+		h := &Host{ptmx: w, cmd: &exec.Cmd{}}
+
+		// The lease is clearly shorter than remoteWriteTimeout so it expires
+		// while the paste is blocked.
+		const lease = time.Second
+		if err := h.hold(1, lease); err != nil {
 			t.Fatal(err)
 		}
-		if st.LastLocalInput == 0 {
-			if time.Now().After(deadline) {
-				t.Fatal("local input was not recorded")
-			}
-			time.Sleep(10 * time.Millisecond)
-			continue
+		paste := bytes.Repeat([]byte("x"), 1<<20)
+		result := make(chan error, 1)
+		go func() { result <- h.write(1, paste) }()
+		<-w.writing
+
+		local := []byte("LOCAL")
+		h.local(local)
+		if st := h.status(); !st.OK || st.LastLocalInput == 0 || !st.Held {
+			t.Fatalf("status while write blocked = %+v, want OK/LastLocalInput/Held", st)
 		}
+
+		// Advance to lease expiry: status must keep answering and the lease must
+		// lapse on its own while the remote write is still blocked.
+		time.Sleep(lease)
+		synctest.Wait()
 		select {
 		case err := <-result:
-			t.Fatalf("the write returned before its lease lapsed: %v", err)
+			t.Fatalf("the write returned before its deadline: %v", err)
 		default:
 		}
-		if st.Held {
-			if time.Now().After(deadline) {
-				t.Fatal("the lease did not expire while the write was blocked")
-			}
-			time.Sleep(10 * time.Millisecond)
-			continue
+		if st := h.status(); !st.OK || st.Held {
+			t.Fatalf("status after lease expiry = %+v, want Held=false", st)
 		}
-		break // the lease lapsed while the write was still blocked
+
+		// Advance to remoteWriteTimeout: the blocked paste returns a bounded
+		// deadline error without retrying its remainder, and local flush begins.
+		time.Sleep(remoteWriteTimeout - lease)
+		synctest.Wait()
+		select {
+		case err := <-result:
+			if err == nil || !strings.Contains(err.Error(), "deadline") {
+				t.Fatalf("blocked paste result = %v, want explicit deadline failure", err)
+			}
+		default:
+			t.Fatal("blocked paste did not return a bounded failure")
+		}
+		<-w.writing // buffered local input is now flushing and blocked on the PTY
+
+		// A new hold from another controller must not overtake the blocked local flush.
+		holdResult := make(chan error, 1)
+		go func() { holdResult <- h.hold(2, time.Second) }()
+		synctest.Wait()
+		if st := h.status(); !st.OK || st.Held {
+			t.Fatalf("state during blocked local flush = %+v, want Held=false", st)
+		}
+		time.Sleep(remoteWriteTimeout)
+		synctest.Wait()
+		select {
+		case err := <-holdResult:
+			if err == nil || !strings.Contains(err.Error(), "deadline") {
+				t.Fatalf("hold overtook blocked local input: %v", err)
+			}
+		default:
+			t.Fatal("hold waiting on blocked local flush did not time out")
+		}
+		if st := h.status(); !st.OK || st.Held {
+			t.Fatalf("state after timed-out hold = %+v, want Held=false", st)
+		}
+		h.release(2)
+
+		// Once the CLI resumes reading, buffered local input follows the partial
+		// paste without retaining any unwritten remainder.
+		w.releaseAll()
+		synctest.Wait()
+		got := w.bytes()
+		if !bytes.HasSuffix(got, local) {
+			t.Fatalf("local input did not recover after CLI resumed reading: got %q", got)
+		}
+		prefix := bytes.TrimSuffix(got, local)
+		if len(prefix) != partialLen || bytes.Count(prefix, []byte("x")) != partialLen {
+			t.Fatalf("unexpected partial paste before local input: %d bytes", len(prefix))
+		}
+
+		if err := h.write(1, []byte("REMOTE")); err != nil {
+			t.Fatal(err)
+		}
+		want := append(append([]byte(nil), local...), []byte("REMOTE")...)
+		if got := w.bytes(); !bytes.HasSuffix(got, want) {
+			t.Fatalf("subsequent remote input was lost or reordered: got %q", got)
+		}
+	})
+}
+
+// pollablePTY registers the PTY master with Go's netpoller so a write deadline
+// interrupts a full kernel PTY buffer, clearing the deadline restores normal
+// writes, and subsequent input recovers in order once the slave reads.
+func TestPollablePTYWriteDeadlineAndRecovery(t *testing.T) {
+	t.Parallel()
+	rawMaster, tty, err := pty.Open()
+	if err != nil {
+		t.Fatal(err)
 	}
+	defer tty.Close()
+	if _, err := term.MakeRaw(int(tty.Fd())); err != nil {
+		_ = rawMaster.Close()
+		t.Fatal(err)
+	}
+	ptmx, err := pollablePTY(rawMaster)
+	_ = rawMaster.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ptmx.Close()
+
+	if _, err := ptmx.Write([]byte("A")); err != nil {
+		t.Fatalf("initial PTY write: %v", err)
+	}
+	if err := ptmx.SetWriteDeadline(time.Now().Add(50 * time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	paste := bytes.Repeat([]byte("x"), 1<<20)
+	partial, err := ptmx.Write(paste)
+	if !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("blocked PTY write = (%d, %v), want os.ErrDeadlineExceeded", partial, err)
+	}
+	if partial >= len(paste) {
+		t.Fatalf("blocked PTY write unexpectedly accepted all %d bytes", partial)
+	}
+	if err := ptmx.SetWriteDeadline(time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+
+	wantSuffix := []byte("LOCALREMOTE")
+	readDone := make(chan []byte, 1)
+	readErr := make(chan error, 1)
+	go func() {
+		var got []byte
+		buf := make([]byte, 4096)
+		for {
+			n, rerr := tty.Read(buf)
+			if n > 0 {
+				got = append(got, buf[:n]...)
+				if bytes.HasSuffix(got, wantSuffix) {
+					readDone <- got
+					return
+				}
+			}
+			if rerr != nil {
+				readErr <- rerr
+				return
+			}
+		}
+	}()
+
+	if _, err := ptmx.Write([]byte("LOCAL")); err != nil {
+		t.Fatalf("post-deadline local write: %v", err)
+	}
+	if _, err := ptmx.Write([]byte("REMOTE")); err != nil {
+		t.Fatalf("subsequent remote write: %v", err)
+	}
+
 	select {
-	case err := <-result:
-		if err == nil || !strings.Contains(err.Error(), "deadline") {
-			t.Fatalf("blocked paste result = %v, want explicit deadline failure", err)
+	case got := <-readDone:
+		prefix := bytes.TrimSuffix(got, wantSuffix)
+		if len(prefix) != 1+partial || prefix[0] != 'A' || bytes.Count(prefix[1:], []byte("x")) != partial {
+			t.Fatalf("unexpected prefix before recovery suffix: len=%d want=%d", len(prefix), 1+partial)
 		}
-	case <-time.After(remoteWriteTimeout + 2*time.Second):
-		t.Fatal("blocked paste did not return a bounded failure")
-	}
-	// The lease ended on its own, so the large local input is now flushing
-	// and blocks until the child reads again; a new hold must not
-	// overtake those keys.
-	if _, err := observer.Hold(time.Second); err == nil || !strings.Contains(err.Error(), "deadline") {
-		t.Fatalf("hold overtook blocked local input: %v", err)
-	}
-	if st, err := statusWithin(time.Second); err != nil || st.Held {
-		t.Fatalf("state during blocked local flush = %+v, %v", st, err)
-	}
-	if err := observer.Release(); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(h.complete, []byte("read"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	deadline = time.Now().Add(10 * time.Second)
-	for {
-		b, _ := os.ReadFile(h.term)
-		if bytes.HasSuffix(b, local) {
-			prefix := bytes.TrimSuffix(b, local)
-			if len(prefix) == 0 || len(prefix) >= 1<<20 || bytes.Count(prefix, []byte("x")) != len(prefix) {
-				t.Fatalf("unexpected partial paste before local input: %d bytes", len(prefix))
-			}
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("local input did not recover after the CLI resumed reading")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if err := c.Write([]byte("REMOTE")); err != nil {
-		t.Fatal(err)
-	}
-	want := append(local, []byte("REMOTE")...)
-	deadline = time.Now().Add(10 * time.Second)
-	for {
-		b, _ := os.ReadFile(h.term)
-		if bytes.HasSuffix(b, want) {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("subsequent remote input was lost or reordered")
-		}
-		time.Sleep(10 * time.Millisecond)
+	case err := <-readErr:
+		t.Fatalf("slave read failed: %v", err)
+	case <-t.Context().Done():
+		t.Fatalf("PTY slave did not recover buffered bytes: %v", t.Context().Err())
 	}
 }
 
