@@ -133,12 +133,11 @@ h1, h2, h3 { font-weight: var(--w7); }
 .warn-text { color: var(--orange-ink); }
 .center { display: flex; align-items: center; justify-content: center; flex: 1; height: 100%; padding: 24px; text-align: center; }
 /* Shown only when it has lasted: a quick load does not flash its words. */
-.center.late, .late, .home-note[data-late], [data-late] { animation: late-in 0s .35s both; }
+.home-note[data-late], [data-late] { animation: late-in 0s .35s both; }
 @keyframes late-in { from { visibility: hidden; } to { visibility: visible; } }
 .gone { display: flex; flex-direction: column; max-width: 340px; }
 .gone p { margin: 8px 0 20px; color: var(--ink2); }
 .gone .btn + p { margin: 10px 0 4px; }
-.pad { padding: 0 16px; }
 /* A whole-page state: its title at 22, what to do under it. */
 .et { font-size: 22px; font-weight: var(--w7); letter-spacing: -.02em; }
 .empty { color: var(--ink2); font-size: 13px; padding: 8px 16px; margin: 0; }
@@ -348,14 +347,14 @@ h1, h2, h3 { font-weight: var(--w7); }
 .find .x { width: 36px; height: 36px; color: var(--ink3); flex: none; display: flex; align-items: center; justify-content: center; }
 
 /* ---------- segmented control: one setting's values, or a view ---------- */
-.seg, .pick { position: relative; display: inline-flex; background: var(--fill2); border-radius: 999px; padding: 3px; gap: 0; flex: none; }
-.seg button, .pick button { flex: 1; position: relative; min-height: 28px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: var(--w5); color: var(--ink2);
+.seg { position: relative; display: inline-flex; background: var(--fill2); border-radius: 999px; padding: 3px; gap: 0; flex: none; }
+.seg button { flex: 1; position: relative; min-height: 28px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: var(--w5); color: var(--ink2);
   display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; text-align: center; }
 /* 44 to touch, though the control is lower. */
-.seg button::before, .pick button::before { content: ""; position: absolute; inset: -8px 0; }
-.seg .on, .pick .on { color: var(--ink); font-weight: var(--w6); }
+.seg button::before { content: ""; position: absolute; inset: -8px 0; }
+.seg .on { color: var(--ink); font-weight: var(--w6); }
 .seg > .mo-knob { border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-.seg button:disabled, .pick button:disabled { opacity: .4; }
+.seg button:disabled { opacity: .4; }
 .seg .n { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
 .seg.full { display: flex; flex: 1; }
 .seg.wrap { flex-wrap: wrap; border-radius: 18px; }
@@ -370,21 +369,10 @@ h1, h2, h3 { font-weight: var(--w7); }
 /* Chat / terminal under the title: a glass capsule, the picked view on a
    light knob, never ink. */
 .segrow { flex: none; display: flex; justify-content: center; padding: 0 16px 8px; }
-.vseg { position: relative; display: flex; width: 188px; height: 38px; border-radius: 19px; padding: 3px; }
-.vseg button { flex: 1; position: relative; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: var(--w5); color: var(--ink2); white-space: nowrap; }
-.vseg button::before { content: ""; position: absolute; inset: 50% 0 auto; height: 44px; transform: translateY(-50%); }
-.vseg .on { color: var(--ink); font-weight: var(--w6); }
-.vseg > .mo-knob { border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.14); }
-.vseg button:disabled { color: var(--ink3); }
-.vseg .n { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
 /* Over the terminal, the image viewer and the dark card's kin, glass is
    dark in either theme. */
-.vseg.dark, .termview .glass, .viewer .glass, .lightbox .glass { background: rgba(60,60,64,.6); border-color: rgba(255,255,255,.13); box-shadow: 0 6px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); color: #f5f5f7; }
-@media (prefers-reduced-transparency: reduce) { .vseg.dark, .termview .glass, .viewer .glass, .lightbox .glass { background: #2c2c30; } }
-.vseg.dark button { color: rgba(245,245,247,.7); }
-.vseg.dark .on { color: #fff; }
-.vseg.dark > .mo-knob { background: #636366; }
-.vseg.dark button:disabled { color: rgba(245,245,247,.35); }
+.termview .glass, .viewer .glass, .lightbox .glass { background: rgba(60,60,64,.6); border-color: rgba(255,255,255,.13); box-shadow: 0 6px 24px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.1); color: #f5f5f7; }
+@media (prefers-reduced-transparency: reduce) { .termview .glass, .viewer .glass, .lightbox .glass { background: #2c2c30; } }
 .panes { flex: 1; min-height: 0; display: flex; }
 .panes.p-split { display: grid; grid-template-columns: 1fr 1fr; }
 .ccol { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; position: relative; }
@@ -882,7 +870,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .list .mi > .chev { margin-left: -4px; }
 .list .mi > .lead { color: var(--ink2); font-size: 18px; }
 .list .mi.note { font-size: 13px; color: var(--ink2); min-height: 44px; }
-.list .mi.pid { gap: 12px; }
 .list .mi .md.mono { font: 13px var(--mono); overflow-wrap: anywhere; }
 .list .mi > .seg { margin-left: auto; }
 /* Segmented controls in a sheet, a setting's values in full width. */
@@ -978,7 +965,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .pbox .ask::placeholder { color: var(--ink2); }
 .pbox .attachments { padding: 10px 8px 0; }
 .pbox .acc { padding: 12px 0 0; gap: 2px; }
-.pbox .acc .grow { flex: 1; }
 .pbox .acc .tok { background: none; height: 36px; padding: 0 8px; border-radius: 18px; font-size: 14px; font-weight: var(--w5); color: var(--ink2); gap: 4px; }
 .pbox .acc .cm-plus { margin-right: 4px; }
 .pbox .acc :is(.cm-plus, .snd) { width: 36px; height: 36px; font-size: 18px; }
@@ -1041,7 +1027,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 
 /* ---------- settings: grouped lists on a paper page ---------- */
 .grp { margin: 0 16px 12px; }
-.grp + .cli-tabs, .label + .cli-tabs { margin: 0 16px 8px; flex: none; }
 .row { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 18px; min-height: 50px; font-size: 17px; width: 100%; position: relative; text-align: left; }
 .row + .row::before { content: ""; position: absolute; top: 0; left: 18px; right: 0; border-top: .5px solid var(--sep); }
 .row .v { margin-left: auto; color: var(--ink2); font-size: 17px; display: flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 0; overflow: hidden; }
@@ -1052,9 +1037,8 @@ h1, h2, h3 { font-weight: var(--w7); }
 .row .row-name small { font-size: 13px; color: var(--ink2); margin-top: 2px; }
 .row .row-name + .v { flex: none; }
 .row.col { display: block; padding: 12px 16px 12px 18px; }
-.row > .nw { white-space: nowrap; flex: none; }
 .row.col .line { display: flex; }
-.row.add, .row.act { color: var(--blue); }
+.row.act { color: var(--blue); }
 .row.danger, .row.red { color: var(--red); }
 .row.help { display: block; font-size: 13px; color: var(--ink2); padding: 12px 16px 12px 18px; }
 /* A switch: green when on. */
@@ -1076,44 +1060,26 @@ h1, h2, h3 { font-weight: var(--w7); }
 .dx-text { flex: 1 1 auto; min-width: 0; max-width: 100%; color: var(--ink2); overflow-wrap: anywhere; }
 .dx-text small { display: block; font-size: 13px; line-height: 1.35; margin-top: 2px; }
 .row.dx .v.dx-rtt { flex: none; margin-left: auto; font-size: 15px; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.row.speed { flex-wrap: wrap; justify-content: space-between; row-gap: 2px; padding-top: 10px; padding-bottom: 10px; }
-.row.speed > .v { margin-left: 0; max-width: 100%; display: block; white-space: normal; overflow: visible; font-variant-numeric: tabular-nums; }
 /* A note under a group, from where the rows' text starts. */
 .gf { font-size: 13px; line-height: 1.45; color: var(--ink2); padding: 0 28px; margin: -4px 0 16px; overflow-wrap: anywhere; }
 /* A thin bar of what is left: ink on fill2, orange at 20% and below,
    gray once the reading is old. */
 .bar { display: block; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; margin-top: 6px; }
 .bar i { display: block; height: 100%; background: var(--bar-fg); border-radius: 2px; }
-:is(.qt, .qrow):is(.warn, .full) .bar i { background: var(--orange); }
-:is(.qt, .qrow).stale .bar i { background: var(--faint); }
+.qrow:is(.warn, .full) .bar i { background: var(--orange); }
+.qrow.stale .bar i { background: var(--faint); }
 .qrow.stale .n { color: var(--faint); }
-:is(.qt, .qrow):is(.warn, .full) .n { color: var(--orange-ink); font-weight: var(--w6); }
+.qrow:is(.warn, .full) .n { color: var(--orange-ink); font-weight: var(--w6); }
 /* Settings: banners under the title, a row's chevron after its value, a
    value that is a segmented control. */
 .set-banners { display: flex; flex-direction: column; gap: 8px; margin: 10px 16px 0; }
 .set-banners:empty { display: none; }
-/* Quota warnings sit between a card and its metadata. The usual group
-   footer's negative top margin would pull its text into the warning. */
-.quota-warning { margin: 0 16px 12px; }
-.quota-warning + .gf { margin-top: 0; }
 .row > .chev { margin-left: -4px; }
 .row > .chev:only-child { margin-left: auto; }
 .row > .seg { margin-left: auto; }
 .row.help .link { margin-left: 8px; font-size: 13px; }
-/* A computer (design-system §6 电脑卡与额度): a gray card, 28 round; one
-   not online is only an outline. Its quota, a line for each CLI. */
-.mach-card { margin: 0 16px 10px; background: var(--gbg); border-radius: 24px; padding: 6px 18px 18px; }
-.mach-card.offl { background: none; box-shadow: inset 0 0 0 .5px var(--sep); }
-.mach-head { display: block; width: 100%; padding-top: 12px; text-align: left; }
-.mach-name { display: flex; align-items: center; gap: 8px; }
-.mach-name b { flex: 1; min-width: 0; font-size: 20px; font-weight: var(--w7); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mach-card .s { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink2); margin-top: 3px; }
-.mach-card .s .mark { width: 8px; height: 8px; }
-.qt { display: block; width: 100%; margin-top: 14px; text-align: left; }
-.qt .l, .qrow .l { display: flex; align-items: baseline; gap: 8px; font-size: 15px; min-width: 0; }
-.qt .l b, .qrow .l b { font-weight: var(--w6); flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.qt .l span { color: var(--ink2); font-size: 13px; flex: none; }
-.qt .l .n { color: var(--ink); font-size: 15px; }
+.qrow .l { display: flex; align-items: baseline; gap: 8px; font-size: 15px; min-width: 0; }
+.qrow .l b { font-weight: var(--w6); flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .addrow { margin: 0 16px; width: calc(100% - 32px); height: 52px; border-radius: 18px; background: var(--gbg); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--blue); font-size: 17px; font-weight: var(--w6); }
 .addrow > .ic { font-size: 20px; }
 /* 账户额度: a window a row, what is left, a bar of it, when it resets. */
@@ -1137,7 +1103,6 @@ h1, h2, h3 { font-weight: var(--w7); }
 .setup .field { width: auto; margin: 0 16px 10px; }
 .setup .field.code-in { font: var(--w6) 22px var(--mono); letter-spacing: 4px; text-align: center; }
 .setup textarea.field { font-size: 13px; }
-.setup .pad { margin-bottom: 10px; }
 .big { margin: 6px 16px; display: flex; }
 .big .btn { flex: 1; }
 
@@ -1277,14 +1242,12 @@ details[open] > summary .exp { transform: rotate(180deg); }
 .hint.top { margin: -4px 0 8px; }
 
 /* Project management. */
-.pin { font-size: 12px; color: var(--blue); margin-left: 5px; font-weight: var(--w5); }
 .label .link { font-size: 13px; min-height: 32px; margin: -6px 0; display: inline-flex; align-items: center; }
 .row.client { padding-top: 8px; padding-bottom: 8px; text-align: left; }
 .row.client .client-info { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
 .row.client small { font-size: 13px; color: var(--ink2); margin-top: 2px; }
 .row.client small:empty { display: none; }
 .row.client .v { flex: none; }
-.body > .pad > .banner { margin: 4px 0; }
 
 /* Settings and devices. */
 .row:disabled { opacity: .5; }
@@ -1467,11 +1430,8 @@ input.field { margin: 0; }
 
 
 /* v8: project settings, pending inputs, compact tools and large text. */
-.row.quota-line .nw { flex: none; }
 .row.quota-line .v { flex: 0 1 auto; min-width: 0; max-width: 58%; justify-content: flex-end; text-align: right; }
 /* One setting's values: the segmented control, at the row's end. */
-.pick { margin-left: auto; display: flex; }
-.pick button { min-width: 56px; }
 /* Settings-type pages (设置, 设备, 电脑, 客户端, 额度, 项目管理): on a wide
    window their content keeps to one middle column of about 640. */
 .desk .body.set, .desk .page.set > .body { padding-inline: max(0px, calc((100% - 640px) / 2)); }
@@ -1723,7 +1683,6 @@ input.field { margin: 0; }
 
 /* A new line in the chat: a tool row, the turn's rule come in with a fade;
    a message, a queued bubble and 回到最新 rise 8px as well. */
-.mo-wait { opacity: 0; }
 /* A virtual list settling into place is not shown until it has. */
 .body.mo-hold { visibility: hidden; }
 .mo-fade { animation: mo-fade var(--m-fast) var(--ease-out) backwards; }
@@ -1760,20 +1719,15 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .mo-swap-out { pointer-events: none; }
 .mo-send { flex: none; }
 .me small .mo-swap { justify-items: end; }
-.mo-small { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0 12px; max-width: 100%; }
 
 /* A message of this page's waiting in the queue is the bubble it already was:
    its frame and fill fade to the queue's, its line below grows by height. */
 .me > .mo-text { transition: background-color var(--m-fast) var(--ease-out), color var(--m-fast) var(--ease-out), box-shadow var(--m-fast) var(--ease-out); }
-.me.mo-queued > .mo-text { background: transparent; box-shadow: inset 0 0 0 1px var(--faint); color: var(--ink2); }
-.me small .pending-meta { margin: 0; }
-/* The line a queued bubble had, closing up from its height. */
-.me small.mo-tall { min-height: 32px; }
 
 /* The knob of a segmented control; the picked button is drawn over it. */
 .mo-knob { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; background: var(--knob); pointer-events: none;
   transition: transform var(--m-base) var(--ease-out), width var(--m-base) var(--ease-out), height var(--m-base) var(--ease-out), opacity var(--m-fast) var(--ease-out); }
-.seg button, .vseg button { transition: color var(--m-base) var(--ease-out); }
+.seg button { transition: color var(--m-base) var(--ease-out); }
 
 /* Changing theme is no motion. */
 :root[data-theme-switch] *, :root[data-theme-switch] *::before, :root[data-theme-switch] *::after { transition: none !important; }
@@ -1813,20 +1767,11 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .row .v { font-size: 15px; }
 .desk .row.client { padding-top: 8px; padding-bottom: 8px; }
 .desk .row.dx { padding-top: 12px; padding-bottom: 12px; }
-.desk .row.speed { padding-top: 9px; padding-bottom: 9px; }
 .desk .qrow { padding: 12px 16px; }
 .desk .qrow + .qrow::before { left: 16px; }
 .desk .qrow > b { font-size: 15px; }
-.desk .mach-card { margin: 0 16px 12px; border-radius: 14px; }
-.desk .mach-name b { font-size: 17px; letter-spacing: -.02em; }
-/* The card's two kinds of rows reach its edges, so a pointer over one tints a band of the card, not a box inside it. */
-.desk .mach-card { padding: 0; overflow: hidden; }
-.desk .mach-head { padding: 16px 16px 6px; }
-.desk .mach-head:last-child { padding-bottom: 16px; }
-.desk .qt { margin-top: 0; padding: 6px 16px; }
-.desk .mach-card > .qt:last-child { padding-bottom: 16px; }
-.desk .qt .l, .desk .qrow .l { font-size: 13px; }
-.desk .qt .l .n, .desk .qrow .l .n { font-size: 13px; }
+.desk .qrow .l { font-size: 13px; }
+.desk .qrow .l .n { font-size: 13px; }
 .desk .bar { height: 4px; }
 .desk .addrow { margin: 0 16px; width: calc(100% - 32px); height: 44px; border-radius: 14px; font-size: 15px; }
 .desk .sw { width: 40px; height: 24px; border-radius: 12px; }
@@ -1962,17 +1907,17 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk :is(input:not([type="checkbox"], [type="radio"], [type="button"]), textarea), .desk .wbox, .desk .find, .desk .cbar .draft { cursor: text; }
 .desk :is(button, [role="button"], select, input, textarea):disabled { cursor: default; opacity: .4; }
 .desk .mini:disabled { opacity: .4; }
-.desk :is(.tok, .link, .seg button, .pick button, .cm-plus.off, .snd.stop):disabled { opacity: .4; }
+.desk :is(.tok, .link, .seg button, .cm-plus.off, .snd.stop):disabled { opacity: .4; }
 /* Scrollbars: thin, drawn over the content, and only plain under the pointer. */
 .desk * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
 .desk *:hover { scrollbar-color: var(--thumb) transparent; }
 @media (hover: hover) {
   .desk :is(.sess, .old, .pr, .more-row, .tail, .side .conn, .plist .pi, .list .mi, .pop .pi):hover:not(.sel, :disabled) { background: var(--hov); }
-  .desk :is(button, a).row:hover:not(:disabled, .help), .desk :is(button).qt:hover, .desk .mach-head:hover, .desk .schedule-run:hover { background: var(--hov); }
+  .desk :is(button, a).row:hover:not(:disabled, .help), .desk .schedule-run:hover { background: var(--hov); }
   .desk :is(.ib, .gbtn, .fbtn, .back, .more, .dots, .x, .cp, .file-chip button, .side-act.close):hover:not(:disabled) { background: var(--fill); }
-  .desk :is(.link, .sec-act, .banner button, .me small button, .pending-meta button, .schedule-more, .schedule-expand, .cbmore, .wsub button, .conn button, .tc .lk, .tc .ml button, .sheet-head > .side-act):hover:not(:disabled) { background: var(--hov); }
+  .desk :is(.link, .sec-act, .banner button, .me small button, .schedule-more, .schedule-expand, .cbmore, .wsub button, .conn button, .tc .lk, .tc .ml button, .sheet-head > .side-act):hover:not(:disabled) { background: var(--hov); }
   .desk .cbmore:hover { background: var(--hov); }
-  .desk :is(.seg, .pick) button:not(.on):hover:not(:disabled) { color: var(--ink); }
+  .desk .seg button:not(.on):hover:not(:disabled) { color: var(--ink); }
   .desk .scp:hover { background: var(--fill2); }
   .desk .scp.open:hover { background: var(--s3); }
   .desk .mini:hover:not(:disabled) { background: color-mix(in srgb, var(--s3), var(--ink) 6%); }
@@ -1996,8 +1941,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .btn.pri:active:not(:disabled), .desk .snd:active:not(:disabled) { background: color-mix(in srgb, var(--btn), var(--btn-fg) 12%); }
 
 /* The segmented control: a recessed track, the picked part a level 3 knob. */
-.desk :is(.seg, .pick) { background: var(--seg); padding: 2px; }
-.desk :is(.seg, .pick) button { min-height: 28px; padding: 0 12px; font-size: 13px; }
+.desk .seg { background: var(--seg); padding: 2px; }
+.desk .seg button { min-height: 28px; padding: 0 12px; font-size: 13px; }
 .desk .seg > .mo-knob { box-shadow: 0 0 0 .5px var(--rim), 0 1px 3px rgba(0,0,0,.18); }
 .desk .weekdays { background: var(--seg); }
 .desk .weekdays .on { box-shadow: 0 0 0 .5px var(--rim), 0 1px 3px rgba(0,0,0,.18); }
@@ -2085,9 +2030,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .dock .pending-actions:has(> .btns + .ml) { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
 .desk .dock .pending-actions:has(> .btns + .ml) > .btns { margin-top: 0; }
 .desk .dock .pending-actions:has(> .btns + .ml) > .ml { margin-top: 0; }
-/* A computer that is offline is a card like the others, its words quieter. */
-.desk .mach-card.offl { background: var(--gbg); box-shadow: none; }
-.desk .mach-card.offl .mach-name b { color: var(--ink2); }
 
 /* ---- What a control opens, opens against it: the project, the CLI and the settings of a new
    task are menus of one kind, under the control that was pressed. ---- */
@@ -2100,7 +2042,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* ---- Keyboard and pointer details found by walking the pages with real sessions. ---- */
 /* The headline keeps the room of its second line, so the list under it does not move when the line comes or goes. */
 /* A row at the edge of a clipped card or menu draws its ring inside itself. */
-.desk :is(.row, .mach-head, .qt, .mi, .pi, .schedule-line):focus-visible { outline-offset: -2px; }
+.desk :is(.row, .mi, .pi, .schedule-line):focus-visible { outline-offset: -2px; }
 .desk .schedule-inputs :is(input:not([type="checkbox"]), select):focus-visible { box-shadow: inset 0 0 0 1px var(--in-edge-hi); }
 .desk .schedule-inputs input[type="checkbox"]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 @media (hover: hover) {
@@ -2179,25 +2121,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 
 /* ---------- 电脑状态 (ui-spec A2 and A3, client-v60 ②) ---------- */
 /* The durations ui-spec A2 and A4 give: the ring 400ms, the breathing 2.4s, the bars and the rows 300ms, the swap 350ms. */
-.ms-page, .ms-rings { --round: ui-rounded, "SF Pro Rounded", var(--sans); --ms-ring: 400ms; --ms-breathe: 2.4s; --ms-bar: 300ms; }
+.ms-page { --round: ui-rounded, "SF Pro Rounded", var(--sans); --ms-ring: 400ms; --ms-breathe: 2.4s; --ms-bar: 300ms; }
 .ms-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* The entrance: three rings in a card at the top of the computer's page. */
-.ms-rings-wrap, .ms-cards { container-type: inline-size; }
-.ms-rings { display: flex; width: calc(100% - 32px); margin: 4px 16px 12px; padding: 16px 6px 14px; background: var(--gbg); border-radius: 18px; text-align: center; font-family: var(--round); }
-.ms-rings.off { opacity: .55; }
-.ms-ring { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; }
-.ms-ring .w { position: relative; display: block; width: 54px; height: 54px; }
-.ms-ring .w > svg { width: 54px; height: 54px; display: block; transform: rotate(-90deg); }
-.ms-ring circle { fill: none; stroke-width: 5.5; }
-.ms-ring .t { stroke: var(--fill2); }
-.ms-ring .p { stroke: var(--ink); stroke-linecap: round; transition: stroke-dasharray var(--ms-ring) ease, stroke var(--ms-ring) ease; }
-.ms-ring .g { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--ink2); }
-.ms-ring b { font-size: 1.0625rem; font-weight: var(--w6); font-variant-numeric: tabular-nums; }
-.ms-ring small { font-size: 0.75rem; color: var(--ink2); margin-top: -6px; font-family: var(--sans); }
-.ms-ring.warn .p { stroke: var(--orange); }
-.ms-ring.warn :is(b, .g) { color: var(--orange); }
-.ms-ring.crit .p { stroke: var(--red); }
-.ms-ring.crit :is(b, .g) { color: var(--red); }
+.ms-cards { container-type: inline-size; }
 /* The page: a title, a live line, then cards on the page colour. */
 .ms-title { margin: 0; padding: 6px 24px 0; font-size: 2.125rem; line-height: 1.14; font-weight: var(--w7); letter-spacing: -.03em; overflow-wrap: anywhere; }
 .ms-live { display: flex; align-items: center; gap: 6px; padding: 2px 24px 0; font-size: 0.9375rem; color: var(--ink2); }
@@ -2205,7 +2131,7 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-dot.off { animation: none; background: var(--orange); box-shadow: none; }
 .ms-dot.idle { animation: none; background: var(--ink3); box-shadow: none; }
 @keyframes ms-breathe { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--green) 0%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .ms-dot { animation: none; } .ms-bar, .ms-ring .p { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ms-dot { animation: none; } .ms-bar { transition: none; } }
 .ms-cards { padding: 0 16px 30px; }
 .ms-card { background: var(--gbg); border-radius: 18px; }
 .ms-hero { padding: 16px 0 0; margin-top: 18px; overflow: hidden; }
@@ -2241,7 +2167,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-lg.warn, .ms-lg.warn small { color: var(--orange); }
 .ms-lg.crit, .ms-lg.crit small { color: var(--red); }
 .ms-say { display: block; font-size: 0.8125rem; color: var(--ink2); line-height: 1.4; margin-top: auto; padding-top: 10px; }
-.ms-clause { white-space: nowrap; }
 .ms-say b { color: var(--ink); font-weight: var(--w6); }
 .ms-uv { display: block; position: relative; height: 6px; border-radius: 3px; margin-top: 14px; background: linear-gradient(90deg, var(--green) 0%, var(--green) 45%, var(--yellow) 70%, var(--red) 100%); }
 .ms-uv i { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--gbg); }
@@ -2294,29 +2219,18 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .ms-fail-card .bs button { flex: 1; min-height: 46px; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 17px; line-height: 1.2; color: var(--blue); }
 .ms-fail-card .bs button + button { border-left: .5px solid var(--sep); font-weight: var(--w6); }
 /* A wide window's cards are a step less round (design-system §4). */
-.desk :is(.ms-card, .ms-rings, .ms-alert, .ms-fail-card) { border-radius: 14px; }
+.desk :is(.ms-card, .ms-alert, .ms-fail-card) { border-radius: 14px; }
 
 /* A rem threshold responds to enlarged text inside both mobile and desktop columns. */
 @container (max-width: 22rem) {
-  .ms-rings { flex-direction: column; gap: 16px; }
   .ms-grid { grid-template-columns: 1fr; }
   .ms-top { flex-wrap: wrap; }
   .ms-xl { white-space: normal; }
   .ms-xl small { display: inline-block; }
 }
 
-/* 诊断信息 sheet (design-system §6 「连接」组): one sentence, then rows whose values wrap. */
-.diag-verdict { margin: 4px 12px 8px; font-size: 17px; font-weight: var(--w6); line-height: 1.35; }
-.diag-list .mi .mv { white-space: normal; overflow: visible; text-overflow: clip; max-width: 66%; text-align: right; font-size: 15px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; display: block; }
-.diag-list .mi { align-items: flex-start; }
-.diag-list .mi .mt { padding: 13px 0; }
-.diag-list .mi .mv { padding: 13px 0; }
-.diag-acts { margin-top: 16px; }
-.diag-acts .mi { justify-content: flex-start; min-height: 50px; }
-.diag-acts .mi:disabled { opacity: .4; }
-
 /* ---------- v63 additions: inline question, direct chip/popover, 4-block diag, sheet drag, deny polish ---------- */
-.tc h4, .sheet-head > b, .diag-verdict { text-wrap: balance; }
+.tc h4, .sheet-head > b { text-wrap: balance; }
 .tc .inp:focus-visible { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }
 .tc .deny-err { margin-top: 8px; padding-inline: 4px; font-size: 13px; color: #ff8a80; overflow-wrap: anywhere; }
 .tc .btn.spin-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -2364,11 +2278,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .dpop-foot { margin-top: 10px; border-top: .5px solid var(--sep); display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 13px; color: var(--ink2); flex-wrap: wrap; }
 .dpop-foot button { color: var(--blue); min-height: 44px; display: inline-flex; align-items: center; gap: 2px; font-weight: var(--w5); margin-left: auto; }
 
-/* Converged 4-block "为什么没连上" diagnostics sheet */
-.diag-hero { padding: 4px 4px 14px; }
-.diag-hero h5 { margin: 0; font-size: 19px; font-weight: var(--w7); line-height: 1.3; color: var(--ink); text-wrap: balance; }
-.desk .diag-hero h5 { font-size: 17px; font-weight: var(--w6); }
-.diag-hero p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink2); }
 .diag-body { margin: 0 4px 10px; font-size: 13px; line-height: 1.45; color: var(--ink2); }
 .diag-checks { background: var(--lift); border-radius: 18px; overflow: hidden; }
 .desk .diag-checks { background: var(--s2); border-radius: 14px; }
@@ -2395,11 +2304,8 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 /* ---------- v63 CLI switches & usage (client-v63 #cli-switches, #usage) ---------- */
 .cli-sw-grp .cli-sw-row { min-height: 54px; padding-top: 10px; padding-bottom: 10px; gap: 12px; }
 .desk .cli-sw-grp .cli-sw-row { min-height: 48px; }
-.cli-sw-ic { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink2); flex: none; }
-.cli-sw-ic .amark { width: 18px; height: 18px; }
 .cli-sw-nm b { display: block; font-size: 17px; font-weight: 400; line-height: 1.25; color: var(--ink); }
 .cli-sw-nm small { display: block; font-size: 13px; color: var(--ink2); line-height: 1.35; margin-top: 2px; }
-.cli-sw-nm .unver { color: var(--orange-ink); margin-right: 4px; }
 .cli-sw-row.locked:disabled { opacity: 1; cursor: default; }
 .cli-sw-row.locked .sw { opacity: .4; }
 .desk .cli-sw-grp .sw { width: 40px; height: 24px; border-radius: 12px; }
@@ -3113,8 +3019,6 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .sheet .row + .row::before { left: 16px; }
 .sheet .row .v { font-size: 15px; max-width: 58%; }
 .desk .sheet .row { min-height: 44px; font-size: 15px; }
-.sheet .dx-status-line { display: inline-flex; align-items: center; gap: 7px; }
-.sheet .dx-status-line .mark { width: 8px; height: 8px; }
 
 /* Attachment storage secondary page */
 .stor-card { padding: 14px 16px; }
