@@ -14,6 +14,7 @@ import {
   MachinePressureTone,
   DiskPressureState,
   MachineStatusDot,
+  MachineStatusScreenState,
   MachineUsageTab,
   type MachineChartPoint,
   type MachineChartView,
@@ -35,7 +36,6 @@ import { DirPickerSheet } from "./Projects";
 import { Roll, flipBox, usePageVisible, useReducedMotion } from "./machine-status-hooks";
 
 type Go = (route: string) => void;
-type Main = "cpu" | "mem";
 
 // Fallback chart window/gap match clientcore/domain/machine/status.go (ChartWindowMs, ChartGapMs).
 const HEIGHT = 104, DOT_INSET = 4, PAD = 4, DEFAULT_WINDOW_MS = 116_000, DEFAULT_GAP_MS = 10_000;
@@ -43,6 +43,8 @@ type Pt = { x: number; y: number };
 const PRESSURE_TONE: Record<number, "" | "warn" | "crit"> = { [MachinePressureTone.HIGH]: "warn", [MachinePressureTone.CRITICAL]: "crit" };
 const DISK_TONE: Record<number, "" | "warn" | "crit"> = { [DiskPressureState.LOW]: "warn", [DiskPressureState.CRITICAL]: "crit" };
 const DOT_CLS: Record<number, string> = { [MachineStatusDot.GREEN_LIVE]: "ms-dot", [MachineStatusDot.ORANGE_STATIC]: "ms-dot off", [MachineStatusDot.RED_STATIC]: "ms-dot off" };
+const MS_NONE_CLASS = "ms-card ms-list ms-none";
+const msEl = (root: HTMLDivElement | null, sel: string): HTMLElement | null => root ? root.querySelector(sel) : null;
 
 const PLAYBACK_MIN_RATE = 0.9, PLAYBACK_MAX_RATE = 1.1, PLAYBACK_SLEW_TAU_MS = 2_000, PLAYBACK_RESET_GAP_MS = 5_000;
 
@@ -134,9 +136,9 @@ function sampleIndexAt(points: readonly MachineChartPoint[], x: number, at: numb
   return best >= 0 && bestDist <= gapMs / 2 ? best : -1;
 }
 
-function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub }: {
+function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub, onStepScrub }: {
   chart: MachineChartView; tone: "" | "warn" | "crit"; stale: boolean; reduced: boolean; moving: boolean;
-  onScrub: (index: number) => void; onClearScrub: () => void;
+  onScrub: (index: number) => void; onClearScrub: () => void; onStepScrub: (delta: -1 | 1) => void;
 }) {
   const plot = useRef<HTMLDivElement>(null), areaRef = useRef<SVGPathElement>(null), lineRef = useRef<SVGPathElement>(null);
   const dotRef = useRef<SVGCircleElement>(null), ruleRef = useRef<SVGLineElement>(null), spotRef = useRef<SVGCircleElement>(null);
@@ -187,11 +189,6 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub }: {
 
   const fill = tone === "crit" ? "var(--red)" : tone === "warn" ? "var(--orange)" : "var(--ink)";
   const lineColour = stale ? "var(--ink3)" : fill;
-  const stepSample = (dir: -1 | 1) => {
-    if (!rawPoints.length) return;
-    if (dir < 0) { const next = chart.hasScrub ? chart.scrubIndex - 1 : Math.max(0, rawPoints.length - 2); if (next >= 0) onScrub(next); }
-    else if (chart.hasScrub) { if (chart.scrubIndex >= rawPoints.length - 2) onClearScrub(); else onScrub(chart.scrubIndex + 1); }
-  };
   const onPointer = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.type === "pointerdown") return;
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -200,8 +197,8 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub }: {
     if (idx >= 0) onScrub(idx); else onClearScrub();
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowLeft") { stepSample(-1); e.preventDefault(); }
-    else if (e.key === "ArrowRight" && chart.hasScrub) { stepSample(1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { onStepScrub(-1); e.preventDefault(); }
+    else if (e.key === "ArrowRight" && chart.canStepNext) { onStepScrub(1); e.preventDefault(); }
     else if (e.key === "Escape" && chart.hasScrub) { onClearScrub(); e.preventDefault(); }
   };
   return (
@@ -220,8 +217,8 @@ function Curve({ chart, tone, stale, reduced, moving, onScrub, onClearScrub }: {
         <circle ref={dotRef} r="4" fill={lineColour} stroke="var(--gbg)" strokeWidth="2.5" visibility="hidden" />
         <circle ref={spotRef} r="5" fill={lineColour} stroke="var(--gbg)" strokeWidth="2.5" visibility="hidden" />
       </svg>
-      <button type="button" className="ms-sr" disabled={!rawPoints.length || (chart.hasScrub && chart.scrubIndex <= 0)} onClick={() => stepSample(-1)}>{t("machine_status.a11y_prev_sample")}</button>
-      <button type="button" className="ms-sr" disabled={!chart.hasScrub} onClick={() => stepSample(1)}>{t("machine_status.a11y_next_sample")}</button>
+      <button type="button" className="ms-sr" disabled={!chart.canStepPrev} onClick={() => onStepScrub(-1)}>{t("machine_status.a11y_prev_sample")}</button>
+      <button type="button" className="ms-sr" disabled={!chart.canStepNext} onClick={() => onStepScrub(1)}>{t("machine_status.a11y_next_sample")}</button>
     </div>
   );
 }
@@ -232,25 +229,20 @@ const usageIcon = (agent: Agent) => (
   </span>
 );
 
-function Hero({ vm, main, moving, reduced, onScrub, onClearScrub }: {
-  vm: MachineStatusViewModel; main: Main; moving: boolean; reduced: boolean;
+function Hero({ vm, moving, reduced, onScrub, onClearScrub, onStepScrub }: {
+  vm: MachineStatusViewModel; moving: boolean; reduced: boolean;
   onScrub: (kind: MachineChartKind, index: number) => void; onClearScrub: (kind: MachineChartKind) => void;
+  onStepScrub: (kind: MachineChartKind, delta: -1 | 1) => void;
 }) {
-  const cpu = vm.cpu, mem = vm.memory, isCpu = main === "cpu", chart = isCpu ? cpu?.chart : mem?.chart;
+  const cpu = vm.cpu, mem = vm.memory, isCpu = vm.mainMetric !== MachineChartKind.MEMORY, chart = isCpu ? cpu?.chart : mem?.chart;
   const chartKind = isCpu ? MachineChartKind.CPU : MachineChartKind.MEMORY;
   const tone = isCpu ? "" : (PRESSURE_TONE[mem?.pressure ?? 0] ?? "");
-  let headMain = "—", headUnit = "";
-  if (chart?.hasScrub) {
-    headMain = chart.scrubValueText || "—";
-    headUnit = chart.scrubUnit || "";
-  } else if (isCpu) {
-    headMain = cpu?.valueText || "—";
-    headUnit = cpu?.unit || "";
-  } else {
-    headMain = mem?.valueText || "—";
-    if (mem?.hasValue) headUnit = renderText(mem.caption);
-  }
-  const aside1 = isCpu ? renderText(cpu?.detail2) : renderText(mem?.totalText), aside2 = isCpu ? renderText(cpu?.detail) : "";
+  const [headMain, headUnit] = chart?.hasScrub
+    ? [chart.scrubValueText || "—", chart.scrubUnit || ""]
+    : isCpu
+      ? [cpu?.valueText || "—", cpu?.unit || ""]
+      : [mem?.valueText || "—", mem?.hasValue ? renderText(mem.caption) : ""];
+  const aside1 = isCpu ? renderText(cpu?.detail) : renderText(mem?.totalText), aside2 = isCpu ? renderText(cpu?.detail2) : "";
   return (
     <section className="ms-card ms-hero">
       <div className="ms-top">
@@ -267,7 +259,8 @@ function Hero({ vm, main, moving, reduced, onScrub, onClearScrub }: {
       {chart?.visible && (
         <>
           <Curve chart={chart} tone={tone} stale={vm.pollState === MachinePollState.STALE} reduced={reduced} moving={moving}
-            onScrub={(idx) => onScrub(chartKind, idx)} onClearScrub={() => onClearScrub(chartKind)} />
+            onScrub={(idx) => onScrub(chartKind, idx)} onClearScrub={() => onClearScrub(chartKind)}
+            onStepScrub={(delta) => onStepScrub(chartKind, delta)} />
           <div className="ms-axis"><span>{t("machine_status.axis_2min")}</span><span>{t("machine_status.axis_1min")}</span><span>{t("machine_status.axis_now")}</span></div>
         </>
       )}
@@ -288,12 +281,12 @@ function MemTile({ vm, onOpen }: { vm: MachineStatusViewModel; onOpen: () => voi
 }
 
 function CpuTile({ vm, onOpen }: { vm: MachineStatusViewModel; onOpen: () => void }) {
-  const cpu = vm.cpu, d2 = renderText(cpu?.detail2), d = renderText(cpu?.detail);
+  const cpu = vm.cpu, d1 = renderText(cpu?.detail), d2 = renderText(cpu?.detail2);
   return (
     <button type="button" className="ms-card ms-tile" aria-label={renderText(cpu?.a11yLabel) || t("machine_status.cpu")} onClick={onOpen}>
       <span className="ms-kick"><CpuIcon />{t("machine_status.cpu")}</span>
       <span className="ms-lg"><Roll text={cpu?.hasValue ? `${cpu.valueText}${cpu.unit}` : "—"} /></span>
-      <span className="ms-say">{d2 && <b>{d2}</b>}{d}</span>
+      <span className="ms-say">{d1 && <b>{d1}</b>}{d2}</span>
     </button>
   );
 }
@@ -311,15 +304,14 @@ function DiskTile({ vm, onOpen }: { vm: MachineStatusViewModel; onOpen: () => vo
   );
 }
 
-function Ranking({ vm, stale, main, go }: { vm: MachineStatusViewModel; stale: boolean; main: Main; go: Go }) {
-  const top = vm.topUsage;
-  if (!top || !top.rows.length) return <div className="ms-card ms-list ms-none">{renderText(top?.emptyText) || t("machine_status.no_running_sessions")}</div>;
-  const byMem = main === "mem" && Number(top.rows[0].memoryBytes) > 0;
+function Ranking({ vm, stale, go }: { vm: MachineStatusViewModel; stale: boolean; go: Go }) {
+  const top = vm.topUsage, emptyText = renderText(top?.emptyText);
+  if (!top || !top.rows.length) { return <div className={MS_NONE_CLASS}>{emptyText}</div>; }
   return (
     <ul className="ms-card ms-list">
       {top.rows.map((row, i) => {
-        const pct = Math.max(0, Math.min(100, Math.round((byMem ? row.memoryBarFraction : row.cpuBarFraction) * 100)));
-        const primaryVal = renderText(byMem ? row.memoryValueText : row.cpuValueText);
+        const pct = Math.max(0, Math.min(100, Math.round(row.barFraction * 100)));
+        const primaryVal = renderText(row.valueText);
         const sec = renderText(row.secondary);
         const body = (
           <>
@@ -396,42 +388,51 @@ function Skeleton({ name }: { name: string }) {
   );
 }
 
-export function MachineStatusScreenView({ id, vm, visible = true, reduced = false, go, onBack, onRetry, onSelectTab, onScrub, onCleanup, overlaySlot }: {
+export function MachineStatusScreenView({ id, vm, visible = true, reduced = false, go, onBack, onRetry, onSelectMainMetric, onSelectTab, onScrub, onStepScrub, onCleanup, overlaySlot }: {
   id: string; vm: MachineStatusViewModel; visible?: boolean; reduced?: boolean; go: Go; onBack: () => void;
-  onRetry: () => void; onSelectTab: (tab: MachineUsageTab) => void; onScrub: (kind: MachineChartKind, sampleIndex: number, clear: boolean) => void;
+  onRetry: () => void; onSelectMainMetric: (metric: MachineChartKind) => void; onSelectTab: (tab: MachineUsageTab) => void;
+  onScrub: (kind: MachineChartKind, sampleIndex: number, clear: boolean) => void; onStepScrub: (kind: MachineChartKind, delta: -1 | 1) => void;
   onCleanup: () => void; overlaySlot?: ReactNode;
 }) {
-  const [main, setMain] = useState<Main>("cpu");
   const cards = useRef<HTMLDivElement>(null);
-  const stale = vm.pollState === MachinePollState.STALE;
-  const swap = useCallback((next: Main) => {
-    const beforeHero = !reduced ? cards.current?.querySelector<HTMLElement>(".ms-hero")?.getBoundingClientRect() : undefined;
-    const beforeTile = !reduced ? cards.current?.querySelector<HTMLElement>(".ms-grid .ms-tile")?.getBoundingClientRect() : undefined;
-    setMain(next);
-    if (!beforeHero || !beforeTile) return;
-    requestAnimationFrame(() => {
-      const h = cards.current?.querySelector<HTMLElement>(".ms-hero"), tl = cards.current?.querySelector<HTMLElement>(".ms-grid .ms-tile");
-      if (h) flipBox(h, beforeTile); if (tl) flipBox(tl, beforeHero);
-    });
-  }, [reduced]);
+  const pendingFlip = useRef(null as { target: MachineChartKind; hero: DOMRect; tile: DOMRect } | null);
+  const isCpu = vm.mainMetric !== MachineChartKind.MEMORY, stale = vm.pollState === MachinePollState.STALE;
+  const currentMetric = isCpu ? MachineChartKind.CPU : MachineChartKind.MEMORY;
+  const swap = useCallback((next: MachineChartKind) => {
+    if (next === currentMetric) return;
+    const beforeHero = !reduced ? msEl(cards.current, ".ms-hero")?.getBoundingClientRect() : undefined;
+    const beforeTile = !reduced ? msEl(cards.current, ".ms-grid .ms-tile")?.getBoundingClientRect() : undefined;
+    pendingFlip.current = beforeHero && beforeTile ? { target: next, hero: beforeHero, tile: beforeTile } : null;
+    onSelectMainMetric(next);
+  }, [currentMetric, reduced, onSelectMainMetric]);
+  useLayoutEffect(() => {
+    const flip = pendingFlip.current;
+    pendingFlip.current = null;
+    if (!flip || flip.target !== currentMetric) return;
+    const h = msEl(cards.current, ".ms-hero"), tl = msEl(cards.current, ".ms-grid .ms-tile");
+    if (h) flipBox(h, flip.tile);
+    if (tl) flipBox(tl, flip.hero);
+  }, [currentMetric]);
 
-  const name = vm.machineName || id, disk = vm.disk, hasData = Boolean(vm.cpu?.hasValue || vm.memory?.hasValue || vm.disk?.hasValue);
-  if (!vm.found && vm.pollState === MachinePollState.LOADING) {
-    return <div className="page set ms-page"><NavBar onBack={onBack} /><div data-late="1"><Skeleton name={name} /></div></div>;
+  const name = vm.machineName || id, disk = vm.disk;
+  const [unavailableTitle, statusBadge, cleanupLabel, agentLabel, agentVal] = [
+    vm.unavailableTitle, vm.statusBadge, disk?.cleanupActionLabel, disk?.agentUsageLabel, disk?.agentUsageValue,
+  ].map((x) => renderText(x));
+  const foot = [renderText(vm.uptimeText), renderText(vm.batteryText)].filter(Boolean).join(" · ");
+  if (vm.screenState === MachineStatusScreenState.LOADING || vm.screenState === MachineStatusScreenState.UNSPECIFIED) {
+    return <div className="page set ms-page"><NavBar onBack={onBack} /><div data-late={!vm.found ? "1" : undefined}><Skeleton name={name} /></div></div>;
   }
-  if (!vm.found || !vm.supported || (vm.pollState === MachinePollState.UNAVAILABLE && !hasData)) {
+  if (vm.screenState === MachineStatusScreenState.UNAVAILABLE) {
     return (
       <div className="page set ms-page">
         <NavBar onBack={onBack} />
-        <div className="center ms-fail"><div><div className="et">{renderText(vm.unavailableTitle) || t("machine_status.unavailable")}</div>{vm.showRetry && <div className="big"><button className="link" onClick={onRetry}>{t("common.retry")}</button></div>}</div></div>
+        <div className="center ms-fail"><div><div className="et">{unavailableTitle}</div>{vm.showRetry && <div className="big"><button className="link" onClick={onRetry}>{t("common.retry")}</button></div>}</div></div>
       </div>
     );
   }
-  if (!hasData) return <div className="page set ms-page"><NavBar onBack={onBack} /><Skeleton name={name} /></div>;
 
   const moving = vm.pollState === MachinePollState.LIVE && visible, tab = vm.topUsage?.selectedTab ?? MachineUsageTab.SESSIONS;
-  const agentVal = renderText(disk?.agentUsageValue), foot = [renderText(vm.uptimeText), renderText(vm.batteryText)].filter(Boolean).join(" · ");
-  const activeChart = main === "cpu" ? vm.cpu?.chart : vm.memory?.chart, liveLabel = activeChart?.hasScrub ? renderText(activeChart.scrubAge) : renderText(vm.statusBadge);
+  const activeChart = isCpu ? vm.cpu?.chart : vm.memory?.chart;
 
   return (
     <div className={`page set ms-page${stale ? " is-stale" : ""}`}>
@@ -439,20 +440,20 @@ export function MachineStatusScreenView({ id, vm, visible = true, reduced = fals
       <div className="body ms-body" role="region" aria-label={t("machine_status.title")}>
         <h1 className="ms-title">{name}</h1>
         <div className="ms-live">
-          <span className={DOT_CLS[vm.statusDot] ?? "ms-dot idle"} /><span>{liveLabel}</span>
+          <span className={DOT_CLS[vm.statusDot] ?? "ms-dot idle"} /><span>{statusBadge}</span>
           {vm.showRetry && !activeChart?.hasScrub && <button type="button" className="link" onClick={onRetry}>{t("common.retry")}</button>}
         </div>
         <div className="ms-cards" ref={cards}>
-          <Hero vm={vm} main={main} moving={moving} reduced={reduced} onScrub={(kind, idx) => onScrub(kind, idx, false)} onClearScrub={(kind) => onScrub(kind, 0, true)} />
+          <Hero vm={vm} moving={moving} reduced={reduced} onScrub={(kind, idx) => onScrub(kind, idx, false)} onClearScrub={(kind) => onScrub(kind, 0, true)} onStepScrub={onStepScrub} />
           <div className="ms-grid">
-            {main === "cpu" ? <MemTile vm={vm} onOpen={() => swap("mem")} /> : <CpuTile vm={vm} onOpen={() => swap("cpu")} />}
+            {isCpu ? <MemTile vm={vm} onOpen={() => swap(MachineChartKind.MEMORY)} /> : <CpuTile vm={vm} onOpen={() => swap(MachineChartKind.CPU)} />}
             <DiskTile vm={vm} onOpen={() => go("m/" + encodeURIComponent(id) + "/storage")} />
           </div>
           {disk?.showActions && (
             <div className="ms-card ms-rows">
-              <button type="button" className="row act" onClick={onCleanup}>{renderText(disk.cleanupActionLabel) || t("machine_status.cleanup_action")}</button>
+              <button type="button" className="row act" onClick={onCleanup}>{cleanupLabel}</button>
               <button type="button" className="row" onClick={() => go("m/" + encodeURIComponent(id) + "/storage")}>
-                {renderText(disk.agentUsageLabel) || t("machine_status.agent_usage")}{agentVal && <span className="v">{agentVal}</span>}<ChevronRight className="chev" />
+                {agentLabel}{agentVal && <span className="v">{agentVal}</span>}<ChevronRight className="chev" />
               </button>
             </div>
           )}
@@ -462,7 +463,7 @@ export function MachineStatusScreenView({ id, vm, visible = true, reduced = fals
               {tab === MachineUsageTab.SESSIONS ? t("machine_status.show_processes") : t("machine_status.show_sessions")}
             </button>
           </div>
-          <Ranking vm={vm} stale={stale} main={main} go={go} />
+          <Ranking vm={vm} stale={stale} go={go} />
           <ModelUsagePreviewCard id={id} vm={vm} go={go} />
           {foot && <div className="ms-foot">{foot}</div>}
         </div>
@@ -499,8 +500,11 @@ export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; 
 
   return (
     <MachineStatusScreenView id={id} vm={vm} visible={visible} reduced={reduced} go={go} onBack={onBack}
-      onRetry={() => host.retryMachineStatus(id)} onSelectTab={(tab) => host.selectMachineStatusTab(id, tab)}
-      onScrub={(kind, idx, clear) => host.scrubMachineStatus(id, kind, idx, clear)} onCleanup={() => host.cleanupMachineStatus(id)}
+      onRetry={() => host.retryMachineStatus(id)} onSelectMainMetric={(metric) => host.selectMachineStatusMainMetric(id, metric)}
+      onSelectTab={(tab) => host.selectMachineStatusTab(id, tab)}
+      onScrub={(kind, idx, clear) => host.scrubMachineStatus(id, kind, idx, clear)}
+      onStepScrub={(kind, delta) => host.stepMachineStatusScrub(id, kind, delta)}
+      onCleanup={() => host.cleanupMachineStatus(id)}
       overlaySlot={cleanupPrompt !== null && picker?.open && (
         <DirPickerSheet
           picker={picker}

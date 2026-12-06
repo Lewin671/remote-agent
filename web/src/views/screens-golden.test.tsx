@@ -905,7 +905,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     const onCleanup = vi.fn();
     const renderStatus = (v: typeof loadVm.view.value) => (
       <MachineStatusScreenView id={v.machineId} vm={v} reduced go={vi.fn()} onBack={vi.fn()}
-        onRetry={onRetry} onSelectTab={onSelectTab} onScrub={onScrub} onCleanup={onCleanup} />
+        onRetry={onRetry} onSelectMainMetric={vi.fn()} onSelectTab={onSelectTab} onScrub={onScrub} onStepScrub={vi.fn()} onCleanup={onCleanup} />
     );
 
     mount(renderStatus(loadVm.view.value));

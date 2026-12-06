@@ -50,7 +50,7 @@ import {
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   MachineChartKind, MachinePollMode, MachineStatusCleanupEventSchema,
-  MachineStatusRetryEventSchema, MachineStatusScreenRequestSchema,
+  MachineStatusMainMetricEventSchema, MachineStatusRetryEventSchema, MachineStatusScreenRequestSchema,
   MachineStatusScrubEventSchema, MachineStatusTabEventSchema, MachineUsageTab,
   QuotaScreenRequestSchema, type MachineStatusViewModel, type PrepareCleanupSessionEffect, type QuotaViewModel,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
@@ -809,7 +809,9 @@ export class CoreHost {
   watchMachineStatus(machineId: string, mode: MachinePollMode): () => void { return this.transport.watchMachineStatus(machineId, mode); }
   retryMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusRetry", value: create(MachineStatusRetryEventSchema, { machineId }) }); }
   selectMachineStatusTab(machineId: string, tab: MachineUsageTab): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusTab", value: create(MachineStatusTabEventSchema, { machineId, tab }) }); }
+  selectMachineStatusMainMetric(machineId: string, metric: MachineChartKind): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusMainMetric", value: create(MachineStatusMainMetricEventSchema, { machineId, metric }) }); }
   scrubMachineStatus(machineId: string, kind: MachineChartKind, pointIndex: number, clear = false): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusScrub", value: create(MachineStatusScrubEventSchema, { machineId, kind, pointIndex, clear }) }); }
+  stepMachineStatusScrub(machineId: string, kind: MachineChartKind, stepDelta: number): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusScrub", value: create(MachineStatusScrubEventSchema, { machineId, kind, stepDelta }) }); }
   cleanupMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) }); }
   machineSettingsOpen(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) }); }
   toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void { if (machineId && !this.closed) this.dispatchSettings({ case: "toggleMachineAgent", value: create(ToggleMachineAgentEventSchema, { machineId, agent, enabled }) }); }

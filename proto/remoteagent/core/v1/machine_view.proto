@@ -15,6 +15,13 @@ enum MachinePollState {
   MACHINE_POLL_STATE_UNAVAILABLE = 4;
 }
 
+enum MachineStatusScreenState {
+  MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED = 0;
+  MACHINE_STATUS_SCREEN_STATE_LOADING = 1;
+  MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE = 2;
+  MACHINE_STATUS_SCREEN_STATE_READY = 3;
+}
+
 enum MachinePollMode {
   MACHINE_POLL_MODE_UNSPECIFIED = 0;
   MACHINE_POLL_MODE_OFF = 1;
@@ -146,8 +153,8 @@ message MachineCpuSection {
 }
 
 message MachineMemorySection {
-  reserved 2;
-  reserved "headline";
+  reserved 2, 9;
+  reserved "headline", "swap_text";
   bool has_value = 1;
   Text caption = 3;
   MachinePressureTone pressure = 4;
@@ -155,7 +162,6 @@ message MachineMemorySection {
   bool has_pressure_position = 6;
   double pressure_position = 7;
   Text total_text = 8;
-  Text swap_text = 9;
   Text a11y_label = 10;
   MachineChartView chart = 11;
   double value = 12;
@@ -189,17 +195,15 @@ message MachineDiskSection {
 }
 
 message MachineUsageRow {
+  reserved 4, 5, 8, 9, 10, 11;
+  reserved "cpu_percent", "memory_bytes", "cpu_bar_fraction", "memory_bar_fraction", "cpu_value_text", "memory_value_text";
   string id = 1;
   Text title = 2;
   Text secondary = 3;
-  double cpu_percent = 4;
-  uint64 memory_bytes = 5;
   remoteagent.v1.Agent agent = 6;
   string session_id = 7;
-  double cpu_bar_fraction = 8;
-  double memory_bar_fraction = 9;
-  Text cpu_value_text = 10;
-  Text memory_value_text = 11;
+  double bar_fraction = 12;
+  Text value_text = 13;
 }
 
 message MachineTopUsageSection {
@@ -240,11 +244,11 @@ message MachineModelUsagePreview {
 }
 
 message MachineStatusViewModel {
+  reserved 4, 5;
+  reserved "supported", "online";
   string machine_id = 1;
   string machine_name = 2;
   bool found = 3;
-  bool supported = 4;
-  bool online = 5;
   MachinePollState poll_state = 6;
   bool dim = 7;
   MachineStatusDot status_dot = 8;
@@ -259,6 +263,8 @@ message MachineStatusViewModel {
   Text uptime_text = 17;
   Text battery_text = 18;
   MachineModelUsagePreview model_usage = 19;
+  MachineStatusScreenState screen_state = 20;
+  MachineChartKind main_metric = 21;
 }
 
 message DiskReminderView {
@@ -367,11 +373,17 @@ message MachineStatusTabEvent {
   MachineUsageTab tab = 2;
 }
 
+message MachineStatusMainMetricEvent {
+  string machine_id = 1;
+  MachineChartKind metric = 2;
+}
+
 message MachineStatusScrubEvent {
   string machine_id = 1;
   MachineChartKind kind = 2;
   int32 point_index = 3;
   bool clear = 4;
+  int32 step_delta = 5;
 }
 
 message MachineStatusCleanupEvent {

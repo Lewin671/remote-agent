@@ -40,6 +40,7 @@ import io.github.lewin671.remoteagent.core.proto.MachineModelUsageRow
 import io.github.lewin671.remoteagent.core.proto.MachinePollState
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
+import io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState
 import io.github.lewin671.remoteagent.core.proto.MachineStatusViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineTopUsageSection
 import io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView
@@ -340,8 +341,7 @@ class UsageAndCliSwitchesTest {
                 .setMachineId("m1")
                 .setMachineName("Mac Studio")
                 .setFound(true)
-                .setSupported(true)
-                .setOnline(true)
+                .setScreenState(MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_READY)
                 .setPollState(MachinePollState.MACHINE_POLL_STATE_LIVE)
                 .setStatusDot(MachineStatusDot.MACHINE_STATUS_DOT_GREEN_LIVE)
                 .setCpu(MachineCpuSection.getDefaultInstance())
@@ -395,9 +395,9 @@ class UsageAndCliSwitchesTest {
                         if (!showSheet.value) {
                             MachineStatusContent(
                                 view = statusVm,
-                                main = StatusMetric.CPU,
                                 onMain = {},
                                 onScrub = { _, _, _ -> },
+                                onStepScrub = { _, _ -> },
                                 onSelectTab = {},
                                 onBack = {},
                                 onRetry = {},

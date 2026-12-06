@@ -48,6 +48,7 @@ import io.github.lewin671.remoteagent.core.proto.MachineRingKind
 import io.github.lewin671.remoteagent.core.proto.MachineRingTone
 import io.github.lewin671.remoteagent.core.proto.MachineRingView
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
+import io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState
 import io.github.lewin671.remoteagent.core.proto.MachineStatusViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineUsageTab
 import io.github.lewin671.remoteagent.core.proto.Text
@@ -108,9 +109,9 @@ class MachineStatusShotsTest {
         show {
             MachineStatusContent(
                 view = current,
-                main = StatusMetric.CPU,
                 onMain = {},
                 onScrub = { _, _, _ -> },
+                onStepScrub = { _, _ -> },
                 onSelectTab = {},
                 onBack = {},
                 onRetry = {},
@@ -171,17 +172,17 @@ class MachineStatusShotsTest {
 
     @Test
     fun memoryCardTakesTheMainPlaceAndForwardsInteractions() {
-        val vm = ScreenGoldenLoader.machineStatusView("machine_status_lifecycle", "liveCriticalDisk")
-        var main by mutableStateOf(StatusMetric.CPU)
+        val base = ScreenGoldenLoader.machineStatusView("machine_status_lifecycle", "liveCriticalDisk")
+        var vm by mutableStateOf(base)
         var tabClicked: MachineUsageTab? = null
         var cleaned = 0
         var storage = 0
         show {
             MachineStatusContent(
                 view = vm,
-                main = main,
-                onMain = { main = it },
+                onMain = { vm = vm.toBuilder().setMainMetric(it).build() },
                 onScrub = { _, _, _ -> },
+                onStepScrub = { _, _ -> },
                 onSelectTab = { tabClicked = it },
                 onBack = {},
                 onRetry = {},
@@ -192,7 +193,7 @@ class MachineStatusShotsTest {
         }
         ui.onNodeWithText(sessionText(UiMessages.machineStatusMemory())).performClick()
         ui.waitForIdle()
-        assertEquals(StatusMetric.MEMORY, main)
+        assertEquals(MachineChartKind.MACHINE_CHART_KIND_MEMORY, vm.mainMetric)
 
         val tabNode = ui.onNodeWithText(sessionText(UiMessages.machineStatusShowProcesses()))
         tabNode.performScrollTo().performClick()
@@ -211,59 +212,20 @@ class MachineStatusShotsTest {
     }
 
     @Test
-    fun memoryCardDoesNotDuplicateSwapWhenTotalTextAlreadyIncludesSwap() {
-        val base = ScreenGoldenLoader.machineStatusView("machine_status_lifecycle", "liveCriticalDisk")
-        val vm = base.toBuilder()
-            .setMemory(
-                base.memory.toBuilder()
-                    .setTotalText(Text.newBuilder().setLiteral("共 16 GB，交换 6 GB"))
-                    .setSwapText(Text.newBuilder().setLiteral("交换 6 GB")),
-            )
-            .build()
-        var main by mutableStateOf(StatusMetric.CPU)
-        show {
-            MachineStatusContent(
-                view = vm,
-                main = main,
-                onMain = { main = it },
-                onScrub = { _, _, _ -> },
-                onSelectTab = {},
-                onBack = {},
-                onRetry = {},
-                onOpenStorage = {},
-                onCleanup = {},
-                onSession = {},
-            )
-        }
-        // Memory in tile position: swap appears once inside totalText, not repeated as a separate line.
-        assertEquals(
-            1,
-            ui.onAllNodesWithText("交换 6 GB", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size,
-        )
-        // Memory in hero position: same — no duplicate swap line.
-        ui.runOnIdle { main = StatusMetric.MEMORY }
-        ui.waitForIdle()
-        assertEquals(
-            1,
-            ui.onAllNodesWithText("交换 6 GB", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size,
-        )
-    }
-
-    @Test
     fun theSwapShowsOneSetOfFiguresAtATimeAndKeepsTheCardVisible() {
         fun alpha(tag: String): Float? =
             ui.onAllNodesWithText("", useUnmergedTree = true).let {
                 runCatching { ui.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().config[SwapAlpha] }.getOrNull()
             }
 
-        val vm = ScreenGoldenLoader.machineStatusView("machine_status_lifecycle", "liveCriticalDisk")
-        var main by mutableStateOf(StatusMetric.CPU)
+        val base = ScreenGoldenLoader.machineStatusView("machine_status_lifecycle", "liveCriticalDisk")
+        var vm by mutableStateOf(base)
         show {
             MachineStatusContent(
                 view = vm,
-                main = main,
-                onMain = { main = it },
+                onMain = { vm = vm.toBuilder().setMainMetric(it).build() },
                 onScrub = { _, _, _ -> },
+                onStepScrub = { _, _ -> },
                 onSelectTab = {},
                 onBack = {},
                 onRetry = {},
@@ -285,7 +247,7 @@ class MachineStatusShotsTest {
         assertTrue("new figures fade in last", frames.any { (ms, _, new) -> ms in 240..336 && new > 0f && new < 1f })
         ui.mainClock.autoAdvance = true
         ui.waitForIdle()
-        assertEquals(StatusMetric.MEMORY, main)
+        assertEquals(MachineChartKind.MACHINE_CHART_KIND_MEMORY, vm.mainMetric)
     }
 
     @Test
@@ -295,7 +257,7 @@ class MachineStatusShotsTest {
             .setMachineId("m1")
             .setMachineName("desk")
             .setFound(true)
-            .setSupported(true)
+            .setScreenState(MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE)
             .setPollState(MachinePollState.MACHINE_POLL_STATE_UNAVAILABLE)
             .setStatusDot(MachineStatusDot.MACHINE_STATUS_DOT_RED_STATIC)
             .setUnavailableTitle(Text.newBuilder().setLiteral("无法读取这台电脑的状态"))
@@ -304,9 +266,9 @@ class MachineStatusShotsTest {
         show {
             MachineStatusContent(
                 view = vm,
-                main = StatusMetric.CPU,
                 onMain = {},
                 onScrub = { _, _, _ -> },
+                onStepScrub = { _, _ -> },
                 onSelectTab = {},
                 onBack = {},
                 onRetry = { retried++ },
@@ -489,13 +451,13 @@ class MachineStatusShotsTest {
                 ),
             )
             .build()
-        val steps = mutableListOf<Triple<MachineChartKind, Int, Boolean>>()
+        val steps = mutableListOf<Pair<MachineChartKind, Int>>()
         show {
             MachineStatusContent(
                 view = scrubbed,
-                main = StatusMetric.CPU,
                 onMain = {},
-                onScrub = { kind, idx, clear -> steps += Triple(kind, idx, clear) },
+                onScrub = { _, _, _ -> },
+                onStepScrub = { kind, delta -> steps += kind to delta },
                 onSelectTab = {},
                 onBack = {},
                 onRetry = {},
@@ -512,8 +474,8 @@ class MachineStatusShotsTest {
         assertTrue(actions.first { it.label == nextLabel }.action())
         assertEquals(
             listOf(
-                Triple(MachineChartKind.MACHINE_CHART_KIND_CPU, 1, false),
-                Triple(MachineChartKind.MACHINE_CHART_KIND_CPU, 3, false),
+                MachineChartKind.MACHINE_CHART_KIND_CPU to -1,
+                MachineChartKind.MACHINE_CHART_KIND_CPU to 1,
             ),
             steps,
         )

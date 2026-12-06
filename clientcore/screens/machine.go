@@ -31,6 +31,7 @@ type MachinePollFeed struct {
 	Playback     machine.PlaybackBuffer
 
 	Tab          corev1.MachineUsageTab
+	MainMetric   corev1.MachineChartKind
 	SessionOrder []string
 	ProcessOrder []string
 	HasScrubCPU  bool
@@ -54,18 +55,25 @@ func findMachineByID(st *State, machineID string) *lists.Machine {
 // BuildMachineStatus renders the MachineStatus screen ViewModel.
 func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *corev1.MachineStatusViewModel {
 	m := findMachineByID(st, machineID)
+	mainMetric := corev1.MachineChartKind_MACHINE_CHART_KIND_CPU
+	if feed != nil && feed.MainMetric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
+		mainMetric = corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY
+	}
 	vm := &corev1.MachineStatusViewModel{
-		MachineId: machineID,
+		MachineId:  machineID,
+		MainMetric: mainMetric,
 	}
 	if m == nil {
 		vm.MachineName = machine.ShortID(machineID)
 		if waitingForMachineList(st) {
 			vm.PollState = corev1.MachinePollState_MACHINE_POLL_STATE_LOADING
+			vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_LOADING
 			vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 			vm.StatusBadge = text.Msg(text.KeyMachineStatusLoading)
 			vm.UnavailableTitle = text.Msg(text.KeyCommonLoading)
 		} else {
 			vm.PollState = corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE
+			vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE
 			vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
 			vm.StatusBadge = text.Msg(text.KeyMachineStatusUnavailable)
 			vm.UnavailableTitle = text.Msg(text.KeyMachineStatusUnavailable)
@@ -80,8 +88,8 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 
 	vm.Found = true
 	vm.MachineName = lists.MachineName(m, machineID)
-	vm.Supported = m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.MachineStatus
-	vm.Online = lists.MachineReachable(m)
+	supported := m.Meta != nil && m.Meta.Capabilities != nil && m.Meta.Capabilities.MachineStatus
+	online := lists.MachineReachable(m)
 
 	var last *v1.MachineStatus
 	var receivedAt, curveSince int64
@@ -111,7 +119,7 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 	if feed != nil && feed.State != corev1.MachinePollState_MACHINE_POLL_STATE_UNSPECIFIED {
 		pollState = feed.State
 	}
-	if !vm.Online || !vm.Supported {
+	if !online || !supported {
 		if last != nil {
 			pollState = corev1.MachinePollState_MACHINE_POLL_STATE_STALE
 		} else {
@@ -132,7 +140,7 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
 		vm.StatusBadge = text.Msg(text.KeyMachineStatusUnavailable)
 		vm.UnavailableTitle = text.Msg(text.KeyMachineStatusUnavailable)
-		vm.ShowRetry = vm.Online && vm.Supported
+		vm.ShowRetry = online && supported
 	default:
 		vm.StatusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 		vm.StatusBadge = text.Msg(text.KeyMachineStatusLoading)
@@ -167,6 +175,22 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 	vm.Disk = machine.BuildDiskSection(shown)
 	vm.UptimeText, vm.BatteryText = machine.BuildFooterParts(shown)
 
+	switch {
+	case vm.Cpu.HasValue || vm.Memory.HasValue || vm.Disk.HasValue:
+		vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_READY
+	case !supported || pollState == corev1.MachinePollState_MACHINE_POLL_STATE_UNAVAILABLE:
+		vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE
+	default:
+		vm.ScreenState = corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_LOADING
+	}
+	activeChart := cpuChart
+	if mainMetric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
+		activeChart = memChart
+	}
+	if activeChart.HasScrub && activeChart.ScrubAge != nil {
+		vm.StatusBadge = activeChart.ScrubAge
+	}
+
 	top := &corev1.MachineTopUsageSection{SelectedTab: tab}
 	if hasDisplayData {
 		sessByID := make(map[string]*lists.Session, len(st.World.Sessions))
@@ -182,7 +206,7 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 		} else {
 			raw = shown.Processes
 		}
-		rows, nextOrder := machine.BuildUsageRows(prevOrder, raw, sessionsTab, sessByID, st.Cal)
+		rows, nextOrder := machine.BuildUsageRows(prevOrder, raw, sessionsTab, mainMetric, sessByID, st.Cal)
 		top.Rows = rows
 		if feed != nil {
 			if sessionsTab {
@@ -191,7 +215,7 @@ func BuildMachineStatus(st *State, feed *MachinePollFeed, machineID string) *cor
 				feed.ProcessOrder = nextOrder
 			}
 		}
-		if sessionsTab && len(rows) == 0 && pollState == corev1.MachinePollState_MACHINE_POLL_STATE_LIVE {
+		if len(rows) == 0 {
 			top.EmptyText = text.Msg(text.KeyMachineStatusNoRunningSessions)
 		}
 	}

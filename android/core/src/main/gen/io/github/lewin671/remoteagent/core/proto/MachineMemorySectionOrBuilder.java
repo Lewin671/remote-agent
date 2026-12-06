@@ -73,17 +73,6 @@ public interface MachineMemorySectionOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getTotalText();
 
   /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   * @return Whether the swapText field is set.
-   */
-  boolean hasSwapText();
-  /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   * @return The swapText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getSwapText();
-
-  /**
    * <code>.remoteagent.core.v1.Text a11y_label = 10 [json_name = "a11yLabel"];</code>
    * @return Whether the a11yLabel field is set.
    */

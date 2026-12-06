@@ -66,6 +66,48 @@ public enum PBMachinePollState: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBMachineStatusScreenState: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case loading // = 1
+  case unavailable // = 2
+  case ready // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .loading
+    case 2: self = .unavailable
+    case 3: self = .ready
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .loading: return 1
+    case .unavailable: return 2
+    case .ready: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBMachineStatusScreenState] = [
+    .unspecified,
+    .loading,
+    .unavailable,
+    .ready,
+  ]
+
+}
+
 public enum PBMachinePollMode: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -805,15 +847,6 @@ public struct PBMachineMemorySection: @unchecked Sendable {
   /// Clears the value of `totalText`. Subsequent reads from it will return its default value.
   public mutating func clearTotalText() {_uniqueStorage()._totalText = nil}
 
-  public var swapText: PBCoreText {
-    get {return _storage._swapText ?? PBCoreText()}
-    set {_uniqueStorage()._swapText = newValue}
-  }
-  /// Returns true if `swapText` has been explicitly set.
-  public var hasSwapText: Bool {return _storage._swapText != nil}
-  /// Clears the value of `swapText`. Subsequent reads from it will return its default value.
-  public mutating func clearSwapText() {_uniqueStorage()._swapText = nil}
-
   public var a11YLabel: PBCoreText {
     get {return _storage._a11YLabel ?? PBCoreText()}
     set {_uniqueStorage()._a11YLabel = newValue}
@@ -1026,16 +1059,6 @@ public struct PBMachineUsageRow: @unchecked Sendable {
   /// Clears the value of `secondary`. Subsequent reads from it will return its default value.
   public mutating func clearSecondary() {_uniqueStorage()._secondary = nil}
 
-  public var cpuPercent: Double {
-    get {return _storage._cpuPercent}
-    set {_uniqueStorage()._cpuPercent = newValue}
-  }
-
-  public var memoryBytes: UInt64 {
-    get {return _storage._memoryBytes}
-    set {_uniqueStorage()._memoryBytes = newValue}
-  }
-
   public var agent: PBAgent {
     get {return _storage._agent}
     set {_uniqueStorage()._agent = newValue}
@@ -1046,33 +1069,19 @@ public struct PBMachineUsageRow: @unchecked Sendable {
     set {_uniqueStorage()._sessionID = newValue}
   }
 
-  public var cpuBarFraction: Double {
-    get {return _storage._cpuBarFraction}
-    set {_uniqueStorage()._cpuBarFraction = newValue}
+  public var barFraction: Double {
+    get {return _storage._barFraction}
+    set {_uniqueStorage()._barFraction = newValue}
   }
 
-  public var memoryBarFraction: Double {
-    get {return _storage._memoryBarFraction}
-    set {_uniqueStorage()._memoryBarFraction = newValue}
+  public var valueText: PBCoreText {
+    get {return _storage._valueText ?? PBCoreText()}
+    set {_uniqueStorage()._valueText = newValue}
   }
-
-  public var cpuValueText: PBCoreText {
-    get {return _storage._cpuValueText ?? PBCoreText()}
-    set {_uniqueStorage()._cpuValueText = newValue}
-  }
-  /// Returns true if `cpuValueText` has been explicitly set.
-  public var hasCpuValueText: Bool {return _storage._cpuValueText != nil}
-  /// Clears the value of `cpuValueText`. Subsequent reads from it will return its default value.
-  public mutating func clearCpuValueText() {_uniqueStorage()._cpuValueText = nil}
-
-  public var memoryValueText: PBCoreText {
-    get {return _storage._memoryValueText ?? PBCoreText()}
-    set {_uniqueStorage()._memoryValueText = newValue}
-  }
-  /// Returns true if `memoryValueText` has been explicitly set.
-  public var hasMemoryValueText: Bool {return _storage._memoryValueText != nil}
-  /// Clears the value of `memoryValueText`. Subsequent reads from it will return its default value.
-  public mutating func clearMemoryValueText() {_uniqueStorage()._memoryValueText = nil}
+  /// Returns true if `valueText` has been explicitly set.
+  public var hasValueText: Bool {return _storage._valueText != nil}
+  /// Clears the value of `valueText`. Subsequent reads from it will return its default value.
+  public mutating func clearValueText() {_uniqueStorage()._valueText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1299,16 +1308,6 @@ public struct PBMachineStatusViewModel: @unchecked Sendable {
     set {_uniqueStorage()._found = newValue}
   }
 
-  public var supported: Bool {
-    get {return _storage._supported}
-    set {_uniqueStorage()._supported = newValue}
-  }
-
-  public var online: Bool {
-    get {return _storage._online}
-    set {_uniqueStorage()._online = newValue}
-  }
-
   public var pollState: PBMachinePollState {
     get {return _storage._pollState}
     set {_uniqueStorage()._pollState = newValue}
@@ -1414,6 +1413,16 @@ public struct PBMachineStatusViewModel: @unchecked Sendable {
   public var hasModelUsage: Bool {return _storage._modelUsage != nil}
   /// Clears the value of `modelUsage`. Subsequent reads from it will return its default value.
   public mutating func clearModelUsage() {_uniqueStorage()._modelUsage = nil}
+
+  public var screenState: PBMachineStatusScreenState {
+    get {return _storage._screenState}
+    set {_uniqueStorage()._screenState = newValue}
+  }
+
+  public var mainMetric: PBMachineChartKind {
+    get {return _storage._mainMetric}
+    set {_uniqueStorage()._mainMetric = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1863,6 +1872,20 @@ public struct PBMachineStatusTabEvent: Sendable {
   public init() {}
 }
 
+public struct PBMachineStatusMainMetricEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var machineID: String = String()
+
+  public var metric: PBMachineChartKind = .unspecified
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBMachineStatusScrubEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1875,6 +1898,8 @@ public struct PBMachineStatusScrubEvent: Sendable {
   public var pointIndex: Int32 = 0
 
   public var clear: Bool = false
+
+  public var stepDelta: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1960,6 +1985,10 @@ fileprivate let _protobuf_package = "remoteagent.core.v1"
 
 extension PBMachinePollState: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MACHINE_POLL_STATE_UNSPECIFIED\0\u{1}MACHINE_POLL_STATE_LOADING\0\u{1}MACHINE_POLL_STATE_LIVE\0\u{1}MACHINE_POLL_STATE_STALE\0\u{1}MACHINE_POLL_STATE_UNAVAILABLE\0")
+}
+
+extension PBMachineStatusScreenState: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED\0\u{1}MACHINE_STATUS_SCREEN_STATE_LOADING\0\u{1}MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE\0\u{1}MACHINE_STATUS_SCREEN_STATE_READY\0")
 }
 
 extension PBMachinePollMode: SwiftProtobuf._ProtoNameProviding {
@@ -2489,7 +2518,7 @@ extension PBMachineCpuSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBMachineMemorySection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineMemorySection"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_value\0\u{2}\u{2}caption\0\u{1}pressure\0\u{3}pressure_text\0\u{3}has_pressure_position\0\u{3}pressure_position\0\u{3}total_text\0\u{3}swap_text\0\u{3}a11y_label\0\u{1}chart\0\u{1}value\0\u{3}value_text\0\u{1}unit\0\u{3}used_bytes\0\u{3}total_bytes\0\u{b}headline\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_value\0\u{2}\u{2}caption\0\u{1}pressure\0\u{3}pressure_text\0\u{3}has_pressure_position\0\u{3}pressure_position\0\u{3}total_text\0\u{4}\u{2}a11y_label\0\u{1}chart\0\u{1}value\0\u{3}value_text\0\u{1}unit\0\u{3}used_bytes\0\u{3}total_bytes\0\u{b}headline\0\u{b}swap_text\0\u{c}\u{2}\u{1}\u{c}\u{9}\u{1}")
 
   fileprivate class _StorageClass {
     var _hasValue_p: Bool = false
@@ -2499,7 +2528,6 @@ extension PBMachineMemorySection: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _hasPressurePosition_p: Bool = false
     var _pressurePosition: Double = 0
     var _totalText: PBCoreText? = nil
-    var _swapText: PBCoreText? = nil
     var _a11YLabel: PBCoreText? = nil
     var _chart: PBMachineChartView? = nil
     var _value: Double = 0
@@ -2524,7 +2552,6 @@ extension PBMachineMemorySection: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _hasPressurePosition_p = source._hasPressurePosition_p
       _pressurePosition = source._pressurePosition
       _totalText = source._totalText
-      _swapText = source._swapText
       _a11YLabel = source._a11YLabel
       _chart = source._chart
       _value = source._value
@@ -2557,7 +2584,6 @@ extension PBMachineMemorySection: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._hasPressurePosition_p) }()
         case 7: try { try decoder.decodeSingularDoubleField(value: &_storage._pressurePosition) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._totalText) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._swapText) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._a11YLabel) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._chart) }()
         case 12: try { try decoder.decodeSingularDoubleField(value: &_storage._value) }()
@@ -2598,9 +2624,6 @@ extension PBMachineMemorySection: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       try { if let v = _storage._totalText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
-      try { if let v = _storage._swapText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
       try { if let v = _storage._a11YLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
       } }()
@@ -2638,7 +2661,6 @@ extension PBMachineMemorySection: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._hasPressurePosition_p != rhs_storage._hasPressurePosition_p {return false}
         if _storage._pressurePosition != rhs_storage._pressurePosition {return false}
         if _storage._totalText != rhs_storage._totalText {return false}
-        if _storage._swapText != rhs_storage._swapText {return false}
         if _storage._a11YLabel != rhs_storage._a11YLabel {return false}
         if _storage._chart != rhs_storage._chart {return false}
         if _storage._value != rhs_storage._value {return false}
@@ -2846,20 +2868,16 @@ extension PBMachineDiskSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBMachineUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineUsageRow"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}title\0\u{1}secondary\0\u{3}cpu_percent\0\u{3}memory_bytes\0\u{1}agent\0\u{3}session_id\0\u{3}cpu_bar_fraction\0\u{3}memory_bar_fraction\0\u{3}cpu_value_text\0\u{3}memory_value_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}title\0\u{1}secondary\0\u{2}\u{3}agent\0\u{3}session_id\0\u{4}\u{5}bar_fraction\0\u{3}value_text\0\u{b}cpu_percent\0\u{b}memory_bytes\0\u{b}cpu_bar_fraction\0\u{b}memory_bar_fraction\0\u{b}cpu_value_text\0\u{b}memory_value_text\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
     var _title: PBCoreText? = nil
     var _secondary: PBCoreText? = nil
-    var _cpuPercent: Double = 0
-    var _memoryBytes: UInt64 = 0
     var _agent: PBAgent = .unspecified
     var _sessionID: String = String()
-    var _cpuBarFraction: Double = 0
-    var _memoryBarFraction: Double = 0
-    var _cpuValueText: PBCoreText? = nil
-    var _memoryValueText: PBCoreText? = nil
+    var _barFraction: Double = 0
+    var _valueText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2873,14 +2891,10 @@ extension PBMachineUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       _id = source._id
       _title = source._title
       _secondary = source._secondary
-      _cpuPercent = source._cpuPercent
-      _memoryBytes = source._memoryBytes
       _agent = source._agent
       _sessionID = source._sessionID
-      _cpuBarFraction = source._cpuBarFraction
-      _memoryBarFraction = source._memoryBarFraction
-      _cpuValueText = source._cpuValueText
-      _memoryValueText = source._memoryValueText
+      _barFraction = source._barFraction
+      _valueText = source._valueText
     }
   }
 
@@ -2902,14 +2916,10 @@ extension PBMachineUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._title) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._secondary) }()
-        case 4: try { try decoder.decodeSingularDoubleField(value: &_storage._cpuPercent) }()
-        case 5: try { try decoder.decodeSingularUInt64Field(value: &_storage._memoryBytes) }()
         case 6: try { try decoder.decodeSingularEnumField(value: &_storage._agent) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._sessionID) }()
-        case 8: try { try decoder.decodeSingularDoubleField(value: &_storage._cpuBarFraction) }()
-        case 9: try { try decoder.decodeSingularDoubleField(value: &_storage._memoryBarFraction) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._cpuValueText) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._memoryValueText) }()
+        case 12: try { try decoder.decodeSingularDoubleField(value: &_storage._barFraction) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._valueText) }()
         default: break
         }
       }
@@ -2931,29 +2941,17 @@ extension PBMachineUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       try { if let v = _storage._secondary {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
       } }()
-      if _storage._cpuPercent.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._cpuPercent, fieldNumber: 4)
-      }
-      if _storage._memoryBytes != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._memoryBytes, fieldNumber: 5)
-      }
       if _storage._agent != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._agent, fieldNumber: 6)
       }
       if !_storage._sessionID.isEmpty {
         try visitor.visitSingularStringField(value: _storage._sessionID, fieldNumber: 7)
       }
-      if _storage._cpuBarFraction.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._cpuBarFraction, fieldNumber: 8)
+      if _storage._barFraction.bitPattern != 0 {
+        try visitor.visitSingularDoubleField(value: _storage._barFraction, fieldNumber: 12)
       }
-      if _storage._memoryBarFraction.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._memoryBarFraction, fieldNumber: 9)
-      }
-      try { if let v = _storage._cpuValueText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
-      try { if let v = _storage._memoryValueText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      try { if let v = _storage._valueText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -2967,14 +2965,10 @@ extension PBMachineUsageRow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         if _storage._id != rhs_storage._id {return false}
         if _storage._title != rhs_storage._title {return false}
         if _storage._secondary != rhs_storage._secondary {return false}
-        if _storage._cpuPercent != rhs_storage._cpuPercent {return false}
-        if _storage._memoryBytes != rhs_storage._memoryBytes {return false}
         if _storage._agent != rhs_storage._agent {return false}
         if _storage._sessionID != rhs_storage._sessionID {return false}
-        if _storage._cpuBarFraction != rhs_storage._cpuBarFraction {return false}
-        if _storage._memoryBarFraction != rhs_storage._memoryBarFraction {return false}
-        if _storage._cpuValueText != rhs_storage._cpuValueText {return false}
-        if _storage._memoryValueText != rhs_storage._memoryValueText {return false}
+        if _storage._barFraction != rhs_storage._barFraction {return false}
+        if _storage._valueText != rhs_storage._valueText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3331,14 +3325,12 @@ extension PBMachineModelUsagePreview: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineStatusViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{3}poll_state\0\u{1}dim\0\u{3}status_dot\0\u{3}status_badge\0\u{3}show_retry\0\u{3}unavailable_title\0\u{1}rings\0\u{1}cpu\0\u{1}memory\0\u{1}disk\0\u{3}top_usage\0\u{3}uptime_text\0\u{3}battery_text\0\u{3}model_usage\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{4}\u{3}poll_state\0\u{1}dim\0\u{3}status_dot\0\u{3}status_badge\0\u{3}show_retry\0\u{3}unavailable_title\0\u{1}rings\0\u{1}cpu\0\u{1}memory\0\u{1}disk\0\u{3}top_usage\0\u{3}uptime_text\0\u{3}battery_text\0\u{3}model_usage\0\u{3}screen_state\0\u{3}main_metric\0\u{b}supported\0\u{b}online\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
     var _machineName: String = String()
     var _found: Bool = false
-    var _supported: Bool = false
-    var _online: Bool = false
     var _pollState: PBMachinePollState = .unspecified
     var _dim: Bool = false
     var _statusDot: PBMachineStatusDot = .unspecified
@@ -3353,6 +3345,8 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _uptimeText: PBCoreText? = nil
     var _batteryText: PBCoreText? = nil
     var _modelUsage: PBMachineModelUsagePreview? = nil
+    var _screenState: PBMachineStatusScreenState = .unspecified
+    var _mainMetric: PBMachineChartKind = .unspecified
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3366,8 +3360,6 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _machineID = source._machineID
       _machineName = source._machineName
       _found = source._found
-      _supported = source._supported
-      _online = source._online
       _pollState = source._pollState
       _dim = source._dim
       _statusDot = source._statusDot
@@ -3382,6 +3374,8 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _uptimeText = source._uptimeText
       _batteryText = source._batteryText
       _modelUsage = source._modelUsage
+      _screenState = source._screenState
+      _mainMetric = source._mainMetric
     }
   }
 
@@ -3403,8 +3397,6 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._machineID) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._machineName) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._found) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._supported) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._online) }()
         case 6: try { try decoder.decodeSingularEnumField(value: &_storage._pollState) }()
         case 7: try { try decoder.decodeSingularBoolField(value: &_storage._dim) }()
         case 8: try { try decoder.decodeSingularEnumField(value: &_storage._statusDot) }()
@@ -3419,6 +3411,8 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._uptimeText) }()
         case 18: try { try decoder.decodeSingularMessageField(value: &_storage._batteryText) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._modelUsage) }()
+        case 20: try { try decoder.decodeSingularEnumField(value: &_storage._screenState) }()
+        case 21: try { try decoder.decodeSingularEnumField(value: &_storage._mainMetric) }()
         default: break
         }
       }
@@ -3439,12 +3433,6 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
       }
       if _storage._found != false {
         try visitor.visitSingularBoolField(value: _storage._found, fieldNumber: 3)
-      }
-      if _storage._supported != false {
-        try visitor.visitSingularBoolField(value: _storage._supported, fieldNumber: 4)
-      }
-      if _storage._online != false {
-        try visitor.visitSingularBoolField(value: _storage._online, fieldNumber: 5)
       }
       if _storage._pollState != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._pollState, fieldNumber: 6)
@@ -3488,6 +3476,12 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._modelUsage {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       } }()
+      if _storage._screenState != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._screenState, fieldNumber: 20)
+      }
+      if _storage._mainMetric != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._mainMetric, fieldNumber: 21)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3500,8 +3494,6 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._machineID != rhs_storage._machineID {return false}
         if _storage._machineName != rhs_storage._machineName {return false}
         if _storage._found != rhs_storage._found {return false}
-        if _storage._supported != rhs_storage._supported {return false}
-        if _storage._online != rhs_storage._online {return false}
         if _storage._pollState != rhs_storage._pollState {return false}
         if _storage._dim != rhs_storage._dim {return false}
         if _storage._statusDot != rhs_storage._statusDot {return false}
@@ -3516,6 +3508,8 @@ extension PBMachineStatusViewModel: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._uptimeText != rhs_storage._uptimeText {return false}
         if _storage._batteryText != rhs_storage._batteryText {return false}
         if _storage._modelUsage != rhs_storage._modelUsage {return false}
+        if _storage._screenState != rhs_storage._screenState {return false}
+        if _storage._mainMetric != rhs_storage._mainMetric {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4344,9 +4338,44 @@ extension PBMachineStatusTabEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 }
 
+extension PBMachineStatusMainMetricEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".MachineStatusMainMetricEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}metric\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.metric) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.machineID.isEmpty {
+      try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
+    }
+    if self.metric != .unspecified {
+      try visitor.visitSingularEnumField(value: self.metric, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBMachineStatusMainMetricEvent, rhs: PBMachineStatusMainMetricEvent) -> Bool {
+    if lhs.machineID != rhs.machineID {return false}
+    if lhs.metric != rhs.metric {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBMachineStatusScrubEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineStatusScrubEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}kind\0\u{3}point_index\0\u{1}clear\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}kind\0\u{3}point_index\0\u{1}clear\0\u{3}step_delta\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4358,6 +4387,7 @@ extension PBMachineStatusScrubEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 3: try { try decoder.decodeSingularInt32Field(value: &self.pointIndex) }()
       case 4: try { try decoder.decodeSingularBoolField(value: &self.clear) }()
+      case 5: try { try decoder.decodeSingularInt32Field(value: &self.stepDelta) }()
       default: break
       }
     }
@@ -4376,6 +4406,9 @@ extension PBMachineStatusScrubEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if self.clear != false {
       try visitor.visitSingularBoolField(value: self.clear, fieldNumber: 4)
     }
+    if self.stepDelta != 0 {
+      try visitor.visitSingularInt32Field(value: self.stepDelta, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4384,6 +4417,7 @@ extension PBMachineStatusScrubEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.kind != rhs.kind {return false}
     if lhs.pointIndex != rhs.pointIndex {return false}
     if lhs.clear != rhs.clear {return false}
+    if lhs.stepDelta != rhs.stepDelta {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

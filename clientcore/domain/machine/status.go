@@ -232,11 +232,16 @@ func BuildCpuSection(status *v1.MachineStatus, chart *corev1.MachineChartView) *
 	pct := int(math.Round(status.CpuPercent))
 	valStr := strconv.FormatInt(int64(pct), 10)
 	var detail, detail2 *corev1.Text
-	if status.Cores > 0 {
-		detail = text.Msg(text.KeyMachineStatusCores, text.Int("count", int64(status.Cores)))
-	}
 	if status.LoadOne != nil {
-		detail2 = text.Msg(text.KeyMachineStatusLoad, text.Str("load", strconv.FormatFloat(*status.LoadOne, 'f', 1, 64)))
+		detail = text.Msg(text.KeyMachineStatusLoad, text.Str("load", strconv.FormatFloat(*status.LoadOne, 'f', 1, 64)))
+	}
+	if status.Cores > 0 {
+		cores := text.Msg(text.KeyMachineStatusCores, text.Int("count", int64(status.Cores)))
+		if detail == nil {
+			detail = cores
+		} else {
+			detail2 = cores
+		}
 	}
 	return &corev1.MachineCpuSection{
 		HasValue:  true,
@@ -260,12 +265,11 @@ func BuildMemorySection(status *v1.MachineStatus, chart *corev1.MachineChartView
 	}
 	valStr := gbFixed(status.MemoryUsedBytes, true)
 	usedTxt := text.Msg(text.KeyMachineStatusSizeGb, text.Str("size", valStr))
-	var totalText, swapText *corev1.Text
+	var totalText *corev1.Text
 	totalFormatted := FormatBinarySize(status.MemoryTotalBytes)
 	if status.SwapUsedBytes != nil && *status.SwapUsedBytes > 0 {
 		swapFormatted := FormatBinarySize(*status.SwapUsedBytes)
 		totalText = text.Msg(text.KeyMachineStatusTotalSwap, text.ArgText("size", totalFormatted), text.ArgText("swap", swapFormatted))
-		swapText = text.Msg(text.KeyMachineStatusSwap, text.ArgText("size", swapFormatted))
 	} else {
 		totalText = text.Msg(text.KeyMachineStatusTotal, text.ArgText("size", totalFormatted))
 	}
@@ -306,7 +310,6 @@ func BuildMemorySection(status *v1.MachineStatus, chart *corev1.MachineChartView
 		HasPressurePosition: hasPos,
 		PressurePosition:    pos,
 		TotalText:           totalText,
-		SwapText:            swapText,
 		A11YLabel:           a11y,
 		Chart:               chart,
 		Value:               float64(status.MemoryUsedBytes) / float64(gibBytes),
@@ -408,6 +411,42 @@ func BuildDiskSection(status *v1.MachineStatus) *corev1.MachineDiskSection {
 	}
 }
 
+// ChartPointCount returns the number of chart points emitted by BuildChart for status.
+func ChartPointCount(status *v1.MachineStatus, curveSinceMs int64) int {
+	if status == nil {
+		return 0
+	}
+	n := 0
+	for _, s := range status.Samples {
+		if s != nil && s.TimeMs >= curveSinceMs {
+			n++
+		}
+	}
+	if n == 0 && status.ObservedMs > 0 {
+		return 1
+	}
+	return n
+}
+
+// StepScrub advances or retreats the discrete scrub cursor by delta samples.
+func StepScrub(hasScrub bool, index int32, pointCount int, delta int32) (bool, int32) {
+	if pointCount <= 0 || delta == 0 {
+		return false, 0
+	}
+	n := int32(pointCount)
+	if delta > 0 {
+		if !hasScrub || index+delta >= n-1 {
+			return false, 0
+		}
+		return true, index + delta
+	}
+	base := n - 1
+	if hasScrub {
+		base = index
+	}
+	return true, max(0, base+delta)
+}
+
 // BuildChart creates ChartView from samples starting at or after curveSinceMs.
 // When samples has no qualifying points, a single point at observedMs is emitted so the curve starts smoothly.
 func BuildChart(
@@ -497,7 +536,7 @@ func BuildChart(
 				text.ArgText("age", out.ScrubAge),
 			)
 			out.CanStepPrev = scrubIndex > 0
-			out.CanStepNext = int(scrubIndex) < len(pts)-1
+			out.CanStepNext = true
 		} else {
 			out.CanStepPrev = len(pts) > 0
 		}
@@ -589,6 +628,7 @@ func BuildUsageRows(
 	previousIDs []string,
 	raw []*v1.ResourceUsage,
 	sessionsTab bool,
+	mainMetric corev1.MachineChartKind,
 	sessionsByID map[string]*lists.Session,
 	cal lists.Calendar,
 ) ([]*corev1.MachineUsageRow, []string) {
@@ -660,18 +700,20 @@ func BuildUsageRows(
 		if maxMem > 0 {
 			memFrac = clampUnit(float64(r.MemoryBytes) / float64(maxMem))
 		}
+		barFrac := cpuFrac
+		valTxt := cpuTxt
+		if mainMetric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
+			barFrac = memFrac
+			valTxt = memTxt
+		}
 		out = append(out, &corev1.MachineUsageRow{
-			Id:                r.Id,
-			Title:             title,
-			Secondary:         sec,
-			CpuPercent:        r.CpuPercent,
-			MemoryBytes:       r.MemoryBytes,
-			Agent:             agent,
-			SessionId:         knownID,
-			CpuBarFraction:    cpuFrac,
-			MemoryBarFraction: memFrac,
-			CpuValueText:      cpuTxt,
-			MemoryValueText:   memTxt,
+			Id:          r.Id,
+			Title:       title,
+			Secondary:   sec,
+			Agent:       agent,
+			SessionId:   knownID,
+			BarFraction: barFrac,
+			ValueText:   valTxt,
 		})
 	}
 	return out, newOrder

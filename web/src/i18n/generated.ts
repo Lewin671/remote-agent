@@ -528,7 +528,6 @@ export interface MessageArgs {
   "machine_status.stale_minutes": { count: number };
   "machine_status.stale_seconds": { count: number };
   "machine_status.storage_exhausted": { [name: string]: never };
-  "machine_status.swap": { size: string };
   "machine_status.title": { [name: string]: never };
   "machine_status.top_usage": { [name: string]: never };
   "machine_status.total": { size: string };
@@ -2559,7 +2558,6 @@ export const defaultMessages = {
     "plural": "count"
   },
   "machine_status.storage_exhausted": "存储配额已用尽，或写入目标的空间不足",
-  "machine_status.swap": "交换 {size}",
   "machine_status.title": "电脑状态",
   "machine_status.top_usage": "占用最多",
   "machine_status.total": "共 {size}",

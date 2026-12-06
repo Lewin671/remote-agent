@@ -580,27 +580,6 @@
     }
   },
   {
-    "key": "machine_status.swap",
-    "zh-CN": "交换 {size}",
-    "en": "{size} swap",
-    "notes": "电脑状态规范 A7/B 原文；英文初稿待审。参数为已经本地化的数字、大小、时长或电脑名；整句翻译，不拼接。 空间：卡片内固定文案允许换行，不截断。",
-    "params": {
-      "size": {
-        "type": "string",
-        "example": "1.3 GB"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "machine_status.disk_ok",
     "zh-CN": "空间充足",
     "en": "Plenty of space",

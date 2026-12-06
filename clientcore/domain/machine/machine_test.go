@@ -370,19 +370,62 @@ func TestMachineStatusRawValuesUnitsAndTopUsageBars(t *testing.T) {
 		t.Fatalf("unexpected GB Disk section raw values: %+v", diskGB)
 	}
 
-	rows, _ := BuildUsageRows(nil, []*v1.ResourceUsage{
+	load := 3.2
+	statusWithLoad := &v1.MachineStatus{CpuPercent: 42.4, Cores: 8, LoadOne: &load}
+	cpuLoad := BuildCpuSection(statusWithLoad, nil)
+	if cpuLoad.GetDetail().GetKey() != text.KeyMachineStatusLoad || cpuLoad.GetDetail2().GetKey() != text.KeyMachineStatusCores {
+		t.Fatalf("expected CPU detail=load, detail2=cores; got detail=%+v detail2=%+v", cpuLoad.Detail, cpuLoad.Detail2)
+	}
+	cpuNoLoad := BuildCpuSection(&v1.MachineStatus{CpuPercent: 42.4, Cores: 8}, nil)
+	if cpuNoLoad.GetDetail().GetKey() != text.KeyMachineStatusCores || cpuNoLoad.Detail2 != nil {
+		t.Fatalf("expected CPU without load to promote cores to detail; got detail=%+v detail2=%+v", cpuNoLoad.Detail, cpuNoLoad.Detail2)
+	}
+
+	rawRows := []*v1.ResourceUsage{
 		{Id: "a", Executable: "node", CpuPercent: 80, MemoryBytes: 2 * gibBytes},
 		{Id: "b", Executable: "go", CpuPercent: 20, MemoryBytes: 4 * gibBytes},
-	}, true, nil, lists.Calendar{})
-	if len(rows) != 2 {
-		t.Fatalf("expected 2 usage rows, got %d", len(rows))
 	}
-	if rows[0].CpuBarFraction != 1.0 || rows[0].MemoryBarFraction != 0.5 || rows[1].CpuBarFraction != 0.25 || rows[1].MemoryBarFraction != 1.0 {
-		t.Fatalf("unexpected normalized usage bar fractions: r0=(%v,%v) r1=(%v,%v)",
-			rows[0].CpuBarFraction, rows[0].MemoryBarFraction, rows[1].CpuBarFraction, rows[1].MemoryBarFraction)
+	cpuRows, _ := BuildUsageRows(nil, rawRows, true, corev1.MachineChartKind_MACHINE_CHART_KIND_CPU, nil, lists.Calendar{})
+	if len(cpuRows) != 2 || cpuRows[0].BarFraction != 1.0 || cpuRows[1].BarFraction != 0.25 || cpuRows[0].GetValueText().GetLiteral() != "80%" {
+		t.Fatalf("unexpected CPU usage rows: %+v", cpuRows)
 	}
-	if rows[0].GetCpuValueText().GetLiteral() != "80%" || rows[0].GetMemoryValueText() == nil {
-		t.Fatalf("expected formatted cpu/memory values on usage row: %+v", rows[0])
+	memRows, _ := BuildUsageRows(nil, rawRows, true, corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY, nil, lists.Calendar{})
+	if len(memRows) != 2 || memRows[0].BarFraction != 0.5 || memRows[1].BarFraction != 1.0 || memRows[0].GetValueText().GetKey() != text.KeyMachineStatusSizeGb {
+		t.Fatalf("unexpected Memory usage rows: %+v", memRows)
+	}
+}
+
+func TestStepScrubBoundaries(t *testing.T) {
+	cases := []struct {
+		name     string
+		hasScrub bool
+		idx      int32
+		count    int
+		delta    int32
+		wantHas  bool
+		wantIdx  int32
+	}{
+		{"empty_prev", false, 0, 0, -1, false, 0},
+		{"empty_next", true, 0, 0, 1, false, 0},
+		{"single_live_prev", false, 0, 1, -1, true, 0},
+		{"single_scrub_prev_clamps", true, 0, 1, -1, true, 0},
+		{"single_scrub_next_exits", true, 0, 1, 1, false, 0},
+		{"live_prev_steps_to_n_minus_2", false, 0, 5, -1, true, 3},
+		{"live_next_noop", false, 0, 5, 1, false, 0},
+		{"scrub_prev_decrements", true, 3, 5, -1, true, 2},
+		{"scrub_prev_clamps_zero", true, 0, 5, -1, true, 0},
+		{"scrub_next_increments", true, 2, 5, 1, true, 3},
+		{"scrub_next_at_n_minus_2_exits_to_live", true, 3, 5, 1, false, 0},
+		{"scrub_next_at_n_minus_1_exits_to_live", true, 4, 5, 1, false, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			gotHas, gotIdx := StepScrub(tc.hasScrub, tc.idx, tc.count, tc.delta)
+			if gotHas != tc.wantHas || gotIdx != tc.wantIdx {
+				t.Fatalf("StepScrub(%v,%d,%d,%d) = (%v,%d), want (%v,%d)",
+					tc.hasScrub, tc.idx, tc.count, tc.delta, gotHas, gotIdx, tc.wantHas, tc.wantIdx)
+			}
+		})
 	}
 }
 

@@ -44,4 +44,10 @@ public interface MachineStatusScrubEventOrBuilder extends
    * @return The clear.
    */
   boolean getClear();
+
+  /**
+   * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+   * @return The stepDelta.
+   */
+  int getStepDelta();
 }

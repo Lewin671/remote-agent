@@ -362,5 +362,16 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction getConnectionQualityReset();
 
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   * @return Whether the machineStatusMainMetric field is set.
+   */
+  boolean hasMachineStatusMainMetric();
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   * @return The machineStatusMainMetric.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent getMachineStatusMainMetric();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

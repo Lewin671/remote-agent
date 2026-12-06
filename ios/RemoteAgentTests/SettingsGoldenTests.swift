@@ -350,9 +350,10 @@ import UIKit
         for vm in vms {
             render(MachineStatusScreenContent(
                 vm: vm,
-                main: .constant(.cpu),
                 onRetry: {},
+                onSelectMain: { _ in },
                 onScrub: { _, _, _ in },
+                onStepScrub: { _, _ in },
                 onSelectTab: { _ in },
                 onOpenStorage: {},
                 onCleanup: {},

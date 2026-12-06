@@ -590,7 +590,6 @@ public enum L10n {
     public static func machineStatusStaleMinutes(count: Int, locale: String = MessageLocale.current) -> String { f("machine_status_stale_minutes", locale, [Int64(count)]) }
     public static func machineStatusStaleSeconds(count: Int, locale: String = MessageLocale.current) -> String { f("machine_status_stale_seconds", locale, [Int64(count)]) }
     public static func machineStatusStorageExhausted(locale: String = MessageLocale.current) -> String { f("machine_status_storage_exhausted", locale) }
-    public static func machineStatusSwap(size: String, locale: String = MessageLocale.current) -> String { f("machine_status_swap", locale, [size]) }
     public static func machineStatusTitle(locale: String = MessageLocale.current) -> String { f("machine_status_title", locale) }
     public static func machineStatusTopUsage(locale: String = MessageLocale.current) -> String { f("machine_status_top_usage", locale) }
     public static func machineStatusTotal(size: String, locale: String = MessageLocale.current) -> String { f("machine_status_total", locale, [size]) }
@@ -2673,7 +2672,6 @@ public enum L10nMessage {
     public static func machineStatusStaleMinutes(count: Int) -> LocalizedMessage { .init(key: "machine_status_stale_minutes", arguments: [.integer(Int64(count))]) }
     public static func machineStatusStaleSeconds(count: Int) -> LocalizedMessage { .init(key: "machine_status_stale_seconds", arguments: [.integer(Int64(count))]) }
     public static func machineStatusStorageExhausted() -> LocalizedMessage { .init(key: "machine_status_storage_exhausted") }
-    public static func machineStatusSwap(size: String) -> LocalizedMessage { .init(key: "machine_status_swap", arguments: [.string(size)]) }
     public static func machineStatusTitle() -> LocalizedMessage { .init(key: "machine_status_title") }
     public static func machineStatusTopUsage() -> LocalizedMessage { .init(key: "machine_status_top_usage") }
     public static func machineStatusTotal(size: String) -> LocalizedMessage { .init(key: "machine_status_total", arguments: [.string(size)]) }
@@ -4982,7 +4980,6 @@ machine_status.size_gb=s:size
 machine_status.size_mb=s:size
 machine_status.stale_minutes=i:count
 machine_status.stale_seconds=i:count
-machine_status.swap=s:size
 machine_status.total=s:size
 machine_status.total_swap=s:size,s:swap
 machine_status.uptime=s:duration

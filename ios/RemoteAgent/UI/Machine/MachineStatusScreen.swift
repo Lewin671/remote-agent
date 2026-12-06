@@ -126,21 +126,11 @@ private struct SwapFade: ViewModifier, @preconcurrency Animatable {
 // MARK: Connected wrapper
 
 struct MachineStatusScreen: View {
-    /// `mem.totalText` already incorporates swap (`machine_status.total_swap`) when swap > 0,
-    /// so fall back to `swapText` only when `totalText` is empty (matching Web and Android).
-    static func memoryTotalSummary(_ mem: PBMachineMemorySection, locale: String? = nil) -> String {
-        if let locale {
-            return mem.totalText.rendered(locale: locale).or(mem.swapText.rendered(locale: locale))
-        }
-        return mem.totalText.rendered().or(mem.swapText.rendered())
-    }
-
     let id: String
     @Environment(AppModel.self) private var model
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @State private var cleanup: CleanupStep?
-    @State private var main = StatusMetric.cpu
     @State private var screenVisible = true
 
     private enum CleanupStep: Identifiable {
@@ -163,9 +153,9 @@ struct MachineStatusScreen: View {
             $0.machineID = id
             $0.machineName = (m?.name ?? "").or(shortID).or(L10n.commonUnknownComputer())
             $0.found = m != nil
-            $0.supported = true
-            $0.online = m?.online ?? false
             $0.pollState = .loading
+            $0.screenState = .loading
+            $0.mainMetric = .cpu
         }
     }
 
@@ -173,32 +163,13 @@ struct MachineStatusScreen: View {
         let vm = displayedViewModel
         MachineStatusScreenContent(
             vm: vm,
-            main: $main,
-            onRetry: {
-                context.dispatch { $0.settings.machineStatusRetry.machineID = id }
-            },
-            onScrub: { kind, index, clear in
-                context.dispatch {
-                    $0.settings.machineStatusScrub = .with {
-                        $0.machineID = id
-                        $0.kind = kind
-                        $0.pointIndex = index
-                        $0.clear = clear
-                    }
-                }
-            },
-            onSelectTab: { tab in
-                context.dispatch {
-                    $0.settings.machineStatusTab = .with {
-                        $0.machineID = id
-                        $0.tab = tab
-                    }
-                }
-            },
+            onRetry: { context.dispatch { $0.settings.machineStatusRetry.machineID = id } },
+            onSelectMain: { metric in context.dispatch { $0.settings.machineStatusMainMetric = .with { $0.machineID = id; $0.metric = metric } } },
+            onScrub: { kind, index, clear in context.dispatch { $0.settings.machineStatusScrub = .with { $0.machineID = id; $0.kind = kind; $0.pointIndex = index; $0.clear = clear } } },
+            onStepScrub: { kind, delta in context.dispatch { $0.settings.machineStatusScrub = .with { $0.machineID = id; $0.kind = kind; $0.stepDelta = delta } } },
+            onSelectTab: { tab in context.dispatch { $0.settings.machineStatusTab = .with { $0.machineID = id; $0.tab = tab } } },
             onOpenStorage: { nav.open(.machineStorage(id: id)) },
-            onCleanup: {
-                context.dispatch { $0.settings.machineStatusCleanup.machineID = id }
-            },
+            onCleanup: { context.dispatch { $0.settings.machineStatusCleanup.machineID = id } },
             onOpenSession: { sid in nav.open(.session(id: sid)) },
             onOpenUsage: { agent, model in nav.open(.usage(machine: id, agent: agent, model: model)) },
             visible: model.foreground && screenVisible
@@ -206,6 +177,14 @@ struct MachineStatusScreen: View {
         .onAppear { screenVisible = true }
         .onDisappear { screenVisible = false }
         .task(id: id) {
+            if HomeLaunch.value("-machineMain") == "memory" {
+                await context.coreHost.dispatch(PBCoreEvent.with {
+                    $0.settings.machineStatusMainMetric = .with {
+                        $0.machineID = id
+                        $0.metric = .memory
+                    }
+                })
+            }
             if HomeLaunch.value("-machineList") == "processes" {
                 await context.coreHost.dispatch(PBCoreEvent.with {
                     $0.settings.machineStatusTab = .with {
@@ -263,13 +242,15 @@ struct MachineStatusScreen: View {
     private func applyLaunchScrub(fraction: Double) async {
         #if DEBUG
         for _ in 0..<200 {
-            let chart = main == .cpu ? context.core.machineStatus.cpu.chart : context.core.machineStatus.memory.chart
-            if context.core.machineStatus.machineID == id, !chart.points.isEmpty {
+            let ms = context.core.machineStatus
+            let isMem = ms.mainMetric == .memory
+            let chart = isMem ? ms.memory.chart : ms.cpu.chart
+            if ms.machineID == id, !chart.points.isEmpty {
                 let i = min(max(Int((Double(chart.points.count - 1) * fraction).rounded()), 0), chart.points.count - 1)
                 await context.coreHost.dispatch(PBCoreEvent.with {
                     $0.settings.machineStatusScrub = .with {
                         $0.machineID = id
-                        $0.kind = main == .cpu ? .cpu : .memory
+                        $0.kind = isMem ? .memory : .cpu
                         $0.pointIndex = Int32(i)
                         $0.clear = false
                     }
@@ -286,9 +267,10 @@ struct MachineStatusScreen: View {
 
 struct MachineStatusScreenContent: View {
     let vm: PBMachineStatusViewModel
-    @Binding var main: StatusMetric
     let onRetry: () -> Void
+    let onSelectMain: (PBMachineChartKind) -> Void
     let onScrub: (PBMachineChartKind, Int32, Bool) -> Void
+    let onStepScrub: (PBMachineChartKind, Int32) -> Void
     let onSelectTab: (PBMachineUsageTab) -> Void
     let onOpenStorage: () -> Void
     let onCleanup: () -> Void
@@ -302,8 +284,13 @@ struct MachineStatusScreenContent: View {
     @State private var linear = 1.0
     @State private var swapping = false
 
-    private var activeChart: PBMachineChartView {
-        main == .cpu ? vm.cpu.chart : vm.memory.chart
+    private struct SwapTrigger: Equatable {
+        let main: StatusMetric
+        let ready: Bool
+    }
+
+    private var main: StatusMetric {
+        vm.mainMetric == .memory ? .memory : .cpu
     }
 
     var body: some View {
@@ -315,27 +302,31 @@ struct MachineStatusScreenContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(name)
         .toolbar { ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) } }
-        .onAppear { applyDebugSwapLaunch() }
+        .onAppear {
+            position = main == .memory ? 1 : 0
+            applyDebugSwapLaunch()
+        }
+        .onChange(of: SwapTrigger(main: main, ready: vm.screenState == .ready)) { old, new in
+            guard old.main != new.main else { return }
+            animateSwap(to: new.main, animate: old.ready && new.ready)
+        }
     }
 
     @ViewBuilder private func content(name: String) -> some View {
-        let hasData = vm.cpu.hasValue_p || vm.memory.hasValue_p
-        let loading = vm.pollState == .loading && !hasData
-        let unavailable = (!vm.found || !vm.supported || vm.pollState == .unavailable) && !hasData
-
-        if loading {
+        switch vm.screenState {
+        case .loading, .unspecified:
             ScrollView {
                 skeleton(name: name)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 30)
                     .frame(maxWidth: DS.column)
             }
-        } else if unavailable {
+        case .unavailable:
             VStack(alignment: .leading, spacing: 0) {
                 header(name: name, badge: vm.statusBadge.rendered(), dot: vm.statusDot)
                 Spacer()
                 VStack(spacing: 2) {
-                    Text(vm.unavailableTitle.rendered().or(L10n.machineStatusUnavailable()))
+                    Text(vm.unavailableTitle.rendered())
                         .font(.body)
                         .foregroundStyle(DS.ink2)
                         .multilineTextAlignment(.center)
@@ -348,7 +339,7 @@ struct MachineStatusScreenContent: View {
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: DS.column)
-        } else {
+        default:
             ScrollView {
                 page(vm, name: name)
                     .padding(.horizontal, 16)
@@ -422,10 +413,9 @@ struct MachineStatusScreenContent: View {
     }
 
     private func page(_ vm: PBMachineStatusViewModel, name: String) -> some View {
-        let badge = activeChart.hasScrub_p ? activeChart.scrubAge.rendered() : vm.statusBadge.rendered()
         let footParts = [vm.uptimeText.rendered(), vm.batteryText.rendered()].filter { !$0.isEmpty }
         return VStack(alignment: .leading, spacing: 0) {
-            header(name: name, badge: badge, dot: vm.statusDot)
+            header(name: name, badge: vm.statusBadge.rendered(), dot: vm.statusDot)
             swapGrid(vm).padding(.top, 18)
             if vm.disk.showActions {
                 diskActions(vm.disk).padding(.top, 12)
@@ -470,7 +460,6 @@ struct MachineStatusScreenContent: View {
     @ViewBuilder private func tileContent(_ m: StatusMetric, hero: Bool, vm: PBMachineStatusViewModel, moving: Bool) -> some View {
         if hero {
             let chartKind: PBMachineChartKind = m == .cpu ? .cpu : .memory
-            let chart = m == .cpu ? vm.cpu.chart : vm.memory.chart
             HeroContent(
                 machineID: vm.machineID,
                 metric: m,
@@ -480,34 +469,22 @@ struct MachineStatusScreenContent: View {
                 chartOn: m == main || swapping,
                 moving: moving,
                 onScrub: { idx, clear in onScrub(chartKind, idx, clear) },
-                onStep: { delta in step(chart: chart, kind: chartKind, delta: delta) }
+                onStep: { delta in onStepScrub(chartKind, Int32(delta)) }
             )
         } else {
-            SmallTile(metric: m, cpu: vm.cpu, mem: vm.memory, dim: vm.dim) { pick(m) }
+            SmallTile(metric: m, cpu: vm.cpu, mem: vm.memory, dim: vm.dim) {
+                onSelectMain(m == .cpu ? .cpu : .memory)
+            }
         }
     }
 
-    private func step(chart: PBMachineChartView, kind: PBMachineChartKind, delta: Int) {
-        guard !chart.points.isEmpty else { return }
-        let base = chart.hasScrub_p ? Int(chart.scrubIndex) : chart.points.count - 1
-        let next = min(max(base + delta, 0), chart.points.count - 1)
-        onScrub(kind, Int32(next), false)
-    }
-
-    private func pick(_ next: StatusMetric) {
-        guard next != main else { return }
-        let prevKind: PBMachineChartKind = main == .cpu ? .cpu : .memory
-        if activeChart.hasScrub_p {
-            onScrub(prevKind, 0, true)
-        }
+    private func animateSwap(to next: StatusMetric, animate: Bool) {
         let target = next == .cpu ? 0.0 : 1.0
-        if reduce {
-            main = next
+        if reduce || !animate {
             position = target
             return
         }
         swapping = true
-        main = next
         var instant = Transaction()
         instant.disablesAnimations = true
         withTransaction(instant) { linear = 0 }
@@ -520,7 +497,7 @@ struct MachineStatusScreenContent: View {
         VStack(spacing: 0) {
             Button(action: onCleanup) {
                 HStack {
-                    Text(disk.cleanupActionLabel.rendered().or(L10n.machineStatusCleanupAction()))
+                    Text(disk.cleanupActionLabel.rendered())
                         .font(.body)
                         .foregroundStyle(DS.blue)
                     Spacer(minLength: 0)
@@ -532,7 +509,7 @@ struct MachineStatusScreenContent: View {
             Rectangle().fill(DS.sep).frame(height: 0.5).padding(.leading, 16)
             Button(action: onOpenStorage) {
                 HStack(spacing: 8) {
-                    Text(disk.agentUsageLabel.rendered().or(L10n.machineStatusAgentUsage()))
+                    Text(disk.agentUsageLabel.rendered())
                         .font(.body)
                         .foregroundStyle(DS.ink)
                     Spacer(minLength: 8)
@@ -587,7 +564,7 @@ struct MachineStatusScreenContent: View {
         let rows = top.rows
         return VStack(spacing: 0) {
             if rows.isEmpty {
-                Text(top.emptyText.rendered().or(L10n.machineStatusNoRunningSessions()))
+                Text(top.emptyText.rendered())
                     .font(.footnote)
                     .foregroundStyle(DS.ink2)
                     .multilineTextAlignment(.center)
@@ -595,12 +572,10 @@ struct MachineStatusScreenContent: View {
                     .padding(16)
             }
             ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                let bar = main == .cpu ? row.cpuBarFraction : row.memoryBarFraction
-                let primary = main == .cpu ? row.cpuValueText.rendered() : row.memoryValueText.rendered()
                 UsageRowView(
                     row: row,
-                    primary: primary,
-                    bar: bar,
+                    primary: row.valueText.rendered(),
+                    bar: row.barFraction,
                     top: i == 0,
                     last: i == rows.count - 1,
                     dim: dim
@@ -719,12 +694,7 @@ struct MachineStatusScreenContent: View {
 
     private func applyDebugSwapLaunch() {
         #if DEBUG
-        if HomeLaunch.value("-machineMain") == "memory" {
-            main = .memory
-            position = 1
-        }
         if let ms = HomeLaunch.value("-machineSwap").flatMap(Double.init) {
-            main = .memory
             swapping = true
             let t = min(max(ms / swapMs, 0), 1)
             linear = t
@@ -831,12 +801,12 @@ private struct HeroContent: View {
     private func sideLines(_ alignment: HorizontalAlignment, ink: Color, ink2: Color) -> some View {
         VStack(alignment: alignment, spacing: 0) {
             if metric == .cpu {
-                let d2 = cpu.detail2.rendered()
                 let d1 = cpu.detail.rendered()
-                if !d2.isEmpty { highlightDigits(d2, bold: ink, rest: ink2).monospacedDigit() }
-                if !d1.isEmpty { Text(d1).font(.footnote).foregroundStyle(ink2) }
+                let d2 = cpu.detail2.rendered()
+                if !d1.isEmpty { highlightDigits(d1, bold: ink, rest: ink2).monospacedDigit() }
+                if !d2.isEmpty { Text(d2).font(.footnote).foregroundStyle(ink2) }
             } else {
-                let summary = MachineStatusScreen.memoryTotalSummary(mem)
+                let summary = mem.totalText.rendered()
                 if !summary.isEmpty { Text(summary).font(.footnote).foregroundStyle(ink2) }
             }
         }
@@ -1013,7 +983,7 @@ private struct SmallTile: View {
             VStack(alignment: .leading, spacing: 0) {
                 if metric == .memory {
                     let pressureWord = mem.pressureText.rendered()
-                    let totalLine = MachineStatusScreen.memoryTotalSummary(mem)
+                    let totalLine = mem.totalText.rendered()
                     Kick(symbol: .memory, label: L10n.machineStatusMemory(), color: ink2)
                     LargeFigure(value: fig.value, number: fig.number, unit: fig.unit, color: ink, unitColor: ink2)
                     if mem.hasPressurePosition_p {
@@ -1030,15 +1000,15 @@ private struct SmallTile: View {
                         breakAtComma: true
                     )
                 } else {
-                    let load = cpu.detail2.rendered()
-                    let cores = cpu.detail.rendered()
+                    let d1 = cpu.detail.rendered()
+                    let d2 = cpu.detail2.rendered()
                     Kick(symbol: .cpu, label: L10n.machineStatusCpu(), color: ink2)
                     LargeFigure(value: fig.value, number: fig.number, unit: fig.unit, color: ink, unitColor: ink2)
                     Spacer(minLength: 0)
                     SayLines(
-                        first: load.or(cores),
+                        first: d1,
                         firstColor: ink,
-                        second: load.isEmpty ? nil : cores,
+                        second: d2.isEmpty ? nil : d2,
                         secondColor: ink2
                     )
                 }

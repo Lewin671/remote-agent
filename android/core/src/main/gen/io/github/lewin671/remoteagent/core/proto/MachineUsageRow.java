@@ -163,58 +163,6 @@ public  final class MachineUsageRow extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int CPU_PERCENT_FIELD_NUMBER = 4;
-  private double cpuPercent_;
-  /**
-   * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-   * @return The cpuPercent.
-   */
-  @java.lang.Override
-  public double getCpuPercent() {
-    return cpuPercent_;
-  }
-  /**
-   * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-   * @param value The cpuPercent to set.
-   */
-  private void setCpuPercent(double value) {
-    
-    cpuPercent_ = value;
-  }
-  /**
-   * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-   */
-  private void clearCpuPercent() {
-
-    cpuPercent_ = 0D;
-  }
-
-  public static final int MEMORY_BYTES_FIELD_NUMBER = 5;
-  private long memoryBytes_;
-  /**
-   * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-   * @return The memoryBytes.
-   */
-  @java.lang.Override
-  public long getMemoryBytes() {
-    return memoryBytes_;
-  }
-  /**
-   * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-   * @param value The memoryBytes to set.
-   */
-  private void setMemoryBytes(long value) {
-    
-    memoryBytes_ = value;
-  }
-  /**
-   * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-   */
-  private void clearMemoryBytes() {
-
-    memoryBytes_ = 0L;
-  }
-
   public static final int AGENT_FIELD_NUMBER = 6;
   private int agent_;
   /**
@@ -305,152 +253,78 @@ public  final class MachineUsageRow extends
 
   }
 
-  public static final int CPU_BAR_FRACTION_FIELD_NUMBER = 8;
-  private double cpuBarFraction_;
+  public static final int BAR_FRACTION_FIELD_NUMBER = 12;
+  private double barFraction_;
   /**
-   * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
-   * @return The cpuBarFraction.
+   * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
+   * @return The barFraction.
    */
   @java.lang.Override
-  public double getCpuBarFraction() {
-    return cpuBarFraction_;
+  public double getBarFraction() {
+    return barFraction_;
   }
   /**
-   * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
-   * @param value The cpuBarFraction to set.
+   * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
+   * @param value The barFraction to set.
    */
-  private void setCpuBarFraction(double value) {
+  private void setBarFraction(double value) {
     
-    cpuBarFraction_ = value;
+    barFraction_ = value;
   }
   /**
-   * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
+   * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
    */
-  private void clearCpuBarFraction() {
+  private void clearBarFraction() {
 
-    cpuBarFraction_ = 0D;
+    barFraction_ = 0D;
   }
 
-  public static final int MEMORY_BAR_FRACTION_FIELD_NUMBER = 9;
-  private double memoryBarFraction_;
+  public static final int VALUE_TEXT_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text valueText_;
   /**
-   * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-   * @return The memoryBarFraction.
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
    */
   @java.lang.Override
-  public double getMemoryBarFraction() {
-    return memoryBarFraction_;
-  }
-  /**
-   * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-   * @param value The memoryBarFraction to set.
-   */
-  private void setMemoryBarFraction(double value) {
-    
-    memoryBarFraction_ = value;
-  }
-  /**
-   * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-   */
-  private void clearMemoryBarFraction() {
-
-    memoryBarFraction_ = 0D;
-  }
-
-  public static final int CPU_VALUE_TEXT_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text cpuValueText_;
-  /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasCpuValueText() {
+  public boolean hasValueText() {
     return ((bitField0_ & 0x00000004) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getCpuValueText() {
-    return cpuValueText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : cpuValueText_;
+  public io.github.lewin671.remoteagent.core.proto.Text getValueText() {
+    return valueText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : valueText_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCpuValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    cpuValueText_ = value;
+    valueText_ = value;
     bitField0_ |= 0x00000004;
   }
   /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeCpuValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (cpuValueText_ != null &&
-        cpuValueText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      cpuValueText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(cpuValueText_).mergeFrom(value).buildPartial();
+    if (valueText_ != null &&
+        valueText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      valueText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(valueText_).mergeFrom(value).buildPartial();
     } else {
-      cpuValueText_ = value;
+      valueText_ = value;
     }
     bitField0_ |= 0x00000004;
   }
   /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
    */
-  private void clearCpuValueText() {
-    cpuValueText_ = null;
+  private void clearValueText() {
+    valueText_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int MEMORY_VALUE_TEXT_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text memoryValueText_;
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasMemoryValueText() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getMemoryValueText() {
-    return memoryValueText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : memoryValueText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setMemoryValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    memoryValueText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeMemoryValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (memoryValueText_ != null &&
-        memoryValueText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      memoryValueText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(memoryValueText_).mergeFrom(value).buildPartial();
-    } else {
-      memoryValueText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   */
-  private void clearMemoryValueText() {
-    memoryValueText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.MachineUsageRow parseFrom(
@@ -694,62 +568,6 @@ public  final class MachineUsageRow extends
     }
 
     /**
-     * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-     * @return The cpuPercent.
-     */
-    @java.lang.Override
-    public double getCpuPercent() {
-      return instance.getCpuPercent();
-    }
-    /**
-     * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-     * @param value The cpuPercent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCpuPercent(double value) {
-      copyOnWrite();
-      instance.setCpuPercent(value);
-      return this;
-    }
-    /**
-     * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCpuPercent() {
-      copyOnWrite();
-      instance.clearCpuPercent();
-      return this;
-    }
-
-    /**
-     * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-     * @return The memoryBytes.
-     */
-    @java.lang.Override
-    public long getMemoryBytes() {
-      return instance.getMemoryBytes();
-    }
-    /**
-     * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-     * @param value The memoryBytes to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMemoryBytes(long value) {
-      copyOnWrite();
-      instance.setMemoryBytes(value);
-      return this;
-    }
-    /**
-     * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMemoryBytes() {
-      copyOnWrite();
-      instance.clearMemoryBytes();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.Agent agent = 6 [json_name = "agent"];</code>
      * @return The enum numeric value on the wire for agent.
      */
@@ -845,152 +663,77 @@ public  final class MachineUsageRow extends
     }
 
     /**
-     * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
-     * @return The cpuBarFraction.
+     * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
+     * @return The barFraction.
      */
     @java.lang.Override
-    public double getCpuBarFraction() {
-      return instance.getCpuBarFraction();
+    public double getBarFraction() {
+      return instance.getBarFraction();
     }
     /**
-     * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
-     * @param value The cpuBarFraction to set.
+     * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
+     * @param value The barFraction to set.
      * @return This builder for chaining.
      */
-    public Builder setCpuBarFraction(double value) {
+    public Builder setBarFraction(double value) {
       copyOnWrite();
-      instance.setCpuBarFraction(value);
+      instance.setBarFraction(value);
       return this;
     }
     /**
-     * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
+     * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearCpuBarFraction() {
+    public Builder clearBarFraction() {
       copyOnWrite();
-      instance.clearCpuBarFraction();
-      return this;
-    }
-
-    /**
-     * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-     * @return The memoryBarFraction.
-     */
-    @java.lang.Override
-    public double getMemoryBarFraction() {
-      return instance.getMemoryBarFraction();
-    }
-    /**
-     * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-     * @param value The memoryBarFraction to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMemoryBarFraction(double value) {
-      copyOnWrite();
-      instance.setMemoryBarFraction(value);
-      return this;
-    }
-    /**
-     * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMemoryBarFraction() {
-      copyOnWrite();
-      instance.clearMemoryBarFraction();
+      instance.clearBarFraction();
       return this;
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+     * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
      */
     @java.lang.Override
-    public boolean hasCpuValueText() {
-      return instance.hasCpuValueText();
+    public boolean hasValueText() {
+      return instance.hasValueText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+     * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getCpuValueText() {
-      return instance.getCpuValueText();
+    public io.github.lewin671.remoteagent.core.proto.Text getValueText() {
+      return instance.getValueText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+     * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
      */
-    public Builder setCpuValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setCpuValueText(value);
+      instance.setValueText(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+     * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
      */
-    public Builder setCpuValueText(
+    public Builder setValueText(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setCpuValueText(builderForValue.build());
+      instance.setValueText(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+     * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
      */
-    public Builder mergeCpuValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeCpuValueText(value);
+      instance.mergeValueText(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
+     * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
      */
-    public Builder clearCpuValueText() {  copyOnWrite();
-      instance.clearCpuValueText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasMemoryValueText() {
-      return instance.hasMemoryValueText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getMemoryValueText() {
-      return instance.getMemoryValueText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-     */
-    public Builder setMemoryValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setMemoryValueText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-     */
-    public Builder setMemoryValueText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setMemoryValueText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-     */
-    public Builder mergeMemoryValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeMemoryValueText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-     */
-    public Builder clearMemoryValueText() {  copyOnWrite();
-      instance.clearMemoryValueText();
+    public Builder clearValueText() {  copyOnWrite();
+      instance.clearValueText();
       return this;
     }
 
@@ -1014,19 +757,14 @@ public  final class MachineUsageRow extends
             "id_",
             "title_",
             "secondary_",
-            "cpuPercent_",
-            "memoryBytes_",
             "agent_",
             "sessionId_",
-            "cpuBarFraction_",
-            "memoryBarFraction_",
-            "cpuValueText_",
-            "memoryValueText_",
+            "barFraction_",
+            "valueText_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0000\u0005\u0003\u0006\f\u0007\u0208\b\u0000\t\u0000" +
-              "\n\u1009\u0002\u000b\u1009\u0003";
+              "\u0000\u0007\u0000\u0001\u0001\r\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0003\u1009\u0001\u0006\f\u0007\u0208\f\u0000\r\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

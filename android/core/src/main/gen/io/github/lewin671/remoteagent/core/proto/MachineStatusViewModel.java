@@ -142,58 +142,6 @@ public  final class MachineStatusViewModel extends
     found_ = false;
   }
 
-  public static final int SUPPORTED_FIELD_NUMBER = 4;
-  private boolean supported_;
-  /**
-   * <code>bool supported = 4 [json_name = "supported"];</code>
-   * @return The supported.
-   */
-  @java.lang.Override
-  public boolean getSupported() {
-    return supported_;
-  }
-  /**
-   * <code>bool supported = 4 [json_name = "supported"];</code>
-   * @param value The supported to set.
-   */
-  private void setSupported(boolean value) {
-    
-    supported_ = value;
-  }
-  /**
-   * <code>bool supported = 4 [json_name = "supported"];</code>
-   */
-  private void clearSupported() {
-
-    supported_ = false;
-  }
-
-  public static final int ONLINE_FIELD_NUMBER = 5;
-  private boolean online_;
-  /**
-   * <code>bool online = 5 [json_name = "online"];</code>
-   * @return The online.
-   */
-  @java.lang.Override
-  public boolean getOnline() {
-    return online_;
-  }
-  /**
-   * <code>bool online = 5 [json_name = "online"];</code>
-   * @param value The online to set.
-   */
-  private void setOnline(boolean value) {
-    
-    online_ = value;
-  }
-  /**
-   * <code>bool online = 5 [json_name = "online"];</code>
-   */
-  private void clearOnline() {
-
-    online_ = false;
-  }
-
   public static final int POLL_STATE_FIELD_NUMBER = 6;
   private int pollState_;
   /**
@@ -859,6 +807,90 @@ public  final class MachineStatusViewModel extends
     bitField0_ = (bitField0_ & ~0x00000100);
   }
 
+  public static final int SCREEN_STATE_FIELD_NUMBER = 20;
+  private int screenState_;
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   * @return The enum numeric value on the wire for screenState.
+   */
+  @java.lang.Override
+  public int getScreenStateValue() {
+    return screenState_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   * @return The screenState.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState getScreenState() {
+    io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState result = io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState.forNumber(screenState_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   * @param value The enum numeric value on the wire for screenState to set.
+   */
+  private void setScreenStateValue(int value) {
+      screenState_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   * @param value The screenState to set.
+   */
+  private void setScreenState(io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState value) {
+    screenState_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   */
+  private void clearScreenState() {
+
+    screenState_ = 0;
+  }
+
+  public static final int MAIN_METRIC_FIELD_NUMBER = 21;
+  private int mainMetric_;
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   * @return The enum numeric value on the wire for mainMetric.
+   */
+  @java.lang.Override
+  public int getMainMetricValue() {
+    return mainMetric_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   * @return The mainMetric.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineChartKind getMainMetric() {
+    io.github.lewin671.remoteagent.core.proto.MachineChartKind result = io.github.lewin671.remoteagent.core.proto.MachineChartKind.forNumber(mainMetric_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.MachineChartKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   * @param value The enum numeric value on the wire for mainMetric to set.
+   */
+  private void setMainMetricValue(int value) {
+      mainMetric_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   * @param value The mainMetric to set.
+   */
+  private void setMainMetric(io.github.lewin671.remoteagent.core.proto.MachineChartKind value) {
+    mainMetric_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   */
+  private void clearMainMetric() {
+
+    mainMetric_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineStatusViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1079,62 +1111,6 @@ public  final class MachineStatusViewModel extends
     public Builder clearFound() {
       copyOnWrite();
       instance.clearFound();
-      return this;
-    }
-
-    /**
-     * <code>bool supported = 4 [json_name = "supported"];</code>
-     * @return The supported.
-     */
-    @java.lang.Override
-    public boolean getSupported() {
-      return instance.getSupported();
-    }
-    /**
-     * <code>bool supported = 4 [json_name = "supported"];</code>
-     * @param value The supported to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupported(boolean value) {
-      copyOnWrite();
-      instance.setSupported(value);
-      return this;
-    }
-    /**
-     * <code>bool supported = 4 [json_name = "supported"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupported() {
-      copyOnWrite();
-      instance.clearSupported();
-      return this;
-    }
-
-    /**
-     * <code>bool online = 5 [json_name = "online"];</code>
-     * @return The online.
-     */
-    @java.lang.Override
-    public boolean getOnline() {
-      return instance.getOnline();
-    }
-    /**
-     * <code>bool online = 5 [json_name = "online"];</code>
-     * @param value The online to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOnline(boolean value) {
-      copyOnWrite();
-      instance.setOnline(value);
-      return this;
-    }
-    /**
-     * <code>bool online = 5 [json_name = "online"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOnline() {
-      copyOnWrite();
-      instance.clearOnline();
       return this;
     }
 
@@ -1811,6 +1787,98 @@ public  final class MachineStatusViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+     * @return The enum numeric value on the wire for screenState.
+     */
+    @java.lang.Override
+    public int getScreenStateValue() {
+      return instance.getScreenStateValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+     * @param value The screenState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setScreenStateValue(int value) {
+      copyOnWrite();
+      instance.setScreenStateValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+     * @return The screenState.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState getScreenState() {
+      return instance.getScreenState();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+     * @param value The enum numeric value on the wire for screenState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setScreenState(io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState value) {
+      copyOnWrite();
+      instance.setScreenState(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearScreenState() {
+      copyOnWrite();
+      instance.clearScreenState();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+     * @return The enum numeric value on the wire for mainMetric.
+     */
+    @java.lang.Override
+    public int getMainMetricValue() {
+      return instance.getMainMetricValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+     * @param value The mainMetric to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMainMetricValue(int value) {
+      copyOnWrite();
+      instance.setMainMetricValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+     * @return The mainMetric.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineChartKind getMainMetric() {
+      return instance.getMainMetric();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+     * @param value The enum numeric value on the wire for mainMetric to set.
+     * @return This builder for chaining.
+     */
+    public Builder setMainMetric(io.github.lewin671.remoteagent.core.proto.MachineChartKind value) {
+      copyOnWrite();
+      instance.setMainMetric(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearMainMetric() {
+      copyOnWrite();
+      instance.clearMainMetric();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineStatusViewModel)
   }
   @java.lang.Override
@@ -1831,8 +1899,6 @@ public  final class MachineStatusViewModel extends
             "machineId_",
             "machineName_",
             "found_",
-            "supported_",
-            "online_",
             "pollState_",
             "dim_",
             "statusDot_",
@@ -1848,12 +1914,14 @@ public  final class MachineStatusViewModel extends
             "uptimeText_",
             "batteryText_",
             "modelUsage_",
+            "screenState_",
+            "mainMetric_",
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0001\u0001\u0013\u0013\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\f\u0007\u0007\b\f\t\u1009\u0000\n\u0007" +
-              "\u000b\u1009\u0001\f\u001b\r\u1009\u0002\u000e\u1009\u0003\u000f\u1009\u0004\u0010" +
-              "\u1009\u0005\u0011\u1009\u0006\u0012\u1009\u0007\u0013\u1009\b";
+              "\u0000\u0013\u0000\u0001\u0001\u0015\u0013\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0006\f\u0007\u0007\b\f\t\u1009\u0000\n\u0007\u000b\u1009\u0001\f\u001b" +
+              "\r\u1009\u0002\u000e\u1009\u0003\u000f\u1009\u0004\u0010\u1009\u0005\u0011\u1009" +
+              "\u0006\u0012\u1009\u0007\u0013\u1009\b\u0014\f\u0015\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

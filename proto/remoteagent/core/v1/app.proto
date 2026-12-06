@@ -581,6 +581,7 @@ message SettingsEvent {
     ClearDeviceActionEvent clear_device_action = 31;
     ConnectionQualityLoadedEvent connection_quality_loaded = 32;
     ConnectionQualityResetAction connection_quality_reset = 33;
+    MachineStatusMainMetricEvent machine_status_main_metric = 34;
   }
 }
 

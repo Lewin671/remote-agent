@@ -570,6 +570,14 @@ func (c *Core) applyMachineStatusWatch(
 	if !visible || prevVisible != visible || prevMode != mode {
 		feed.Playback.Reset()
 	}
+	if prevMode == corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE && (!visible || mode != corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE) {
+		if feed.MainMetric != corev1.MachineChartKind_MACHINE_CHART_KIND_CPU || feed.HasScrubCPU || feed.HasScrubMem {
+			feed.MainMetric = corev1.MachineChartKind_MACHINE_CHART_KIND_CPU
+			feed.HasScrubCPU = false
+			feed.HasScrubMem = false
+			c.m.settingsDirty.MachineStatus = true
+		}
+	}
 	effects := c.reconcilePollFeed(ctx, machineID, feed, prevMode != mode)
 	if visible {
 		c.maybeHydrateUsageCache(machineID, &effects)
@@ -702,19 +710,36 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			c.m.settingsDirty.MachineStatus = true
 		}
 
+	case *corev1.SettingsEvent_MachineStatusMainMetric:
+		if a.MachineStatusMainMetric == nil {
+			return nil, true
+		}
+		metric := corev1.MachineChartKind_MACHINE_CHART_KIND_CPU
+		if a.MachineStatusMainMetric.Metric == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
+			metric = corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY
+		}
+		feed := extra.EnsureFeed(a.MachineStatusMainMetric.MachineId)
+		if feed.MainMetric != metric {
+			feed.MainMetric, feed.HasScrubCPU, feed.HasScrubMem = metric, false, false
+			c.m.settingsDirty.MachineStatus = true
+		}
+
 	case *corev1.SettingsEvent_MachineStatusScrub:
 		if a.MachineStatusScrub == nil {
 			return nil, true
 		}
 		s := a.MachineStatusScrub
 		feed := extra.EnsureFeed(s.MachineId)
-		switch s.Kind {
-		case corev1.MachineChartKind_MACHINE_CHART_KIND_CPU:
-			feed.HasScrubCPU = !s.Clear
-			feed.ScrubCPU = s.PointIndex
-		case corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY:
-			feed.HasScrubMem = !s.Clear
-			feed.ScrubMem = s.PointIndex
+		hasPtr, idxPtr := &feed.HasScrubCPU, &feed.ScrubCPU
+		if s.Kind == corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
+			hasPtr, idxPtr = &feed.HasScrubMem, &feed.ScrubMem
+		} else if s.Kind != corev1.MachineChartKind_MACHINE_CHART_KIND_CPU {
+			return nil, true
+		}
+		if s.StepDelta != 0 {
+			*hasPtr, *idxPtr = machine.StepScrub(*hasPtr, *idxPtr, machine.ChartPointCount(feed.Last, feed.CurveSinceMs), s.StepDelta)
+		} else {
+			*hasPtr, *idxPtr = !s.Clear, s.PointIndex
 		}
 		c.m.settingsDirty.MachineStatus = true
 

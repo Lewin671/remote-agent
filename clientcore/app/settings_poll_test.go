@@ -592,6 +592,191 @@ func TestMachineStatusVisibilityToggleResetsPlaybackBuffer(t *testing.T) {
 	}
 }
 
+func TestMachineStatusMainMetricSwapAndStepScrub(t *testing.T) {
+	daemonEpoch := int64(1_760_000_000_000)
+	c, _ := setupLivePollCore(t, daemonEpoch-100)
+
+	// Initially loading (no data yet).
+	if got := viewMachineStatus(t, c).GetScreenState(); got != corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_LOADING {
+		t.Fatalf("initial screen_state = %v, want LOADING", got)
+	}
+
+	batch := c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-swap",
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	dc := findMachineStatusCmd(batch.Effects)
+	if dc == nil {
+		t.Fatal("expected initial poll command")
+	}
+	settleMachineStatus(c, dc, daemonEpoch+10_200, &v1.MachineStatus{
+		ObservedMs:       daemonEpoch + 10_000,
+		CpuPercent:       40,
+		Cores:            8,
+		MemoryUsedBytes:  8 * 1024 * 1024 * 1024,
+		MemoryTotalBytes: 16 * 1024 * 1024 * 1024,
+		Samples: []*v1.MachineSample{
+			{TimeMs: daemonEpoch + 4_000, CpuPercent: 10, MemoryUsedBytes: 4 * 1024 * 1024 * 1024},
+			{TimeMs: daemonEpoch + 6_000, CpuPercent: 20, MemoryUsedBytes: 5 * 1024 * 1024 * 1024},
+			{TimeMs: daemonEpoch + 8_000, CpuPercent: 30, MemoryUsedBytes: 6 * 1024 * 1024 * 1024},
+			{TimeMs: daemonEpoch + 10_000, CpuPercent: 40, MemoryUsedBytes: 8 * 1024 * 1024 * 1024},
+		},
+		Sessions: []*v1.ResourceUsage{
+			{Id: "u1", Executable: "codex", CpuPercent: 80, MemoryBytes: 1 * 1024 * 1024 * 1024},
+			{Id: "u2", Executable: "claude", CpuPercent: 20, MemoryBytes: 4 * 1024 * 1024 * 1024},
+		},
+	})
+
+	vm := viewMachineStatus(t, c)
+	if vm.ScreenState != corev1.MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_READY {
+		t.Fatalf("expected READY, got %v", vm.ScreenState)
+	}
+	if vm.MainMetric != corev1.MachineChartKind_MACHINE_CHART_KIND_CPU {
+		t.Fatalf("expected default CPU main_metric, got %v", vm.MainMetric)
+	}
+	if vm.TopUsage.Rows[0].BarFraction != 1.0 || vm.TopUsage.Rows[0].GetValueText().GetLiteral() != "80%" {
+		t.Fatalf("expected CPU bar/value on row 0, got %+v", vm.TopUsage.Rows[0])
+	}
+
+	// Step left on CPU enters scrub at index 2 (n-2), updates StatusBadge to scrub age, enables canStepNext.
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_210,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusScrub{
+			MachineStatusScrub: &corev1.MachineStatusScrubEvent{
+				MachineId: "m-1",
+				Kind:      corev1.MachineChartKind_MACHINE_CHART_KIND_CPU,
+				StepDelta: -1,
+			},
+		}}},
+	})
+	vm = viewMachineStatus(t, c)
+	if !vm.Cpu.Chart.HasScrub || vm.Cpu.Chart.ScrubIndex != 2 || !vm.Cpu.Chart.CanStepNext {
+		t.Fatalf("expected CPU scrub at index 2 with canStepNext, got %+v", vm.Cpu.Chart)
+	}
+	if vm.GetStatusBadge().GetKey() != "machine_status.seconds_ago" {
+		t.Fatalf("expected StatusBadge to show scrub age, got %+v", vm.StatusBadge)
+	}
+
+	// Switching main metric to MEMORY clears active scrub and flips top usage rows to memory bars/values.
+	swapBatch := c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_220,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusMainMetric{
+			MachineStatusMainMetric: &corev1.MachineStatusMainMetricEvent{
+				MachineId: "m-1",
+				Metric:    corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY,
+			},
+		}}},
+	})
+	if len(swapBatch.Effects) == 0 {
+		t.Fatal("expected render effect when switching main metric")
+	}
+	vm = viewMachineStatus(t, c)
+	if vm.MainMetric != corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY {
+		t.Fatalf("expected MEMORY main_metric, got %v", vm.MainMetric)
+	}
+	if vm.Cpu.Chart.HasScrub || vm.Memory.Chart.HasScrub {
+		t.Fatalf("switching main metric must clear active scrub, got cpu=%v mem=%v", vm.Cpu.Chart.HasScrub, vm.Memory.Chart.HasScrub)
+	}
+	if vm.GetStatusBadge().GetKey() != "machine_status.live" {
+		t.Fatalf("expected StatusBadge restored to live after scrub cleared, got %+v", vm.StatusBadge)
+	}
+	if vm.TopUsage.Rows[0].BarFraction != 0.25 || vm.TopUsage.Rows[1].BarFraction != 1.0 || vm.TopUsage.Rows[1].GetValueText().GetKey() != "machine_status.size_gb" {
+		t.Fatalf("expected MEMORY bar fractions/value_text, got r0=%+v r1=%+v", vm.TopUsage.Rows[0], vm.TopUsage.Rows[1])
+	}
+
+	// Step left then step right at n-2 exits scrub back to live.
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_230,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusScrub{
+			MachineStatusScrub: &corev1.MachineStatusScrubEvent{
+				MachineId: "m-1",
+				Kind:      corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY,
+				StepDelta: -1,
+			},
+		}}},
+	})
+	if !viewMachineStatus(t, c).Memory.Chart.HasScrub {
+		t.Fatal("expected memory scrub active after step -1")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_240,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusScrub{
+			MachineStatusScrub: &corev1.MachineStatusScrubEvent{
+				MachineId: "m-1",
+				Kind:      corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY,
+				StepDelta: 1,
+			},
+		}}},
+	})
+	if viewMachineStatus(t, c).Memory.Chart.HasScrub {
+		t.Fatal("expected memory scrub cleared after stepping right at n-2")
+	}
+
+	// Leaving the machine status page (ending LIVE watch, even while an OVERVIEW watch remains)
+	// must reset MainMetric back to CPU and clear any active scrub for the next entry.
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_245,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-overview",
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_OVERVIEW,
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_250,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusScrub{
+			MachineStatusScrub: &corev1.MachineStatusScrubEvent{
+				MachineId: "m-1",
+				Kind:      corev1.MachineChartKind_MACHINE_CHART_KIND_MEMORY,
+				StepDelta: -1,
+			},
+		}}},
+	})
+	if !viewMachineStatus(t, c).Memory.Chart.HasScrub {
+		t.Fatal("expected memory scrub active before leaving")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_260,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-swap",
+				MachineId: "m-1",
+				Visible:   false,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	// Re-enter LIVE watch: must start at CPU with scrub cleared.
+	c.Dispatch(&corev1.Event{
+		NowMs: daemonEpoch + 10_270,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_MachineStatusWatch{
+			MachineStatusWatch: &corev1.MachineStatusWatchEvent{
+				WatcherId: "w-swap-reenter",
+				MachineId: "m-1",
+				Visible:   true,
+				Mode:      corev1.MachinePollMode_MACHINE_POLL_MODE_LIVE,
+			},
+		}}},
+	})
+	vm = viewMachineStatus(t, c)
+	if vm.MainMetric != corev1.MachineChartKind_MACHINE_CHART_KIND_CPU {
+		t.Fatalf("re-entering machine status must reset main_metric to CPU, got %v", vm.MainMetric)
+	}
+	if vm.Cpu.Chart.HasScrub || vm.Memory.Chart.HasScrub {
+		t.Fatalf("re-entering machine status must clear active scrub, got cpu=%v mem=%v", vm.Cpu.Chart.HasScrub, vm.Memory.Chart.HasScrub)
+	}
+}
+
 func TestPushPrefsOptimisticWriteRollbackAndStaleOp(t *testing.T) {
 	c := New()
 	findPersist := func(b *corev1.EffectBatch) *corev1.PersistClientPrefsEffect {

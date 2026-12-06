@@ -72,6 +72,7 @@ import io.github.lewin671.remoteagent.core.proto.MachinePollState
 import io.github.lewin671.remoteagent.core.proto.MachineRingKind
 import io.github.lewin671.remoteagent.core.proto.MachineRingView
 import io.github.lewin671.remoteagent.core.proto.MachineStatusDot
+import io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState
 import io.github.lewin671.remoteagent.core.proto.MachineStatusViewModel
 import io.github.lewin671.remoteagent.core.proto.MachineUsageRow
 import io.github.lewin671.remoteagent.core.proto.MachineUsageTab
@@ -322,6 +323,7 @@ private fun HeroCard(
     dim: Boolean,
     moving: Boolean,
     onScrub: (MachineChartKind, Int, Boolean) -> Unit,
+    onStepScrub: (MachineChartKind, Int) -> Unit,
 ) {
     val p = pal
     val copy = uiText()
@@ -384,18 +386,9 @@ private fun HeroCard(
                 Modifier.fillMaxWidth().semantics {
                     if (scrubA11y.isNotEmpty()) stateDescription = scrubA11y
                     else if (a11yChart.isNotEmpty()) stateDescription = a11yChart
-                    val actions = ArrayList<CustomAccessibilityAction>()
-                    if (chart.canStepPrev) {
-                        actions.add(CustomAccessibilityAction(prevSampleLabel) {
-                            onScrub(chartKind, (chart.scrubIndex - 1).coerceAtLeast(0), false)
-                            true
-                        })
-                    }
-                    if (chart.canStepNext) {
-                        actions.add(CustomAccessibilityAction(nextSampleLabel) {
-                            onScrub(chartKind, chart.scrubIndex + 1, false)
-                            true
-                        })
+                    val actions = buildList {
+                        if (chart.canStepPrev) add(CustomAccessibilityAction(prevSampleLabel) { onStepScrub(chartKind, -1); true })
+                        if (chart.canStepNext) add(CustomAccessibilityAction(nextSampleLabel) { onStepScrub(chartKind, 1); true })
                     }
                     if (actions.isNotEmpty()) customActions = actions
                 },
@@ -587,8 +580,9 @@ private fun UsageList(
                 val r = rows[i]
                 val clickable = r.sessionId.isNotEmpty()
                 val title = uiText(r.title).ifEmpty { r.id }
+                val value = uiText(r.valueText)
                 val sec = uiText(r.secondary)
-                val frac = r.cpuBarFraction.toFloat().coerceIn(0f, 1f)
+                val frac = r.barFraction.toFloat().coerceIn(0f, 1f)
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -610,6 +604,9 @@ private fun UsageList(
                     ) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(title, style = T.s15, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            if (value.isNotEmpty()) {
+                                Text(value, style = T.s15.digits(), color = if (dim) p.ink3 else p.ink, modifier = Modifier.padding(start = 8.dp, end = if (clickable) 4.dp else 0.dp))
+                            }
                             if (clickable) Arrow(p.ink3, T.s15)
                         }
                         UsageMeter(frac, top = i == 0, dim = dim, secondary = sec, modifier = Modifier.padding(top = 6.dp))
@@ -653,9 +650,9 @@ private fun TileSkeleton(icon: ImageVector, label: String, modifier: Modifier) {
 @Composable
 fun MachineStatusContent(
     view: MachineStatusViewModel,
-    main: StatusMetric,
-    onMain: (StatusMetric) -> Unit,
+    onMain: (MachineChartKind) -> Unit,
     onScrub: (MachineChartKind, Int, Boolean) -> Unit,
+    onStepScrub: (MachineChartKind, Int) -> Unit,
     onSelectTab: (MachineUsageTab) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -669,12 +666,20 @@ fun MachineStatusContent(
     val p = pal
     val copy = uiText()
     val noMotion = Motion.reduced
+    val main = if (view.mainMetric == MachineChartKind.MACHINE_CHART_KIND_MEMORY) StatusMetric.MEMORY else StatusMetric.CPU
     var prevMetric by remember { mutableStateOf(main) }
+    var wasReady by remember { mutableStateOf(view.screenState == MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_READY) }
 
-    LaunchedEffect(main) {
-        if (main == prevMetric) return@LaunchedEffect
+    LaunchedEffect(main, view.screenState) {
+        val ready = view.screenState == MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_READY
+        if (main == prevMetric) {
+            wasReady = ready
+            return@LaunchedEffect
+        }
         prevMetric = main
-        if (noMotion) {
+        val canAnimate = !noMotion && ready && wasReady && swap.bounds.isNotEmpty()
+        wasReady = ready
+        if (!canAnimate) {
             swap.from = null
             swap.progress.snapTo(1f)
         } else {
@@ -685,12 +690,9 @@ fun MachineStatusContent(
         }
     }
 
-    val activeChart = if (main == StatusMetric.CPU) view.cpu.chart else view.memory.chart
-    val headerBadge = if (activeChart.hasScrub) uiText(activeChart.scrubAge) else uiText(view.statusBadge)
+    val headerBadge = uiText(view.statusBadge)
     val dim = view.dim
     val other = if (main == StatusMetric.CPU) StatusMetric.MEMORY else StatusMetric.CPU
-    val loading = view.pollState == MachinePollState.MACHINE_POLL_STATE_LOADING && !view.cpu.hasValue && !view.memory.hasValue
-    val unavailable = (!view.found || !view.supported || view.pollState == MachinePollState.MACHINE_POLL_STATE_UNAVAILABLE) && !view.cpu.hasValue && !view.memory.hasValue
 
     Column(
         Modifier
@@ -700,8 +702,8 @@ fun MachineStatusContent(
             .navigationBarsPadding(),
     ) {
         BackRow(onBack)
-        when {
-            loading -> {
+        when (view.screenState) {
+            MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_LOADING, MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED -> {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, copy(UiMessages.machineStatusLoading()), MachineStatusDot.MACHINE_STATUS_DOT_GRAY_STATIC, p)
                     HeroSkeleton(main, copy, Modifier.padding(top = 18.dp))
@@ -711,7 +713,7 @@ fun MachineStatusContent(
                     }
                 }
             }
-            unavailable -> {
+            MachineStatusScreenState.MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE -> {
                 Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 4.dp)) {
                     StatusHeader(view.machineName, headerBadge, view.statusDot, p)
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -732,11 +734,11 @@ fun MachineStatusContent(
             else -> {
                 val chartMoving = view.pollState == MachinePollState.MACHINE_POLL_STATE_LIVE && visible
                 val hero: @Composable (StatusMetric) -> Unit = { which ->
-                    HeroCard(view, which, dim, chartMoving, onScrub)
+                    HeroCard(view, which, dim, chartMoving, onScrub, onStepScrub)
                 }
                 val tileOf: @Composable (StatusMetric) -> Unit = { which ->
-                    if (which == StatusMetric.MEMORY) MemoryTile(view, dim, Modifier.fillMaxWidth(), card = false) { onMain(StatusMetric.MEMORY) }
-                    else CpuTile(view, dim, Modifier.fillMaxWidth(), card = false) { onMain(StatusMetric.CPU) }
+                    if (which == StatusMetric.MEMORY) MemoryTile(view, dim, Modifier.fillMaxWidth(), card = false) { onMain(MachineChartKind.MACHINE_CHART_KIND_MEMORY) }
+                    else CpuTile(view, dim, Modifier.fillMaxWidth(), card = false) { onMain(MachineChartKind.MACHINE_CHART_KIND_CPU) }
                 }
                 val showingSessions = view.topUsage.selectedTab != MachineUsageTab.MACHINE_USAGE_TAB_PROCESSES
                 val toggleTab = if (showingSessions) MachineUsageTab.MACHINE_USAGE_TAB_PROCESSES else MachineUsageTab.MACHINE_USAGE_TAB_SESSIONS
@@ -750,8 +752,8 @@ fun MachineStatusContent(
                     }
                     if (view.disk.showActions) {
                         Column(Modifier.padding(top = 12.dp).fillMaxWidth().statusCard(p)) {
-                            ListRow(uiText(view.disk.cleanupActionLabel).ifEmpty { copy(UiMessages.machineStatusCleanupAction()) }, p.blue, null, false, true, onCleanup)
-                            ListRow(uiText(view.disk.agentUsageLabel).ifEmpty { copy(UiMessages.machineStatusAgentUsage()) }, p.ink, uiText(view.disk.agentUsageValue).takeIf { it.isNotEmpty() }, true, false, onOpenStorage)
+                            ListRow(uiText(view.disk.cleanupActionLabel), p.blue, null, false, true, onCleanup)
+                            ListRow(uiText(view.disk.agentUsageLabel), p.ink, uiText(view.disk.agentUsageValue).takeIf { it.isNotEmpty() }, true, false, onOpenStorage)
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -763,7 +765,7 @@ fun MachineStatusContent(
                     UsageList(
                         view.topUsage.rowsList,
                         dim,
-                        uiText(view.topUsage.emptyText).ifEmpty { copy(UiMessages.machineStatusNoRunningSessions()) },
+                        uiText(view.topUsage.emptyText),
                         onSession,
                     )
                     if (view.hasModelUsage() && view.modelUsage.supported) {
@@ -793,7 +795,6 @@ fun MachineStatusScreen(id: String) {
     val initialView = remember(remote, id) { remote.coreHost.snapshotMachineStatusView(id) }
     val rawView by remote.machineStatusView.collectAsState()
     val view = if (rawView.machineId == id) rawView else initialView
-    var main by remember { mutableStateOf(StatusMetric.CPU) }
     var visible by remember { mutableStateOf(false) }
     val watcherId = remember(remote, id) { UUID.randomUUID().toString() }
 
@@ -808,9 +809,9 @@ fun MachineStatusScreen(id: String) {
 
     MachineStatusContent(
         view = view,
-        main = main,
-        onMain = { main = it },
+        onMain = { metric -> remote.coreHost.selectMachineStatusMainMetric(id, metric) },
         onScrub = { kind, index, clear -> remote.coreHost.scrubMachineStatus(id, kind, index, clear) },
+        onStepScrub = { kind, delta -> remote.coreHost.stepMachineStatusScrub(id, kind, delta) },
         onSelectTab = { tab -> remote.coreHost.selectMachineStatusTab(id, tab) },
         onBack = nav.back,
         onRetry = { remote.coreHost.retryMachineStatus(id) },

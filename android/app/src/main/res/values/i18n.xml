@@ -596,7 +596,6 @@
         <item quantity="other">"%1$d 秒前的数据"</item>
     </plurals>
     <string name="machine_status_storage_exhausted" formatted="false">"存储配额已用尽，或写入目标的空间不足"</string>
-    <string name="machine_status_swap">"交换 %1$s"</string>
     <string name="machine_status_title" formatted="false">"电脑状态"</string>
     <string name="machine_status_top_usage" formatted="false">"占用最多"</string>
     <string name="machine_status_total">"共 %1$s"</string>

@@ -77,6 +77,58 @@ func (MachinePollState) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{0}
 }
 
+type MachineStatusScreenState int32
+
+const (
+	MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED MachineStatusScreenState = 0
+	MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_LOADING     MachineStatusScreenState = 1
+	MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE MachineStatusScreenState = 2
+	MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_READY       MachineStatusScreenState = 3
+)
+
+// Enum value maps for MachineStatusScreenState.
+var (
+	MachineStatusScreenState_name = map[int32]string{
+		0: "MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED",
+		1: "MACHINE_STATUS_SCREEN_STATE_LOADING",
+		2: "MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE",
+		3: "MACHINE_STATUS_SCREEN_STATE_READY",
+	}
+	MachineStatusScreenState_value = map[string]int32{
+		"MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED": 0,
+		"MACHINE_STATUS_SCREEN_STATE_LOADING":     1,
+		"MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE": 2,
+		"MACHINE_STATUS_SCREEN_STATE_READY":       3,
+	}
+)
+
+func (x MachineStatusScreenState) Enum() *MachineStatusScreenState {
+	p := new(MachineStatusScreenState)
+	*p = x
+	return p
+}
+
+func (x MachineStatusScreenState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (MachineStatusScreenState) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[1].Descriptor()
+}
+
+func (MachineStatusScreenState) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[1]
+}
+
+func (x MachineStatusScreenState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use MachineStatusScreenState.Descriptor instead.
+func (MachineStatusScreenState) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{1}
+}
+
 type MachinePollMode int32
 
 const (
@@ -113,11 +165,11 @@ func (x MachinePollMode) String() string {
 }
 
 func (MachinePollMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[1].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[2].Descriptor()
 }
 
 func (MachinePollMode) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[1]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[2]
 }
 
 func (x MachinePollMode) Number() protoreflect.EnumNumber {
@@ -126,7 +178,7 @@ func (x MachinePollMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachinePollMode.Descriptor instead.
 func (MachinePollMode) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{1}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{2}
 }
 
 type MachineStatusDot int32
@@ -168,11 +220,11 @@ func (x MachineStatusDot) String() string {
 }
 
 func (MachineStatusDot) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[2].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[3].Descriptor()
 }
 
 func (MachineStatusDot) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[2]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[3]
 }
 
 func (x MachineStatusDot) Number() protoreflect.EnumNumber {
@@ -181,7 +233,7 @@ func (x MachineStatusDot) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachineStatusDot.Descriptor instead.
 func (MachineStatusDot) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{2}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{3}
 }
 
 type MachinePressureTone int32
@@ -220,11 +272,11 @@ func (x MachinePressureTone) String() string {
 }
 
 func (MachinePressureTone) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[3].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[4].Descriptor()
 }
 
 func (MachinePressureTone) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[3]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[4]
 }
 
 func (x MachinePressureTone) Number() protoreflect.EnumNumber {
@@ -233,7 +285,7 @@ func (x MachinePressureTone) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachinePressureTone.Descriptor instead.
 func (MachinePressureTone) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{3}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{4}
 }
 
 type DiskPressureState int32
@@ -272,11 +324,11 @@ func (x DiskPressureState) String() string {
 }
 
 func (DiskPressureState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[4].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[5].Descriptor()
 }
 
 func (DiskPressureState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[4]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[5]
 }
 
 func (x DiskPressureState) Number() protoreflect.EnumNumber {
@@ -285,7 +337,7 @@ func (x DiskPressureState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DiskPressureState.Descriptor instead.
 func (DiskPressureState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{4}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{5}
 }
 
 type MachineUsageTab int32
@@ -321,11 +373,11 @@ func (x MachineUsageTab) String() string {
 }
 
 func (MachineUsageTab) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[5].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[6].Descriptor()
 }
 
 func (MachineUsageTab) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[5]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[6]
 }
 
 func (x MachineUsageTab) Number() protoreflect.EnumNumber {
@@ -334,7 +386,7 @@ func (x MachineUsageTab) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachineUsageTab.Descriptor instead.
 func (MachineUsageTab) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{6}
 }
 
 type MachineChartKind int32
@@ -370,11 +422,11 @@ func (x MachineChartKind) String() string {
 }
 
 func (MachineChartKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[6].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[7].Descriptor()
 }
 
 func (MachineChartKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[6]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[7]
 }
 
 func (x MachineChartKind) Number() protoreflect.EnumNumber {
@@ -383,7 +435,7 @@ func (x MachineChartKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachineChartKind.Descriptor instead.
 func (MachineChartKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{6}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{7}
 }
 
 type MachineRingKind int32
@@ -422,11 +474,11 @@ func (x MachineRingKind) String() string {
 }
 
 func (MachineRingKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[7].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[8].Descriptor()
 }
 
 func (MachineRingKind) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[7]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[8]
 }
 
 func (x MachineRingKind) Number() protoreflect.EnumNumber {
@@ -435,7 +487,7 @@ func (x MachineRingKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachineRingKind.Descriptor instead.
 func (MachineRingKind) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{7}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{8}
 }
 
 type MachineRingTone int32
@@ -474,11 +526,11 @@ func (x MachineRingTone) String() string {
 }
 
 func (MachineRingTone) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[8].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[9].Descriptor()
 }
 
 func (MachineRingTone) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[8]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[9]
 }
 
 func (x MachineRingTone) Number() protoreflect.EnumNumber {
@@ -487,7 +539,7 @@ func (x MachineRingTone) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use MachineRingTone.Descriptor instead.
 func (MachineRingTone) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{8}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{9}
 }
 
 type QuotaTone int32
@@ -529,11 +581,11 @@ func (x QuotaTone) String() string {
 }
 
 func (QuotaTone) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[9].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[10].Descriptor()
 }
 
 func (QuotaTone) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[9]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[10]
 }
 
 func (x QuotaTone) Number() protoreflect.EnumNumber {
@@ -542,7 +594,7 @@ func (x QuotaTone) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QuotaTone.Descriptor instead.
 func (QuotaTone) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{9}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{10}
 }
 
 type QuotaBannerSeverity int32
@@ -578,11 +630,11 @@ func (x QuotaBannerSeverity) String() string {
 }
 
 func (QuotaBannerSeverity) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[10].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[11].Descriptor()
 }
 
 func (QuotaBannerSeverity) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[10]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[11]
 }
 
 func (x QuotaBannerSeverity) Number() protoreflect.EnumNumber {
@@ -591,7 +643,7 @@ func (x QuotaBannerSeverity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QuotaBannerSeverity.Descriptor instead.
 func (QuotaBannerSeverity) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{10}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{11}
 }
 
 type MachineStatusScreenRequest struct {
@@ -1075,7 +1127,6 @@ type MachineMemorySection struct {
 	HasPressurePosition bool                   `protobuf:"varint,6,opt,name=has_pressure_position,json=hasPressurePosition,proto3" json:"has_pressure_position,omitempty"`
 	PressurePosition    float64                `protobuf:"fixed64,7,opt,name=pressure_position,json=pressurePosition,proto3" json:"pressure_position,omitempty"`
 	TotalText           *Text                  `protobuf:"bytes,8,opt,name=total_text,json=totalText,proto3" json:"total_text,omitempty"`
-	SwapText            *Text                  `protobuf:"bytes,9,opt,name=swap_text,json=swapText,proto3" json:"swap_text,omitempty"`
 	A11YLabel           *Text                  `protobuf:"bytes,10,opt,name=a11y_label,json=a11yLabel,proto3" json:"a11y_label,omitempty"`
 	Chart               *MachineChartView      `protobuf:"bytes,11,opt,name=chart,proto3" json:"chart,omitempty"`
 	Value               float64                `protobuf:"fixed64,12,opt,name=value,proto3" json:"value,omitempty"`
@@ -1162,13 +1213,6 @@ func (x *MachineMemorySection) GetPressurePosition() float64 {
 func (x *MachineMemorySection) GetTotalText() *Text {
 	if x != nil {
 		return x.TotalText
-	}
-	return nil
-}
-
-func (x *MachineMemorySection) GetSwapText() *Text {
-	if x != nil {
-		return x.SwapText
 	}
 	return nil
 }
@@ -1403,20 +1447,16 @@ func (x *MachineDiskSection) GetTotalBytes() uint64 {
 }
 
 type MachineUsageRow struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	Id                string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Title             *Text                  `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	Secondary         *Text                  `protobuf:"bytes,3,opt,name=secondary,proto3" json:"secondary,omitempty"`
-	CpuPercent        float64                `protobuf:"fixed64,4,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
-	MemoryBytes       uint64                 `protobuf:"varint,5,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
-	Agent             v1.Agent               `protobuf:"varint,6,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
-	SessionId         string                 `protobuf:"bytes,7,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	CpuBarFraction    float64                `protobuf:"fixed64,8,opt,name=cpu_bar_fraction,json=cpuBarFraction,proto3" json:"cpu_bar_fraction,omitempty"`
-	MemoryBarFraction float64                `protobuf:"fixed64,9,opt,name=memory_bar_fraction,json=memoryBarFraction,proto3" json:"memory_bar_fraction,omitempty"`
-	CpuValueText      *Text                  `protobuf:"bytes,10,opt,name=cpu_value_text,json=cpuValueText,proto3" json:"cpu_value_text,omitempty"`
-	MemoryValueText   *Text                  `protobuf:"bytes,11,opt,name=memory_value_text,json=memoryValueText,proto3" json:"memory_value_text,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Title         *Text                  `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	Secondary     *Text                  `protobuf:"bytes,3,opt,name=secondary,proto3" json:"secondary,omitempty"`
+	Agent         v1.Agent               `protobuf:"varint,6,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
+	SessionId     string                 `protobuf:"bytes,7,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
+	BarFraction   float64                `protobuf:"fixed64,12,opt,name=bar_fraction,json=barFraction,proto3" json:"bar_fraction,omitempty"`
+	ValueText     *Text                  `protobuf:"bytes,13,opt,name=value_text,json=valueText,proto3" json:"value_text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MachineUsageRow) Reset() {
@@ -1470,20 +1510,6 @@ func (x *MachineUsageRow) GetSecondary() *Text {
 	return nil
 }
 
-func (x *MachineUsageRow) GetCpuPercent() float64 {
-	if x != nil {
-		return x.CpuPercent
-	}
-	return 0
-}
-
-func (x *MachineUsageRow) GetMemoryBytes() uint64 {
-	if x != nil {
-		return x.MemoryBytes
-	}
-	return 0
-}
-
 func (x *MachineUsageRow) GetAgent() v1.Agent {
 	if x != nil {
 		return x.Agent
@@ -1498,30 +1524,16 @@ func (x *MachineUsageRow) GetSessionId() string {
 	return ""
 }
 
-func (x *MachineUsageRow) GetCpuBarFraction() float64 {
+func (x *MachineUsageRow) GetBarFraction() float64 {
 	if x != nil {
-		return x.CpuBarFraction
+		return x.BarFraction
 	}
 	return 0
 }
 
-func (x *MachineUsageRow) GetMemoryBarFraction() float64 {
+func (x *MachineUsageRow) GetValueText() *Text {
 	if x != nil {
-		return x.MemoryBarFraction
-	}
-	return 0
-}
-
-func (x *MachineUsageRow) GetCpuValueText() *Text {
-	if x != nil {
-		return x.CpuValueText
-	}
-	return nil
-}
-
-func (x *MachineUsageRow) GetMemoryValueText() *Text {
-	if x != nil {
-		return x.MemoryValueText
+		return x.ValueText
 	}
 	return nil
 }
@@ -1863,8 +1875,6 @@ type MachineStatusViewModel struct {
 	MachineId        string                    `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	MachineName      string                    `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
 	Found            bool                      `protobuf:"varint,3,opt,name=found,proto3" json:"found,omitempty"`
-	Supported        bool                      `protobuf:"varint,4,opt,name=supported,proto3" json:"supported,omitempty"`
-	Online           bool                      `protobuf:"varint,5,opt,name=online,proto3" json:"online,omitempty"`
 	PollState        MachinePollState          `protobuf:"varint,6,opt,name=poll_state,json=pollState,proto3,enum=remoteagent.core.v1.MachinePollState" json:"poll_state,omitempty"`
 	Dim              bool                      `protobuf:"varint,7,opt,name=dim,proto3" json:"dim,omitempty"`
 	StatusDot        MachineStatusDot          `protobuf:"varint,8,opt,name=status_dot,json=statusDot,proto3,enum=remoteagent.core.v1.MachineStatusDot" json:"status_dot,omitempty"`
@@ -1879,6 +1889,8 @@ type MachineStatusViewModel struct {
 	UptimeText       *Text                     `protobuf:"bytes,17,opt,name=uptime_text,json=uptimeText,proto3" json:"uptime_text,omitempty"`
 	BatteryText      *Text                     `protobuf:"bytes,18,opt,name=battery_text,json=batteryText,proto3" json:"battery_text,omitempty"`
 	ModelUsage       *MachineModelUsagePreview `protobuf:"bytes,19,opt,name=model_usage,json=modelUsage,proto3" json:"model_usage,omitempty"`
+	ScreenState      MachineStatusScreenState  `protobuf:"varint,20,opt,name=screen_state,json=screenState,proto3,enum=remoteagent.core.v1.MachineStatusScreenState" json:"screen_state,omitempty"`
+	MainMetric       MachineChartKind          `protobuf:"varint,21,opt,name=main_metric,json=mainMetric,proto3,enum=remoteagent.core.v1.MachineChartKind" json:"main_metric,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1930,20 +1942,6 @@ func (x *MachineStatusViewModel) GetMachineName() string {
 func (x *MachineStatusViewModel) GetFound() bool {
 	if x != nil {
 		return x.Found
-	}
-	return false
-}
-
-func (x *MachineStatusViewModel) GetSupported() bool {
-	if x != nil {
-		return x.Supported
-	}
-	return false
-}
-
-func (x *MachineStatusViewModel) GetOnline() bool {
-	if x != nil {
-		return x.Online
 	}
 	return false
 }
@@ -2044,6 +2042,20 @@ func (x *MachineStatusViewModel) GetModelUsage() *MachineModelUsagePreview {
 		return x.ModelUsage
 	}
 	return nil
+}
+
+func (x *MachineStatusViewModel) GetScreenState() MachineStatusScreenState {
+	if x != nil {
+		return x.ScreenState
+	}
+	return MachineStatusScreenState_MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED
+}
+
+func (x *MachineStatusViewModel) GetMainMetric() MachineChartKind {
+	if x != nil {
+		return x.MainMetric
+	}
+	return MachineChartKind_MACHINE_CHART_KIND_UNSPECIFIED
 }
 
 type DiskReminderView struct {
@@ -2879,19 +2891,72 @@ func (x *MachineStatusTabEvent) GetTab() MachineUsageTab {
 	return MachineUsageTab_MACHINE_USAGE_TAB_UNSPECIFIED
 }
 
+type MachineStatusMainMetricEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Metric        MachineChartKind       `protobuf:"varint,2,opt,name=metric,proto3,enum=remoteagent.core.v1.MachineChartKind" json:"metric,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MachineStatusMainMetricEvent) Reset() {
+	*x = MachineStatusMainMetricEvent{}
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MachineStatusMainMetricEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MachineStatusMainMetricEvent) ProtoMessage() {}
+
+func (x *MachineStatusMainMetricEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MachineStatusMainMetricEvent.ProtoReflect.Descriptor instead.
+func (*MachineStatusMainMetricEvent) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *MachineStatusMainMetricEvent) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
+func (x *MachineStatusMainMetricEvent) GetMetric() MachineChartKind {
+	if x != nil {
+		return x.Metric
+	}
+	return MachineChartKind_MACHINE_CHART_KIND_UNSPECIFIED
+}
+
 type MachineStatusScrubEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	Kind          MachineChartKind       `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.MachineChartKind" json:"kind,omitempty"`
 	PointIndex    int32                  `protobuf:"varint,3,opt,name=point_index,json=pointIndex,proto3" json:"point_index,omitempty"`
 	Clear         bool                   `protobuf:"varint,4,opt,name=clear,proto3" json:"clear,omitempty"`
+	StepDelta     int32                  `protobuf:"varint,5,opt,name=step_delta,json=stepDelta,proto3" json:"step_delta,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *MachineStatusScrubEvent) Reset() {
 	*x = MachineStatusScrubEvent{}
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2903,7 +2968,7 @@ func (x *MachineStatusScrubEvent) String() string {
 func (*MachineStatusScrubEvent) ProtoMessage() {}
 
 func (x *MachineStatusScrubEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[23]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2916,7 +2981,7 @@ func (x *MachineStatusScrubEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineStatusScrubEvent.ProtoReflect.Descriptor instead.
 func (*MachineStatusScrubEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{23}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *MachineStatusScrubEvent) GetMachineId() string {
@@ -2947,6 +3012,13 @@ func (x *MachineStatusScrubEvent) GetClear() bool {
 	return false
 }
 
+func (x *MachineStatusScrubEvent) GetStepDelta() int32 {
+	if x != nil {
+		return x.StepDelta
+	}
+	return 0
+}
+
 type MachineStatusCleanupEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -2956,7 +3028,7 @@ type MachineStatusCleanupEvent struct {
 
 func (x *MachineStatusCleanupEvent) Reset() {
 	*x = MachineStatusCleanupEvent{}
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2968,7 +3040,7 @@ func (x *MachineStatusCleanupEvent) String() string {
 func (*MachineStatusCleanupEvent) ProtoMessage() {}
 
 func (x *MachineStatusCleanupEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[24]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2981,7 +3053,7 @@ func (x *MachineStatusCleanupEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineStatusCleanupEvent.ProtoReflect.Descriptor instead.
 func (*MachineStatusCleanupEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{24}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *MachineStatusCleanupEvent) GetMachineId() string {
@@ -3001,7 +3073,7 @@ type MachineStatusPollTickEvent struct {
 
 func (x *MachineStatusPollTickEvent) Reset() {
 	*x = MachineStatusPollTickEvent{}
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3013,7 +3085,7 @@ func (x *MachineStatusPollTickEvent) String() string {
 func (*MachineStatusPollTickEvent) ProtoMessage() {}
 
 func (x *MachineStatusPollTickEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[25]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3026,7 +3098,7 @@ func (x *MachineStatusPollTickEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MachineStatusPollTickEvent.ProtoReflect.Descriptor instead.
 func (*MachineStatusPollTickEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{25}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *MachineStatusPollTickEvent) GetMachineId() string {
@@ -3055,7 +3127,7 @@ type ScheduleMachinePollEffect struct {
 
 func (x *ScheduleMachinePollEffect) Reset() {
 	*x = ScheduleMachinePollEffect{}
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3067,7 +3139,7 @@ func (x *ScheduleMachinePollEffect) String() string {
 func (*ScheduleMachinePollEffect) ProtoMessage() {}
 
 func (x *ScheduleMachinePollEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[26]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3080,7 +3152,7 @@ func (x *ScheduleMachinePollEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduleMachinePollEffect.ProtoReflect.Descriptor instead.
 func (*ScheduleMachinePollEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{26}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ScheduleMachinePollEffect) GetMachineId() string {
@@ -3124,7 +3196,7 @@ type PrepareCleanupSessionEffect struct {
 
 func (x *PrepareCleanupSessionEffect) Reset() {
 	*x = PrepareCleanupSessionEffect{}
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3136,7 +3208,7 @@ func (x *PrepareCleanupSessionEffect) String() string {
 func (*PrepareCleanupSessionEffect) ProtoMessage() {}
 
 func (x *PrepareCleanupSessionEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[27]
+	mi := &file_remoteagent_core_v1_machine_view_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3149,7 +3221,7 @@ func (x *PrepareCleanupSessionEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrepareCleanupSessionEffect.ProtoReflect.Descriptor instead.
 func (*PrepareCleanupSessionEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{27}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *PrepareCleanupSessionEffect) GetMachineId() string {
@@ -3241,7 +3313,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x05value\x18\a \x01(\x01R\x05value\x12\x1d\n" +
 	"\n" +
 	"value_text\x18\b \x01(\tR\tvalueText\x12\x12\n" +
-	"\x04unit\x18\t \x01(\tR\x04unitJ\x04\b\x02\x10\x03R\bheadline\"\xd1\x05\n" +
+	"\x04unit\x18\t \x01(\tR\x04unitJ\x04\b\x02\x10\x03R\bheadline\"\xaa\x05\n" +
 	"\x14MachineMemorySection\x12\x1b\n" +
 	"\thas_value\x18\x01 \x01(\bR\bhasValue\x123\n" +
 	"\acaption\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\acaption\x12D\n" +
@@ -3250,8 +3322,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x15has_pressure_position\x18\x06 \x01(\bR\x13hasPressurePosition\x12+\n" +
 	"\x11pressure_position\x18\a \x01(\x01R\x10pressurePosition\x128\n" +
 	"\n" +
-	"total_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\ttotalText\x126\n" +
-	"\tswap_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\bswapText\x128\n" +
+	"total_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\ttotalText\x128\n" +
 	"\n" +
 	"a11y_label\x18\n" +
 	" \x01(\v2\x19.remoteagent.core.v1.TextR\ta11yLabel\x12;\n" +
@@ -3263,7 +3334,8 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\n" +
 	"used_bytes\x18\x0f \x01(\x04R\tusedBytes\x12\x1f\n" +
 	"\vtotal_bytes\x18\x10 \x01(\x04R\n" +
-	"totalBytesJ\x04\b\x02\x10\x03R\bheadline\"\xf4\x06\n" +
+	"totalBytesJ\x04\b\x02\x10\x03J\x04\b\t\x10\n" +
+	"R\bheadlineR\tswap_text\"\xf4\x06\n" +
 	"\x12MachineDiskSection\x12\x1b\n" +
 	"\thas_value\x18\x01 \x01(\bR\bhasValue\x123\n" +
 	"\acaption\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\acaption\x12<\n" +
@@ -3287,22 +3359,19 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x04unit\x18\x11 \x01(\tR\x04unit\x12'\n" +
 	"\x0favailable_bytes\x18\x12 \x01(\x04R\x0eavailableBytes\x12\x1f\n" +
 	"\vtotal_bytes\x18\x13 \x01(\x04R\n" +
-	"totalBytesJ\x04\b\x02\x10\x03R\bheadline\"\xfd\x03\n" +
+	"totalBytesJ\x04\b\x02\x10\x03R\bheadline\"\xbd\x03\n" +
 	"\x0fMachineUsageRow\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12/\n" +
 	"\x05title\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x127\n" +
-	"\tsecondary\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\tsecondary\x12\x1f\n" +
-	"\vcpu_percent\x18\x04 \x01(\x01R\n" +
-	"cpuPercent\x12!\n" +
-	"\fmemory_bytes\x18\x05 \x01(\x04R\vmemoryBytes\x12+\n" +
+	"\tsecondary\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\tsecondary\x12+\n" +
 	"\x05agent\x18\x06 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x1d\n" +
 	"\n" +
-	"session_id\x18\a \x01(\tR\tsessionId\x12(\n" +
-	"\x10cpu_bar_fraction\x18\b \x01(\x01R\x0ecpuBarFraction\x12.\n" +
-	"\x13memory_bar_fraction\x18\t \x01(\x01R\x11memoryBarFraction\x12?\n" +
-	"\x0ecpu_value_text\x18\n" +
-	" \x01(\v2\x19.remoteagent.core.v1.TextR\fcpuValueText\x12E\n" +
-	"\x11memory_value_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x0fmemoryValueText\"\xd5\x01\n" +
+	"session_id\x18\a \x01(\tR\tsessionId\x12!\n" +
+	"\fbar_fraction\x18\f \x01(\x01R\vbarFraction\x128\n" +
+	"\n" +
+	"value_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\tvalueTextJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\vcpu_percentR\fmemory_bytesR\x10cpu_bar_fractionR\x13memory_bar_fractionR\x0ecpu_value_textR\x11memory_value_text\"\xd5\x01\n" +
 	"\x16MachineTopUsageSection\x12G\n" +
 	"\fselected_tab\x18\x01 \x01(\x0e2$.remoteagent.core.v1.MachineUsageTabR\vselectedTab\x128\n" +
 	"\x04rows\x18\x02 \x03(\v2$.remoteagent.core.v1.MachineUsageRowR\x04rows\x128\n" +
@@ -3340,14 +3409,12 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\n" +
 	"empty_text\x18\n" +
 	" \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\x12<\n" +
-	"\fwindow_label\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\vwindowLabel\"\xf3\a\n" +
+	"\fwindow_label\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\vwindowLabel\"\xf6\b\n" +
 	"\x16MachineStatusViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
 	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12\x14\n" +
-	"\x05found\x18\x03 \x01(\bR\x05found\x12\x1c\n" +
-	"\tsupported\x18\x04 \x01(\bR\tsupported\x12\x16\n" +
-	"\x06online\x18\x05 \x01(\bR\x06online\x12D\n" +
+	"\x05found\x18\x03 \x01(\bR\x05found\x12D\n" +
 	"\n" +
 	"poll_state\x18\x06 \x01(\x0e2%.remoteagent.core.v1.MachinePollStateR\tpollState\x12\x10\n" +
 	"\x03dim\x18\a \x01(\bR\x03dim\x12D\n" +
@@ -3367,7 +3434,10 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"uptimeText\x12<\n" +
 	"\fbattery_text\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\vbatteryText\x12N\n" +
 	"\vmodel_usage\x18\x13 \x01(\v2-.remoteagent.core.v1.MachineModelUsagePreviewR\n" +
-	"modelUsage\"\xbb\x02\n" +
+	"modelUsage\x12P\n" +
+	"\fscreen_state\x18\x14 \x01(\x0e2-.remoteagent.core.v1.MachineStatusScreenStateR\vscreenState\x12F\n" +
+	"\vmain_metric\x18\x15 \x01(\x0e2%.remoteagent.core.v1.MachineChartKindR\n" +
+	"mainMetricJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\tsupportedR\x06online\"\xbb\x02\n" +
 	"\x10DiskReminderView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
@@ -3462,14 +3532,20 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x15MachineStatusTabEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x126\n" +
-	"\x03tab\x18\x02 \x01(\x0e2$.remoteagent.core.v1.MachineUsageTabR\x03tab\"\xaa\x01\n" +
+	"\x03tab\x18\x02 \x01(\x0e2$.remoteagent.core.v1.MachineUsageTabR\x03tab\"|\n" +
+	"\x1cMachineStatusMainMetricEvent\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\x12=\n" +
+	"\x06metric\x18\x02 \x01(\x0e2%.remoteagent.core.v1.MachineChartKindR\x06metric\"\xc9\x01\n" +
 	"\x17MachineStatusScrubEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x129\n" +
 	"\x04kind\x18\x02 \x01(\x0e2%.remoteagent.core.v1.MachineChartKindR\x04kind\x12\x1f\n" +
 	"\vpoint_index\x18\x03 \x01(\x05R\n" +
 	"pointIndex\x12\x14\n" +
-	"\x05clear\x18\x04 \x01(\bR\x05clear\":\n" +
+	"\x05clear\x18\x04 \x01(\bR\x05clear\x12\x1d\n" +
+	"\n" +
+	"step_delta\x18\x05 \x01(\x05R\tstepDelta\":\n" +
 	"\x19MachineStatusCleanupEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\"[\n" +
@@ -3501,7 +3577,12 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x1aMACHINE_POLL_STATE_LOADING\x10\x01\x12\x1b\n" +
 	"\x17MACHINE_POLL_STATE_LIVE\x10\x02\x12\x1c\n" +
 	"\x18MACHINE_POLL_STATE_STALE\x10\x03\x12\"\n" +
-	"\x1eMACHINE_POLL_STATE_UNAVAILABLE\x10\x04*\x8b\x01\n" +
+	"\x1eMACHINE_POLL_STATE_UNAVAILABLE\x10\x04*\xc4\x01\n" +
+	"\x18MachineStatusScreenState\x12+\n" +
+	"'MACHINE_STATUS_SCREEN_STATE_UNSPECIFIED\x10\x00\x12'\n" +
+	"#MACHINE_STATUS_SCREEN_STATE_LOADING\x10\x01\x12+\n" +
+	"'MACHINE_STATUS_SCREEN_STATE_UNAVAILABLE\x10\x02\x12%\n" +
+	"!MACHINE_STATUS_SCREEN_STATE_READY\x10\x03*\x8b\x01\n" +
 	"\x0fMachinePollMode\x12!\n" +
 	"\x1dMACHINE_POLL_MODE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15MACHINE_POLL_MODE_OFF\x10\x01\x12\x1a\n" +
@@ -3565,148 +3646,151 @@ func file_remoteagent_core_v1_machine_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_machine_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_machine_view_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
-var file_remoteagent_core_v1_machine_view_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_remoteagent_core_v1_machine_view_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
+var file_remoteagent_core_v1_machine_view_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
 var file_remoteagent_core_v1_machine_view_proto_goTypes = []any{
-	(MachinePollState)(0),               // 0: remoteagent.core.v1.MachinePollState
-	(MachinePollMode)(0),                // 1: remoteagent.core.v1.MachinePollMode
-	(MachineStatusDot)(0),               // 2: remoteagent.core.v1.MachineStatusDot
-	(MachinePressureTone)(0),            // 3: remoteagent.core.v1.MachinePressureTone
-	(DiskPressureState)(0),              // 4: remoteagent.core.v1.DiskPressureState
-	(MachineUsageTab)(0),                // 5: remoteagent.core.v1.MachineUsageTab
-	(MachineChartKind)(0),               // 6: remoteagent.core.v1.MachineChartKind
-	(MachineRingKind)(0),                // 7: remoteagent.core.v1.MachineRingKind
-	(MachineRingTone)(0),                // 8: remoteagent.core.v1.MachineRingTone
-	(QuotaTone)(0),                      // 9: remoteagent.core.v1.QuotaTone
-	(QuotaBannerSeverity)(0),            // 10: remoteagent.core.v1.QuotaBannerSeverity
-	(*MachineStatusScreenRequest)(nil),  // 11: remoteagent.core.v1.MachineStatusScreenRequest
-	(*MachineRingView)(nil),             // 12: remoteagent.core.v1.MachineRingView
-	(*MachineChartPoint)(nil),           // 13: remoteagent.core.v1.MachineChartPoint
-	(*MachineChartView)(nil),            // 14: remoteagent.core.v1.MachineChartView
-	(*MachineCpuSection)(nil),           // 15: remoteagent.core.v1.MachineCpuSection
-	(*MachineMemorySection)(nil),        // 16: remoteagent.core.v1.MachineMemorySection
-	(*MachineDiskSection)(nil),          // 17: remoteagent.core.v1.MachineDiskSection
-	(*MachineUsageRow)(nil),             // 18: remoteagent.core.v1.MachineUsageRow
-	(*MachineTopUsageSection)(nil),      // 19: remoteagent.core.v1.MachineTopUsageSection
-	(*MachineModelUsageRow)(nil),        // 20: remoteagent.core.v1.MachineModelUsageRow
-	(*MachineModelUsagePreview)(nil),    // 21: remoteagent.core.v1.MachineModelUsagePreview
-	(*MachineStatusViewModel)(nil),      // 22: remoteagent.core.v1.MachineStatusViewModel
-	(*DiskReminderView)(nil),            // 23: remoteagent.core.v1.DiskReminderView
-	(*QuotaScreenRequest)(nil),          // 24: remoteagent.core.v1.QuotaScreenRequest
-	(*QuotaBannerView)(nil),             // 25: remoteagent.core.v1.QuotaBannerView
-	(*QuotaRowView)(nil),                // 26: remoteagent.core.v1.QuotaRowView
-	(*QuotaWindowGroupView)(nil),        // 27: remoteagent.core.v1.QuotaWindowGroupView
-	(*QuotaAccountGroupView)(nil),       // 28: remoteagent.core.v1.QuotaAccountGroupView
-	(*QuotaCliSection)(nil),             // 29: remoteagent.core.v1.QuotaCliSection
-	(*QuotaViewModel)(nil),              // 30: remoteagent.core.v1.QuotaViewModel
-	(*MachineStatusWatchEvent)(nil),     // 31: remoteagent.core.v1.MachineStatusWatchEvent
-	(*MachineStatusRetryEvent)(nil),     // 32: remoteagent.core.v1.MachineStatusRetryEvent
-	(*MachineStatusTabEvent)(nil),       // 33: remoteagent.core.v1.MachineStatusTabEvent
-	(*MachineStatusScrubEvent)(nil),     // 34: remoteagent.core.v1.MachineStatusScrubEvent
-	(*MachineStatusCleanupEvent)(nil),   // 35: remoteagent.core.v1.MachineStatusCleanupEvent
-	(*MachineStatusPollTickEvent)(nil),  // 36: remoteagent.core.v1.MachineStatusPollTickEvent
-	(*ScheduleMachinePollEffect)(nil),   // 37: remoteagent.core.v1.ScheduleMachinePollEffect
-	(*PrepareCleanupSessionEffect)(nil), // 38: remoteagent.core.v1.PrepareCleanupSessionEffect
-	(*Text)(nil),                        // 39: remoteagent.core.v1.Text
-	(v1.Agent)(0),                       // 40: remoteagent.v1.Agent
+	(MachinePollState)(0),                // 0: remoteagent.core.v1.MachinePollState
+	(MachineStatusScreenState)(0),        // 1: remoteagent.core.v1.MachineStatusScreenState
+	(MachinePollMode)(0),                 // 2: remoteagent.core.v1.MachinePollMode
+	(MachineStatusDot)(0),                // 3: remoteagent.core.v1.MachineStatusDot
+	(MachinePressureTone)(0),             // 4: remoteagent.core.v1.MachinePressureTone
+	(DiskPressureState)(0),               // 5: remoteagent.core.v1.DiskPressureState
+	(MachineUsageTab)(0),                 // 6: remoteagent.core.v1.MachineUsageTab
+	(MachineChartKind)(0),                // 7: remoteagent.core.v1.MachineChartKind
+	(MachineRingKind)(0),                 // 8: remoteagent.core.v1.MachineRingKind
+	(MachineRingTone)(0),                 // 9: remoteagent.core.v1.MachineRingTone
+	(QuotaTone)(0),                       // 10: remoteagent.core.v1.QuotaTone
+	(QuotaBannerSeverity)(0),             // 11: remoteagent.core.v1.QuotaBannerSeverity
+	(*MachineStatusScreenRequest)(nil),   // 12: remoteagent.core.v1.MachineStatusScreenRequest
+	(*MachineRingView)(nil),              // 13: remoteagent.core.v1.MachineRingView
+	(*MachineChartPoint)(nil),            // 14: remoteagent.core.v1.MachineChartPoint
+	(*MachineChartView)(nil),             // 15: remoteagent.core.v1.MachineChartView
+	(*MachineCpuSection)(nil),            // 16: remoteagent.core.v1.MachineCpuSection
+	(*MachineMemorySection)(nil),         // 17: remoteagent.core.v1.MachineMemorySection
+	(*MachineDiskSection)(nil),           // 18: remoteagent.core.v1.MachineDiskSection
+	(*MachineUsageRow)(nil),              // 19: remoteagent.core.v1.MachineUsageRow
+	(*MachineTopUsageSection)(nil),       // 20: remoteagent.core.v1.MachineTopUsageSection
+	(*MachineModelUsageRow)(nil),         // 21: remoteagent.core.v1.MachineModelUsageRow
+	(*MachineModelUsagePreview)(nil),     // 22: remoteagent.core.v1.MachineModelUsagePreview
+	(*MachineStatusViewModel)(nil),       // 23: remoteagent.core.v1.MachineStatusViewModel
+	(*DiskReminderView)(nil),             // 24: remoteagent.core.v1.DiskReminderView
+	(*QuotaScreenRequest)(nil),           // 25: remoteagent.core.v1.QuotaScreenRequest
+	(*QuotaBannerView)(nil),              // 26: remoteagent.core.v1.QuotaBannerView
+	(*QuotaRowView)(nil),                 // 27: remoteagent.core.v1.QuotaRowView
+	(*QuotaWindowGroupView)(nil),         // 28: remoteagent.core.v1.QuotaWindowGroupView
+	(*QuotaAccountGroupView)(nil),        // 29: remoteagent.core.v1.QuotaAccountGroupView
+	(*QuotaCliSection)(nil),              // 30: remoteagent.core.v1.QuotaCliSection
+	(*QuotaViewModel)(nil),               // 31: remoteagent.core.v1.QuotaViewModel
+	(*MachineStatusWatchEvent)(nil),      // 32: remoteagent.core.v1.MachineStatusWatchEvent
+	(*MachineStatusRetryEvent)(nil),      // 33: remoteagent.core.v1.MachineStatusRetryEvent
+	(*MachineStatusTabEvent)(nil),        // 34: remoteagent.core.v1.MachineStatusTabEvent
+	(*MachineStatusMainMetricEvent)(nil), // 35: remoteagent.core.v1.MachineStatusMainMetricEvent
+	(*MachineStatusScrubEvent)(nil),      // 36: remoteagent.core.v1.MachineStatusScrubEvent
+	(*MachineStatusCleanupEvent)(nil),    // 37: remoteagent.core.v1.MachineStatusCleanupEvent
+	(*MachineStatusPollTickEvent)(nil),   // 38: remoteagent.core.v1.MachineStatusPollTickEvent
+	(*ScheduleMachinePollEffect)(nil),    // 39: remoteagent.core.v1.ScheduleMachinePollEffect
+	(*PrepareCleanupSessionEffect)(nil),  // 40: remoteagent.core.v1.PrepareCleanupSessionEffect
+	(*Text)(nil),                         // 41: remoteagent.core.v1.Text
+	(v1.Agent)(0),                        // 42: remoteagent.v1.Agent
 }
 var file_remoteagent_core_v1_machine_view_proto_depIdxs = []int32{
-	7,  // 0: remoteagent.core.v1.MachineRingView.kind:type_name -> remoteagent.core.v1.MachineRingKind
-	39, // 1: remoteagent.core.v1.MachineRingView.label:type_name -> remoteagent.core.v1.Text
-	39, // 2: remoteagent.core.v1.MachineRingView.value_text:type_name -> remoteagent.core.v1.Text
-	8,  // 3: remoteagent.core.v1.MachineRingView.tone:type_name -> remoteagent.core.v1.MachineRingTone
-	39, // 4: remoteagent.core.v1.MachineRingView.a11y_label:type_name -> remoteagent.core.v1.Text
-	13, // 5: remoteagent.core.v1.MachineChartView.points:type_name -> remoteagent.core.v1.MachineChartPoint
-	39, // 6: remoteagent.core.v1.MachineChartView.scrub_age:type_name -> remoteagent.core.v1.Text
-	39, // 7: remoteagent.core.v1.MachineChartView.a11y_summary:type_name -> remoteagent.core.v1.Text
-	39, // 8: remoteagent.core.v1.MachineChartView.scrub_a11y_value:type_name -> remoteagent.core.v1.Text
-	39, // 9: remoteagent.core.v1.MachineCpuSection.detail:type_name -> remoteagent.core.v1.Text
-	39, // 10: remoteagent.core.v1.MachineCpuSection.detail2:type_name -> remoteagent.core.v1.Text
-	39, // 11: remoteagent.core.v1.MachineCpuSection.a11y_label:type_name -> remoteagent.core.v1.Text
-	14, // 12: remoteagent.core.v1.MachineCpuSection.chart:type_name -> remoteagent.core.v1.MachineChartView
-	39, // 13: remoteagent.core.v1.MachineMemorySection.caption:type_name -> remoteagent.core.v1.Text
-	3,  // 14: remoteagent.core.v1.MachineMemorySection.pressure:type_name -> remoteagent.core.v1.MachinePressureTone
-	39, // 15: remoteagent.core.v1.MachineMemorySection.pressure_text:type_name -> remoteagent.core.v1.Text
-	39, // 16: remoteagent.core.v1.MachineMemorySection.total_text:type_name -> remoteagent.core.v1.Text
-	39, // 17: remoteagent.core.v1.MachineMemorySection.swap_text:type_name -> remoteagent.core.v1.Text
-	39, // 18: remoteagent.core.v1.MachineMemorySection.a11y_label:type_name -> remoteagent.core.v1.Text
-	14, // 19: remoteagent.core.v1.MachineMemorySection.chart:type_name -> remoteagent.core.v1.MachineChartView
-	39, // 20: remoteagent.core.v1.MachineDiskSection.caption:type_name -> remoteagent.core.v1.Text
-	4,  // 21: remoteagent.core.v1.MachineDiskSection.state:type_name -> remoteagent.core.v1.DiskPressureState
-	39, // 22: remoteagent.core.v1.MachineDiskSection.state_badge:type_name -> remoteagent.core.v1.Text
-	39, // 23: remoteagent.core.v1.MachineDiskSection.detail:type_name -> remoteagent.core.v1.Text
-	39, // 24: remoteagent.core.v1.MachineDiskSection.detail2:type_name -> remoteagent.core.v1.Text
-	39, // 25: remoteagent.core.v1.MachineDiskSection.cleanup_action_label:type_name -> remoteagent.core.v1.Text
-	39, // 26: remoteagent.core.v1.MachineDiskSection.agent_usage_label:type_name -> remoteagent.core.v1.Text
-	39, // 27: remoteagent.core.v1.MachineDiskSection.agent_usage_value:type_name -> remoteagent.core.v1.Text
-	39, // 28: remoteagent.core.v1.MachineDiskSection.a11y_label:type_name -> remoteagent.core.v1.Text
-	39, // 29: remoteagent.core.v1.MachineUsageRow.title:type_name -> remoteagent.core.v1.Text
-	39, // 30: remoteagent.core.v1.MachineUsageRow.secondary:type_name -> remoteagent.core.v1.Text
-	40, // 31: remoteagent.core.v1.MachineUsageRow.agent:type_name -> remoteagent.v1.Agent
-	39, // 32: remoteagent.core.v1.MachineUsageRow.cpu_value_text:type_name -> remoteagent.core.v1.Text
-	39, // 33: remoteagent.core.v1.MachineUsageRow.memory_value_text:type_name -> remoteagent.core.v1.Text
-	5,  // 34: remoteagent.core.v1.MachineTopUsageSection.selected_tab:type_name -> remoteagent.core.v1.MachineUsageTab
-	18, // 35: remoteagent.core.v1.MachineTopUsageSection.rows:type_name -> remoteagent.core.v1.MachineUsageRow
-	39, // 36: remoteagent.core.v1.MachineTopUsageSection.empty_text:type_name -> remoteagent.core.v1.Text
-	40, // 37: remoteagent.core.v1.MachineModelUsageRow.agent:type_name -> remoteagent.v1.Agent
-	39, // 38: remoteagent.core.v1.MachineModelUsageRow.title_text:type_name -> remoteagent.core.v1.Text
-	39, // 39: remoteagent.core.v1.MachineModelUsageRow.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	39, // 40: remoteagent.core.v1.MachineModelUsageRow.meta_text:type_name -> remoteagent.core.v1.Text
-	20, // 41: remoteagent.core.v1.MachineModelUsagePreview.rows:type_name -> remoteagent.core.v1.MachineModelUsageRow
-	39, // 42: remoteagent.core.v1.MachineModelUsagePreview.unsupported_footnote:type_name -> remoteagent.core.v1.Text
-	39, // 43: remoteagent.core.v1.MachineModelUsagePreview.empty_text:type_name -> remoteagent.core.v1.Text
-	39, // 44: remoteagent.core.v1.MachineModelUsagePreview.window_label:type_name -> remoteagent.core.v1.Text
-	0,  // 45: remoteagent.core.v1.MachineStatusViewModel.poll_state:type_name -> remoteagent.core.v1.MachinePollState
-	2,  // 46: remoteagent.core.v1.MachineStatusViewModel.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	39, // 47: remoteagent.core.v1.MachineStatusViewModel.status_badge:type_name -> remoteagent.core.v1.Text
-	39, // 48: remoteagent.core.v1.MachineStatusViewModel.unavailable_title:type_name -> remoteagent.core.v1.Text
-	12, // 49: remoteagent.core.v1.MachineStatusViewModel.rings:type_name -> remoteagent.core.v1.MachineRingView
-	15, // 50: remoteagent.core.v1.MachineStatusViewModel.cpu:type_name -> remoteagent.core.v1.MachineCpuSection
-	16, // 51: remoteagent.core.v1.MachineStatusViewModel.memory:type_name -> remoteagent.core.v1.MachineMemorySection
-	17, // 52: remoteagent.core.v1.MachineStatusViewModel.disk:type_name -> remoteagent.core.v1.MachineDiskSection
-	19, // 53: remoteagent.core.v1.MachineStatusViewModel.top_usage:type_name -> remoteagent.core.v1.MachineTopUsageSection
-	39, // 54: remoteagent.core.v1.MachineStatusViewModel.uptime_text:type_name -> remoteagent.core.v1.Text
-	39, // 55: remoteagent.core.v1.MachineStatusViewModel.battery_text:type_name -> remoteagent.core.v1.Text
-	21, // 56: remoteagent.core.v1.MachineStatusViewModel.model_usage:type_name -> remoteagent.core.v1.MachineModelUsagePreview
-	39, // 57: remoteagent.core.v1.DiskReminderView.title:type_name -> remoteagent.core.v1.Text
-	39, // 58: remoteagent.core.v1.DiskReminderView.detail:type_name -> remoteagent.core.v1.Text
-	39, // 59: remoteagent.core.v1.DiskReminderView.action_label:type_name -> remoteagent.core.v1.Text
-	40, // 60: remoteagent.core.v1.QuotaScreenRequest.filter_agent:type_name -> remoteagent.v1.Agent
-	10, // 61: remoteagent.core.v1.QuotaBannerView.severity:type_name -> remoteagent.core.v1.QuotaBannerSeverity
-	39, // 62: remoteagent.core.v1.QuotaBannerView.message:type_name -> remoteagent.core.v1.Text
-	40, // 63: remoteagent.core.v1.QuotaBannerView.agent:type_name -> remoteagent.v1.Agent
-	39, // 64: remoteagent.core.v1.QuotaRowView.label:type_name -> remoteagent.core.v1.Text
-	9,  // 65: remoteagent.core.v1.QuotaRowView.tone:type_name -> remoteagent.core.v1.QuotaTone
-	39, // 66: remoteagent.core.v1.QuotaRowView.remaining_text:type_name -> remoteagent.core.v1.Text
-	39, // 67: remoteagent.core.v1.QuotaRowView.meta_text:type_name -> remoteagent.core.v1.Text
-	26, // 68: remoteagent.core.v1.QuotaWindowGroupView.rows:type_name -> remoteagent.core.v1.QuotaRowView
-	39, // 69: remoteagent.core.v1.QuotaWindowGroupView.header_text:type_name -> remoteagent.core.v1.Text
-	39, // 70: remoteagent.core.v1.QuotaAccountGroupView.status_text:type_name -> remoteagent.core.v1.Text
-	39, // 71: remoteagent.core.v1.QuotaAccountGroupView.freshness_text:type_name -> remoteagent.core.v1.Text
-	39, // 72: remoteagent.core.v1.QuotaAccountGroupView.error_text:type_name -> remoteagent.core.v1.Text
-	27, // 73: remoteagent.core.v1.QuotaAccountGroupView.groups:type_name -> remoteagent.core.v1.QuotaWindowGroupView
-	39, // 74: remoteagent.core.v1.QuotaAccountGroupView.header_text:type_name -> remoteagent.core.v1.Text
-	39, // 75: remoteagent.core.v1.QuotaAccountGroupView.empty_title:type_name -> remoteagent.core.v1.Text
-	39, // 76: remoteagent.core.v1.QuotaAccountGroupView.empty_detail:type_name -> remoteagent.core.v1.Text
-	40, // 77: remoteagent.core.v1.QuotaCliSection.agent:type_name -> remoteagent.v1.Agent
-	28, // 78: remoteagent.core.v1.QuotaCliSection.accounts:type_name -> remoteagent.core.v1.QuotaAccountGroupView
-	39, // 79: remoteagent.core.v1.QuotaCliSection.summary_primary_text:type_name -> remoteagent.core.v1.Text
-	39, // 80: remoteagent.core.v1.QuotaCliSection.summary_window_text:type_name -> remoteagent.core.v1.Text
-	39, // 81: remoteagent.core.v1.QuotaViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
-	25, // 82: remoteagent.core.v1.QuotaViewModel.banner:type_name -> remoteagent.core.v1.QuotaBannerView
-	29, // 83: remoteagent.core.v1.QuotaViewModel.sections:type_name -> remoteagent.core.v1.QuotaCliSection
-	39, // 84: remoteagent.core.v1.QuotaViewModel.footer_note:type_name -> remoteagent.core.v1.Text
-	39, // 85: remoteagent.core.v1.QuotaViewModel.empty_text:type_name -> remoteagent.core.v1.Text
-	39, // 86: remoteagent.core.v1.QuotaViewModel.subtitle:type_name -> remoteagent.core.v1.Text
-	1,  // 87: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
-	5,  // 88: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
-	6,  // 89: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
-	39, // 90: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
-	91, // [91:91] is the sub-list for method output_type
-	91, // [91:91] is the sub-list for method input_type
-	91, // [91:91] is the sub-list for extension type_name
-	91, // [91:91] is the sub-list for extension extendee
-	0,  // [0:91] is the sub-list for field type_name
+	8,  // 0: remoteagent.core.v1.MachineRingView.kind:type_name -> remoteagent.core.v1.MachineRingKind
+	41, // 1: remoteagent.core.v1.MachineRingView.label:type_name -> remoteagent.core.v1.Text
+	41, // 2: remoteagent.core.v1.MachineRingView.value_text:type_name -> remoteagent.core.v1.Text
+	9,  // 3: remoteagent.core.v1.MachineRingView.tone:type_name -> remoteagent.core.v1.MachineRingTone
+	41, // 4: remoteagent.core.v1.MachineRingView.a11y_label:type_name -> remoteagent.core.v1.Text
+	14, // 5: remoteagent.core.v1.MachineChartView.points:type_name -> remoteagent.core.v1.MachineChartPoint
+	41, // 6: remoteagent.core.v1.MachineChartView.scrub_age:type_name -> remoteagent.core.v1.Text
+	41, // 7: remoteagent.core.v1.MachineChartView.a11y_summary:type_name -> remoteagent.core.v1.Text
+	41, // 8: remoteagent.core.v1.MachineChartView.scrub_a11y_value:type_name -> remoteagent.core.v1.Text
+	41, // 9: remoteagent.core.v1.MachineCpuSection.detail:type_name -> remoteagent.core.v1.Text
+	41, // 10: remoteagent.core.v1.MachineCpuSection.detail2:type_name -> remoteagent.core.v1.Text
+	41, // 11: remoteagent.core.v1.MachineCpuSection.a11y_label:type_name -> remoteagent.core.v1.Text
+	15, // 12: remoteagent.core.v1.MachineCpuSection.chart:type_name -> remoteagent.core.v1.MachineChartView
+	41, // 13: remoteagent.core.v1.MachineMemorySection.caption:type_name -> remoteagent.core.v1.Text
+	4,  // 14: remoteagent.core.v1.MachineMemorySection.pressure:type_name -> remoteagent.core.v1.MachinePressureTone
+	41, // 15: remoteagent.core.v1.MachineMemorySection.pressure_text:type_name -> remoteagent.core.v1.Text
+	41, // 16: remoteagent.core.v1.MachineMemorySection.total_text:type_name -> remoteagent.core.v1.Text
+	41, // 17: remoteagent.core.v1.MachineMemorySection.a11y_label:type_name -> remoteagent.core.v1.Text
+	15, // 18: remoteagent.core.v1.MachineMemorySection.chart:type_name -> remoteagent.core.v1.MachineChartView
+	41, // 19: remoteagent.core.v1.MachineDiskSection.caption:type_name -> remoteagent.core.v1.Text
+	5,  // 20: remoteagent.core.v1.MachineDiskSection.state:type_name -> remoteagent.core.v1.DiskPressureState
+	41, // 21: remoteagent.core.v1.MachineDiskSection.state_badge:type_name -> remoteagent.core.v1.Text
+	41, // 22: remoteagent.core.v1.MachineDiskSection.detail:type_name -> remoteagent.core.v1.Text
+	41, // 23: remoteagent.core.v1.MachineDiskSection.detail2:type_name -> remoteagent.core.v1.Text
+	41, // 24: remoteagent.core.v1.MachineDiskSection.cleanup_action_label:type_name -> remoteagent.core.v1.Text
+	41, // 25: remoteagent.core.v1.MachineDiskSection.agent_usage_label:type_name -> remoteagent.core.v1.Text
+	41, // 26: remoteagent.core.v1.MachineDiskSection.agent_usage_value:type_name -> remoteagent.core.v1.Text
+	41, // 27: remoteagent.core.v1.MachineDiskSection.a11y_label:type_name -> remoteagent.core.v1.Text
+	41, // 28: remoteagent.core.v1.MachineUsageRow.title:type_name -> remoteagent.core.v1.Text
+	41, // 29: remoteagent.core.v1.MachineUsageRow.secondary:type_name -> remoteagent.core.v1.Text
+	42, // 30: remoteagent.core.v1.MachineUsageRow.agent:type_name -> remoteagent.v1.Agent
+	41, // 31: remoteagent.core.v1.MachineUsageRow.value_text:type_name -> remoteagent.core.v1.Text
+	6,  // 32: remoteagent.core.v1.MachineTopUsageSection.selected_tab:type_name -> remoteagent.core.v1.MachineUsageTab
+	19, // 33: remoteagent.core.v1.MachineTopUsageSection.rows:type_name -> remoteagent.core.v1.MachineUsageRow
+	41, // 34: remoteagent.core.v1.MachineTopUsageSection.empty_text:type_name -> remoteagent.core.v1.Text
+	42, // 35: remoteagent.core.v1.MachineModelUsageRow.agent:type_name -> remoteagent.v1.Agent
+	41, // 36: remoteagent.core.v1.MachineModelUsageRow.title_text:type_name -> remoteagent.core.v1.Text
+	41, // 37: remoteagent.core.v1.MachineModelUsageRow.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	41, // 38: remoteagent.core.v1.MachineModelUsageRow.meta_text:type_name -> remoteagent.core.v1.Text
+	21, // 39: remoteagent.core.v1.MachineModelUsagePreview.rows:type_name -> remoteagent.core.v1.MachineModelUsageRow
+	41, // 40: remoteagent.core.v1.MachineModelUsagePreview.unsupported_footnote:type_name -> remoteagent.core.v1.Text
+	41, // 41: remoteagent.core.v1.MachineModelUsagePreview.empty_text:type_name -> remoteagent.core.v1.Text
+	41, // 42: remoteagent.core.v1.MachineModelUsagePreview.window_label:type_name -> remoteagent.core.v1.Text
+	0,  // 43: remoteagent.core.v1.MachineStatusViewModel.poll_state:type_name -> remoteagent.core.v1.MachinePollState
+	3,  // 44: remoteagent.core.v1.MachineStatusViewModel.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
+	41, // 45: remoteagent.core.v1.MachineStatusViewModel.status_badge:type_name -> remoteagent.core.v1.Text
+	41, // 46: remoteagent.core.v1.MachineStatusViewModel.unavailable_title:type_name -> remoteagent.core.v1.Text
+	13, // 47: remoteagent.core.v1.MachineStatusViewModel.rings:type_name -> remoteagent.core.v1.MachineRingView
+	16, // 48: remoteagent.core.v1.MachineStatusViewModel.cpu:type_name -> remoteagent.core.v1.MachineCpuSection
+	17, // 49: remoteagent.core.v1.MachineStatusViewModel.memory:type_name -> remoteagent.core.v1.MachineMemorySection
+	18, // 50: remoteagent.core.v1.MachineStatusViewModel.disk:type_name -> remoteagent.core.v1.MachineDiskSection
+	20, // 51: remoteagent.core.v1.MachineStatusViewModel.top_usage:type_name -> remoteagent.core.v1.MachineTopUsageSection
+	41, // 52: remoteagent.core.v1.MachineStatusViewModel.uptime_text:type_name -> remoteagent.core.v1.Text
+	41, // 53: remoteagent.core.v1.MachineStatusViewModel.battery_text:type_name -> remoteagent.core.v1.Text
+	22, // 54: remoteagent.core.v1.MachineStatusViewModel.model_usage:type_name -> remoteagent.core.v1.MachineModelUsagePreview
+	1,  // 55: remoteagent.core.v1.MachineStatusViewModel.screen_state:type_name -> remoteagent.core.v1.MachineStatusScreenState
+	7,  // 56: remoteagent.core.v1.MachineStatusViewModel.main_metric:type_name -> remoteagent.core.v1.MachineChartKind
+	41, // 57: remoteagent.core.v1.DiskReminderView.title:type_name -> remoteagent.core.v1.Text
+	41, // 58: remoteagent.core.v1.DiskReminderView.detail:type_name -> remoteagent.core.v1.Text
+	41, // 59: remoteagent.core.v1.DiskReminderView.action_label:type_name -> remoteagent.core.v1.Text
+	42, // 60: remoteagent.core.v1.QuotaScreenRequest.filter_agent:type_name -> remoteagent.v1.Agent
+	11, // 61: remoteagent.core.v1.QuotaBannerView.severity:type_name -> remoteagent.core.v1.QuotaBannerSeverity
+	41, // 62: remoteagent.core.v1.QuotaBannerView.message:type_name -> remoteagent.core.v1.Text
+	42, // 63: remoteagent.core.v1.QuotaBannerView.agent:type_name -> remoteagent.v1.Agent
+	41, // 64: remoteagent.core.v1.QuotaRowView.label:type_name -> remoteagent.core.v1.Text
+	10, // 65: remoteagent.core.v1.QuotaRowView.tone:type_name -> remoteagent.core.v1.QuotaTone
+	41, // 66: remoteagent.core.v1.QuotaRowView.remaining_text:type_name -> remoteagent.core.v1.Text
+	41, // 67: remoteagent.core.v1.QuotaRowView.meta_text:type_name -> remoteagent.core.v1.Text
+	27, // 68: remoteagent.core.v1.QuotaWindowGroupView.rows:type_name -> remoteagent.core.v1.QuotaRowView
+	41, // 69: remoteagent.core.v1.QuotaWindowGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	41, // 70: remoteagent.core.v1.QuotaAccountGroupView.status_text:type_name -> remoteagent.core.v1.Text
+	41, // 71: remoteagent.core.v1.QuotaAccountGroupView.freshness_text:type_name -> remoteagent.core.v1.Text
+	41, // 72: remoteagent.core.v1.QuotaAccountGroupView.error_text:type_name -> remoteagent.core.v1.Text
+	28, // 73: remoteagent.core.v1.QuotaAccountGroupView.groups:type_name -> remoteagent.core.v1.QuotaWindowGroupView
+	41, // 74: remoteagent.core.v1.QuotaAccountGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	41, // 75: remoteagent.core.v1.QuotaAccountGroupView.empty_title:type_name -> remoteagent.core.v1.Text
+	41, // 76: remoteagent.core.v1.QuotaAccountGroupView.empty_detail:type_name -> remoteagent.core.v1.Text
+	42, // 77: remoteagent.core.v1.QuotaCliSection.agent:type_name -> remoteagent.v1.Agent
+	29, // 78: remoteagent.core.v1.QuotaCliSection.accounts:type_name -> remoteagent.core.v1.QuotaAccountGroupView
+	41, // 79: remoteagent.core.v1.QuotaCliSection.summary_primary_text:type_name -> remoteagent.core.v1.Text
+	41, // 80: remoteagent.core.v1.QuotaCliSection.summary_window_text:type_name -> remoteagent.core.v1.Text
+	41, // 81: remoteagent.core.v1.QuotaViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
+	26, // 82: remoteagent.core.v1.QuotaViewModel.banner:type_name -> remoteagent.core.v1.QuotaBannerView
+	30, // 83: remoteagent.core.v1.QuotaViewModel.sections:type_name -> remoteagent.core.v1.QuotaCliSection
+	41, // 84: remoteagent.core.v1.QuotaViewModel.footer_note:type_name -> remoteagent.core.v1.Text
+	41, // 85: remoteagent.core.v1.QuotaViewModel.empty_text:type_name -> remoteagent.core.v1.Text
+	41, // 86: remoteagent.core.v1.QuotaViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	2,  // 87: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
+	6,  // 88: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
+	7,  // 89: remoteagent.core.v1.MachineStatusMainMetricEvent.metric:type_name -> remoteagent.core.v1.MachineChartKind
+	7,  // 90: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
+	41, // 91: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
+	92, // [92:92] is the sub-list for method output_type
+	92, // [92:92] is the sub-list for method input_type
+	92, // [92:92] is the sub-list for extension type_name
+	92, // [92:92] is the sub-list for extension extendee
+	0,  // [0:92] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_machine_view_proto_init() }
@@ -3720,8 +3804,8 @@ func file_remoteagent_core_v1_machine_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_machine_view_proto_rawDesc), len(file_remoteagent_core_v1_machine_view_proto_rawDesc)),
-			NumEnums:      11,
-			NumMessages:   28,
+			NumEnums:      12,
+			NumMessages:   29,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

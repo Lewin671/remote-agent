@@ -555,9 +555,9 @@ class DirectTransportUiTest {
                 CompositionLocalProvider(LocalChartFrozen provides true) {
                     MachineStatusContent(
                         view = vm,
-                        main = StatusMetric.CPU,
                         onMain = {},
                         onScrub = { _, _, _ -> },
+                        onStepScrub = { _, _ -> },
                         onSelectTab = {},
                         onBack = {},
                         onRetry = {},

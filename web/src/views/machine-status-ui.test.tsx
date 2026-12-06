@@ -13,6 +13,7 @@ import { patchSyncState, demoMachines } from "../test/remote-fixture";
 import { getCoreHost, newSessionDraftScope } from "../core/host";
 import { DemoRemote, type CommandKind } from "../dev/demo";
 import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
+import { MachineChartKind } from "../gen/remoteagent/core/v1/machine_view_pb";
 import { NoticeActionKind, NoticeKind, NewSessionNoticeViewSchema, NewSessionViewModelSchema } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { CommandResultSchema, ProjectSummarySchema } from "../gen/remoteagent/v1/remote_pb";
@@ -126,8 +127,10 @@ describe("电脑状态 (golden VM DOM interactions)", () => {
       go={none}
       onBack={none}
       onRetry={none}
+      onSelectMainMetric={none}
       onSelectTab={none}
       onScrub={none}
+      onStepScrub={none}
       onCleanup={none}
       {...overrides}
     />
@@ -144,14 +147,17 @@ describe("电脑状态 (golden VM DOM interactions)", () => {
     expect(host.querySelector(".ms-plot circle[visibility='visible']")).toBeTruthy();
   });
 
-  it("swaps memory to main chart on tile tap, resets on remount, and navigates session/storage rows", async () => {
+  it("dispatches main-metric swap on tile tap, renders memory hero from VM, and navigates session/storage rows", async () => {
     const go = vi.fn();
+    const onSelectMainMetric = vi.fn();
     const crit = msGoldenView("liveCriticalDisk");
-    mount(renderGolden(crit, { go }));
+    mount(renderGolden(crit, { go, onSelectMainMetric }));
     expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("CPU");
     const [memTile, diskTile] = [...host.querySelectorAll<HTMLElement>(".ms-tile")];
     expect(memTile.tagName).toBe("BUTTON");
     await click(memTile);
+    expect(onSelectMainMetric).toHaveBeenCalledWith(MachineChartKind.MEMORY);
+    act(() => root!.render(renderGolden({ ...crit, mainMetric: MachineChartKind.MEMORY }, { go, onSelectMainMetric })));
     expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("内存");
     await click(diskTile);
     expect(go).toHaveBeenCalledWith(`m/${crit.machineId}/storage`);
@@ -160,18 +166,15 @@ describe("电脑状态 (golden VM DOM interactions)", () => {
       await click(sessBtn);
       expect(go).toHaveBeenCalledWith(expect.stringMatching(/^s\//));
     }
-    act(() => root!.unmount());
-    host.remove();
-    mount(renderGolden(crit, { go }));
-    expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("CPU");
-    act(() => root!.render(renderGolden(msGoldenView("processesAndScrub"), { go })));
+    act(() => root!.render(renderGolden(msGoldenView("processesAndScrub"), { go, onSelectMainMetric })));
     expect(host.querySelectorAll("button.ms-u")).toHaveLength(0);
   });
 
   it("scrubs samples via pointer and keyboard with slider ARIA and no aria-live", async () => {
     const crit = msGoldenView("liveCriticalDisk");
     const onScrub = vi.fn();
-    mount(renderGolden(crit, { onScrub }));
+    const onStepScrub = vi.fn();
+    mount(renderGolden(crit, { onScrub, onStepScrub }));
     const plot = host.querySelector<HTMLElement>(".ms-plot")!;
     expect(plot.getAttribute("role")).toBe("slider");
     expect(plot.hasAttribute("aria-live")).toBe(false);
@@ -181,18 +184,20 @@ describe("电脑状态 (golden VM DOM interactions)", () => {
     Object.defineProperty(move, "pointerType", { value: "mouse" });
     await act(async () => void plot.dispatchEvent(move));
     expect(onScrub).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), false);
-    // Re-render with active scrub so clear/keyboard-exit paths are enabled.
+    // Re-render with active scrub so clear/keyboard-step/exit paths are enabled.
     const scrubbed = {
       ...crit,
-      cpu: crit.cpu ? { ...crit.cpu, chart: crit.cpu.chart ? { ...crit.cpu.chart, hasScrub: true, scrubIndex: 1 } : undefined } : undefined,
+      cpu: crit.cpu ? { ...crit.cpu, chart: crit.cpu.chart ? { ...crit.cpu.chart, hasScrub: true, scrubIndex: 1, canStepPrev: true, canStepNext: true } : undefined } : undefined,
     };
-    act(() => root!.render(renderGolden(scrubbed, { onScrub })));
+    act(() => root!.render(renderGolden(scrubbed, { onScrub, onStepScrub })));
     onScrub.mockClear();
     await act(async () => void plot.dispatchEvent(new MouseEvent("pointerup", { bubbles: true })));
     expect(onScrub).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true);
-    onScrub.mockClear();
+    onStepScrub.mockClear();
     await act(async () => void plot.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
-    expect(onScrub).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), false);
+    expect(onStepScrub).toHaveBeenCalledWith(MachineChartKind.CPU, -1);
+    await act(async () => void plot.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    expect(onStepScrub).toHaveBeenCalledWith(MachineChartKind.CPU, 1);
     await act(async () => void plot.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
     expect(onScrub).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true);
   });

@@ -283,54 +283,6 @@ public  final class MachineMemorySection extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
-  public static final int SWAP_TEXT_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text swapText_;
-  /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSwapText() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSwapText() {
-    return swapText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : swapText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSwapText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    swapText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSwapText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (swapText_ != null &&
-        swapText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      swapText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(swapText_).mergeFrom(value).buildPartial();
-    } else {
-      swapText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-   */
-  private void clearSwapText() {
-    swapText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
   public static final int A11Y_LABEL_FIELD_NUMBER = 10;
   private io.github.lewin671.remoteagent.core.proto.Text a11YLabel_;
   /**
@@ -338,7 +290,7 @@ public  final class MachineMemorySection extends
    */
   @java.lang.Override
   public boolean hasA11YLabel() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_label = 10 [json_name = "a11yLabel"];</code>
@@ -354,7 +306,7 @@ public  final class MachineMemorySection extends
   private void setA11YLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     a11YLabel_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_label = 10 [json_name = "a11yLabel"];</code>
@@ -369,14 +321,14 @@ public  final class MachineMemorySection extends
     } else {
       a11YLabel_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text a11y_label = 10 [json_name = "a11yLabel"];</code>
    */
   private void clearA11YLabel() {
     a11YLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int CHART_FIELD_NUMBER = 11;
@@ -386,7 +338,7 @@ public  final class MachineMemorySection extends
    */
   @java.lang.Override
   public boolean hasChart() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.MachineChartView chart = 11 [json_name = "chart"];</code>
@@ -402,7 +354,7 @@ public  final class MachineMemorySection extends
   private void setChart(io.github.lewin671.remoteagent.core.proto.MachineChartView value) {
     value.getClass();  // minimal bytecode null check
     chart_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.MachineChartView chart = 11 [json_name = "chart"];</code>
@@ -417,14 +369,14 @@ public  final class MachineMemorySection extends
     } else {
       chart_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.MachineChartView chart = 11 [json_name = "chart"];</code>
    */
   private void clearChart() {
     chart_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int VALUE_FIELD_NUMBER = 12;
@@ -970,53 +922,6 @@ public  final class MachineMemorySection extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSwapText() {
-      return instance.hasSwapText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSwapText() {
-      return instance.getSwapText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-     */
-    public Builder setSwapText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSwapText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-     */
-    public Builder setSwapText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSwapText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-     */
-    public Builder mergeSwapText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSwapText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text swap_text = 9 [json_name = "swapText"];</code>
-     */
-    public Builder clearSwapText() {  copyOnWrite();
-      instance.clearSwapText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text a11y_label = 10 [json_name = "a11yLabel"];</code>
      */
     @java.lang.Override
@@ -1316,7 +1221,6 @@ public  final class MachineMemorySection extends
             "hasPressurePosition_",
             "pressurePosition_",
             "totalText_",
-            "swapText_",
             "a11YLabel_",
             "chart_",
             "value_",
@@ -1326,10 +1230,9 @@ public  final class MachineMemorySection extends
             "totalBytes_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u0010\u000f\u0000\u0000\u0000\u0001\u0007\u0003\u1009" +
-              "\u0000\u0004\f\u0005\u1009\u0001\u0006\u0007\u0007\u0000\b\u1009\u0002\t\u1009\u0003" +
-              "\n\u1009\u0004\u000b\u1009\u0005\f\u0000\r\u0208\u000e\u0208\u000f\u0003\u0010\u0003" +
-              "";
+              "\u0000\u000e\u0000\u0001\u0001\u0010\u000e\u0000\u0000\u0000\u0001\u0007\u0003\u1009" +
+              "\u0000\u0004\f\u0005\u1009\u0001\u0006\u0007\u0007\u0000\b\u1009\u0002\n\u1009\u0003" +
+              "\u000b\u1009\u0004\f\u0000\r\u0208\u000e\u0208\u000f\u0003\u0010\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

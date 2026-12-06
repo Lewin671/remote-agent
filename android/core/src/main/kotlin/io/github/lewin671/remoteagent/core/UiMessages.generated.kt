@@ -525,7 +525,6 @@ object UiMessages {
     fun machineStatusStaleMinutes(count: Int): UiMessage = UiMessage("machine_status.stale_minutes", mapOf("count" to count))
     fun machineStatusStaleSeconds(count: Int): UiMessage = UiMessage("machine_status.stale_seconds", mapOf("count" to count))
     fun machineStatusStorageExhausted(): UiMessage = UiMessage("machine_status.storage_exhausted")
-    fun machineStatusSwap(size: String): UiMessage = UiMessage("machine_status.swap", mapOf("size" to size))
     fun machineStatusTitle(): UiMessage = UiMessage("machine_status.title")
     fun machineStatusTopUsage(): UiMessage = UiMessage("machine_status.top_usage")
     fun machineStatusTotal(size: String): UiMessage = UiMessage("machine_status.total", mapOf("size" to size))

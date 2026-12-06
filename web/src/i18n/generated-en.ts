@@ -707,7 +707,6 @@ export const messages = {
     "plural": "count"
   },
   "machine_status.storage_exhausted": "The storage quota is exhausted, or the write destination is out of space",
-  "machine_status.swap": "{size} swap",
   "machine_status.title": "Computer status",
   "machine_status.top_usage": "Top usage",
   "machine_status.total": "{size} total",

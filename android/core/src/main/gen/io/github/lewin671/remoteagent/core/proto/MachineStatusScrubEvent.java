@@ -159,6 +159,32 @@ public  final class MachineStatusScrubEvent extends
     clear_ = false;
   }
 
+  public static final int STEP_DELTA_FIELD_NUMBER = 5;
+  private int stepDelta_;
+  /**
+   * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+   * @return The stepDelta.
+   */
+  @java.lang.Override
+  public int getStepDelta() {
+    return stepDelta_;
+  }
+  /**
+   * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+   * @param value The stepDelta to set.
+   */
+  private void setStepDelta(int value) {
+    
+    stepDelta_ = value;
+  }
+  /**
+   * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+   */
+  private void clearStepDelta() {
+
+    stepDelta_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineStatusScrubEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -407,6 +433,34 @@ public  final class MachineStatusScrubEvent extends
       return this;
     }
 
+    /**
+     * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+     * @return The stepDelta.
+     */
+    @java.lang.Override
+    public int getStepDelta() {
+      return instance.getStepDelta();
+    }
+    /**
+     * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+     * @param value The stepDelta to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStepDelta(int value) {
+      copyOnWrite();
+      instance.setStepDelta(value);
+      return this;
+    }
+    /**
+     * <code>int32 step_delta = 5 [json_name = "stepDelta"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStepDelta() {
+      copyOnWrite();
+      instance.clearStepDelta();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineStatusScrubEvent)
   }
   @java.lang.Override
@@ -427,10 +481,11 @@ public  final class MachineStatusScrubEvent extends
             "kind_",
             "pointIndex_",
             "clear_",
+            "stepDelta_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0000\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0004\u0004\u0007";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\f" +
+              "\u0003\u0004\u0004\u0007\u0005\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

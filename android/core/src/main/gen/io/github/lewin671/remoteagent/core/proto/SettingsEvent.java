@@ -51,6 +51,7 @@ public  final class SettingsEvent extends
     CLEAR_DEVICE_ACTION(31),
     CONNECTION_QUALITY_LOADED(32),
     CONNECTION_QUALITY_RESET(33),
+    MACHINE_STATUS_MAIN_METRIC(34),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -98,6 +99,7 @@ public  final class SettingsEvent extends
         case 31: return CLEAR_DEVICE_ACTION;
         case 32: return CONNECTION_QUALITY_LOADED;
         case 33: return CONNECTION_QUALITY_RESET;
+        case 34: return MACHINE_STATUS_MAIN_METRIC;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1783,6 +1785,58 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int MACHINE_STATUS_MAIN_METRIC_FIELD_NUMBER = 34;
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   */
+  @java.lang.Override
+  public boolean hasMachineStatusMainMetric() {
+    return eventCase_ == 34;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent getMachineStatusMainMetric() {
+    if (eventCase_ == 34) {
+       return (io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMachineStatusMainMetric(io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 34;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeMachineStatusMainMetric(io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 34 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 34;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+   */
+  private void clearMachineStatusMainMetric() {
+    if (eventCase_ == 34) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3428,6 +3482,54 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+     */
+    @java.lang.Override
+    public boolean hasMachineStatusMainMetric() {
+      return instance.hasMachineStatusMainMetric();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent getMachineStatusMainMetric() {
+      return instance.getMachineStatusMainMetric();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+     */
+    public Builder setMachineStatusMainMetric(io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent value) {
+      copyOnWrite();
+      instance.setMachineStatusMainMetric(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+     */
+    public Builder setMachineStatusMainMetric(
+        io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setMachineStatusMainMetric(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+     */
+    public Builder mergeMachineStatusMainMetric(io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent value) {
+      copyOnWrite();
+      instance.mergeMachineStatusMainMetric(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusMainMetricEvent machine_status_main_metric = 34 [json_name = "machineStatusMainMetric"];</code>
+     */
+    public Builder clearMachineStatusMainMetric() {
+      copyOnWrite();
+      instance.clearMachineStatusMainMetric();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -3478,14 +3580,15 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.ClearDeviceActionEvent.class,
             io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.class,
             io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.class,
+            io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.class,
           };
           java.lang.String info =
-              "\u0000 \u0001\u0000\u0001! \u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0000!\u0001\u0000\u0001\"!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
               "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
               "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
               "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000" +
               "\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <" +
-              "\u0000!<\u0000";
+              "\u0000!<\u0000\"<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

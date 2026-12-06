@@ -219,15 +219,14 @@ sealed interface CoreHostTransportOps {
     fun selectMachineStatusTab(machineId: String, tab: MachineUsageTab) =
         host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusTab(MachineStatusTabEvent.newBuilder().setMachineId(machineId).setTab(tab))) }
 
-    fun scrubMachineStatus(machineId: String, kind: MachineChartKind, pointIndex: Int = 0, clear: Boolean = false) = host.send {
-        setSettings(SettingsEvent.newBuilder().setMachineStatusScrub(
-            MachineStatusScrubEvent.newBuilder()
-                .setMachineId(machineId)
-                .setKind(kind)
-                .setPointIndex(pointIndex)
-                .setClear(clear),
-        ))
-    }
+    fun selectMachineStatusMainMetric(machineId: String, metric: MachineChartKind) =
+        host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusMainMetric(MachineStatusMainMetricEvent.newBuilder().setMachineId(machineId).setMetric(metric))) }
+
+    fun scrubMachineStatus(machineId: String, kind: MachineChartKind, pointIndex: Int = 0, clear: Boolean = false) =
+        host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusScrub(MachineStatusScrubEvent.newBuilder().setMachineId(machineId).setKind(kind).setPointIndex(pointIndex).setClear(clear))) }
+
+    fun stepMachineStatusScrub(machineId: String, kind: MachineChartKind, delta: Int) =
+        host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusScrub(MachineStatusScrubEvent.newBuilder().setMachineId(machineId).setKind(kind).setStepDelta(delta))) }
 
     fun prepareCleanupSession(machineId: String) =
         host.send { setSettings(SettingsEvent.newBuilder().setMachineStatusCleanup(MachineStatusCleanupEvent.newBuilder().setMachineId(machineId))) }

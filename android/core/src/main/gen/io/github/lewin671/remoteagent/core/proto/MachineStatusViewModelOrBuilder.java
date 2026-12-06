@@ -41,18 +41,6 @@ public interface MachineStatusViewModelOrBuilder extends
   boolean getFound();
 
   /**
-   * <code>bool supported = 4 [json_name = "supported"];</code>
-   * @return The supported.
-   */
-  boolean getSupported();
-
-  /**
-   * <code>bool online = 5 [json_name = "online"];</code>
-   * @return The online.
-   */
-  boolean getOnline();
-
-  /**
    * <code>.remoteagent.core.v1.MachinePollState poll_state = 6 [json_name = "pollState"];</code>
    * @return The enum numeric value on the wire for pollState.
    */
@@ -198,4 +186,26 @@ public interface MachineStatusViewModelOrBuilder extends
    * @return The modelUsage.
    */
   io.github.lewin671.remoteagent.core.proto.MachineModelUsagePreview getModelUsage();
+
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   * @return The enum numeric value on the wire for screenState.
+   */
+  int getScreenStateValue();
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusScreenState screen_state = 20 [json_name = "screenState"];</code>
+   * @return The screenState.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineStatusScreenState getScreenState();
+
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   * @return The enum numeric value on the wire for mainMetric.
+   */
+  int getMainMetricValue();
+  /**
+   * <code>.remoteagent.core.v1.MachineChartKind main_metric = 21 [json_name = "mainMetric"];</code>
+   * @return The mainMetric.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineChartKind getMainMetric();
 }

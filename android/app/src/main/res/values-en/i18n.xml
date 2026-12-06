@@ -633,7 +633,6 @@
         <item quantity="other">"Data from %1$d sec ago"</item>
     </plurals>
     <string name="machine_status_storage_exhausted" formatted="false">"The storage quota is exhausted, or the write destination is out of space"</string>
-    <string name="machine_status_swap">"%1$s swap"</string>
     <string name="machine_status_title" formatted="false">"Computer status"</string>
     <string name="machine_status_top_usage" formatted="false">"Top usage"</string>
     <string name="machine_status_total">"%1$s total"</string>

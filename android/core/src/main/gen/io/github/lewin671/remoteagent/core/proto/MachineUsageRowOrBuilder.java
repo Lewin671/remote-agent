@@ -45,18 +45,6 @@ public interface MachineUsageRowOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getSecondary();
 
   /**
-   * <code>double cpu_percent = 4 [json_name = "cpuPercent"];</code>
-   * @return The cpuPercent.
-   */
-  double getCpuPercent();
-
-  /**
-   * <code>uint64 memory_bytes = 5 [json_name = "memoryBytes"];</code>
-   * @return The memoryBytes.
-   */
-  long getMemoryBytes();
-
-  /**
    * <code>.remoteagent.v1.Agent agent = 6 [json_name = "agent"];</code>
    * @return The enum numeric value on the wire for agent.
    */
@@ -80,36 +68,19 @@ public interface MachineUsageRowOrBuilder extends
       getSessionIdBytes();
 
   /**
-   * <code>double cpu_bar_fraction = 8 [json_name = "cpuBarFraction"];</code>
-   * @return The cpuBarFraction.
+   * <code>double bar_fraction = 12 [json_name = "barFraction"];</code>
+   * @return The barFraction.
    */
-  double getCpuBarFraction();
+  double getBarFraction();
 
   /**
-   * <code>double memory_bar_fraction = 9 [json_name = "memoryBarFraction"];</code>
-   * @return The memoryBarFraction.
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
+   * @return Whether the valueText field is set.
    */
-  double getMemoryBarFraction();
-
+  boolean hasValueText();
   /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
-   * @return Whether the cpuValueText field is set.
+   * <code>.remoteagent.core.v1.Text value_text = 13 [json_name = "valueText"];</code>
+   * @return The valueText.
    */
-  boolean hasCpuValueText();
-  /**
-   * <code>.remoteagent.core.v1.Text cpu_value_text = 10 [json_name = "cpuValueText"];</code>
-   * @return The cpuValueText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getCpuValueText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   * @return Whether the memoryValueText field is set.
-   */
-  boolean hasMemoryValueText();
-  /**
-   * <code>.remoteagent.core.v1.Text memory_value_text = 11 [json_name = "memoryValueText"];</code>
-   * @return The memoryValueText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getMemoryValueText();
+  io.github.lewin671.remoteagent.core.proto.Text getValueText();
 }
