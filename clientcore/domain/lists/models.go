@@ -192,10 +192,25 @@ func PickModel(c StartConfig, m *v1.ModelInfo) StartConfig {
 	return out
 }
 
-// EffortChoices returns available effort levels and the effective selected effort for config c.
+// EffortChoices returns deduplicated available effort levels and the effective selected effort for config c.
 func EffortChoices(c StartConfig, models *v1.ListModelsResponse, settings *v1.DaemonSettings) ([]string, string) {
 	m := ProjectModel(c, models, settings)
 	if m == nil || len(m.Efforts) == 0 {
+		return nil, ""
+	}
+	efforts := make([]string, 0, len(m.Efforts))
+	seen := make(map[string]struct{}, len(m.Efforts))
+	for _, eff := range m.Efforts {
+		if eff == "" {
+			continue
+		}
+		if _, dup := seen[eff]; dup {
+			continue
+		}
+		seen[eff] = struct{}{}
+		efforts = append(efforts, eff)
+	}
+	if len(efforts) == 0 {
 		return nil, ""
 	}
 	own := m.DefaultEffort
@@ -208,7 +223,7 @@ func EffortChoices(c StartConfig, models *v1.ListModelsResponse, settings *v1.Da
 	if selected == "" {
 		selected = own
 	}
-	return m.Efforts, selected
+	return efforts, selected
 }
 
 // SessionModeUnavailableReason checks whether a mode is disabled for an active session.

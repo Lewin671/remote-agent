@@ -92,12 +92,10 @@ func buildSessionActions(
 
 	compactBusy := isCommandBusy(out.Compact)
 	out.CanCompact = header.Capabilities.SupportsCompact && onlineReady && !exited && !runningTurn && !slotBlocked(out.Compact) && !compactBusy
-	if reason := commandFailedReason(out.Compact); reason != nil {
+	if header.Capabilities.SupportsCompact && slotBlocked(out.Compact) {
+		out.CompactNoteText = slotBlockedReason(out.Compact)
+	} else if reason := commandFailedReason(out.Compact); reason != nil {
 		out.CompactErrorText = text.Msg(text.KeySessionCompactFailed, text.ArgText("reason", reason))
-	} else if header.Capabilities.SupportsCompact && slotBlocked(out.Compact) {
-		if reason := slotBlockedReason(out.Compact); reason != nil {
-			out.CompactErrorText = text.Msg(text.KeySessionCompactFailed, text.ArgText("reason", reason))
-		}
 	}
 
 	modelBusy := isCommandBusy(out.SetModel)
@@ -108,11 +106,15 @@ func buildSessionActions(
 		modelSlice = modelsResp.Models
 	}
 	picked := lists.FindModel(modelSlice, header.Model)
-	efforts, activeEffort := lists.EffortChoices(lists.StartConfig{
-		Agent:  caps.Agent,
-		Model:  header.Model,
-		Effort: header.Effort,
-	}, modelsResp, nil)
+	var efforts []string
+	var activeEffort string
+	if picked != nil {
+		efforts, activeEffort = lists.EffortChoices(lists.StartConfig{
+			Agent:  caps.Agent,
+			Model:  picked.Slug,
+			Effort: header.Effort,
+		}, modelsResp, nil)
+	}
 
 	if !caps.SwitchesModelInSession {
 		out.ModelSheetState = corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOCKED
@@ -309,7 +311,7 @@ func commandFailedReason(cmd *corev1.SessionCommandState) *corev1.Text {
 		return cmd.StatusText
 	}
 	if cmd.ErrorCode != "" {
-		return text.Plain(cmd.ErrorCode)
+		return text.Msg(text.KeyErrorsCommandFailed)
 	}
 	return nil
 }

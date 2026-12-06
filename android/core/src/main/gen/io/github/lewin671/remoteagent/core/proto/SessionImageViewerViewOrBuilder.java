@@ -75,11 +75,33 @@ public interface SessionImageViewerViewOrBuilder extends
 
   /**
    * <pre>
-   * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+   * Embedded 320px preview bytes for the active page and its immediate neighbors
+   * (at most 3 entries: current_index-1, current_index, current_index+1),
+   * populated solely while open == true.
    * </pre>
    *
-   * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
-   * @return The currentPreview.
+   * <code>repeated .remoteagent.core.v1.SessionViewerPreviewEntry previews = 9 [json_name = "previews"];</code>
    */
-  com.google.protobuf.ByteString getCurrentPreview();
+  java.util.List<io.github.lewin671.remoteagent.core.proto.SessionViewerPreviewEntry> 
+      getPreviewsList();
+  /**
+   * <pre>
+   * Embedded 320px preview bytes for the active page and its immediate neighbors
+   * (at most 3 entries: current_index-1, current_index, current_index+1),
+   * populated solely while open == true.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.SessionViewerPreviewEntry previews = 9 [json_name = "previews"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionViewerPreviewEntry getPreviews(int index);
+  /**
+   * <pre>
+   * Embedded 320px preview bytes for the active page and its immediate neighbors
+   * (at most 3 entries: current_index-1, current_index, current_index+1),
+   * populated solely while open == true.
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.SessionViewerPreviewEntry previews = 9 [json_name = "previews"];</code>
+   */
+  int getPreviewsCount();
 }

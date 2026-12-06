@@ -389,7 +389,10 @@ public final actor Remote {
         sessionId: String,
         imageId: String,
         cachedEnvelope: Data?,
-        machineId: String
+        machineId: String,
+        shellStatus: PBSessionImageLoadStatus = .unspecified,
+        shellErrorCode: String = "",
+        shellErrorReason: String = ""
     ) async throws -> PBSessionImageLoadedEffect {
         let waiter = ContinuationWaiter<PBSessionImageLoadedEffect>()
         let opId = imageWaiters.withLock { s -> UInt64 in
@@ -416,6 +419,11 @@ public final actor Remote {
                             $0.machineID = machineId
                             if let cachedEnvelope, !cachedEnvelope.isEmpty {
                                 $0.cachedEnvelope = cachedEnvelope
+                            }
+                            if shellStatus != .unspecified {
+                                $0.shellStatus = shellStatus
+                                $0.shellErrorCode = shellErrorCode
+                                $0.shellErrorReason = shellErrorReason
                             }
                         }
                     })

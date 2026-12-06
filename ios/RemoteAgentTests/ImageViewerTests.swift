@@ -59,7 +59,7 @@ import UIKit
         #expect(picture?.name == "shot-1.png")
     }
 
-    /// A preview-only image can still leave via Core's `current_preview` bytes when `viewer_images` carries no preview.
+    /// A preview-only image can still leave via Core's `previews` window bytes when `viewer_images` carries no preview.
     @Test func strippedViewerImageFallsBackToCurrentPreviewBytes() {
         let loader = ViewerLoader(center: center(), session: "s1")
         let previewBytes = png(.blue)

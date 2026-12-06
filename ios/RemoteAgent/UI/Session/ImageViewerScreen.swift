@@ -54,7 +54,8 @@ struct ImageViewerScreen: View {
         let emptyNote = viewer?.hasEmptyText == true ? viewer!.emptyText.rendered() : L10n.commonLoading()
         let positionText = viewer?.positionText.rendered() ?? ""
         let previewData: (Int) -> Data = { page in
-            (viewer?.open == true && viewer?.currentIndex == Int32(page)) ? (viewer?.currentPreview ?? Data()) : Data()
+            guard let viewer, viewer.open else { return Data() }
+            return viewer.previews.first(where: { Int($0.viewerIndex) == page })?.preview ?? Data()
         }
 
         PagedImageViewer(

@@ -277,6 +277,7 @@ export function SessionSheet({
   const footerText = renderText(actions?.modelFooterText);
   const modelErr = renderText(actions?.modelErrorText);
   const compactErr = renderText(actions?.compactErrorText);
+  const compactNote = renderText(actions?.compactNoteText);
   const bannerError = modelErr || compactErr;
   const errorSlot = modelErr ? actions?.setModel?.slotKey : compactErr ? compactCmd?.slotKey : undefined;
   const pct = header?.hasContext ? header.contextPercent : undefined;
@@ -309,6 +310,7 @@ export function SessionSheet({
           </button>
         </div>
       )}
+      {pct !== undefined && header && compactNote && <div className="hint">{compactNote}</div>}
       {state === SessionModelSheetState.LOCKED ? (
         <>
           <div className="fl">{i18n.t("models.title")}</div>

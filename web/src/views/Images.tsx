@@ -25,6 +25,7 @@ import {
   type DraftImageViewerView,
   type OutboxAttachmentSummary,
 } from "../gen/remoteagent/core/v1/attachments_pb";
+import { SessionImageLoadStatus } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import {
   SessionImageSyncState,
   type SessionImageView,
@@ -316,18 +317,23 @@ function useDisplay(
     if (!remote) return setState({ kind: "idle" });
     const cached = remote.cachedImage(sid, imageId);
     if (cached) return setState(cached);
-    if (!isOnline) return setState(noteState(i18n.t("image.load_connected")));
     let alive = true;
     setState({ kind: "loading" });
     remote.getImage(sid, imageId).then(
       (res) => alive && setState(res),
-      (e) =>
-        alive &&
-        setState(
-          host?.viewConnection().connected
-            ? noteState(i18n.t("image.download_failed_reason", { reason: errorText(e) }), true)
-            : noteState(i18n.t("image.load_connected")),
-        ),
+      (e) => {
+        if (!alive || !host || host.isClosed) return;
+        const online = host.viewConnection().connected;
+        void remote
+          .reportImageOutcome(
+            sid,
+            imageId,
+            SessionImageLoadStatus.ERROR,
+            online ? "" : "offline",
+            online ? errorText(e) : "",
+          )
+          .then((res) => alive && setState(res), () => {});
+      },
     );
     return () => {
       alive = false;
@@ -400,9 +406,12 @@ export function ImageViewer({
   const unavailable = !local && load.kind === "note" ? load : undefined;
   const status = unavailable?.text ?? "";
   const retryable = !!unavailable?.canRetry;
+  const previewBytes = viewer?.open
+    ? viewer.previews.find((p) => { return p.viewerIndex === viewer.currentIndex; })?.preview
+    : undefined;
   const preview = usePreview(
-    viewer?.currentPreview.length && img
-      ? { preview: viewer.currentPreview, previewFormat: img.previewFormat }
+    previewBytes?.length && img
+      ? { preview: previewBytes, previewFormat: img.previewFormat }
       : undefined,
   );
 

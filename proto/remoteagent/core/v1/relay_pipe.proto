@@ -153,6 +153,12 @@ message SessionFetchImageAction {
   bytes cached_envelope = 4;
   // Optional machine_id hint when session is not yet in the live directory.
   string machine_id = 5;
+  // Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+  // (and not OK), Core skips network I/O and emits a canonical decorated
+  // SessionImageLoadedEffect with note_text and can_retry.
+  SessionImageLoadStatus shell_status = 6;
+  string shell_error_code = 7;
+  string shell_error_reason = 8;
 }
 
 message SessionImageLoadedEffect {

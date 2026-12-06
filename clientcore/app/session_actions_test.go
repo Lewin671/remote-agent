@@ -1055,9 +1055,13 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 		}}},
 	})
 	vmCmpExp, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-frz"}}})
-	if vmCmpExp.GetSession().GetActions().CanCompact || vmCmpExp.GetSession().GetActions().GetCompactErrorText() == nil {
-		t.Fatalf("expired frozen compact slot must set CanCompact=false with CompactErrorText, got can=%v err=%+v",
-			vmCmpExp.GetSession().GetActions().CanCompact, vmCmpExp.GetSession().GetActions().GetCompactErrorText())
+	if vmCmpExp.GetSession().GetActions().CanCompact ||
+		vmCmpExp.GetSession().GetActions().GetCompactErrorText() != nil ||
+		vmCmpExp.GetSession().GetActions().GetCompactNoteText() == nil {
+		t.Fatalf("expired frozen compact slot must set CanCompact=false with plain CompactNoteText (not CompactErrorText), got can=%v note=%+v err=%+v",
+			vmCmpExp.GetSession().GetActions().CanCompact,
+			vmCmpExp.GetSession().GetActions().GetCompactNoteText(),
+			vmCmpExp.GetSession().GetActions().GetCompactErrorText())
 	}
 	bCmpAfter := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_900_100,
@@ -2011,8 +2015,8 @@ func TestSessionModeSheetProjection(t *testing.T) {
 
 func TestSessionModelSheetProjection(t *testing.T) {
 	models := []*v1.ModelInfo{
-		{Slug: "m-multi", DisplayName: "Multi", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
-		{Slug: "m-fixed", DisplayName: "Fixed", Efforts: []string{"medium"}, DefaultEffort: "medium"},
+		{Slug: "m-multi", DisplayName: "Multi", Efforts: []string{"low", "high", "low"}, DefaultEffort: "high"},
+		{Slug: "m-fixed", DisplayName: "Fixed", Efforts: []string{"medium", "medium"}, DefaultEffort: "medium"},
 		{Slug: "m-none", DisplayName: "", Efforts: nil},
 	}
 
@@ -2065,16 +2069,18 @@ func TestSessionModelSheetProjection(t *testing.T) {
 		t.Fatalf("expected slug fallback display_name and no_effort note, got %+v", actsRun.GetModelChoices()[2])
 	}
 
-	// 3) Single-effort model shows fixed_effort note; zero-effort model shows no_effort_adjustment note.
+	// 3) Single-effort model shows fixed_effort note; zero-effort model shows no_effort_adjustment note;
+	// unknown/empty session model must NOT fall back to DefaultModel efforts; duplicate effort IDs are deduplicated.
 	for _, tc := range []struct {
 		name        string
 		model       string
 		wantChoices int
 		wantNoteKey string
 	}{
-		{name: "multi_effort", model: "m-multi", wantChoices: 2, wantNoteKey: ""},
-		{name: "fixed_effort", model: "m-fixed", wantChoices: 0, wantNoteKey: text.KeyModelsFixedEffort},
+		{name: "multi_effort_dedup", model: "m-multi", wantChoices: 2, wantNoteKey: ""},
+		{name: "fixed_effort_dedup", model: "m-fixed", wantChoices: 0, wantNoteKey: text.KeyModelsFixedEffort},
 		{name: "no_effort", model: "m-none", wantChoices: 0, wantNoteKey: text.KeySessionNoEffortAdjustment},
+		{name: "unknown_empty_model", model: "", wantChoices: 0, wantNoteKey: ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := testrelay.DemoSession("s-e", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
@@ -2116,6 +2122,35 @@ func TestSessionModelSheetProjection(t *testing.T) {
 	vmErrM, _ := cIdle.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-idle"}}})
 	if vmErrM.GetSession().GetActions().GetModelErrorText().GetKey() != text.KeySessionModelSwitchFailed {
 		t.Fatalf("expected session.model_switch_failed, got %+v", vmErrM.GetSession().GetActions().GetModelErrorText())
+	}
+	// Raw error code without localized ErrorText/StatusText must fall back to errors.command_failed, never text.Plain(ErrorCode).
+	if ui := cIdle.m.sessions.uiBySession["s-idle"]; ui != nil {
+		ui.Commands["set_model:s-idle"] = &screens.SessionCommandRecord{
+			Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED,
+			ErrorCode: "internal_raw_code",
+		}
+		ui.Commands["compact:s-idle"] = &screens.SessionCommandRecord{
+			Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+			Expired:   true,
+			ErrorText: text.Msg(text.KeySessionForkExpired),
+		}
+	}
+	vmRaw, _ := cIdle.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-idle"}}})
+	actsRaw := vmRaw.GetSession().GetActions()
+	var reasonArg *corev1.Text
+	for _, a := range actsRaw.GetModelErrorText().GetArgs() {
+		if a.GetName() == "reason" {
+			reasonArg = a.GetTextValue()
+		}
+	}
+	if reasonArg.GetKey() != text.KeyErrorsCommandFailed || reasonArg.GetLiteral() != "" {
+		t.Fatalf("raw ErrorCode must fall back to errors.command_failed, got %+v", reasonArg)
+	}
+	if actsRaw.GetCompactErrorText() != nil {
+		t.Fatalf("blocked compact slot must not populate compact_error_text, got %+v", actsRaw.GetCompactErrorText())
+	}
+	if actsRaw.GetCompactNoteText().GetKey() != text.KeySessionForkExpired {
+		t.Fatalf("blocked compact slot must populate plain compact_note_text, got %+v", actsRaw.GetCompactNoteText())
 	}
 
 	// 5) Antigravity produces LOCKED state with locked model/effort labels and no footer hint.

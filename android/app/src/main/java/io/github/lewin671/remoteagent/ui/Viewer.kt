@@ -132,7 +132,8 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
     val emptyNote = if (viewer.hasEmptyText()) uiText(viewer.emptyText) else copy(UiMessages.commonLoading())
 
     fun previewFor(page: Int): ByteString =
-        if (viewer.open && page == viewer.currentIndex) viewer.currentPreview else ByteString.EMPTY
+        if (viewer.open) viewer.previewsList.firstOrNull { it.viewerIndex == page }?.preview ?: ByteString.EMPTY
+        else ByteString.EMPTY
 
     PagedImageViewer(
         count = all.size,
@@ -358,8 +359,10 @@ private suspend fun load(
     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
         throw e
     } catch (e: Exception) {
-        if (!online) Big.Note(UiMessages.imageLoadConnected().messageText(), canRetry = false)
-        else Big.Note(UiMessages.imageDownloadFailedReason(reason = displayError(e)).messageText(), canRetry = true)
+        val reported = runCatching {
+            remote.reportImageFetchFailure(sid, img.imageId, online, displayError(e))
+        }.getOrNull() ?: return Big.Loading
+        Big.Note(reported.note, reported.canRetry)
     }
 }
 

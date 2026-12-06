@@ -2414,6 +2414,15 @@ public struct PBSessionActionsView: @unchecked Sendable {
   /// Clears the value of `compactErrorText`. Subsequent reads from it will return its default value.
   public mutating func clearCompactErrorText() {_uniqueStorage()._compactErrorText = nil}
 
+  public var compactNoteText: PBCoreText {
+    get {return _storage._compactNoteText ?? PBCoreText()}
+    set {_uniqueStorage()._compactNoteText = newValue}
+  }
+  /// Returns true if `compactNoteText` has been explicitly set.
+  public var hasCompactNoteText: Bool {return _storage._compactNoteText != nil}
+  /// Clears the value of `compactNoteText`. Subsequent reads from it will return its default value.
+  public mutating func clearCompactNoteText() {_uniqueStorage()._compactNoteText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4568,6 +4577,20 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+public struct PBSessionViewerPreviewEntry: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var viewerIndex: Int32 = 0
+
+  public var preview: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 public struct PBSessionImageViewerView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -4625,10 +4648,12 @@ public struct PBSessionImageViewerView: @unchecked Sendable {
   /// Clears the value of `emptyText`. Subsequent reads from it will return its default value.
   public mutating func clearEmptyText() {_uniqueStorage()._emptyText = nil}
 
-  /// Embedded 320px preview bytes for current_image only, populated solely while open == true.
-  public var currentPreview: Data {
-    get {return _storage._currentPreview}
-    set {_uniqueStorage()._currentPreview = newValue}
+  /// Embedded 320px preview bytes for the active page and its immediate neighbors
+  /// (at most 3 entries: current_index-1, current_index, current_index+1),
+  /// populated solely while open == true.
+  public var previews: [PBSessionViewerPreviewEntry] {
+    get {return _storage._previews}
+    set {_uniqueStorage()._previews = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -7164,7 +7189,7 @@ extension PBSessionMenuItemView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionActionsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{3}can_end\0\u{1}end\0\u{3}end_confirm_note\0\u{3}can_resume\0\u{1}resume\0\u{3}resume_note\0\u{3}can_rename\0\u{1}rename\0\u{3}can_fork\0\u{3}fork_blocked_reason\0\u{1}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{3}fork_action\0\u{4}\u{2}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}mode_locked\0\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_interrupt\0\u{1}interrupt\0\u{3}can_end\0\u{1}end\0\u{3}end_confirm_note\0\u{3}can_resume\0\u{1}resume\0\u{3}resume_note\0\u{3}can_rename\0\u{1}rename\0\u{3}can_fork\0\u{3}fork_blocked_reason\0\u{1}fork\0\u{3}can_compact\0\u{2}\u{2}compact\0\u{3}can_switch_model\0\u{4}\u{2}set_model\0\u{4}\u{3}models_error\0\u{3}model_choices\0\u{3}effort_choices\0\u{4}\u{3}set_mode\0\u{3}mode_choices\0\u{3}usage_entry\0\u{3}fork_action\0\u{4}\u{2}mode_permission_notice\0\u{3}menu_items\0\u{3}folded_model_choices\0\u{3}has_more_models\0\u{3}mode_terminal_notice\0\u{3}mode_footer_text\0\u{3}mode_error_text\0\u{3}model_sheet_state\0\u{3}locked_model_label\0\u{3}locked_effort_label\0\u{3}effort_note\0\u{3}model_footer_text\0\u{3}model_switching_text\0\u{3}model_error_text\0\u{3}compact_error_text\0\u{3}compact_note_text\0\u{b}compact_blocked_reason\0\u{b}model_switch_blocked_reason\0\u{b}models_loading\0\u{b}models_loaded\0\u{b}can_switch_mode\0\u{b}mode_switch_blocked_reason\0\u{b}mode_locked\0\u{c}\u{f}\u{1}\u{c}\u{12}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1a}\u{1}\u{c}\u{1f}\u{1}")
 
   fileprivate class _StorageClass {
     var _canInterrupt: Bool = false
@@ -7206,6 +7231,7 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _modelSwitchingText: PBCoreText? = nil
     var _modelErrorText: PBCoreText? = nil
     var _compactErrorText: PBCoreText? = nil
+    var _compactNoteText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7255,6 +7281,7 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _modelSwitchingText = source._modelSwitchingText
       _modelErrorText = source._modelErrorText
       _compactErrorText = source._compactErrorText
+      _compactNoteText = source._compactNoteText
     }
   }
 
@@ -7312,6 +7339,7 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 44: try { try decoder.decodeSingularMessageField(value: &_storage._modelSwitchingText) }()
         case 45: try { try decoder.decodeSingularMessageField(value: &_storage._modelErrorText) }()
         case 46: try { try decoder.decodeSingularMessageField(value: &_storage._compactErrorText) }()
+        case 47: try { try decoder.decodeSingularMessageField(value: &_storage._compactNoteText) }()
         default: break
         }
       }
@@ -7441,6 +7469,9 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._compactErrorText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
       } }()
+      try { if let v = _storage._compactNoteText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 47)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -7489,6 +7520,7 @@ extension PBSessionActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._modelSwitchingText != rhs_storage._modelSwitchingText {return false}
         if _storage._modelErrorText != rhs_storage._modelErrorText {return false}
         if _storage._compactErrorText != rhs_storage._compactErrorText {return false}
+        if _storage._compactNoteText != rhs_storage._compactNoteText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -11187,9 +11219,44 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
   }
 }
 
+extension PBSessionViewerPreviewEntry: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionViewerPreviewEntry"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}viewer_index\0\u{1}preview\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.viewerIndex) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.preview) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.viewerIndex != 0 {
+      try visitor.visitSingularInt32Field(value: self.viewerIndex, fieldNumber: 1)
+    }
+    if !self.preview.isEmpty {
+      try visitor.visitSingularBytesField(value: self.preview, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSessionViewerPreviewEntry, rhs: PBSessionViewerPreviewEntry) -> Bool {
+    if lhs.viewerIndex != rhs.viewerIndex {return false}
+    if lhs.preview != rhs.preview {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionImageViewerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{3}current_index\0\u{3}total_count\0\u{3}has_prev\0\u{3}has_next\0\u{3}position_text\0\u{3}current_image\0\u{3}empty_text\0\u{3}current_preview\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{3}current_index\0\u{3}total_count\0\u{3}has_prev\0\u{3}has_next\0\u{3}position_text\0\u{3}current_image\0\u{3}empty_text\0\u{1}previews\0")
 
   fileprivate class _StorageClass {
     var _open: Bool = false
@@ -11200,7 +11267,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _positionText: PBCoreText? = nil
     var _currentImage: PBSessionViewerImageView? = nil
     var _emptyText: PBCoreText? = nil
-    var _currentPreview: Data = Data()
+    var _previews: [PBSessionViewerPreviewEntry] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -11219,7 +11286,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _positionText = source._positionText
       _currentImage = source._currentImage
       _emptyText = source._emptyText
-      _currentPreview = source._currentPreview
+      _previews = source._previews
     }
   }
 
@@ -11246,7 +11313,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._positionText) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._currentImage) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._emptyText) }()
-        case 9: try { try decoder.decodeSingularBytesField(value: &_storage._currentPreview) }()
+        case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._previews) }()
         default: break
         }
       }
@@ -11283,8 +11350,8 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._emptyText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
-      if !_storage._currentPreview.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._currentPreview, fieldNumber: 9)
+      if !_storage._previews.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._previews, fieldNumber: 9)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -11303,7 +11370,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._positionText != rhs_storage._positionText {return false}
         if _storage._currentImage != rhs_storage._currentImage {return false}
         if _storage._emptyText != rhs_storage._emptyText {return false}
-        if _storage._currentPreview != rhs_storage._currentPreview {return false}
+        if _storage._previews != rhs_storage._previews {return false}
         return true
       }
       if !storagesAreEqual {return false}

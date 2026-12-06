@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/schedule"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
@@ -542,6 +543,7 @@ func TestSessionImageErrorMappedToI18nKey(t *testing.T) {
 		{"bad_retired", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_BAD, "", true, true, text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan, false},
 		{"error_online", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR, "timeout", false, true, text.KeyImageDownloadFailedReason, true},
 		{"error_offline", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR, "network", false, false, text.KeyImageLoadConnected, false},
+		{"error_offline_code", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR, "offline", false, true, text.KeyImageLoadConnected, false},
 	}
 	for _, tc := range noteCases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -564,5 +566,54 @@ func TestSessionImageErrorMappedToI18nKey(t *testing.T) {
 				t.Fatalf("can_retry = %v, want %v", res.GetCanRetry(), tc.wantCanRetry)
 			}
 		})
+	}
+
+	// Shell-reported fetch failure (shell_status) flows through Core decoration without emitting RelayRpcEffect.
+	c := New()
+	c.m.state.World.Connection = lists.ConnConnected
+	batch := c.Dispatch(&corev1.Event{
+		NowMs: 1000,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SessionFetchImage{
+			SessionFetchImage: &corev1.SessionFetchImageAction{
+				OpId:             42,
+				SessionId:        "s1",
+				ImageId:          "img1",
+				ShellStatus:      corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR,
+				ShellErrorReason: "socket reset",
+			},
+		}}},
+	})
+	var gotEff *corev1.SessionImageLoadedEffect
+	for _, eff := range batch.GetEffects() {
+		if eff.GetTransport().GetRelayRpc() != nil {
+			t.Fatalf("shell_status must not emit RelayRpcEffect: %+v", eff)
+		}
+		if r := eff.GetMedia().GetSessionImageLoaded(); r != nil {
+			gotEff = r
+		}
+	}
+	if gotEff == nil || gotEff.GetNoteText().GetKey() != text.KeyImageDownloadFailedReason || !gotEff.GetCanRetry() {
+		t.Fatalf("expected decorated retryable download_failed_reason, got %+v", gotEff)
+	}
+	batchOff := c.Dispatch(&corev1.Event{
+		NowMs: 1001,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_SessionFetchImage{
+			SessionFetchImage: &corev1.SessionFetchImageAction{
+				OpId:           43,
+				SessionId:      "s1",
+				ImageId:        "img1",
+				ShellStatus:    corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR,
+				ShellErrorCode: "offline",
+			},
+		}}},
+	})
+	var gotOff *corev1.SessionImageLoadedEffect
+	for _, eff := range batchOff.GetEffects() {
+		if r := eff.GetMedia().GetSessionImageLoaded(); r != nil {
+			gotOff = r
+		}
+	}
+	if gotOff == nil || gotOff.GetNoteText().GetKey() != text.KeyImageLoadConnected || gotOff.GetCanRetry() {
+		t.Fatalf("expected non-retryable load_connected for offline shell_error_code, got %+v", gotOff)
 	}
 }

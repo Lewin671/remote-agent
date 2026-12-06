@@ -132,6 +132,9 @@ struct SessionModelSheet: View {
                         await context.coreHost.sessionSimpleCommand(sessionID: sessionID, kind: .compact)
                     }
                 }
+                if actions.hasCompactNoteText {
+                    Hint(actions.compactNoteText.rendered())
+                }
                 if actions.hasCompactErrorText {
                     Hint(actions.compactErrorText.rendered(), color: DS.red)
                 }
@@ -233,7 +236,7 @@ struct SessionModelSheet: View {
         let efforts = actions.effortChoices
         if !efforts.isEmpty {
             FieldLabel(L10n.modelsEffort())
-            let labels = Dictionary(uniqueKeysWithValues: efforts.map { ($0.id, $0.label.rendered()) })
+            let labels = Dictionary(efforts.map { ($0.id, $0.label.rendered()) }, uniquingKeysWith: { first, _ in first })
             ChoiceGrid(
                 efforts.map(\.id),
                 selected: efforts.first(where: \.selected)?.id,

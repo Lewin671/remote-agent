@@ -35,6 +35,7 @@ import {
 } from "../gen/remoteagent/core/v1/attachments_pb";
 import {
   SessionFetchImageActionSchema,
+  SessionImageLoadStatus,
   type SessionImageLoadedEffect,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import {
@@ -263,6 +264,7 @@ export class HostMediaBridge {
     imageId: string,
     machineId = "",
     cachedEnvelope?: Uint8Array<ArrayBuffer>,
+    shellOutcome?: { status: SessionImageLoadStatus; errorCode?: string; errorReason?: string },
   ): Promise<SessionImageLoadedEffect> {
     if (this.host.isClosed) return Promise.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
     const opId = this.nextImageFetchOpId++;
@@ -276,6 +278,13 @@ export class HostMediaBridge {
           imageId,
           machineId,
           ...(cachedEnvelope ? { cachedEnvelope } : {}),
+          ...(shellOutcome
+            ? {
+                shellStatus: shellOutcome.status,
+                shellErrorCode: shellOutcome.errorCode ?? "",
+                shellErrorReason: shellOutcome.errorReason ?? "",
+              }
+            : {}),
         }),
       });
     });

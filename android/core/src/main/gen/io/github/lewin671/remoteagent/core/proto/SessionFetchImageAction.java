@@ -19,6 +19,8 @@ public  final class SessionFetchImageAction extends
     imageId_ = "";
     cachedEnvelope_ = com.google.protobuf.ByteString.EMPTY;
     machineId_ = "";
+    shellErrorCode_ = "";
+    shellErrorReason_ = "";
   }
   public static final int OP_ID_FIELD_NUMBER = 1;
   private long opId_;
@@ -246,6 +248,174 @@ public  final class SessionFetchImageAction extends
       com.google.protobuf.ByteString value) {
     checkByteStringIsUtf8(value);
     machineId_ = value.toStringUtf8();
+
+  }
+
+  public static final int SHELL_STATUS_FIELD_NUMBER = 6;
+  private int shellStatus_;
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   * @return The enum numeric value on the wire for shellStatus.
+   */
+  @java.lang.Override
+  public int getShellStatusValue() {
+    return shellStatus_;
+  }
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   * @return The shellStatus.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus getShellStatus() {
+    io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus result = io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus.forNumber(shellStatus_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus.UNRECOGNIZED : result;
+  }
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   * @param value The enum numeric value on the wire for shellStatus to set.
+   */
+  private void setShellStatusValue(int value) {
+      shellStatus_ = value;
+  }
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   * @param value The shellStatus to set.
+   */
+  private void setShellStatus(io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus value) {
+    shellStatus_ = value.getNumber();
+
+  }
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   */
+  private void clearShellStatus() {
+
+    shellStatus_ = 0;
+  }
+
+  public static final int SHELL_ERROR_CODE_FIELD_NUMBER = 7;
+  private java.lang.String shellErrorCode_;
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   * @return The shellErrorCode.
+   */
+  @java.lang.Override
+  public java.lang.String getShellErrorCode() {
+    return shellErrorCode_;
+  }
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   * @return The bytes for shellErrorCode.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getShellErrorCodeBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(shellErrorCode_);
+  }
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   * @param value The shellErrorCode to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setShellErrorCode(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    shellErrorCode_ = value;
+  }
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   */
+  private void clearShellErrorCode() {
+
+    shellErrorCode_ = getDefaultInstance().getShellErrorCode();
+  }
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   * @param value The bytes for shellErrorCode to set.
+   */
+  private void setShellErrorCodeBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    shellErrorCode_ = value.toStringUtf8();
+
+  }
+
+  public static final int SHELL_ERROR_REASON_FIELD_NUMBER = 8;
+  private java.lang.String shellErrorReason_;
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   * @return The shellErrorReason.
+   */
+  @java.lang.Override
+  public java.lang.String getShellErrorReason() {
+    return shellErrorReason_;
+  }
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   * @return The bytes for shellErrorReason.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getShellErrorReasonBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(shellErrorReason_);
+  }
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   * @param value The shellErrorReason to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setShellErrorReason(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    shellErrorReason_ = value;
+  }
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   */
+  private void clearShellErrorReason() {
+
+    shellErrorReason_ = getDefaultInstance().getShellErrorReason();
+  }
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   * @param value The bytes for shellErrorReason to set.
+   */
+  private void setShellErrorReasonBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    shellErrorReason_ = value.toStringUtf8();
 
   }
 
@@ -581,6 +751,180 @@ public  final class SessionFetchImageAction extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+     * (and not OK), Core skips network I/O and emits a canonical decorated
+     * SessionImageLoadedEffect with note_text and can_retry.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+     * @return The enum numeric value on the wire for shellStatus.
+     */
+    @java.lang.Override
+    public int getShellStatusValue() {
+      return instance.getShellStatusValue();
+    }
+    /**
+     * <pre>
+     * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+     * (and not OK), Core skips network I/O and emits a canonical decorated
+     * SessionImageLoadedEffect with note_text and can_retry.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+     * @param value The shellStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShellStatusValue(int value) {
+      copyOnWrite();
+      instance.setShellStatusValue(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+     * (and not OK), Core skips network I/O and emits a canonical decorated
+     * SessionImageLoadedEffect with note_text and can_retry.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+     * @return The shellStatus.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus getShellStatus() {
+      return instance.getShellStatus();
+    }
+    /**
+     * <pre>
+     * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+     * (and not OK), Core skips network I/O and emits a canonical decorated
+     * SessionImageLoadedEffect with note_text and can_retry.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+     * @param value The enum numeric value on the wire for shellStatus to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShellStatus(io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus value) {
+      copyOnWrite();
+      instance.setShellStatus(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+     * (and not OK), Core skips network I/O and emits a canonical decorated
+     * SessionImageLoadedEffect with note_text and can_retry.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShellStatus() {
+      copyOnWrite();
+      instance.clearShellStatus();
+      return this;
+    }
+
+    /**
+     * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+     * @return The shellErrorCode.
+     */
+    @java.lang.Override
+    public java.lang.String getShellErrorCode() {
+      return instance.getShellErrorCode();
+    }
+    /**
+     * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+     * @return The bytes for shellErrorCode.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getShellErrorCodeBytes() {
+      return instance.getShellErrorCodeBytes();
+    }
+    /**
+     * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+     * @param value The shellErrorCode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShellErrorCode(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setShellErrorCode(value);
+      return this;
+    }
+    /**
+     * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShellErrorCode() {
+      copyOnWrite();
+      instance.clearShellErrorCode();
+      return this;
+    }
+    /**
+     * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+     * @param value The bytes for shellErrorCode to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShellErrorCodeBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setShellErrorCodeBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+     * @return The shellErrorReason.
+     */
+    @java.lang.Override
+    public java.lang.String getShellErrorReason() {
+      return instance.getShellErrorReason();
+    }
+    /**
+     * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+     * @return The bytes for shellErrorReason.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getShellErrorReasonBytes() {
+      return instance.getShellErrorReasonBytes();
+    }
+    /**
+     * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+     * @param value The shellErrorReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShellErrorReason(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setShellErrorReason(value);
+      return this;
+    }
+    /**
+     * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShellErrorReason() {
+      copyOnWrite();
+      instance.clearShellErrorReason();
+      return this;
+    }
+    /**
+     * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+     * @param value The bytes for shellErrorReason to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShellErrorReasonBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setShellErrorReasonBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionFetchImageAction)
   }
   @java.lang.Override
@@ -602,10 +946,13 @@ public  final class SessionFetchImageAction extends
             "imageId_",
             "cachedEnvelope_",
             "machineId_",
+            "shellStatus_",
+            "shellErrorCode_",
+            "shellErrorReason_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
-              "\u0003\u0208\u0004\n\u0005\u0208";
+              "\u0000\b\u0000\u0000\u0001\b\b\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\u0208" +
+              "\u0004\n\u0005\u0208\u0006\f\u0007\u0208\b\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

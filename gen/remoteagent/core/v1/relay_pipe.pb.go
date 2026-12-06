@@ -1042,9 +1042,15 @@ type SessionFetchImageAction struct {
 	// Optional cached serialized remoteagent.v1.Envelope bytes (e.g. Android encrypted disk cache).
 	CachedEnvelope []byte `protobuf:"bytes,4,opt,name=cached_envelope,json=cachedEnvelope,proto3" json:"cached_envelope,omitempty"`
 	// Optional machine_id hint when session is not yet in the live directory.
-	MachineId     string `protobuf:"bytes,5,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	MachineId string `protobuf:"bytes,5,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	// Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+	// (and not OK), Core skips network I/O and emits a canonical decorated
+	// SessionImageLoadedEffect with note_text and can_retry.
+	ShellStatus      SessionImageLoadStatus `protobuf:"varint,6,opt,name=shell_status,json=shellStatus,proto3,enum=remoteagent.core.v1.SessionImageLoadStatus" json:"shell_status,omitempty"`
+	ShellErrorCode   string                 `protobuf:"bytes,7,opt,name=shell_error_code,json=shellErrorCode,proto3" json:"shell_error_code,omitempty"`
+	ShellErrorReason string                 `protobuf:"bytes,8,opt,name=shell_error_reason,json=shellErrorReason,proto3" json:"shell_error_reason,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SessionFetchImageAction) Reset() {
@@ -1108,6 +1114,27 @@ func (x *SessionFetchImageAction) GetCachedEnvelope() []byte {
 func (x *SessionFetchImageAction) GetMachineId() string {
 	if x != nil {
 		return x.MachineId
+	}
+	return ""
+}
+
+func (x *SessionFetchImageAction) GetShellStatus() SessionImageLoadStatus {
+	if x != nil {
+		return x.ShellStatus
+	}
+	return SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_UNSPECIFIED
+}
+
+func (x *SessionFetchImageAction) GetShellErrorCode() string {
+	if x != nil {
+		return x.ShellErrorCode
+	}
+	return ""
+}
+
+func (x *SessionFetchImageAction) GetShellErrorReason() string {
+	if x != nil {
+		return x.ShellErrorReason
 	}
 	return ""
 }
@@ -2418,7 +2445,7 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\x11ScheduleCacheBlob\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x01 \x01(\tR\trequestId\x12#\n" +
-	"\rsealed_result\x18\x02 \x01(\fR\fsealedResult\"\xb0\x01\n" +
+	"\rsealed_result\x18\x02 \x01(\fR\fsealedResult\"\xd8\x02\n" +
 	"\x17SessionFetchImageAction\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
@@ -2426,7 +2453,10 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12'\n" +
 	"\x0fcached_envelope\x18\x04 \x01(\fR\x0ecachedEnvelope\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x05 \x01(\tR\tmachineId\"\xcb\x04\n" +
+	"machine_id\x18\x05 \x01(\tR\tmachineId\x12N\n" +
+	"\fshell_status\x18\x06 \x01(\x0e2+.remoteagent.core.v1.SessionImageLoadStatusR\vshellStatus\x12(\n" +
+	"\x10shell_error_code\x18\a \x01(\tR\x0eshellErrorCode\x12,\n" +
+	"\x12shell_error_reason\x18\b \x01(\tR\x10shellErrorReason\"\xcb\x04\n" +
 	"\x18SessionImageLoadedEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
@@ -2666,23 +2696,24 @@ var file_remoteagent_core_v1_relay_pipe_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.RelayRpcEffect.method:type_name -> remoteagent.core.v1.RelayRpcMethod
 	1,  // 1: remoteagent.core.v1.RelayRpcResultEvent.transport_error_kind:type_name -> remoteagent.core.v1.RelayTransportErrorKind
 	30, // 2: remoteagent.core.v1.PushRpcAction.kinds:type_name -> remoteagent.v1.NotifyKind
-	2,  // 3: remoteagent.core.v1.SessionImageLoadedEffect.status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
-	31, // 4: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
-	32, // 5: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
-	32, // 6: remoteagent.core.v1.SessionImageLoadedEffect.note_text:type_name -> remoteagent.core.v1.Text
-	19, // 7: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
-	20, // 8: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
-	26, // 9: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
-	27, // 10: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
-	3,  // 11: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
-	32, // 12: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
-	32, // 13: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
-	4,  // 14: remoteagent.core.v1.TerminalStateChangedEffect.reason:type_name -> remoteagent.core.v1.TerminalStateReason
-	15, // [15:15] is the sub-list for method output_type
-	15, // [15:15] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	2,  // 3: remoteagent.core.v1.SessionFetchImageAction.shell_status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
+	2,  // 4: remoteagent.core.v1.SessionImageLoadedEffect.status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
+	31, // 5: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
+	32, // 6: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
+	32, // 7: remoteagent.core.v1.SessionImageLoadedEffect.note_text:type_name -> remoteagent.core.v1.Text
+	19, // 8: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
+	20, // 9: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
+	26, // 10: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
+	27, // 11: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
+	3,  // 12: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
+	32, // 13: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
+	32, // 14: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
+	4,  // 15: remoteagent.core.v1.TerminalStateChangedEffect.reason:type_name -> remoteagent.core.v1.TerminalStateReason
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_relay_pipe_proto_init() }

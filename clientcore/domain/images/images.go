@@ -555,10 +555,21 @@ func BuildViewerView(
 	out.PositionText = text.Plain(strconv.Itoa(int(cur)+1) + " / " + strconv.Itoa(int(total)))
 	curImg := all[cur]
 	out.CurrentImage = curImg
-	if open && curImg != nil {
-		if refs := refsBySeq[curImg.Seq]; int(curImg.EventImageIndex) >= 0 && int(curImg.EventImageIndex) < len(refs) {
-			if ref := refs[curImg.EventImageIndex]; ref != nil && len(ref.Preview) > 0 {
-				out.CurrentPreview = ref.Preview
+	if open {
+		start := max(cur-1, 0)
+		end := min(cur+1, total-1)
+		for idx := start; idx <= end; idx++ {
+			img := all[idx]
+			if img == nil {
+				continue
+			}
+			if refs := refsBySeq[img.Seq]; int(img.EventImageIndex) >= 0 && int(img.EventImageIndex) < len(refs) {
+				if ref := refs[img.EventImageIndex]; ref != nil && len(ref.Preview) > 0 {
+					out.Previews = append(out.Previews, &corev1.SessionViewerPreviewEntry{
+						ViewerIndex: idx,
+						Preview:     ref.Preview,
+					})
+				}
 			}
 		}
 	}

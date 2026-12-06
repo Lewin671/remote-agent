@@ -378,7 +378,11 @@ class I18nBatchBTest(private val locale: String) {
                     .setTotalCount(1)
                     .setPositionText(Text.newBuilder().setLiteral("1 / 1"))
                     .setCurrentImage(viewerImg)
-                    .setCurrentPreview(com.google.protobuf.ByteString.copyFrom(bytes)),
+                    .addPreviews(
+                        io.github.lewin671.remoteagent.core.proto.SessionViewerPreviewEntry.newBuilder()
+                            .setViewerIndex(0)
+                            .setPreview(com.google.protobuf.ByteString.copyFrom(bytes)),
+                    ),
             )
             .build()
         remote.showForTest(state, sessions = mapOf("s" to vm))

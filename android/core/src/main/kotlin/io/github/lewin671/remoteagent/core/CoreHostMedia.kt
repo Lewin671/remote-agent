@@ -18,6 +18,9 @@ sealed interface CoreHostMediaOps {
         imageId: String,
         cachedEnvelope: ByteArray? = null,
         machineId: String = "",
+        shellStatus: SessionImageLoadStatus = SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_UNSPECIFIED,
+        shellErrorCode: String = "",
+        shellErrorReason: String = "",
     ): SessionImageLoadedEffect {
         val opId = host.nextImageFetchOpId.getAndIncrement()
         val deferred = CompletableDeferred<SessionImageLoadedEffect>()
@@ -29,6 +32,11 @@ sealed interface CoreHostMediaOps {
             .setMachineId(machineId)
         if (cachedEnvelope != null && cachedEnvelope.isNotEmpty()) {
             b.setCachedEnvelope(ByteString.copyFrom(cachedEnvelope))
+        }
+        if (shellStatus != SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_UNSPECIFIED) {
+            b.setShellStatus(shellStatus)
+            if (shellErrorCode.isNotEmpty()) b.setShellErrorCode(shellErrorCode)
+            if (shellErrorReason.isNotEmpty()) b.setShellErrorReason(shellErrorReason)
         }
         host.dispatch(CoreEvent.newBuilder().setMedia(MediaEvent.newBuilder().setSessionFetchImage(b)).build())
         return try {

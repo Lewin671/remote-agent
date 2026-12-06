@@ -1957,6 +1957,54 @@ public  final class SessionActionsView extends
     bitField0_ = (bitField0_ & ~0x01000000);
   }
 
+  public static final int COMPACT_NOTE_TEXT_FIELD_NUMBER = 47;
+  private io.github.lewin671.remoteagent.core.proto.Text compactNoteText_;
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasCompactNoteText() {
+    return ((bitField0_ & 0x02000000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getCompactNoteText() {
+    return compactNoteText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : compactNoteText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCompactNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    compactNoteText_ = value;
+    bitField0_ |= 0x02000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeCompactNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (compactNoteText_ != null &&
+        compactNoteText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      compactNoteText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(compactNoteText_).mergeFrom(value).buildPartial();
+    } else {
+      compactNoteText_ = value;
+    }
+    bitField0_ |= 0x02000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   */
+  private void clearCompactNoteText() {
+    compactNoteText_ = null;
+    bitField0_ = (bitField0_ & ~0x02000000);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionActionsView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -4009,6 +4057,53 @@ public  final class SessionActionsView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasCompactNoteText() {
+      return instance.hasCompactNoteText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getCompactNoteText() {
+      return instance.getCompactNoteText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+     */
+    public Builder setCompactNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setCompactNoteText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+     */
+    public Builder setCompactNoteText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setCompactNoteText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+     */
+    public Builder mergeCompactNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeCompactNoteText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+     */
+    public Builder clearCompactNoteText() {  copyOnWrite();
+      instance.clearCompactNoteText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionActionsView)
   }
   @java.lang.Override
@@ -4070,15 +4165,16 @@ public  final class SessionActionsView extends
             "modelSwitchingText_",
             "modelErrorText_",
             "compactErrorText_",
+            "compactNoteText_",
           };
           java.lang.String info =
-              "\u0000\'\u0000\u0001\u0001.\'\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
+              "\u0000(\u0000\u0001\u0001/(\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
               "\u0007\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\b\u1009" +
               "\u0004\t\u0007\n\u1009\u0005\u000b\u0007\f\u1009\u0006\r\u1009\u0007\u000e\u0007" +
               "\u0010\u1009\b\u0011\u0007\u0013\u1009\t\u0016\u1009\n\u0017\u001b\u0018\u001b\u001b" +
               "\u1009\u000b\u001c\u001b\u001d\u1009\f\u001e\u1009\r \u1009\u000e!\u001b\"\u001b" +
               "#\u0007$\u1009\u000f%\u1009\u0010&\u1009\u0011\'\f(\u1009\u0012)\u1009\u0013*\u1009" +
-              "\u0014+\u1009\u0015,\u1009\u0016-\u1009\u0017.\u1009\u0018";
+              "\u0014+\u1009\u0015,\u1009\u0016-\u1009\u0017.\u1009\u0018/\u1009\u0019";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

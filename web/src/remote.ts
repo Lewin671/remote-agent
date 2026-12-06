@@ -895,6 +895,23 @@ export class Remote implements CoreExecutor {
     return { kind: "note", text: renderText(res.noteText), canRetry: res.canRetry };
   }
 
+  async reportImageOutcome(
+    sid: string,
+    imageId: string,
+    status: SessionImageLoadStatus,
+    errorCode = "",
+    errorReason = "",
+  ): Promise<ImageResult> {
+    const res = await this.ensureHost().fetchSessionImage(
+      sid,
+      imageId,
+      this.sessionMachineId(sid),
+      undefined,
+      { status, errorCode, errorReason },
+    );
+    return { kind: "note", text: renderText(res.noteText), canRetry: res.canRetry };
+  }
+
   cachedImage(sid: string, imageId: string): ImageResult | undefined { return this.imageCache.get(sid + "/" + imageId); }
   async pushKey(): Promise<string> {
     return (await this.ensureHost().pushRpc({ getKey: true })).publicKey;

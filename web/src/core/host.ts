@@ -57,6 +57,7 @@ import {
 import type { NewSessionViewModel } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import type { ProjectViewModel } from "../gen/remoteagent/core/v1/project_view_pb";
 import {
+  SessionImageLoadStatus,
   TerminalCloseActionSchema, TerminalConfirmRebuildActionSchema,
   TerminalInboundBytesEventSchema, TerminalInputActionSchema,
   TerminalOpenActionSchema, TerminalSocketEventSchema,
@@ -656,8 +657,14 @@ export class CoreHost {
 
   // --- Media, Shared Files, Drafts & Session Intents ---
 
-  fetchSessionImage(sessionId: string, imageId: string, machineId = "", cachedEnvelope?: Uint8Array<ArrayBuffer>): Promise<SessionImageLoadedEffect> {
-    return this.media.fetchSessionImage(sessionId, imageId, machineId, cachedEnvelope);
+  fetchSessionImage(
+    sessionId: string,
+    imageId: string,
+    machineId = "",
+    cachedEnvelope?: Uint8Array<ArrayBuffer>,
+    shellOutcome?: { status: SessionImageLoadStatus; errorCode?: string; errorReason?: string },
+  ): Promise<SessionImageLoadedEffect> {
+    return this.media.fetchSessionImage(sessionId, imageId, machineId, cachedEnvelope, shellOutcome);
   }
   sharedFileStartDownload(sessionId: string, fileId: string, autoOpenIfStaying: boolean): void {
     if (!this.closed && sessionId && fileId) this.dispatchMedia({ case: "sharedFileStartDownload", value: create(SharedFileStartDownloadActionSchema, { sessionId, fileId, autoOpenIfStaying }) });

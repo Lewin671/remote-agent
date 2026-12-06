@@ -1257,6 +1257,23 @@ class Remote(
         }
     }
 
+    suspend fun reportImageFetchFailure(
+        sid: String,
+        imageId: String,
+        online: Boolean,
+        reason: String,
+    ): ImageResult.Unavailable = withContext(dispatcher) {
+        val res = coreHost.fetchSessionImage(
+            sessionId = sid,
+            imageId = imageId,
+            machineId = sessionMachineId(sid),
+            shellStatus = SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_ERROR,
+            shellErrorCode = if (online) "" else "offline",
+            shellErrorReason = if (online) reason else "",
+        )
+        ImageResult.Unavailable(coreTextToMessageText(res.noteText), res.canRetry)
+    }
+
     suspend fun openTerminal(sid: String, listener: TermListener, terminalId: String = ""): TermConn {
         if (this.closed) throw MessageException(UiMessages.terminalAndroidClosed().messageText())
         ensureSecurityConfigured()

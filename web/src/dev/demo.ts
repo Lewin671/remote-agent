@@ -36,6 +36,7 @@ import { MemoryAttachmentStore, type AttachmentStore } from "../attachment-store
 import { bytesToHex, MemorySharedFileStore, SHARED_FILE_META_VERSION } from "../shared-file-store";
 import { seedDirect } from "./direct-demo";
 import { buildDemoUsageResponse } from "./usage-demo";
+import { SessionImageLoadStatus } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromMs } from "@bufbuild/protobuf/wkt";
 import {
@@ -2825,25 +2826,19 @@ export class DemoRemote extends Remote {
   override async getImage(sid: string, imageId: string) {
     const cached = this.cachedImage(sid, imageId);
     if (cached) return cached;
+    if (!getCoreHost(this).viewConnection().connected)
+      return this.reportImageOutcome(sid, imageId, SessionImageLoadStatus.ERROR, "offline");
     await this.pause(900);
     if (!getCoreHost(this).viewConnection().connected)
-      return { kind: "note" as const, text: t("image.load_connected"), canRetry: false };
+      return this.reportImageOutcome(sid, imageId, SessionImageLoadStatus.ERROR, "offline");
     if (imageId.startsWith("exp-"))
-      return { kind: "note" as const, text: t("image.original_expired"), canRetry: false };
+      return this.reportImageOutcome(sid, imageId, SessionImageLoadStatus.EXPIRED);
     if (imageId.startsWith("bad-"))
-      return {
-        kind: "note" as const,
-        text: t("image.verify_failed_reason", { reason: t("errors.invalid_ciphertext_signature_key_or_content_verification_failed") }),
-        canRetry: false,
-      };
+      return this.reportImageOutcome(sid, imageId, SessionImageLoadStatus.BAD);
     const n = (this.attempts.get(imageId) ?? 0) + 1;
     this.attempts.set(imageId, n);
     if (imageId.startsWith("fail-") && n === 1)
-      return {
-        kind: "note" as const,
-        text: t("image.download_failed_reason", { reason: t("errors.connection_timed_out") }),
-        canRetry: true,
-      };
+      return this.reportImageOutcome(sid, imageId, SessionImageLoadStatus.ERROR, "timeout");
     const l = looks.get(imageId) ?? { look: "web" as Look, w: 1600, h: 1000 };
     const scale = Math.min(1, 2048 / Math.max(l.w, l.h));
     const bytes = await draw(
@@ -2852,7 +2847,7 @@ export class DemoRemote extends Remote {
       Math.round(l.h * scale),
     );
     if (!bytes)
-      return { kind: "note" as const, text: t("image.original_not_uploaded"), canRetry: false };
+      return this.reportImageOutcome(sid, imageId, SessionImageLoadStatus.MISSING);
     const out = {
       kind: "ok" as const,
       blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "image/png" }),

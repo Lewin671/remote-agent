@@ -65,8 +65,15 @@ struct ViewerLoader {
             res = try await center.remote.image(session, imageId: imageID)
         } catch {
             if Task.isCancelled { return (.loading, nil) }
-            if !online { return (.note(L10n.imageLoadConnected(), canRetry: false), nil) }
-            return (.note(L10n.imageDownloadFailedReason(reason: errorText(error)), canRetry: true), nil)
+            guard let reported = try? await center.remote.reportImageFetchFailure(
+                session,
+                imageId: imageID,
+                online: online,
+                reason: errorText(error)
+            ) else {
+                return (.loading, nil)
+            }
+            return (.note(reported.noteText.rendered(), canRetry: reported.canRetry), nil)
         }
         if Task.isCancelled { return (.loading, nil) }
         guard res.status == .ok else {
@@ -92,7 +99,7 @@ struct ViewerLoader {
 struct ViewerPage: View {
     let loader: ViewerLoader
     let image: PBSessionViewerImageView
-    /// Embedded 320px preview bytes supplied by Core's `image_viewer.current_preview` for the active page.
+    /// Embedded 320px preview bytes supplied by Core's `image_viewer.previews` window.
     var previewData: Data = Data()
     let online: Bool
     /// The page is the one on screen: only then does it follow `pokes`.

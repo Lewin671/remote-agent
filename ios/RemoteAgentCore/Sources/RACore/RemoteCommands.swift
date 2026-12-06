@@ -19,4 +19,22 @@ extension Remote {
         }
         return res
     }
+
+    public func reportImageFetchFailure(
+        _ sid: String,
+        imageId: String,
+        online: Bool,
+        reason: String
+    ) async throws -> PBSessionImageLoadedEffect {
+        guard !closed, !isClosedFlag else { throw CancellationError() }
+        return try await fetchSessionImageViaCore(
+            sessionId: sid,
+            imageId: imageId,
+            cachedEnvelope: nil,
+            machineId: "",
+            shellStatus: .error,
+            shellErrorCode: online ? "" : "offline",
+            shellErrorReason: online ? reason : ""
+        )
+    }
 }

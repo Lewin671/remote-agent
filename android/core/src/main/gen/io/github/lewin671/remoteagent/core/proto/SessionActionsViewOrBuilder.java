@@ -413,4 +413,15 @@ public interface SessionActionsViewOrBuilder extends
    * @return The compactErrorText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getCompactErrorText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   * @return Whether the compactNoteText field is set.
+   */
+  boolean hasCompactNoteText();
+  /**
+   * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
+   * @return The compactNoteText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getCompactNoteText();
 }

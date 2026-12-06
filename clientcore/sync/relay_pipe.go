@@ -735,6 +735,22 @@ func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFe
 	if act == nil || act.OpId == 0 {
 		return
 	}
+	if act.ShellStatus != corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_UNSPECIFIED &&
+		act.ShellStatus != corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_OK {
+		var errText *corev1.Text
+		if act.ShellErrorReason != "" {
+			errText = &corev1.Text{Literal: act.ShellErrorReason}
+		}
+		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{
+			OpId:      act.OpId,
+			SessionId: act.SessionId,
+			ImageId:   act.ImageId,
+			Status:    act.ShellStatus,
+			ErrorCode: act.ShellErrorCode,
+			ErrorText: errText,
+		})
+		return
+	}
 	machineID := ""
 	if sess := e.sessions[act.SessionId]; sess != nil && sess.MachineID != "" {
 		machineID = sess.MachineID
@@ -758,6 +774,18 @@ func (e *Engine) handleSessionFetchImage(ctx *StepContext, act *corev1.SessionFe
 			e.openSessionImageEnvelope(ctx, act.OpId, act.SessionId, act.ImageId, machineID, &env, nil, true)
 			return
 		}
+	}
+	if e.w.World.Connection == lists.ConnOffline ||
+		e.w.World.Connection == lists.ConnNoNetwork ||
+		e.w.World.Connection == lists.ConnReconnecting {
+		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{
+			OpId:      act.OpId,
+			SessionId: act.SessionId,
+			ImageId:   act.ImageId,
+			Status:    corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR,
+			ErrorCode: "offline",
+		})
+		return
 	}
 	if e.demoMode {
 		e.emitSessionImageLoaded(ctx, &corev1.SessionImageLoadedEffect{

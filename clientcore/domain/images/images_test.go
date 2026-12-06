@@ -261,11 +261,19 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 				Sync: v1.ImageSync_IMAGE_SYNC_NAME_ONLY,
 				Path: "/tmp/nameonly.png",
 			},
+			{
+				ImageId:       "img-4",
+				Sync:          v1.ImageSync_IMAGE_SYNC_SYNCED,
+				Format:        v1.ImageFormat_IMAGE_FORMAT_JPEG,
+				Preview:       []byte{0x01, 0x02, 0x03, 0x04},
+				PreviewWidth:  160,
+				PreviewHeight: 160,
+			},
 		},
 	}
 	collected := CollectViewerImages(withPreview, previewRefs, "Codex", "/Users/me", text.Plain("Title"))
-	if len(collected) != 3 {
-		t.Fatalf("expected 3 viewer images, got %d", len(collected))
+	if len(collected) != 4 {
+		t.Fatalf("expected 4 viewer images, got %d", len(collected))
 	}
 	if collected[0].GetAspectRatio() != 2.0 {
 		t.Fatalf("expected AspectRatio 2.0 preserved from PreviewWidth/PreviewHeight, got %v", collected[0].GetAspectRatio())
@@ -286,12 +294,24 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 		t.Fatalf("expected name_only_note unsynced_note for name_only, got %+v", collected[2].GetUnsyncedNote())
 	}
 	closedViewer := BuildViewerView(false, false, 0, 0, 1, collected, previewRefs, nil, true)
-	if len(closedViewer.GetCurrentPreview()) != 0 {
-		t.Fatalf("closed viewer must not populate current_preview, got %d bytes", len(closedViewer.GetCurrentPreview()))
+	if len(closedViewer.GetPreviews()) != 0 {
+		t.Fatalf("closed viewer must not populate previews, got %d entries", len(closedViewer.GetPreviews()))
 	}
 	openPreviewOnly := BuildViewerView(true, false, 0, 0, 1, collected, previewRefs, nil, true)
-	if string(openPreviewOnly.GetCurrentPreview()) != string([]byte{0x89, 0x50, 0x4e, 0x47}) {
-		t.Fatalf("open viewer must populate current_preview even without image_id, got %x", openPreviewOnly.GetCurrentPreview())
+	// Active index 1: neighbors are 0 (has preview), 1 (preview-only without image_id), 2 (name-only, no preview).
+	// Index 3 is outside [cur-1, cur+1] and must not be included.
+	if len(openPreviewOnly.GetPreviews()) != 2 ||
+		openPreviewOnly.GetPreviews()[0].GetViewerIndex() != 0 ||
+		string(openPreviewOnly.GetPreviews()[0].GetPreview()) != string([]byte{0xff, 0xd8, 0xff, 0xe0}) ||
+		openPreviewOnly.GetPreviews()[1].GetViewerIndex() != 1 ||
+		string(openPreviewOnly.GetPreviews()[1].GetPreview()) != string([]byte{0x89, 0x50, 0x4e, 0x47}) {
+		t.Fatalf("open viewer at index 1 must include only [0,1] previews, got %+v", openPreviewOnly.GetPreviews())
+	}
+	openEdge := BuildViewerView(true, false, 0, 0, 2, collected, previewRefs, nil, true)
+	if len(openEdge.GetPreviews()) != 2 ||
+		openEdge.GetPreviews()[0].GetViewerIndex() != 1 ||
+		openEdge.GetPreviews()[1].GetViewerIndex() != 3 {
+		t.Fatalf("open viewer at index 2 must include neighbor previews [1,3], got %+v", openEdge.GetPreviews())
 	}
 
 	view := BuildImageView(&v1.ImageRef{

@@ -296,6 +296,9 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
                     remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_COMPACT)
                 },
             )
+            if (actions.hasCompactNoteText()) {
+                Hint(uiText(actions.compactNoteText))
+            }
             if (actions.hasCompactErrorText()) {
                 Hint(uiText(actions.compactErrorText), color = p.red)
             }

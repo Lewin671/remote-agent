@@ -319,6 +319,7 @@ message SessionActionsView {
   Text model_switching_text = 44;
   Text model_error_text = 45;
   Text compact_error_text = 46;
+  Text compact_note_text = 47;
 }
 
 message SessionResolutionNoticeView {
@@ -874,6 +875,11 @@ message SessionViewerImageView {
   Text unsynced_note = 27;
 }
 
+message SessionViewerPreviewEntry {
+  int32 viewer_index = 1;
+  bytes preview = 2;
+}
+
 message SessionImageViewerView {
   bool open = 1;
   int32 current_index = 2;
@@ -883,8 +889,10 @@ message SessionImageViewerView {
   Text position_text = 6;
   SessionViewerImageView current_image = 7;
   Text empty_text = 8;
-  // Embedded 320px preview bytes for current_image only, populated solely while open == true.
-  bytes current_preview = 9;
+  // Embedded 320px preview bytes for the active page and its immediate neighbors
+  // (at most 3 entries: current_index-1, current_index, current_index+1),
+  // populated solely while open == true.
+  repeated SessionViewerPreviewEntry previews = 9;
 }
 
 message SessionAsyncQuestionItem {

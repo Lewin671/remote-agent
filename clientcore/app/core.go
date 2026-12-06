@@ -356,7 +356,7 @@ func decorateSessionImageEffects(effects []*corev1.Effect, connected bool) {
 					img.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
 				}
 			}
-			if !connected {
+			if !connected || img.ErrorCode == "offline" {
 				img.NoteText = text.Msg(text.KeyImageLoadConnected)
 				img.CanRetry = false
 			} else {

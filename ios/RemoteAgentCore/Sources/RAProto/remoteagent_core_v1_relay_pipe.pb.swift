@@ -637,6 +637,15 @@ public struct PBSessionFetchImageAction: Sendable {
   /// Optional machine_id hint when session is not yet in the live directory.
   public var machineID: String = String()
 
+  /// Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+  /// (and not OK), Core skips network I/O and emits a canonical decorated
+  /// SessionImageLoadedEffect with note_text and can_retry.
+  public var shellStatus: PBSessionImageLoadStatus = .unspecified
+
+  public var shellErrorCode: String = String()
+
+  public var shellErrorReason: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1510,7 +1519,7 @@ extension PBScheduleCacheBlob: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBSessionFetchImageAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionFetchImageAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{3}image_id\0\u{3}cached_envelope\0\u{3}machine_id\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{3}image_id\0\u{3}cached_envelope\0\u{3}machine_id\0\u{3}shell_status\0\u{3}shell_error_code\0\u{3}shell_error_reason\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1523,6 +1532,9 @@ extension PBSessionFetchImageAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 3: try { try decoder.decodeSingularStringField(value: &self.imageID) }()
       case 4: try { try decoder.decodeSingularBytesField(value: &self.cachedEnvelope) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 6: try { try decoder.decodeSingularEnumField(value: &self.shellStatus) }()
+      case 7: try { try decoder.decodeSingularStringField(value: &self.shellErrorCode) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.shellErrorReason) }()
       default: break
       }
     }
@@ -1544,6 +1556,15 @@ extension PBSessionFetchImageAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 5)
     }
+    if self.shellStatus != .unspecified {
+      try visitor.visitSingularEnumField(value: self.shellStatus, fieldNumber: 6)
+    }
+    if !self.shellErrorCode.isEmpty {
+      try visitor.visitSingularStringField(value: self.shellErrorCode, fieldNumber: 7)
+    }
+    if !self.shellErrorReason.isEmpty {
+      try visitor.visitSingularStringField(value: self.shellErrorReason, fieldNumber: 8)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1553,6 +1574,9 @@ extension PBSessionFetchImageAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.imageID != rhs.imageID {return false}
     if lhs.cachedEnvelope != rhs.cachedEnvelope {return false}
     if lhs.machineID != rhs.machineID {return false}
+    if lhs.shellStatus != rhs.shellStatus {return false}
+    if lhs.shellErrorCode != rhs.shellErrorCode {return false}
+    if lhs.shellErrorReason != rhs.shellErrorReason {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

@@ -69,4 +69,51 @@ public interface SessionFetchImageActionOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMachineIdBytes();
+
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   * @return The enum numeric value on the wire for shellStatus.
+   */
+  int getShellStatusValue();
+  /**
+   * <pre>
+   * Optional shell-reported outcome (e.g. local fetch exception or demo): when set
+   * (and not OK), Core skips network I/O and emits a canonical decorated
+   * SessionImageLoadedEffect with note_text and can_retry.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.SessionImageLoadStatus shell_status = 6 [json_name = "shellStatus"];</code>
+   * @return The shellStatus.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionImageLoadStatus getShellStatus();
+
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   * @return The shellErrorCode.
+   */
+  java.lang.String getShellErrorCode();
+  /**
+   * <code>string shell_error_code = 7 [json_name = "shellErrorCode"];</code>
+   * @return The bytes for shellErrorCode.
+   */
+  com.google.protobuf.ByteString
+      getShellErrorCodeBytes();
+
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   * @return The shellErrorReason.
+   */
+  java.lang.String getShellErrorReason();
+  /**
+   * <code>string shell_error_reason = 8 [json_name = "shellErrorReason"];</code>
+   * @return The bytes for shellErrorReason.
+   */
+  com.google.protobuf.ByteString
+      getShellErrorReasonBytes();
 }
