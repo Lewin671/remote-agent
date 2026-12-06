@@ -208,7 +208,12 @@ function makeAuthedExecutor(
   overrides: Partial<CoreExecutor> = {},
   getHost?: () => CoreHost | undefined,
 ) {
-  return makeExecutor(
+  let failChallenge!: (err: Error) => void;
+  const unexpectedChallenge = new Promise<never>((_resolve, reject) => {
+    failChallenge = reject;
+  });
+  unexpectedChallenge.catch(() => {});
+  const base = makeExecutor(
     {
       securityConfig() {
         return { server: "https://ra.example.com", deviceId: "dev-test", account: "acct-test" };
@@ -223,7 +228,7 @@ function makeAuthedExecutor(
                 opId,
                 found: true,
                 loginToken: "synthetic-token",
-                loginTokenExpiresMs: BigInt(Date.now() + 86_400_000),
+                loginTokenExpiresMs: BigInt(Date.now() + 7 * 86_400_000),
               }),
             });
           });
@@ -233,6 +238,18 @@ function makeAuthedExecutor(
     },
     getHost,
   );
+  const delegateRelayRpc = base.relayRpc;
+  base.relayRpc = (eff: RelayRpcEffect) => {
+    if (eff.method === RelayRpcMethod.GET_CHALLENGE) {
+      const err = new Error(
+        `makeAuthedExecutor received unexpected GET_CHALLENGE (opId=${eff.opId}); cached login token was rejected or expired`,
+      );
+      failChallenge(err);
+      throw err;
+    }
+    delegateRelayRpc?.(eff);
+  };
+  return Object.assign(base, { unexpectedChallenge });
 }
 
 test("CoreHost serializes prepared cache writes in effect order and releases unused event refs", async () => {
@@ -300,7 +317,7 @@ test("CoreHost serializes prepared cache writes in effect order and releases unu
   host = new CoreHost(undefined, { executor: exec });
   hosts.push(host);
   host.start();
-  await firstStarted;
+  await Promise.race([firstStarted, exec.unexpectedChallenge]);
 
   // At least two cache writes occurred (m1/m2); verify strict FIFO serialization.
   expect(order[0]).toMatch(/^start:1:/);
@@ -440,7 +457,7 @@ test("cold-start networkChanged does not forge a signature or tear down the init
   hosts.push(host);
 
   host.start();
-  await firstLegOpened;
+  await Promise.race([firstLegOpened, exec.unexpectedChallenge]);
   expect(openedLegs).toHaveLength(1);
   expect(closedLegs).toEqual([]);
 
