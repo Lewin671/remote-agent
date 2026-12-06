@@ -45,7 +45,6 @@ export interface MessageArgs {
   "approval.always_prefix": { command: string };
   "approval.android_reply_expired": { decision: string };
   "approval.android_unknown_result": { [name: string]: never };
-  "approval.approve": { [name: string]: never };
   "approval.delivery_failed": { reason: string };
   "approval.denial_reason": { [name: string]: never };
   "approval.denied": { [name: string]: never };
@@ -250,6 +249,7 @@ export interface MessageArgs {
   "dock.android_answer_unknown": { answer: string };
   "dock.android_plan_expired": { choice: string };
   "dock.android_plan_unknown": { choice: string };
+  "dock.android_question_changed": { reason: string };
   "dock.answer_title": { [name: string]: never };
   "dock.answered": { answers: string };
   "dock.claude_plan_note": { [name: string]: never };
@@ -260,7 +260,6 @@ export interface MessageArgs {
   "dock.none_fit": { [name: string]: never };
   "dock.option_number": { num: number };
   "dock.other_terminal": { [name: string]: never };
-  "dock.plan_clear": { [name: string]: never };
   "dock.plan_clear_record": { [name: string]: never };
   "dock.plan_full": { [name: string]: never };
   "dock.plan_implement_record": { [name: string]: never };
@@ -1895,7 +1894,6 @@ export const defaultMessages = {
   "approval.always_prefix": "「{command}」开头的命令以后不再问",
   "approval.android_reply_expired": "不确定「{decision}」有没有送到，它已过期，不会再重发",
   "approval.android_unknown_result": "结果未知",
-  "approval.approve": "批准",
   "approval.delivery_failed": "没送到电脑：{reason}",
   "approval.denial_reason": "拒绝的理由",
   "approval.denied": "已拒绝",
@@ -2140,6 +2138,7 @@ export const defaultMessages = {
   "dock.android_answer_unknown": "上次的回答「{answer}」没能确认，终端里的问题可能已经变了。点「重试」会重发同一个回答，也可以放弃",
   "dock.android_plan_expired": "不确定「{choice}」有没有送到，它已过期，不会再重发。请先去终端确认，放弃后可以重新选择",
   "dock.android_plan_unknown": "「{choice}」的结果不确定。重试会重发同一个请求，电脑收到过就不会再执行一次",
+  "dock.android_question_changed": "没能提交，终端里的问题可能已经变了：{reason}",
   "dock.answer_title": "回答提问",
   "dock.answered": "已回答：{answers}",
   "dock.claude_plan_note": "批准后使用询问模式",
@@ -2155,7 +2154,6 @@ export const defaultMessages = {
   "dock.none_fit": "都不合适？",
   "dock.option_number": "选项 {num}",
   "dock.other_terminal": "其他回答：去终端",
-  "dock.plan_clear": "清空上下文后执行",
   "dock.plan_clear_record": "清空上下文后执行计划",
   "dock.plan_full": "计划全文",
   "dock.plan_implement_record": "批准执行计划",

@@ -65,6 +65,7 @@ type sessionStore struct {
 	pendingPlanPreflights map[string]*pendingPlanPreflight
 	pendingCreatePrompts  map[string]*screens.PendingStartPrompt
 	pendingDirty          bool
+	deadlineWatchDirty    bool
 }
 
 const maxIdleSessionUI = sync.HistoryIdleCount
@@ -131,6 +132,7 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 		if sw.Watched {
 			store := c.m.ensureSessionStore()
 			store.watched[sid] = true
+			store.deadlineWatchDirty = true
 			delete(store.evictWhenUnbuffered, sid)
 			if store.uiBySession[sid] != nil {
 				store.touchUI(sid)
@@ -138,6 +140,7 @@ func (c *Core) onSessionSyncEvent(ev *corev1.Event) {
 		} else if store := c.m.sessions; store != nil {
 			delete(store.watched, sid)
 			delete(store.opened, sid)
+			store.deadlineWatchDirty = true
 			if ui := store.uiBySession[sid]; ui != nil {
 				if ui.ViewerOpen {
 					ui.ViewerOpen = false
@@ -1054,6 +1057,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 		}
 		sid := k.SessionOpen.SessionId
 		store.opened[sid] = true
+		store.deadlineWatchDirty = true
 		delete(store.evictWhenUnbuffered, sid)
 		if store.uiBySession[sid] != nil {
 			store.touchUI(sid)

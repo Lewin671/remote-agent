@@ -150,9 +150,7 @@ function HostDock({
   const vm = useSessionView(host, sid);
   return (
     <Dock
-      sessionId={sid}
       dock={dockOverride ?? vm.dock}
-      header={vm.header}
       drafting={drafting}
       room={room}
       onExpand={onExpand}
@@ -180,7 +178,6 @@ function HostQuestionPage({ r, sid }: { r: DemoRemote; sid: string }) {
     <QuestionPage
       dock={vm.dock}
       q={q}
-      canSend={vm.header?.capabilities?.canSend ?? true}
       agentName={vm.header?.agentName || ""}
       title="t"
       onBack={() => undefined}
@@ -204,18 +201,16 @@ function HostPlanPage({ r, sid, text = "1. do it" }: { r: DemoRemote; sid: strin
       ? vm.dock.detail.value
       : create(SessionPlanDockViewSchema, {
           markdown: text,
-          clearContextAvailable: !isClaude,
           choices: [
-            ...(isClaude ? [] : [{ choice: PlanChoice.CLEAR_AND_IMPLEMENT, label: create(TextSchema, { literal: message("dock.plan_clear") }) }]),
-            { choice: PlanChoice.IMPLEMENT, label: create(TextSchema, { literal: message("approval.approve") }) },
             { choice: PlanChoice.KEEP_PLANNING, label: create(TextSchema, { literal: message("dock.plan_keep") }) },
+            { choice: PlanChoice.IMPLEMENT, label: create(TextSchema, { literal: message("dock.plan_implement_record") }), recommended: true },
+            ...(isClaude ? [] : [{ choice: PlanChoice.CLEAR_AND_IMPLEMENT, label: create(TextSchema, { literal: message("dock.plan_clear_record") }), fullOnly: true }]),
           ],
         });
   return (
     <PlanPage
       dock={vm.dock}
       plan={plan}
-      canSend={vm.header?.capabilities?.canSend ?? true}
       title="t"
       onBack={() => undefined}
       onAnswerPlan={(choice) => host.sessionAnswerPlan(sid, choice)}
@@ -519,9 +514,9 @@ it("greys out modes a Claude Code session cannot switch to, and effort for a mod
 it("offers no clear-and-implement on a Claude Code plan", async () => {
   const r = demo();
   await mountAsync(<HostPlanPage r={r} sid="s-claude" />);
-  expect(button(message("approval.approve"))).toBeTruthy();
+  expect(button(message("dock.plan_implement_record"))).toBeTruthy();
   expect(button(message("dock.plan_keep"))).toBeTruthy();
-  expect(button(message("dock.plan_clear"))).toBeUndefined();
+  expect(button(message("dock.plan_clear_record"))).toBeUndefined();
   await act(async () => root!.render(<HostPlanPage r={r} sid="s-plan" />));
   expect(button(message("dock.plan_clear_record"))).toBeTruthy();
 });
@@ -593,8 +588,8 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
       value: create(SessionPlanDockViewSchema, {
         markdown: "1. do it",
         choices: [
-          { choice: PlanChoice.IMPLEMENT, label: create(TextSchema, { literal: message("approval.approve") }) },
           { choice: PlanChoice.KEEP_PLANNING, label: create(TextSchema, { literal: message("dock.plan_keep") }) },
+          { choice: PlanChoice.IMPLEMENT, label: create(TextSchema, { literal: message("dock.plan_implement_record") }), recommended: true },
         ],
         note: create(TextSchema, { literal: message("dock.agy_plan_note") }),
       }),

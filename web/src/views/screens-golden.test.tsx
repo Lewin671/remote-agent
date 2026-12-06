@@ -418,6 +418,15 @@ describe("golden SessionScreenView layout and interaction", () => {
     act(() => coreOpt.click());
     expect(onAnswerQuestion).toHaveBeenCalled();
 
+    const q0BusyVm = sessionGoldenView(sessionQuestionPlanGolden as GoldenDoc, "questionStep0Busy");
+    renderSessionGolden(q0BusyVm, { onAnswerQuestion, onRetryCommand, onAbandonCommand });
+    const busyOpt = [...host.querySelectorAll<HTMLButtonElement>(".pending button.opt")].find((b) =>
+      b.textContent?.includes("Core"),
+    )!;
+    expect(busyOpt).toBeTruthy();
+    expect(busyOpt.disabled).toBe(true);
+    expect(busyOpt.querySelector("small")?.textContent).toBe(t("dock.submitting"));
+
     const q1Vm = sessionGoldenView(sessionQuestionPlanGolden as GoldenDoc, "questionStep1");
     renderSessionGolden(q1Vm, { onAnswerQuestion, onRetryCommand, onAbandonCommand });
     expect(host.textContent).toContain("Select checks");

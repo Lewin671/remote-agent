@@ -10,7 +10,6 @@
     <string name="approval_android_deny_decision" formatted="false">"Deny"</string>
     <string name="approval_android_reply_expired">"It is unclear whether “%1$s” arrived. It has expired and will not be resent"</string>
     <string name="approval_android_unknown_result" formatted="false">"Result unknown"</string>
-    <string name="approval_approve" formatted="false">"Approve"</string>
     <string name="approval_delivery_failed">"Did not reach the computer: %1$s"</string>
     <string name="approval_denial_reason" formatted="false">"Reason for denial"</string>
     <string name="approval_denied" formatted="false">"Denied"</string>
@@ -258,7 +257,6 @@
     <string name="dock_none_fit" formatted="false">"None of these?"</string>
     <string name="dock_option_number">"Option %1$d"</string>
     <string name="dock_other_terminal" formatted="false">"Other answer: go to terminal"</string>
-    <string name="dock_plan_clear" formatted="false">"Clear context and execute"</string>
     <string name="dock_plan_clear_record" formatted="false">"Execute plan with cleared context"</string>
     <string name="dock_plan_full" formatted="false">"Full plan"</string>
     <string name="dock_plan_implement_record" formatted="false">"Approved plan execution"</string>

@@ -213,7 +213,17 @@
             "sessionId": "s-qp"
           }
         }
-      }
+      },
+      "views": [
+        {
+          "name": "questionStep0Busy",
+          "screen": {
+            "session": {
+              "sessionId": "s-qp"
+            }
+          }
+        }
+      ]
     },
     {
       "event": {

@@ -40,12 +40,6 @@ public interface SessionPlanDockViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getNote();
 
   /**
-   * <code>bool clear_context_available = 4 [json_name = "clearContextAvailable"];</code>
-   * @return The clearContextAvailable.
-   */
-  boolean getClearContextAvailable();
-
-  /**
    * <code>repeated .remoteagent.core.v1.SessionPlanChoiceOptionView choices = 5 [json_name = "choices"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView> 
@@ -58,17 +52,6 @@ public interface SessionPlanDockViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.SessionPlanChoiceOptionView choices = 5 [json_name = "choices"];</code>
    */
   int getChoicesCount();
-
-  /**
-   * <code>.remoteagent.v1.PlanChoice submitted_choice = 6 [json_name = "submittedChoice"];</code>
-   * @return The enum numeric value on the wire for submittedChoice.
-   */
-  int getSubmittedChoiceValue();
-  /**
-   * <code>.remoteagent.v1.PlanChoice submitted_choice = 6 [json_name = "submittedChoice"];</code>
-   * @return The submittedChoice.
-   */
-  io.github.lewin671.remoteagent.proto.PlanChoice getSubmittedChoice();
 
   /**
    * <code>.remoteagent.core.v1.MarkdownDocument document = 7 [json_name = "document"];</code>

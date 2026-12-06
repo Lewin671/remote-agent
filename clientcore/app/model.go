@@ -83,9 +83,10 @@ type Model struct {
 	lastUsageParams         map[string]*corev1.UsageScreenOpenEvent
 	homeEndedLimit          int
 	projectEndedLimit       map[string]int
-	homeFocusDigest         uint64
-	homeFocusDigestValid    bool
-	homeFocusReconcileCount int
+	homeFocusDigest              uint64
+	homeFocusDigestValid         bool
+	homeFocusReconcileCount      int
+	homeApprovalDeadlineTargetMs int64
 
 	usageCacheRequested       map[string]bool
 	activeNewSessionPagingKey string

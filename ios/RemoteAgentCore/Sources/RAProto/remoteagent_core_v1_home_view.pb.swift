@@ -832,6 +832,20 @@ public struct PBCoreSessionCommandState: @unchecked Sendable {
   /// Clears the value of `submittedSummary`. Subsequent reads from it will return its default value.
   public mutating func clearSubmittedSummary() {_uniqueStorage()._submittedSummary = nil}
 
+  public var failed: Bool {
+    get {return _storage._failed}
+    set {_uniqueStorage()._failed = newValue}
+  }
+
+  public var resultText: PBCoreText {
+    get {return _storage._resultText ?? PBCoreText()}
+    set {_uniqueStorage()._resultText = newValue}
+  }
+  /// Returns true if `resultText` has been explicitly set.
+  public var hasResultText: Bool {return _storage._resultText != nil}
+  /// Clears the value of `resultText`. Subsequent reads from it will return its default value.
+  public mutating func clearResultText() {_uniqueStorage()._resultText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -994,6 +1008,11 @@ public struct PBCoreAttentionCardView: @unchecked Sendable {
   public var isSkeleton: Bool {
     get {return _storage._isSkeleton}
     set {_uniqueStorage()._isSkeleton = newValue}
+  }
+
+  public var denySubmitDisabled: Bool {
+    get {return _storage._denySubmitDisabled}
+    set {_uniqueStorage()._denySubmitDisabled = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2336,7 +2355,7 @@ extension PBCoreHomeEmptyView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionCommandState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}slot_key\0\u{3}request_id\0\u{1}status\0\u{1}busy\0\u{1}frozen\0\u{1}expired\0\u{3}can_retry\0\u{3}can_abandon\0\u{3}error_code\0\u{3}error_text\0\u{3}status_text\0\u{3}succeeded_seq\0\u{3}submitted_summary\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}slot_key\0\u{3}request_id\0\u{1}status\0\u{1}busy\0\u{1}frozen\0\u{1}expired\0\u{3}can_retry\0\u{3}can_abandon\0\u{3}error_code\0\u{3}error_text\0\u{3}status_text\0\u{3}succeeded_seq\0\u{3}submitted_summary\0\u{1}failed\0\u{3}result_text\0")
 
   fileprivate class _StorageClass {
     var _slotKey: String = String()
@@ -2352,6 +2371,8 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _statusText: PBCoreText? = nil
     var _succeededSeq: UInt64 = 0
     var _submittedSummary: PBCoreText? = nil
+    var _failed: Bool = false
+    var _resultText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2375,6 +2396,8 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _statusText = source._statusText
       _succeededSeq = source._succeededSeq
       _submittedSummary = source._submittedSummary
+      _failed = source._failed
+      _resultText = source._resultText
     }
   }
 
@@ -2406,6 +2429,8 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 12: try { try decoder.decodeSingularUInt64Field(value: &_storage._succeededSeq) }()
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._submittedSummary) }()
+        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._failed) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._resultText) }()
         default: break
         }
       }
@@ -2457,6 +2482,12 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._submittedSummary {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
       } }()
+      if _storage._failed != false {
+        try visitor.visitSingularBoolField(value: _storage._failed, fieldNumber: 14)
+      }
+      try { if let v = _storage._resultText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2479,6 +2510,8 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._succeededSeq != rhs_storage._succeededSeq {return false}
         if _storage._submittedSummary != rhs_storage._submittedSummary {return false}
+        if _storage._failed != rhs_storage._failed {return false}
+        if _storage._resultText != rhs_storage._resultText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2490,7 +2523,7 @@ extension PBCoreSessionCommandState: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttentionCardView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{3}approval_id\0\u{1}title\0\u{3}kind_text\0\u{1}where\0\u{1}time\0\u{1}hot\0\u{1}body\0\u{3}tool_name\0\u{3}is_command\0\u{1}truncated\0\u{3}always_kind\0\u{3}always_arg\0\u{3}always_label\0\u{1}locked\0\u{2}\u{4}command\0\u{3}denying_open\0\u{2}\u{2}phase\0\u{3}resolution_text\0\u{3}hold_open_card\0\u{3}deny_reason_placeholder\0\u{1}description\0\u{3}is_skeleton\0\u{c}\u{16}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{3}approval_id\0\u{1}title\0\u{3}kind_text\0\u{1}where\0\u{1}time\0\u{1}hot\0\u{1}body\0\u{3}tool_name\0\u{3}is_command\0\u{1}truncated\0\u{3}always_kind\0\u{3}always_arg\0\u{3}always_label\0\u{1}locked\0\u{2}\u{4}command\0\u{3}denying_open\0\u{2}\u{2}phase\0\u{3}resolution_text\0\u{3}hold_open_card\0\u{3}deny_reason_placeholder\0\u{1}description\0\u{3}is_skeleton\0\u{3}deny_submit_disabled\0\u{c}\u{16}\u{1}")
 
   fileprivate class _StorageClass {
     var _sessionID: String = String()
@@ -2517,6 +2550,7 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _denyReasonPlaceholder: PBCoreText? = nil
     var _description_p: String = String()
     var _isSkeleton: Bool = false
+    var _denySubmitDisabled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2551,6 +2585,7 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _denyReasonPlaceholder = source._denyReasonPlaceholder
       _description_p = source._description_p
       _isSkeleton = source._isSkeleton
+      _denySubmitDisabled = source._denySubmitDisabled
     }
   }
 
@@ -2593,6 +2628,7 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 26: try { try decoder.decodeSingularMessageField(value: &_storage._denyReasonPlaceholder) }()
         case 27: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
         case 28: try { try decoder.decodeSingularBoolField(value: &_storage._isSkeleton) }()
+        case 29: try { try decoder.decodeSingularBoolField(value: &_storage._denySubmitDisabled) }()
         default: break
         }
       }
@@ -2677,6 +2713,9 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._isSkeleton != false {
         try visitor.visitSingularBoolField(value: _storage._isSkeleton, fieldNumber: 28)
       }
+      if _storage._denySubmitDisabled != false {
+        try visitor.visitSingularBoolField(value: _storage._denySubmitDisabled, fieldNumber: 29)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2710,6 +2749,7 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._denyReasonPlaceholder != rhs_storage._denyReasonPlaceholder {return false}
         if _storage._description_p != rhs_storage._description_p {return false}
         if _storage._isSkeleton != rhs_storage._isSkeleton {return false}
+        if _storage._denySubmitDisabled != rhs_storage._denySubmitDisabled {return false}
         return true
       }
       if !storagesAreEqual {return false}

@@ -16,6 +16,7 @@ public  final class SessionDockView extends
     SessionDockViewOrBuilder {
   private SessionDockView() {
     itemId_ = "";
+    foldKey_ = "";
   }
   private int bitField0_;
   private int detailCase_ = 0;
@@ -403,32 +404,6 @@ public  final class SessionDockView extends
     deadlineMs_ = 0L;
   }
 
-  public static final int WAITING_CONFIRMATION_FIELD_NUMBER = 11;
-  private boolean waitingConfirmation_;
-  /**
-   * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-   * @return The waitingConfirmation.
-   */
-  @java.lang.Override
-  public boolean getWaitingConfirmation() {
-    return waitingConfirmation_;
-  }
-  /**
-   * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-   * @param value The waitingConfirmation to set.
-   */
-  private void setWaitingConfirmation(boolean value) {
-    
-    waitingConfirmation_ = value;
-  }
-  /**
-   * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-   */
-  private void clearWaitingConfirmation() {
-
-    waitingConfirmation_ = false;
-  }
-
   public static final int COMMAND_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState command_;
   /**
@@ -597,6 +572,80 @@ public  final class SessionDockView extends
   private void clearExternalResolution() {
     externalResolution_ = null;
     bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int LOCKED_FIELD_NUMBER = 16;
+  private boolean locked_;
+  /**
+   * <code>bool locked = 16 [json_name = "locked"];</code>
+   * @return The locked.
+   */
+  @java.lang.Override
+  public boolean getLocked() {
+    return locked_;
+  }
+  /**
+   * <code>bool locked = 16 [json_name = "locked"];</code>
+   * @param value The locked to set.
+   */
+  private void setLocked(boolean value) {
+    
+    locked_ = value;
+  }
+  /**
+   * <code>bool locked = 16 [json_name = "locked"];</code>
+   */
+  private void clearLocked() {
+
+    locked_ = false;
+  }
+
+  public static final int FOLD_KEY_FIELD_NUMBER = 17;
+  private java.lang.String foldKey_;
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   * @return The foldKey.
+   */
+  @java.lang.Override
+  public java.lang.String getFoldKey() {
+    return foldKey_;
+  }
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   * @return The bytes for foldKey.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getFoldKeyBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(foldKey_);
+  }
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   * @param value The foldKey to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setFoldKey(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    foldKey_ = value;
+  }
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   */
+  private void clearFoldKey() {
+
+    foldKey_ = getDefaultInstance().getFoldKey();
+  }
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   * @param value The bytes for foldKey to set.
+   */
+  private void setFoldKeyBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    foldKey_ = value.toStringUtf8();
+
   }
 
   public static final int APPROVAL_FIELD_NUMBER = 20;
@@ -1265,34 +1314,6 @@ public  final class SessionDockView extends
     }
 
     /**
-     * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-     * @return The waitingConfirmation.
-     */
-    @java.lang.Override
-    public boolean getWaitingConfirmation() {
-      return instance.getWaitingConfirmation();
-    }
-    /**
-     * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-     * @param value The waitingConfirmation to set.
-     * @return This builder for chaining.
-     */
-    public Builder setWaitingConfirmation(boolean value) {
-      copyOnWrite();
-      instance.setWaitingConfirmation(value);
-      return this;
-    }
-    /**
-     * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearWaitingConfirmation() {
-      copyOnWrite();
-      instance.clearWaitingConfirmation();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionCommandState command = 12 [json_name = "command"];</code>
      */
     @java.lang.Override
@@ -1458,6 +1479,83 @@ public  final class SessionDockView extends
      */
     public Builder clearExternalResolution() {  copyOnWrite();
       instance.clearExternalResolution();
+      return this;
+    }
+
+    /**
+     * <code>bool locked = 16 [json_name = "locked"];</code>
+     * @return The locked.
+     */
+    @java.lang.Override
+    public boolean getLocked() {
+      return instance.getLocked();
+    }
+    /**
+     * <code>bool locked = 16 [json_name = "locked"];</code>
+     * @param value The locked to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLocked(boolean value) {
+      copyOnWrite();
+      instance.setLocked(value);
+      return this;
+    }
+    /**
+     * <code>bool locked = 16 [json_name = "locked"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearLocked() {
+      copyOnWrite();
+      instance.clearLocked();
+      return this;
+    }
+
+    /**
+     * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+     * @return The foldKey.
+     */
+    @java.lang.Override
+    public java.lang.String getFoldKey() {
+      return instance.getFoldKey();
+    }
+    /**
+     * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+     * @return The bytes for foldKey.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getFoldKeyBytes() {
+      return instance.getFoldKeyBytes();
+    }
+    /**
+     * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+     * @param value The foldKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFoldKey(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setFoldKey(value);
+      return this;
+    }
+    /**
+     * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFoldKey() {
+      copyOnWrite();
+      instance.clearFoldKey();
+      return this;
+    }
+    /**
+     * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+     * @param value The bytes for foldKey to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFoldKeyBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setFoldKeyBytes(value);
       return this;
     }
 
@@ -1681,21 +1779,22 @@ public  final class SessionDockView extends
             "summary_",
             "meta_",
             "deadlineMs_",
-            "waitingConfirmation_",
             "command_",
             "isSkeleton_",
             "timeLeftPlain_",
             "externalResolution_",
+            "locked_",
+            "foldKey_",
             io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView.class,
             io.github.lewin671.remoteagent.core.proto.SessionQuestionDockView.class,
             io.github.lewin671.remoteagent.core.proto.SessionPlanDockView.class,
             io.github.lewin671.remoteagent.core.proto.SessionTerminalPopupDockView.class,
           };
           java.lang.String info =
-              "\u0000\u0012\u0001\u0001\u0001\u0017\u0012\u0000\u0000\u0000\u0001\u0007\u0002\f" +
+              "\u0000\u0013\u0001\u0001\u0001\u0017\u0013\u0000\u0000\u0000\u0001\u0007\u0002\f" +
               "\u0003\u0208\u0004\u0003\u0005\u0004\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009" +
-              "\u0002\n\u0002\u000b\u0007\f\u1009\u0003\r\u0007\u000e\u1009\u0004\u000f\u1009\u0005" +
-              "\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000";
+              "\u0002\n\u0002\f\u1009\u0003\r\u0007\u000e\u1009\u0004\u000f\u1009\u0005\u0010\u0007" +
+              "\u0011\u0208\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -91,12 +91,6 @@ public interface SessionDockViewOrBuilder extends
   long getDeadlineMs();
 
   /**
-   * <code>bool waiting_confirmation = 11 [json_name = "waitingConfirmation"];</code>
-   * @return The waitingConfirmation.
-   */
-  boolean getWaitingConfirmation();
-
-  /**
    * <code>.remoteagent.core.v1.SessionCommandState command = 12 [json_name = "command"];</code>
    * @return Whether the command field is set.
    */
@@ -134,6 +128,24 @@ public interface SessionDockViewOrBuilder extends
    * @return The externalResolution.
    */
   io.github.lewin671.remoteagent.core.proto.SessionResolutionNoticeView getExternalResolution();
+
+  /**
+   * <code>bool locked = 16 [json_name = "locked"];</code>
+   * @return The locked.
+   */
+  boolean getLocked();
+
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   * @return The foldKey.
+   */
+  java.lang.String getFoldKey();
+  /**
+   * <code>string fold_key = 17 [json_name = "foldKey"];</code>
+   * @return The bytes for foldKey.
+   */
+  com.google.protobuf.ByteString
+      getFoldKeyBytes();
 
   /**
    * <code>.remoteagent.core.v1.SessionApprovalDockView approval = 20 [json_name = "approval"];</code>

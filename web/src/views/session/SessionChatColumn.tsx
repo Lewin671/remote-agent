@@ -302,9 +302,7 @@ export function SessionChatColumn({
       )}
       {!showEndCard && (
         <Dock
-          sessionId={sid}
           dock={dock}
-          header={header}
           drafting={!!draft.trim() || (activeDraft?.items.length ?? 0) > 0}
           room={room}
           height={colHeight}

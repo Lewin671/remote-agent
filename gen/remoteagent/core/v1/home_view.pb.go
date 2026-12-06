@@ -991,6 +991,8 @@ type SessionCommandState struct {
 	StatusText       *Text                  `protobuf:"bytes,11,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
 	SucceededSeq     uint64                 `protobuf:"varint,12,opt,name=succeeded_seq,json=succeededSeq,proto3" json:"succeeded_seq,omitempty"`
 	SubmittedSummary *Text                  `protobuf:"bytes,13,opt,name=submitted_summary,json=submittedSummary,proto3" json:"submitted_summary,omitempty"`
+	Failed           bool                   `protobuf:"varint,14,opt,name=failed,proto3" json:"failed,omitempty"`
+	ResultText       *Text                  `protobuf:"bytes,15,opt,name=result_text,json=resultText,proto3" json:"result_text,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -1116,6 +1118,20 @@ func (x *SessionCommandState) GetSubmittedSummary() *Text {
 	return nil
 }
 
+func (x *SessionCommandState) GetFailed() bool {
+	if x != nil {
+		return x.Failed
+	}
+	return false
+}
+
+func (x *SessionCommandState) GetResultText() *Text {
+	if x != nil {
+		return x.ResultText
+	}
+	return nil
+}
+
 type AttentionCardView struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
 	SessionId             string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
@@ -1142,6 +1158,7 @@ type AttentionCardView struct {
 	DenyReasonPlaceholder *Text                  `protobuf:"bytes,26,opt,name=deny_reason_placeholder,json=denyReasonPlaceholder,proto3" json:"deny_reason_placeholder,omitempty"`
 	Description           string                 `protobuf:"bytes,27,opt,name=description,proto3" json:"description,omitempty"`
 	IsSkeleton            bool                   `protobuf:"varint,28,opt,name=is_skeleton,json=isSkeleton,proto3" json:"is_skeleton,omitempty"`
+	DenySubmitDisabled    bool                   `protobuf:"varint,29,opt,name=deny_submit_disabled,json=denySubmitDisabled,proto3" json:"deny_submit_disabled,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -1340,6 +1357,13 @@ func (x *AttentionCardView) GetDescription() string {
 func (x *AttentionCardView) GetIsSkeleton() bool {
 	if x != nil {
 		return x.IsSkeleton
+	}
+	return false
+}
+
+func (x *AttentionCardView) GetDenySubmitDisabled() bool {
+	if x != nil {
+		return x.DenySubmitDisabled
 	}
 	return false
 }
@@ -3122,7 +3146,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\x0ecan_add_device\x18\x06 \x01(\bR\fcanAddDevice\x12&\n" +
 	"\x0fcan_start_first\x18\a \x01(\bR\rcanStartFirst\x12\x1b\n" +
 	"\tcan_retry\x18\b \x01(\bR\bcanRetryJ\x04\b\t\x10\n" +
-	"R\aloading\"\x98\x04\n" +
+	"R\aloading\"\xec\x04\n" +
 	"\x13SessionCommandState\x12\x19\n" +
 	"\bslot_key\x18\x01 \x01(\tR\aslotKey\x12\x1d\n" +
 	"\n" +
@@ -3142,7 +3166,10 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\vstatus_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"statusText\x12#\n" +
 	"\rsucceeded_seq\x18\f \x01(\x04R\fsucceededSeq\x12F\n" +
-	"\x11submitted_summary\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x10submittedSummary\"\x9f\b\n" +
+	"\x11submitted_summary\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x10submittedSummary\x12\x16\n" +
+	"\x06failed\x18\x0e \x01(\bR\x06failed\x12:\n" +
+	"\vresult_text\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"resultText\"\xd1\b\n" +
 	"\x11AttentionCardView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -3175,7 +3202,8 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\x17deny_reason_placeholder\x18\x1a \x01(\v2\x19.remoteagent.core.v1.TextR\x15denyReasonPlaceholder\x12 \n" +
 	"\vdescription\x18\x1b \x01(\tR\vdescription\x12\x1f\n" +
 	"\vis_skeleton\x18\x1c \x01(\bR\n" +
-	"isSkeletonJ\x04\b\x16\x10\x17\"\xee\x02\n" +
+	"isSkeleton\x120\n" +
+	"\x14deny_submit_disabled\x18\x1d \x01(\bR\x12denySubmitDisabledJ\x04\b\x16\x10\x17\"\xee\x02\n" +
 	"\x10AttentionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -3535,75 +3563,76 @@ var file_remoteagent_core_v1_home_view_proto_depIdxs = []int32{
 	33, // 10: remoteagent.core.v1.SessionCommandState.error_text:type_name -> remoteagent.core.v1.Text
 	33, // 11: remoteagent.core.v1.SessionCommandState.status_text:type_name -> remoteagent.core.v1.Text
 	33, // 12: remoteagent.core.v1.SessionCommandState.submitted_summary:type_name -> remoteagent.core.v1.Text
-	33, // 13: remoteagent.core.v1.AttentionCardView.title:type_name -> remoteagent.core.v1.Text
-	33, // 14: remoteagent.core.v1.AttentionCardView.kind_text:type_name -> remoteagent.core.v1.Text
-	33, // 15: remoteagent.core.v1.AttentionCardView.where:type_name -> remoteagent.core.v1.Text
-	33, // 16: remoteagent.core.v1.AttentionCardView.time:type_name -> remoteagent.core.v1.Text
-	7,  // 17: remoteagent.core.v1.AttentionCardView.always_kind:type_name -> remoteagent.core.v1.AlwaysAllowKind
-	33, // 18: remoteagent.core.v1.AttentionCardView.always_label:type_name -> remoteagent.core.v1.Text
-	14, // 19: remoteagent.core.v1.AttentionCardView.command:type_name -> remoteagent.core.v1.SessionCommandState
-	10, // 20: remoteagent.core.v1.AttentionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
-	33, // 21: remoteagent.core.v1.AttentionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
-	33, // 22: remoteagent.core.v1.AttentionCardView.deny_reason_placeholder:type_name -> remoteagent.core.v1.Text
-	33, // 23: remoteagent.core.v1.AttentionRowView.title:type_name -> remoteagent.core.v1.Text
-	33, // 24: remoteagent.core.v1.AttentionRowView.kind_text:type_name -> remoteagent.core.v1.Text
-	33, // 25: remoteagent.core.v1.AttentionRowView.summary:type_name -> remoteagent.core.v1.Text
-	33, // 26: remoteagent.core.v1.AttentionRowView.detail:type_name -> remoteagent.core.v1.Text
-	33, // 27: remoteagent.core.v1.SessionRowView.title:type_name -> remoteagent.core.v1.Text
-	33, // 28: remoteagent.core.v1.SessionRowView.time:type_name -> remoteagent.core.v1.Text
-	2,  // 29: remoteagent.core.v1.SessionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
-	1,  // 30: remoteagent.core.v1.SessionRowView.tone:type_name -> remoteagent.core.v1.SessionTone
-	33, // 31: remoteagent.core.v1.SessionRowView.status_text:type_name -> remoteagent.core.v1.Text
-	33, // 32: remoteagent.core.v1.SessionRowView.preview:type_name -> remoteagent.core.v1.Text
-	33, // 33: remoteagent.core.v1.SessionRowView.second_line:type_name -> remoteagent.core.v1.Text
-	34, // 34: remoteagent.core.v1.SessionRowView.agent:type_name -> remoteagent.v1.Agent
-	33, // 35: remoteagent.core.v1.SessionRowView.meta_line:type_name -> remoteagent.core.v1.Text
-	33, // 36: remoteagent.core.v1.EndedRowView.title:type_name -> remoteagent.core.v1.Text
-	33, // 37: remoteagent.core.v1.EndedRowView.right:type_name -> remoteagent.core.v1.Text
-	5,  // 38: remoteagent.core.v1.EndedGroupView.group_kind:type_name -> remoteagent.core.v1.EndedGroupKind
-	33, // 39: remoteagent.core.v1.EndedGroupView.label:type_name -> remoteagent.core.v1.Text
-	18, // 40: remoteagent.core.v1.EndedGroupView.items:type_name -> remoteagent.core.v1.EndedRowView
-	6,  // 41: remoteagent.core.v1.TailRowView.kind:type_name -> remoteagent.core.v1.TailKind
-	33, // 42: remoteagent.core.v1.TailRowView.text:type_name -> remoteagent.core.v1.Text
-	33, // 43: remoteagent.core.v1.ScopeRowView.name:type_name -> remoteagent.core.v1.Text
-	33, // 44: remoteagent.core.v1.ScopeRowView.subtitle:type_name -> remoteagent.core.v1.Text
-	33, // 45: remoteagent.core.v1.ProjectRowView.name:type_name -> remoteagent.core.v1.Text
-	33, // 46: remoteagent.core.v1.ProjectRowView.subtitle:type_name -> remoteagent.core.v1.Text
-	33, // 47: remoteagent.core.v1.ProjectRowView.save_error:type_name -> remoteagent.core.v1.Text
-	22, // 48: remoteagent.core.v1.ProjectListingView.pinned:type_name -> remoteagent.core.v1.ProjectRowView
-	22, // 49: remoteagent.core.v1.ProjectListingView.others:type_name -> remoteagent.core.v1.ProjectRowView
-	33, // 50: remoteagent.core.v1.ProjectListingView.empty_match:type_name -> remoteagent.core.v1.Text
-	33, // 51: remoteagent.core.v1.HomePrefsBannerView.text:type_name -> remoteagent.core.v1.Text
-	33, // 52: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
-	11, // 53: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
-	12, // 54: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
-	13, // 55: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
-	33, // 56: remoteagent.core.v1.HomeViewModel.filter_summary:type_name -> remoteagent.core.v1.Text
-	15, // 57: remoteagent.core.v1.HomeViewModel.top_attention_card:type_name -> remoteagent.core.v1.AttentionCardView
-	16, // 58: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
-	17, // 59: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
-	19, // 60: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
-	20, // 61: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
-	21, // 62: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
-	23, // 63: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
-	27, // 64: remoteagent.core.v1.HomeViewModel.top_attention_question:type_name -> remoteagent.core.v1.HomeQuestionCardView
-	33, // 65: remoteagent.core.v1.HomeViewModel.list_error_text:type_name -> remoteagent.core.v1.Text
-	33, // 66: remoteagent.core.v1.HomeViewModel.clock_skew_banner_text:type_name -> remoteagent.core.v1.Text
-	24, // 67: remoteagent.core.v1.HomeViewModel.prefs_banner:type_name -> remoteagent.core.v1.HomePrefsBannerView
-	33, // 68: remoteagent.core.v1.HomeQuestionCardView.badge_text:type_name -> remoteagent.core.v1.Text
-	33, // 69: remoteagent.core.v1.HomeQuestionCardView.time_text:type_name -> remoteagent.core.v1.Text
-	33, // 70: remoteagent.core.v1.HomeQuestionCardView.title:type_name -> remoteagent.core.v1.Text
-	33, // 71: remoteagent.core.v1.HomeQuestionCardView.where:type_name -> remoteagent.core.v1.Text
-	26, // 72: remoteagent.core.v1.HomeQuestionCardView.options:type_name -> remoteagent.core.v1.HomeQuestionOptionView
-	33, // 73: remoteagent.core.v1.HomeQuestionCardView.offline_note:type_name -> remoteagent.core.v1.Text
-	14, // 74: remoteagent.core.v1.HomeQuestionCardView.command:type_name -> remoteagent.core.v1.SessionCommandState
-	10, // 75: remoteagent.core.v1.HomeQuestionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
-	33, // 76: remoteagent.core.v1.HomeQuestionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
-	77, // [77:77] is the sub-list for method output_type
-	77, // [77:77] is the sub-list for method input_type
-	77, // [77:77] is the sub-list for extension type_name
-	77, // [77:77] is the sub-list for extension extendee
-	0,  // [0:77] is the sub-list for field type_name
+	33, // 13: remoteagent.core.v1.SessionCommandState.result_text:type_name -> remoteagent.core.v1.Text
+	33, // 14: remoteagent.core.v1.AttentionCardView.title:type_name -> remoteagent.core.v1.Text
+	33, // 15: remoteagent.core.v1.AttentionCardView.kind_text:type_name -> remoteagent.core.v1.Text
+	33, // 16: remoteagent.core.v1.AttentionCardView.where:type_name -> remoteagent.core.v1.Text
+	33, // 17: remoteagent.core.v1.AttentionCardView.time:type_name -> remoteagent.core.v1.Text
+	7,  // 18: remoteagent.core.v1.AttentionCardView.always_kind:type_name -> remoteagent.core.v1.AlwaysAllowKind
+	33, // 19: remoteagent.core.v1.AttentionCardView.always_label:type_name -> remoteagent.core.v1.Text
+	14, // 20: remoteagent.core.v1.AttentionCardView.command:type_name -> remoteagent.core.v1.SessionCommandState
+	10, // 21: remoteagent.core.v1.AttentionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
+	33, // 22: remoteagent.core.v1.AttentionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
+	33, // 23: remoteagent.core.v1.AttentionCardView.deny_reason_placeholder:type_name -> remoteagent.core.v1.Text
+	33, // 24: remoteagent.core.v1.AttentionRowView.title:type_name -> remoteagent.core.v1.Text
+	33, // 25: remoteagent.core.v1.AttentionRowView.kind_text:type_name -> remoteagent.core.v1.Text
+	33, // 26: remoteagent.core.v1.AttentionRowView.summary:type_name -> remoteagent.core.v1.Text
+	33, // 27: remoteagent.core.v1.AttentionRowView.detail:type_name -> remoteagent.core.v1.Text
+	33, // 28: remoteagent.core.v1.SessionRowView.title:type_name -> remoteagent.core.v1.Text
+	33, // 29: remoteagent.core.v1.SessionRowView.time:type_name -> remoteagent.core.v1.Text
+	2,  // 30: remoteagent.core.v1.SessionRowView.status:type_name -> remoteagent.core.v1.SessionDisplayStatus
+	1,  // 31: remoteagent.core.v1.SessionRowView.tone:type_name -> remoteagent.core.v1.SessionTone
+	33, // 32: remoteagent.core.v1.SessionRowView.status_text:type_name -> remoteagent.core.v1.Text
+	33, // 33: remoteagent.core.v1.SessionRowView.preview:type_name -> remoteagent.core.v1.Text
+	33, // 34: remoteagent.core.v1.SessionRowView.second_line:type_name -> remoteagent.core.v1.Text
+	34, // 35: remoteagent.core.v1.SessionRowView.agent:type_name -> remoteagent.v1.Agent
+	33, // 36: remoteagent.core.v1.SessionRowView.meta_line:type_name -> remoteagent.core.v1.Text
+	33, // 37: remoteagent.core.v1.EndedRowView.title:type_name -> remoteagent.core.v1.Text
+	33, // 38: remoteagent.core.v1.EndedRowView.right:type_name -> remoteagent.core.v1.Text
+	5,  // 39: remoteagent.core.v1.EndedGroupView.group_kind:type_name -> remoteagent.core.v1.EndedGroupKind
+	33, // 40: remoteagent.core.v1.EndedGroupView.label:type_name -> remoteagent.core.v1.Text
+	18, // 41: remoteagent.core.v1.EndedGroupView.items:type_name -> remoteagent.core.v1.EndedRowView
+	6,  // 42: remoteagent.core.v1.TailRowView.kind:type_name -> remoteagent.core.v1.TailKind
+	33, // 43: remoteagent.core.v1.TailRowView.text:type_name -> remoteagent.core.v1.Text
+	33, // 44: remoteagent.core.v1.ScopeRowView.name:type_name -> remoteagent.core.v1.Text
+	33, // 45: remoteagent.core.v1.ScopeRowView.subtitle:type_name -> remoteagent.core.v1.Text
+	33, // 46: remoteagent.core.v1.ProjectRowView.name:type_name -> remoteagent.core.v1.Text
+	33, // 47: remoteagent.core.v1.ProjectRowView.subtitle:type_name -> remoteagent.core.v1.Text
+	33, // 48: remoteagent.core.v1.ProjectRowView.save_error:type_name -> remoteagent.core.v1.Text
+	22, // 49: remoteagent.core.v1.ProjectListingView.pinned:type_name -> remoteagent.core.v1.ProjectRowView
+	22, // 50: remoteagent.core.v1.ProjectListingView.others:type_name -> remoteagent.core.v1.ProjectRowView
+	33, // 51: remoteagent.core.v1.ProjectListingView.empty_match:type_name -> remoteagent.core.v1.Text
+	33, // 52: remoteagent.core.v1.HomePrefsBannerView.text:type_name -> remoteagent.core.v1.Text
+	33, // 53: remoteagent.core.v1.HomeViewModel.scope_title:type_name -> remoteagent.core.v1.Text
+	11, // 54: remoteagent.core.v1.HomeViewModel.connection:type_name -> remoteagent.core.v1.ConnectionStatusView
+	12, // 55: remoteagent.core.v1.HomeViewModel.headline:type_name -> remoteagent.core.v1.HomeHeadlineView
+	13, // 56: remoteagent.core.v1.HomeViewModel.empty:type_name -> remoteagent.core.v1.HomeEmptyView
+	33, // 57: remoteagent.core.v1.HomeViewModel.filter_summary:type_name -> remoteagent.core.v1.Text
+	15, // 58: remoteagent.core.v1.HomeViewModel.top_attention_card:type_name -> remoteagent.core.v1.AttentionCardView
+	16, // 59: remoteagent.core.v1.HomeViewModel.attention:type_name -> remoteagent.core.v1.AttentionRowView
+	17, // 60: remoteagent.core.v1.HomeViewModel.running:type_name -> remoteagent.core.v1.SessionRowView
+	19, // 61: remoteagent.core.v1.HomeViewModel.ended_groups:type_name -> remoteagent.core.v1.EndedGroupView
+	20, // 62: remoteagent.core.v1.HomeViewModel.ended_tail:type_name -> remoteagent.core.v1.TailRowView
+	21, // 63: remoteagent.core.v1.HomeViewModel.scope_menu:type_name -> remoteagent.core.v1.ScopeRowView
+	23, // 64: remoteagent.core.v1.HomeViewModel.sidebar_projects:type_name -> remoteagent.core.v1.ProjectListingView
+	27, // 65: remoteagent.core.v1.HomeViewModel.top_attention_question:type_name -> remoteagent.core.v1.HomeQuestionCardView
+	33, // 66: remoteagent.core.v1.HomeViewModel.list_error_text:type_name -> remoteagent.core.v1.Text
+	33, // 67: remoteagent.core.v1.HomeViewModel.clock_skew_banner_text:type_name -> remoteagent.core.v1.Text
+	24, // 68: remoteagent.core.v1.HomeViewModel.prefs_banner:type_name -> remoteagent.core.v1.HomePrefsBannerView
+	33, // 69: remoteagent.core.v1.HomeQuestionCardView.badge_text:type_name -> remoteagent.core.v1.Text
+	33, // 70: remoteagent.core.v1.HomeQuestionCardView.time_text:type_name -> remoteagent.core.v1.Text
+	33, // 71: remoteagent.core.v1.HomeQuestionCardView.title:type_name -> remoteagent.core.v1.Text
+	33, // 72: remoteagent.core.v1.HomeQuestionCardView.where:type_name -> remoteagent.core.v1.Text
+	26, // 73: remoteagent.core.v1.HomeQuestionCardView.options:type_name -> remoteagent.core.v1.HomeQuestionOptionView
+	33, // 74: remoteagent.core.v1.HomeQuestionCardView.offline_note:type_name -> remoteagent.core.v1.Text
+	14, // 75: remoteagent.core.v1.HomeQuestionCardView.command:type_name -> remoteagent.core.v1.SessionCommandState
+	10, // 76: remoteagent.core.v1.HomeQuestionCardView.phase:type_name -> remoteagent.core.v1.HomeFocusPhase
+	33, // 77: remoteagent.core.v1.HomeQuestionCardView.resolution_text:type_name -> remoteagent.core.v1.Text
+	78, // [78:78] is the sub-list for method output_type
+	78, // [78:78] is the sub-list for method input_type
+	78, // [78:78] is the sub-list for extension type_name
+	78, // [78:78] is the sub-list for extension extendee
+	0,  // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_home_view_proto_init() }

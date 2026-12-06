@@ -25,10 +25,6 @@ extension EnvironmentValues {
     @Entry var chatHeight: CGFloat = 0
 }
 
-func dockFoldKey(sessionID: String, _ dock: PBSessionDockView) -> String {
-    "\(sessionID):\(dock.kind.rawValue):\(dock.itemID)"
-}
-
 /// Open from the start, until the user folds it: one line then, 「● 类型 ·
 /// 摘要 · 处理」.
 struct PendingDock<Content: View, Actions: View>: View {
@@ -364,7 +360,6 @@ struct QuestionBody: View {
     private var index: Int { Int(qDock.activeIndex) }
     private var cur: PBSessionQuestionStepView { qDock.question }
     private var cmd: PBCoreSessionCommandState { dock.command }
-    private var isRunning: Bool { cmd.isRunning }
 
     private func toggleOption(_ optionNum: Int32) {
         Haptics.selection()
@@ -425,7 +420,7 @@ struct QuestionBody: View {
         Text(cur.questionText).font(full ? .headline : .body.weight(.semibold)).ink(DS.ink).lineLimit(full ? nil : 4)
             .padding(.top, full ? 8 : 4).padding(.bottom, full ? 12 : 6)
             .accessibilityAddTraits(.isHeader)
-        if !full && isLongStep(cur) {
+        if !full && cur.isLong {
             Button(action: onLong) {
                 ArrowText(L10n.markdownExpand(), style: .subheadline.weight(.semibold)).padding(.bottom, 4)
                     .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
@@ -435,9 +430,9 @@ struct QuestionBody: View {
         ForEach(Array(cur.options.enumerated()), id: \.offset) { i, option in
             let num = option.optionNum > 0 ? option.optionNum : Int32(i + 1)
             let selected = selectedNums.contains(num)
-            let submitting = selected && isRunning && !cur.multiSelect
+            let submittingText = (selected && cmd.busy && !cur.multiSelect) ? cmd.resultText.rendered() : ""
             QuestionOptionRow(
-                option: option, multi: cur.multiSelect, selected: selected, submitting: submitting,
+                option: option, multi: cur.multiSelect, selected: selected, submittingText: submittingText,
                 dark: !full
             ) {
                 if cur.multiSelect {
@@ -446,26 +441,26 @@ struct QuestionBody: View {
                     submitSingle(num)
                 }
             }
-            .disabled(answered || isRunning || cmd.frozen)
+            .disabled(dock.locked)
         }
         if answered && qDock.hasAnsweredText {
             let text = qDock.answeredText.rendered()
             if !text.isEmpty {
                 Text(text).font(.footnote).ink(DS.ink2).padding(.top, 6)
             }
-        } else if !isRunning && cmd.frozen {
-            Banner(
-                cmd.hasStatusText ? cmd.statusText.rendered() : cmd.renderedErrorText,
-                tone: .error,
-                action: cmd.canAbandon ? L10n.newSessionIosAbandon() : nil,
-                onAction: {
-                    Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                }
-            )
-            .padding(.top, 6)
-        } else if !isRunning && cmd.status == .failed {
-            let reason = cmd.renderedErrorText
-            Banner(L10n.dockIosQuestionFailed(reason: reason), tone: .error).padding(.top, 6)
+        } else if cmd.failed {
+            let msg = cmd.resultText.rendered()
+            if !msg.isEmpty {
+                Banner(
+                    msg,
+                    tone: .error,
+                    action: (cmd.canAbandon && !cmd.slotKey.isEmpty) ? L10n.newSessionIosAbandon() : nil,
+                    onAction: {
+                        Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                    }
+                )
+                .padding(.top, 6)
+            }
         }
     }
 
@@ -481,20 +476,11 @@ struct QuestionBody: View {
 
     @ViewBuilder private var actions: some View {
         let picked = qDock.draftedOptionNums
-        let showError = cmd.isFailed
-        let canRetry = showError && !cmd.expired && cmd.canRetry && !cmd.slotKey.isEmpty
-        if cur.multiSelect && !(showError && cmd.frozen) {
-            let label: String = {
-                if qDock.hasSubmitButtonLabel {
-                    let s = qDock.submitButtonLabel.rendered()
-                    if !s.isEmpty { return s }
-                }
-                return isRunning ? L10n.dockSubmitting() : picked.isEmpty ? L10n.dockSelectThenSubmit() : L10n.dockSubmitSelected(count: picked.count)
-            }()
-            primaryActionButton(label, enabled: qDock.canSubmitMulti) { submitMulti(picked) }
+        if cur.multiSelect && !(cmd.failed && cmd.frozen) {
+            primaryActionButton(qDock.submitButtonLabel.rendered(), enabled: qDock.canSubmitMulti) { submitMulti(picked) }
                 .padding(.top, 6)
         }
-        if canRetry {
+        if cmd.failed && cmd.canRetry && !cmd.slotKey.isEmpty {
             primaryActionButton(L10n.commonRetry()) {
                 Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
             }
@@ -507,17 +493,13 @@ struct QuestionBody: View {
             onLink: onTerminal
         )
     }
-
-    private func isLongStep(_ step: PBSessionQuestionStepView) -> Bool {
-        step.options.count > 4 || step.questionText.count > 120
-    }
 }
 
 private struct QuestionOptionRow: View {
     let option: PBSessionQuestionOptionView
     let multi: Bool
     let selected: Bool
-    let submitting: Bool
+    let submittingText: String
     var dark = false
     let onTap: () -> Void
     @ScaledMetric(relativeTo: .footnote) private var box: CGFloat = 18
@@ -538,7 +520,7 @@ private struct QuestionOptionRow: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(option.label).font(dark ? .body : .footnote).foregroundStyle(ink)
                     if !option.description_p.isEmpty { Text(option.description_p).font(dark ? .footnote : .caption).foregroundStyle(second) }
-                    if submitting { Text(L10n.dockSubmitting()).font(.caption).foregroundStyle(second) }
+                    if !submittingText.isEmpty { Text(submittingText).font(.caption).foregroundStyle(second) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if option.recommended { Text(L10n.dockRecommended()).font(.caption.weight(.semibold)).foregroundStyle(dark ? (selected ? Color.black : DS.blue) : DS.blue) }
@@ -624,23 +606,6 @@ struct PlanButtons: View {
 
     private var plan: PBSessionPlanDockView { dock.plan }
     private var cmd: PBCoreSessionCommandState { dock.command }
-    private var isRunning: Bool { cmd.isRunning }
-
-    private func labelFor(_ choice: PBPlanChoice) -> String {
-        if isRunning && plan.submittedChoice == choice {
-            return L10n.dockSubmitting()
-        }
-        if let hit = plan.choices.first(where: { $0.choice == choice && $0.hasLabel }) {
-            let s = hit.label.rendered()
-            if !s.isEmpty { return s }
-        }
-        switch choice {
-        case .keepPlanning: return L10n.dockPlanKeep()
-        case .implement: return L10n.approvalApprove()
-        case .clearAndImplement: return L10n.dockPlanClear()
-        default: return ""
-        }
-    }
 
     private func answer(_ choice: PBPlanChoice) {
         guard !plan.markdown.isEmpty else { return }
@@ -669,53 +634,58 @@ struct PlanButtons: View {
     }
 
     @ViewBuilder private var choices: some View {
-        let locked = isRunning || cmd.frozen
-        let keepLabel = labelFor(.keepPlanning)
-        let approveLabel = labelFor(.implement)
+        let locked = dock.locked
+        let mainChoices = plan.choices.filter { !$0.fullOnly }
+        let fullChoices = full ? plan.choices.filter { $0.fullOnly } : []
         if full {
             Btns {
-                Btn(keepLabel, enabled: !locked) { answer(.keepPlanning) }
-                Btn(approveLabel, kind: .primary, enabled: !locked) { answer(.implement) }
+                ForEach(mainChoices, id: \.choice) { opt in
+                    Btn(opt.label.rendered(), kind: opt.recommended ? .primary : .secondary, enabled: !locked) { answer(opt.choice) }
+                }
             }
         } else {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { darkChoices(keepLabel: keepLabel, approveLabel: approveLabel, locked: locked) }
-                VStack(spacing: 8) { darkChoices(keepLabel: keepLabel, approveLabel: approveLabel, locked: locked) }
+                HStack(spacing: 8) { darkChoices(mainChoices, locked: locked) }
+                VStack(spacing: 8) { darkChoices(mainChoices, locked: locked) }
             }
         }
         if plan.hasNote {
             let note = plan.note.rendered()
             if !note.isEmpty { Text(note).font(.footnote).ink(DS.ink2).padding(.top, 7) }
         }
-        if full && plan.clearContextAvailable_p {
-            DockFoot("", link: labelFor(.clearAndImplement)) { answer(.clearAndImplement) }
+        ForEach(fullChoices, id: \.choice) { opt in
+            DockFoot("", link: opt.label.rendered()) { answer(opt.choice) }
                 .disabled(locked)
         }
-        let err = cmd.renderedErrorText
-        if !isRunning && (!err.isEmpty || cmd.frozen) {
-            let actionTitle: String? = cmd.canRetry && !cmd.expired && !cmd.slotKey.isEmpty
-                ? L10n.commonRetry()
-                : (cmd.canAbandon ? L10n.newSessionIosAbandon() : nil)
-            Banner(
-                L10n.dockSubmitFailed(reason: err.isEmpty ? L10n.approvalIosUnknownResult() : err),
-                tone: .error,
-                action: actionTitle,
-                onAction: {
-                    if cmd.canRetry && !cmd.expired && !cmd.slotKey.isEmpty {
-                        Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
-                    } else if cmd.canAbandon {
-                        Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+        if cmd.failed {
+            let msg = cmd.resultText.rendered()
+            if !msg.isEmpty {
+                let retryable = cmd.canRetry && !cmd.slotKey.isEmpty
+                let abandonable = cmd.canAbandon && !cmd.slotKey.isEmpty
+                let actionTitle: String? = retryable ? L10n.commonRetry() : (abandonable ? L10n.newSessionIosAbandon() : nil)
+                Banner(
+                    msg,
+                    tone: .error,
+                    action: actionTitle,
+                    onAction: {
+                        if retryable {
+                            Task { await context.coreHost.retrySessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                        } else if abandonable {
+                            Task { await context.coreHost.abandonSessionCommand(sessionID: sessionID, slotKey: cmd.slotKey) }
+                        }
                     }
-                }
-            )
-            .padding(.top, 8)
+                )
+                .padding(.top, 8)
+            }
         }
     }
 
-    @ViewBuilder private func darkChoices(keepLabel: String, approveLabel: String, locked: Bool) -> some View {
-        Button(keepLabel) { answer(.keepPlanning) }.buttonStyle(.darkCard()).disabled(locked)
-        Button(approveLabel) { answer(.implement) }
-            .buttonStyle(.darkCard(primary: true)).disabled(locked)
+    @ViewBuilder private func darkChoices(_ items: [PBSessionPlanChoiceOptionView], locked: Bool) -> some View {
+        ForEach(items, id: \.choice) { opt in
+            Button(opt.label.rendered()) { answer(opt.choice) }
+                .buttonStyle(.darkCard(primary: opt.recommended))
+                .disabled(locked)
+        }
     }
 }
 

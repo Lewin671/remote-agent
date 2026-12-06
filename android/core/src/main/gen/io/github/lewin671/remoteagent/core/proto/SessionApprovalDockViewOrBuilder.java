@@ -65,12 +65,6 @@ public interface SessionApprovalDockViewOrBuilder extends
   boolean getBodyTruncated();
 
   /**
-   * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-   * @return The isSkeleton.
-   */
-  boolean getIsSkeleton();
-
-  /**
    * <code>string description = 7 [json_name = "description"];</code>
    * @return The description.
    */
@@ -87,29 +81,6 @@ public interface SessionApprovalDockViewOrBuilder extends
    * @return The canAlwaysAllow.
    */
   boolean getCanAlwaysAllow();
-
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   * @return The enum numeric value on the wire for alwaysKind.
-   */
-  int getAlwaysKindValue();
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   * @return The alwaysKind.
-   */
-  io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind getAlwaysKind();
-
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   * @return The alwaysTarget.
-   */
-  java.lang.String getAlwaysTarget();
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   * @return The bytes for alwaysTarget.
-   */
-  com.google.protobuf.ByteString
-      getAlwaysTargetBytes();
 
   /**
    * <code>.remoteagent.core.v1.Text always_label = 11 [json_name = "alwaysLabel"];</code>
@@ -134,17 +105,6 @@ public interface SessionApprovalDockViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getDenyReasonPlaceholder();
 
   /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   * @return Whether the deliveryFailedNote field is set.
-   */
-  boolean hasDeliveryFailedNote();
-  /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   * @return The deliveryFailedNote.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getDeliveryFailedNote();
-
-  /**
    * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
    * @return The denyingOpen.
    */
@@ -155,4 +115,10 @@ public interface SessionApprovalDockViewOrBuilder extends
    * @return The holdOpenCard.
    */
   boolean getHoldOpenCard();
+
+  /**
+   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+   * @return The denySubmitDisabled.
+   */
+  boolean getDenySubmitDisabled();
 }

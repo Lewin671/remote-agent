@@ -52,26 +52,23 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
-import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
-import io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.proto.PlanChoice
 
-/** Fold state per session & dock item for this run. */
+/** Fold state per dock fold key for this run. */
 object DockFolds {
     private val chosen = mutableStateMapOf<String, Boolean>()
     private val cameWhileDrafting = HashMap<String, Boolean>()
 
-    fun isOpen(sid: String, itemId: String, drafting: () -> Boolean = { false }): Boolean {
-        val key = "$sid/$itemId"
+    fun isOpen(key: String, drafting: () -> Boolean = { false }): Boolean {
         chosen[key]?.let { return it }
         return !cameWhileDrafting.getOrPut(key, drafting)
     }
 
-    fun set(sid: String, itemId: String, open: Boolean) {
-        chosen["$sid/$itemId"] = open
+    fun set(key: String, open: Boolean) {
+        chosen[key] = open
     }
 
     fun clear() {
@@ -223,8 +220,8 @@ private fun PendingCoreDock(
 ) {
     val copy = uiText()
     val remote = LocalRemote.current
-    val itemId = dock.kind.name + ":" + dock.itemId
-    val open = DockFolds.isOpen(sid, itemId) { hasDraft(remote, sid) }
+    val foldKey = dock.foldKey
+    val open = DockFolds.isOpen(foldKey) { hasDraft(remote, sid) }
     DisposableEffect(open) {
         onOpenChange(open)
         onDispose { onOpenChange(false) }
@@ -246,7 +243,7 @@ private fun PendingCoreDock(
             keyboard?.hide()
             focus.clearFocus()
         }
-        DockFolds.set(sid, itemId, !open)
+        DockFolds.set(foldKey, !open)
     }
     AnimatedContent(open, transitionSpec = { dockSwap() }, label = "dock-fold") { isOpen ->
         DockShell {
@@ -263,7 +260,7 @@ private fun PendingCoreDock(
                             .onGloballyPositioned { onScrollMeasured() }
                             .verticalScroll(scrollState),
                     ) {
-                        body { DockFolds.set(sid, itemId, false) }
+                        body { DockFolds.set(foldKey, false) }
                     }
                     Column { actions() }
                 }
@@ -294,10 +291,8 @@ internal fun ApprovalDock(
     val remote = LocalRemote.current
     val dock = vm.dock
     val a = dock.approval
-    if (dock.isSkeleton || a.isSkeleton) return DockSkeleton()
+    if (dock.isSkeleton) return DockSkeleton()
     val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
-    val t = now(15_000)
-    val locked = vm.header.computerUnlinked || (dock.deadlineMs > 0 && t >= dock.deadlineMs)
     val denying = a.denyingOpen
     var dockOpen by remember { mutableStateOf(true) }
     val scrollState = rememberScrollState()
@@ -338,10 +333,11 @@ internal fun ApprovalDock(
                 d = d,
                 denying = denying,
                 onDenying = { remote.editApprovalDeny(sid, a.approvalId, it) },
-                locked = locked,
+                locked = dock.locked,
+                denySubmitDisabled = a.denySubmitDisabled,
                 truncated = a.bodyTruncated,
                 always = a.canAlwaysAllow,
-                alwaysLabel = uiText(a.alwaysLabel).ifEmpty { copy(UiMessages.approvalAlwaysAllow()) },
+                alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
                 scrollToBottomNeeded = !denying && scrollState.maxValue > 0 && !seenBottom,
                 onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
@@ -349,11 +345,6 @@ internal fun ApprovalDock(
         }
     }
 }
-
-private fun longQuestionStep(q: io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView): Boolean =
-    q.questionText.length > 120 ||
-        q.optionsCount > 4 ||
-        q.optionsList.sumOf { it.label.length + it.description.length } > 400
 
 @Composable
 internal fun QuestionBody(
@@ -374,13 +365,11 @@ internal fun QuestionBody(
     }
     val cur = q.question
     val cmd = dock.command
-    val busy = cmd.busy || cmd.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
-    val frozen = cmd.frozen
-    val expired = cmd.expired
+    val busy = cmd.busy
+    val failed = cmd.failed
     val answered = q.answered
-    val errorText = if (cmd.hasErrorText()) uiText(cmd.errorText) else cmd.errorCode
+    val resultText = uiText(cmd.resultText)
     val pickedMulti = q.draftedOptionNumsList
-    val submittedNums = q.submittedOptionNumsList
     val selectedNums = q.selectedOptionNumsList
 
     if (part != 2) {
@@ -392,7 +381,7 @@ internal fun QuestionBody(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 12.dp),
         )
-        if (!full && longQuestionStep(cur)) CardLink(copy(UiMessages.markdownExpand()), onLong, lead = 0.dp)
+        if (!full && cur.isLong) CardLink(copy(UiMessages.markdownExpand()), onLong, lead = 0.dp)
         cur.optionsList.forEach { o ->
             val sel = o.optionNum in selectedNums
             val ink = if (sel) CardColors.onPrimary else CardColors.text
@@ -403,7 +392,7 @@ internal fun QuestionBody(
                     .heightIn(min = 46.dp)
                     .clip(Radii.R14)
                     .background(if (sel) CardColors.primary else CardColors.field)
-                    .clickable(enabled = !answered && !busy && !frozen, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
+                    .clickable(enabled = !dock.locked, role = if (cur.multiSelect) Role.Checkbox else Role.Button) {
                         if (cur.multiSelect) {
                             remote.toggleQuestionOption(sid, q.questionId, o.optionNum)
                         } else {
@@ -425,7 +414,7 @@ internal fun QuestionBody(
                 Column(Modifier.weight(1f)) {
                     Text(o.label, style = T.s17.copy(lineHeight = 23.sp), color = ink)
                     if (o.description.isNotEmpty()) Text(o.description, style = T.s13, color = ink2)
-                    if (sel && busy && !cur.multiSelect) Text(copy(UiMessages.dockSubmitting()), style = T.s13, color = ink2)
+                    if (sel && busy && !cur.multiSelect && resultText.isNotEmpty()) Text(resultText, style = T.s13, color = ink2)
                 }
                 if (o.recommended) Text(
                     copy(UiMessages.dockRecommended()),
@@ -437,28 +426,17 @@ internal fun QuestionBody(
         }
         if (answered && q.hasAnsweredText()) {
             Text(uiText(q.answeredText), style = T.s13, color = CardColors.text2, modifier = Modifier.padding(top = 10.dp))
-        } else if (!busy && frozen) {
-            val separator = uiText(UiMessages.commonListSeparator())
-            val optionLabels = submittedNums.map { num ->
-                cur.optionsList.firstOrNull { it.optionNum == num }?.label ?: uiText(UiMessages.dockOptionNumber(num))
-            }
-            val shown = cmd.takeIf { it.hasSubmittedSummary() }?.let { uiText(it.submittedSummary) }.orEmpty()
-                .ifEmpty {
-                    optionLabels.joinToString(separator)
-                }
+        } else if (failed && resultText.isNotEmpty()) {
             CardNote(
-                if (expired) copy(UiMessages.dockAndroidAnswerExpired(answer = shown))
-                else copy(UiMessages.dockAndroidAnswerUnknown(answer = shown)),
-                action = if (cmd.canAbandon) copy(UiMessages.newSessionAndroidAbandon()) else null,
+                resultText,
+                action = if (cmd.canAbandon && cmd.slotKey.isNotEmpty()) copy(UiMessages.newSessionAndroidAbandon()) else null,
             ) {
                 remote.abandonSessionCommand(sid, cmd.slotKey)
             }
-        } else if (errorText.isNotEmpty()) {
-            CardNote(copy(UiMessages.dockAndroidQuestionChanged(reason = errorText)))
         }
     }
     if (part != 1) {
-        if (cur.multiSelect) {
+        if (cur.multiSelect && !(failed && cmd.frozen)) {
             CardButton(
                 uiText(q.submitButtonLabel),
                 { remote.answerQuestion(sid, q.questionId, optionNums = pickedMulti) },
@@ -466,13 +444,13 @@ internal fun QuestionBody(
                 primary = true,
                 enabled = q.canSubmitMulti,
             )
-        } else if (frozen && !expired && cmd.canRetry && cmd.slotKey.isNotEmpty()) {
+        }
+        if (failed && cmd.canRetry && cmd.slotKey.isNotEmpty()) {
             CardButton(
-                if (busy) copy(UiMessages.dockSubmitting()) else copy(UiMessages.commonRetry()),
+                copy(UiMessages.commonRetry()),
                 { remote.retrySessionCommand(sid, cmd.slotKey) },
                 Modifier.fillMaxWidth().padding(top = 16.dp),
                 primary = true,
-                enabled = !busy,
             )
         }
         Row(Modifier.fillMaxWidth().padding(top = if (cur.multiSelect) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -576,8 +554,8 @@ internal fun PlanButtons(
     val dock = vm.dock
     val plan = dock.plan
     val cmd = dock.command
-    val busy = cmd.busy || cmd.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
-    val errorText = if (cmd.hasErrorText()) uiText(cmd.errorText) else cmd.errorCode
+    val failed = cmd.failed
+    val resultText = uiText(cmd.resultText)
     val initialSeq = remember(sid, plan.screenHash) { cmd.succeededSeq }
     LaunchedEffect(cmd.succeededSeq) {
         if (cmd.succeededSeq > initialSeq) onDone()
@@ -596,38 +574,36 @@ internal fun PlanButtons(
     fun Note(text: String) =
         if (onCard) CardNote(text) else Notice(text, Modifier.padding(top = 10.dp), NoticeTone.ERROR)
 
-    if (cmd.frozen) {
-        Note(errorText.ifEmpty { copy(UiMessages.approvalAndroidUnknownResult()) })
+    if (failed && cmd.frozen) {
+        if (resultText.isNotEmpty()) Note(resultText)
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (cmd.canAbandon) Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), enabled = !busy)
+            if (cmd.canAbandon && cmd.slotKey.isNotEmpty()) {
+                Choice(copy(UiMessages.newSessionAndroidAbandon()), { remote.abandonSessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f))
+            }
             if (cmd.canRetry && cmd.slotKey.isNotEmpty()) {
-                Choice(if (busy) copy(UiMessages.dockSubmitting()) else copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true, enabled = !busy)
+                Choice(copy(UiMessages.commonRetry()), { remote.retrySessionCommand(sid, cmd.slotKey) }, Modifier.weight(1f), primary = true)
             }
         }
         return
     }
 
-    val choices: List<SessionPlanChoiceOptionView> = plan.choicesList
-    val primaryRow = choices.filter { it.choice != PlanChoice.PLAN_CHOICE_CLEAR_AND_IMPLEMENT }
-    val clearChoice = choices.firstOrNull { it.choice == PlanChoice.PLAN_CHOICE_CLEAR_AND_IMPLEMENT }
-    val submittedChoice = plan.submittedChoice
+    val mainRow = plan.choicesList.filter { !it.fullOnly }
+    val fullChoices = if (full) plan.choicesList.filter { it.fullOnly } else emptyList()
 
     Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        primaryRow.forEach { opt ->
-            val primary = opt.choice == PlanChoice.PLAN_CHOICE_IMPLEMENT || opt.recommended
-            val label = if (busy && (submittedChoice == opt.choice || (submittedChoice == PlanChoice.PLAN_CHOICE_UNSPECIFIED && primary))) {
-                copy(UiMessages.dockSubmitting())
-            } else uiText(opt.label)
-            Choice(label, { answer(opt.choice) }, Modifier.weight(1f), primary = primary, enabled = !busy)
+        mainRow.forEach { opt ->
+            Choice(uiText(opt.label), { answer(opt.choice) }, Modifier.weight(1f), primary = opt.recommended, enabled = !dock.locked)
         }
     }
-    if (full && !busy && clearChoice != null) {
-        val clear = { answer(clearChoice.choice) }
-        val clearLabel = uiText(clearChoice.label).ifEmpty { copy(UiMessages.dockPlanClear()) }
-        if (onCard) CardLink(clearLabel, clear, Modifier.fillMaxWidth(), arrow = false)
-        else TextLink(clearLabel, clear, Modifier.fillMaxWidth())
+    if (!dock.locked) {
+        fullChoices.forEach { opt ->
+            val clear = { answer(opt.choice) }
+            val clearLabel = uiText(opt.label)
+            if (onCard) CardLink(clearLabel, clear, Modifier.fillMaxWidth(), arrow = false)
+            else TextLink(clearLabel, clear, Modifier.fillMaxWidth())
+        }
     }
-    if (errorText.isNotEmpty()) Note(copy(UiMessages.dockSubmitFailed(reason = errorText)))
+    if (failed && resultText.isNotEmpty()) Note(resultText)
 }
 
 @Composable

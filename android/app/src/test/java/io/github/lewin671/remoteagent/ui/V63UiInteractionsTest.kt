@@ -332,8 +332,9 @@ class V63UiInteractionsTest {
             replyState.value = ApprovalReply(
                 cmdState = SessionCommandState.newBuilder()
                     .setBusy(false)
+                    .setFailed(true)
                     .setStatus(SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED)
-                    .setErrorText(coreLit("发送失败"))
+                    .setResultText(coreLit("没送到电脑：发送失败"))
                     .build(),
                 send = { _, _, _ -> },
             )

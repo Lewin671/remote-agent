@@ -16,9 +16,7 @@ public  final class SessionQuestionDockView extends
     SessionQuestionDockViewOrBuilder {
   private SessionQuestionDockView() {
     questionId_ = "";
-    answeredIndices_ = emptyIntList();
     draftedOptionNums_ = emptyIntList();
-    submittedOptionNums_ = emptyIntList();
     selectedOptionNums_ = emptyIntList();
   }
   private int bitField0_;
@@ -218,77 +216,6 @@ public  final class SessionQuestionDockView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int ANSWERED_INDICES_FIELD_NUMBER = 6;
-  private com.google.protobuf.Internal.IntList answeredIndices_;
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @return A list containing the answeredIndices.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.Integer>
-      getAnsweredIndicesList() {
-    return answeredIndices_;
-  }
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @return The count of answeredIndices.
-   */
-  @java.lang.Override
-  public int getAnsweredIndicesCount() {
-    return answeredIndices_.size();
-  }
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @param index The index of the element to return.
-   * @return The answeredIndices at the given index.
-   */
-  @java.lang.Override
-  public int getAnsweredIndices(int index) {
-    return answeredIndices_.getInt(index);
-  }
-  private int answeredIndicesMemoizedSerializedSize = -1;
-  private void ensureAnsweredIndicesIsMutable() {
-    com.google.protobuf.Internal.IntList tmp = answeredIndices_;
-    if (!tmp.isModifiable()) {
-      answeredIndices_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @param index The index to set the value at.
-   * @param value The answeredIndices to set.
-   */
-  private void setAnsweredIndices(
-      int index, int value) {
-    ensureAnsweredIndicesIsMutable();
-    answeredIndices_.setInt(index, value);
-  }
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @param value The answeredIndices to add.
-   */
-  private void addAnsweredIndices(int value) {
-    ensureAnsweredIndicesIsMutable();
-    answeredIndices_.addInt(value);
-  }
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @param values The answeredIndices to add.
-   */
-  private void addAllAnsweredIndices(
-      java.lang.Iterable<? extends java.lang.Integer> values) {
-    ensureAnsweredIndicesIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, answeredIndices_);
-  }
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   */
-  private void clearAnsweredIndices() {
-    answeredIndices_ = emptyIntList();
-  }
-
   public static final int DRAFTED_OPTION_NUMS_FIELD_NUMBER = 10;
   private com.google.protobuf.Internal.IntList draftedOptionNums_;
   /**
@@ -458,77 +385,6 @@ public  final class SessionQuestionDockView extends
   private void clearIsLastStep() {
 
     isLastStep_ = false;
-  }
-
-  public static final int SUBMITTED_OPTION_NUMS_FIELD_NUMBER = 14;
-  private com.google.protobuf.Internal.IntList submittedOptionNums_;
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @return A list containing the submittedOptionNums.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.Integer>
-      getSubmittedOptionNumsList() {
-    return submittedOptionNums_;
-  }
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @return The count of submittedOptionNums.
-   */
-  @java.lang.Override
-  public int getSubmittedOptionNumsCount() {
-    return submittedOptionNums_.size();
-  }
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @param index The index of the element to return.
-   * @return The submittedOptionNums at the given index.
-   */
-  @java.lang.Override
-  public int getSubmittedOptionNums(int index) {
-    return submittedOptionNums_.getInt(index);
-  }
-  private int submittedOptionNumsMemoizedSerializedSize = -1;
-  private void ensureSubmittedOptionNumsIsMutable() {
-    com.google.protobuf.Internal.IntList tmp = submittedOptionNums_;
-    if (!tmp.isModifiable()) {
-      submittedOptionNums_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @param index The index to set the value at.
-   * @param value The submittedOptionNums to set.
-   */
-  private void setSubmittedOptionNums(
-      int index, int value) {
-    ensureSubmittedOptionNumsIsMutable();
-    submittedOptionNums_.setInt(index, value);
-  }
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @param value The submittedOptionNums to add.
-   */
-  private void addSubmittedOptionNums(int value) {
-    ensureSubmittedOptionNumsIsMutable();
-    submittedOptionNums_.addInt(value);
-  }
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @param values The submittedOptionNums to add.
-   */
-  private void addAllSubmittedOptionNums(
-      java.lang.Iterable<? extends java.lang.Integer> values) {
-    ensureSubmittedOptionNumsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, submittedOptionNums_);
-  }
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   */
-  private void clearSubmittedOptionNums() {
-    submittedOptionNums_ = emptyIntList();
   }
 
   public static final int ANSWERED_FIELD_NUMBER = 15;
@@ -973,75 +829,6 @@ public  final class SessionQuestionDockView extends
     }
 
     /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @return A list containing the answeredIndices.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.Integer>
-        getAnsweredIndicesList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getAnsweredIndicesList());
-    }
-    /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @return The count of answeredIndices.
-     */
-    @java.lang.Override
-    public int getAnsweredIndicesCount() {
-      return instance.getAnsweredIndicesCount();
-    }
-    /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @param index The index of the element to return.
-     * @return The answeredIndices at the given index.
-     */
-    @java.lang.Override
-    public int getAnsweredIndices(int index) {
-      return instance.getAnsweredIndices(index);
-    }
-    /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @param value The answeredIndices to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAnsweredIndices(
-        int index, int value) {
-      copyOnWrite();
-      instance.setAnsweredIndices(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @param value The answeredIndices to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAnsweredIndices(int value) {
-      copyOnWrite();
-      instance.addAnsweredIndices(value);
-      return this;
-    }
-    /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @param values The answeredIndices to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllAnsweredIndices(
-        java.lang.Iterable<? extends java.lang.Integer> values) {
-      copyOnWrite();
-      instance.addAllAnsweredIndices(values);
-      return this;
-    }
-    /**
-     * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAnsweredIndices() {
-      copyOnWrite();
-      instance.clearAnsweredIndices();
-      return this;
-    }
-
-    /**
      * <code>repeated int32 drafted_option_nums = 10 [json_name = "draftedOptionNums"];</code>
      * @return A list containing the draftedOptionNums.
      */
@@ -1214,75 +1001,6 @@ public  final class SessionQuestionDockView extends
     }
 
     /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @return A list containing the submittedOptionNums.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.Integer>
-        getSubmittedOptionNumsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getSubmittedOptionNumsList());
-    }
-    /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @return The count of submittedOptionNums.
-     */
-    @java.lang.Override
-    public int getSubmittedOptionNumsCount() {
-      return instance.getSubmittedOptionNumsCount();
-    }
-    /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @param index The index of the element to return.
-     * @return The submittedOptionNums at the given index.
-     */
-    @java.lang.Override
-    public int getSubmittedOptionNums(int index) {
-      return instance.getSubmittedOptionNums(index);
-    }
-    /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @param value The submittedOptionNums to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSubmittedOptionNums(
-        int index, int value) {
-      copyOnWrite();
-      instance.setSubmittedOptionNums(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @param value The submittedOptionNums to add.
-     * @return This builder for chaining.
-     */
-    public Builder addSubmittedOptionNums(int value) {
-      copyOnWrite();
-      instance.addSubmittedOptionNums(value);
-      return this;
-    }
-    /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @param values The submittedOptionNums to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllSubmittedOptionNums(
-        java.lang.Iterable<? extends java.lang.Integer> values) {
-      copyOnWrite();
-      instance.addAllSubmittedOptionNums(values);
-      return this;
-    }
-    /**
-     * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSubmittedOptionNums() {
-      copyOnWrite();
-      instance.clearSubmittedOptionNums();
-      return this;
-    }
-
-    /**
      * <code>bool answered = 15 [json_name = "answered"];</code>
      * @return The answered.
      */
@@ -1448,20 +1166,18 @@ public  final class SessionQuestionDockView extends
             "totalQuestions_",
             "progressText_",
             "question_",
-            "answeredIndices_",
             "draftedOptionNums_",
             "canSubmitMulti_",
             "submitButtonLabel_",
             "isLastStep_",
-            "submittedOptionNums_",
             "answered_",
             "answeredText_",
             "selectedOptionNums_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u0011\u000e\u0000\u0004\u0000\u0001\u0208\u0002\u0004" +
-              "\u0003\u0004\u0004\u1009\u0000\u0005\u1009\u0001\u0006\'\n\'\u000b\u0007\f\u1009" +
-              "\u0002\r\u0007\u000e\'\u000f\u0007\u0010\u1009\u0003\u0011\'";
+              "\u0000\f\u0000\u0001\u0001\u0011\f\u0000\u0002\u0000\u0001\u0208\u0002\u0004\u0003" +
+              "\u0004\u0004\u1009\u0000\u0005\u1009\u0001\n\'\u000b\u0007\f\u1009\u0002\r\u0007" +
+              "\u000f\u0007\u0010\u1009\u0003\u0011\'";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

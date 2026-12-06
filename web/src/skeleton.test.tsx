@@ -21,7 +21,7 @@ it.each(["approval", "question", "empty-question", "plan"])("a %s skeleton offer
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
   try {
     const view = kind === "approval" ? (() => {
-      const approval = create(SessionApprovalDockViewSchema, { approvalId: "a", isSkeleton: true });
+      const approval = create(SessionApprovalDockViewSchema, { approvalId: "a" });
       const dock = create(SessionDockViewSchema, {
         hasItem: true,
         isSkeleton: true,
@@ -56,7 +56,7 @@ it.each(["approval", "question", "empty-question", "plan"])("a %s skeleton offer
     })();
     act(() => root.render(view));
     expect(host.textContent).toContain(message("session.skeleton"));
-    for (const label of [message("approval.allow"), message("approval.deny"), message("dock.plan_keep"), "unsafe choice", message("dock.plan_clear")]) expect([...host.querySelectorAll("button")].some(b => b.textContent === label)).toBe(false);
+    for (const label of [message("approval.allow"), message("approval.deny"), message("dock.plan_keep"), "unsafe choice", message("dock.plan_clear_record")]) expect([...host.querySelectorAll("button")].some(b => b.textContent === label)).toBe(false);
     expect(onAction).not.toHaveBeenCalled();
   } finally { act(() => root.unmount()); host.remove(); }
 });

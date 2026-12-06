@@ -517,15 +517,11 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 	}
 	ui := sessionUIFor(st, item.ID)
 	slotKey := "approval:" + item.ID + ":" + p.ApprovalID
-	cmd := commandSlotState(ui, slotKey,
-		text.Msg(text.KeyApprovalAndroidReplyExpired, text.Str("decision", approvalDecisionHint(ui, slotKey))),
-		text.Msg(text.KeyApprovalAndroidUnknownResult),
-	)
+	rec := commandRec(ui, slotKey)
+	cmd := buildApprovalCommandState(ui, slotKey, rec)
+	deadlineExpired := p.ApprovalDeadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= p.ApprovalDeadlineMs
+	baseLocked := locked || p.ApprovalSkeleton || deadlineExpired
 	denyingOpen := ui != nil && ui.ApprovalDenyOpen[p.ApprovalID]
-	var rec *SessionCommandRecord
-	if ui != nil {
-		rec = ui.Commands[slotKey]
-	}
 	holdOpenCard := denyingOpen && rec != nil && rec.DenySubmit &&
 		(rec.Busy || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN)
 	phase := homeFocusPhaseForCommand(cmd)
@@ -558,7 +554,7 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 		AlwaysKind:            alwaysKind,
 		AlwaysArg:             alwaysArg,
 		AlwaysLabel:           alwaysLabel,
-		Locked:                locked,
+		Locked:                baseLocked || commandLocked(cmd),
 		Command:               cmd,
 		DenyingOpen:           denyingOpen,
 		Phase:                 phase,
@@ -566,6 +562,7 @@ func buildAttentionCardView(item *lists.SessionItem, st *State) *corev1.Attentio
 		DenyReasonPlaceholder: text.Msg(text.KeyApprovalReasonPlaceholder),
 		Description:           desc,
 		IsSkeleton:            p.ApprovalSkeleton,
+		DenySubmitDisabled:    denySubmitDisabled(baseLocked, cmd),
 	}
 }
 

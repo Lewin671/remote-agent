@@ -2474,11 +2474,6 @@ public struct PBSessionDockView: @unchecked Sendable {
     set {_uniqueStorage()._deadlineMs = newValue}
   }
 
-  public var waitingConfirmation: Bool {
-    get {return _storage._waitingConfirmation}
-    set {_uniqueStorage()._waitingConfirmation = newValue}
-  }
-
   public var command: PBCoreSessionCommandState {
     get {return _storage._command ?? PBCoreSessionCommandState()}
     set {_uniqueStorage()._command = newValue}
@@ -2510,6 +2505,16 @@ public struct PBSessionDockView: @unchecked Sendable {
   public var hasExternalResolution: Bool {return _storage._externalResolution != nil}
   /// Clears the value of `externalResolution`. Subsequent reads from it will return its default value.
   public mutating func clearExternalResolution() {_uniqueStorage()._externalResolution = nil}
+
+  public var locked: Bool {
+    get {return _storage._locked}
+    set {_uniqueStorage()._locked = newValue}
+  }
+
+  public var foldKey: String {
+    get {return _storage._foldKey}
+    set {_uniqueStorage()._foldKey = newValue}
+  }
 
   public var detail: OneOf_Detail? {
     get {return _storage._detail}
@@ -2593,11 +2598,6 @@ public struct PBSessionApprovalDockView: @unchecked Sendable {
     set {_uniqueStorage()._bodyTruncated = newValue}
   }
 
-  public var isSkeleton: Bool {
-    get {return _storage._isSkeleton}
-    set {_uniqueStorage()._isSkeleton = newValue}
-  }
-
   public var description_p: String {
     get {return _storage._description_p}
     set {_uniqueStorage()._description_p = newValue}
@@ -2606,16 +2606,6 @@ public struct PBSessionApprovalDockView: @unchecked Sendable {
   public var canAlwaysAllow: Bool {
     get {return _storage._canAlwaysAllow}
     set {_uniqueStorage()._canAlwaysAllow = newValue}
-  }
-
-  public var alwaysKind: PBCoreAlwaysAllowKind {
-    get {return _storage._alwaysKind}
-    set {_uniqueStorage()._alwaysKind = newValue}
-  }
-
-  public var alwaysTarget: String {
-    get {return _storage._alwaysTarget}
-    set {_uniqueStorage()._alwaysTarget = newValue}
   }
 
   public var alwaysLabel: PBCoreText {
@@ -2636,15 +2626,6 @@ public struct PBSessionApprovalDockView: @unchecked Sendable {
   /// Clears the value of `denyReasonPlaceholder`. Subsequent reads from it will return its default value.
   public mutating func clearDenyReasonPlaceholder() {_uniqueStorage()._denyReasonPlaceholder = nil}
 
-  public var deliveryFailedNote: PBCoreText {
-    get {return _storage._deliveryFailedNote ?? PBCoreText()}
-    set {_uniqueStorage()._deliveryFailedNote = newValue}
-  }
-  /// Returns true if `deliveryFailedNote` has been explicitly set.
-  public var hasDeliveryFailedNote: Bool {return _storage._deliveryFailedNote != nil}
-  /// Clears the value of `deliveryFailedNote`. Subsequent reads from it will return its default value.
-  public mutating func clearDeliveryFailedNote() {_uniqueStorage()._deliveryFailedNote = nil}
-
   public var denyingOpen: Bool {
     get {return _storage._denyingOpen}
     set {_uniqueStorage()._denyingOpen = newValue}
@@ -2653,6 +2634,11 @@ public struct PBSessionApprovalDockView: @unchecked Sendable {
   public var holdOpenCard: Bool {
     get {return _storage._holdOpenCard}
     set {_uniqueStorage()._holdOpenCard = newValue}
+  }
+
+  public var denySubmitDisabled: Bool {
+    get {return _storage._denySubmitDisabled}
+    set {_uniqueStorage()._denySubmitDisabled = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2693,8 +2679,6 @@ public struct PBSessionQuestionStepView: Sendable {
 
   public var options: [PBSessionQuestionOptionView] = []
 
-  public var canFreeText: Bool = false
-
   public var questionDocument: PBMarkdownDocument {
     get {return _questionDocument ?? PBMarkdownDocument()}
     set {_questionDocument = newValue}
@@ -2703,6 +2687,8 @@ public struct PBSessionQuestionStepView: Sendable {
   public var hasQuestionDocument: Bool {return self._questionDocument != nil}
   /// Clears the value of `questionDocument`. Subsequent reads from it will return its default value.
   public mutating func clearQuestionDocument() {self._questionDocument = nil}
+
+  public var isLong: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2749,11 +2735,6 @@ public struct PBSessionQuestionDockView: @unchecked Sendable {
   /// Clears the value of `question`. Subsequent reads from it will return its default value.
   public mutating func clearQuestion() {_uniqueStorage()._question = nil}
 
-  public var answeredIndices: [Int32] {
-    get {return _storage._answeredIndices}
-    set {_uniqueStorage()._answeredIndices = newValue}
-  }
-
   public var draftedOptionNums: [Int32] {
     get {return _storage._draftedOptionNums}
     set {_uniqueStorage()._draftedOptionNums = newValue}
@@ -2776,11 +2757,6 @@ public struct PBSessionQuestionDockView: @unchecked Sendable {
   public var isLastStep: Bool {
     get {return _storage._isLastStep}
     set {_uniqueStorage()._isLastStep = newValue}
-  }
-
-  public var submittedOptionNums: [Int32] {
-    get {return _storage._submittedOptionNums}
-    set {_uniqueStorage()._submittedOptionNums = newValue}
   }
 
   public var answered: Bool {
@@ -2827,6 +2803,8 @@ public struct PBSessionPlanChoiceOptionView: Sendable {
 
   public var recommended: Bool = false
 
+  public var fullOnly: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2852,11 +2830,7 @@ public struct PBSessionPlanDockView: Sendable {
   /// Clears the value of `note`. Subsequent reads from it will return its default value.
   public mutating func clearNote() {self._note = nil}
 
-  public var clearContextAvailable_p: Bool = false
-
   public var choices: [PBSessionPlanChoiceOptionView] = []
-
-  public var submittedChoice: PBPlanChoice = .unspecified
 
   public var document: PBMarkdownDocument {
     get {return _document ?? PBMarkdownDocument()}
@@ -7576,7 +7550,7 @@ extension PBSessionResolutionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_item\0\u{1}kind\0\u{3}item_id\0\u{3}observed_seq\0\u{3}more_count\0\u{1}title\0\u{1}summary\0\u{1}meta\0\u{4}\u{2}deadline_ms\0\u{3}waiting_confirmation\0\u{1}command\0\u{3}is_skeleton\0\u{3}time_left_plain\0\u{3}external_resolution\0\u{2}\u{5}approval\0\u{1}question\0\u{1}plan\0\u{3}terminal_popup\0\u{b}time_left\0\u{c}\u{9}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_item\0\u{1}kind\0\u{3}item_id\0\u{3}observed_seq\0\u{3}more_count\0\u{1}title\0\u{1}summary\0\u{1}meta\0\u{4}\u{2}deadline_ms\0\u{2}\u{2}command\0\u{3}is_skeleton\0\u{3}time_left_plain\0\u{3}external_resolution\0\u{1}locked\0\u{3}fold_key\0\u{2}\u{3}approval\0\u{1}question\0\u{1}plan\0\u{3}terminal_popup\0\u{b}time_left\0\u{b}waiting_confirmation\0\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _hasItem_p: Bool = false
@@ -7588,11 +7562,12 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     var _summary: PBCoreText? = nil
     var _meta: PBCoreText? = nil
     var _deadlineMs: Int64 = 0
-    var _waitingConfirmation: Bool = false
     var _command: PBCoreSessionCommandState? = nil
     var _isSkeleton: Bool = false
     var _timeLeftPlain: PBCoreText? = nil
     var _externalResolution: PBSessionResolutionNoticeView? = nil
+    var _locked: Bool = false
+    var _foldKey: String = String()
     var _detail: PBSessionDockView.OneOf_Detail?
 
       // This property is used as the initial default value for new instances of the type.
@@ -7613,11 +7588,12 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       _summary = source._summary
       _meta = source._meta
       _deadlineMs = source._deadlineMs
-      _waitingConfirmation = source._waitingConfirmation
       _command = source._command
       _isSkeleton = source._isSkeleton
       _timeLeftPlain = source._timeLeftPlain
       _externalResolution = source._externalResolution
+      _locked = source._locked
+      _foldKey = source._foldKey
       _detail = source._detail
     }
   }
@@ -7646,11 +7622,12 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._summary) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._meta) }()
         case 10: try { try decoder.decodeSingularInt64Field(value: &_storage._deadlineMs) }()
-        case 11: try { try decoder.decodeSingularBoolField(value: &_storage._waitingConfirmation) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._command) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._isSkeleton) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._timeLeftPlain) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._externalResolution) }()
+        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._locked) }()
+        case 17: try { try decoder.decodeSingularStringField(value: &_storage._foldKey) }()
         case 20: try {
           var v: PBSessionApprovalDockView?
           var hadOneofValue = false
@@ -7742,9 +7719,6 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       if _storage._deadlineMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._deadlineMs, fieldNumber: 10)
       }
-      if _storage._waitingConfirmation != false {
-        try visitor.visitSingularBoolField(value: _storage._waitingConfirmation, fieldNumber: 11)
-      }
       try { if let v = _storage._command {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
@@ -7757,6 +7731,12 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       try { if let v = _storage._externalResolution {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
+      if _storage._locked != false {
+        try visitor.visitSingularBoolField(value: _storage._locked, fieldNumber: 16)
+      }
+      if !_storage._foldKey.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._foldKey, fieldNumber: 17)
+      }
       switch _storage._detail {
       case .approval?: try {
         guard case .approval(let v)? = _storage._detail else { preconditionFailure() }
@@ -7794,11 +7774,12 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         if _storage._summary != rhs_storage._summary {return false}
         if _storage._meta != rhs_storage._meta {return false}
         if _storage._deadlineMs != rhs_storage._deadlineMs {return false}
-        if _storage._waitingConfirmation != rhs_storage._waitingConfirmation {return false}
         if _storage._command != rhs_storage._command {return false}
         if _storage._isSkeleton != rhs_storage._isSkeleton {return false}
         if _storage._timeLeftPlain != rhs_storage._timeLeftPlain {return false}
         if _storage._externalResolution != rhs_storage._externalResolution {return false}
+        if _storage._locked != rhs_storage._locked {return false}
+        if _storage._foldKey != rhs_storage._foldKey {return false}
         if _storage._detail != rhs_storage._detail {return false}
         return true
       }
@@ -7811,7 +7792,7 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionApprovalDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}approval_id\0\u{3}tool_name\0\u{3}command_preview\0\u{1}body\0\u{3}body_truncated\0\u{3}is_skeleton\0\u{1}description\0\u{3}can_always_allow\0\u{3}always_kind\0\u{3}always_target\0\u{3}always_label\0\u{3}deny_reason_placeholder\0\u{3}delivery_failed_note\0\u{4}\u{2}denying_open\0\u{4}\u{2}hold_open_card\0\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}approval_id\0\u{3}tool_name\0\u{3}command_preview\0\u{1}body\0\u{3}body_truncated\0\u{2}\u{2}description\0\u{3}can_always_allow\0\u{4}\u{3}always_label\0\u{3}deny_reason_placeholder\0\u{4}\u{3}denying_open\0\u{4}\u{2}hold_open_card\0\u{3}deny_submit_disabled\0\u{b}is_skeleton\0\u{b}always_kind\0\u{b}always_target\0\u{b}delivery_failed_note\0\u{c}\u{6}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}\u{c}\u{10}\u{1}")
 
   fileprivate class _StorageClass {
     var _approvalID: String = String()
@@ -7819,16 +7800,13 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _commandPreview: String = String()
     var _body: String = String()
     var _bodyTruncated: Bool = false
-    var _isSkeleton: Bool = false
     var _description_p: String = String()
     var _canAlwaysAllow: Bool = false
-    var _alwaysKind: PBCoreAlwaysAllowKind = .unspecified
-    var _alwaysTarget: String = String()
     var _alwaysLabel: PBCoreText? = nil
     var _denyReasonPlaceholder: PBCoreText? = nil
-    var _deliveryFailedNote: PBCoreText? = nil
     var _denyingOpen: Bool = false
     var _holdOpenCard: Bool = false
+    var _denySubmitDisabled: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -7844,16 +7822,13 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _commandPreview = source._commandPreview
       _body = source._body
       _bodyTruncated = source._bodyTruncated
-      _isSkeleton = source._isSkeleton
       _description_p = source._description_p
       _canAlwaysAllow = source._canAlwaysAllow
-      _alwaysKind = source._alwaysKind
-      _alwaysTarget = source._alwaysTarget
       _alwaysLabel = source._alwaysLabel
       _denyReasonPlaceholder = source._denyReasonPlaceholder
-      _deliveryFailedNote = source._deliveryFailedNote
       _denyingOpen = source._denyingOpen
       _holdOpenCard = source._holdOpenCard
+      _denySubmitDisabled = source._denySubmitDisabled
     }
   }
 
@@ -7877,16 +7852,13 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._commandPreview) }()
         case 4: try { try decoder.decodeSingularStringField(value: &_storage._body) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._bodyTruncated) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._isSkeleton) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._canAlwaysAllow) }()
-        case 9: try { try decoder.decodeSingularEnumField(value: &_storage._alwaysKind) }()
-        case 10: try { try decoder.decodeSingularStringField(value: &_storage._alwaysTarget) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._alwaysLabel) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._denyReasonPlaceholder) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._deliveryFailedNote) }()
         case 15: try { try decoder.decodeSingularBoolField(value: &_storage._denyingOpen) }()
         case 17: try { try decoder.decodeSingularBoolField(value: &_storage._holdOpenCard) }()
+        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._denySubmitDisabled) }()
         default: break
         }
       }
@@ -7914,20 +7886,11 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       if _storage._bodyTruncated != false {
         try visitor.visitSingularBoolField(value: _storage._bodyTruncated, fieldNumber: 5)
       }
-      if _storage._isSkeleton != false {
-        try visitor.visitSingularBoolField(value: _storage._isSkeleton, fieldNumber: 6)
-      }
       if !_storage._description_p.isEmpty {
         try visitor.visitSingularStringField(value: _storage._description_p, fieldNumber: 7)
       }
       if _storage._canAlwaysAllow != false {
         try visitor.visitSingularBoolField(value: _storage._canAlwaysAllow, fieldNumber: 8)
-      }
-      if _storage._alwaysKind != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._alwaysKind, fieldNumber: 9)
-      }
-      if !_storage._alwaysTarget.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._alwaysTarget, fieldNumber: 10)
       }
       try { if let v = _storage._alwaysLabel {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
@@ -7935,14 +7898,14 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._denyReasonPlaceholder {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
-      try { if let v = _storage._deliveryFailedNote {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
       if _storage._denyingOpen != false {
         try visitor.visitSingularBoolField(value: _storage._denyingOpen, fieldNumber: 15)
       }
       if _storage._holdOpenCard != false {
         try visitor.visitSingularBoolField(value: _storage._holdOpenCard, fieldNumber: 17)
+      }
+      if _storage._denySubmitDisabled != false {
+        try visitor.visitSingularBoolField(value: _storage._denySubmitDisabled, fieldNumber: 18)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -7958,16 +7921,13 @@ extension PBSessionApprovalDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._commandPreview != rhs_storage._commandPreview {return false}
         if _storage._body != rhs_storage._body {return false}
         if _storage._bodyTruncated != rhs_storage._bodyTruncated {return false}
-        if _storage._isSkeleton != rhs_storage._isSkeleton {return false}
         if _storage._description_p != rhs_storage._description_p {return false}
         if _storage._canAlwaysAllow != rhs_storage._canAlwaysAllow {return false}
-        if _storage._alwaysKind != rhs_storage._alwaysKind {return false}
-        if _storage._alwaysTarget != rhs_storage._alwaysTarget {return false}
         if _storage._alwaysLabel != rhs_storage._alwaysLabel {return false}
         if _storage._denyReasonPlaceholder != rhs_storage._denyReasonPlaceholder {return false}
-        if _storage._deliveryFailedNote != rhs_storage._deliveryFailedNote {return false}
         if _storage._denyingOpen != rhs_storage._denyingOpen {return false}
         if _storage._holdOpenCard != rhs_storage._holdOpenCard {return false}
+        if _storage._denySubmitDisabled != rhs_storage._denySubmitDisabled {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8024,7 +7984,7 @@ extension PBSessionQuestionOptionView: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionQuestionStepView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}header\0\u{3}question_text\0\u{3}multi_select\0\u{1}options\0\u{3}can_free_text\0\u{3}question_document\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}header\0\u{3}question_text\0\u{3}multi_select\0\u{1}options\0\u{4}\u{2}question_document\0\u{3}is_long\0\u{b}can_free_text\0\u{c}\u{5}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8036,8 +7996,8 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 2: try { try decoder.decodeSingularStringField(value: &self.questionText) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.multiSelect) }()
       case 4: try { try decoder.decodeRepeatedMessageField(value: &self.options) }()
-      case 5: try { try decoder.decodeSingularBoolField(value: &self.canFreeText) }()
       case 6: try { try decoder.decodeSingularMessageField(value: &self._questionDocument) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.isLong) }()
       default: break
       }
     }
@@ -8060,12 +8020,12 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if !self.options.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.options, fieldNumber: 4)
     }
-    if self.canFreeText != false {
-      try visitor.visitSingularBoolField(value: self.canFreeText, fieldNumber: 5)
-    }
     try { if let v = self._questionDocument {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     } }()
+    if self.isLong != false {
+      try visitor.visitSingularBoolField(value: self.isLong, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8074,8 +8034,8 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.questionText != rhs.questionText {return false}
     if lhs.multiSelect != rhs.multiSelect {return false}
     if lhs.options != rhs.options {return false}
-    if lhs.canFreeText != rhs.canFreeText {return false}
     if lhs._questionDocument != rhs._questionDocument {return false}
+    if lhs.isLong != rhs.isLong {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8083,7 +8043,7 @@ extension PBSessionQuestionStepView: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionQuestionDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}question_id\0\u{3}active_index\0\u{3}total_questions\0\u{3}progress_text\0\u{1}question\0\u{3}answered_indices\0\u{4}\u{4}drafted_option_nums\0\u{3}can_submit_multi\0\u{3}submit_button_label\0\u{3}is_last_step\0\u{3}submitted_option_nums\0\u{1}answered\0\u{3}answered_text\0\u{3}selected_option_nums\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}question_id\0\u{3}active_index\0\u{3}total_questions\0\u{3}progress_text\0\u{1}question\0\u{4}\u{5}drafted_option_nums\0\u{3}can_submit_multi\0\u{3}submit_button_label\0\u{3}is_last_step\0\u{2}\u{2}answered\0\u{3}answered_text\0\u{3}selected_option_nums\0\u{b}answered_indices\0\u{b}submitted_option_nums\0\u{c}\u{6}\u{1}\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _questionID: String = String()
@@ -8091,12 +8051,10 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _totalQuestions: Int32 = 0
     var _progressText: PBCoreText? = nil
     var _question: PBSessionQuestionStepView? = nil
-    var _answeredIndices: [Int32] = []
     var _draftedOptionNums: [Int32] = []
     var _canSubmitMulti: Bool = false
     var _submitButtonLabel: PBCoreText? = nil
     var _isLastStep: Bool = false
-    var _submittedOptionNums: [Int32] = []
     var _answered: Bool = false
     var _answeredText: PBCoreText? = nil
     var _selectedOptionNums: [Int32] = []
@@ -8115,12 +8073,10 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _totalQuestions = source._totalQuestions
       _progressText = source._progressText
       _question = source._question
-      _answeredIndices = source._answeredIndices
       _draftedOptionNums = source._draftedOptionNums
       _canSubmitMulti = source._canSubmitMulti
       _submitButtonLabel = source._submitButtonLabel
       _isLastStep = source._isLastStep
-      _submittedOptionNums = source._submittedOptionNums
       _answered = source._answered
       _answeredText = source._answeredText
       _selectedOptionNums = source._selectedOptionNums
@@ -8147,12 +8103,10 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 3: try { try decoder.decodeSingularInt32Field(value: &_storage._totalQuestions) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._progressText) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._question) }()
-        case 6: try { try decoder.decodeRepeatedInt32Field(value: &_storage._answeredIndices) }()
         case 10: try { try decoder.decodeRepeatedInt32Field(value: &_storage._draftedOptionNums) }()
         case 11: try { try decoder.decodeSingularBoolField(value: &_storage._canSubmitMulti) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._submitButtonLabel) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._isLastStep) }()
-        case 14: try { try decoder.decodeRepeatedInt32Field(value: &_storage._submittedOptionNums) }()
         case 15: try { try decoder.decodeSingularBoolField(value: &_storage._answered) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._answeredText) }()
         case 17: try { try decoder.decodeRepeatedInt32Field(value: &_storage._selectedOptionNums) }()
@@ -8183,9 +8137,6 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._question {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
-      if !_storage._answeredIndices.isEmpty {
-        try visitor.visitPackedInt32Field(value: _storage._answeredIndices, fieldNumber: 6)
-      }
       if !_storage._draftedOptionNums.isEmpty {
         try visitor.visitPackedInt32Field(value: _storage._draftedOptionNums, fieldNumber: 10)
       }
@@ -8197,9 +8148,6 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       } }()
       if _storage._isLastStep != false {
         try visitor.visitSingularBoolField(value: _storage._isLastStep, fieldNumber: 13)
-      }
-      if !_storage._submittedOptionNums.isEmpty {
-        try visitor.visitPackedInt32Field(value: _storage._submittedOptionNums, fieldNumber: 14)
       }
       if _storage._answered != false {
         try visitor.visitSingularBoolField(value: _storage._answered, fieldNumber: 15)
@@ -8224,12 +8172,10 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._totalQuestions != rhs_storage._totalQuestions {return false}
         if _storage._progressText != rhs_storage._progressText {return false}
         if _storage._question != rhs_storage._question {return false}
-        if _storage._answeredIndices != rhs_storage._answeredIndices {return false}
         if _storage._draftedOptionNums != rhs_storage._draftedOptionNums {return false}
         if _storage._canSubmitMulti != rhs_storage._canSubmitMulti {return false}
         if _storage._submitButtonLabel != rhs_storage._submitButtonLabel {return false}
         if _storage._isLastStep != rhs_storage._isLastStep {return false}
-        if _storage._submittedOptionNums != rhs_storage._submittedOptionNums {return false}
         if _storage._answered != rhs_storage._answered {return false}
         if _storage._answeredText != rhs_storage._answeredText {return false}
         if _storage._selectedOptionNums != rhs_storage._selectedOptionNums {return false}
@@ -8244,7 +8190,7 @@ extension PBSessionQuestionDockView: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionPlanChoiceOptionView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}choice\0\u{1}label\0\u{1}recommended\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}choice\0\u{1}label\0\u{1}recommended\0\u{3}full_only\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8255,6 +8201,7 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
       case 1: try { try decoder.decodeSingularEnumField(value: &self.choice) }()
       case 2: try { try decoder.decodeSingularMessageField(value: &self._label) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.recommended) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.fullOnly) }()
       default: break
       }
     }
@@ -8274,6 +8221,9 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
     if self.recommended != false {
       try visitor.visitSingularBoolField(value: self.recommended, fieldNumber: 3)
     }
+    if self.fullOnly != false {
+      try visitor.visitSingularBoolField(value: self.fullOnly, fieldNumber: 4)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -8281,6 +8231,7 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.choice != rhs.choice {return false}
     if lhs._label != rhs._label {return false}
     if lhs.recommended != rhs.recommended {return false}
+    if lhs.fullOnly != rhs.fullOnly {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8288,7 +8239,7 @@ extension PBSessionPlanChoiceOptionView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionPlanDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{3}clear_context_available\0\u{1}choices\0\u{3}submitted_choice\0\u{1}document\0\u{3}plain_preview\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}markdown\0\u{3}screen_hash\0\u{1}note\0\u{2}\u{2}choices\0\u{2}\u{2}document\0\u{3}plain_preview\0\u{b}clear_context_available\0\u{b}submitted_choice\0\u{c}\u{4}\u{1}\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8299,9 +8250,7 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 1: try { try decoder.decodeSingularStringField(value: &self.markdown) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.screenHash) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._note) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.clearContextAvailable_p) }()
       case 5: try { try decoder.decodeRepeatedMessageField(value: &self.choices) }()
-      case 6: try { try decoder.decodeSingularEnumField(value: &self.submittedChoice) }()
       case 7: try { try decoder.decodeSingularMessageField(value: &self._document) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.plainPreview) }()
       default: break
@@ -8323,14 +8272,8 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     try { if let v = self._note {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     } }()
-    if self.clearContextAvailable_p != false {
-      try visitor.visitSingularBoolField(value: self.clearContextAvailable_p, fieldNumber: 4)
-    }
     if !self.choices.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.choices, fieldNumber: 5)
-    }
-    if self.submittedChoice != .unspecified {
-      try visitor.visitSingularEnumField(value: self.submittedChoice, fieldNumber: 6)
     }
     try { if let v = self._document {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
@@ -8345,9 +8288,7 @@ extension PBSessionPlanDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.markdown != rhs.markdown {return false}
     if lhs.screenHash != rhs.screenHash {return false}
     if lhs._note != rhs._note {return false}
-    if lhs.clearContextAvailable_p != rhs.clearContextAvailable_p {return false}
     if lhs.choices != rhs.choices {return false}
-    if lhs.submittedChoice != rhs.submittedChoice {return false}
     if lhs._document != rhs._document {return false}
     if lhs.plainPreview != rhs.plainPreview {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}

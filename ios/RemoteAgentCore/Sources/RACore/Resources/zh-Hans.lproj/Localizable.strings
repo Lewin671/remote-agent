@@ -7,7 +7,6 @@
 "approval_always_prefix" = "「%1$@」开头的命令以后不再问";
 "approval_android_reply_expired" = "不确定「%1$@」有没有送到，它已过期，不会再重发";
 "approval_android_unknown_result" = "结果未知";
-"approval_approve" = "批准";
 "approval_delivery_failed" = "没送到电脑：%1$@";
 "approval_denial_reason" = "拒绝的理由";
 "approval_denied" = "已拒绝";
@@ -214,18 +213,17 @@
 "dock_android_answer_unknown" = "上次的回答「%1$@」没能确认，终端里的问题可能已经变了。点「重试」会重发同一个回答，也可以放弃";
 "dock_android_plan_expired" = "不确定「%1$@」有没有送到，它已过期，不会再重发。请先去终端确认，放弃后可以重新选择";
 "dock_android_plan_unknown" = "「%1$@」的结果不确定。重试会重发同一个请求，电脑收到过就不会再执行一次";
+"dock_android_question_changed" = "没能提交，终端里的问题可能已经变了：%1$@";
 "dock_answer_title" = "回答提问";
 "dock_answered" = "已回答：%1$@";
 "dock_claude_plan_note" = "批准后使用询问模式";
 "dock_handle" = "处理";
 "dock_handle_terminal" = "去终端处理";
 "dock_ios_question_answered" = "这个问题已经回答了。";
-"dock_ios_question_failed" = "没能提交，终端里的问题可能已经变了：%1$@";
 "dock_multiselect" = "可多选";
 "dock_none_fit" = "都不合适？";
 "dock_option_number" = "选项 %1$lld";
 "dock_other_terminal" = "其他回答：去终端";
-"dock_plan_clear" = "清空上下文后执行";
 "dock_plan_clear_record" = "清空上下文后执行计划";
 "dock_plan_full" = "计划全文";
 "dock_plan_implement_record" = "批准执行计划";

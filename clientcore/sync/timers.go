@@ -85,6 +85,11 @@ func (e *Engine) isTimerActive(kind corev1.TimerKind, key string) bool {
 	return ok
 }
 
+// IsAppTimerActive reports whether an application-managed timer is currently scheduled.
+func (e *Engine) IsAppTimerActive(kind corev1.TimerKind, key string) bool {
+	return e.isTimerActive(kind, key)
+}
+
 // ScheduleAppTimer schedules or replaces an application-managed timer.
 func (e *Engine) ScheduleAppTimer(ctx *StepContext, kind corev1.TimerKind, key string, delayMs int64) uint64 {
 	return e.scheduleTimer(ctx, kind, key, delayMs)

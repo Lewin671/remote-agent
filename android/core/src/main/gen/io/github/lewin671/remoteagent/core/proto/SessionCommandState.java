@@ -510,6 +510,80 @@ public  final class SessionCommandState extends
     bitField0_ = (bitField0_ & ~0x00000004);
   }
 
+  public static final int FAILED_FIELD_NUMBER = 14;
+  private boolean failed_;
+  /**
+   * <code>bool failed = 14 [json_name = "failed"];</code>
+   * @return The failed.
+   */
+  @java.lang.Override
+  public boolean getFailed() {
+    return failed_;
+  }
+  /**
+   * <code>bool failed = 14 [json_name = "failed"];</code>
+   * @param value The failed to set.
+   */
+  private void setFailed(boolean value) {
+    
+    failed_ = value;
+  }
+  /**
+   * <code>bool failed = 14 [json_name = "failed"];</code>
+   */
+  private void clearFailed() {
+
+    failed_ = false;
+  }
+
+  public static final int RESULT_TEXT_FIELD_NUMBER = 15;
+  private io.github.lewin671.remoteagent.core.proto.Text resultText_;
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasResultText() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getResultText() {
+    return resultText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : resultText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setResultText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    resultText_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeResultText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (resultText_ != null &&
+        resultText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      resultText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(resultText_).mergeFrom(value).buildPartial();
+    } else {
+      resultText_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   */
+  private void clearResultText() {
+    resultText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionCommandState parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1113,6 +1187,81 @@ public  final class SessionCommandState extends
       return this;
     }
 
+    /**
+     * <code>bool failed = 14 [json_name = "failed"];</code>
+     * @return The failed.
+     */
+    @java.lang.Override
+    public boolean getFailed() {
+      return instance.getFailed();
+    }
+    /**
+     * <code>bool failed = 14 [json_name = "failed"];</code>
+     * @param value The failed to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFailed(boolean value) {
+      copyOnWrite();
+      instance.setFailed(value);
+      return this;
+    }
+    /**
+     * <code>bool failed = 14 [json_name = "failed"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFailed() {
+      copyOnWrite();
+      instance.clearFailed();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasResultText() {
+      return instance.hasResultText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getResultText() {
+      return instance.getResultText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+     */
+    public Builder setResultText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setResultText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+     */
+    public Builder setResultText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setResultText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+     */
+    public Builder mergeResultText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeResultText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+     */
+    public Builder clearResultText() {  copyOnWrite();
+      instance.clearResultText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionCommandState)
   }
   @java.lang.Override
@@ -1143,11 +1292,13 @@ public  final class SessionCommandState extends
             "statusText_",
             "succeededSeq_",
             "submittedSummary_",
+            "failed_",
+            "resultText_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\f" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0208\n\u1009\u0000\u000b" +
-              "\u1009\u0001\f\u0003\r\u1009\u0002";
+              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\f\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0208\n\u1009" +
+              "\u0000\u000b\u1009\u0001\f\u0003\r\u1009\u0002\u000e\u0007\u000f\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -737,7 +737,9 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	c.reconcileSharedFileDownloads(&effects, &dirty)
 	c.reconcileAttachments(&effects, &dirty)
 	c.reconcileDirectSheets(res.Effects, res.Dirty.Direct || dirty.Direct, &effects)
-	if res.Dirty.Home || res.Dirty.SessionData || dirty.Home || dirty.SessionData {
+	if res.Dirty.Home || res.Dirty.SessionData || res.Dirty.Calendar ||
+		dirty.Home || dirty.SessionData || dirty.Calendar ||
+		(c.m.sessions != nil && c.m.sessions.deadlineWatchDirty) {
 		c.reconcileSessionAndHomeTransient(&effects, &dirty)
 	}
 	c.gcSessionUIs()

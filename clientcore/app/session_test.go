@@ -738,6 +738,12 @@ func TestAnswerPlanPreflightMatchesAndFrozenRetry(t *testing.T) {
 	if retryEffs[0].RequestId != apEffs[0].RequestId {
 		t.Fatalf("expected frozen retry to reuse requestId %q, got %q", apEffs[0].RequestId, retryEffs[0].RequestId)
 	}
+	vmRetrying, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-plan"}}})
+	retryCmd := vmRetrying.GetSession().GetDock().GetCommand()
+	if !vmRetrying.GetSession().GetDock().GetLocked() || !retryCmd.GetBusy() || retryCmd.GetFrozen() || retryCmd.GetFailed() ||
+		retryCmd.GetResultText().GetKey() != text.KeyDockSubmitting {
+		t.Fatalf("expected busy in-flight retry to suppress frozen/failed and show dock.submitting, got %+v", retryCmd)
+	}
 
 	// Settle retried AnswerPlan as executed.
 	c.Dispatch(&corev1.Event{

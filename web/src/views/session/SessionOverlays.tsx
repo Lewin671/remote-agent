@@ -88,7 +88,6 @@ export function SessionLookupFailedPage({
 export function renderSessionDockPage({
   page,
   dock,
-  header,
   title,
   agentLabel,
   approvalReason,
@@ -105,7 +104,6 @@ export function renderSessionDockPage({
 }: {
   page: SessionPageOverlay;
   dock?: SessionDockView;
-  header?: SessionHeaderView;
   title: string;
   agentLabel: string;
   approvalReason?: string;
@@ -125,7 +123,6 @@ export function renderSessionDockPage({
       <PlanPage
         dock={dock}
         plan={dock.detail.value}
-        canSend={header?.capabilities?.canSend ?? true}
         title={title}
         onBack={onClosePage}
         onAnswerPlan={onAnswerPlan}
@@ -139,7 +136,6 @@ export function renderSessionDockPage({
       <QuestionPage
         dock={dock}
         q={dock.detail.value}
-        canSend={header?.capabilities?.canSend ?? true}
         agentName={agentLabel}
         title={title}
         onBack={onClosePage}
@@ -161,7 +157,6 @@ export function renderSessionDockPage({
         <ApprovalPage
           dock={dock}
           approval={ap}
-          canSend={header?.capabilities?.canSend ?? true}
           title={title}
           reason={approvalReason}
           onReasonChange={onApprovalReasonChange ? (v) => onApprovalReasonChange(ap.approvalId, v) : undefined}

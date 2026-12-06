@@ -190,7 +190,6 @@ fun HomeScreen() {
                         androidx.compose.runtime.key(vm.topAttentionCard.approvalId) {
                             ApprovalCard(
                                 vm.topAttentionCard,
-                                locked = vm.topAttentionCard.locked,
                                 onOpen = { nav.session(vm.topAttentionCard.sessionId) },
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
                             )

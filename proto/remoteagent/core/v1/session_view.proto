@@ -321,8 +321,8 @@ enum SessionDockKind {
 }
 
 message SessionDockView {
-  reserved 9;
-  reserved "time_left";
+  reserved 9, 11;
+  reserved "time_left", "waiting_confirmation";
   bool has_item = 1;
   SessionDockKind kind = 2;
   string item_id = 3;
@@ -333,12 +333,13 @@ message SessionDockView {
   Text summary = 7;
   Text meta = 8;
   int64 deadline_ms = 10;
-  bool waiting_confirmation = 11;
 
   SessionCommandState command = 12;
   bool is_skeleton = 13;
   Text time_left_plain = 14;
   SessionResolutionNoticeView external_resolution = 15;
+  bool locked = 16;
+  string fold_key = 17;
 
   oneof detail {
     SessionApprovalDockView approval = 20;
@@ -349,22 +350,20 @@ message SessionDockView {
 }
 
 message SessionApprovalDockView {
+  reserved 6, 9, 10, 13, 14, 16;
+  reserved "is_skeleton", "always_kind", "always_target", "delivery_failed_note";
   string approval_id = 1;
   string tool_name = 2;
   string command_preview = 3;
   string body = 4;
   bool body_truncated = 5;
-  bool is_skeleton = 6;
   string description = 7;
   bool can_always_allow = 8;
-  AlwaysAllowKind always_kind = 9;
-  string always_target = 10;
   Text always_label = 11;
   Text deny_reason_placeholder = 12;
-  Text delivery_failed_note = 13;
-  reserved 14, 16;
   bool denying_open = 15;
   bool hold_open_card = 17;
+  bool deny_submit_disabled = 18;
 }
 
 message SessionQuestionOptionView {
@@ -375,26 +374,28 @@ message SessionQuestionOptionView {
 }
 
 message SessionQuestionStepView {
+  reserved 5;
+  reserved "can_free_text";
   string header = 1;
   string question_text = 2;
   bool multi_select = 3;
   repeated SessionQuestionOptionView options = 4;
-  bool can_free_text = 5;
   MarkdownDocument question_document = 6;
+  bool is_long = 7;
 }
 
 message SessionQuestionDockView {
+  reserved 6, 14;
+  reserved "answered_indices", "submitted_option_nums";
   string question_id = 1;
   int32 active_index = 2;
   int32 total_questions = 3;
   Text progress_text = 4;
   SessionQuestionStepView question = 5;
-  repeated int32 answered_indices = 6;
   repeated int32 drafted_option_nums = 10;
   bool can_submit_multi = 11;
   Text submit_button_label = 12;
   bool is_last_step = 13;
-  repeated int32 submitted_option_nums = 14;
   bool answered = 15;
   Text answered_text = 16;
   repeated int32 selected_option_nums = 17;
@@ -404,15 +405,16 @@ message SessionPlanChoiceOptionView {
   remoteagent.v1.PlanChoice choice = 1;
   Text label = 2;
   bool recommended = 3;
+  bool full_only = 4;
 }
 
 message SessionPlanDockView {
+  reserved 4, 6;
+  reserved "clear_context_available", "submitted_choice";
   string markdown = 1;
   bytes screen_hash = 2;
   Text note = 3;
-  bool clear_context_available = 4;
   repeated SessionPlanChoiceOptionView choices = 5;
-  remoteagent.v1.PlanChoice submitted_choice = 6;
   MarkdownDocument document = 7;
   string plain_preview = 8;
 }

@@ -6,17 +6,15 @@ import * as i18n from "../i18n";
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { renderText } from "../core/text";
-import { SessionCommandStatus } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   SessionDockKind,
   type SessionApprovalDockView,
   type SessionDockView,
-  type SessionHeaderView,
   type SessionPlanDockView,
   type SessionQuestionDockView,
   type SessionTerminalPopupDockView,
 } from "../gen/remoteagent/core/v1/session_view_pb";
-import { PlanChoice } from "../gen/remoteagent/v1/local_pb";
+import { type PlanChoice } from "../gen/remoteagent/v1/local_pb";
 import { Check, ChevronRight } from "../icons";
 import { Markdown } from "../markdown";
 import { useGrow, useHeightFlip } from "../motion";
@@ -105,7 +103,6 @@ function metaOf(...parts: ReactNode[]): ReactNode {
 function ApprovalDock({
   dock,
   approval,
-  canSend,
   frame,
   reason,
   onReasonChange,
@@ -116,7 +113,6 @@ function ApprovalDock({
 }: {
   dock: SessionDockView;
   approval: SessionApprovalDockView;
-  canSend: boolean;
   frame: Frame;
   reason?: string;
   onReasonChange?: (v: string) => void;
@@ -125,8 +121,7 @@ function ApprovalDock({
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
 }) {
-  const title = renderText(dock.title) || i18n.t("approval.title");
-  if (dock.isSkeleton || approval.isSkeleton) {
+  if (dock.isSkeleton) {
     return (
       <div className="dock pending">
         <div className="tc line">
@@ -135,6 +130,7 @@ function ApprovalDock({
       </div>
     );
   }
+  const title = renderText(dock.title);
   const timeText = renderText(dock.timeLeftPlain);
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
@@ -155,7 +151,8 @@ function ApprovalDock({
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
         timeText={timeText}
-        locked={!canSend}
+        locked={dock.locked}
+        denySubmitDisabled={approval.denySubmitDisabled}
         command={cmd}
         reason={reason}
         onReasonChange={onReasonChange}
@@ -175,19 +172,18 @@ function ApprovalDock({
 function useQuestionState(
   dock: SessionDockView,
   q: SessionQuestionDockView,
-  canSend: boolean,
   onTerminal: () => void,
   onToggleQuestionOption: ((questionId: string, optionNum: number) => void) | undefined,
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void,
   onRetryCommand: ((slotKey: string) => void) | undefined,
   onAbandonCommand: (slotKey: string) => void,
 ) {
-  const label = renderText(dock.title) || i18n.t("dock.answer_title");
+  const label = renderText(dock.title);
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
   const busy = !!cmd?.busy;
-  const hasError = !!cmd && (cmd.status === SessionCommandStatus.FAILED || cmd.status === SessionCommandStatus.UNKNOWN);
-  const frozen = busy || !!cmd?.frozen || !canSend;
+  const failed = !!cmd?.failed;
+  const resultMsg = renderText(cmd?.resultText);
 
   const step = q.question;
   if (dock.isSkeleton || !step) {
@@ -205,10 +201,7 @@ function useQuestionState(
   const answered = q.answered;
   const answeredLabel = renderText(q.answeredText);
   const ticked = q.draftedOptionNums;
-  const sent = q.submittedOptionNums;
   const submitLabel = renderText(q.submitButtonLabel);
-  const errMsg = renderText(cmd?.errorText) || renderText(cmd?.statusText);
-  const showError = hasError;
   const progress = [renderText(q.progressText) || step.header, multi ? i18n.t("dock.multiselect") : ""].filter(Boolean).join(" · ");
 
   const answers = (
@@ -216,14 +209,14 @@ function useQuestionState(
       {step.options.map((o, idx) => {
         const num = o.optionNum || idx + 1;
         const on = q.selectedOptionNums.includes(num);
-        const status = on && sent.includes(num) && (busy ? "sending" : showError ? "err" : "");
+        const sub = on && !multi && (failed || busy) ? resultMsg : o.description;
         return (
           <button
             key={num}
             className={"opt" + (on ? " on" : "") + (multi ? " multi" : "")}
             role={multi ? "checkbox" : undefined}
             aria-checked={multi ? on : undefined}
-            disabled={answered || (multi ? frozen : busy || !canSend || (hasError && !cmd?.canRetry && !!cmd?.frozen))}
+            disabled={dock.locked}
             onClick={() =>
               multi
                 ? onToggleQuestionOption?.(q.questionId, num)
@@ -233,13 +226,7 @@ function useQuestionState(
             {multi && <span className={"box" + (on ? " on" : "")}>{on && <Check />}</span>}
             <div>
               {o.label}
-              {status === "err" && !multi ? (
-                <small className="err">{errMsg || i18n.t("dock.question_changed")}</small>
-              ) : status === "sending" && !multi ? (
-                <small>{i18n.t("dock.submitting")}</small>
-              ) : (
-                o.description && <small>{o.description}</small>
-              )}
+              {sub && <small className={on && !multi && failed ? "err" : undefined}>{sub}</small>}
             </div>
             {o.recommended && <span className="tag">{i18n.t("dock.recommended")}</span>}
             {!multi && on && <Check className="ck" />}
@@ -249,27 +236,15 @@ function useQuestionState(
     </div>
   );
 
-  const submit = multi && !(showError && cmd?.frozen) && (
-    <div className="btns">
-      <button
-        className="btn pri"
-        disabled={!q.canSubmitMulti || !canSend}
-        onClick={() => onAnswerQuestion(q.questionId, 0, [...ticked])}
-      >
-        {submitLabel}
-      </button>
-    </div>
-  );
-
-  const failed = showError && (multi || sent.length === 0) && <div className="ml red">{errMsg}</div>;
-
   const foot = (page: boolean) => (
     <div className="st">
-      {showError && cmd?.canRetry && slotKey && onRetryCommand ? (
+      {failed && slotKey && ((cmd?.canRetry && onRetryCommand) || cmd?.canAbandon) ? (
         <>
-          <button className="lk" onClick={() => onRetryCommand(slotKey)}>
-            {i18n.t("common.retry")}
-          </button>
+          {cmd.canRetry && onRetryCommand && (
+            <button className="lk" onClick={() => onRetryCommand(slotKey)}>
+              {i18n.t("common.retry")}
+            </button>
+          )}
           {cmd.canAbandon && (
             <button className="lk" onClick={() => onAbandonCommand(slotKey)}>
               {i18n.t("common.cancel")}
@@ -296,9 +271,19 @@ function useQuestionState(
     answers,
     actions: (page: boolean) => (
       <>
-        {submit}
+        {multi && !(failed && cmd?.frozen) && (
+          <div className="btns">
+            <button
+              className="btn pri"
+              disabled={!q.canSubmitMulti}
+              onClick={() => onAnswerQuestion(q.questionId, 0, [...ticked])}
+            >
+              {submitLabel}
+            </button>
+          </div>
+        )}
         {answered && answeredLabel ? <div className="ml" role="status">{answeredLabel}</div> : null}
-        {failed}
+        {failed && (multi || q.selectedOptionNums.length === 0) && resultMsg && <div className="ml red">{resultMsg}</div>}
         {foot(page)}
       </>
     ),
@@ -308,7 +293,6 @@ function useQuestionState(
 function QuestionDock({
   dock,
   q,
-  canSend,
   frame,
   onTerminal,
   onToggleQuestionOption,
@@ -318,7 +302,6 @@ function QuestionDock({
 }: {
   dock: SessionDockView;
   q: SessionQuestionDockView;
-  canSend: boolean;
   frame: Frame;
   onTerminal: () => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
@@ -326,7 +309,7 @@ function QuestionDock({
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
 }) {
-  const p = useQuestionState(dock, q, canSend, onTerminal, onToggleQuestionOption, onAnswerQuestion, onRetryCommand, onAbandonCommand);
+  const p = useQuestionState(dock, q, onTerminal, onToggleQuestionOption, onAnswerQuestion, onRetryCommand, onAbandonCommand);
   return (
     <Pending
       frame={frame}
@@ -348,7 +331,6 @@ function QuestionDock({
 function PlanButtons({
   dock,
   plan,
-  canSend,
   full,
   onAnswerPlan,
   onRetryCommand,
@@ -356,7 +338,6 @@ function PlanButtons({
 }: {
   dock: SessionDockView;
   plan: SessionPlanDockView;
-  canSend: boolean;
   full?: boolean;
   onAnswerPlan: (choice: PlanChoice) => void;
   onRetryCommand?: (slotKey: string) => void;
@@ -364,51 +345,44 @@ function PlanButtons({
 }) {
   const cmd = dock.command;
   const slotKey = cmd?.slotKey ?? "";
-  const busy = !!cmd?.busy;
-  const hasError = !!cmd && (cmd.status === SessionCommandStatus.FAILED || cmd.status === SessionCommandStatus.UNKNOWN);
-  const errMsg = renderText(cmd?.errorText) || renderText(cmd?.statusText);
+  const failed = !!cmd?.failed;
+  const resultMsg = renderText(cmd?.resultText);
 
   if (dock.isSkeleton || plan.choices.length === 0) return <div className="muted">{i18n.t("session.skeleton")}</div>;
 
-  const locked = busy || !canSend || !!cmd?.frozen;
-  const pickedChoice = plan.submittedChoice;
-
-  const clearChoice = full ? plan.choices.find((c) => c.choice === PlanChoice.CLEAR_AND_IMPLEMENT) : undefined;
-  const mainChoices = plan.choices.filter((c) => c.choice !== PlanChoice.CLEAR_AND_IMPLEMENT);
-  // Display keep planning before implement to match Web layout order.
-  const sortedMain = [...mainChoices].sort((a, b) => {
-    if (a.choice === b.choice) return 0;
-    return a.choice === PlanChoice.KEEP_PLANNING ? -1 : 1;
-  });
+  const fullChoices = full ? plan.choices.filter((c) => { return c.fullOnly; }) : [];
+  const mainChoices = plan.choices.filter((c) => { return !c.fullOnly; });
 
   return (
     <>
-      {clearChoice && (
+      {fullChoices.length > 0 && (
         <div className="btns decide">
-          <button className="btn" disabled={locked} onClick={() => onAnswerPlan(clearChoice.choice)}>
-            {busy && pickedChoice === clearChoice.choice ? i18n.t("dock.submitting") : renderText(clearChoice.label)}
-          </button>
+          {fullChoices.map((c) => (
+            <button key={c.choice} className="btn" disabled={dock.locked} onClick={() => onAnswerPlan(c.choice)}>
+              {renderText(c.label)}
+            </button>
+          ))}
         </div>
       )}
       <div className="btns decide">
-        {sortedMain.map((c) => (
+        {mainChoices.map((c) => (
           <button
             key={c.choice}
             className={"btn" + (c.recommended ? " pri" : "")}
-            disabled={locked}
+            disabled={dock.locked}
             onClick={() => onAnswerPlan(c.choice)}
           >
-            {busy && pickedChoice === c.choice ? i18n.t("dock.submitting") : renderText(c.label)}
+            {renderText(c.label)}
           </button>
         ))}
       </div>
-      {hasError && (
+      {failed && resultMsg && (
         <Banner
           kind="err"
           action={cmd?.canRetry && slotKey && onRetryCommand ? i18n.t("common.retry") : cmd?.canAbandon && slotKey ? i18n.t("common.cancel") : undefined}
           onAction={cmd?.canRetry && slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : cmd?.canAbandon && slotKey ? () => onAbandonCommand(slotKey) : undefined}
         >
-          {errMsg}
+          {resultMsg}
         </Banner>
       )}
     </>
@@ -418,7 +392,6 @@ function PlanButtons({
 function PlanDock({
   dock,
   plan,
-  canSend,
   frame,
   onFull,
   onAnswerPlan,
@@ -427,7 +400,6 @@ function PlanDock({
 }: {
   dock: SessionDockView;
   plan: SessionPlanDockView;
-  canSend: boolean;
   frame: Frame;
   onFull: () => void;
   onAnswerPlan: (choice: PlanChoice) => void;
@@ -455,13 +427,12 @@ function PlanDock({
           </button>
         ) : undefined
       }
-      body={<div className="plan">{plan.markdown ? <Markdown doc={plan.document} text={plan.markdown} /> : renderText(dock.summary) || i18n.t("dock.plan_unread")}</div>}
+      body={<div className="plan">{plan.markdown ? <Markdown doc={plan.document} text={plan.markdown} /> : renderText(dock.summary)}</div>}
       actions={
         <>
           <PlanButtons
             dock={dock}
             plan={plan}
-            canSend={canSend}
             onAnswerPlan={onAnswerPlan}
             onRetryCommand={onRetryCommand}
             onAbandonCommand={onAbandonCommand}
@@ -528,20 +499,8 @@ export function dockContentMax(room: number, height: number): number | undefined
   return Math.max(0, Math.min(room - 44, Math.max(240, Math.round(height * 0.6))));
 }
 
-function dockKey(sid: string, dock: SessionDockView): string {
-  const what =
-    dock.detail.case === "plan"
-      ? dock.detail.value.markdown
-      : dock.detail.case === "terminalPopup"
-        ? (dock.detail.value.isTrustFolder ? "trust" : "")
-        : "";
-  return `${sid}|${dock.itemId}|${what}`;
-}
-
 export interface DockProps {
-  sessionId: string;
   dock?: SessionDockView;
-  header?: SessionHeaderView;
   drafting?: boolean;
   room?: number;
   height?: number;
@@ -566,9 +525,7 @@ export interface DockProps {
 }
 
 export function Dock({
-  sessionId,
   dock,
-  header,
   drafting = false,
   room = Infinity,
   height = 0,
@@ -596,7 +553,7 @@ export function Dock({
   const localClosed = useRef<Set<string>>(new Set());
 
   const hasDock = !!dock?.hasItem;
-  const key = hasDock ? dockKey(sessionId, dock!) : "";
+  const key = hasDock ? dock!.foldKey : "";
   if (hasDock && !((seenKeys ?? localSeen.current).has(key))) {
     (seenKeys ?? localSeen.current).add(key);
     if (drafting) (closedKeys ?? localClosed.current).add(key);
@@ -654,8 +611,6 @@ export function Dock({
     },
   };
 
-  const canSend = header?.capabilities?.canSend ?? true;
-
   let card: ReactNode = null;
   switch (dock.detail.case) {
     case "approval": {
@@ -665,7 +620,6 @@ export function Dock({
           key={dock.itemId}
           dock={dock}
           approval={a}
-          canSend={canSend}
           frame={frame}
           reason={reason}
           onReasonChange={onReasonChange ? (v) => onReasonChange(a.approvalId, v) : undefined}
@@ -683,7 +637,6 @@ export function Dock({
           key={dock.itemId}
           dock={dock}
           q={dock.detail.value}
-          canSend={canSend}
           frame={frame}
           onTerminal={onTerminal}
           onToggleQuestionOption={onToggleQuestionOption}
@@ -699,7 +652,6 @@ export function Dock({
           key={dock.itemId}
           dock={dock}
           plan={dock.detail.value}
-          canSend={canSend}
           frame={frame}
           onFull={() => onPlan?.()}
           onAnswerPlan={onAnswerPlan}
@@ -744,7 +696,6 @@ function DockBox({ style, children }: { style: CSSProperties; children: ReactNod
 export function QuestionPage({
   dock,
   q,
-  canSend = true,
   agentName,
   title,
   onBack,
@@ -756,7 +707,6 @@ export function QuestionPage({
 }: {
   dock: SessionDockView;
   q: SessionQuestionDockView;
-  canSend?: boolean;
   agentName: string;
   title: string;
   onBack: () => void;
@@ -766,7 +716,7 @@ export function QuestionPage({
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
 }) {
-  const p = useQuestionState(dock, q, canSend, onTerminal, onToggleQuestionOption, onAnswerQuestion, onRetryCommand, onAbandonCommand);
+  const p = useQuestionState(dock, q, onTerminal, onToggleQuestionOption, onAnswerQuestion, onRetryCommand, onAbandonCommand);
   return (
     <div className="page dpage">
       <NavBar onBack={onBack} title={i18n.t("dock.answer_title")} sub={`${title} · ${agentName}`} />
@@ -791,7 +741,6 @@ export function QuestionPage({
 export function ApprovalPage({
   dock,
   approval,
-  canSend = true,
   title,
   reason,
   onReasonChange,
@@ -803,7 +752,6 @@ export function ApprovalPage({
 }: {
   dock: SessionDockView;
   approval: SessionApprovalDockView;
-  canSend?: boolean;
   title: string;
   reason?: string;
   onReasonChange?: (v: string) => void;
@@ -813,8 +761,7 @@ export function ApprovalPage({
   onRetryCommand?: (slotKey: string) => void;
   onAbandonCommand: (slotKey: string) => void;
 }) {
-  const timeText = renderText(dock.timeLeftPlain);
-  if (dock.isSkeleton || approval.isSkeleton) {
+  if (dock.isSkeleton) {
     return (
       <div className="page dpage">
         <NavBar onBack={onBack} title={i18n.t("approval.title")} sub={title} />
@@ -824,20 +771,24 @@ export function ApprovalPage({
       </div>
     );
   }
+  const timeText = renderText(dock.timeLeftPlain);
   const slotKey = dock.command?.slotKey ?? "";
+  const body = approval.body || approval.commandPreview || approval.toolName;
+  const pageClass = "page dpage";
   return (
-    <div className="page dpage">
+    <div className={pageClass}>
       <NavBar onBack={onBack} title={i18n.t("approval.details")} sub={`${title}${timeText ? " · " + timeText : ""}`} />
       <ApprovalCard
-        kind={renderText(dock.title) || i18n.t("approval.title")}
-        body={approval.body || approval.commandPreview || approval.toolName}
+        kind={renderText(dock.title)}
+        body={body}
         description={approval.description}
         truncated={approval.bodyTruncated}
         canAlwaysAllow={approval.canAlwaysAllow}
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
         timeText={timeText}
-        locked={!canSend}
+        locked={dock.locked}
+        denySubmitDisabled={approval.denySubmitDisabled}
         command={dock.command}
         reason={reason}
         onReasonChange={onReasonChange}
@@ -856,7 +807,6 @@ export function ApprovalPage({
 export function PlanPage({
   dock,
   plan,
-  canSend = true,
   title,
   onBack,
   onAnswerPlan,
@@ -865,7 +815,6 @@ export function PlanPage({
 }: {
   dock: SessionDockView;
   plan: SessionPlanDockView;
-  canSend?: boolean;
   title: string;
   onBack: () => void;
   onAnswerPlan: (choice: PlanChoice) => void;
@@ -892,7 +841,6 @@ export function PlanPage({
         <PlanButtons
           dock={dock}
           plan={plan}
-          canSend={canSend}
           full
           onAnswerPlan={onAnswerPlan}
           onRetryCommand={onRetryCommand}

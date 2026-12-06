@@ -17,10 +17,12 @@ import (
 )
 
 const (
-	sessionExternalNoticeHoldMs = 1200
-	homeFocusHoldMs             = 900
-	homeFocusHoldTimerKeyPrefix = "home-focus-hold:"
-	sessionExtTimerKeyPrefix    = "session-ext:"
+	sessionExternalNoticeHoldMs   = 1200
+	homeFocusHoldMs               = 900
+	homeFocusHoldTimerKeyPrefix   = "home-focus-hold:"
+	sessionExtTimerKeyPrefix      = "session-ext:"
+	sessionApprovalDeadlinePrefix = "session-approval-deadline:"
+	homeApprovalDeadlineTimerKey  = "home-approval-deadline"
 )
 
 func homeFocusHoldKey(kind screens.HomeFocusKind, sid, itemID string) string {
@@ -223,29 +225,6 @@ func (c *Core) resolveSessionActionTarget(store *sessionStore, sid string) (mach
 	return machineID, snap, ui, true
 }
 
-func approvalSummaryText(allow, always bool) *corev1.Text {
-	if allow {
-		if always {
-			return text.Msg(text.KeyApprovalAlwaysAllowed)
-		}
-		return text.Msg(text.KeyApprovalAllowed)
-	}
-	return text.Msg(text.KeyApprovalDenied)
-}
-
-func planChoiceSummaryText(choice v1.PlanChoice) *corev1.Text {
-	switch choice {
-	case v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT:
-		return text.Msg(text.KeyDockPlanClearRecord)
-	case v1.PlanChoice_PLAN_CHOICE_IMPLEMENT:
-		return text.Msg(text.KeyDockPlanImplementRecord)
-	case v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING:
-		return text.Msg(text.KeyDockPlanKeep)
-	default:
-		return nil
-	}
-}
-
 func questionOptionSummaryText(snap world.SessionSnapshot, qID string, activeIdx int32, nums []int32) *corev1.Text {
 	if len(nums) == 0 {
 		return nil
@@ -385,7 +364,7 @@ func (c *Core) handleSessionResolveApproval(ctx *sync.StepContext, store *sessio
 	ui.ExternalResolution = nil
 	c.submitSessionCommandDirect(ctx, store, ui, act.SessionId, machineID, slotKey, slotKindResolveApproval, "", 0, "", cmd)
 	if rec := ui.Commands[slotKey]; rec != nil {
-		rec.SubmittedSummary = approvalSummaryText(act.Allow, act.Always)
+		rec.SubmittedSummary = screens.ApprovalSummaryText(act.Allow, act.Always)
 		rec.DenySubmit = !act.Allow
 		if rec.RequestID != "" {
 			ui.LocalResolvedRequestID["approval:"+act.ApprovalId] = rec.RequestID
@@ -546,7 +525,7 @@ func (c *Core) handleSessionAnswerPlan(ctx *sync.StepContext, store *sessionStor
 	}
 	if rec := ui.Commands[slotKey]; rec != nil {
 		rec.SubmittedPlanChoice = act.Choice
-		rec.SubmittedSummary = planChoiceSummaryText(act.Choice)
+		rec.SubmittedSummary = screens.PlanChoiceLabel(act.Choice)
 	}
 	return nil
 }
@@ -884,7 +863,7 @@ func (c *Core) handleHomeResolveApproval(ctx *sync.StepContext, act *corev1.Home
 		return eff
 	}
 	ui := store.ensureUI(act.SessionId)
-	summary := approvalSummaryText(act.Allow, act.Always)
+	summary := screens.ApprovalSummaryText(act.Allow, act.Always)
 	if rec := ui.Commands[approvalSlotKey(act.SessionId, act.ApprovalId)]; rec != nil && rec.SubmittedSummary != nil {
 		summary = rec.SubmittedSummary
 	}
@@ -1282,7 +1261,10 @@ func (c *Core) reconcileSessionAndHomeTransient(effects *[]*corev1.Effect, dirty
 		}
 	}
 
-	if needsExt || needsHome {
+	s := c.m.sessions
+	needsDeadlines := needsHome || c.m.homeApprovalDeadlineTargetMs != 0 || st.HomeLastTopKind == screens.HomeFocusApproval ||
+		(s != nil && (s.deadlineWatchDirty || len(s.opened) > 0 || len(s.watched) > 0))
+	if needsExt || needsHome || needsDeadlines {
 		stepPrev, ctx := c.m.sync.BeginStep()
 		if needsExt {
 			c.reconcileSessionExternalResolutions(ctx)
@@ -1291,6 +1273,9 @@ func (c *Core) reconcileSessionAndHomeTransient(effects *[]*corev1.Effect, dirty
 			c.reconcileHomeFocusState(ctx)
 			c.m.homeFocusDigest = homeDigest
 			c.m.homeFocusDigestValid = true
+		}
+		if needsDeadlines {
+			c.reconcileApprovalDeadlines(ctx)
 		}
 		stepRes := c.m.sync.EndStep(stepPrev, ctx)
 		if len(stepRes.Effects) > 0 {
@@ -1626,6 +1611,19 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		ctx.Dirty.Add(true, false, false)
 		return nil
 	}
+	if key == homeApprovalDeadlineTimerKey || strings.HasPrefix(key, sessionApprovalDeadlinePrefix) {
+		if sid, ok := strings.CutPrefix(key, sessionApprovalDeadlinePrefix); ok {
+			if ui := store.uiBySession[sid]; ui != nil {
+				ui.ApprovalDeadlineTargetMs = 0
+			}
+			store.pendingDirty = true
+		} else {
+			c.m.homeApprovalDeadlineTargetMs = 0
+			ctx.Dirty.Add(true, false, false)
+		}
+		c.reconcileApprovalDeadlines(ctx)
+		return nil
+	}
 	if strings.HasPrefix(key, sessionExtTimerKeyPrefix) {
 		sid := strings.TrimPrefix(key, sessionExtTimerKeyPrefix)
 		if ui := store.uiBySession[sid]; ui != nil && ui.ExternalResolution != nil {
@@ -1634,4 +1632,64 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		}
 	}
 	return nil
+}
+
+func (c *Core) syncDeadlineTimer(ctx *sync.StepContext, key string, target *int64, deadlineMs, nowMs int64) {
+	if deadlineMs > 0 && nowMs > 0 && deadlineMs > nowMs {
+		if *target != deadlineMs || !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key) {
+			*target = deadlineMs
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, deadlineMs-nowMs)
+		}
+	} else if *target != 0 {
+		*target = 0
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+	}
+}
+
+func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
+	nowMs := c.m.sync.NowMs()
+	if nowMs <= 0 {
+		nowMs = c.m.state.Cal.NowMs
+	}
+	var homeDL int64
+	if c.m.state.HomeLastTopKind == screens.HomeFocusApproval {
+		if ws := c.findWorldSession(c.m.state.HomeLastTopSessionID); ws != nil && ws.Pending.HasApproval {
+			homeDL = ws.Pending.ApprovalDeadlineMs
+		}
+	}
+	c.syncDeadlineTimer(ctx, homeApprovalDeadlineTimerKey, &c.m.homeApprovalDeadlineTargetMs, homeDL, nowMs)
+	store := c.m.sessions
+	if store == nil {
+		return
+	}
+	store.deadlineWatchDirty = false
+	sids := make([]string, 0, len(store.opened)+len(store.watched))
+	for _, m := range []map[string]bool{store.opened, store.watched} {
+		for sid := range m {
+			if !slices.Contains(sids, sid) {
+				sids = append(sids, sid)
+			}
+		}
+	}
+	for sid, ui := range store.uiBySession {
+		if ui != nil && ui.ApprovalDeadlineTargetMs != 0 && !slices.Contains(sids, sid) {
+			sids = append(sids, sid)
+		}
+	}
+	sortStringsDet(sids)
+	for _, sid := range sids {
+		var dlMs int64
+		if store.isActive(sid) {
+			if snap := c.m.sync.SessionSnapshot(sid); snap.Found && snap.Projection != nil && len(snap.Projection.Approvals) > 0 {
+				if dl := snap.Projection.Approvals[0].Request.GetDeadline(); dl != nil {
+					dlMs = dl.Seconds*1000 + int64(dl.Nanos)/1_000_000
+				}
+			}
+		}
+		if dlMs > 0 {
+			c.syncDeadlineTimer(ctx, sessionApprovalDeadlinePrefix+sid, &store.ensureUI(sid).ApprovalDeadlineTargetMs, dlMs, nowMs)
+		} else if ui := store.uiBySession[sid]; ui != nil {
+			c.syncDeadlineTimer(ctx, sessionApprovalDeadlinePrefix+sid, &ui.ApprovalDeadlineTargetMs, 0, nowMs)
+		}
+	}
 }

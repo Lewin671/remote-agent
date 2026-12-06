@@ -36,7 +36,6 @@ import io.github.lewin671.remoteagent.core.proto.AttentionCardView
 import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandState
-import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import kotlinx.coroutines.delay
 
 /*
@@ -192,12 +191,19 @@ fun CardField(
  * when the answer did not reach the computer, why, in red, and 重试.
  */
 @Composable
-fun DarkCardLine(kind: String, status: String, modifier: Modifier = Modifier, error: Boolean = false, retry: (() -> Unit)? = null) {
+fun DarkCardLine(
+    kind: String,
+    status: String,
+    modifier: Modifier = Modifier,
+    error: Boolean = false,
+    retry: (() -> Unit)? = null,
+    abandon: (() -> Unit)? = null,
+) {
     val copy = uiText()
     val p = pal
     Row(
         modifier.fillMaxWidth().clip(Radii.R24).background(p.tc).border(0.5.dp, p.tcLine, Radii.R24).heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = if (retry != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
+            .padding(start = 16.dp, end = if (retry != null || abandon != null) 6.dp else 16.dp, top = 6.dp, bottom = 6.dp)
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -209,6 +215,9 @@ fun DarkCardLine(kind: String, status: String, modifier: Modifier = Modifier, er
         if (retry != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = retry).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
             Text(copy(UiMessages.commonRetry()), style = T.s13b, color = CardColors.link)
         }
+        if (abandon != null) Box(Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = abandon).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+            Text(copy(UiMessages.commonCancel()), style = T.s13, color = CardColors.link)
+        }
     }
 }
 
@@ -219,13 +228,10 @@ class ApprovalReply internal constructor(
     val cmdState: SessionCommandState?,
     private val send: (allow: Boolean, message: String, always: Boolean) -> Unit,
     val retryAction: (() -> Unit)? = null,
+    val abandonAction: (() -> Unit)? = null,
 ) {
-    val running: Boolean get() = cmdState?.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING || cmdState?.busy == true
-    val failed: Boolean get() = cmdState != null && !running && (
-        cmdState.status == SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED ||
-            cmdState.status == SessionCommandStatus.SESSION_COMMAND_STATUS_UNKNOWN ||
-            cmdState.frozen
-        )
+    val running: Boolean get() = cmdState?.busy == true
+    val failed: Boolean get() = cmdState?.failed == true
     val submitted: Boolean get() = running || failed
 
     fun resolve(allow: Boolean, message: String = "", always: Boolean = false) = send(allow, message, always)
@@ -254,6 +260,11 @@ fun rememberApprovalReply(
         slotKey.isNotEmpty() -> ({ remote.retrySessionCommand(sessionId, slotKey) })
         else -> null
     }
+    val abandon: (() -> Unit)? = when {
+        isHome -> ({ remote.homeAbandonAttention(sessionId, approvalId) })
+        slotKey.isNotEmpty() -> ({ remote.abandonSessionCommand(sessionId, slotKey) })
+        else -> null
+    }
     return ApprovalReply(
         cmdState = cmdState,
         send = { allow, message, always ->
@@ -262,33 +273,20 @@ fun rememberApprovalReply(
             else remote.resolveApproval(sessionId, approvalId, allow, always, message)
         },
         retryAction = retry,
+        abandonAction = abandon,
     )
 }
 
 /**
- * The one line a submitted approval shrinks to: 已允许 / 已拒绝, or why in red with 重试.
+ * The one line a submitted approval shrinks to: rendered directly from Core's [SessionCommandState.resultText].
  */
 @Composable
 fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modifier) {
-    val copy = uiText()
     val st = d.cmdState
-    when {
-        !d.failed -> {
-            val summary = st?.let { uiText(it.submittedSummary) }?.ifEmpty { null }
-                ?: copy(UiMessages.dockWaitingConfirmation())
-            DarkCardLine(kind, summary, modifier)
-        }
-        st?.expired == true -> {
-            val status = uiText(st.statusText).ifEmpty {
-                copy(UiMessages.approvalAndroidReplyExpired(decision = copy(UiMessages.approvalAllow())))
-            }
-            DarkCardLine(kind, status, modifier, error = true)
-        }
-        else -> {
-            val retry: (() -> Unit)? = if (st?.canRetry == true) d.retryAction else null
-            DarkCardLine(kind, copy(UiMessages.approvalDeliveryFailed(reason = commandErrorReason(st))), modifier, error = true, retry = retry)
-        }
-    }
+    val status = st?.let { uiText(it.resultText) }.orEmpty()
+    val retry: (() -> Unit)? = if (d.failed && st?.canRetry == true) d.retryAction else null
+    val abandon: (() -> Unit)? = if (d.failed && st?.canAbandon == true) d.abandonAction else null
+    DarkCardLine(kind, status, modifier, error = d.failed, retry = retry, abandon = abandon)
 }
 
 /**
@@ -301,10 +299,11 @@ fun ApprovalButtons(
     denying: Boolean,
     onDenying: (Boolean) -> Unit,
     locked: Boolean,
+    denySubmitDisabled: Boolean = locked,
     truncated: Boolean,
     always: Boolean,
     alwaysLabel: String,
-    denyPlaceholder: String = uiText(UiMessages.approvalReasonPlaceholder()),
+    denyPlaceholder: String = "",
     cut: Boolean = false,
     onFull: () -> Unit = {},
     scrollToBottomNeeded: Boolean = false,
@@ -325,7 +324,7 @@ fun ApprovalButtons(
             Modifier.padding(top = 12.dp),
             label = copy(UiMessages.approvalDenialReason()),
             readOnly = sendingDeny,
-            onSubmit = { if (!locked && !sendingDeny) submitDeny() },
+            onSubmit = { if (!denySubmitDisabled) submitDeny() },
             onCancel = { if (!sendingDeny) onDenying(false) },
         )
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -335,10 +334,11 @@ fun ApprovalButtons(
                 failedDeny -> copy(UiMessages.approvalRetryDeny())
                 else -> copy(UiMessages.approvalDeny())
             }
-            CardButton(denyBtnLabel, submitDeny, Modifier.weight(1f), primary = true, enabled = !locked && !sendingDeny)
+            CardButton(denyBtnLabel, submitDeny, Modifier.weight(1f), primary = true, enabled = !denySubmitDisabled)
         }
         if (failedDeny) {
-            CardNote(copy(UiMessages.approvalDeliveryFailed(reason = commandErrorReason(d.cmdState))))
+            val msg = d.cmdState?.let { uiText(it.resultText) }.orEmpty()
+            if (msg.isNotEmpty()) CardNote(msg)
         }
         return
     }
@@ -376,7 +376,6 @@ private fun HomeResolvedLine(text: String, checked: Boolean, modifier: Modifier 
 @Composable
 fun ApprovalCard(
     card: AttentionCardView,
-    locked: Boolean = false,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -437,10 +436,11 @@ fun ApprovalCard(
             d = d,
             denying = denying,
             onDenying = { remote.homeEditApprovalDeny(card.sessionId, card.approvalId, it) },
-            locked = locked,
+            locked = card.locked,
+            denySubmitDisabled = card.denySubmitDisabled,
             truncated = card.truncated,
             always = always,
-            alwaysLabel = uiText(card.alwaysLabel).ifEmpty { copy(UiMessages.approvalAlwaysAllow()) },
+            alwaysLabel = uiText(card.alwaysLabel),
             denyPlaceholder = uiText(card.denyReasonPlaceholder),
             cut = cut,
             onFull = { full = true },

@@ -20,7 +20,6 @@ public  final class SessionApprovalDockView extends
     commandPreview_ = "";
     body_ = "";
     description_ = "";
-    alwaysTarget_ = "";
   }
   private int bitField0_;
   public static final int APPROVAL_ID_FIELD_NUMBER = 1;
@@ -241,32 +240,6 @@ public  final class SessionApprovalDockView extends
     bodyTruncated_ = false;
   }
 
-  public static final int IS_SKELETON_FIELD_NUMBER = 6;
-  private boolean isSkeleton_;
-  /**
-   * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-   * @return The isSkeleton.
-   */
-  @java.lang.Override
-  public boolean getIsSkeleton() {
-    return isSkeleton_;
-  }
-  /**
-   * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-   * @param value The isSkeleton to set.
-   */
-  private void setIsSkeleton(boolean value) {
-    
-    isSkeleton_ = value;
-  }
-  /**
-   * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-   */
-  private void clearIsSkeleton() {
-
-    isSkeleton_ = false;
-  }
-
   public static final int DESCRIPTION_FIELD_NUMBER = 7;
   private java.lang.String description_;
   /**
@@ -339,96 +312,6 @@ public  final class SessionApprovalDockView extends
   private void clearCanAlwaysAllow() {
 
     canAlwaysAllow_ = false;
-  }
-
-  public static final int ALWAYS_KIND_FIELD_NUMBER = 9;
-  private int alwaysKind_;
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   * @return The enum numeric value on the wire for alwaysKind.
-   */
-  @java.lang.Override
-  public int getAlwaysKindValue() {
-    return alwaysKind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   * @return The alwaysKind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind getAlwaysKind() {
-    io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind result = io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind.forNumber(alwaysKind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   * @param value The enum numeric value on the wire for alwaysKind to set.
-   */
-  private void setAlwaysKindValue(int value) {
-      alwaysKind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   * @param value The alwaysKind to set.
-   */
-  private void setAlwaysKind(io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind value) {
-    alwaysKind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-   */
-  private void clearAlwaysKind() {
-
-    alwaysKind_ = 0;
-  }
-
-  public static final int ALWAYS_TARGET_FIELD_NUMBER = 10;
-  private java.lang.String alwaysTarget_;
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   * @return The alwaysTarget.
-   */
-  @java.lang.Override
-  public java.lang.String getAlwaysTarget() {
-    return alwaysTarget_;
-  }
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   * @return The bytes for alwaysTarget.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAlwaysTargetBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(alwaysTarget_);
-  }
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   * @param value The alwaysTarget to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAlwaysTarget(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    alwaysTarget_ = value;
-  }
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   */
-  private void clearAlwaysTarget() {
-
-    alwaysTarget_ = getDefaultInstance().getAlwaysTarget();
-  }
-  /**
-   * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-   * @param value The bytes for alwaysTarget to set.
-   */
-  private void setAlwaysTargetBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    alwaysTarget_ = value.toStringUtf8();
-
   }
 
   public static final int ALWAYS_LABEL_FIELD_NUMBER = 11;
@@ -527,54 +410,6 @@ public  final class SessionApprovalDockView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int DELIVERY_FAILED_NOTE_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.Text deliveryFailedNote_;
-  /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   */
-  @java.lang.Override
-  public boolean hasDeliveryFailedNote() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getDeliveryFailedNote() {
-    return deliveryFailedNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deliveryFailedNote_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDeliveryFailedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    deliveryFailedNote_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeDeliveryFailedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (deliveryFailedNote_ != null &&
-        deliveryFailedNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      deliveryFailedNote_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deliveryFailedNote_).mergeFrom(value).buildPartial();
-    } else {
-      deliveryFailedNote_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-   */
-  private void clearDeliveryFailedNote() {
-    deliveryFailedNote_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int DENYING_OPEN_FIELD_NUMBER = 15;
   private boolean denyingOpen_;
   /**
@@ -625,6 +460,32 @@ public  final class SessionApprovalDockView extends
   private void clearHoldOpenCard() {
 
     holdOpenCard_ = false;
+  }
+
+  public static final int DENY_SUBMIT_DISABLED_FIELD_NUMBER = 18;
+  private boolean denySubmitDisabled_;
+  /**
+   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+   * @return The denySubmitDisabled.
+   */
+  @java.lang.Override
+  public boolean getDenySubmitDisabled() {
+    return denySubmitDisabled_;
+  }
+  /**
+   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+   * @param value The denySubmitDisabled to set.
+   */
+  private void setDenySubmitDisabled(boolean value) {
+    
+    denySubmitDisabled_ = value;
+  }
+  /**
+   * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+   */
+  private void clearDenySubmitDisabled() {
+
+    denySubmitDisabled_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView parseFrom(
@@ -949,34 +810,6 @@ public  final class SessionApprovalDockView extends
     }
 
     /**
-     * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-     * @return The isSkeleton.
-     */
-    @java.lang.Override
-    public boolean getIsSkeleton() {
-      return instance.getIsSkeleton();
-    }
-    /**
-     * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-     * @param value The isSkeleton to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsSkeleton(boolean value) {
-      copyOnWrite();
-      instance.setIsSkeleton(value);
-      return this;
-    }
-    /**
-     * <code>bool is_skeleton = 6 [json_name = "isSkeleton"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsSkeleton() {
-      copyOnWrite();
-      instance.clearIsSkeleton();
-      return this;
-    }
-
-    /**
      * <code>string description = 7 [json_name = "description"];</code>
      * @return The description.
      */
@@ -1050,101 +883,6 @@ public  final class SessionApprovalDockView extends
     public Builder clearCanAlwaysAllow() {
       copyOnWrite();
       instance.clearCanAlwaysAllow();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-     * @return The enum numeric value on the wire for alwaysKind.
-     */
-    @java.lang.Override
-    public int getAlwaysKindValue() {
-      return instance.getAlwaysKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-     * @param value The alwaysKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysKindValue(int value) {
-      copyOnWrite();
-      instance.setAlwaysKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-     * @return The alwaysKind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind getAlwaysKind() {
-      return instance.getAlwaysKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-     * @param value The enum numeric value on the wire for alwaysKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysKind(io.github.lewin671.remoteagent.core.proto.AlwaysAllowKind value) {
-      copyOnWrite();
-      instance.setAlwaysKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.AlwaysAllowKind always_kind = 9 [json_name = "alwaysKind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAlwaysKind() {
-      copyOnWrite();
-      instance.clearAlwaysKind();
-      return this;
-    }
-
-    /**
-     * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-     * @return The alwaysTarget.
-     */
-    @java.lang.Override
-    public java.lang.String getAlwaysTarget() {
-      return instance.getAlwaysTarget();
-    }
-    /**
-     * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-     * @return The bytes for alwaysTarget.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getAlwaysTargetBytes() {
-      return instance.getAlwaysTargetBytes();
-    }
-    /**
-     * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-     * @param value The alwaysTarget to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysTarget(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setAlwaysTarget(value);
-      return this;
-    }
-    /**
-     * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAlwaysTarget() {
-      copyOnWrite();
-      instance.clearAlwaysTarget();
-      return this;
-    }
-    /**
-     * <code>string always_target = 10 [json_name = "alwaysTarget"];</code>
-     * @param value The bytes for alwaysTarget to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAlwaysTargetBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setAlwaysTargetBytes(value);
       return this;
     }
 
@@ -1243,53 +981,6 @@ public  final class SessionApprovalDockView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-     */
-    @java.lang.Override
-    public boolean hasDeliveryFailedNote() {
-      return instance.hasDeliveryFailedNote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getDeliveryFailedNote() {
-      return instance.getDeliveryFailedNote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-     */
-    public Builder setDeliveryFailedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setDeliveryFailedNote(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-     */
-    public Builder setDeliveryFailedNote(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setDeliveryFailedNote(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-     */
-    public Builder mergeDeliveryFailedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeDeliveryFailedNote(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text delivery_failed_note = 13 [json_name = "deliveryFailedNote"];</code>
-     */
-    public Builder clearDeliveryFailedNote() {  copyOnWrite();
-      instance.clearDeliveryFailedNote();
-      return this;
-    }
-
-    /**
      * <code>bool denying_open = 15 [json_name = "denyingOpen"];</code>
      * @return The denyingOpen.
      */
@@ -1345,6 +1036,34 @@ public  final class SessionApprovalDockView extends
       return this;
     }
 
+    /**
+     * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+     * @return The denySubmitDisabled.
+     */
+    @java.lang.Override
+    public boolean getDenySubmitDisabled() {
+      return instance.getDenySubmitDisabled();
+    }
+    /**
+     * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+     * @param value The denySubmitDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDenySubmitDisabled(boolean value) {
+      copyOnWrite();
+      instance.setDenySubmitDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool deny_submit_disabled = 18 [json_name = "denySubmitDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDenySubmitDisabled() {
+      copyOnWrite();
+      instance.clearDenySubmitDisabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionApprovalDockView)
   }
   @java.lang.Override
@@ -1367,21 +1086,18 @@ public  final class SessionApprovalDockView extends
             "commandPreview_",
             "body_",
             "bodyTruncated_",
-            "isSkeleton_",
             "description_",
             "canAlwaysAllow_",
-            "alwaysKind_",
-            "alwaysTarget_",
             "alwaysLabel_",
             "denyReasonPlaceholder_",
-            "deliveryFailedNote_",
             "denyingOpen_",
             "holdOpenCard_",
+            "denySubmitDisabled_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u0011\u000f\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\u0208\u0005\u0007\u0006\u0007\u0007\u0208\b\u0007\t\f\n\u0208" +
-              "\u000b\u1009\u0000\f\u1009\u0001\r\u1009\u0002\u000f\u0007\u0011\u0007";
+              "\u0000\f\u0000\u0001\u0001\u0012\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u0208\u0004\u0208\u0005\u0007\u0007\u0208\b\u0007\u000b\u1009\u0000\f\u1009\u0001" +
+              "\u000f\u0007\u0011\u0007\u0012\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -768,7 +768,7 @@ func buildSessionTimeline(
 			tools.flush(&rawItems)
 			var steps []*corev1.SessionQuestionStepView
 			for _, q := range k.QuestionAsked.Questions {
-				steps = append(steps, buildQuestionStep(st, q, caps.Agent))
+				steps = append(steps, buildQuestionStep(st, q))
 			}
 			rawItems = append(rawItems, &corev1.SessionTimelineItem{
 				Id:          key,

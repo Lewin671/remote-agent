@@ -2,7 +2,7 @@ package screens
 
 import (
 	"strconv"
-	"strings"
+	"unicode/utf8"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
@@ -17,6 +17,7 @@ func buildSessionDock(
 	st *State,
 	ls *lists.Session,
 	lm *lists.Machine,
+	header *corev1.SessionHeaderView,
 	caps lists.AgentCapabilities,
 	ui *SessionUIState,
 ) *corev1.SessionDockView {
@@ -30,6 +31,7 @@ func buildSessionDock(
 
 	p := in.Projection
 	sid := ls.ID
+	canSend := header != nil && header.Capabilities != nil && header.Capabilities.CanSend
 	var cwd, home string
 	if ls.Info != nil {
 		cwd = ls.Info.Cwd
@@ -85,51 +87,36 @@ func buildSessionDock(
 		out.Summary = text.Plain(summary)
 		out.Meta = text.Plain(toolName)
 		out.DeadlineMs = deadlineMs
-		if deadlineMs > 0 && st.Cal.NowMs > 0 && deadlineMs > st.Cal.NowMs {
-			remSec := (deadlineMs - st.Cal.NowMs + 999) / 1000
-			if remSec >= 60 {
-				mins := lists.MinutesLeft(deadlineMs, st.Cal.NowMs)
-				out.TimeLeftPlain = text.Msg(text.KeyHomeIosApprovalRemaining, text.Int("count", mins))
+		out.FoldKey = sid + "|approval|" + pa.ApprovalId
+		deadlineExpired := deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= deadlineMs
+		if deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && deadlineMs > st.Cal.NowMs {
+			if remSec := (deadlineMs - st.Cal.NowMs + 999) / 1000; remSec >= 60 {
+				out.TimeLeftPlain = text.Msg(text.KeyHomeIosApprovalRemaining, text.Int("count", lists.MinutesLeft(deadlineMs, st.Cal.NowMs)))
 			} else {
 				out.TimeLeftPlain = text.Msg(text.KeyApprovalSecondsLeft, text.Int("count", remSec))
 			}
 		}
 
 		slotKey := "approval:" + sid + ":" + pa.ApprovalId
-		out.Command = commandSlotState(ui, slotKey,
-			text.Msg(text.KeyApprovalAndroidReplyExpired, text.Str("decision", approvalDecisionHint(ui, slotKey))),
-			text.Msg(text.KeyApprovalAndroidUnknownResult),
-		)
-
-		body := ""
-		truncated := false
-		skeleton := false
+		rec := commandRec(ui, slotKey)
+		out.Command = buildApprovalCommandState(ui, slotKey, rec)
+		var body string
+		var truncated, skeleton bool
 		if a != nil {
-			body = lists.ShortenPaths(lists.ApprovalBody(a), cwd, home)
-			truncated = lists.ApprovalTruncated(a)
-			skeleton = lists.IsApprovalSkeleton(a)
+			body, truncated, skeleton = lists.ShortenPaths(lists.ApprovalBody(a), cwd, home), lists.ApprovalTruncated(a), lists.IsApprovalSkeleton(a)
 		}
 		out.IsSkeleton = skeleton
-		var canAlways bool
-		var alwaysKind corev1.AlwaysAllowKind
-		var alwaysTarget string
+		baseLocked := !canSend || skeleton || deadlineExpired
+		out.Locked = baseLocked || commandLocked(out.Command)
 		var alwaysLabel *corev1.Text
-		supportsAlways := lm != nil && lm.Meta != nil && lm.Meta.Capabilities != nil && lm.Meta.Capabilities.ApprovalAlways
-		if supportsAlways && a != nil && (a.Command != "" || a.Description != "") {
-			ak, target := lists.ParseApprovalAlways(a.Command)
-			if ak != lists.AlwaysNone {
-				canAlways = true
-				alwaysKind = mapAlwaysKind(ak)
-				alwaysTarget = target
-				if ak == lists.AlwaysDirectory {
-					alwaysLabel = text.Msg(text.KeyApprovalAlwaysDirectory, text.Str("path", lists.ShortPath(target)))
-				} else if ak == lists.AlwaysPrefix {
-					alwaysLabel = text.Msg(text.KeyApprovalAlwaysPrefix, text.Str("command", target))
-				}
+		if lm != nil && lm.Meta.GetCapabilities().GetApprovalAlways() && a != nil && (a.Command != "" || a.Description != "") {
+			if ak, target := lists.ParseApprovalAlways(a.Command); ak == lists.AlwaysDirectory {
+				alwaysLabel = text.Msg(text.KeyApprovalAlwaysDirectory, text.Str("path", lists.ShortPath(target)))
+			} else if ak == lists.AlwaysPrefix {
+				alwaysLabel = text.Msg(text.KeyApprovalAlwaysPrefix, text.Str("command", target))
 			}
 		}
 		denyingOpen := ui != nil && ui.ApprovalDenyOpen[pa.ApprovalId]
-		rec := ui.Commands[slotKey]
 		holdOpenCard := denyingOpen && rec != nil && rec.DenySubmit &&
 			(rec.Busy || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN)
 		out.Detail = &corev1.SessionDockView_Approval{
@@ -139,15 +126,13 @@ func buildSessionDock(
 				CommandPreview:        cmdPreview,
 				Body:                  body,
 				BodyTruncated:         truncated,
-				IsSkeleton:            skeleton,
 				Description:           desc,
-				CanAlwaysAllow:        canAlways,
-				AlwaysKind:            alwaysKind,
-				AlwaysTarget:          alwaysTarget,
+				CanAlwaysAllow:        alwaysLabel != nil,
 				AlwaysLabel:           alwaysLabel,
 				DenyReasonPlaceholder: text.Msg(text.KeyApprovalReasonPlaceholder),
 				DenyingOpen:           denyingOpen,
 				HoldOpenCard:          holdOpenCard,
+				DenySubmitDisabled:    denySubmitDisabled(baseLocked, out.Command),
 			},
 		}
 		return out
@@ -185,7 +170,7 @@ func buildSessionDock(
 		var stepView *corev1.SessionQuestionStepView
 		var summaryStr string
 		if total > 0 {
-			stepView = buildQuestionStep(st, q.Questions[activeIdx], caps.Agent)
+			stepView = buildQuestionStep(st, q.Questions[activeIdx])
 			summaryStr = stepView.Header
 			if summaryStr == "" {
 				summaryStr = stepView.QuestionText
@@ -193,32 +178,37 @@ func buildSessionDock(
 		}
 		out.Title = text.Msg(text.KeyDockAnswerTitle)
 		out.Summary = text.Plain(summaryStr)
+		out.FoldKey = sid + "|question|" + pq.QuestionId
 		if total > 1 {
 			out.Meta = text.Msg(text.KeyDockQuestionProgress, text.Int("index", int64(activeIdx+1)), text.Int("count", int64(total)))
 		}
 		qKey := pq.QuestionId + "#" + strconv.Itoa(int(activeIdx))
 		slotKey := "question:" + sid + ":" + qKey
-		out.Command = commandSlotState(ui, slotKey,
-			text.Msg(text.KeyDockAndroidAnswerExpired, text.Str("answer", questionAnswerHint(ui, slotKey))),
-			text.Msg(text.KeyDockAndroidAnswerUnknown, text.Str("answer", questionAnswerHint(ui, slotKey))),
+		rec := commandRec(ui, slotKey)
+		ansText := questionAnswerText(rec, stepView)
+		out.Command = dockCommandState(ui, slotKey,
+			text.Msg(text.KeyDockSubmitting),
+			text.Msg(text.KeyDockAndroidAnswerExpired, text.ArgText("answer", ansText)),
+			text.Msg(text.KeyDockAndroidAnswerUnknown, text.ArgText("answer", ansText)),
+			func(reason *corev1.Text) *corev1.Text {
+				if reason != nil {
+					return text.Msg(text.KeyDockAndroidQuestionChanged, text.ArgText("reason", reason))
+				}
+				return text.Msg(text.KeyDockQuestionChanged)
+			},
 		)
 		var drafted []int32
 		if ui != nil && len(ui.QuestionDraftByKey[qKey]) > 0 {
 			drafted = append([]int32(nil), ui.QuestionDraftByKey[qKey]...)
 		}
 		var submitted []int32
-		if rec := ui.Commands[slotKey]; rec != nil && len(rec.SubmittedOptionNums) > 0 {
+		if rec != nil && len(rec.SubmittedOptionNums) > 0 {
 			submitted = append([]int32(nil), rec.SubmittedOptionNums...)
 		}
 		isMulti := stepView != nil && stepView.MultiSelect
-		cmdBusy := out.Command != nil && out.Command.Busy
-		cmdFrozen := out.Command != nil && out.Command.Frozen
-		cmdHasError := out.Command != nil &&
-			(out.Command.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED ||
-				out.Command.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN)
 		var selected []int32
 		if isMulti {
-			if (cmdBusy || cmdFrozen || cmdHasError) && len(submitted) > 0 {
+			if (out.Command.Busy || out.Command.Frozen || out.Command.Failed) && len(submitted) > 0 {
 				selected = submitted
 			} else {
 				selected = drafted
@@ -226,13 +216,14 @@ func buildSessionDock(
 		} else {
 			selected = submitted
 		}
-		canSubmitMulti := isMulti && !answered && !cmdBusy && !cmdFrozen && len(drafted) > 0
+		out.Locked = !canSend || out.IsSkeleton || answered || commandLocked(out.Command)
+		canSubmitMulti := isMulti && !out.Locked && len(drafted) > 0
 		var submitLabel *corev1.Text
 		if isMulti {
 			switch {
 			case answered:
 				submitLabel = text.Msg(text.KeyDockQuestionAnswered)
-			case cmdBusy:
+			case out.Command.Busy:
 				submitLabel = text.Msg(text.KeyDockSubmitting)
 			case len(drafted) > 0:
 				submitLabel = text.Msg(text.KeyDockSubmitSelected, text.Int("count", int64(len(drafted))))
@@ -246,19 +237,18 @@ func buildSessionDock(
 		}
 		out.Detail = &corev1.SessionDockView_Question{
 			Question: &corev1.SessionQuestionDockView{
-				QuestionId:          pq.QuestionId,
-				ActiveIndex:         activeIdx,
-				TotalQuestions:      int32(total),
-				ProgressText:        out.Meta,
-				Question:            stepView,
-				DraftedOptionNums:   drafted,
-				CanSubmitMulti:      canSubmitMulti,
-				SubmitButtonLabel:   submitLabel,
-				IsLastStep:          total <= 0 || int(activeIdx)+1 >= total,
-				SubmittedOptionNums: submitted,
-				Answered:            answered,
-				AnsweredText:        answeredText,
-				SelectedOptionNums:  selected,
+				QuestionId:         pq.QuestionId,
+				ActiveIndex:        activeIdx,
+				TotalQuestions:     int32(total),
+				ProgressText:       out.Meta,
+				Question:           stepView,
+				DraftedOptionNums:  drafted,
+				CanSubmitMulti:     canSubmitMulti,
+				SubmitButtonLabel:  submitLabel,
+				IsLastStep:         total <= 0 || int(activeIdx)+1 >= total,
+				Answered:           answered,
+				AnsweredText:       answeredText,
+				SelectedOptionNums: selected,
 			},
 		}
 		return out
@@ -275,12 +265,19 @@ func buildSessionDock(
 		}
 		out.Title = text.Msg(text.KeyDockPlanTitle, text.Str("title", caps.Name))
 		out.Summary = text.Msg(text.KeyDockPlanUnread)
+		out.FoldKey = sid + "|plan|" + fnv64aHex(p.Plan.Text)
 		slotKey := "plan:" + sid
-		choiceHint := planChoiceHint(ui, slotKey)
-		out.Command = commandSlotState(ui, slotKey,
-			text.Msg(text.KeyDockAndroidPlanExpired, text.Str("choice", choiceHint)),
-			text.Msg(text.KeyDockAndroidPlanUnknown, text.Str("choice", choiceHint)),
+		rec := commandRec(ui, slotKey)
+		choiceText := planChoiceText(rec)
+		out.Command = dockCommandState(ui, slotKey,
+			text.Msg(text.KeyDockSubmitting),
+			text.Msg(text.KeyDockAndroidPlanExpired, text.ArgText("choice", choiceText)),
+			text.Msg(text.KeyDockAndroidPlanUnknown, text.ArgText("choice", choiceText)),
+			func(reason *corev1.Text) *corev1.Text {
+				return text.Msg(text.KeyDockSubmitFailed, text.ArgText("reason", firstText(reason, text.Msg(text.KeyApprovalAndroidUnknownResult))))
+			},
 		)
+		out.Locked = !canSend || out.IsSkeleton || commandLocked(out.Command)
 		var note *corev1.Text
 		switch caps.Agent {
 		case v1.Agent_AGENT_CLAUDE:
@@ -293,19 +290,17 @@ func buildSessionDock(
 			screenHash = append([]byte(nil), in.Checkpoint.PlanScreenHash...)
 		}
 		var submittedChoice v1.PlanChoice
-		if rec := ui.Commands[slotKey]; rec != nil {
+		if rec != nil {
 			submittedChoice = rec.SubmittedPlanChoice
 		}
 		out.Detail = &corev1.SessionDockView_Plan{
 			Plan: &corev1.SessionPlanDockView{
-				Markdown:              p.Plan.Text,
-				ScreenHash:            screenHash,
-				Note:                  note,
-				ClearContextAvailable: caps.PlanClearContext,
-				Choices:               buildPlanChoices(caps),
-				SubmittedChoice:       submittedChoice,
-				Document:              parseScreenMarkdown(st, p.Plan.Text),
-				PlainPreview:          lists.PlainMultiline(p.Plan.Text),
+				Markdown:     p.Plan.Text,
+				ScreenHash:   screenHash,
+				Note:         note,
+				Choices:      buildPlanChoices(caps, out.Command != nil && out.Command.Busy, submittedChoice),
+				Document:     parseScreenMarkdown(st, p.Plan.Text),
+				PlainPreview: lists.PlainMultiline(p.Plan.Text),
 			},
 		}
 		return out
@@ -338,6 +333,10 @@ func buildSessionDock(
 		out.Title = text.Msg(text.KeyListStatePopup)
 		out.Summary = popupTitle
 		out.Meta = text.Msg(text.KeyDockAgentWaiting, text.Str("agent", caps.Name))
+		out.FoldKey = sid + "|popup|" + out.ItemId
+		if isTrustFolder {
+			out.FoldKey += "|trust"
+		}
 		termAvail := metaInfo != nil && metaInfo.Status != v1.SessionStatus_SESSION_STATUS_EXITED
 		out.Detail = &corev1.SessionDockView_TerminalPopup{
 			TerminalPopup: &corev1.SessionTerminalPopupDockView{
@@ -353,71 +352,143 @@ func buildSessionDock(
 	return out
 }
 
-func mapAlwaysKind(ak lists.ApprovalAlwaysKind) corev1.AlwaysAllowKind {
-	switch ak {
-	case lists.AlwaysPrefix:
-		return corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_COMMAND_PREFIX
-	case lists.AlwaysDirectory:
-		return corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_DIRECTORY
-	default:
-		return corev1.AlwaysAllowKind_ALWAYS_ALLOW_KIND_UNSPECIFIED
-	}
-}
-
-func approvalDecisionHint(ui *SessionUIState, slotKey string) string {
-	if ui == nil {
-		return ""
-	}
-	rec := ui.Commands[slotKey]
-	if rec == nil || rec.Command == nil || rec.Command.GetResolveApproval() == nil {
-		return ""
-	}
-	r := rec.Command.GetResolveApproval()
-	if r.Allow {
-		if r.Always {
-			return "always"
+func dockCommandState(
+	ui *SessionUIState, slotKey string,
+	busyText, expiredText, unknownText *corev1.Text,
+	wrapFailed func(*corev1.Text) *corev1.Text,
+) *corev1.SessionCommandState {
+	cmd := commandSlotState(ui, slotKey, expiredText, unknownText)
+	switch {
+	case cmd.Busy:
+		if busyText != nil {
+			cmd.ResultText = busyText
 		}
-		return "allow"
+	case cmd.Failed && cmd.Expired:
+		cmd.ResultText = expiredText
+	case cmd.Failed && cmd.Frozen && unknownText != nil:
+		cmd.ResultText = firstText(cmd.ErrorText, unknownText)
+	case cmd.Failed:
+		reason := cmd.ErrorText
+		if reason == nil && cmd.ErrorCode != "" {
+			reason = text.Plain(cmd.ErrorCode)
+		}
+		cmd.ResultText = wrapFailed(reason)
 	}
-	return "deny"
+	return cmd
 }
 
-func questionAnswerHint(ui *SessionUIState, slotKey string) string {
-	if ui == nil {
-		return ""
+func buildApprovalCommandState(ui *SessionUIState, slotKey string, rec *SessionCommandRecord) *corev1.SessionCommandState {
+	unknown := text.Msg(text.KeyApprovalAndroidUnknownResult)
+	expired := unknown
+	if dec := approvalCommandDecisionText(rec); dec != nil {
+		expired = text.Msg(text.KeyApprovalAndroidReplyExpired, text.ArgText("decision", dec))
 	}
-	rec := ui.Commands[slotKey]
-	if rec == nil || rec.Command == nil || rec.Command.GetAnswerQuestion() == nil {
-		return ""
+	cmd := dockCommandState(ui, slotKey, nil, expired, nil, func(r *corev1.Text) *corev1.Text {
+		return text.Msg(text.KeyApprovalDeliveryFailed, text.ArgText("reason", firstText(r, unknown)))
+	})
+	if cmd.Busy && cmd.ResultText == nil {
+		cmd.ResultText = text.Msg(text.KeyDockWaitingConfirmation)
 	}
-	q := rec.Command.GetAnswerQuestion()
-	if len(q.Options) > 0 {
-		return optionsHint(q.Options)
+	if cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN && !cmd.Expired && cmd.StatusText == nil {
+		cmd.StatusText = unknown
 	}
-	if q.Option > 0 {
-		return "#" + strconv.FormatInt(int64(q.Option), 10)
-	}
-	return ""
+	return cmd
 }
 
-func planChoiceHint(ui *SessionUIState, slotKey string) string {
-	if ui == nil {
-		return ""
+// ApprovalSummaryText returns the localized submitted-decision summary for an approval.
+func ApprovalSummaryText(allow, always bool) *corev1.Text {
+	if allow && always {
+		return text.Msg(text.KeyApprovalAlwaysAllowed)
 	}
-	rec := ui.Commands[slotKey]
-	if rec == nil || rec.Command == nil || rec.Command.GetAnswerPlan() == nil {
-		return ""
+	if allow {
+		return text.Msg(text.KeyApprovalAllowed)
 	}
-	switch rec.Command.GetAnswerPlan().Choice {
-	case v1.PlanChoice_PLAN_CHOICE_IMPLEMENT:
-		return "implement"
+	return text.Msg(text.KeyApprovalDenied)
+}
+
+func approvalCommandDecisionText(rec *SessionCommandRecord) *corev1.Text {
+	if rec == nil {
+		return nil
+	}
+	if r := rec.Command.GetResolveApproval(); r != nil {
+		if r.Allow && r.Always {
+			return text.Msg(text.KeyApprovalAlwaysAllow)
+		}
+		if r.Allow {
+			return text.Msg(text.KeyApprovalAllow)
+		}
+		return text.Msg(text.KeyApprovalDeny)
+	}
+	if rec.DenySubmit {
+		return text.Msg(text.KeyApprovalDeny)
+	}
+	return nil
+}
+
+func questionAnswerText(rec *SessionCommandRecord, step *corev1.SessionQuestionStepView) *corev1.Text {
+	if rec == nil {
+		return text.Plain("")
+	}
+	if rec.SubmittedSummary != nil {
+		return rec.SubmittedSummary
+	}
+	nums := rec.SubmittedOptionNums
+	if q := rec.Command.GetAnswerQuestion(); len(nums) == 0 && q != nil {
+		if nums = q.Options; len(nums) == 0 && q.Option > 0 {
+			nums = []int32{q.Option}
+		}
+	}
+	var parts []*corev1.Text
+	for _, num := range nums {
+		part := text.Msg(text.KeyDockOptionNumber, text.Int("num", int64(num)))
+		for _, o := range step.GetOptions() {
+			if o.GetOptionNum() == num && o.Label != "" {
+				part = text.Plain(o.Label)
+				break
+			}
+		}
+		parts = append(parts, part)
+	}
+	if len(parts) == 0 {
+		return text.Plain("")
+	}
+	return text.Join(text.KeyCommonListSeparator, parts...)
+}
+
+// PlanChoiceLabel returns the localized label for a plan choice, or nil if unspecified.
+func PlanChoiceLabel(choice v1.PlanChoice) *corev1.Text {
+	switch choice {
 	case v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT:
-		return "clear_and_implement"
+		return text.Msg(text.KeyDockPlanClearRecord)
+	case v1.PlanChoice_PLAN_CHOICE_IMPLEMENT:
+		return text.Msg(text.KeyDockPlanImplementRecord)
 	case v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING:
-		return "keep_planning"
+		return text.Msg(text.KeyDockPlanKeep)
 	default:
-		return ""
+		return nil
 	}
+}
+
+func planChoiceText(rec *SessionCommandRecord) *corev1.Text {
+	if rec == nil {
+		return text.Plain("")
+	}
+	if rec.SubmittedSummary != nil {
+		return rec.SubmittedSummary
+	}
+	ch := rec.SubmittedPlanChoice
+	if ch == v1.PlanChoice_PLAN_CHOICE_UNSPECIFIED {
+		ch = rec.Command.GetAnswerPlan().GetChoice()
+	}
+	return firstText(PlanChoiceLabel(ch), text.Plain(""))
+}
+
+func fnv64aHex(s string) string {
+	var h uint64 = 14695981039346656037
+	for i := 0; i < len(s); i++ {
+		h = (h ^ uint64(s[i])) * 1099511628211
+	}
+	return strconv.FormatUint(h, 16)
 }
 
 func findApprovalSeq(in world.SessionSnapshot, id string) (uint64, bool) {
@@ -466,16 +537,18 @@ func findQuestionSeq(in world.SessionSnapshot, id string) (uint64, bool) {
 	return 0, false
 }
 
-func buildQuestionStep(st *State, q *v1.Question, agent v1.Agent) *corev1.SessionQuestionStepView {
+func buildQuestionStep(st *State, q *v1.Question) *corev1.SessionQuestionStepView {
 	if q == nil {
 		return nil
 	}
 	opts := make([]*corev1.SessionQuestionOptionView, 0, len(q.Options))
+	optRunes := 0
 	for i, opt := range q.Options {
 		if opt == nil {
 			continue
 		}
 		label, rec := lists.OptionLabel(opt.Label)
+		optRunes += utf8.RuneCountInString(label) + utf8.RuneCountInString(opt.Description)
 		opts = append(opts, &corev1.SessionQuestionOptionView{
 			OptionNum:   int32(i + 1),
 			Label:       label,
@@ -483,42 +556,41 @@ func buildQuestionStep(st *State, q *v1.Question, agent v1.Agent) *corev1.Sessio
 			Recommended: rec,
 		})
 	}
+	isLong := utf8.RuneCountInString(q.Text) > 120 || len(opts) > 4 || optRunes > 400
 	return &corev1.SessionQuestionStepView{
 		Header:           q.Header,
 		QuestionText:     q.Text,
 		MultiSelect:      q.MultiSelect,
 		Options:          opts,
-		CanFreeText:      agent == v1.Agent_AGENT_CODEX,
 		QuestionDocument: parseScreenMarkdown(st, q.Text),
+		IsLong:           isLong,
 	}
 }
 
-func buildPlanChoices(caps lists.AgentCapabilities) []*corev1.SessionPlanChoiceOptionView {
-	var out []*corev1.SessionPlanChoiceOptionView
-	if caps.PlanClearContext {
-		out = append(out, &corev1.SessionPlanChoiceOptionView{
-			Choice: v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT,
-			Label:  text.Msg(text.KeyDockPlanClearRecord),
-		})
+func buildPlanChoices(caps lists.AgentCapabilities, busy bool, submitted v1.PlanChoice) []*corev1.SessionPlanChoiceOptionView {
+	labelFor := func(choice v1.PlanChoice, key string, recommended bool) *corev1.Text {
+		if busy && (submitted == choice || (submitted == v1.PlanChoice_PLAN_CHOICE_UNSPECIFIED && recommended)) {
+			return text.Msg(text.KeyDockSubmitting)
+		}
+		return text.Msg(key)
 	}
-	out = append(out,
-		&corev1.SessionPlanChoiceOptionView{
+	out := []*corev1.SessionPlanChoiceOptionView{
+		{
+			Choice: v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING,
+			Label:  labelFor(v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING, text.KeyDockPlanKeep, false),
+		},
+		{
 			Choice:      v1.PlanChoice_PLAN_CHOICE_IMPLEMENT,
-			Label:       text.Msg(text.KeyDockPlanImplementRecord),
+			Label:       labelFor(v1.PlanChoice_PLAN_CHOICE_IMPLEMENT, text.KeyDockPlanImplementRecord, true),
 			Recommended: true,
 		},
-		&corev1.SessionPlanChoiceOptionView{
-			Choice: v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING,
-			Label:  text.Msg(text.KeyDockPlanKeep),
-		},
-	)
-	return out
-}
-
-func optionsHint(options []int32) string {
-	parts := make([]string, len(options))
-	for i, o := range options {
-		parts[i] = "#" + strconv.FormatInt(int64(o), 10)
 	}
-	return strings.Join(parts, ", ")
+	if caps.PlanClearContext {
+		out = append(out, &corev1.SessionPlanChoiceOptionView{
+			Choice:   v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT,
+			Label:    labelFor(v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT, text.KeyDockPlanClearRecord, false),
+			FullOnly: true,
+		})
+	}
+	return out
 }

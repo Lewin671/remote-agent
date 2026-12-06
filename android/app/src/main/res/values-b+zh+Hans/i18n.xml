@@ -10,7 +10,6 @@
     <string name="approval_android_deny_decision" formatted="false">"拒绝"</string>
     <string name="approval_android_reply_expired">"不确定「%1$s」有没有送到，它已过期，不会再重发"</string>
     <string name="approval_android_unknown_result" formatted="false">"结果未知"</string>
-    <string name="approval_approve" formatted="false">"批准"</string>
     <string name="approval_delivery_failed">"没送到电脑：%1$s"</string>
     <string name="approval_denial_reason" formatted="false">"拒绝的理由"</string>
     <string name="approval_denied" formatted="false">"已拒绝"</string>
@@ -249,7 +248,6 @@
     <string name="dock_none_fit" formatted="false">"都不合适？"</string>
     <string name="dock_option_number">"选项 %1$d"</string>
     <string name="dock_other_terminal" formatted="false">"其他回答：去终端"</string>
-    <string name="dock_plan_clear" formatted="false">"清空上下文后执行"</string>
     <string name="dock_plan_clear_record" formatted="false">"清空上下文后执行计划"</string>
     <string name="dock_plan_full" formatted="false">"计划全文"</string>
     <string name="dock_plan_implement_record" formatted="false">"批准执行计划"</string>

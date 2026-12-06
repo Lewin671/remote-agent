@@ -159,9 +159,10 @@ type SessionUIState struct {
 	LocalContents          map[string]*LocalSentContent
 	CancelIntents          map[string]*SessionCancelIntent
 	DismissedInputIDs      map[string]bool
-	SteerVisibleAfterMs    map[string]int64
-	SteerGraceNextTargetMs int64
-	Undo                   *SessionUndoBatch
+	SteerVisibleAfterMs      map[string]int64
+	SteerGraceNextTargetMs   int64
+	ApprovalDeadlineTargetMs int64
+	Undo                     *SessionUndoBatch
 	QuestionIndexByID      map[string]int32
 	PendingStartPrompt     *PendingStartPrompt
 	LastApprovalSeq        map[string]uint64
@@ -257,7 +258,7 @@ func BuildSessionView(
 
 	header := buildSessionHeader(in, st, ls, lm, caps, modelsResp, hasModels)
 	actions := buildSessionActions(in, st, ls, lm, header, caps, modelsResp, hasModels, modelsLoading, modelsErrText, modelsErr, ui)
-	dock := buildSessionDock(in, st, ls, lm, caps, ui)
+	dock := buildSessionDock(in, st, ls, lm, header, caps, ui)
 	composer := buildSessionComposer(in, st, ls, lm, header, caps, dock, ui)
 	timeline := buildSessionTimeline(in, st, ls, lm, header, caps, win, ui)
 	imageViewer := images.BuildViewerView(
@@ -356,23 +357,18 @@ func commandSlotState(ui *SessionUIState, slotKey string, expiredText, unknownTe
 	}
 	out.RequestId = rec.RequestID
 	out.Status = rec.Status
-	out.Busy = rec.Busy
-	out.Frozen = rec.Frozen
-	out.Expired = rec.Expired
+	out.Busy = rec.Busy || rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING
+	out.Frozen = !out.Busy && rec.Frozen
+	out.Expired = !out.Busy && rec.Expired
+	out.Failed = !out.Busy && (rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED ||
+		rec.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN ||
+		rec.Frozen || rec.Expired)
 	out.ErrorCode = rec.ErrorCode
 	out.ErrorText = rec.ErrorText
 	out.SubmittedSummary = rec.SubmittedSummary
 	if out.SubmittedSummary == nil && rec.Command != nil {
 		if ra := rec.Command.GetResolveApproval(); ra != nil {
-			if ra.Allow {
-				if ra.Always {
-					out.SubmittedSummary = text.Msg(text.KeyApprovalAlwaysAllowed)
-				} else {
-					out.SubmittedSummary = text.Msg(text.KeyApprovalAllowed)
-				}
-			} else {
-				out.SubmittedSummary = text.Msg(text.KeyApprovalDenied)
-			}
+			out.SubmittedSummary = ApprovalSummaryText(ra.Allow, ra.Always)
 		} else if sm := rec.Command.GetSetModel(); sm != nil && sm.Model != "" {
 			out.SubmittedSummary = text.Plain(sm.Model)
 		}
@@ -392,7 +388,39 @@ func commandSlotState(ui *SessionUIState, slotKey string, expiredText, unknownTe
 			out.StatusText = rec.ErrorText
 		}
 	}
+	if out.Busy {
+		out.ResultText = out.SubmittedSummary
+	} else if out.Failed {
+		out.ResultText = firstText(out.StatusText, out.ErrorText)
+		if out.ResultText == nil && out.ErrorCode != "" {
+			out.ResultText = text.Plain(out.ErrorCode)
+		}
+	}
 	return out
+}
+
+func firstText(ts ...*corev1.Text) *corev1.Text {
+	for _, t := range ts {
+		if t != nil {
+			return t
+		}
+	}
+	return nil
+}
+
+func commandRec(ui *SessionUIState, slotKey string) *SessionCommandRecord {
+	if ui == nil {
+		return nil
+	}
+	return ui.Commands[slotKey]
+}
+
+func commandLocked(cmd *corev1.SessionCommandState) bool {
+	return cmd != nil && (cmd.Busy || cmd.Frozen || cmd.Expired || (cmd.Failed && !cmd.CanRetry))
+}
+
+func denySubmitDisabled(baseLocked bool, cmd *corev1.SessionCommandState) bool {
+	return baseLocked || (cmd != nil && (cmd.Busy || cmd.Expired || (cmd.Failed && !cmd.CanRetry)))
 }
 
 func trayFailureReasonText(agentName, rawCode string, errText *corev1.Text) *corev1.Text {

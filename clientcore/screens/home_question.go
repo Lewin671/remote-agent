@@ -143,9 +143,10 @@ func buildHomeQuestionCardView(item *lists.SessionItem, st *State) *corev1.HomeQ
 
 	ui := sessionUIFor(st, item.ID)
 	slotKey := "question:" + item.ID + ":" + q.QuestionID + "#0"
+	ansText := questionAnswerText(commandRec(ui, slotKey), nil)
 	cmd := commandSlotState(ui, slotKey,
-		text.Msg(text.KeyDockAndroidAnswerExpired, text.Str("answer", questionAnswerHint(ui, slotKey))),
-		text.Msg(text.KeyDockAndroidAnswerUnknown, text.Str("answer", questionAnswerHint(ui, slotKey))),
+		text.Msg(text.KeyDockAndroidAnswerExpired, text.ArgText("answer", ansText)),
+		text.Msg(text.KeyDockAndroidAnswerUnknown, text.ArgText("answer", ansText)),
 	)
 	phase := homeFocusPhaseForCommand(cmd)
 	var pickedOptionNum int32

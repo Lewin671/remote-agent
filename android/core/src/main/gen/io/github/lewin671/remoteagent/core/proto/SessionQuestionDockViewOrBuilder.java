@@ -57,23 +57,6 @@ public interface SessionQuestionDockViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView getQuestion();
 
   /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @return A list containing the answeredIndices.
-   */
-  java.util.List<java.lang.Integer> getAnsweredIndicesList();
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @return The count of answeredIndices.
-   */
-  int getAnsweredIndicesCount();
-  /**
-   * <code>repeated int32 answered_indices = 6 [json_name = "answeredIndices"];</code>
-   * @param index The index of the element to return.
-   * @return The answeredIndices at the given index.
-   */
-  int getAnsweredIndices(int index);
-
-  /**
    * <code>repeated int32 drafted_option_nums = 10 [json_name = "draftedOptionNums"];</code>
    * @return A list containing the draftedOptionNums.
    */
@@ -112,23 +95,6 @@ public interface SessionQuestionDockViewOrBuilder extends
    * @return The isLastStep.
    */
   boolean getIsLastStep();
-
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @return A list containing the submittedOptionNums.
-   */
-  java.util.List<java.lang.Integer> getSubmittedOptionNumsList();
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @return The count of submittedOptionNums.
-   */
-  int getSubmittedOptionNumsCount();
-  /**
-   * <code>repeated int32 submitted_option_nums = 14 [json_name = "submittedOptionNums"];</code>
-   * @param index The index of the element to return.
-   * @return The submittedOptionNums at the given index.
-   */
-  int getSubmittedOptionNums(int index);
 
   /**
    * <code>bool answered = 15 [json_name = "answered"];</code>

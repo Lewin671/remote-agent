@@ -239,32 +239,6 @@ public  final class SessionQuestionStepView extends
     options_.remove(index);
   }
 
-  public static final int CAN_FREE_TEXT_FIELD_NUMBER = 5;
-  private boolean canFreeText_;
-  /**
-   * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-   * @return The canFreeText.
-   */
-  @java.lang.Override
-  public boolean getCanFreeText() {
-    return canFreeText_;
-  }
-  /**
-   * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-   * @param value The canFreeText to set.
-   */
-  private void setCanFreeText(boolean value) {
-    
-    canFreeText_ = value;
-  }
-  /**
-   * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-   */
-  private void clearCanFreeText() {
-
-    canFreeText_ = false;
-  }
-
   public static final int QUESTION_DOCUMENT_FIELD_NUMBER = 6;
   private io.github.lewin671.remoteagent.core.proto.MarkdownDocument questionDocument_;
   /**
@@ -311,6 +285,32 @@ public  final class SessionQuestionStepView extends
   private void clearQuestionDocument() {
     questionDocument_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
+  }
+
+  public static final int IS_LONG_FIELD_NUMBER = 7;
+  private boolean isLong_;
+  /**
+   * <code>bool is_long = 7 [json_name = "isLong"];</code>
+   * @return The isLong.
+   */
+  @java.lang.Override
+  public boolean getIsLong() {
+    return isLong_;
+  }
+  /**
+   * <code>bool is_long = 7 [json_name = "isLong"];</code>
+   * @param value The isLong to set.
+   */
+  private void setIsLong(boolean value) {
+    
+    isLong_ = value;
+  }
+  /**
+   * <code>bool is_long = 7 [json_name = "isLong"];</code>
+   */
+  private void clearIsLong() {
+
+    isLong_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionQuestionStepView parseFrom(
@@ -639,34 +639,6 @@ public  final class SessionQuestionStepView extends
     }
 
     /**
-     * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-     * @return The canFreeText.
-     */
-    @java.lang.Override
-    public boolean getCanFreeText() {
-      return instance.getCanFreeText();
-    }
-    /**
-     * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-     * @param value The canFreeText to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanFreeText(boolean value) {
-      copyOnWrite();
-      instance.setCanFreeText(value);
-      return this;
-    }
-    /**
-     * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanFreeText() {
-      copyOnWrite();
-      instance.clearCanFreeText();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
      */
     @java.lang.Override
@@ -713,6 +685,34 @@ public  final class SessionQuestionStepView extends
       return this;
     }
 
+    /**
+     * <code>bool is_long = 7 [json_name = "isLong"];</code>
+     * @return The isLong.
+     */
+    @java.lang.Override
+    public boolean getIsLong() {
+      return instance.getIsLong();
+    }
+    /**
+     * <code>bool is_long = 7 [json_name = "isLong"];</code>
+     * @param value The isLong to set.
+     * @return This builder for chaining.
+     */
+    public Builder setIsLong(boolean value) {
+      copyOnWrite();
+      instance.setIsLong(value);
+      return this;
+    }
+    /**
+     * <code>bool is_long = 7 [json_name = "isLong"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearIsLong() {
+      copyOnWrite();
+      instance.clearIsLong();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionQuestionStepView)
   }
   @java.lang.Override
@@ -735,12 +735,12 @@ public  final class SessionQuestionStepView extends
             "multiSelect_",
             "options_",
             io.github.lewin671.remoteagent.core.proto.SessionQuestionOptionView.class,
-            "canFreeText_",
             "questionDocument_",
+            "isLong_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0007\u0004\u001b\u0005\u0007\u0006\u1009\u0000";
+              "\u0000\u0006\u0000\u0001\u0001\u0007\u0006\u0000\u0001\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0007\u0004\u001b\u0006\u1009\u0000\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

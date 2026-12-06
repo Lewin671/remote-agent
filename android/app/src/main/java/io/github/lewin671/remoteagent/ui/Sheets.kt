@@ -432,7 +432,6 @@ fun ApprovalPage(sid: String, aid: String) {
     LaunchedEffect(remote, sid) { remote.openSession(sid) }
     val vm by remote.watchSession(sid).collectAsState(initial = SessionViewModel.getDefaultInstance())
     val p = pal
-    val t = now(15_000)
     val dock = vm.dock
     val hasApproval = dock.hasItem && dock.kind == SessionDockKind.SESSION_DOCK_KIND_APPROVAL &&
         (aid.isEmpty() || dock.approval.approvalId == aid)
@@ -471,10 +470,9 @@ fun ApprovalPage(sid: String, aid: String) {
             return@PageScaffold
         }
         val denying = a.denyingOpen
-        val locked = vm.header.computerUnlinked || (dock.deadlineMs > 0 && t >= dock.deadlineMs)
         DarkCard(Modifier.weight(1f, fill = false).then(card)) {
             DarkCardHead(uiText(dock.title), uiText(dock.timeLeftPlain))
-            if (dock.isSkeleton || a.isSkeleton) {
+            if (dock.isSkeleton) {
                 Text(copy(UiMessages.sessionSkeleton()), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
                 return@DarkCard
             }
@@ -484,10 +482,11 @@ fun ApprovalPage(sid: String, aid: String) {
                 d = decision,
                 denying = denying,
                 onDenying = { remote.editApprovalDeny(sid, a.approvalId, it) },
-                locked = locked,
+                locked = dock.locked,
+                denySubmitDisabled = a.denySubmitDisabled,
                 truncated = a.bodyTruncated,
                 always = a.canAlwaysAllow,
-                alwaysLabel = uiText(a.alwaysLabel).ifEmpty { copy(UiMessages.approvalAlwaysAllow()) },
+                alwaysLabel = uiText(a.alwaysLabel),
                 denyPlaceholder = uiText(a.denyReasonPlaceholder),
             )
         }

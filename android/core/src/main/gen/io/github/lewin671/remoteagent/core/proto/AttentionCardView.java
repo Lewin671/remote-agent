@@ -1010,6 +1010,32 @@ public  final class AttentionCardView extends
     isSkeleton_ = false;
   }
 
+  public static final int DENY_SUBMIT_DISABLED_FIELD_NUMBER = 29;
+  private boolean denySubmitDisabled_;
+  /**
+   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+   * @return The denySubmitDisabled.
+   */
+  @java.lang.Override
+  public boolean getDenySubmitDisabled() {
+    return denySubmitDisabled_;
+  }
+  /**
+   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+   * @param value The denySubmitDisabled to set.
+   */
+  private void setDenySubmitDisabled(boolean value) {
+    
+    denySubmitDisabled_ = value;
+  }
+  /**
+   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+   */
+  private void clearDenySubmitDisabled() {
+
+    denySubmitDisabled_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AttentionCardView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2114,6 +2140,34 @@ public  final class AttentionCardView extends
       return this;
     }
 
+    /**
+     * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+     * @return The denySubmitDisabled.
+     */
+    @java.lang.Override
+    public boolean getDenySubmitDisabled() {
+      return instance.getDenySubmitDisabled();
+    }
+    /**
+     * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+     * @param value The denySubmitDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDenySubmitDisabled(boolean value) {
+      copyOnWrite();
+      instance.setDenySubmitDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDenySubmitDisabled() {
+      copyOnWrite();
+      instance.clearDenySubmitDisabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttentionCardView)
   }
   @java.lang.Override
@@ -2155,13 +2209,14 @@ public  final class AttentionCardView extends
             "denyReasonPlaceholder_",
             "description_",
             "isSkeleton_",
+            "denySubmitDisabled_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001\u001c\u0018\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0000\u0019\u0000\u0001\u0001\u001d\u0019\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
               "\u0003\u0208\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003" +
               "\b\u0007\t\u0208\n\u0208\u000b\u0007\f\u0007\r\f\u000e\u0208\u000f\u1009\u0004\u0010" +
               "\u0007\u0014\u1009\u0005\u0015\u0007\u0017\f\u0018\u1009\u0006\u0019\u0007\u001a" +
-              "\u1009\u0007\u001b\u0208\u001c\u0007";
+              "\u1009\u0007\u001b\u0208\u001c\u0007\u001d\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

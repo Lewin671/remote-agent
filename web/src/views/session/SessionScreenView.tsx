@@ -414,7 +414,6 @@ export function SessionScreenView({
   const dockPage = renderSessionDockPage({
     page,
     dock,
-    header,
     title,
     agentLabel,
     approvalReason,

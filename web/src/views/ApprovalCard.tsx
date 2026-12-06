@@ -9,7 +9,7 @@ import * as i18n from "../i18n";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { renderText } from "../core/text";
-import { SessionCommandStatus, type SessionCommandState } from "../gen/remoteagent/core/v1/home_view_pb";
+import { type SessionCommandState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { ChevronRight, LoaderCircle } from "../icons";
 import { isApprovalAtBottom, isShortApprovalViewport } from "./approval-scroll";
 
@@ -44,6 +44,7 @@ export interface ApprovalCardProps {
   timeText?: string;
   hot?: boolean;
   locked?: boolean;
+  denySubmitDisabled?: boolean;
   command?: SessionCommandState;
   reason?: string;
   onReasonChange?: (v: string) => void;
@@ -81,7 +82,8 @@ export function ApprovalCard({
   denyReasonPlaceholder = "",
   timeText = "",
   hot = false,
-  locked: lockedProp = false,
+  locked = false,
+  denySubmitDisabled = false,
   command,
   reason: controlledReason,
   onReasonChange,
@@ -174,17 +176,8 @@ export function ApprovalCard({
   };
 
   const cmdBusy = !!command?.busy;
-  const cmdError =
-    command && (command.status === SessionCommandStatus.FAILED || command.status === SessionCommandStatus.UNKNOWN);
-  const cmdErrorMsg = renderText(command?.errorText) || renderText(command?.statusText);
-  const cmdStatusMsg = renderText(command?.statusText);
-  // An answer whose outcome is unknown or frozen holds: only a retry or abandon may go.
-  const locked =
-    lockedProp ||
-    cmdBusy ||
-    !!command?.frozen ||
-    !!command?.expired ||
-    (!!cmdError && !command?.canRetry);
+  const cmdFailed = !!command?.failed;
+  const resultMsg = renderText(command?.resultText);
 
   const head = (right: ReactNode, isHot = false) => (
     <div className="k">
@@ -204,29 +197,21 @@ export function ApprovalCard({
   }
 
   // While denying with reason, keep the full card open during delivery & failure so the draft and command remain visible.
-  const holdDenyCard = holdOpenCard !== undefined ? holdOpenCard : denying && (cmdBusy || !!cmdError);
+  const holdDenyCard = holdOpenCard !== undefined ? holdOpenCard : denying && (cmdBusy || cmdFailed);
 
   // Submitted or failed: one line of where it stands (unless holding the open deny card).
-  if ((cmdBusy || cmdError) && !holdDenyCard) {
-    const busyLabel =
-      cmdStatusMsg ||
-      renderText(command?.submittedSummary) ||
-      i18n.t("dock.waiting_confirmation");
+  if ((cmdBusy || cmdFailed) && !holdDenyCard) {
     return (
       <div className="tc line" role="status">
         <div className="k">
           <i />
           {kind}
-          {cmdError ? (
-            <span className="red">{i18n.t("approval.delivery_failed", { reason: cmdErrorMsg })}</span>
-          ) : (
-            <span>{busyLabel}</span>
-          )}
+          <span className={cmdFailed ? "red" : ""}>{resultMsg}</span>
         </div>
-        {cmdError && command?.canRetry && onRetry && (
+        {cmdFailed && command?.canRetry && onRetry && (
           <button onClick={onRetry}>{i18n.t("common.retry")}</button>
         )}
-        {cmdError && command?.canAbandon && onAbandon && (
+        {cmdFailed && command?.canAbandon && onAbandon && (
           <button onClick={onAbandon}>{i18n.t("common.cancel")}</button>
         )}
       </div>
@@ -274,11 +259,7 @@ export function ApprovalCard({
     </>
   );
 
-  const denyBusy = cmdBusy;
-  const denyFailed = !!cmdError;
-  const canSubmitDeny = !lockedProp && !cmdBusy && (!cmdError || !!command?.canRetry || !!command?.canAbandon);
-
-  const actions = (
+  const renderActions = () => (
     <>
       {denying ? (
         <>
@@ -286,33 +267,33 @@ export function ApprovalCard({
             className="inp"
             autoFocus
             rows={1}
-            readOnly={denyBusy}
+            readOnly={cmdBusy}
             aria-label={i18n.t("approval.denial_reason")}
-            placeholder={denyReasonPlaceholder || i18n.t("approval.reason_placeholder")}
+            placeholder={denyReasonPlaceholder}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault();
-                if (!denyBusy) setDenying(false);
+                if (!cmdBusy) setDenying(false);
               } else if (e.key === "Enter" && !e.nativeEvent.isComposing && (!e.shiftKey || e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
-                if (canSubmitDeny) submitDeny();
+                if (!denySubmitDisabled) submitDeny();
               }
             }}
           />
-          {denyFailed && <div className="deny-err" role="alert">{i18n.t("approval.delivery_failed", { reason: cmdErrorMsg })}</div>}
+          {cmdFailed && resultMsg && <div className="deny-err" role="alert">{resultMsg}</div>}
           <div className="btns decide">
-            <button className="btn" disabled={denyBusy} onClick={() => setDenying(false)}>
+            <button className="btn" disabled={cmdBusy} onClick={() => setDenying(false)}>
               {i18n.t("common.cancel")}
             </button>
-            <button className={"btn pri" + (denyBusy ? " spin-btn" : "")} disabled={!canSubmitDeny} onClick={submitDeny}>
-              {denyBusy ? (
+            <button className={"btn pri" + (cmdBusy ? " spin-btn" : "")} disabled={denySubmitDisabled} onClick={submitDeny}>
+              {cmdBusy ? (
                 <>
                   <LoaderCircle />
                   {i18n.t("approval.denying")}
                 </>
-              ) : denyFailed ? (
+              ) : cmdFailed ? (
                 i18n.t("approval.retry_deny")
               ) : (
                 i18n.t("approval.deny")
@@ -345,7 +326,7 @@ export function ApprovalCard({
       {canAlwaysAllow && !denying && !cut && reachedBottom && (
         <div className="ml">
           <button disabled={locked || truncated} onClick={() => submit(true, "", true)}>
-            {alwaysLabel || i18n.t("approval.always_allow")}
+            {alwaysLabel}
           </button>
         </div>
       )}
@@ -363,7 +344,7 @@ export function ApprovalCard({
         {dockHead ?? head(timeText, hot)}
         <div className="pending-content">
           <div ref={scrollRef} className="pending-scroll" onScroll={checkScrollBottom}>{commandBody}</div>
-          <div className="pending-actions">{actions}</div>
+          <div className="pending-actions">{renderActions()}</div>
         </div>
       </div>
     );
@@ -382,7 +363,7 @@ export function ApprovalCard({
       )}
       {where && <div className="m">{where}</div>}
       {commandBody}
-      {actions}
+      {renderActions()}
     </div>
   );
 }

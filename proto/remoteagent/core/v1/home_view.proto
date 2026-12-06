@@ -143,6 +143,8 @@ message SessionCommandState {
   Text status_text = 11;
   uint64 succeeded_seq = 12;
   Text submitted_summary = 13;
+  bool failed = 14;
+  Text result_text = 15;
 }
 
 enum ResolutionOutcome {
@@ -189,6 +191,7 @@ message AttentionCardView {
   Text deny_reason_placeholder = 26;
   string description = 27;
   bool is_skeleton = 28;
+  bool deny_submit_disabled = 29;
 }
 
 message AttentionRowView {

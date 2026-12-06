@@ -55,12 +55,6 @@ public interface SessionQuestionStepViewOrBuilder extends
   int getOptionsCount();
 
   /**
-   * <code>bool can_free_text = 5 [json_name = "canFreeText"];</code>
-   * @return The canFreeText.
-   */
-  boolean getCanFreeText();
-
-  /**
    * <code>.remoteagent.core.v1.MarkdownDocument question_document = 6 [json_name = "questionDocument"];</code>
    * @return Whether the questionDocument field is set.
    */
@@ -70,4 +64,10 @@ public interface SessionQuestionStepViewOrBuilder extends
    * @return The questionDocument.
    */
   io.github.lewin671.remoteagent.core.proto.MarkdownDocument getQuestionDocument();
+
+  /**
+   * <code>bool is_long = 7 [json_name = "isLong"];</code>
+   * @return The isLong.
+   */
+  boolean getIsLong();
 }

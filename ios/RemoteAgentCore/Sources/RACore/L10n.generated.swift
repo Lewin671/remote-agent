@@ -53,7 +53,6 @@ public enum L10n {
     public static func approvalAlwaysPrefix(command: String, locale: String = MessageLocale.current) -> String { f("approval_always_prefix", locale, [command]) }
     public static func approvalAndroidReplyExpired(decision: String, locale: String = MessageLocale.current) -> String { f("approval_android_reply_expired", locale, [decision]) }
     public static func approvalAndroidUnknownResult(locale: String = MessageLocale.current) -> String { f("approval_android_unknown_result", locale) }
-    public static func approvalApprove(locale: String = MessageLocale.current) -> String { f("approval_approve", locale) }
     public static func approvalDeliveryFailed(reason: String, locale: String = MessageLocale.current) -> String { f("approval_delivery_failed", locale, [reason]) }
     public static func approvalDenialReason(locale: String = MessageLocale.current) -> String { f("approval_denial_reason", locale) }
     public static func approvalDenied(locale: String = MessageLocale.current) -> String { f("approval_denied", locale) }
@@ -268,19 +267,18 @@ public enum L10n {
     public static func dockAndroidAnswerUnknown(answer: String, locale: String = MessageLocale.current) -> String { f("dock_android_answer_unknown", locale, [answer]) }
     public static func dockAndroidPlanExpired(choice: String, locale: String = MessageLocale.current) -> String { f("dock_android_plan_expired", locale, [choice]) }
     public static func dockAndroidPlanUnknown(choice: String, locale: String = MessageLocale.current) -> String { f("dock_android_plan_unknown", locale, [choice]) }
+    public static func dockAndroidQuestionChanged(reason: String, locale: String = MessageLocale.current) -> String { f("dock_android_question_changed", locale, [reason]) }
     public static func dockAnswerTitle(locale: String = MessageLocale.current) -> String { f("dock_answer_title", locale) }
     public static func dockAnswered(answers: String, locale: String = MessageLocale.current) -> String { f("dock_answered", locale, [answers]) }
     public static func dockClaudePlanNote(locale: String = MessageLocale.current) -> String { f("dock_claude_plan_note", locale) }
     public static func dockHandle(locale: String = MessageLocale.current) -> String { f("dock_handle", locale) }
     public static func dockHandleTerminal(locale: String = MessageLocale.current) -> String { f("dock_handle_terminal", locale) }
     public static func dockIosQuestionAnswered(locale: String = MessageLocale.current) -> String { f("dock_ios_question_answered", locale) }
-    public static func dockIosQuestionFailed(reason: String, locale: String = MessageLocale.current) -> String { f("dock_ios_question_failed", locale, [reason]) }
     public static func dockMore(count: Int, locale: String = MessageLocale.current) -> String { f("dock_more", locale, [Int64(count)]) }
     public static func dockMultiselect(locale: String = MessageLocale.current) -> String { f("dock_multiselect", locale) }
     public static func dockNoneFit(locale: String = MessageLocale.current) -> String { f("dock_none_fit", locale) }
     public static func dockOptionNumber(num: Int, locale: String = MessageLocale.current) -> String { f("dock_option_number", locale, [Int64(num)]) }
     public static func dockOtherTerminal(locale: String = MessageLocale.current) -> String { f("dock_other_terminal", locale) }
-    public static func dockPlanClear(locale: String = MessageLocale.current) -> String { f("dock_plan_clear", locale) }
     public static func dockPlanClearRecord(locale: String = MessageLocale.current) -> String { f("dock_plan_clear_record", locale) }
     public static func dockPlanFull(locale: String = MessageLocale.current) -> String { f("dock_plan_full", locale) }
     public static func dockPlanImplementRecord(locale: String = MessageLocale.current) -> String { f("dock_plan_implement_record", locale) }
@@ -2144,7 +2142,6 @@ public enum L10nMessage {
     public static func approvalAlwaysPrefix(command: String) -> LocalizedMessage { .init(key: "approval_always_prefix", arguments: [.string(command)]) }
     public static func approvalAndroidReplyExpired(decision: String) -> LocalizedMessage { .init(key: "approval_android_reply_expired", arguments: [.string(decision)]) }
     public static func approvalAndroidUnknownResult() -> LocalizedMessage { .init(key: "approval_android_unknown_result") }
-    public static func approvalApprove() -> LocalizedMessage { .init(key: "approval_approve") }
     public static func approvalDeliveryFailed(reason: String) -> LocalizedMessage { .init(key: "approval_delivery_failed", arguments: [.string(reason)]) }
     public static func approvalDenialReason() -> LocalizedMessage { .init(key: "approval_denial_reason") }
     public static func approvalDenied() -> LocalizedMessage { .init(key: "approval_denied") }
@@ -2359,19 +2356,18 @@ public enum L10nMessage {
     public static func dockAndroidAnswerUnknown(answer: String) -> LocalizedMessage { .init(key: "dock_android_answer_unknown", arguments: [.string(answer)]) }
     public static func dockAndroidPlanExpired(choice: String) -> LocalizedMessage { .init(key: "dock_android_plan_expired", arguments: [.string(choice)]) }
     public static func dockAndroidPlanUnknown(choice: String) -> LocalizedMessage { .init(key: "dock_android_plan_unknown", arguments: [.string(choice)]) }
+    public static func dockAndroidQuestionChanged(reason: String) -> LocalizedMessage { .init(key: "dock_android_question_changed", arguments: [.string(reason)]) }
     public static func dockAnswerTitle() -> LocalizedMessage { .init(key: "dock_answer_title") }
     public static func dockAnswered(answers: String) -> LocalizedMessage { .init(key: "dock_answered", arguments: [.string(answers)]) }
     public static func dockClaudePlanNote() -> LocalizedMessage { .init(key: "dock_claude_plan_note") }
     public static func dockHandle() -> LocalizedMessage { .init(key: "dock_handle") }
     public static func dockHandleTerminal() -> LocalizedMessage { .init(key: "dock_handle_terminal") }
     public static func dockIosQuestionAnswered() -> LocalizedMessage { .init(key: "dock_ios_question_answered") }
-    public static func dockIosQuestionFailed(reason: String) -> LocalizedMessage { .init(key: "dock_ios_question_failed", arguments: [.string(reason)]) }
     public static func dockMore(count: Int) -> LocalizedMessage { .init(key: "dock_more", arguments: [.integer(Int64(count))]) }
     public static func dockMultiselect() -> LocalizedMessage { .init(key: "dock_multiselect") }
     public static func dockNoneFit() -> LocalizedMessage { .init(key: "dock_none_fit") }
     public static func dockOptionNumber(num: Int) -> LocalizedMessage { .init(key: "dock_option_number", arguments: [.integer(Int64(num))]) }
     public static func dockOtherTerminal() -> LocalizedMessage { .init(key: "dock_other_terminal") }
-    public static func dockPlanClear() -> LocalizedMessage { .init(key: "dock_plan_clear") }
     public static func dockPlanClearRecord() -> LocalizedMessage { .init(key: "dock_plan_clear_record") }
     public static func dockPlanFull() -> LocalizedMessage { .init(key: "dock_plan_full") }
     public static func dockPlanImplementRecord() -> LocalizedMessage { .init(key: "dock_plan_implement_record") }
@@ -4353,11 +4349,11 @@ public enum L10nText {
     }
     private static let zeroParamKeysRaw = """
 approval.allow,approval.allowed,approval.always_allow,approval.always_allowed,approval.android_unknown_result
-approval.approve,approval.denial_reason,approval.denied,approval.deny,approval.denying,approval.details
-approval.full_command,approval.handled,approval.handled_in_terminal,approval.handled_other_device
-approval.ios_unknown_result,approval.reason_placeholder,approval.retry_deny,approval.timed_out,approval.title
-approval.truncated,attachment.choose_computer,attachment.disconnected,attachment.disconnected_files,attachment.failed
-attachment.file,attachment.file_changed,attachment.file_missing,attachment.file_progress,attachment.file_storage_full
+approval.denial_reason,approval.denied,approval.deny,approval.denying,approval.details,approval.full_command
+approval.handled,approval.handled_in_terminal,approval.handled_other_device,approval.ios_unknown_result
+approval.reason_placeholder,approval.retry_deny,approval.timed_out,approval.title,approval.truncated
+attachment.choose_computer,attachment.disconnected,attachment.disconnected_files,attachment.failed,attachment.file
+attachment.file_changed,attachment.file_missing,attachment.file_progress,attachment.file_storage_full
 attachment.file_upload_unauthorized,attachment.file_verify_failed,attachment.filename_limit,attachment.ios_choose_photos
 attachment.ios_clipboard_empty,attachment.ios_paste_clipboard,attachment.ios_paste_image,attachment.ios_photos
 attachment.local_storage_full,attachment.metadata,attachment.other_tab_owns_storage
@@ -4390,7 +4386,7 @@ connection.quality_relay_reasons,connection.quality_relay_recovery,connection.re
 connection.reconnecting_conn_check,connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow
 connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
 connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
-dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear
+dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal
 dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
 dock.question_changed,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
 dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
@@ -4904,8 +4900,8 @@ dock.android_answer_expired=s:answer
 dock.android_answer_unknown=s:answer
 dock.android_plan_expired=s:choice
 dock.android_plan_unknown=s:choice
+dock.android_question_changed=s:reason
 dock.answered=s:answers
-dock.ios_question_failed=s:reason
 dock.more=i:count
 dock.option_number=i:num
 dock.plan_title=s:title

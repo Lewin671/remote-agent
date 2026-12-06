@@ -37,4 +37,10 @@ public interface SessionPlanChoiceOptionViewOrBuilder extends
    * @return The recommended.
    */
   boolean getRecommended();
+
+  /**
+   * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+   * @return The fullOnly.
+   */
+  boolean getFullOnly();
 }

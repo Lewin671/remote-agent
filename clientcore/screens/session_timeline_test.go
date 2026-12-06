@@ -657,3 +657,283 @@ func TestPlanFoldedDocumentAndDockPlainPreview(t *testing.T) {
 		t.Fatalf("Plan.PlainPreview = %q, want %q", got, want)
 	}
 }
+
+func TestSessionDockRulesAndOutcomeProjection(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	onlineSnap := func(proj *projection.State, agent v1.Agent) (world.SessionSnapshot, *State) {
+		st := NewState(nil)
+		st.Cal = lists.Calendar{NowMs: nowMs}
+		reach := true
+		mac := &lists.Machine{ID: "m1", Online: true, Reachable: &reach, Meta: &v1.MachineMeta{}}
+		sess := &lists.Session{ID: "s1", MachineID: "m1", Info: &v1.Session{Id: "s1", Agent: agent, Status: v1.SessionStatus_SESSION_STATUS_RUNNING}}
+		st.World.Machines = []*lists.Machine{mac}
+		st.World.Sessions = []*lists.Session{sess}
+		in := world.SessionSnapshot{
+			Found:      true,
+			LiveLoaded: true,
+			Conn:       lists.ConnConnected,
+			Session:    sess,
+			Machine:    mac,
+			Projection: proj,
+		}
+		return in, st
+	}
+
+	t.Run("approval_expired_outcome_preserves_decision_and_never_falls_back_to_allow", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			rec         *SessionCommandRecord
+			wantKey     string
+			wantDecKey  string
+			wantLocked  bool
+			wantDenyDis bool
+		}{
+			{
+				name: "expired_deny",
+				rec: &SessionCommandRecord{
+					Status:  corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+					Frozen:  true,
+					Expired: true,
+					Command: &v1.Command{Kind: &v1.Command_ResolveApproval{ResolveApproval: &v1.ResolveApprovalRequest{Allow: false}}},
+				},
+				wantKey:     text.KeyApprovalAndroidReplyExpired,
+				wantDecKey:  text.KeyApprovalDeny,
+				wantLocked:  true,
+				wantDenyDis: true,
+			},
+			{
+				name: "expired_allow",
+				rec: &SessionCommandRecord{
+					Status:  corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+					Frozen:  true,
+					Expired: true,
+					Command: &v1.Command{Kind: &v1.Command_ResolveApproval{ResolveApproval: &v1.ResolveApprovalRequest{Allow: true}}},
+				},
+				wantKey:     text.KeyApprovalAndroidReplyExpired,
+				wantDecKey:  text.KeyApprovalAllow,
+				wantLocked:  true,
+				wantDenyDis: true,
+			},
+			{
+				name: "expired_unknown_decision_does_not_claim_allow",
+				rec: &SessionCommandRecord{
+					Status:  corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+					Frozen:  true,
+					Expired: true,
+				},
+				wantKey:     text.KeyApprovalAndroidUnknownResult,
+				wantLocked:  true,
+				wantDenyDis: true,
+			},
+			{
+				name: "frozen_not_expired_locks_main_but_allows_deny_retry",
+				rec: &SessionCommandRecord{
+					Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+					Frozen:    true,
+					ErrorText: text.Plain("timeout"),
+					Command:   &v1.Command{Kind: &v1.Command_ResolveApproval{ResolveApproval: &v1.ResolveApprovalRequest{Allow: false}}},
+				},
+				wantKey:     text.KeyApprovalDeliveryFailed,
+				wantLocked:  true,
+				wantDenyDis: false,
+			},
+			{
+				name: "failed_retryable_keeps_buttons_unlocked",
+				rec: &SessionCommandRecord{
+					Status:    corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED,
+					ErrorText: text.Plain("conflict"),
+				},
+				wantKey:     text.KeyApprovalDeliveryFailed,
+				wantLocked:  false,
+				wantDenyDis: false,
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				in, st := onlineSnap(&projection.State{
+					Approvals: []*projection.PendingApproval{{
+						ApprovalId: "ap1",
+						Request:    &v1.ApprovalRequested{ApprovalId: "ap1", Command: "rm -rf tmp", Deadline: &timestamppb.Timestamp{Seconds: (nowMs + 60_000) / 1000}},
+					}},
+				}, v1.Agent_AGENT_CODEX)
+				ui := NewSessionUIState()
+				ui.Commands["approval:s1:ap1"] = tc.rec
+				dock := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+				if !dock.GetCommand().GetFailed() {
+					t.Fatalf("expected command.failed=true, got %+v", dock.GetCommand())
+				}
+				res := dock.GetCommand().GetResultText()
+				if res.GetKey() != tc.wantKey {
+					t.Fatalf("result_text.key = %q, want %q (%+v)", res.GetKey(), tc.wantKey, res)
+				}
+				if tc.wantDecKey != "" {
+					if len(res.GetArgs()) != 1 || res.GetArgs()[0].GetTextValue().GetKey() != tc.wantDecKey {
+						t.Fatalf("decision arg = %+v, want key %q", res.GetArgs(), tc.wantDecKey)
+					}
+				}
+				if dock.GetLocked() != tc.wantLocked || dock.GetApproval().GetDenySubmitDisabled() != tc.wantDenyDis {
+					t.Fatalf("locked=%v denyDis=%v, want %v %v", dock.GetLocked(), dock.GetApproval().GetDenySubmitDisabled(), tc.wantLocked, tc.wantDenyDis)
+				}
+			})
+		}
+	})
+
+	t.Run("approval_deadline_and_offline_lock", func(t *testing.T) {
+		in, st := onlineSnap(&projection.State{
+			Approvals: []*projection.PendingApproval{{
+				ApprovalId: "ap-dl",
+				Request:    &v1.ApprovalRequested{ApprovalId: "ap-dl", Command: "ls", Deadline: &timestamppb.Timestamp{Seconds: nowMs / 1000}},
+			}},
+		}, v1.Agent_AGENT_CODEX)
+		dock := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState()).GetDock()
+		if !dock.GetLocked() || !dock.GetApproval().GetDenySubmitDisabled() {
+			t.Fatalf("deadline reached must lock dock and deny submit: %+v", dock)
+		}
+		in.Conn = lists.ConnOffline
+		in.Projection.Approvals[0].Request.Deadline = &timestamppb.Timestamp{Seconds: (nowMs + 60_000) / 1000}
+		dockOff := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState()).GetDock()
+		if !dockOff.GetLocked() {
+			t.Fatalf("offline must lock dock")
+		}
+	})
+
+	t.Run("plan_choice_order_busy_label_and_fold_key", func(t *testing.T) {
+		in, st := onlineSnap(&projection.State{Plan: &v1.PlanProposed{Text: "plan v1"}}, v1.Agent_AGENT_CODEX)
+		ui := NewSessionUIState()
+		dock1 := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		choices := dock1.GetPlan().GetChoices()
+		if len(choices) != 3 ||
+			choices[0].Choice != v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING || choices[0].FullOnly ||
+			choices[1].Choice != v1.PlanChoice_PLAN_CHOICE_IMPLEMENT || !choices[1].Recommended || choices[1].FullOnly ||
+			choices[2].Choice != v1.PlanChoice_PLAN_CHOICE_CLEAR_AND_IMPLEMENT || !choices[2].FullOnly {
+			t.Fatalf("unexpected plan choices order/flags: %+v", choices)
+		}
+		ui.Commands["plan:s1"] = &SessionCommandRecord{
+			Busy:                true,
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING,
+			SubmittedPlanChoice: v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING,
+			SubmittedSummary:    PlanChoiceLabel(v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING),
+		}
+		dockBusy := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if !dockBusy.GetLocked() ||
+			dockBusy.GetPlan().GetChoices()[0].GetLabel().GetKey() != text.KeyDockSubmitting ||
+			dockBusy.GetCommand().GetResultText().GetKey() != text.KeyDockSubmitting {
+			t.Fatalf("expected locked busy plan with submitting label and result_text, got %+v", dockBusy)
+		}
+		ui.Commands["plan:s1"] = &SessionCommandRecord{
+			Busy:                true,
+			Frozen:              true,
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING,
+			SubmittedPlanChoice: v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING,
+			SubmittedSummary:    PlanChoiceLabel(v1.PlanChoice_PLAN_CHOICE_KEEP_PLANNING),
+		}
+		dockRetryFrozen := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if !dockRetryFrozen.GetLocked() || !dockRetryFrozen.GetCommand().GetBusy() ||
+			dockRetryFrozen.GetCommand().GetFrozen() || dockRetryFrozen.GetCommand().GetFailed() ||
+			dockRetryFrozen.GetCommand().GetResultText().GetKey() != text.KeyDockSubmitting {
+			t.Fatalf("retrying frozen plan must prioritize busy over frozen/failed: %+v", dockRetryFrozen.GetCommand())
+		}
+		ui.Commands["plan:s1"] = &SessionCommandRecord{
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+			Frozen:              true,
+			ErrorText:           text.Msg(text.KeyErrorsConnectionTimedOut),
+			SubmittedPlanChoice: v1.PlanChoice_PLAN_CHOICE_IMPLEMENT,
+		}
+		dockFrozenErr := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if !dockFrozenErr.GetCommand().GetFailed() || !dockFrozenErr.GetCommand().GetFrozen() ||
+			dockFrozenErr.GetCommand().GetResultText().GetKey() != text.KeyErrorsConnectionTimedOut {
+			t.Fatalf("frozen plan with ErrorText must surface specific reason, got %+v", dockFrozenErr.GetCommand())
+		}
+		ui.Commands["plan:s1"] = &SessionCommandRecord{
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+			Frozen:              true,
+			SubmittedPlanChoice: v1.PlanChoice_PLAN_CHOICE_IMPLEMENT,
+		}
+		dockFrozenFallback := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if dockFrozenFallback.GetCommand().GetResultText().GetKey() != text.KeyDockAndroidPlanUnknown {
+			t.Fatalf("frozen plan without ErrorText must fall back to android_plan_unknown, got %+v", dockFrozenFallback.GetCommand())
+		}
+		in.Projection.Plan.Text = "plan v2"
+		dock2 := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, NewSessionUIState()).GetDock()
+		if dock1.GetFoldKey() == "" || dock1.GetFoldKey() == dock2.GetFoldKey() {
+			t.Fatalf("plan update must change fold_key: %q vs %q", dock1.GetFoldKey(), dock2.GetFoldKey())
+		}
+	})
+
+	t.Run("question_busy_and_frozen_unknown_result_text", func(t *testing.T) {
+		in, st := onlineSnap(&projection.State{
+			Questions: []*projection.PendingQuestion{{
+				QuestionId: "q1",
+				Request: &v1.QuestionAsked{
+					QuestionId: "q1",
+					Questions: []*v1.Question{{
+						Header: "Scope",
+						Text:   "Which package?",
+						Options: []*v1.QuestionOption{
+							{Label: "Core", Description: "Shared core"},
+							{Label: "UI", Description: "Shell UI"},
+						},
+					}},
+				},
+			}},
+		}, v1.Agent_AGENT_CLAUDE)
+		ui := NewSessionUIState()
+		ui.Commands["question:s1:q1#0"] = &SessionCommandRecord{
+			Busy:                true,
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING,
+			SubmittedOptionNums: []int32{1},
+			SubmittedSummary:    text.Plain("Core"),
+		}
+		dockBusy := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if !dockBusy.GetLocked() || !dockBusy.GetCommand().GetBusy() ||
+			dockBusy.GetCommand().GetResultText().GetKey() != text.KeyDockSubmitting {
+			t.Fatalf("busy single-select question must use dock.submitting, got %+v", dockBusy.GetCommand())
+		}
+		ui.Commands["question:s1:q1#0"] = &SessionCommandRecord{
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+			Frozen:              true,
+			ErrorText:           text.Plain("连接超时"),
+			SubmittedOptionNums: []int32{1},
+			SubmittedSummary:    text.Plain("Core"),
+		}
+		dockFrozenErr := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if !dockFrozenErr.GetCommand().GetFailed() || !dockFrozenErr.GetCommand().GetFrozen() ||
+			dockFrozenErr.GetCommand().GetResultText().GetLiteral() != "连接超时" {
+			t.Fatalf("frozen question with ErrorText must surface specific reason, got %+v", dockFrozenErr.GetCommand())
+		}
+		ui.Commands["question:s1:q1#0"] = &SessionCommandRecord{
+			Status:              corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN,
+			Frozen:              true,
+			SubmittedOptionNums: []int32{1},
+			SubmittedSummary:    text.Plain("Core"),
+		}
+		dockFrozenFallback := BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s1"}, ui).GetDock()
+		if dockFrozenFallback.GetCommand().GetResultText().GetKey() != text.KeyDockAndroidAnswerUnknown {
+			t.Fatalf("frozen question without ErrorText must fall back to android_answer_unknown, got %+v", dockFrozenFallback.GetCommand())
+		}
+	})
+
+	t.Run("question_is_long_thresholds", func(t *testing.T) {
+		cases := []struct {
+			name string
+			q    *v1.Question
+			want bool
+		}{
+			{"short", &v1.Question{Text: "Pick one", Options: []*v1.QuestionOption{{Label: "A"}, {Label: "B"}}}, false},
+			{"text_over_120_runes", &v1.Question{Text: strings.Repeat("测", 121), Options: []*v1.QuestionOption{{Label: "A"}}}, true},
+			{"text_120_cjk_runes_not_bytes", &v1.Question{Text: strings.Repeat("测", 120), Options: []*v1.QuestionOption{{Label: "A"}}}, false},
+			{"options_over_4", &v1.Question{Text: "Pick", Options: []*v1.QuestionOption{{Label: "1"}, {Label: "2"}, {Label: "3"}, {Label: "4"}, {Label: "5"}}}, true},
+			{"options_total_over_400_runes", &v1.Question{Text: "Pick", Options: []*v1.QuestionOption{
+				{Label: strings.Repeat("a", 200), Description: strings.Repeat("b", 201)},
+			}}, true},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				step := buildQuestionStep(nil, tc.q)
+				if step.GetIsLong() != tc.want {
+					t.Fatalf("is_long = %v, want %v", step.GetIsLong(), tc.want)
+				}
+			})
+		}
+	})
+}

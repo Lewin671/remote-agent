@@ -12,6 +12,7 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func decodeDispatchedCommands(t *testing.T, batch *corev1.EffectBatch) ([]*corev1.DispatchCommandEffect, []*v1.Command) {
@@ -1651,4 +1652,274 @@ func TestSessionResolveApprovalPreservesExplicitObservedEventSeq(t *testing.T) {
 	if ra.ApprovalId != "ap-bg-1" || !ra.Allow || ra.ObservedEventSeq != 42 {
 		t.Fatalf("unexpected ResolveApproval payload: %+v", ra)
 	}
+}
+
+func TestApprovalDeadlineSingleShotTimerLocksSessionAndHome(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	deadlineMs := nowMs + 45_000
+	sess := testrelay.DemoSession("s-dl", "m-on", 0, nowMs, 0,
+		&v1.Session{Id: "s-dl", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		&v1.LiveSnapshot{
+			Actions: []*v1.Event{
+				{
+					Seq: 5,
+					Kind: &v1.Event_ApprovalRequested{
+						ApprovalRequested: &v1.ApprovalRequested{
+							ApprovalId: "ap-dl",
+							Command:    "go test ./...",
+							Deadline:   &timestamppb.Timestamp{Seconds: deadlineMs / 1000},
+						},
+					},
+				},
+			},
+		},
+	)
+	c := makeSemanticTestCore(t, sess, nil)
+
+	// Watch session -> schedules single-shot deadline timer with exact delay (45s), not polling.
+	openBatch := c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-dl", Watched: true},
+		}}},
+	})
+	sessTimer := findUITransientTimer(openBatch, sessionApprovalDeadlinePrefix+"s-dl")
+	if sessTimer == nil || sessTimer.DelayMs != 45_000 {
+		t.Fatalf("expected single-shot 45000ms session deadline timer, got %+v", sessTimer)
+	}
+	vmBefore, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dl"}}})
+	if vmBefore.GetSession().GetDock().GetLocked() {
+		t.Fatalf("expected unlocked before deadline")
+	}
+
+	// Fire deadline timer at deadlineMs -> emits SCREEN_TARGET_SESSION render and locks dock without rescheduling.
+	fireBatch := c.Dispatch(&corev1.Event{
+		NowMs: deadlineMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: sessTimer.TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     sessTimer.Key,
+			},
+		}}},
+	})
+	if !slices.Contains(collectRenderTargets(fireBatch), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION in RenderEffect, got %v", collectRenderTargets(fireBatch))
+	}
+	if next := findUITransientTimer(fireBatch, sessionApprovalDeadlinePrefix+"s-dl"); next != nil {
+		t.Fatalf("expected no polling reschedule after deadline, got %+v", next)
+	}
+	vmAfter, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dl"}}})
+	if !vmAfter.GetSession().GetDock().GetLocked() {
+		t.Fatalf("expected dock.locked=true after deadline timer fired")
+	}
+
+	// Home top attention card also locks at deadline.
+	homeAfter, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+	if !homeAfter.GetHome().GetTopAttentionCard().GetLocked() {
+		t.Fatalf("expected home top attention card locked after deadline")
+	}
+
+	// Unwatching before deadline cancels the scheduled timer.
+	c2 := makeSemanticTestCore(t, sess, nil)
+	bWatch := c2.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-dl", Watched: true},
+		}}},
+	})
+	if findUITransientTimer(bWatch, sessionApprovalDeadlinePrefix+"s-dl") == nil {
+		t.Fatalf("expected session deadline timer on watch")
+	}
+	bUnwatch := c2.Dispatch(&corev1.Event{
+		NowMs: nowMs + 1000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-dl", Watched: false},
+		}}},
+	})
+	canceled := false
+	for _, eff := range bUnwatch.GetEffects() {
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Key == sessionApprovalDeadlinePrefix+"s-dl" {
+			canceled = true
+		}
+	}
+	if !canceled {
+		t.Fatalf("expected CancelTimer for session approval deadline on unwatch")
+	}
+
+	hasCancelTimer := func(batch *corev1.EffectBatch, key string) bool {
+		for _, eff := range batch.GetEffects() {
+			if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Key == key {
+				return true
+			}
+		}
+		return false
+	}
+	seedApprovalSession := func(c *Core, atMs int64, approval *v1.ApprovalRequested, resolvedID string) *corev1.EffectBatch {
+		var actions []*v1.Event
+		if approval != nil {
+			actions = append(actions, &v1.Event{
+				Seq:  6,
+				Kind: &v1.Event_ApprovalRequested{ApprovalRequested: approval},
+			})
+		} else if resolvedID != "" {
+			actions = append(actions, &v1.Event{
+				Seq:  7,
+				Kind: &v1.Event_ApprovalResolved{ApprovalResolved: &v1.ApprovalResolved{ApprovalId: resolvedID}},
+			})
+		}
+		updated := testrelay.DemoSession("s-dl", "m-on", 0, atMs, 0,
+			&v1.Session{Id: "s-dl", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+			&v1.LiveSnapshot{Actions: actions},
+		)
+		return c.Dispatch(&corev1.Event{
+			NowMs: atMs,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+				SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+					Sessions:        []*corev1.DemoSession{updated},
+					ReplaceSessions: true,
+				},
+			}}},
+		})
+	}
+
+	// Deadline change reschedules both session and home timers; old timer ID is ignored.
+	t.Run("deadline_change_reschedules_timer", func(t *testing.T) {
+		c3 := makeSemanticTestCore(t, sess, nil)
+		b1 := c3.Dispatch(&corev1.Event{
+			NowMs: nowMs,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-dl", Watched: true},
+			}}},
+		})
+		oldSessTimer := findUITransientTimer(b1, sessionApprovalDeadlinePrefix+"s-dl")
+		if oldSessTimer == nil || oldSessTimer.DelayMs != 45_000 {
+			t.Fatalf("expected initial 45000ms session deadline timer, got %+v", oldSessTimer)
+		}
+		atMs := nowMs + 5_000
+		newDeadlineMs := nowMs + 95_000
+		b2 := seedApprovalSession(c3, atMs, &v1.ApprovalRequested{
+			ApprovalId: "ap-dl-2",
+			Command:    "go build ./...",
+			Deadline:   &timestamppb.Timestamp{Seconds: newDeadlineMs / 1000},
+		}, "")
+		newSessTimer := findUITransientTimer(b2, sessionApprovalDeadlinePrefix+"s-dl")
+		newHomeTimer := findUITransientTimer(b2, homeApprovalDeadlineTimerKey)
+		if newSessTimer == nil || newSessTimer.DelayMs != 90_000 || newSessTimer.TimerId == oldSessTimer.TimerId {
+			t.Fatalf("expected rescheduled 90000ms session timer with new ID, got %+v (old %+v)", newSessTimer, oldSessTimer)
+		}
+		if newHomeTimer == nil || newHomeTimer.DelayMs != 90_000 {
+			t.Fatalf("expected rescheduled 90000ms home timer, got %+v", newHomeTimer)
+		}
+		// Firing stale timer at old deadline is ignored and does not lock.
+		staleBatch := c3.Dispatch(&corev1.Event{
+			NowMs: deadlineMs,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: oldSessTimer.TimerId,
+					Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+					Key:     oldSessTimer.Key,
+				},
+			}}},
+		})
+		if slices.Contains(collectRenderTargets(staleBatch), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+			t.Fatalf("expected stale timer to be ignored, got render targets %v", collectRenderTargets(staleBatch))
+		}
+		vmMid, _ := c3.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dl"}}})
+		if vmMid.GetSession().GetDock().GetLocked() {
+			t.Fatalf("expected dock still unlocked at old deadline after reschedule")
+		}
+		// Firing the rescheduled timer at newDeadlineMs locks the dock without polling.
+		fireNew := c3.Dispatch(&corev1.Event{
+			NowMs: newDeadlineMs,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: newSessTimer.TimerId,
+					Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+					Key:     newSessTimer.Key,
+				},
+			}}},
+		})
+		if !slices.Contains(collectRenderTargets(fireNew), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+			t.Fatalf("expected SCREEN_TARGET_SESSION render on rescheduled deadline")
+		}
+		vmDone, _ := c3.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dl"}}})
+		if !vmDone.GetSession().GetDock().GetLocked() {
+			t.Fatalf("expected dock locked at new deadline")
+		}
+	})
+
+	// Approval resolution cancels both session and home deadline timers.
+	t.Run("approval_resolved_cancels_timers", func(t *testing.T) {
+		c4 := makeSemanticTestCore(t, sess, nil)
+		bWatch := c4.Dispatch(&corev1.Event{
+			NowMs: nowMs,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+				SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-dl", Watched: true},
+			}}},
+		})
+		if findUITransientTimer(bWatch, sessionApprovalDeadlinePrefix+"s-dl") == nil {
+			t.Fatalf("expected session deadline timer on watch")
+		}
+		bResolved := seedApprovalSession(c4, nowMs+5_000, nil, "ap-dl")
+		if !hasCancelTimer(bResolved, sessionApprovalDeadlinePrefix+"s-dl") {
+			t.Fatalf("expected CancelTimer for session deadline after approval resolved")
+		}
+		if !hasCancelTimer(bResolved, homeApprovalDeadlineTimerKey) {
+			t.Fatalf("expected CancelTimer for home deadline after approval resolved")
+		}
+	})
+
+	// Home deadline timer fires independently when session is not watched.
+	t.Run("home_timer_fires_independently", func(t *testing.T) {
+		c5 := bootstrapReadyApp(t, []*corev1.DemoMachine{
+			testrelay.DemoMachine("m-on", true, 0, &v1.MachineMeta{
+				Hostname:        "DevBox",
+				ProtocolVersion: sync.PeerVersion,
+				Capabilities:    &v1.MachineCapabilities{ApprovalAlways: true},
+				Agents:          []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+			}),
+		}, nil)
+		bSeed := seedApprovalSession(c5, nowMs+100, &v1.ApprovalRequested{
+			ApprovalId: "ap-home",
+			Command:    "go test ./...",
+			Deadline:   &timestamppb.Timestamp{Seconds: deadlineMs / 1000},
+		}, "")
+		homeTimer := findUITransientTimer(bSeed, homeApprovalDeadlineTimerKey)
+		if homeTimer == nil || homeTimer.DelayMs != 44_900 {
+			t.Fatalf("expected 44900ms home deadline timer, got %+v", homeTimer)
+		}
+		if sessT := findUITransientTimer(bSeed, sessionApprovalDeadlinePrefix+"s-dl"); sessT != nil {
+			t.Fatalf("expected no session deadline timer when session is unwatched, got %+v", sessT)
+		}
+		homeBefore, _ := c5.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+		if homeBefore.GetHome().GetTopAttentionCard().GetLocked() {
+			t.Fatalf("expected home card unlocked before deadline")
+		}
+		fireHome := c5.Dispatch(&corev1.Event{
+			NowMs: deadlineMs,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{
+					TimerId: homeTimer.TimerId,
+					Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+					Key:     homeTimer.Key,
+				},
+			}}},
+		})
+		targets := collectRenderTargets(fireHome)
+		if !slices.Contains(targets, corev1.ScreenTarget_SCREEN_TARGET_HOME) {
+			t.Fatalf("expected SCREEN_TARGET_HOME render on home deadline, got %v", targets)
+		}
+		if slices.Contains(targets, corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+			t.Fatalf("expected no SCREEN_TARGET_SESSION when only home timer fired, got %v", targets)
+		}
+		if next := findUITransientTimer(fireHome, homeApprovalDeadlineTimerKey); next != nil {
+			t.Fatalf("expected no reschedule after home deadline fired, got %+v", next)
+		}
+		homeAfter, _ := c5.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+		card := homeAfter.GetHome().GetTopAttentionCard()
+		if !card.GetLocked() || !card.GetDenySubmitDisabled() {
+			t.Fatalf("expected home top attention card locked & deny_submit_disabled after home timer, got %+v", card)
+		}
+	})
 }

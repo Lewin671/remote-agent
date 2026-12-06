@@ -9,11 +9,10 @@ import SwiftUI
 
 /// Shared lifecycle helpers for Core's `PBCoreSessionCommandState`.
 extension PBCoreSessionCommandState {
-    var isRunning: Bool { status == .pending || busy }
-    var isFailed: Bool { !isRunning && (status == .failed || status == .unknown || frozen) }
+    var isRunning: Bool { busy || status == .pending }
+    var isFailed: Bool { failed }
 
-    /// Localized failure/status copy, in the web's order: Core's `errorText` (the actual
-    /// reason), then `statusText` (Core's generic FAILED/UNKNOWN/expired line), then `errorCode`.
+    /// Localized failure/status copy for non-dock slots (mode/model/rename sheets).
     var renderedErrorText: String {
         if hasErrorText {
             let text = errorText.rendered()
@@ -47,6 +46,7 @@ struct ApprovalTarget {
     let truncated: Bool
     let isSkeleton: Bool
     let locked: Bool
+    let denySubmitDisabled: Bool
     let commandState: PBCoreSessionCommandState?
     let canAlwaysAllow: Bool
     let alwaysLabel: String
@@ -61,12 +61,13 @@ struct ApprovalTarget {
         self.approvalId = a.approvalID
         self.head = a.commandPreview.isEmpty ? a.toolName : a.commandPreview
         self.truncated = a.bodyTruncated
-        self.isSkeleton = dock.isSkeleton || a.isSkeleton
-        self.locked = self.isSkeleton
+        self.isSkeleton = dock.isSkeleton
+        self.locked = dock.locked
+        self.denySubmitDisabled = a.denySubmitDisabled
         self.commandState = dock.hasCommand ? dock.command : nil
         self.canAlwaysAllow = a.canAlwaysAllow
-        self.alwaysLabel = a.hasAlwaysLabel ? a.alwaysLabel.rendered() : L10n.approvalAlwaysAllow()
-        self.denyPlaceholder = a.hasDenyReasonPlaceholder ? a.denyReasonPlaceholder.rendered() : L10n.approvalReasonPlaceholder()
+        self.alwaysLabel = a.alwaysLabel.rendered()
+        self.denyPlaceholder = a.denyReasonPlaceholder.rendered()
         self.denyingOpen = a.denyingOpen
         self.holdOpenCard = a.holdOpenCard
     }
@@ -78,20 +79,21 @@ struct ApprovalTarget {
         self.head = card.toolName.isEmpty ? card.kindText.rendered() : card.toolName
         self.truncated = card.truncated
         self.isSkeleton = card.isSkeleton
-        self.locked = card.locked || card.isSkeleton
+        self.locked = card.locked
+        self.denySubmitDisabled = card.denySubmitDisabled
         self.commandState = card.hasCommand ? card.command : nil
         self.canAlwaysAllow = card.alwaysKind != .unspecified
-        self.alwaysLabel = card.hasAlwaysLabel ? card.alwaysLabel.rendered() : L10n.approvalAlwaysAllow()
-        self.denyPlaceholder = card.hasDenyReasonPlaceholder ? card.denyReasonPlaceholder.rendered() : L10n.approvalReasonPlaceholder()
+        self.alwaysLabel = card.alwaysLabel.rendered()
+        self.denyPlaceholder = card.denyReasonPlaceholder.rendered()
         self.denyingOpen = card.denyingOpen
         self.holdOpenCard = card.holdOpenCard
     }
 
-    var isRunning: Bool { commandState?.isRunning == true }
-    var isFailed: Bool { commandState?.isFailed == true }
-    var isSubmitted: Bool { isRunning || isFailed || commandState?.frozen == true }
+    var isRunning: Bool { commandState?.busy == true }
+    var isFailed: Bool { commandState?.failed == true }
+    var isSubmitted: Bool { isRunning || isFailed }
     var showCompactSubmitted: Bool { isSubmitted && !holdOpenCard }
-    var errorText: String { commandState?.renderedErrorText ?? "" }
+    var resultText: String { commandState?.resultText.rendered() ?? "" }
 
     func editDeny(host: CoreHost, open: Bool) async {
         if isHome {
@@ -142,10 +144,8 @@ struct ApprovalDecision: View {
     @FocusState private var reasonFocus: Bool
 
     var body: some View {
-        let sessionHeader = context.core.sessions[target.sessionId]?.header
-        let unlinked = sessionHeader?.computerUnlinked ?? context.core.settings.unlinked
         let denying = target.denyingOpen || forceDenying
-        let locked = target.locked || unlinked || target.commandState?.expired == true || target.isSkeleton
+        let locked = target.locked
         let sendingDeny = denying && target.isRunning
         let failedDeny = denying && target.isFailed
         VStack(alignment: .leading, spacing: 0) {
@@ -166,9 +166,8 @@ struct ApprovalDecision: View {
                 HStack(spacing: 8) { row(denying: denying, locked: locked, blocked: target.truncated || !measured, sendingDeny: sendingDeny, failedDeny: failedDeny) }
                 VStack(spacing: 8) { row(denying: denying, locked: locked, blocked: target.truncated || !measured, sendingDeny: sendingDeny, failedDeny: failedDeny) }
             }
-            if failedDeny {
-                let err = target.errorText.isEmpty ? L10n.approvalIosUnknownResult() : target.errorText
-                Text(L10n.approvalDeliveryFailed(reason: err))
+            if failedDeny && !target.resultText.isEmpty {
+                Text(target.resultText)
                     .font(.footnote)
                     .foregroundStyle(DS.red)
                     .padding(.top, 10)
@@ -195,7 +194,7 @@ struct ApprovalDecision: View {
                 .disabled(sendingDeny)
             Button(denyLabel) { decide(false, message: context.sessionStore.reason(target.approvalId)) }
                 .buttonStyle(.darkCard(primary: true))
-                .disabled(locked || sendingDeny)
+                .disabled(target.denySubmitDisabled)
         } else {
             Button(L10n.approvalDeny()) { setDenying(true) }.buttonStyle(.darkCard()).disabled(locked)
             if cut {
@@ -227,8 +226,8 @@ struct ApprovalDecision: View {
     }
 }
 
-/// Submitted: one line of where the decision stands (Core's `submittedSummary`), or
-/// why it did not arrive and 重试 / 取消, delegated to Core semantic actions.
+/// Submitted: one line rendered directly from Core's `PBCoreSessionCommandState.resultText`,
+/// with Retry / Cancel delegated to Core semantic actions.
 struct ApprovalSubmitted: View {
     let target: ApprovalTarget
     /// Docked over the chat, with the shadow of what floats; on the home page it is in the list.
@@ -238,39 +237,15 @@ struct ApprovalSubmitted: View {
     var body: some View {
         let st = target.commandState
         let failed = target.isFailed
-        let expired = st?.expired == true
-        let errText = target.errorText
-        let statusLine: String = {
-            if !failed {
-                if let s = st, s.hasSubmittedSummary {
-                    let rendered = s.submittedSummary.rendered()
-                    if !rendered.isEmpty { return rendered }
-                }
-                if let s = st, s.hasStatusText {
-                    let rendered = s.statusText.rendered()
-                    if !rendered.isEmpty { return rendered }
-                }
-                return L10n.dockWaitingConfirmation()
-            }
-            if expired {
-                if !errText.isEmpty { return errText }
-                if let s = st, s.hasSubmittedSummary {
-                    let rendered = s.submittedSummary.rendered()
-                    if !rendered.isEmpty { return rendered }
-                }
-                return L10n.approvalIosUnknownResult()
-            }
-            return L10n.approvalDeliveryFailed(reason: errText.isEmpty ? L10n.approvalIosUnknownResult() : errText)
-        }()
         DarkCard(floating: floating) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 StatusMark(.waiting)
                 Text(target.head).fontWeight(.semibold).foregroundStyle(DS.orange).lineLimit(1).layoutPriority(1)
-                Text(statusLine)
+                Text(target.resultText)
                     .foregroundStyle(failed ? DS.red : DS.ink2)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .multilineTextAlignment(.trailing)
-                if failed && !expired && st?.canRetry == true {
+                if failed && st?.canRetry == true {
                     LinkButton(L10n.commonRetry()) {
                         let host = context.coreHost
                         let target = target

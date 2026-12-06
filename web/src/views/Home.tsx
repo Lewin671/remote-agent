@@ -294,6 +294,7 @@ function TopApproval({ card, remote, onOpen }: { card: AttentionCardView; remote
       timeText={renderText(card.time)}
       hot={card.hot}
       locked={card.locked}
+      denySubmitDisabled={card.denySubmitDisabled}
       command={card.command}
       reason={reason}
       onReasonChange={(v) => {

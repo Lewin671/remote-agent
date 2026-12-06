@@ -245,4 +245,10 @@ public interface AttentionCardViewOrBuilder extends
    * @return The isSkeleton.
    */
   boolean getIsSkeleton();
+
+  /**
+   * <code>bool deny_submit_disabled = 29 [json_name = "denySubmitDisabled"];</code>
+   * @return The denySubmitDisabled.
+   */
+  boolean getDenySubmitDisabled();
 }

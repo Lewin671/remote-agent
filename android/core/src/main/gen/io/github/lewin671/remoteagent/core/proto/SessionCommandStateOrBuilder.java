@@ -125,4 +125,21 @@ public interface SessionCommandStateOrBuilder extends
    * @return The submittedSummary.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSubmittedSummary();
+
+  /**
+   * <code>bool failed = 14 [json_name = "failed"];</code>
+   * @return The failed.
+   */
+  boolean getFailed();
+
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   * @return Whether the resultText field is set.
+   */
+  boolean hasResultText();
+  /**
+   * <code>.remoteagent.core.v1.Text result_text = 15 [json_name = "resultText"];</code>
+   * @return The resultText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getResultText();
 }

@@ -641,7 +641,7 @@ struct ChatPane: View {
                 if let dock, dock.hasItem_p {
                     let hide = { typing = false }
                     let store = context.sessionStore
-                    let key = dockFoldKey(sessionID: sessionID, dock)
+                    let key = dock.foldKey
                     let draftingNow = composer.draft.hasUnsavedContent_p
                     let openBinding = Binding(
                         get: {
@@ -685,7 +685,7 @@ struct ChatPane: View {
                             EmptyView()
                         }
                     }
-                    .id(dockFoldKey(sessionID: sessionID, dock))
+                    .id(dock.foldKey)
                     .transition(Motion.roomy(rise: Motion.dockRise))
                 }
                 if taskOwned { Text(L10n.sessionReplyMoves()).font(.footnote).foregroundStyle(DS.ink2).padding(8) }

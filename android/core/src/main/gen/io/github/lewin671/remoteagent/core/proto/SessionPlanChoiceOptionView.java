@@ -133,6 +133,32 @@ public  final class SessionPlanChoiceOptionView extends
     recommended_ = false;
   }
 
+  public static final int FULL_ONLY_FIELD_NUMBER = 4;
+  private boolean fullOnly_;
+  /**
+   * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+   * @return The fullOnly.
+   */
+  @java.lang.Override
+  public boolean getFullOnly() {
+    return fullOnly_;
+  }
+  /**
+   * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+   * @param value The fullOnly to set.
+   */
+  private void setFullOnly(boolean value) {
+    
+    fullOnly_ = value;
+  }
+  /**
+   * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+   */
+  private void clearFullOnly() {
+
+    fullOnly_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -351,6 +377,34 @@ public  final class SessionPlanChoiceOptionView extends
       return this;
     }
 
+    /**
+     * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+     * @return The fullOnly.
+     */
+    @java.lang.Override
+    public boolean getFullOnly() {
+      return instance.getFullOnly();
+    }
+    /**
+     * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+     * @param value The fullOnly to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFullOnly(boolean value) {
+      copyOnWrite();
+      instance.setFullOnly(value);
+      return this;
+    }
+    /**
+     * <code>bool full_only = 4 [json_name = "fullOnly"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFullOnly() {
+      copyOnWrite();
+      instance.clearFullOnly();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPlanChoiceOptionView)
   }
   @java.lang.Override
@@ -371,10 +425,11 @@ public  final class SessionPlanChoiceOptionView extends
             "choice_",
             "label_",
             "recommended_",
+            "fullOnly_",
           };
           java.lang.String info =
-              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u0007";
+              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\f\u0002\u1009" +
+              "\u0000\u0003\u0007\u0004\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -145,7 +145,9 @@
       }
     },
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "en": "draft",
@@ -253,25 +255,6 @@
     "zh-CN": "这个问题已经回答了。"
   },
   {
-    "en": "Could not submit; the terminal question may have changed: {reason}",
-    "key": "dock.ios_question_failed",
-    "notes": "SessionDock.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "没能提交，终端里的问题可能已经变了：{reason}"
-  },
-  {
     "en": {
       "forms": {
         "one": "{count} more item",
@@ -350,22 +333,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "其他回答：去终端"
-  },
-  {
-    "en": "Clear context and execute",
-    "key": "dock.plan_clear",
-    "notes": "停靠区及完整页中的提问/计划操作或状态。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "清空上下文后执行"
   },
   {
     "en": "Execute plan with cleared context",

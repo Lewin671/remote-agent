@@ -266,7 +266,6 @@ internal fun sessionFixtureVm(
                                         .setHeader(first.header)
                                         .setQuestionText(first.text)
                                         .setMultiSelect(first.multiSelect)
-                                        .setCanFreeText(first.optionsCount == 0)
                                         .addAllOptions(
                                             first.optionsList.mapIndexed { idx, opt ->
                                                 SessionQuestionOptionView.newBuilder()
