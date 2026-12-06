@@ -268,6 +268,48 @@ public enum PBCoreNoticeActionKind: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBCoreNewSessionModelPanelState: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case loading // = 1
+  case error // = 2
+  case ready // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .loading
+    case 2: self = .error
+    case 3: self = .ready
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .loading: return 1
+    case .error: return 2
+    case .ready: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreNewSessionModelPanelState] = [
+    .unspecified,
+    .loading,
+    .error,
+    .ready,
+  ]
+
+}
+
 public struct PBCoreDefaultModeInfo: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -437,6 +479,15 @@ public struct PBCoreNewSessionNoticeView: @unchecked Sendable {
     set {_uniqueStorage()._targetAgent = newValue}
   }
 
+  public var actionLabel: PBCoreText {
+    get {return _storage._actionLabel ?? PBCoreText()}
+    set {_uniqueStorage()._actionLabel = newValue}
+  }
+  /// Returns true if `actionLabel` has been explicitly set.
+  public var hasActionLabel: Bool {return _storage._actionLabel != nil}
+  /// Clears the value of `actionLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearActionLabel() {_uniqueStorage()._actionLabel = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -531,11 +582,6 @@ public struct PBCoreNewSessionModelPanelView: @unchecked Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var modelsLoading: Bool {
-    get {return _storage._modelsLoading}
-    set {_uniqueStorage()._modelsLoading = newValue}
-  }
-
   public var modelsError: PBCoreText {
     get {return _storage._modelsError ?? PBCoreText()}
     set {_uniqueStorage()._modelsError = newValue}
@@ -621,6 +667,29 @@ public struct PBCoreNewSessionModelPanelView: @unchecked Sendable {
     get {return _storage._canSelectAutoMode}
     set {_uniqueStorage()._canSelectAutoMode = newValue}
   }
+
+  public var panelState: PBCoreNewSessionModelPanelState {
+    get {return _storage._panelState}
+    set {_uniqueStorage()._panelState = newValue}
+  }
+
+  public var loadingText: PBCoreText {
+    get {return _storage._loadingText ?? PBCoreText()}
+    set {_uniqueStorage()._loadingText = newValue}
+  }
+  /// Returns true if `loadingText` has been explicitly set.
+  public var hasLoadingText: Bool {return _storage._loadingText != nil}
+  /// Clears the value of `loadingText`. Subsequent reads from it will return its default value.
+  public mutating func clearLoadingText() {_uniqueStorage()._loadingText = nil}
+
+  public var effortNote: PBCoreText {
+    get {return _storage._effortNote ?? PBCoreText()}
+    set {_uniqueStorage()._effortNote = newValue}
+  }
+  /// Returns true if `effortNote` has been explicitly set.
+  public var hasEffortNote: Bool {return _storage._effortNote != nil}
+  /// Clears the value of `effortNote`. Subsequent reads from it will return its default value.
+  public mutating func clearEffortNote() {_uniqueStorage()._effortNote = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -933,6 +1002,10 @@ extension PBCoreNoticeActionKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NOTICE_ACTION_KIND_UNSPECIFIED\0\u{1}NOTICE_ACTION_KIND_RETRY_START\0\u{1}NOTICE_ACTION_KIND_ABANDON_START\0\u{1}NOTICE_ACTION_KIND_CHANGE_MACHINE\0\u{1}NOTICE_ACTION_KIND_CHANGE_MODEL\0\u{1}NOTICE_ACTION_KIND_OPEN_MACHINE_SETTINGS\0\u{1}NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG\0\u{1}NOTICE_ACTION_KIND_READD_PROJECT\0\u{1}NOTICE_ACTION_KIND_OPEN_DISK_USAGE\0\u{1}NOTICE_ACTION_KIND_RETRY_READ_SETTINGS\0\u{1}NOTICE_ACTION_KIND_ENABLE_AGENT\0")
 }
 
+extension PBCoreNewSessionModelPanelState: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0NEW_SESSION_MODEL_PANEL_STATE_UNSPECIFIED\0\u{1}NEW_SESSION_MODEL_PANEL_STATE_LOADING\0\u{1}NEW_SESSION_MODEL_PANEL_STATE_ERROR\0\u{1}NEW_SESSION_MODEL_PANEL_STATE_READY\0")
+}
+
 extension PBCoreDefaultModeInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DefaultModeInfo"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}mode\0\u{1}known\0\u{1}varies\0\u{1}label\0")
@@ -1130,7 +1203,7 @@ extension PBCoreOfflineMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionNoticeView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}severity\0\u{1}text\0\u{1}action\0\u{3}target_machine_id\0\u{3}has_draft_choices\0\u{3}draft_title\0\u{3}draft_subtitle\0\u{3}draft_choices\0\u{3}draft_none_text\0\u{3}target_agent\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}severity\0\u{1}text\0\u{1}action\0\u{3}target_machine_id\0\u{3}has_draft_choices\0\u{3}draft_title\0\u{3}draft_subtitle\0\u{3}draft_choices\0\u{3}draft_none_text\0\u{3}target_agent\0\u{3}action_label\0")
 
   fileprivate class _StorageClass {
     var _kind: PBCoreNoticeKind = .unspecified
@@ -1144,6 +1217,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _draftChoices: [PBCoreOfflineMachineChoiceView] = []
     var _draftNoneText: PBCoreText? = nil
     var _targetAgent: PBAgent = .unspecified
+    var _actionLabel: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1165,6 +1239,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _draftChoices = source._draftChoices
       _draftNoneText = source._draftNoneText
       _targetAgent = source._targetAgent
+      _actionLabel = source._actionLabel
     }
   }
 
@@ -1194,6 +1269,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 9: try { try decoder.decodeRepeatedMessageField(value: &_storage._draftChoices) }()
         case 10: try { try decoder.decodeSingularMessageField(value: &_storage._draftNoneText) }()
         case 11: try { try decoder.decodeSingularEnumField(value: &_storage._targetAgent) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._actionLabel) }()
         default: break
         }
       }
@@ -1239,6 +1315,9 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if _storage._targetAgent != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._targetAgent, fieldNumber: 11)
       }
+      try { if let v = _storage._actionLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1259,6 +1338,7 @@ extension PBCoreNewSessionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._draftChoices != rhs_storage._draftChoices {return false}
         if _storage._draftNoneText != rhs_storage._draftNoneText {return false}
         if _storage._targetAgent != rhs_storage._targetAgent {return false}
+        if _storage._actionLabel != rhs_storage._actionLabel {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -1438,10 +1518,9 @@ extension PBCoreMachineChoiceView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".NewSessionModelPanelView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}models_loading\0\u{3}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}effort_title\0\u{3}supports_context_window\0\u{3}context_fixed\0\u{3}standard_context\0\u{3}context_note\0\u{3}panel_enabled\0\u{3}machine_choices\0\u{3}can_select_auto_mode\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}models_error\0\u{3}default_model_label\0\u{3}default_model_checked\0\u{1}models\0\u{3}effort_choices\0\u{3}selected_effort\0\u{3}effort_title\0\u{3}supports_context_window\0\u{3}context_fixed\0\u{3}standard_context\0\u{3}context_note\0\u{3}panel_enabled\0\u{3}machine_choices\0\u{3}can_select_auto_mode\0\u{3}panel_state\0\u{3}loading_text\0\u{3}effort_note\0\u{b}models_loading\0\u{c}\u{1}\u{1}")
 
   fileprivate class _StorageClass {
-    var _modelsLoading: Bool = false
     var _modelsError: PBCoreText? = nil
     var _defaultModelLabel: PBCoreText? = nil
     var _defaultModelChecked: Bool = false
@@ -1456,6 +1535,9 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
     var _panelEnabled: Bool = false
     var _machineChoices: [PBCoreMachineChoiceView] = []
     var _canSelectAutoMode: Bool = false
+    var _panelState: PBCoreNewSessionModelPanelState = .unspecified
+    var _loadingText: PBCoreText? = nil
+    var _effortNote: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1466,7 +1548,6 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
     private init() {}
 
     init(copying source: _StorageClass) {
-      _modelsLoading = source._modelsLoading
       _modelsError = source._modelsError
       _defaultModelLabel = source._defaultModelLabel
       _defaultModelChecked = source._defaultModelChecked
@@ -1481,6 +1562,9 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
       _panelEnabled = source._panelEnabled
       _machineChoices = source._machineChoices
       _canSelectAutoMode = source._canSelectAutoMode
+      _panelState = source._panelState
+      _loadingText = source._loadingText
+      _effortNote = source._effortNote
     }
   }
 
@@ -1499,7 +1583,6 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._modelsLoading) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._modelsError) }()
         case 3: try { try decoder.decodeSingularMessageField(value: &_storage._defaultModelLabel) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._defaultModelChecked) }()
@@ -1514,6 +1597,9 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._panelEnabled) }()
         case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._machineChoices) }()
         case 15: try { try decoder.decodeSingularBoolField(value: &_storage._canSelectAutoMode) }()
+        case 16: try { try decoder.decodeSingularEnumField(value: &_storage._panelState) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._loadingText) }()
+        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._effortNote) }()
         default: break
         }
       }
@@ -1526,9 +1612,6 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if _storage._modelsLoading != false {
-        try visitor.visitSingularBoolField(value: _storage._modelsLoading, fieldNumber: 1)
-      }
       try { if let v = _storage._modelsError {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
       } }()
@@ -1571,6 +1654,15 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
       if _storage._canSelectAutoMode != false {
         try visitor.visitSingularBoolField(value: _storage._canSelectAutoMode, fieldNumber: 15)
       }
+      if _storage._panelState != .unspecified {
+        try visitor.visitSingularEnumField(value: _storage._panelState, fieldNumber: 16)
+      }
+      try { if let v = _storage._loadingText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
+      try { if let v = _storage._effortNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1580,7 +1672,6 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._modelsLoading != rhs_storage._modelsLoading {return false}
         if _storage._modelsError != rhs_storage._modelsError {return false}
         if _storage._defaultModelLabel != rhs_storage._defaultModelLabel {return false}
         if _storage._defaultModelChecked != rhs_storage._defaultModelChecked {return false}
@@ -1595,6 +1686,9 @@ extension PBCoreNewSessionModelPanelView: SwiftProtobuf.Message, SwiftProtobuf._
         if _storage._panelEnabled != rhs_storage._panelEnabled {return false}
         if _storage._machineChoices != rhs_storage._machineChoices {return false}
         if _storage._canSelectAutoMode != rhs_storage._canSelectAutoMode {return false}
+        if _storage._panelState != rhs_storage._panelState {return false}
+        if _storage._loadingText != rhs_storage._loadingText {return false}
+        if _storage._effortNote != rhs_storage._effortNote {return false}
         return true
       }
       if !storagesAreEqual {return false}

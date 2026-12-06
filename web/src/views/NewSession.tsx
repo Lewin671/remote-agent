@@ -16,7 +16,7 @@ import {
 } from "../core/host";
 import { renderText } from "../core/text";
 import type { AttachmentDraftView } from "../gen/remoteagent/core/v1/attachments_pb";
-import { NoticeActionKind, NoticeKind, NoticeSeverity, type NewSessionNoticeView, type NewSessionViewModel } from "../gen/remoteagent/core/v1/new_session_view_pb";
+import { NewSessionModelPanelState, NoticeActionKind, NoticeKind, NoticeSeverity, type NewSessionNoticeView, type NewSessionViewModel } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { Agent } from "../gen/remoteagent/v1/event_pb";
 import { ArrowUp, Check, ChevronDown, ChevronRight, X } from "../icons";
 import { useKeyboardDismiss } from "../keyboard";
@@ -36,18 +36,6 @@ const NOTICE_KIND: Record<NoticeSeverity, "" | "warn" | "err"> = {
   [NoticeSeverity.INFO]: "",
   [NoticeSeverity.WARN]: "warn",
   [NoticeSeverity.ERROR]: "err",
-};
-
-const NOTICE_ACTION_LABEL: Partial<Record<NoticeActionKind, () => string>> = {
-  [NoticeActionKind.RETRY_START]: () => t("common.retry"),
-  [NoticeActionKind.RETRY_READ_SETTINGS]: () => t("common.retry"),
-  [NoticeActionKind.ABANDON_START]: () => t("new_session.abandon_start"),
-  [NoticeActionKind.CHANGE_MACHINE]: () => t("new_session.change_machine"),
-  [NoticeActionKind.CHANGE_MODEL]: () => t("new_session.change_model"),
-  [NoticeActionKind.OPEN_MACHINE_SETTINGS]: () => t("new_session.change_defaults"),
-  [NoticeActionKind.ENABLE_AGENT]: () => t("new_session.enable_agent"),
-  [NoticeActionKind.RETRY_SAVE_CONFIG]: () => t("new_session.retry_save"),
-  [NoticeActionKind.READD_PROJECT]: () => t("projects.add_again"),
 };
 
 /** Pure ViewModel renderer for the new-session composer; used by NewBox and golden UI tests. */
@@ -122,41 +110,21 @@ export function NewBoxView(p: {
   const dropHook = useDropPaste(handlePickFiles, attachWhy, setToast);
   const drop = p.onPickFiles ? dropHook : { over: false, props: {} };
 
-  const frozenSigRef = useRef<string | undefined>(undefined);
-  const currentSig = JSON.stringify({
-    prompt: prompt.trim(),
-    machineId,
-    agent,
-    model: vm.config?.model ?? "",
-    effort: vm.config?.effort ?? "",
-    standardContext: !!vm.config?.standardContext,
-    items: activeDraft?.items.map((i) => `${i.itemId}:${i.state}`) ?? [],
-  });
-  useEffect(() => {
-    if (!vm.busy && !vm.frozen) frozenSigRef.current = undefined;
-    else if (frozenSigRef.current === undefined) frozenSigRef.current = currentSig;
-  }, [vm.busy, vm.frozen, currentSig]);
-  const changedSinceFrozen = vm.frozen && frozenSigRef.current !== undefined && frozenSigRef.current !== currentSig;
-
   const draftReady = activeDraft
     ? activeDraft.canSend && !activeDraft.sending && !activeDraft.restoring
     : !!prompt.trim();
 
   const submit = () => {
-    if (changedSinceFrozen) {
-      frozenSigRef.current = currentSig;
-      p.onAbandonStart();
-    } else if (!vm.canStart || !vm.settled) return;
-    if (!draftReady) return;
+    if (!vm.canStart || !vm.settled || !draftReady) return;
     onSubmit();
   };
 
-  const disabled = vm.busy || !vm.settled || (!changedSinceFrozen && !vm.canStart) || !draftReady;
+  const disabled = vm.busy || !vm.settled || !vm.canStart || !draftReady;
   const openModelPanel = () => {
     if (phone) setChoosing(false);
     setConfig((c) => {
       const next = phone && c === "model" ? "" : "model";
-      if (next === "model" && (vm.modelPanel?.modelsError || (!vm.modelPanel?.modelsLoading && !vm.modelPanel?.models.length))) p.onRetryModels();
+      if (next === "model" && (vm.modelPanel?.modelsError || (vm.modelPanel?.panelState !== NewSessionModelPanelState.LOADING && !vm.modelPanel?.models.length))) p.onRetryModels();
       return next;
     });
   };
@@ -233,7 +201,7 @@ export function NewBoxView(p: {
     if (n.kind === NoticeKind.DISK_FULL) {
       return <DiskFullCard key={`disk-${idx}`} onUsage={() => p.onOpenDiskUsage(n.targetMachineId || machineId)} onRetry={submit} />;
     }
-    const label = NOTICE_ACTION_LABEL[n.action]?.();
+    const label = renderText(n.actionLabel) || undefined;
     const runAction = () => {
       switch (n.action) {
         case NoticeActionKind.RETRY_START: submit(); break;
@@ -244,6 +212,7 @@ export function NewBoxView(p: {
         case NoticeActionKind.ENABLE_AGENT: p.onOpenMachineSettings(n.targetMachineId || machineId, n.targetAgent || undefined); break;
         case NoticeActionKind.RETRY_SAVE_CONFIG: p.onRetrySaveConfig(); break;
         case NoticeActionKind.READD_PROJECT: p.onReaddProject(); break;
+        case NoticeActionKind.OPEN_DISK_USAGE: p.onOpenDiskUsage(n.targetMachineId || machineId); break;
         case NoticeActionKind.RETRY_READ_SETTINGS: p.onRetryModels(); break;
       }
     };
@@ -300,10 +269,10 @@ export function NewBoxView(p: {
   );
 
   const busyNote = busyNotice && <div className="nt-note">{renderText(busyNotice.text)}</div>;
-  const summaryEffort = (vm.modelPanel?.effortChoices.length ?? 0) > 1 ? (vm.config?.effort ? vm.effortLabel : t("models.default")) : "";
+  const summaryData = { agent: vm.agentName, model: renderText(vm.modelLabel), effort: vm.effortLabel };
   const summary = (
     <ConfigSummary
-      summary={{ agent: vm.agentName, model: renderText(vm.modelLabel) || t("models.default"), effort: summaryEffort }}
+      summary={summaryData}
       bare={many}
       onClick={openModelPanel}
       data-composer-picker={phone ? "model" : undefined}
@@ -356,8 +325,6 @@ export function NewBoxView(p: {
       key={`${machineId}/${agent}`}
       panel={vm.modelPanel}
       selectedModel={vm.config?.model ?? ""}
-      configEffort={vm.config?.effort ?? ""}
-      settled={vm.settled}
       onSelectModel={p.onSelectModel}
       onRetryModels={p.onRetryModels}
       onClose={() => setConfig("")}
@@ -439,7 +406,7 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
         go(agent ? routeForMachineCli(machineId, agent) : routeForMachineSettings(machineId))
       }
       onOpenDiskUsage={(machineId) => go("machine-status/" + encodeURIComponent(machineId))}
-      onReaddProject={() => host.projectToggleHide(activeKey)}
+      onReaddProject={() => host.projectAdd(activeKey)}
       onPickFiles={(entries, forceFile) => host.stageAndAddDraftItems(scope, entries, forceFile)}
       onRemoveAttachment={(id) => host.draftRemoveItem(scope, id)}
       onRetryAttachment={(id) => host.draftRetryItem(scope, id)}

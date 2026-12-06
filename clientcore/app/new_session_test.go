@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
+	"github.com/Lewin671/remote-agent/clientcore/domain/world"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
@@ -1017,6 +1019,460 @@ func TestNewSessionFrozenAndUnknownStartBoundaries(t *testing.T) {
 			c2[0].cmd.GetCreateSession().GetPrompt() != "" ||
 			len(c2[0].cmd.GetCreateSession().GetFileIds()) != 1 || c2[0].cmd.GetCreateSession().GetFileIds()[0] != "file-remote-1" {
 			t.Fatalf("files-only retry lost requestId or fileIds: got %+v, want %+v", c2, c1)
+		}
+	})
+}
+
+func TestNewSessionNoticeActionLabelsAndModelPanelRules(t *testing.T) {
+	baseState := func() *screens.State {
+		st := screens.NewState(nil)
+		st.World.Connection = lists.ConnConnected
+		st.World.MachinesListed = true
+		st.World.PrefsLoaded = true
+		st.World.Machines = []*lists.Machine{
+			{
+				ID:     "m-1",
+				Online: true,
+				Meta: &v1.MachineMeta{
+					Hostname:        "Workstation",
+					ProtocolVersion: 18,
+					Agents: []*v1.AgentInfo{
+						{Agent: v1.Agent_AGENT_CODEX, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK},
+						{Agent: v1.Agent_AGENT_CLAUDE, DefaultMode: v1.ApprovalMode_APPROVAL_MODE_ASK},
+					},
+				},
+			},
+		}
+		st.World.Prefs = &v1.ProjectPrefs{
+			Schema:   1,
+			Settings: []*v1.ProjectSettings{{Path: "/repo", MachineId: "m-1", Agent: v1.Agent_AGENT_CODEX}},
+		}
+		st.NewSessions["/repo"] = &screens.NewSessionDraft{
+			ProjectKey:        "/repo",
+			Config:            lists.StartConfig{MachineID: "m-1", Cwd: "/repo", Agent: v1.Agent_AGENT_CODEX},
+			ConfigInitialized: true,
+			Prompt:            "hello",
+		}
+		return st
+	}
+
+	t.Run("notice action labels are populated by core", func(t *testing.T) {
+		cases := []struct {
+			name       string
+			mutate     func(*screens.State)
+			wantKind   corev1.NoticeKind
+			wantAction corev1.NoticeActionKind
+			wantLabel  string
+		}{
+			{
+				name:       "abandon start uses new_session.abandon_start",
+				mutate:     func(st *screens.State) { st.NewSessions["/repo"].Frozen = true },
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_UNKNOWN_START,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_ABANDON_START,
+				wantLabel:  text.KeyNewSessionAbandonStart,
+			},
+			{
+				name:       "retry save config uses new_session.retry_save",
+				mutate:     func(st *screens.State) { st.PrefsSettingsError["/repo"] = world.PlainReason("save failed") },
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_CONFIG_SAVE_ERROR,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG,
+				wantLabel:  text.KeyNewSessionRetrySave,
+			},
+			{
+				name: "readd project uses projects.add_again",
+				mutate: func(st *screens.State) {
+					st.World.Prefs.Hidden = []*v1.ProjectPref{{Path: "/repo"}}
+				},
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_PROJECT_REMOVED,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_READD_PROJECT,
+				wantLabel:  text.KeyProjectsAddAgain,
+			},
+			{
+				name:       "failed start uses common.retry",
+				mutate:     func(st *screens.State) { st.NewSessions["/repo"].StartError = "boom" },
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_FAILED,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_RETRY_START,
+				wantLabel:  text.KeyCommonRetry,
+			},
+			{
+				name: "disabled agent fallback uses new_session.enable_agent",
+				mutate: func(st *screens.State) {
+					st.NewSessions["/repo"].DisabledFromAgent = v1.Agent_AGENT_CLAUDE
+				},
+				wantKind:   corev1.NoticeKind_NOTICE_KIND_AGENT_DISABLED_FALLBACK,
+				wantAction: corev1.NoticeActionKind_NOTICE_ACTION_KIND_ENABLE_AGENT,
+				wantLabel:  text.KeyNewSessionEnableAgent,
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				st := baseState()
+				tc.mutate(st)
+				vm := screens.BuildNewSession(st, "/repo")
+				var found *corev1.NewSessionNoticeView
+				for _, n := range vm.GetNotices() {
+					if n.GetKind() == tc.wantKind {
+						found = n
+						break
+					}
+				}
+				if found == nil {
+					t.Fatalf("missing notice %v in %+v", tc.wantKind, vm.GetNotices())
+				}
+				if found.GetAction() != tc.wantAction || found.GetActionLabel().GetKey() != tc.wantLabel {
+					t.Fatalf("got action=%v label=%+v, want action=%v label=%q", found.GetAction(), found.GetActionLabel(), tc.wantAction, tc.wantLabel)
+				}
+			})
+		}
+	})
+
+	t.Run("model panel state separates loading, error, and cached models", func(t *testing.T) {
+		cached := &v1.ListModelsResponse{
+			DefaultModel: "m-one",
+			Models: []*v1.ModelInfo{
+				{Slug: "m-one", DisplayName: "Model One", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
+			},
+		}
+		cases := []struct {
+			name        string
+			unsettled   bool
+			entry       *screens.ModelsCacheEntry
+			wantState   corev1.NewSessionModelPanelState
+			wantLoadKey string
+			wantErrKey  string
+			wantModels  int
+			wantEnabled bool
+		}{
+			{
+				name:        "unsettled shows reading_previous and disables panel",
+				unsettled:   true,
+				entry:       &screens.ModelsCacheEntry{Loaded: true, Response: cached},
+				wantState:   corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_LOADING,
+				wantLoadKey: text.KeyNewSessionReadingPrevious,
+				wantModels:  1,
+				wantEnabled: false,
+			},
+			{
+				name:        "loading without cache never pollutes models_error",
+				entry:       &screens.ModelsCacheEntry{Loading: true},
+				wantState:   corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_LOADING,
+				wantLoadKey: text.KeyModelsReadingMachine,
+				wantModels:  0,
+				wantEnabled: true,
+			},
+			{
+				name:        "loading with cached models stays ready without error",
+				entry:       &screens.ModelsCacheEntry{Loading: true, Loaded: true, Response: cached},
+				wantState:   corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_READY,
+				wantModels:  1,
+				wantEnabled: true,
+			},
+			{
+				name:        "error without cache enters ERROR state",
+				entry:       &screens.ModelsCacheEntry{Error: "timeout"},
+				wantState:   corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_ERROR,
+				wantErrKey:  text.KeyModelsLoadFailedReason,
+				wantModels:  0,
+				wantEnabled: true,
+			},
+			{
+				name:        "error with cached models stays READY and preserves error banner",
+				entry:       &screens.ModelsCacheEntry{Loaded: true, Response: cached, Error: "timeout"},
+				wantState:   corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_READY,
+				wantErrKey:  text.KeyModelsLoadFailedReason,
+				wantModels:  1,
+				wantEnabled: true,
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				st := baseState()
+				if tc.unsettled {
+					st.World.Prefs = &v1.ProjectPrefs{Schema: 1}
+					st.World.HasMoreSessions = true
+					st.World.Machines[0].Meta.Projects = []*v1.ProjectSummary{{Path: "/repo", Ended: 2}}
+					st.NewSessions["/repo"].ConfigInitialized = false
+				}
+				if tc.entry != nil {
+					st.MachineModels[screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CODEX}] = tc.entry
+				}
+				panel := screens.BuildNewSession(st, "/repo").GetModelPanel()
+				if panel.GetPanelState() != tc.wantState {
+					t.Fatalf("panel_state=%v, want %v", panel.GetPanelState(), tc.wantState)
+				}
+				if panel.GetLoadingText().GetKey() != tc.wantLoadKey {
+					t.Fatalf("loading_text=%+v, want key %q", panel.GetLoadingText(), tc.wantLoadKey)
+				}
+				if panel.GetModelsError().GetKey() != tc.wantErrKey {
+					t.Fatalf("models_error=%+v, want key %q", panel.GetModelsError(), tc.wantErrKey)
+				}
+				if len(panel.GetModels()) != tc.wantModels {
+					t.Fatalf("models len=%d, want %d", len(panel.GetModels()), tc.wantModels)
+				}
+				if panel.GetPanelEnabled() != tc.wantEnabled {
+					t.Fatalf("panel_enabled=%v, want %v", panel.GetPanelEnabled(), tc.wantEnabled)
+				}
+			})
+		}
+	})
+
+	t.Run("single vs multi effort choices and summary label", func(t *testing.T) {
+		cases := []struct {
+			name            string
+			model           string
+			effort          string
+			models          *v1.ListModelsResponse
+			wantChoices     int
+			wantTitleKey    string
+			wantNoteKey     string
+			wantEffortLabel string
+		}{
+			{
+				name:   "no efforts",
+				model:  "m0",
+				models: &v1.ListModelsResponse{Models: []*v1.ModelInfo{{Slug: "m0", DisplayName: "M0"}}},
+			},
+			{
+				name:        "single effort explicit model emits effort_note and hides choices and summary",
+				model:       "m1",
+				models:      &v1.ListModelsResponse{Models: []*v1.ModelInfo{{Slug: "m1", DisplayName: "M1", Efforts: []string{"low"}, DefaultEffort: "low"}}},
+				wantNoteKey: text.KeyModelsFixedEffort,
+			},
+			{
+				name:        "single effort default model also emits effort_note",
+				model:       "",
+				models:      &v1.ListModelsResponse{DefaultModel: "m1", Models: []*v1.ModelInfo{{Slug: "m1", DisplayName: "M1", Efforts: []string{"medium"}, DefaultEffort: "medium"}}},
+				wantNoteKey: text.KeyModelsFixedEffort,
+			},
+			{
+				name:            "multi effort with default uses effort_default title",
+				model:           "m2",
+				models:          &v1.ListModelsResponse{Models: []*v1.ModelInfo{{Slug: "m2", DisplayName: "M2", Efforts: []string{"low", "high"}, DefaultEffort: "high"}}},
+				wantChoices:     2,
+				wantTitleKey:    text.KeyModelsEffortDefault,
+				wantEffortLabel: "high",
+			},
+			{
+				name:            "multi effort with explicit choice uses effort title",
+				model:           "m2",
+				effort:          "low",
+				models:          &v1.ListModelsResponse{Models: []*v1.ModelInfo{{Slug: "m2", DisplayName: "M2", Efforts: []string{"low", "high"}, DefaultEffort: "high"}}},
+				wantChoices:     2,
+				wantTitleKey:    text.KeyModelsEffort,
+				wantEffortLabel: "low",
+			},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				st := baseState()
+				st.NewSessions["/repo"].Config.Model = tc.model
+				st.NewSessions["/repo"].Config.Effort = tc.effort
+				st.MachineModels[screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CODEX}] = &screens.ModelsCacheEntry{
+					Loaded:   true,
+					Response: tc.models,
+				}
+				vm := screens.BuildNewSession(st, "/repo")
+				p := vm.GetModelPanel()
+				if len(p.GetEffortChoices()) != tc.wantChoices {
+					t.Fatalf("effort_choices=%v, want len %d", p.GetEffortChoices(), tc.wantChoices)
+				}
+				if p.GetEffortTitle().GetKey() != tc.wantTitleKey {
+					t.Fatalf("effort_title=%+v, want key %q", p.GetEffortTitle(), tc.wantTitleKey)
+				}
+				if p.GetEffortNote().GetKey() != tc.wantNoteKey {
+					t.Fatalf("effort_note=%+v, want key %q", p.GetEffortNote(), tc.wantNoteKey)
+				}
+				if vm.GetEffortLabel() != tc.wantEffortLabel {
+					t.Fatalf("effort_label=%q, want %q", vm.GetEffortLabel(), tc.wantEffortLabel)
+				}
+			})
+		}
+	})
+}
+
+func TestNewSessionFrozenDraftAutoAbandonsOnEdit(t *testing.T) {
+	const projKey = "/Users/alice"
+	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: projKey}
+
+	setupFrozen := func(t *testing.T, expired bool) (*Core, string) {
+		t.Helper()
+		c := New()
+		t.Cleanup(c.Close)
+		seedOneMachine(t, c)
+		c.Dispatch(&corev1.Event{
+			NowMs: 1050,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+				SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+					RawPrefs: testrelay.MustRaw(&v1.ProjectPrefs{
+						Schema:   1,
+						Settings: []*v1.ProjectSettings{{Path: projKey, MachineId: "m-1", Agent: v1.Agent_AGENT_CODEX}},
+					}),
+					PrefsRevision: 1,
+				},
+			}}},
+		})
+		c.Dispatch(&corev1.Event{
+			NowMs:  1060,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}}}},
+		})
+		c.Dispatch(&corev1.Event{
+			NowMs:  1070,
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "initial"}}}},
+		})
+		b := c.Dispatch(&corev1.Event{
+			NowMs:  1080,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projKey}}}},
+		})
+		var dc *corev1.DispatchCommandEffect
+		for _, eff := range b.GetEffects() {
+			if d := eff.GetTransport().GetDispatchCommand(); d != nil {
+				dc = d
+			}
+		}
+		if dc == nil {
+			t.Fatal("expected initial CreateSession DispatchCommandEffect")
+		}
+		nowMs := int64(1090)
+		if expired {
+			nowMs = 400_000
+		}
+		c.Dispatch(&corev1.Event{
+			NowMs: nowMs,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+				CommandOutcome: &corev1.CommandOutcomeEvent{
+					RequestId:   dc.RequestId,
+					AttemptId:   dc.AttemptId,
+					Source:      corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT,
+					OuterReason: "timeout",
+				},
+			}}},
+		})
+		vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: projKey}}})
+		if !vm.GetNewSession().GetFrozen() {
+			t.Fatalf("precondition: expected frozen=true, got %+v", vm.GetNewSession())
+		}
+		return c, dc.RequestId
+	}
+
+	submitReqID := func(t *testing.T, c *Core, nowMs int64) string {
+		t.Helper()
+		b := c.Dispatch(&corev1.Event{
+			NowMs:  nowMs,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projKey}}}},
+		})
+		for _, eff := range b.GetEffects() {
+			if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
+				return dc.RequestId
+			}
+		}
+		t.Fatal("expected DispatchCommandEffect on NewSessionSubmit")
+		return ""
+	}
+
+	t.Run("unchanged or whitespace-only edit keeps same request ID", func(t *testing.T) {
+		c, req1 := setupFrozen(t, false)
+		c.Dispatch(&corev1.Event{
+			NowMs:  1100,
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "initial "}}}},
+		})
+		if req2 := submitReqID(t, c, 1110); req2 != req1 {
+			t.Fatalf("whitespace-only retry got new request ID %q, want %q", req2, req1)
+		}
+	})
+
+	cases := []struct {
+		name    string
+		expired bool
+		edit    *corev1.Event
+	}{
+		{
+			name: "editing text abandons frozen start on submit",
+			edit: &corev1.Event{
+				NowMs:  1100,
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "edited"}}}},
+			},
+		},
+		{
+			name:    "editing expired frozen draft re-enables start with new ID",
+			expired: true,
+			edit: &corev1.Event{
+				NowMs:  400_100,
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "edited after expiry"}}}},
+			},
+		},
+		{
+			name: "switching agent abandons frozen start on submit",
+			edit: &corev1.Event{
+				NowMs:  1100,
+				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectAgent{NewSessionSelectAgent: &corev1.NewSessionSelectAgentAction{Agent: v1.Agent_AGENT_CLAUDE}}}},
+			},
+		},
+		{
+			name: "switching model abandons frozen start on submit",
+			edit: &corev1.Event{
+				NowMs:  1100,
+				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "gpt-6"}}}},
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, req1 := setupFrozen(t, tc.expired)
+			c.Dispatch(tc.edit)
+			vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: projKey}}})
+			ns := vm.GetNewSession()
+			if !ns.GetCanStart() {
+				t.Fatalf("expected can_start=true after edit, disabled_reason=%+v", ns.GetDisabledReason())
+			}
+			if !ns.GetModelPanel().GetPanelEnabled() {
+				t.Fatalf("expected model panel enabled after edit")
+			}
+			if req2 := submitReqID(t, c, tc.edit.NowMs+10); req2 == req1 {
+				t.Fatalf("expected new request ID after edit, still got %q", req1)
+			}
+			vm2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: projKey}}})
+			if vm2.GetNewSession().GetFrozen() {
+				t.Fatalf("expected frozen=false after re-submitting edited draft")
+			}
+		})
+	}
+
+	t.Run("editing while in flight then settling unknown submits new request", func(t *testing.T) {
+		c := New()
+		defer c.Close()
+		seedOneMachine(t, c)
+		c.Dispatch(&corev1.Event{
+			NowMs: 1050,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+				SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+					RawPrefs:      testrelay.MustRaw(&v1.ProjectPrefs{Schema: 1, Settings: []*v1.ProjectSettings{{Path: projKey, MachineId: "m-1", Agent: v1.Agent_AGENT_CODEX}}}),
+					PrefsRevision: 1,
+				},
+			}}},
+		})
+		c.Dispatch(&corev1.Event{NowMs: 1060, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}}}}})
+		c.Dispatch(&corev1.Event{NowMs: 1070, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "first"}}}}})
+		b1 := c.Dispatch(&corev1.Event{NowMs: 1080, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projKey}}}}})
+		var dc1 *corev1.DispatchCommandEffect
+		for _, eff := range b1.GetEffects() {
+			if d := eff.GetTransport().GetDispatchCommand(); d != nil {
+				dc1 = d
+			}
+		}
+		if dc1 == nil {
+			t.Fatal("expected initial dispatch")
+		}
+		// Edit prompt while request 1 is still in flight.
+		c.Dispatch(&corev1.Event{NowMs: 1085, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "second"}}}}})
+		// Request 1 settles as unknown.
+		c.Dispatch(&corev1.Event{
+			NowMs: 1090,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_CommandOutcome{
+				CommandOutcome: &corev1.CommandOutcomeEvent{RequestId: dc1.RequestId, AttemptId: dc1.AttemptId, Source: corev1.OutcomeSource_OUTCOME_SOURCE_TRANSPORT, OuterReason: "timeout"},
+			}}},
+		})
+		if req2 := submitReqID(t, c, 1100); req2 == dc1.RequestId {
+			t.Fatalf("expected new request ID after in-flight edit + unknown, still got %q", dc1.RequestId)
 		}
 	})
 }

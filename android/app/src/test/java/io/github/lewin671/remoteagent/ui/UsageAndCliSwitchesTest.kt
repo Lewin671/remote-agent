@@ -282,6 +282,7 @@ class UsageAndCliSwitchesTest {
             .setSeverity(NoticeSeverity.NOTICE_SEVERITY_WARN)
             .setText(coreLit("Codex 已在这台电脑关闭"))
             .setAction(NoticeActionKind.NOTICE_ACTION_KIND_ENABLE_AGENT)
+            .setActionLabel(CoreText.newBuilder().setKey(UiMessages.newSessionEnableAgent().key))
             .setTargetMachineId("m1")
             .build()
         val schedVm = ScheduleDetailViewModel.newBuilder()

@@ -622,6 +622,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				d.StartErrorText = nil
 				d.DiskFull = false
 				d.ActiveStartRequestID = ""
+				d.SubmittedSig = ""
 				hasCoreStart := c.m.attachments != nil && c.m.attachments.newSessionStarts[meta.projectKey] != nil
 				if !hasCoreStart {
 					d.Prompt = ""
@@ -691,6 +692,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				d.Expired = false
 				d.UnknownStart = false
 				d.ActiveStartRequestID = ""
+				d.SubmittedSig = ""
 				d.DiskFull = sc.ErrorCode == "disk_full"
 				d.StartErrorText = screens.ReasonText(sc.ErrorReason)
 				d.StartError = sc.ErrorCode
@@ -1289,6 +1291,14 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				if cfg.Cwd == "" {
 					cfg.Cwd = key
 				}
+				var draftView *corev1.AttachmentDraftView
+				if st.DraftViewFn != nil && key != "" {
+					draftView = st.DraftViewFn(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: key})
+				}
+				curSig := screens.BuildNewSessionStartSig(d.Prompt, cfg, draftView)
+				if d.Frozen && d.SubmittedSig != "" && curSig != d.SubmittedSig {
+					c.abandonNewSessionStart(ctx, key)
+				}
 				imgIDs, fileIDs, blocked := c.prepareNewSessionAttachments(ctx, key, cfg.MachineID, "", &effects)
 				if blocked {
 					ctx.Dirty.Add(false, false, true)
@@ -1332,6 +1342,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 					d.StartError = ""
 					d.StartErrorText = nil
 					d.ActiveStartRequestID = reqID
+					d.SubmittedSig = curSig
 				} else {
 					c.releaseNewSessionStartProtection(key)
 				}
@@ -1345,24 +1356,28 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		if k.NewSessionAbandonStart != nil {
 			key = k.NewSessionAbandonStart.ProjectKey
 		}
-		key = c.m.activeNewSessionKey(key)
-		c.m.sync.AbandonAttempt(ctx, "create_session:"+key)
-		c.releaseNewSessionStartProtection(key)
-		if d := c.m.state.NewSessions[key]; d != nil {
-			d.Busy = false
-			d.Frozen = false
-			d.Expired = false
-			d.UnknownStart = false
-			d.DiskFull = false
-			d.StartError = ""
-			d.StartErrorText = nil
-			d.ActiveStartRequestID = ""
-		}
-		ctx.Dirty.Add(false, false, true)
+		c.abandonNewSessionStart(ctx, c.m.activeNewSessionKey(key))
 
 	}
 
 	return effects
+}
+
+func (c *Core) abandonNewSessionStart(ctx *sync.StepContext, key string) {
+	c.m.sync.AbandonAttempt(ctx, "create_session:"+key)
+	c.releaseNewSessionStartProtection(key)
+	if d := c.m.state.NewSessions[key]; d != nil {
+		d.Busy = false
+		d.Frozen = false
+		d.Expired = false
+		d.UnknownStart = false
+		d.DiskFull = false
+		d.StartError = ""
+		d.StartErrorText = nil
+		d.ActiveStartRequestID = ""
+		d.SubmittedSig = ""
+	}
+	ctx.Dirty.Add(false, false, true)
 }
 
 func (c *Core) clearProjectSearch(ctx *sync.StepContext) {

@@ -21,32 +21,6 @@ public  final class NewSessionModelPanelView extends
     machineChoices_ = emptyProtobufList();
   }
   private int bitField0_;
-  public static final int MODELS_LOADING_FIELD_NUMBER = 1;
-  private boolean modelsLoading_;
-  /**
-   * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-   * @return The modelsLoading.
-   */
-  @java.lang.Override
-  public boolean getModelsLoading() {
-    return modelsLoading_;
-  }
-  /**
-   * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-   * @param value The modelsLoading to set.
-   */
-  private void setModelsLoading(boolean value) {
-    
-    modelsLoading_ = value;
-  }
-  /**
-   * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-   */
-  private void clearModelsLoading() {
-
-    modelsLoading_ = false;
-  }
-
   public static final int MODELS_ERROR_FIELD_NUMBER = 2;
   private io.github.lewin671.remoteagent.core.proto.Text modelsError_;
   /**
@@ -732,6 +706,144 @@ public  final class NewSessionModelPanelView extends
     canSelectAutoMode_ = false;
   }
 
+  public static final int PANEL_STATE_FIELD_NUMBER = 16;
+  private int panelState_;
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+   * @return The enum numeric value on the wire for panelState.
+   */
+  @java.lang.Override
+  public int getPanelStateValue() {
+    return panelState_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+   * @return The panelState.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState getPanelState() {
+    io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState result = io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState.forNumber(panelState_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+   * @param value The enum numeric value on the wire for panelState to set.
+   */
+  private void setPanelStateValue(int value) {
+      panelState_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+   * @param value The panelState to set.
+   */
+  private void setPanelState(io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState value) {
+    panelState_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+   */
+  private void clearPanelState() {
+
+    panelState_ = 0;
+  }
+
+  public static final int LOADING_TEXT_FIELD_NUMBER = 17;
+  private io.github.lewin671.remoteagent.core.proto.Text loadingText_;
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLoadingText() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLoadingText() {
+    return loadingText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : loadingText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLoadingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    loadingText_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLoadingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (loadingText_ != null &&
+        loadingText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      loadingText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(loadingText_).mergeFrom(value).buildPartial();
+    } else {
+      loadingText_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+   */
+  private void clearLoadingText() {
+    loadingText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int EFFORT_NOTE_FIELD_NUMBER = 18;
+  private io.github.lewin671.remoteagent.core.proto.Text effortNote_;
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+   */
+  @java.lang.Override
+  public boolean hasEffortNote() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEffortNote() {
+    return effortNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : effortNote_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    effortNote_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (effortNote_ != null &&
+        effortNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      effortNote_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(effortNote_).mergeFrom(value).buildPartial();
+    } else {
+      effortNote_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+   */
+  private void clearEffortNote() {
+    effortNote_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -828,34 +940,6 @@ public  final class NewSessionModelPanelView extends
       super(DEFAULT_INSTANCE);
     }
 
-
-    /**
-     * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-     * @return The modelsLoading.
-     */
-    @java.lang.Override
-    public boolean getModelsLoading() {
-      return instance.getModelsLoading();
-    }
-    /**
-     * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-     * @param value The modelsLoading to set.
-     * @return This builder for chaining.
-     */
-    public Builder setModelsLoading(boolean value) {
-      copyOnWrite();
-      instance.setModelsLoading(value);
-      return this;
-    }
-    /**
-     * <code>bool models_loading = 1 [json_name = "modelsLoading"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearModelsLoading() {
-      copyOnWrite();
-      instance.clearModelsLoading();
-      return this;
-    }
 
     /**
      * <code>.remoteagent.core.v1.Text models_error = 2 [json_name = "modelsError"];</code>
@@ -1558,6 +1642,146 @@ public  final class NewSessionModelPanelView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+     * @return The enum numeric value on the wire for panelState.
+     */
+    @java.lang.Override
+    public int getPanelStateValue() {
+      return instance.getPanelStateValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+     * @param value The panelState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPanelStateValue(int value) {
+      copyOnWrite();
+      instance.setPanelStateValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+     * @return The panelState.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState getPanelState() {
+      return instance.getPanelState();
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+     * @param value The enum numeric value on the wire for panelState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPanelState(io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState value) {
+      copyOnWrite();
+      instance.setPanelState(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.NewSessionModelPanelState panel_state = 16 [json_name = "panelState"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPanelState() {
+      copyOnWrite();
+      instance.clearPanelState();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLoadingText() {
+      return instance.hasLoadingText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLoadingText() {
+      return instance.getLoadingText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+     */
+    public Builder setLoadingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLoadingText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+     */
+    public Builder setLoadingText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLoadingText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+     */
+    public Builder mergeLoadingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLoadingText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text loading_text = 17 [json_name = "loadingText"];</code>
+     */
+    public Builder clearLoadingText() {  copyOnWrite();
+      instance.clearLoadingText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+     */
+    @java.lang.Override
+    public boolean hasEffortNote() {
+      return instance.hasEffortNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEffortNote() {
+      return instance.getEffortNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+     */
+    public Builder setEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setEffortNote(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+     */
+    public Builder setEffortNote(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEffortNote(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+     */
+    public Builder mergeEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEffortNote(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 18 [json_name = "effortNote"];</code>
+     */
+    public Builder clearEffortNote() {  copyOnWrite();
+      instance.clearEffortNote();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NewSessionModelPanelView)
   }
   @java.lang.Override
@@ -1575,7 +1799,6 @@ public  final class NewSessionModelPanelView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "modelsLoading_",
             "modelsError_",
             "defaultModelLabel_",
             "defaultModelChecked_",
@@ -1592,12 +1815,15 @@ public  final class NewSessionModelPanelView extends
             "machineChoices_",
             io.github.lewin671.remoteagent.core.proto.MachineChoiceView.class,
             "canSelectAutoMode_",
+            "panelState_",
+            "loadingText_",
+            "effortNote_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0003\u0000\u0001\u0007\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u001b\u0006\u021a\u0007\u0208\b\u1009" +
-              "\u0002\t\u0007\n\u0007\u000b\u0007\f\u1009\u0003\r\u0007\u000e\u001b\u000f\u0007" +
-              "";
+              "\u0000\u0011\u0000\u0001\u0002\u0012\u0011\u0000\u0003\u0000\u0002\u1009\u0000\u0003" +
+              "\u1009\u0001\u0004\u0007\u0005\u001b\u0006\u021a\u0007\u0208\b\u1009\u0002\t\u0007" +
+              "\n\u0007\u000b\u0007\f\u1009\u0003\r\u0007\u000e\u001b\u000f\u0007\u0010\f\u0011" +
+              "\u1009\u0004\u0012\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

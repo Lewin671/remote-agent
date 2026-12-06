@@ -615,9 +615,7 @@ public enum L10n {
     public static func modelsExtendedWindow(locale: String = MessageLocale.current) -> String { f("models_extended_window", locale) }
     public static func modelsFixedEffort(effort: String, locale: String = MessageLocale.current) -> String { f("models_fixed_effort", locale, [effort]) }
     public static func modelsIosChooseHint(locale: String = MessageLocale.current) -> String { f("models_ios_choose_hint", locale) }
-    public static func modelsIosLoadFailed(agent: String, reason: String, locale: String = MessageLocale.current) -> String { f("models_ios_load_failed", locale, [agent, reason]) }
     public static func modelsIosPicker(locale: String = MessageLocale.current) -> String { f("models_ios_picker", locale) }
-    public static func modelsIosReadingMachine(name: String, locale: String = MessageLocale.current) -> String { f("models_ios_reading_machine", locale, [name]) }
     public static func modelsLoadFailedReason(agent: String, reason: String, locale: String = MessageLocale.current) -> String { f("models_load_failed_reason", locale, [agent, reason]) }
     public static func modelsReadingMachine(name: String, locale: String = MessageLocale.current) -> String { f("models_reading_machine", locale, [name]) }
     public static func modelsStandardOnly(locale: String = MessageLocale.current) -> String { f("models_standard_only", locale) }
@@ -2687,9 +2685,7 @@ public enum L10nMessage {
     public static func modelsExtendedWindow() -> LocalizedMessage { .init(key: "models_extended_window") }
     public static func modelsFixedEffort(effort: String) -> LocalizedMessage { .init(key: "models_fixed_effort", arguments: [.string(effort)]) }
     public static func modelsIosChooseHint() -> LocalizedMessage { .init(key: "models_ios_choose_hint") }
-    public static func modelsIosLoadFailed(agent: String, reason: String) -> LocalizedMessage { .init(key: "models_ios_load_failed", arguments: [.string(agent), .string(reason)]) }
     public static func modelsIosPicker() -> LocalizedMessage { .init(key: "models_ios_picker") }
-    public static func modelsIosReadingMachine(name: String) -> LocalizedMessage { .init(key: "models_ios_reading_machine", arguments: [.string(name)]) }
     public static func modelsLoadFailedReason(agent: String, reason: String) -> LocalizedMessage { .init(key: "models_load_failed_reason", arguments: [.string(agent), .string(reason)]) }
     public static func modelsReadingMachine(name: String) -> LocalizedMessage { .init(key: "models_reading_machine", arguments: [.string(name)]) }
     public static func modelsStandardOnly() -> LocalizedMessage { .init(key: "models_standard_only") }
@@ -4962,8 +4958,6 @@ markdown.ios_hidden_lines=i:count
 markdown.line_count=i:count
 models.default_named=s:model
 models.fixed_effort=s:effort
-models.ios_load_failed=s:agent,s:reason
-models.ios_reading_machine=s:name
 models.load_failed_reason=s:agent,s:reason
 models.reading_machine=s:name
 models.summary_effort_label=s:effort,s:model

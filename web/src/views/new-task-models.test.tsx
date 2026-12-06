@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { create } from "@bufbuild/protobuf";
-import { NewSessionModelPanelViewSchema } from "../gen/remoteagent/core/v1/new_session_view_pb";
+import { NewSessionModelPanelState, NewSessionModelPanelViewSchema } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { NewTaskModelPanel, NewTaskTools, shouldPinModelControls } from "./NewTaskModels";
 import { ConfigSummary } from "./NewSession";
 
@@ -54,17 +54,18 @@ it.each(["zh-CN", "en"] as const)("selects the context window by stable option v
   const onSelectModel = vi.fn();
   const basePanel = (standardContext: boolean) =>
     create(NewSessionModelPanelViewSchema, {
+      panelState: NewSessionModelPanelState.READY,
       panelEnabled: true,
       supportsContextWindow: true,
       standardContext,
     });
   try {
-    act(() => root.render(<NewTaskModelPanel panel={basePanel(false)} selectedModel="" configEffort="" onSelectModel={onSelectModel} onRetryModels={() => {}} onClose={() => {}} />));
+    act(() => root.render(<NewTaskModelPanel panel={basePanel(false)} selectedModel="" onSelectModel={onSelectModel} onRetryModels={() => {}} onClose={() => {}} />));
     const controls = host.querySelectorAll(".seg");
     const buttons = controls[controls.length - 1].querySelectorAll("button");
     act(() => buttons[1].click());
     expect(onSelectModel).toHaveBeenLastCalledWith("", "", true);
-    act(() => root.render(<NewTaskModelPanel panel={basePanel(true)} selectedModel="" configEffort="" onSelectModel={onSelectModel} onRetryModels={() => {}} onClose={() => {}} />));
+    act(() => root.render(<NewTaskModelPanel panel={basePanel(true)} selectedModel="" onSelectModel={onSelectModel} onRetryModels={() => {}} onClose={() => {}} />));
     act(() => host.querySelectorAll(".seg button")[0].dispatchEvent(new MouseEvent("click", { bubbles: true })));
     expect(onSelectModel).toHaveBeenLastCalledWith("", "", false);
   } finally {

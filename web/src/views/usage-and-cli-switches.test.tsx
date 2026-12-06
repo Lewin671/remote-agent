@@ -194,6 +194,7 @@ describe("Per-machine CLI switches and entry points", () => {
           kind: NoticeKind.AGENT_DISABLED_FALLBACK,
           severity: NoticeSeverity.INFO,
           action: NoticeActionKind.ENABLE_AGENT,
+          actionLabel: create(TextSchema, { key: "new_session.enable_agent" }),
           targetMachineId: "mac",
           targetAgent: Agent.CLAUDE,
           text: create(TextSchema, { literal: "disabled fallback" }),

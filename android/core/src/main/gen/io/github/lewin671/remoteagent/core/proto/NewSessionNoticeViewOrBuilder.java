@@ -129,4 +129,15 @@ public interface NewSessionNoticeViewOrBuilder extends
    * @return The targetAgent.
    */
   io.github.lewin671.remoteagent.proto.Agent getTargetAgent();
+
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   * @return Whether the actionLabel field is set.
+   */
+  boolean hasActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   * @return The actionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getActionLabel();
 }

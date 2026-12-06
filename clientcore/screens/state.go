@@ -101,6 +101,7 @@ type NewSessionDraft struct {
 	DiskFull             bool
 	ActiveStartRequestID string
 	AutoModeSupported    bool
+	SubmittedSig         string
 }
 
 // HomeFocusKind identifies which top attention focus card Home is tracking.

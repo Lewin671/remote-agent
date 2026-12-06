@@ -327,7 +327,6 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
         render(
             NewTaskModelPanel(
                 vm: ns,
-                settled: ns.settled,
                 blocked: nil,
                 onRetryModels: {},
                 onSelectModel: { _, _, _ in },

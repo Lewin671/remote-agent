@@ -243,16 +243,12 @@ fun NewSessionBox(
     if (picker.open == "model") ComposerPopover(picker, uiText(UiMessages.modelsTitle()), panel = true) {
         NewTaskModelPanel(
             panel = view.modelPanel,
-            machineName = view.machineName,
             selectedModel = cfg.model,
             onSelectModel = { model, effort, standardContext ->
                 remote.coreHost.selectNewSessionModel(model, effort, standardContext)
             },
             onRetryModels = { remote.coreHost.retryNewSessionModels(key) },
             onClose = picker::close,
-            notice = {
-                if (!view.settled) Text(uiText(UiMessages.newSessionReadingPrevious()), style = T.s13, color = p.ink2, modifier = Modifier.testTag("settings-unread"))
-            },
         )
     }
 
@@ -393,7 +389,7 @@ fun CoreProjectSettingsSheet(
                 if (saveError != null) Notice(
                     uiText(saveError.text),
                     tone = NoticeTone.WARN,
-                    action = uiText(UiMessages.commonRetry()),
+                    action = uiText(saveError.actionLabel).ifEmpty { null },
                     onAction = { remote.coreHost.retryNewSessionSaveConfig(projectKey) },
                 )
                 FieldLabel(uiText(UiMessages.newSessionAndroidNewSession()))
@@ -433,35 +429,34 @@ fun CoreProjectSettingsSheet(
                 val modelTitle = if (open.isEmpty() && back == null) UiMessages.projectsAndroidSettings() else UiMessages.modelsTitle()
                 SheetHead(uiText(modelTitle), uiText(UiMessages.commonDone()), onClose, onBack = back)
                 if (blockedPrefsText != null) Notice(blockedPrefsText)
-                if (!view.settled) Hint(uiText(UiMessages.newSessionReadingPrevious()))
                 if (saveError != null) Notice(
                     uiText(saveError.text),
                     tone = NoticeTone.WARN,
-                    action = uiText(UiMessages.commonRetry()),
+                    action = uiText(saveError.actionLabel).ifEmpty { null },
                     onAction = { remote.coreHost.retryNewSessionSaveConfig(projectKey) },
                 )
                 if (back == null) agentSelector()
                 var allModels by remember(view.config.machineId, view.config.agent) { mutableStateOf(false) }
-                val errText = uiText(panel.modelsError)
                 val controlsEnabled = editable && panel.panelEnabled
-                when {
-                    panel.modelsLoading && panel.modelsCount == 0 -> Text(
-                        errText.ifEmpty { uiText(UiMessages.modelsAndroidReadingMachine(name = view.machineName)) },
+                if (panel.modelsError.isCoreTextNotEmpty()) Notice(
+                    uiText(panel.modelsError),
+                    tone = NoticeTone.WARN,
+                    action = uiText(UiMessages.commonRetry()),
+                    onAction = { remote.coreHost.retryNewSessionModels(projectKey) },
+                )
+                when (panel.panelState) {
+                    NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_LOADING -> Text(
+                        uiText(panel.loadingText),
                         style = T.s13,
                         color = p.ink2,
                         modifier = Modifier.padding(vertical = 12.dp),
                     )
-                    errText.isNotEmpty() && panel.modelsCount == 0 -> Notice(
-                        errText,
-                        tone = NoticeTone.WARN,
-                        action = uiText(UiMessages.commonRetry()),
-                        onAction = { remote.coreHost.retryNewSessionModels(projectKey) },
-                    )
+                    NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_ERROR -> Unit
                     else -> {
                         val shownModels = if (allModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                         SheetList {
                             ListItem(
-                                uiText(panel.defaultModelLabel).ifEmpty { uiText(UiMessages.modelsDefault()) },
+                                uiText(panel.defaultModelLabel),
                                 checked = panel.defaultModelChecked,
                                 enabled = controlsEnabled,
                                 last = shownModels.isEmpty(),
@@ -479,17 +474,20 @@ fun CoreProjectSettingsSheet(
                             }
                         }
                         if (!allModels && shownModels.size < panel.modelsCount) AllModels { allModels = true }
-                        if (panel.effortChoicesCount > 1) {
-                            FieldLabel(uiText(panel.effortTitle).ifEmpty { uiText(UiMessages.modelsEffort()) })
-                            ChoiceGrid(panel.effortChoicesList, panel.selectedEffort, controlsEnabled) { effort ->
-                                remote.coreHost.selectNewSessionModel(view.config.model, effort, null)
+                        when {
+                            panel.effortNote.isCoreTextNotEmpty() -> Hint(uiText(panel.effortNote))
+                            panel.effortChoicesCount > 0 -> {
+                                FieldLabel(uiText(panel.effortTitle))
+                                ChoiceGrid(panel.effortChoicesList, panel.selectedEffort, controlsEnabled) { effort ->
+                                    remote.coreHost.selectNewSessionModel(view.config.model, effort, null)
+                                }
                             }
                         }
                     }
                 }
                 if (panel.supportsContextWindow) {
                     FieldLabel(uiText(UiMessages.modelsContextWindow()))
-                    if (panel.contextFixed) Hint(uiText(panel.contextNote).ifEmpty { uiText(UiMessages.modelsStandardOnly()) })
+                    if (panel.contextFixed) Hint(uiText(panel.contextNote))
                     else Segmented(
                         listOf(uiText(UiMessages.modelsExtendedWindow()), uiText(UiMessages.modelsStandardWindow())),
                         if (panel.standardContext) 1 else 0,
@@ -537,19 +535,7 @@ internal fun NewSessionNoticeRow(
         NoticeSeverity.NOTICE_SEVERITY_WARN -> NoticeTone.WARN
         else -> NoticeTone.PLAIN
     }
-    val actionLabel = when (n.action) {
-        NoticeActionKind.NOTICE_ACTION_KIND_RETRY_START,
-        NoticeActionKind.NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG,
-        NoticeActionKind.NOTICE_ACTION_KIND_RETRY_READ_SETTINGS -> uiText(UiMessages.commonRetry())
-        NoticeActionKind.NOTICE_ACTION_KIND_ABANDON_START -> uiText(UiMessages.newSessionAndroidAbandon())
-        NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MACHINE -> uiText(UiMessages.newSessionChangeMachine())
-        NoticeActionKind.NOTICE_ACTION_KIND_CHANGE_MODEL -> uiText(UiMessages.newSessionChangeModel())
-        NoticeActionKind.NOTICE_ACTION_KIND_OPEN_MACHINE_SETTINGS -> uiText(UiMessages.newSessionChangeDefaults())
-        NoticeActionKind.NOTICE_ACTION_KIND_READD_PROJECT -> uiText(UiMessages.projectsAddAgain())
-        NoticeActionKind.NOTICE_ACTION_KIND_OPEN_DISK_USAGE -> uiText(UiMessages.machineStatusTitle())
-        NoticeActionKind.NOTICE_ACTION_KIND_ENABLE_AGENT -> uiText(UiMessages.newSessionEnableAgent())
-        else -> null
-    }
+    val actionLabel = uiText(n.actionLabel).ifEmpty { null }
     if (n.kind == io.github.lewin671.remoteagent.core.proto.NoticeKind.NOTICE_KIND_DISK_FULL) {
         DiskFullCard(
             onUsage = { onAction(NoticeActionKind.NOTICE_ACTION_KIND_OPEN_DISK_USAGE) },

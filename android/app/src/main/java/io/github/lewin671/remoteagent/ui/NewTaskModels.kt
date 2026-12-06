@@ -103,11 +103,10 @@ internal fun NewTaskTools(
         view.availableAgentsCount > 1 && it != Agent.AGENT_UNSPECIFIED && it != Agent.UNRECOGNIZED
     }
     val prefix = if (view.availableAgentsCount <= 1 && view.agentName.isNotEmpty()) "${view.agentName} · " else ""
-    val modelName = uiText(view.modelLabel).ifEmpty { uiText(UiMessages.newSessionDefaultModel()) }
     NewTaskToolsRow(
         agent = agent,
         agentTitle = view.agentName,
-        model = modelName,
+        model = uiText(view.modelLabel),
         effort = view.effortLabel,
         prefix = prefix,
         modelOpen = modelOpen,
@@ -182,12 +181,10 @@ internal fun shouldPinModelControls(bodyHeight: Int, controlsHeight: Int, rowHei
 @Composable
 internal fun ColumnScope.NewTaskModelPanel(
     panel: NewSessionModelPanelView,
-    machineName: String,
     selectedModel: String,
     onSelectModel: (model: String, effort: String, standardContext: Boolean?) -> Unit,
     onRetryModels: () -> Unit,
     onClose: () -> Unit,
-    notice: @Composable () -> Unit = {},
 ) {
     val enabled = panel.panelEnabled
     var all by remember { mutableStateOf(false) }
@@ -221,19 +218,20 @@ internal fun ColumnScope.NewTaskModelPanel(
                 with(density) { 8.dp.roundToPx() },
             )
             Column(Modifier.verticalScroll(scroll).testTag(if (all) "new-model-all" else "new-model-main")) {
-                Box(Modifier.onSizeChanged { noticeHeight = it.height }) { notice() }
-                when {
-                    panel.modelsError.isCoreTextNotEmpty() && panel.modelsCount == 0 -> Notice(
+                Box(Modifier.onSizeChanged { noticeHeight = it.height }) {
+                    if (panel.modelsError.isCoreTextNotEmpty()) Notice(
                         uiText(panel.modelsError),
                         tone = NoticeTone.WARN,
                         action = uiText(UiMessages.commonRetry()),
                         onAction = onRetryModels,
                     )
-                    panel.modelsLoading && panel.modelsCount == 0 -> Box(Modifier.fillMaxWidth().height(120.dp)) {
-                        Text(uiText(UiMessages.modelsAndroidReadingMachine(name = machineName)), style = T.s13, color = pal.ink2)
+                }
+                when (panel.panelState) {
+                    NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_LOADING -> Box(Modifier.fillMaxWidth().height(120.dp)) {
+                        Text(uiText(panel.loadingText), style = T.s13, color = pal.ink2)
                     }
+                    NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_ERROR -> Unit
                     else -> {
-                        val activeOption = panel.modelsList.firstOrNull { it.checked }
                         if (!all) Column(
                             Modifier
                                 .onSizeChanged { controlsHeight = it.height }
@@ -243,10 +241,10 @@ internal fun ColumnScope.NewTaskModelPanel(
                                 .testTag("new-model-controls"),
                         ) {
                             when {
-                                activeOption != null && activeOption.fixedEffortNote.isCoreTextNotEmpty() ->
-                                    Text(uiText(activeOption.fixedEffortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
-                                panel.effortChoicesCount > 1 -> {
-                                    Text(uiText(panel.effortTitle).ifEmpty { uiText(UiMessages.modelsEffort()) }, style = T.s12, color = pal.ink2)
+                                panel.effortNote.isCoreTextNotEmpty() ->
+                                    Text(uiText(panel.effortNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
+                                panel.effortChoicesCount > 0 -> {
+                                    Text(uiText(panel.effortTitle), style = T.s12, color = pal.ink2)
                                     ModelSegments(panel.effortChoicesList, panel.selectedEffort, enabled) { effort ->
                                         onSelectModel(selectedModel, effort, null)
                                     }
@@ -254,7 +252,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                             }
                             if (panel.supportsContextWindow) {
                                 if (panel.contextFixed) {
-                                    Text(uiText(panel.contextNote).ifEmpty { uiText(UiMessages.modelsStandardOnly()) }, style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
+                                    Text(uiText(panel.contextNote), style = T.s13, color = pal.ink2, modifier = Modifier.padding(vertical = 4.dp))
                                 } else {
                                     Text(uiText(UiMessages.modelsContextWindow()), style = T.s12, color = pal.ink2, modifier = Modifier.padding(top = 4.dp))
                                     ModelSegments(
@@ -276,7 +274,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                             }
                             Column(Modifier.selectableGroup()) {
                                 ModelPanelRow(
-                                    uiText(panel.defaultModelLabel).ifEmpty { uiText(UiMessages.modelsDefault()) },
+                                    uiText(panel.defaultModelLabel),
                                     panel.defaultModelChecked,
                                     enabled,
                                     Modifier.onSizeChanged { rowHeight = it.height },

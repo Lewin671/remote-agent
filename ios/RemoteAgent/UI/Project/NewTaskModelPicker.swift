@@ -14,7 +14,6 @@ struct NewTaskPanelAnchors: PreferenceKey {
 /// Core-rendered composer model panel (`PBCoreNewSessionModelPanelView`).
 struct NewTaskModelPanel: View {
     let vm: PBCoreNewSessionViewModel
-    let settled: Bool
     let blocked: String?
     let onRetryModels: () -> Void
     let onSelectModel: (_ slug: String, _ effort: String, _ standardContext: Bool?) -> Void
@@ -27,6 +26,7 @@ struct NewTaskModelPanel: View {
     var body: some View {
         let panel = vm.modelPanel
         let errorText = panel.modelsError.rendered()
+        let controlsDisabled = !panel.panelEnabled || blocked != nil
         NewTaskPanelLayout {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -46,20 +46,15 @@ struct NewTaskModelPanel: View {
                 .frame(minHeight: 44)
                 .accessibilityFocused($announced)
                 if let blocked { Banner(blocked).padding(.bottom, 8) }
-                if !settled { Hint(L10n.newSessionReadingPrevious()) }
+                if !errorText.isEmpty {
+                    Banner(errorText, tone: .warn, action: L10n.commonRetry(), onAction: onRetryModels)
+                        .padding(.bottom, panel.panelState == .ready ? 8 : 0)
+                }
             }
-            if !errorText.isEmpty {
-                Banner(
-                    L10n.modelsIosLoadFailed(agent: vm.agentName, reason: errorText),
-                    tone: .warn,
-                    action: L10n.commonRetry(),
-                    onAction: onRetryModels
-                )
-                .frame(height: 120, alignment: .top)
-            } else if panel.modelsLoading && panel.models.isEmpty {
-                LoadingRow(L10n.modelsIosReadingMachine(name: vm.machineName), inset: 0)
+            if panel.panelState == .loading {
+                LoadingRow(panel.loadingText.rendered(), inset: 0)
                     .frame(height: 120, alignment: .top)
-            } else {
+            } else if panel.panelState != .error {
                 let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
                 let more = !allModels && shown.count < panel.models.count
                 ScrollView {
@@ -67,7 +62,7 @@ struct NewTaskModelPanel: View {
                         if !allModels {
                             controls(panel)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .disabled(!settled || blocked != nil)
+                                .disabled(controlsDisabled)
                                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { controlsHeight = $0 }
                                 .background(DS.popover)
                                 .visualEffect { effect, geometry in
@@ -80,7 +75,7 @@ struct NewTaskModelPanel: View {
                                 .zIndex(1)
                         }
                         modelRows(panel, shown: shown, more: more)
-                            .disabled(!settled || blocked != nil)
+                            .disabled(controlsDisabled)
                     }
                 }
                 .id(allModels)
@@ -133,14 +128,12 @@ struct NewTaskModelPanel: View {
 
     @ViewBuilder private func controls(_ panel: PBCoreNewSessionModelPanelView) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            if !panel.effortChoices.isEmpty {
-                if panel.effortChoices.count == 1 {
-                    Text(L10n.modelsFixedEffort(effort: panel.effortChoices[0])).font(.footnote).ink(DS.ink2).padding(.vertical, 4)
-                } else {
-                    Text(L10n.modelsEffort()).font(.caption).ink(DS.ink2)
-                    NewTaskModelSegments(items: panel.effortChoices, selected: panel.selectedEffort) { effort in
-                        onSelectModel(vm.config.model, effort, nil)
-                    }
+            if panel.hasEffortNote {
+                Text(panel.effortNote.rendered()).font(.footnote).ink(DS.ink2).padding(.vertical, 4)
+            } else if !panel.effortChoices.isEmpty {
+                Text(panel.effortTitle.rendered()).font(.caption).ink(DS.ink2)
+                NewTaskModelSegments(items: panel.effortChoices, selected: panel.selectedEffort) { effort in
+                    onSelectModel(vm.config.model, effort, nil)
                 }
             }
             if panel.supportsContextWindow {
@@ -236,7 +229,7 @@ struct NewTaskModelSummary: Equatable {
     }
 
     init(vm: PBCoreNewSessionViewModel) {
-        self.model = vm.modelLabel.rendered().or(L10n.newSessionDefaultModel())
+        self.model = vm.modelLabel.rendered()
         self.effort = vm.effortLabel
         let singleAgent = vm.availableAgents.count <= 1
         self.prefix = singleAgent && !vm.agentName.isEmpty ? vm.agentName + " · " : ""

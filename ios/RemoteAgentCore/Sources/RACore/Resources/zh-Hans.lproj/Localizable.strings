@@ -527,9 +527,7 @@
 "models_extended_window" = "1M";
 "models_fixed_effort" = "推理强度固定为 %1$@";
 "models_ios_choose_hint" = "选择模型和推理强度";
-"models_ios_load_failed" = "没能读取模型列表，会用 %1$@ 自己的默认模型：%2$@";
 "models_ios_picker" = "模型选择";
-"models_ios_reading_machine" = "读取 %1$@ 的设置…";
 "models_load_failed_reason" = "没能读取模型列表，会用 %1$@ 自己的默认模型：%2$@";
 "models_reading_machine" = "读取 %1$@ 的设置…";
 "models_standard_only" = "标准 200k · 这个模型只有标准窗口";

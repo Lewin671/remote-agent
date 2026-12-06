@@ -2,6 +2,8 @@ package screens
 
 import (
 	"slices"
+	"strconv"
+	"strings"
 
 	attdomain "github.com/Lewin671/remote-agent/clientcore/domain/attachments"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -70,6 +72,41 @@ func defaultModeView(dm lists.DefaultMode, agent v1.Agent) *corev1.DefaultModeIn
 		Varies: dm.Varies,
 		Label:  label,
 	}
+}
+
+// BuildNewSessionStartSig computes the comparable signature of a submitted new-session draft.
+func BuildNewSessionStartSig(prompt string, cfg lists.StartConfig, draftView *corev1.AttachmentDraftView) string {
+	var b strings.Builder
+	b.WriteString(strings.TrimSpace(prompt))
+	b.WriteByte(0)
+	b.WriteString(cfg.MachineID)
+	b.WriteByte(0)
+	b.WriteString(strconv.Itoa(int(lists.EffectiveAgent(cfg.Agent))))
+	b.WriteByte(0)
+	b.WriteString(cfg.Model)
+	b.WriteByte(0)
+	b.WriteString(cfg.Effort)
+	b.WriteByte(0)
+	if cfg.StandardContext {
+		b.WriteByte('1')
+	}
+	b.WriteByte(0)
+	b.WriteString(strconv.Itoa(int(cfg.Mode)))
+	if draftView != nil {
+		b.WriteByte(0)
+		if draftView.Original {
+			b.WriteByte('1')
+		}
+		for _, it := range draftView.Items {
+			if it != nil {
+				b.WriteByte(0)
+				b.WriteString(it.ItemId)
+				b.WriteByte(':')
+				b.WriteString(strconv.Itoa(int(it.State)))
+			}
+		}
+	}
+	return b.String()
 }
 
 func clampRunes(s string, max int) string {
@@ -422,6 +459,21 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		})
 	}
 
+	for _, n := range notices {
+		if idx := int(n.Action); idx >= 0 && idx < len(noticeActionLabels) && noticeActionLabels[idx] != "" && n.ActionLabel == nil {
+			n.ActionLabel = text.Msg(noticeActionLabels[idx])
+		}
+	}
+
+	var draftView *corev1.AttachmentDraftView
+	if st != nil && st.DraftViewFn != nil && key != "" {
+		draftView = st.DraftViewFn(&corev1.DraftScope{
+			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION,
+			Id:   key,
+		})
+	}
+	changedSinceFrozen := frozen && draft != nil && draft.SubmittedSig != "" && BuildNewSessionStartSig(prompt, cfg, draftView) != draft.SubmittedSig
+
 	canStart := true
 	var disabledReason *corev1.Text
 	switch {
@@ -446,7 +498,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	case hidden:
 		canStart = false
 		disabledReason = text.Msg(text.KeyNewSessionRemovedBlocked)
-	case draft != nil && draft.Expired:
+	case draft != nil && draft.Expired && !changedSinceFrozen:
 		canStart = false
 		disabledReason = text.Msg(text.KeyNewSessionExpiredStart)
 	case busy:
@@ -501,15 +553,12 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		prefsBlockedReason = text.Msg(text.KeyCommonLoading)
 	}
 
-	modelPanel := buildModelPanelView(st, cfg, modelsResp, hasModels, modelsLoading, modelsErrText, modelsErr, pickedModel, efforts, selectedEffort, defaultModelLabel, frozen, busy, machineOnline)
-
-	var draftView *corev1.AttachmentDraftView
-	if st != nil && st.DraftViewFn != nil && key != "" {
-		draftView = st.DraftViewFn(&corev1.DraftScope{
-			Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION,
-			Id:   key,
-		})
+	modelPanel := buildModelPanelView(st, cfg, modelsResp, hasModels, modelsLoading, modelsErrText, modelsErr, pickedModel, efforts, selectedEffort, defaultModelLabel, res.Settled, frozen && !changedSinceFrozen, busy, machineOnline)
+	effortLabel := ""
+	if len(efforts) > 1 {
+		effortLabel = selectedEffort
 	}
+
 	return &corev1.NewSessionViewModel{
 		ProjectSelectable: projectSelectable,
 		ProjectKey:        key,
@@ -534,7 +583,7 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 		AgentName:                agentCap.Name,
 		AvailableAgents:          agentOpts,
 		ModelLabel:               modelLabel,
-		EffortLabel:              selectedEffort,
+		EffortLabel:              effortLabel,
 		DefaultMode:              dmView,
 		LocationText:             locationText,
 		Notices:                  notices,
@@ -565,6 +614,19 @@ func BuildNewSession(st *State, projectKey string) *corev1.NewSessionViewModel {
 	}
 }
 
+var noticeActionLabels = [...]string{
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_RETRY_START:           text.KeyCommonRetry,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_RETRY_READ_SETTINGS:   text.KeyCommonRetry,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_ABANDON_START:         text.KeyNewSessionAbandonStart,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MACHINE:        text.KeyNewSessionChangeMachine,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_CHANGE_MODEL:          text.KeyNewSessionChangeModel,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_OPEN_MACHINE_SETTINGS: text.KeyNewSessionChangeDefaults,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_RETRY_SAVE_CONFIG:     text.KeyNewSessionRetrySave,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_READD_PROJECT:         text.KeyProjectsAddAgain,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_OPEN_DISK_USAGE:       text.KeyMachineStatusTitle,
+	corev1.NoticeActionKind_NOTICE_ACTION_KIND_ENABLE_AGENT:          text.KeyNewSessionEnableAgent,
+}
+
 func buildModelPanelView(
 	st *State,
 	cfg lists.StartConfig,
@@ -577,6 +639,7 @@ func buildModelPanelView(
 	efforts []string,
 	selectedEffort string,
 	defaultModelLabel *corev1.Text,
+	settled bool,
 	frozen bool,
 	busy bool,
 	machineOnline bool,
@@ -606,21 +669,37 @@ func buildModelPanelView(
 	}
 	markFoldedModelOptions(modelList, modelViews)
 
-	var errText *corev1.Text
-	if hasReason(modelsErrText, modelsErr) {
+	var errText, loadingText *corev1.Text
+	if !modelsLoading && hasReason(modelsErrText, modelsErr) {
 		errText = text.Msg(text.KeyModelsLoadFailedReason, text.Str("agent", agentCap.Name), reasonArg("reason", modelsErrText, modelsErr))
-	} else if modelsLoading {
-		machine := findMachine(st, cfg.MachineID)
-		errText = text.Msg(text.KeyModelsReadingMachine, text.Str("name", lists.MachineName(machine, cfg.MachineID)))
+	}
+	panelState := corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_READY
+	switch {
+	case !settled:
+		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_LOADING
+		loadingText = text.Msg(text.KeyNewSessionReadingPrevious)
+	case modelsLoading && len(modelViews) == 0:
+		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_LOADING
+		if name := lists.MachineName(findMachine(st, cfg.MachineID), cfg.MachineID); name != "" {
+			loadingText = text.Msg(text.KeyModelsReadingMachine, text.Str("name", name))
+		} else {
+			loadingText = text.Msg(text.KeyNewSessionReadingSettings)
+		}
+	case errText != nil && len(modelViews) == 0:
+		panelState = corev1.NewSessionModelPanelState_NEW_SESSION_MODEL_PANEL_STATE_ERROR
 	}
 
-	var effortTitle *corev1.Text
-	if len(efforts) > 0 {
+	var effortChoices []string
+	var effortTitle, effortNote *corev1.Text
+	if len(efforts) > 1 {
+		effortChoices = efforts
 		if cfg.Effort == "" {
 			effortTitle = text.Msg(text.KeyModelsEffortDefault)
 		} else {
 			effortTitle = text.Msg(text.KeyModelsEffort)
 		}
+	} else if len(efforts) == 1 {
+		effortNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", efforts[0]))
 	}
 
 	showCtx := agentCap.StandardContextOption
@@ -675,21 +754,23 @@ func buildModelPanelView(
 	canSelectAuto := !lists.AutoUnavailable(modelList, hasModels, cfg.Model)
 
 	return &corev1.NewSessionModelPanelView{
-		ModelsLoading:         modelsLoading,
 		ModelsError:           errText,
 		DefaultModelLabel:     defaultModelLabel,
 		DefaultModelChecked:   cfg.Model == "",
 		Models:                modelViews,
-		EffortChoices:         efforts,
+		EffortChoices:         effortChoices,
 		SelectedEffort:        selectedEffort,
 		EffortTitle:           effortTitle,
 		SupportsContextWindow: showCtx,
 		ContextFixed:          ctxFixed,
 		StandardContext:       cfg.StandardContext || ctxFixed,
 		ContextNote:           ctxNote,
-		PanelEnabled:          !busy && !frozen && machineOnline,
+		PanelEnabled:          settled && !busy && !frozen && machineOnline,
 		MachineChoices:        machineChoices,
 		CanSelectAutoMode:     canSelectAuto,
+		PanelState:            panelState,
+		LoadingText:           loadingText,
+		EffortNote:            effortNote,
 	}
 }
 

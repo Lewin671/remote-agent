@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { renderText } from "../core/text";
-import type { NewSessionModelPanelView } from "../gen/remoteagent/core/v1/new_session_view_pb";
+import { NewSessionModelPanelState, type NewSessionModelPanelView } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import { Check, ChevronLeft, ChevronRight } from "../icons";
 import { Banner, Segmented } from "../ui";
 
@@ -28,11 +28,9 @@ function ModelPanelBody({ children }: { children: ReactNode }) {
 }
 
 /** Only new-task panels use this layout. Settings and schedules retain theirs. */
-export function NewTaskModelPanel({ panel, selectedModel, configEffort, settled = true, onSelectModel, onRetryModels, onClose }: {
+export function NewTaskModelPanel({ panel, selectedModel, onSelectModel, onRetryModels, onClose }: {
   panel: NewSessionModelPanelView;
   selectedModel: string;
-  configEffort: string;
-  settled?: boolean;
   onSelectModel: (model: string, effort: string, standardContext?: boolean) => void;
   onRetryModels: () => void;
   onClose: () => void;
@@ -40,9 +38,15 @@ export function NewTaskModelPanel({ panel, selectedModel, configEffort, settled 
   const [all, setAll] = useState(false);
   const list = panel.models;
   const shown = all ? list : list.filter((m) => !m.hiddenWhenFolded);
-  const enabled = settled && panel.panelEnabled;
-  const hasError = !panel.modelsLoading && !!panel.modelsError;
-  const loading = !settled || (panel.modelsLoading && list.length === 0);
+  const enabled = panel.panelEnabled;
+  const errMsg = renderText(panel.modelsError);
+  const loadMsg = renderText(panel.loadingText);
+  const effortTitle = renderText(panel.effortTitle);
+  const effortNote = renderText(panel.effortNote);
+  const contextNote = renderText(panel.contextNote);
+  const defaultModel = renderText(panel.defaultModelLabel);
+  const isLoading = panel.panelState === NewSessionModelPanelState.LOADING;
+  const isReady = !isLoading && panel.panelState !== NewSessionModelPanelState.ERROR;
   const pick = (slug: string) => { onSelectModel(slug, ""); setAll(false); };
   const options = (values: readonly string[]) => values.map((value) => ({ value, label: value, disabled: !enabled }));
   return (
@@ -51,24 +55,21 @@ export function NewTaskModelPanel({ panel, selectedModel, configEffort, settled 
         {all ? <button className="model-back" onClick={() => setAll(false)} aria-label={t("models.back")}><ChevronLeft />{t("models.all")}</button> : <b>{t("models.title")}</b>}
         <button className="side-act" onClick={onClose}>{t("common.done")}</button>
       </div>
-      {hasError && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{renderText(panel.modelsError)}</Banner>}
-      {loading ? (
-        <div className="model-loading hint">{!settled ? t("new_session.reading_previous") : renderText(panel.modelsError) || t("new_session.reading_settings")}</div>
-      ) : (list.length > 0 || !hasError) && (
+      {errMsg && <Banner kind="warn" action={t("common.retry")} onAction={onRetryModels}>{errMsg}</Banner>}
+      {isLoading && <div className="model-loading hint">{loadMsg}</div>}
+      {isReady && (
         <ModelPanelBody key={all ? "all" : "main"}>
           {!all && (
             <div className="model-controls">
-              {panel.effortChoices.length > 1 && (
+              {panel.effortChoices.length > 0 && (
                 <>
-                  <div className="fl">{renderText(panel.effortTitle) || (configEffort ? t("models.effort") : t("models.effort_default"))}</div>
-                  <Segmented className="full" label={t("models.effort")} value={configEffort} onChange={(effort) => onSelectModel(selectedModel, effort)} options={options(panel.effortChoices)} />
+                  <div className="fl">{effortTitle}</div>
+                  <Segmented className="full" label={t("models.effort")} value={panel.selectedEffort} onChange={(effort) => onSelectModel(selectedModel, effort)} options={options(panel.effortChoices)} />
                 </>
               )}
-              {panel.effortChoices.length === 1 && (
-                <div className="hint">{configEffort ? t("models.fixed_effort", { effort: configEffort }) : t("models.effort_default")}</div>
-              )}
+              {effortNote && <div className="hint">{effortNote}</div>}
               {panel.supportsContextWindow && (panel.contextFixed ? (
-                <div className="hint">{renderText(panel.contextNote) || t("models.standard_only")}</div>
+                <div className="hint">{contextNote}</div>
               ) : (
                 <>
                   <div className="fl">{t("models.context_window")}</div>
@@ -76,7 +77,7 @@ export function NewTaskModelPanel({ panel, selectedModel, configEffort, settled 
                     className="full"
                     label={t("models.context_window")}
                     value={panel.standardContext ? "standard" : "extended"}
-                    onChange={(value) => onSelectModel(selectedModel, configEffort, value === "standard")}
+                    onChange={(value) => onSelectModel(selectedModel, panel.selectedEffort, value === "standard")}
                     options={[{ value: "extended", label: t("models.extended_window"), disabled: !enabled }, { value: "standard", label: t("models.standard_window"), disabled: !enabled }]}
                   />
                 </>
@@ -86,7 +87,7 @@ export function NewTaskModelPanel({ panel, selectedModel, configEffort, settled 
           <div className="model-list-scroll">
             <div className="list" role="group" aria-label={t("models.title")}>
               <button className="mi" disabled={!enabled} aria-pressed={panel.defaultModelChecked} onClick={() => pick("")}>
-                <span className="mt">{renderText(panel.defaultModelLabel) || t("models.default")}</span>
+                <span className="mt">{defaultModel}</span>
                 {panel.defaultModelChecked && <span className="ck"><Check /></span>}
               </button>
               {shown.map((m) => (

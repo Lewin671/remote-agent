@@ -527,9 +527,7 @@
 "models_extended_window" = "1M";
 "models_fixed_effort" = "Reasoning effort is fixed at %1$@";
 "models_ios_choose_hint" = "Choose model and reasoning effort";
-"models_ios_load_failed" = "Could not load models. Using %1$@’s own default model: %2$@";
 "models_ios_picker" = "Model selection";
-"models_ios_reading_machine" = "Reading settings from %1$@…";
 "models_load_failed_reason" = "Could not load models. Using %1$@’s own default model: %2$@";
 "models_reading_machine" = "Reading settings from %1$@…";
 "models_standard_only" = "Standard 200k · This model only supports the standard window";

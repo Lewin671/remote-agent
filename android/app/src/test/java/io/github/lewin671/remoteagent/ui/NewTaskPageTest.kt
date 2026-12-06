@@ -44,6 +44,7 @@ import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.RemoteState
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ModelOptionView
+import io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelState
 import io.github.lewin671.remoteagent.core.proto.NewSessionModelPanelView
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
@@ -315,6 +316,7 @@ class NewTaskPageTest {
 
     @Test fun effortAndContextStayFixedWhileModelListScrolls() {
         val panel = NewSessionModelPanelView.newBuilder()
+            .setPanelState(NewSessionModelPanelState.NEW_SESSION_MODEL_PANEL_STATE_READY)
             .setPanelEnabled(true)
             .setDefaultModelLabel(CoreText.newBuilder().setKey(UiMessages.modelsDefault().key))
             .addAllModels(
@@ -329,12 +331,13 @@ class NewTaskPageTest {
             )
             .addAllEffortChoices(listOf("low", "medium", "high"))
             .setSelectedEffort("medium")
+            .setEffortTitle(CoreText.newBuilder().setKey(UiMessages.modelsEffort().key))
             .setSupportsContextWindow(true)
             .build()
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 Column(Modifier.width(360.dp).height(320.dp)) {
-                    NewTaskModelPanel(panel, "test computer", "first", { _, _, _ -> }, {}, {})
+                    NewTaskModelPanel(panel, "first", { _, _, _ -> }, {}, {})
                 }
             }
         }

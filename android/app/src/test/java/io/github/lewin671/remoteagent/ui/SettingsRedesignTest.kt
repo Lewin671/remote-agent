@@ -714,6 +714,7 @@ class SettingsRedesignTest {
             .setSeverity(NoticeSeverity.NOTICE_SEVERITY_WARN)
             .setText(lit("Codex 已在这台电脑关闭"))
             .setAction(NoticeActionKind.NOTICE_ACTION_KIND_ENABLE_AGENT)
+            .setActionLabel(Text.newBuilder().setKey(UiMessages.newSessionEnableAgent().key))
             .setTargetMachineId("m1")
             .setTargetAgent(Agent.AGENT_CODEX)
             .build()

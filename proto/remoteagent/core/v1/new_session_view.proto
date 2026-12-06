@@ -89,6 +89,7 @@ message NewSessionNoticeView {
   repeated OfflineMachineChoiceView draft_choices = 9;
   Text draft_none_text = 10;
   remoteagent.v1.Agent target_agent = 11;
+  Text action_label = 12;
 }
 
 message AgentOptionView {
@@ -117,8 +118,16 @@ message MachineChoiceView {
   string disambiguator = 6;
 }
 
+enum NewSessionModelPanelState {
+  NEW_SESSION_MODEL_PANEL_STATE_UNSPECIFIED = 0;
+  NEW_SESSION_MODEL_PANEL_STATE_LOADING = 1;
+  NEW_SESSION_MODEL_PANEL_STATE_ERROR = 2;
+  NEW_SESSION_MODEL_PANEL_STATE_READY = 3;
+}
+
 message NewSessionModelPanelView {
-  bool models_loading = 1;
+  reserved 1;
+  reserved "models_loading";
   Text models_error = 2;
   Text default_model_label = 3;
   bool default_model_checked = 4;
@@ -133,6 +142,9 @@ message NewSessionModelPanelView {
   bool panel_enabled = 13;
   repeated MachineChoiceView machine_choices = 14;
   bool can_select_auto_mode = 15;
+  NewSessionModelPanelState panel_state = 16;
+  Text loading_text = 17;
+  Text effort_note = 18;
 }
 
 message NewSessionViewModel {

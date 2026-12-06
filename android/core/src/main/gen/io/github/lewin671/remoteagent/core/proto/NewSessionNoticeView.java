@@ -550,6 +550,54 @@ public  final class NewSessionNoticeView extends
     targetAgent_ = 0;
   }
 
+  public static final int ACTION_LABEL_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text actionLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasActionLabel() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getActionLabel() {
+    return actionLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : actionLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    actionLabel_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (actionLabel_ != null &&
+        actionLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      actionLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(actionLabel_).mergeFrom(value).buildPartial();
+    } else {
+      actionLabel_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+   */
+  private void clearActionLabel() {
+    actionLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.NewSessionNoticeView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1198,6 +1246,53 @@ public  final class NewSessionNoticeView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasActionLabel() {
+      return instance.hasActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getActionLabel() {
+      return instance.getActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+     */
+    public Builder setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setActionLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+     */
+    public Builder setActionLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setActionLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+     */
+    public Builder mergeActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeActionLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 12 [json_name = "actionLabel"];</code>
+     */
+    public Builder clearActionLabel() {  copyOnWrite();
+      instance.clearActionLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.NewSessionNoticeView)
   }
   @java.lang.Override
@@ -1227,11 +1322,12 @@ public  final class NewSessionNoticeView extends
             io.github.lewin671.remoteagent.core.proto.OfflineMachineChoiceView.class,
             "draftNoneText_",
             "targetAgent_",
+            "actionLabel_",
           };
           java.lang.String info =
-              "\u0000\u000b\u0000\u0001\u0001\u000b\u000b\u0000\u0001\u0000\u0001\f\u0002\f\u0003" +
-              "\u1009\u0000\u0004\f\u0005\u0208\u0006\u0007\u0007\u1009\u0001\b\u1009\u0002\t\u001b" +
-              "\n\u1009\u0003\u000b\f";
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
+              "\u0004\f\u0005\u0208\u0006\u0007\u0007\u1009\u0001\b\u1009\u0002\t\u001b\n\u1009" +
+              "\u0003\u000b\f\f\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -62,6 +62,9 @@ struct NewSessionBox: View {
             onAbandonStart: {
                 context.dispatch { $0.navigation.newSessionAbandonStart.projectKey = vm.projectKey }
             },
+            onReaddProject: {
+                context.dispatch { $0.navigation.projectAdd.path = projectKey }
+            },
             onSelectModel: { slug, effort, standardContext in
                 context.dispatch {
                     $0.navigation.newSessionSelectModel = .with {
@@ -139,6 +142,7 @@ struct NewSessionContent: View {
     var onRetryModels: () -> Void = {}
     var onRetrySaveConfig: () -> Void = {}
     var onAbandonStart: () -> Void = {}
+    var onReaddProject: () -> Void = {}
     var onSelectModel: (_ slug: String, _ effort: String, _ standardContext: Bool?) -> Void = { _, _, _ in }
     var onSubmit: () -> Void = {}
     var onMachine: () -> Void = {}
@@ -313,7 +317,6 @@ struct NewSessionContent: View {
                         if modelOpen {
                             NewTaskModelPanel(
                                 vm: vm,
-                                settled: vm.settled,
                                 blocked: vm.prefsBlocked ? vm.prefsBlockedReason.rendered() : nil,
                                 onRetryModels: onRetryModels,
                                 onSelectModel: onSelectModel,
@@ -399,71 +402,43 @@ struct NewSessionContent: View {
             .padding(.horizontal, 12).padding(.vertical, 9)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.group, style: .continuous))
+        } else if n.kind == .readingPrevious {
+            EarlierTail(message, retry: false)
+                .padding(.horizontal, 4)
+                .accessibilityIdentifier("settings-unread")
+        } else if n.kind == .starting {
+            Banner(message, icon: Mark.progress)
+        } else if n.kind == .diskFull {
+            LaunchFailedCard(
+                onUsage: { onMachineStatus(n.targetMachineID.or(vm.config.machineID)) },
+                onRetry: n.action == .retryStart && canSend ? onSubmit : nil
+            )
         } else {
-            switch n.kind {
-            case .readingPrevious:
-                EarlierTail(message, retry: false)
-                    .padding(.horizontal, 4)
-                    .accessibilityIdentifier("settings-unread")
-            case .starting:
-                Banner(message, icon: Mark.progress)
-            case .diskFull:
-                LaunchFailedCard(
-                    onUsage: { onMachineStatus(n.targetMachineID) },
-                    onRetry: canSend ? onSubmit : nil
-                )
-            case .unknownStart:
-                Banner(message, tone: .warn, action: L10n.newSessionIosAbandon(), onAction: onAbandonStart)
-            case .failed:
-                Banner(message, tone: .error, action: canSend ? L10n.commonRetry() : nil, onAction: onSubmit)
-            case .missingAgent:
-                Banner(message, action: L10n.newSessionChangeMachine(), onAction: onMachine)
-            case .autoUnavailable:
-                if n.action == .changeModel {
-                    Banner(message, tone: .warn, action: L10n.newSessionChangeModel()) {
-                        if let sheet { sheet.modelOpen = true } else { onModel() }
-                    }
-                } else {
-                    Banner(message, tone: .warn, action: L10n.newSessionChangeDefaults()) {
-                        onMachineSettings(n.targetMachineID)
-                    }
-                }
-            case .configSaveError:
-                Banner(message, tone: .error, action: L10n.commonRetry(), onAction: onRetrySaveConfig)
-            case .agentDisabledFallback:
-                if n.action == .enableAgent {
-                    Banner(message, tone: .plain, action: L10n.newSessionEnableAgent()) {
-                        let machineID = n.targetMachineID.isEmpty ? vm.config.machineID : n.targetMachineID
-                        if let onEnableAgent {
-                            onEnableAgent(machineID, n.targetAgent)
-                        } else {
-                            onMachineSettings(machineID)
-                        }
-                    }
-                } else {
-                    Banner(message, tone: .plain)
-                }
-            default:
-                if n.action == .enableAgent {
-                    Banner(message, tone: n.severity == .error ? .error : n.severity == .warn ? .warn : .plain, action: L10n.newSessionEnableAgent()) {
-                        let machineID = n.targetMachineID.isEmpty ? vm.config.machineID : n.targetMachineID
-                        if let onEnableAgent {
-                            onEnableAgent(machineID, n.targetAgent)
-                        } else {
-                            onMachineSettings(machineID)
-                        }
-                    }
-                } else if n.action == .changeMachine {
-                    Banner(
-                        message,
-                        tone: n.severity == .error ? .error : n.severity == .warn ? .warn : .plain,
-                        action: L10n.newSessionChangeMachine(),
-                        onAction: onMachine
-                    )
-                } else {
-                    Banner(message, tone: n.severity == .error ? .error : n.severity == .warn ? .warn : .plain)
-                }
+            let tone: BannerTone = n.severity == .error ? .error : n.severity == .warn ? .warn : .plain
+            let actionLabel = n.actionLabel.rendered()
+            Banner(message, tone: tone, action: actionLabel.isEmpty ? nil : actionLabel) {
+                runNoticeAction(n)
             }
+        }
+    }
+
+    private func runNoticeAction(_ n: PBCoreNewSessionNoticeView) {
+        let targetMachine = n.targetMachineID.or(vm.config.machineID)
+        switch n.action {
+        case .retryStart: onSubmit()
+        case .abandonStart: onAbandonStart()
+        case .changeMachine: onMachine()
+        case .changeModel:
+            if let sheet { sheet.modelOpen = true } else { onModel() }
+        case .openMachineSettings: onMachineSettings(targetMachine)
+        case .retrySaveConfig: onRetrySaveConfig()
+        case .readdProject: onReaddProject()
+        case .openDiskUsage: onMachineStatus(targetMachine)
+        case .retryReadSettings: onRetryModels()
+        case .enableAgent:
+            if let onEnableAgent { onEnableAgent(targetMachine, n.targetAgent) }
+            else { onMachineSettings(targetMachine) }
+        case .unspecified, .UNRECOGNIZED: break
         }
     }
 }

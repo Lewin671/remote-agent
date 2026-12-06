@@ -135,7 +135,6 @@ struct CoreProjectSettingsSheet: View {
             onBack: back
         )
         if let blocked { Banner(blocked).padding(.bottom, 10) }
-        if !vm.settled { Hint(L10n.newSessionReadingPrevious()) }
         let errText = panel.modelsError.rendered()
         if !errText.isEmpty {
             Banner(
@@ -144,39 +143,38 @@ struct CoreProjectSettingsSheet: View {
                 action: L10n.commonRetry(),
                 onAction: { context.dispatch { $0.navigation.newSessionRetryModels.projectKey = vm.projectKey } }
             )
-        } else if panel.modelsLoading && panel.models.isEmpty {
-            LoadingRow(L10n.modelsIosReadingMachine(name: vm.machineName), inset: 0)
-        } else {
+        }
+        if panel.panelState == .loading {
+            LoadingRow(panel.loadingText.rendered(), inset: 0)
+        } else if panel.panelState != .error {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if !panel.effortChoices.isEmpty {
-                        if panel.effortChoices.count == 1 {
-                            Text(L10n.modelsFixedEffort(effort: panel.effortChoices[0]))
-                                .font(.footnote)
-                                .ink(DS.ink2)
-                        } else {
-                            FieldLabel(L10n.modelsEffort())
-                            HStack(spacing: 8) {
-                                ForEach(panel.effortChoices, id: \.self) { effort in
-                                    Button {
-                                        Haptics.selection()
-                                        context.dispatch {
-                                            $0.navigation.newSessionSelectModel = .with {
-                                                $0.model = vm.config.model
-                                                $0.effort = effort
-                                                $0.standardContext = panel.standardContext
-                                            }
+                    if panel.hasEffortNote {
+                        Text(panel.effortNote.rendered())
+                            .font(.footnote)
+                            .ink(DS.ink2)
+                    } else if !panel.effortChoices.isEmpty {
+                        FieldLabel(panel.effortTitle.rendered())
+                        HStack(spacing: 8) {
+                            ForEach(panel.effortChoices, id: \.self) { effort in
+                                Button {
+                                    Haptics.selection()
+                                    context.dispatch {
+                                        $0.navigation.newSessionSelectModel = .with {
+                                            $0.model = vm.config.model
+                                            $0.effort = effort
+                                            $0.standardContext = panel.standardContext
                                         }
-                                    } label: {
-                                        Text(effort)
-                                            .font(.subheadline)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .foregroundStyle(effort == panel.selectedEffort ? DS.blue : DS.ink)
-                                            .background(effort == panel.selectedEffort ? DS.fill : DS.gbg, in: Capsule())
                                     }
-                                    .buttonStyle(.plain)
+                                } label: {
+                                    Text(effort)
+                                        .font(.subheadline)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .foregroundStyle(effort == panel.selectedEffort ? DS.blue : DS.ink)
+                                        .background(effort == panel.selectedEffort ? DS.fill : DS.gbg, in: Capsule())
                                 }
+                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -223,7 +221,7 @@ struct CoreProjectSettingsSheet: View {
                         LinkButton(L10n.modelsAll(), chevron: true) { allModels = true }
                     }
                 }
-                .disabled(!vm.settled || blocked != nil)
+                .disabled(!panel.panelEnabled || blocked != nil)
             }
         }
     }
