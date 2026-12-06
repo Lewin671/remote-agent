@@ -42,6 +42,30 @@ final class DirectExecutor: @unchecked Sendable {
         }
     }
 
+    private final class EmitLatch: @unchecked Sendable {
+        private let cond = NSCondition()
+        private var done = false
+
+        func open() {
+            cond.lock()
+            guard !done else {
+                cond.unlock()
+                return
+            }
+            done = true
+            cond.broadcast()
+            cond.unlock()
+        }
+
+        func wait() {
+            cond.lock()
+            while !done {
+                cond.wait()
+            }
+            cond.unlock()
+        }
+    }
+
     private final class ActiveSend: @unchecked Sendable {
         let pcId: UInt64
         let sendId: UInt64
@@ -50,6 +74,8 @@ final class DirectExecutor: @unchecked Sendable {
         var canceled = false
         var handedOff = false
         var settled = false
+        var emitThread: pthread_t?
+        let emitted = EmitLatch()
 
         init(pcId: UInt64, sendId: UInt64, entry: PcEntry) {
             self.pcId = pcId
@@ -69,6 +95,12 @@ final class DirectExecutor: @unchecked Sendable {
     private var activeSends: [UInt64: ActiveSend] = [:]
     private var leg: (any FrameStream)?
     private var closed = false
+    #if DEBUG
+    private var onBeforeAwaitSendEmit: (@Sendable (UInt64) -> Void)?
+    func setOnBeforeAwaitSendEmitForTesting(_ hook: (@Sendable (UInt64) -> Void)?) {
+        lock.withLock { onBeforeAwaitSendEmit = hook }
+    }
+    #endif
 
     init(
         emit: @escaping @Sendable (PBCoreEvent) -> Void,
@@ -200,7 +232,7 @@ final class DirectExecutor: @unchecked Sendable {
                     }
                     let effectiveReason = reason.isEmpty ? "pc_closed" : reason
                     // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
-                    self.failActiveSends(for: entry, error: effectiveReason)
+                    self.failActiveSends(for: entry, error: effectiveReason, awaitEmitted: !closedByCore)
                     if !closedByCore {
                         self.emitEvent {
                             $0.transport.directPcClosed = .with {
@@ -474,22 +506,33 @@ final class DirectExecutor: @unchecked Sendable {
     }
 
     func dcCancelSend(_ eff: PBCoreDirectDcCancelSendEffect) {
-        let action = lock.withLock { () -> (task: Task<Error?, Never>?, channel: DirectChannel?, emitNow: Bool)? in
+        let currentThread = pthread_self()
+        let action = lock.withLock { () -> (send: ActiveSend, task: Task<Error?, Never>?, channel: DirectChannel?, emitNow: Bool)? in
             guard let send = activeSends[eff.sendID], send.pcId == eff.pcID else { return nil }
             send.canceled = true
             let task = send.task
             let ch = send.entry.channel
             if !send.handedOff && !send.settled {
                 send.settled = true
-                activeSends.removeValue(forKey: eff.sendID)
-                return (task, ch, true)
+                send.task = nil
+                send.emitThread = currentThread
+                return (send, task, ch, true)
             }
-            return (task, ch, false)
+            return (send, task, ch, false)
         }
         guard let action else { return }
         action.task?.cancel()
         action.channel?.wakeWriters()
         if action.emitNow {
+            defer {
+                lock.withLock {
+                    action.send.emitThread = nil
+                    if activeSends[action.send.sendId] === action.send {
+                        activeSends.removeValue(forKey: action.send.sendId)
+                    }
+                }
+                action.send.emitted.open()
+            }
             emitEvent {
                 $0.transport.directDcSendResult = .with {
                     $0.pcID = eff.pcID
@@ -503,16 +546,33 @@ final class DirectExecutor: @unchecked Sendable {
     }
 
     private func settleSend(_ send: ActiveSend, ok: Bool, error: String) {
-        let result = lock.withLock { () -> (handedOff: Bool, shouldEmit: Bool) in
-            guard !send.settled else { return (false, false) }
+        let currentThread = pthread_self()
+        let result = lock.withLock { () -> (handedOff: Bool, claimed: Bool, shouldEmit: Bool) in
+            guard !send.settled else { return (false, false, false) }
             send.settled = true
             send.task = nil
+            if send.sendId > 0 {
+                send.emitThread = currentThread
+                return (send.handedOff, true, true)
+            }
             if activeSends[send.sendId] === send {
                 activeSends.removeValue(forKey: send.sendId)
             }
-            return (send.handedOff, send.sendId > 0)
+            return (send.handedOff, true, false)
         }
-        guard result.shouldEmit else { return }
+        guard result.shouldEmit else {
+            if result.claimed { send.emitted.open() }
+            return
+        }
+        defer {
+            lock.withLock {
+                send.emitThread = nil
+                if activeSends[send.sendId] === send {
+                    activeSends.removeValue(forKey: send.sendId)
+                }
+            }
+            send.emitted.open()
+        }
         emitEvent {
             $0.transport.directDcSendResult = .with {
                 $0.pcID = send.pcId
@@ -524,37 +584,64 @@ final class DirectExecutor: @unchecked Sendable {
         }
     }
 
-    private func failActiveSends(for entry: PcEntry, error: String) {
-        let pending = lock.withLock { () -> [(pcId: UInt64, sendId: UInt64, handedOff: Bool, task: Task<Error?, Never>?)] in
-            var matched: [(pcId: UInt64, sendId: UInt64, handedOff: Bool, task: Task<Error?, Never>?)] = []
-            for (id, send) in activeSends where send.entry === entry {
+    private func failActiveSends(for entry: PcEntry, error: String, awaitEmitted: Bool = false) {
+        let currentThread = pthread_self()
+        let (pending, inFlight) = lock.withLock { () -> ([(send: ActiveSend, handedOff: Bool, task: Task<Error?, Never>?)], [ActiveSend]) in
+            var matched: [(send: ActiveSend, handedOff: Bool, task: Task<Error?, Never>?)] = []
+            var emitting: [ActiveSend] = []
+            for (_, send) in activeSends where send.entry === entry {
                 send.canceled = true
-                activeSends.removeValue(forKey: id)
                 if !send.settled {
                     send.settled = true
                     let task = send.task
                     send.task = nil
-                    matched.append((send.pcId, send.sendId, send.handedOff, task))
+                    send.emitThread = currentThread
+                    matched.append((send, send.handedOff, task))
+                } else if awaitEmitted {
+                    if let owner = send.emitThread, pthread_equal(owner, currentThread) != 0 {
+                        // Already emitting on this thread (re-entrant close); avoid self-deadlock.
+                    } else {
+                        emitting.append(send)
+                    }
                 }
             }
-            matched.sort { $0.sendId < $1.sendId }
-            return matched
+            matched.sort { $0.send.sendId < $1.send.sendId }
+            return (matched, emitting)
         }
-        guard !pending.isEmpty else { return }
-        for item in pending {
-            item.task?.cancel()
-        }
-        entry.channel?.wakeWriters()
-        for item in pending where item.sendId > 0 {
-            emitEvent {
-                $0.transport.directDcSendResult = .with {
-                    $0.pcID = item.pcId
-                    $0.sendID = item.sendId
-                    $0.ok = false
-                    $0.handedOff = item.handedOff
-                    $0.error = error
+        if !pending.isEmpty {
+            for item in pending {
+                item.task?.cancel()
+            }
+            entry.channel?.wakeWriters()
+            for item in pending {
+                defer {
+                    lock.withLock {
+                        item.send.emitThread = nil
+                        if activeSends[item.send.sendId] === item.send {
+                            activeSends.removeValue(forKey: item.send.sendId)
+                        }
+                    }
+                    item.send.emitted.open()
+                }
+                if item.send.sendId > 0 {
+                    emitEvent {
+                        $0.transport.directDcSendResult = .with {
+                            $0.pcID = item.send.pcId
+                            $0.sendID = item.send.sendId
+                            $0.ok = false
+                            $0.handedOff = item.handedOff
+                            $0.error = error
+                        }
+                    }
                 }
             }
+        }
+        for send in inFlight {
+            #if DEBUG
+            let hook = lock.withLock { onBeforeAwaitSendEmit }
+            hook?(send.sendId)
+            #endif
+            send.emitted.wait()
         }
     }
 
@@ -570,8 +657,8 @@ final class DirectExecutor: @unchecked Sendable {
     }
 
     func close() {
-        let (channels, tasks) = lock.withLock { () -> ([PcEntry], [Task<Error?, Never>]) in
-            if closed { return ([], []) }
+        let (channels, tasks, claimedSends) = lock.withLock { () -> ([PcEntry], [Task<Error?, Never>], [ActiveSend]) in
+            if closed { return ([], [], []) }
             closed = true
             leg = nil
             let c = Array(pcs.values)
@@ -580,17 +667,22 @@ final class DirectExecutor: @unchecked Sendable {
                 entry.closedByCore = true
             }
             var ts: [Task<Error?, Never>] = []
+            var claimed: [ActiveSend] = []
             for send in activeSends.values {
                 send.canceled = true
-                send.settled = true
+                if !send.settled {
+                    send.settled = true
+                    claimed.append(send)
+                }
                 if let task = send.task {
                     ts.append(task)
                     send.task = nil
                 }
             }
             activeSends.removeAll()
-            return (c, ts)
+            return (c, ts, claimed)
         }
+        for send in claimedSends { send.emitted.open() }
         for task in tasks { task.cancel() }
         for entry in channels {
             entry.channel?.wakeWriters()

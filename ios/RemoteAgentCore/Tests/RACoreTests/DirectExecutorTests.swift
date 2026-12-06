@@ -302,6 +302,115 @@ import Testing
         }
     }
 
+    @Test(.timeLimit(.minutes(1))) func nativePcCloseWaitsForInFlightHandedOffSendResultBeforeDirectPcClosed() async throws {
+        let net = FakeRtcNet()
+        let factory = FakeRtcFactory(net: net)
+        let emitted = Recorder<PBCoreEvent>()
+        let sendEmitEntered = TestLatch()
+        let releaseSendEmit = DispatchSemaphore(value: 0)
+        let closeGate = TestLatch()
+        let closeDone = TestLatch()
+
+        let exec = DirectExecutor(
+            emit: { ev in
+                if case .directDcSendResult(let r)? = ev.transport.event, r.sendID == 77 {
+                    Task { await sendEmitEntered.open() }
+                    releaseSendEmit.wait()
+                }
+                emitted.append(ev)
+            },
+            factory: factory,
+            closeDispatch: { $0() }
+        )
+        exec.setOnBeforeAwaitSendEmitForTesting { sendId in
+            if sendId == 77 {
+                Task { await closeGate.open() }
+            }
+        }
+        defer {
+            exec.setOnBeforeAwaitSendEmitForTesting(nil)
+            releaseSendEmit.signal()
+            exec.close()
+        }
+
+        exec.pcCreate(.with { $0.roundID = 31; $0.machineID = "m1"; $0.pcID = 701; $0.use = 0; $0.generation = 1 })
+        exec.pcCreate(.with { $0.roundID = 32; $0.machineID = "m2"; $0.pcID = 702; $0.use = 0; $0.generation = 1 })
+        await exec.pcDescribe(.with { $0.pcID = 701; $0.offer = true })
+        let offerOpt = emitted.items.compactMap { e -> Data? in
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 701, d.ok { return d.sdp }
+            return nil
+        }.last
+        let offer = try #require(offerOpt)
+        await exec.pcSetRemote(.with { $0.pcID = 702; $0.offer = true; $0.sdp = offer })
+        await exec.pcDescribe(.with { $0.pcID = 702; $0.offer = false })
+        let answerOpt = emitted.items.compactMap { e -> Data? in
+            if case .directPcDescription(let d)? = e.transport.event, d.pcID == 702, d.ok { return d.sdp }
+            return nil
+        }.last
+        let answer = try #require(answerOpt)
+        await exec.pcSetRemote(.with { $0.pcID = 701; $0.offer = false; $0.sdp = answer })
+        exec.pcConfirm(.with { $0.pcID = 701; $0.machineID = "m1"; $0.use = 0 })
+        exec.pcConfirm(.with { $0.pcID = 702; $0.machineID = "m2"; $0.use = 0 })
+        try await emitted.wait { items in
+            items.filter({ if case .directDcState(let s)? = $0.transport.event { return s.open }; return false }).count >= 2
+        }
+
+        let senderPc = try #require(net.all.first)
+
+        // Send 77 hands off and completes writeNow, then pauses inside emit() after settleSend marked it settled.
+        exec.dcSendMessage(.with { $0.pcID = 701; $0.sendID = 77; $0.payload = Data("handed-off-before-close".utf8) })
+        try await sendEmitEntered.wait()
+
+        // Trigger native PC close on a separate queue while send 77's DirectDcSendResultEvent is still in flight.
+        let closeQueue = DispatchQueue(label: "test.native-pc-close-order")
+        closeQueue.async {
+            senderPc.listener.onConnectionStateChange(.closed)
+            Task {
+                await closeDone.open()
+                await closeGate.open()
+            }
+        }
+
+        // Wait until native close either enters the send-emission wait (fixed) or finishes early (buggy).
+        try await closeGate.wait()
+        let closedWhileSendInFlight = emitted.items.contains {
+            if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 701 }
+            return false
+        }
+        releaseSendEmit.signal()
+        try await closeDone.wait()
+
+        try await emitted.wait { items in
+            let hasResult = items.contains {
+                if case .directDcSendResult(let r)? = $0.transport.event { return r.sendID == 77 }
+                return false
+            }
+            let hasClosed = items.contains {
+                if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 701 }
+                return false
+            }
+            return hasResult && hasClosed
+        }
+
+        #expect(!closedWhileSendInFlight, "DirectPcClosedEvent must wait until in-flight DirectDcSendResultEvent finishes emitting")
+        let events = emitted.items
+        let resultsFor77 = events.compactMap { e -> PBCoreDirectDcSendResultEvent? in
+            if case .directDcSendResult(let r)? = e.transport.event, r.sendID == 77 { return r }
+            return nil
+        }
+        #expect(resultsFor77.count == 1)
+        let sendResultIdx = try #require(events.firstIndex {
+            if case .directDcSendResult(let r)? = $0.transport.event { return r.sendID == 77 }
+            return false
+        })
+        let pcClosedIdx = try #require(events.firstIndex {
+            if case .directPcClosed(let c)? = $0.transport.event { return c.pcID == 701 }
+            return false
+        })
+        #expect(sendResultIdx < pcClosedIdx, "DirectDcSendResultEvent must be emitted strictly before DirectPcClosedEvent")
+        #expect(resultsFor77[0].ok && resultsFor77[0].handedOff)
+    }
+
     @Test(.timeLimit(.minutes(1))) func blockingPcCloseDoesNotBlockExecutor() async throws {
         let net = FakeRtcNet()
         let netSignal = AsyncSignal()

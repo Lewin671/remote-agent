@@ -471,8 +471,8 @@ final class DirectChannel: @unchecked Sendable {
         lock.unlock()
         for part in parts { options.budget.free(options.peer, 1, part.bytes, part.parts.count) }
         for raw in held { options.budget.free(options.peer, 1, raw.count, 1) }
-        wake.signal(); incoming.finish(); tick?.cancel()
-        cleanup({ [options] in options.closed(reason) }, { [self] in releaseReservation() })
+        incoming.finish(); tick?.cancel()
+        cleanup({ [options] in options.closed(reason) }, { [wake] in wake.signal() }, { [self] in releaseReservation() })
         let peerConn = pc
         // PeerConnection.close() can block inside libwebrtc locks; never stall callers or Swift's cooperative pool.
         options.closeDispatch { peerConn?.close() }
