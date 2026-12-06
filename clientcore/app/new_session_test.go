@@ -1475,4 +1475,70 @@ func TestNewSessionFrozenDraftAutoAbandonsOnEdit(t *testing.T) {
 			t.Fatalf("expected new request ID after in-flight edit + unknown, still got %q", dc1.RequestId)
 		}
 	})
+
+	t.Run("ignores duplicate submit while busy", func(t *testing.T) {
+		busyCases := []struct {
+			name        string
+			retryFrozen bool
+			editText    string
+		}{
+			{name: "same signature while initial start busy"},
+			{name: "changed signature while initial start busy", editText: "changed"},
+			{name: "changed signature while frozen retry busy", retryFrozen: true, editText: "changed"},
+		}
+		for _, tc := range busyCases {
+			t.Run(tc.name, func(t *testing.T) {
+				var c *Core
+				var req1 string
+				if tc.retryFrozen {
+					c, req1 = setupFrozen(t, false)
+					// Start retrying the frozen attempt so both Busy and Frozen are true.
+					if retryID := submitReqID(t, c, 1100); retryID != req1 {
+						t.Fatalf("precondition: retry got %q, want %q", retryID, req1)
+					}
+				} else {
+					c = New()
+					t.Cleanup(c.Close)
+					seedOneMachine(t, c)
+					c.Dispatch(&corev1.Event{
+						NowMs: 1050,
+						Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+							SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+								RawPrefs:      testrelay.MustRaw(&v1.ProjectPrefs{Schema: 1, Settings: []*v1.ProjectSettings{{Path: projKey, MachineId: "m-1", Agent: v1.Agent_AGENT_CODEX}}}),
+								PrefsRevision: 1,
+							},
+						}}},
+					})
+					c.Dispatch(&corev1.Event{NowMs: 1060, Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}}}}})
+					c.Dispatch(&corev1.Event{NowMs: 1070, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "initial"}}}}})
+					req1 = submitReqID(t, c, 1080)
+				}
+				if tc.editText != "" {
+					c.Dispatch(&corev1.Event{NowMs: 1110, Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: tc.editText}}}}})
+				}
+				draft := c.m.state.NewSessions[projKey]
+				if !draft.Busy || draft.ActiveStartRequestID != req1 {
+					t.Fatalf("precondition: busy=%v activeReq=%q want true/%q", draft.Busy, draft.ActiveStartRequestID, req1)
+				}
+				prevSig := draft.SubmittedSig
+				prevFrozen := draft.Frozen
+
+				dupBatch := c.Dispatch(&corev1.Event{
+					NowMs:  1120,
+					Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projKey}}}},
+				})
+				for _, eff := range dupBatch.GetEffects() {
+					if dc := eff.GetTransport().GetDispatchCommand(); dc != nil {
+						t.Fatalf("duplicate submit while busy must not dispatch create_session, got reqID=%q", dc.RequestId)
+					}
+					if r := eff.GetLifecycle().GetRender(); r != nil {
+						t.Fatalf("duplicate submit while busy must not mark dirty/render, got %+v", r)
+					}
+				}
+				if !draft.Busy || draft.ActiveStartRequestID != req1 || draft.SubmittedSig != prevSig || draft.Frozen != prevFrozen {
+					t.Fatalf("duplicate submit mutated busy draft: busy=%v activeReq=%q sig=%q frozen=%v", draft.Busy, draft.ActiveStartRequestID, draft.SubmittedSig, draft.Frozen)
+				}
+			})
+		}
+	})
 }

@@ -1283,6 +1283,9 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		if k.NewSessionSubmit != nil {
 			key := c.m.activeNewSessionKey(k.NewSessionSubmit.ProjectKey)
 			if d := c.m.ensureDraft(key); d != nil {
+				if d.Busy {
+					break
+				}
 				d.AutoModeSupported = k.NewSessionSubmit.AutoModeSupported
 				if !d.ConfigInitialized {
 					c.m.resolveDraftConfig(key, d)
