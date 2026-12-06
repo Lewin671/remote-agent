@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ConnProbeState, useCoreHost, useSettingsView } from "../core/host";
 import { renderText as fmt } from "../core/text";
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
+import { MachineStatusDot } from "../gen/remoteagent/core/v1/machine_view_pb";
 import {
   MachineLatencyState,
   type ConnCheckSummaryView,
@@ -17,68 +18,32 @@ import {
   type MachineListCardView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import type { Remote } from "../remote";
-import { Alert, Banner, StateMark, Sheet, type Mark } from "../ui";
+import { Alert, Banner, StateMark, Sheet } from "../ui";
 import { LoaderCircle } from "../icons";
-
-type ServerPing =
-  | { state: "wait" }
-  | { state: "ok"; ms: number; slow: boolean }
-  | { state: "fail"; error: string }
-  | { state: "skip" };
-
-function formatMs(ms: number): string {
-  return Math.max(0, Math.round(ms)).toLocaleString("en-US");
-}
-
-/** The link to the server in a word, with its dot: what the sidebar's foot
- * and 设置 say before anything is measured. */
-export function connWord(
-  cc?: ConnCheckSummaryView,
-  showWaiting = !(cc?.displayGrace ?? false),
-): { tone: Mark; text: string } {
-  if (!cc) return { tone: "off", text: "" };
-  if (cc.connState === ConnState.CONNECTED) return { tone: "online", text: l10n.t("connection.connected") };
-  if (cc.isConnecting && !showWaiting) return { tone: "off", text: "" };
-  if (cc.everOnline) return { tone: "run", text: l10n.t("connection.reconnecting_conn_check") };
-  return {
-    tone: "off",
-    text: cc.failures >= 2 ? l10n.t("connection.unreachable") : l10n.t("connection.connecting_conn_check"),
-  };
-}
+import { StatusDotMark } from "./MachineSettings";
 
 function a11yGroupProps(value: string) {
   return value ? ({ role: "group" as const, "aria-label": value }) : undefined;
 }
 
-function serverPingFromView(cc?: ConnCheckSummaryView): ServerPing {
-  switch (cc?.serverState) {
-    case ConnProbeState.WORKING:
-      return { state: "ok", ms: cc.latencyMs, slow: false };
-    case ConnProbeState.SLOW:
-      return { state: "ok", ms: cc.latencyMs, slow: true };
-    case ConnProbeState.UNAVAILABLE:
-      return { state: "fail", error: fmt(cc.serverFailureText) || fmt(cc.lastFailureText) || l10n.t("connection.no_response") };
-    case ConnProbeState.NOT_CHECKED:
-      return { state: "skip" };
-    default:
-      return { state: "wait" };
+function ServerResult({ cc }: { cc?: ConnCheckSummaryView }) {
+  const state = cc?.serverState ?? ConnProbeState.UNSPECIFIED;
+  const value = fmt(cc?.serverValueText);
+  if (state === ConnProbeState.CHECKING || state === ConnProbeState.UNSPECIFIED) {
+    return <span className="mv"><LoaderCircle /><em>{value || l10n.t("connection.checking")}</em></span>;
   }
-}
-
-function ServerResult({ p }: { p: ServerPing }) {
-  if (p.state === "wait") return <span className="mv"><LoaderCircle /><em>{l10n.t("connection.checking")}</em></span>;
-  if (p.state === "skip") return <span className="mv">{l10n.t("connection.not_checked")}</span>;
-  if (p.state === "fail") return <span className="mv red">{p.error}</span>;
-  const ms = formatMs(p.ms);
-  const label = p.slow
-    ? l10n.t("connection.latency_ms_slow", { ms })
-    : l10n.t("connection.latency_ms", { ms });
-  return (
-    <span className="mv">
-      <StateMark kind={p.slow ? "off" : "online"} />
-      <em>{label}</em>
-    </span>
-  );
+  if (state === ConnProbeState.UNAVAILABLE) {
+    return <span className="mv red">{value || l10n.t("connection.no_response")}</span>;
+  }
+  if (state === ConnProbeState.WORKING || state === ConnProbeState.SLOW) {
+    return (
+      <span className="mv">
+        <StatusDotMark dot={cc?.serverDot ?? MachineStatusDot.UNSPECIFIED} />
+        <em>{value}</em>
+      </span>
+    );
+  }
+  return <span className="mv">{value || l10n.t("connection.not_checked")}</span>;
 }
 
 function MachineLatencyValue({ lat }: { lat: MachineLatencyView }) {
@@ -139,12 +104,7 @@ function MachineRow({ m }: { m: MachineListCardView }) {
     );
   }
 
-  const overrideSummary = fmt(lat.summaryOverrideText);
-  const directRow = m.directRow;
-  const directSummary = directRow?.visible
-    ? [fmt(directRow.statusText), fmt(directRow.detailText)].filter(Boolean).join(" · ")
-    : "";
-  const summary = overrideSummary || directSummary;
+  const summary = fmt(lat.routeSummaryText);
   const segments = lat.segments;
   const note = fmt(lat.noteText);
   const a11yProps = a11yGroupProps(fmt(lat.a11yText));
@@ -238,13 +198,10 @@ export function ConnCheckScreenView({
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [connecting, startedAt]);
-  const stream = connWord(cc, true);
   const onStartCheckRef = useRef(onStartCheck);
   onStartCheckRef.current = onStartCheck;
   const onStopCheckRef = useRef(onStopCheck);
   onStopCheckRef.current = onStopCheck;
-
-  const list = [...machineCards].sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name));
 
   const check = useCallback(() => {
     onStartCheckRef.current?.();
@@ -263,7 +220,6 @@ export function ConnCheckScreenView({
     return () => clearTimeout(timer);
   }, [copyState]);
 
-  const effectiveServer = serverPingFromView(cc);
   const busy = cc?.serverState === ConnProbeState.CHECKING || !!cc?.machinesBusy;
   const qualityGroups = cc?.qualityGroups ?? [];
   const copyQuality = () => {
@@ -286,16 +242,17 @@ export function ConnCheckScreenView({
               {connecting && <LoaderCircle />}
               {connecting
                 ? l10n.t("connection.sec_elapsed", { value: String(everOnline ? l10n.t("connection.reconnecting_conn_check_label") : l10n.t("connection.connecting_conn_check_label")), detail: String(connStep), count: Math.max(0, Math.floor((now - startedAt!) / 1000)), previousFailure: String(connError && l10n.t("connection.last_failure", { value: String(connError) })) })
-                : connError
-                  ? l10n.t("connection.live_push_is_not_connected_session_changes_may_be", { value: String(connError) })
-                  : network ? l10n.t("connection.live_push_is_not_connected") : l10n.t("connection.this_device_has_no_network_it_will_reconnect_when")}
+                : fmt(cc?.disconnectedHintText)}
             </Banner>
           </div>
         )}
         <div className="list conn-check">
           <div className="mi">
             <span className="mt">{l10n.t("connection.live_push")}</span>
-            <span className="mv"><StateMark kind={stream.tone} /><em>{stream.text}</em></span>
+            <span className="mv">
+              <StatusDotMark dot={cc?.livePushDot ?? MachineStatusDot.UNSPECIFIED} />
+              <em>{fmt(cc?.livePushText)}</em>
+            </span>
           </div>
           <div className="mi">
             <span className="mt">{l10n.t("connection.local_network")}</span>
@@ -308,9 +265,9 @@ export function ConnCheckScreenView({
             <span className="mt">
               {l10n.t("security.server")}<small>{serverHost}</small>
             </span>
-            <ServerResult p={effectiveServer} />
+            <ServerResult cc={cc} />
           </div>
-          {list.map((m) => <MachineRow key={m.machineId} m={m} />)}
+          {machineCards.map((m) => <MachineRow key={m.machineId} m={m} />)}
         </div>
         <p className="gf">{fmt(cc?.footerText) || l10n.t("connection.latency_is_one_round_trip_the_server_row_measures")}</p>
         <div className="btns conn-again">

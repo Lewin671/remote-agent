@@ -25,7 +25,6 @@ import {
   type SettingsViewModel,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
-  ConnProbeState,
   NotificationPermissionState,
   PushRegistrationState,
   ThemePreference,
@@ -51,9 +50,8 @@ import {
   Sheet,
   Switch,
   GlassButton,
-  type Mark,
 } from "../ui";
-import { ConnCheck, connWord } from "./ConnCheck";
+import { ConnCheck } from "./ConnCheck";
 import {
   ChevronLeft,
   ChevronRight,
@@ -118,14 +116,6 @@ function SyncClientEffects({ remote }: { remote: Remote }) {
   }, [host, update]);
 
   return null;
-}
-
-function serverConnDotFor(vm: SettingsViewModel): MachineStatusDot {
-  const s = vm.connCheck?.serverState;
-  if (!vm.online || s === ConnProbeState.UNAVAILABLE) return MachineStatusDot.RED_STATIC;
-  if (s === ConnProbeState.SLOW || s === ConnProbeState.CHECKING) return MachineStatusDot.ORANGE_STATIC;
-  if (s === ConnProbeState.WORKING) return MachineStatusDot.GREEN_LIVE;
-  return MachineStatusDot.UNSPECIFIED;
 }
 
 function machineMetaSegments(m: MachineListCardView) {
@@ -219,8 +209,6 @@ export function SettingsScreenView({
   go,
   onBack,
   serverHost,
-  connTone,
-  connText,
   updateState,
   onCheckForUpdates,
   onApplyUpdate = applyUpdate,
@@ -235,8 +223,6 @@ export function SettingsScreenView({
   go: Go;
   onBack?: () => void;
   serverHost: string;
-  connTone: Mark;
-  connText: string;
   updateState?: string;
   onCheckForUpdates: () => void;
   onApplyUpdate?: () => void;
@@ -372,8 +358,8 @@ export function SettingsScreenView({
         <button type="button" className="row" onClick={onOpenConnCheck}>
           <span className="row-name">{l10n.t("settings.server_and_connection")}</span>
           <span className="v">
-            <StatusDotMark dot={serverConnDotFor(vm)} fallback={connTone} />
-            <span className="vt">{serverHost || connText}</span>
+            <StatusDotMark dot={vm.connCheck?.settingsDot ?? MachineStatusDot.UNSPECIFIED} />
+            <span className="vt">{serverHost}</span>
           </span>
           <ChevronRight className="chev" />
         </button>
@@ -445,7 +431,6 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
   const host = useCoreHost(remote);
   const vm = useSettingsView(host);
   const update = useUpdate();
-  const conn = connWord(vm.connCheck);
   const [checking, setChecking] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -455,8 +440,6 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       go={go}
       onBack={onBack}
       serverHost={new URL(remote.account.server).host}
-      connTone={conn.tone}
-      connText={conn.text}
       updateState={update}
       onCheckForUpdates={() => host.checkForUpdates()}
       onSetTheme={(theme) => host.setAppearancePref(theme)}

@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { ConnProbeState } from "./core/host";
 import { ConnState } from "./gen/remoteagent/core/v1/home_view_pb";
+import { MachineStatusDot } from "./gen/remoteagent/core/v1/machine_view_pb";
 import {
   ConnCheckSummaryViewSchema,
   MachineLatencyState,
@@ -15,7 +16,7 @@ import {
   type MachineListCardView,
 } from "./gen/remoteagent/core/v1/settings_view_pb";
 import { TextSchema } from "./gen/remoteagent/core/v1/text_pb";
-import { ConnCheckScreenView, connWord } from "./views/ConnCheck";
+import { ConnCheckScreenView } from "./views/ConnCheck";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -51,13 +52,37 @@ function makeMachines(): MachineListCardView[] {
 }
 
 function makeSummary(overrides: MessageInitShape<typeof ConnCheckSummaryViewSchema> = {}): ConnCheckSummaryView {
-  return create(ConnCheckSummaryViewSchema, {
+  const cc = create(ConnCheckSummaryViewSchema, {
     connState: ConnState.CONNECTED,
     networkAvailable: true,
     livePushConnected: true,
     everOnline: true,
     ...overrides,
   });
+  if (!cc.livePushText) {
+    cc.livePushText = cc.connState === ConnState.CONNECTED
+      ? create(TextSchema, { key: "connection.connected" })
+      : create(TextSchema, { key: "connection.reconnecting_conn_check" });
+  }
+  if (!cc.livePushDot) {
+    cc.livePushDot = cc.connState === ConnState.CONNECTED ? MachineStatusDot.GREEN_LIVE : MachineStatusDot.ORANGE_STATIC;
+  }
+  if (!cc.serverValueText) {
+    if (cc.serverState === ConnProbeState.WORKING) {
+      cc.serverValueText = plain(`${cc.latencyMs} ms`);
+    } else if (cc.serverState === ConnProbeState.UNAVAILABLE) {
+      cc.serverValueText = cc.serverFailureText ?? plain("服务器没有回应");
+    }
+  }
+  if (!cc.serverDot && cc.serverState === ConnProbeState.WORKING) {
+    cc.serverDot = MachineStatusDot.GREEN_LIVE;
+  }
+  if (!cc.disconnectedHintText && cc.connState !== ConnState.CONNECTED) {
+    cc.disconnectedHintText = cc.lastFailureText
+      ? plain(`实时推送未连接，会话变化可能延迟。最近一次失败：${cc.lastFailureText.literal}`)
+      : plain("实时推送未连接。");
+  }
+  return cc;
 }
 
 it("shows a disconnected push stream even when server and computer round trips succeed", async () => {
@@ -92,8 +117,6 @@ it("shows a disconnected push stream even when server and computer round trips s
     await act(async () => root.render(render(initial)));
     expect(startCheck).toHaveBeenCalledTimes(1);
     expect(host.textContent).toContain("12 ms"); expect(host.textContent).toContain("34 ms");
-    // Diagnostics never suppress the waiting row with the cached-content delay.
-    expect(connWord(initial).text).toBe("");
     expect(push()?.textContent).toBe("实时推送重连中");
     expect(host.textContent).toContain("实时推送未连接，会话变化可能延迟");
     expect(host.textContent).toContain("同步设备状态超时，正在重连");
