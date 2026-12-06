@@ -1584,5 +1584,53 @@
       "zh-CN": "source",
       "en": "draft"
     }
+  },
+  {
+    "key": "connection.quality_copy",
+    "zh-CN": "复制摘要",
+    "en": "Copy summary",
+    "notes": "连接检测页连接质量记录分组下方的复制按钮文案，将已渲染分组拼成纯文本复制到剪贴板。按钮空间紧凑，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_clear",
+    "zh-CN": "清除记录",
+    "en": "Clear record",
+    "notes": "连接检测页连接质量记录分组下方的清除按钮与确认窗标题/主按钮文案。按钮空间紧凑，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "connection.quality_clear_confirm",
+    "zh-CN": "清除本机记录的连接质量数据？",
+    "en": "Clear the connection quality data recorded on this device?",
+    "notes": "连接检测页点击「清除记录」后的二次确认说明正文。允许多行，无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
   }
 ]

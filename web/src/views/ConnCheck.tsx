@@ -12,11 +12,12 @@ import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   MachineLatencyState,
   type ConnCheckSummaryView,
+  type DiagGroupView,
   type MachineLatencyView,
   type MachineListCardView,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import type { Remote } from "../remote";
-import { Banner, StateMark, Sheet, type Mark } from "../ui";
+import { Alert, Banner, StateMark, Sheet, type Mark } from "../ui";
 import { LoaderCircle } from "../icons";
 
 type ServerPing =
@@ -194,6 +195,14 @@ function MachineRow({ m }: { m: MachineListCardView }) {
   );
 }
 
+function formatQualitySummary(groups: DiagGroupView[]): string {
+  return groups.flatMap((g) => {
+    const heading = fmt(g.titleText);
+    const rows = g.rows.map((r) => [fmt(r.labelText), fmt(r.valueText)].join(": "));
+    return heading ? [heading, ...rows] : rows;
+  }).join("\n");
+}
+
 export function ConnCheckScreenView({
   cc,
   machines: machineCards,
@@ -201,6 +210,7 @@ export function ConnCheckScreenView({
   onStartCheck,
   onStopCheck,
   onReconnect,
+  onResetQuality,
   onClose,
 }: {
   cc?: ConnCheckSummaryView;
@@ -209,9 +219,12 @@ export function ConnCheckScreenView({
   onStartCheck?: () => void;
   onStopCheck?: () => void;
   onReconnect: () => void;
+  onResetQuality?: () => void;
   onClose: () => void;
 }) {
   const [now, setNow] = useState(Date.now);
+  const [copyState, setCopyState] = useState<0 | 1 | 2>(0);
+  const [clearConfirm, setClearConfirm] = useState(false);
   const down = cc?.connState !== ConnState.CONNECTED;
   const connStep = fmt(cc?.connStep);
   const connError = fmt(cc?.lastFailureText);
@@ -244,50 +257,114 @@ export function ConnCheckScreenView({
     };
   }, []);
 
+  useEffect(() => {
+    if (!copyState) return;
+    const timer = setTimeout(() => setCopyState(0), copyState === 2 ? 2500 : 1500);
+    return () => clearTimeout(timer);
+  }, [copyState]);
+
   const effectiveServer = serverPingFromView(cc);
   const busy = cc?.serverState === ConnProbeState.CHECKING || !!cc?.machinesBusy;
+  const qualityGroups = cc?.qualityGroups ?? [];
+  const copyQuality = () => {
+    if (typeof navigator === "undefined" || !navigator.clipboard) {
+      setCopyState(2);
+      return;
+    }
+    navigator.clipboard.writeText(formatQualitySummary(qualityGroups)).then(
+      () => setCopyState(1),
+      () => setCopyState(2),
+    );
+  };
 
   return (
-    <Sheet className="conn-sheet" onClose={onClose} title={l10n.t("settings.server_and_connection")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
-      {down && (
-        <div className="set-banners">
-          <Banner>
-            {connecting && <LoaderCircle />}
-            {connecting
-              ? l10n.t("connection.sec_elapsed", { value: String(everOnline ? l10n.t("connection.reconnecting_conn_check_label") : l10n.t("connection.connecting_conn_check_label")), detail: String(connStep), count: Math.max(0, Math.floor((now - startedAt!) / 1000)), previousFailure: String(connError && l10n.t("connection.last_failure", { value: String(connError) })) })
-              : connError
-                ? l10n.t("connection.live_push_is_not_connected_session_changes_may_be", { value: String(connError) })
-                : network ? l10n.t("connection.live_push_is_not_connected") : l10n.t("connection.this_device_has_no_network_it_will_reconnect_when")}
-          </Banner>
+    <>
+      <Sheet className="conn-sheet" onClose={onClose} title={l10n.t("settings.server_and_connection")} action={{ label: l10n.t("common.done"), onClick: onClose }}>
+        {down && (
+          <div className="set-banners">
+            <Banner>
+              {connecting && <LoaderCircle />}
+              {connecting
+                ? l10n.t("connection.sec_elapsed", { value: String(everOnline ? l10n.t("connection.reconnecting_conn_check_label") : l10n.t("connection.connecting_conn_check_label")), detail: String(connStep), count: Math.max(0, Math.floor((now - startedAt!) / 1000)), previousFailure: String(connError && l10n.t("connection.last_failure", { value: String(connError) })) })
+                : connError
+                  ? l10n.t("connection.live_push_is_not_connected_session_changes_may_be", { value: String(connError) })
+                  : network ? l10n.t("connection.live_push_is_not_connected") : l10n.t("connection.this_device_has_no_network_it_will_reconnect_when")}
+            </Banner>
+          </div>
+        )}
+        <div className="list conn-check">
+          <div className="mi">
+            <span className="mt">{l10n.t("connection.live_push")}</span>
+            <span className="mv"><StateMark kind={stream.tone} /><em>{stream.text}</em></span>
+          </div>
+          <div className="mi">
+            <span className="mt">{l10n.t("connection.local_network")}</span>
+            <span className="mv">
+              <StateMark kind={network ? "online" : "off"} />
+              <em>{network ? l10n.t("connection.working") : l10n.t("connection.unavailable")}</em>
+            </span>
+          </div>
+          <div className="mi">
+            <span className="mt">
+              {l10n.t("security.server")}<small>{serverHost}</small>
+            </span>
+            <ServerResult p={effectiveServer} />
+          </div>
+          {list.map((m) => <MachineRow key={m.machineId} m={m} />)}
         </div>
+        <p className="gf">{fmt(cc?.footerText) || l10n.t("connection.latency_is_one_round_trip_the_server_row_measures")}</p>
+        <div className="btns conn-again">
+          {down && <button className="btn pri" onClick={onReconnect}>{l10n.t("connection.reconnect_now")}</button>}
+          <button className={down ? "btn" : "btn pri"} disabled={busy} onClick={() => void check()}>
+            {l10n.t("connection.test_again")}</button>
+        </div>
+        {qualityGroups.length > 0 && (
+          <div className="conn-quality-section">
+            {qualityGroups.map((group, gi) => {
+              const title = fmt(group.titleText);
+              return (
+                <div key={gi} className="conn-quality-group">
+                  {title && <div className="fl">{title}</div>}
+                  <div className="list conn-check conn-quality">
+                    {group.rows.map((row, ri) => (
+                      <div key={ri} className="mi">
+                        <span className="mt">{fmt(row.labelText)}</span>
+                        <span className="mv">{fmt(row.valueText)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="btns conn-again conn-quality-actions">
+              <button type="button" className={copyState === 2 ? "btn err" : "btn"} onClick={copyQuality}>
+                {copyState === 1
+                  ? l10n.t("common.copied")
+                  : copyState === 2
+                    ? l10n.t("transport.diag_copy_permission")
+                    : l10n.t("connection.quality_copy")}
+              </button>
+              <button type="button" className="btn" onClick={() => setClearConfirm(true)}>
+                {l10n.t("connection.quality_clear")}
+              </button>
+            </div>
+          </div>
+        )}
+      </Sheet>
+      {clearConfirm && (
+        <Alert
+          title={l10n.t("connection.quality_clear")}
+          text={l10n.t("connection.quality_clear_confirm")}
+          ok={l10n.t("connection.quality_clear")}
+          danger
+          onCancel={() => setClearConfirm(false)}
+          onOk={() => {
+            setClearConfirm(false);
+            onResetQuality?.();
+          }}
+        />
       )}
-      <div className="list conn-check">
-        <div className="mi">
-          <span className="mt">{l10n.t("connection.live_push")}</span>
-          <span className="mv"><StateMark kind={stream.tone} /><em>{stream.text}</em></span>
-        </div>
-        <div className="mi">
-          <span className="mt">{l10n.t("connection.local_network")}</span>
-          <span className="mv">
-            <StateMark kind={network ? "online" : "off"} />
-            <em>{network ? l10n.t("connection.working") : l10n.t("connection.unavailable")}</em>
-          </span>
-        </div>
-        <div className="mi">
-          <span className="mt">
-            {l10n.t("security.server")}<small>{serverHost}</small>
-          </span>
-          <ServerResult p={effectiveServer} />
-        </div>
-        {list.map((m) => <MachineRow key={m.machineId} m={m} />)}
-      </div>
-      <p className="gf">{fmt(cc?.footerText) || l10n.t("connection.latency_is_one_round_trip_the_server_row_measures")}</p>
-      <div className="btns conn-again">
-        {down && <button className="btn pri" onClick={onReconnect}>{l10n.t("connection.reconnect_now")}</button>}
-        <button className={down ? "btn" : "btn pri"} disabled={busy} onClick={() => void check()}>
-          {l10n.t("connection.test_again")}</button>
-      </div>
-    </Sheet>
+    </>
   );
 }
 
@@ -297,6 +374,7 @@ export function ConnCheck({ remote, onClose }: { remote: Remote; onClose: () => 
   const onStartCheck = useCallback(() => { host.startConnCheck(); }, [host]);
   const onStopCheck = useCallback(() => { host.stopConnCheck(); }, [host]);
   const onReconnect = useCallback(() => { host.reconnectNow(); }, [host]);
+  const onResetQuality = useCallback(() => { host.resetConnectionQuality(); }, [host]);
   return (
     <ConnCheckScreenView
       cc={settingsVm.connCheck}
@@ -305,6 +383,7 @@ export function ConnCheck({ remote, onClose }: { remote: Remote; onClose: () => 
       onStartCheck={onStartCheck}
       onStopCheck={onStopCheck}
       onReconnect={onReconnect}
+      onResetQuality={onResetQuality}
       onClose={onClose}
     />
   );

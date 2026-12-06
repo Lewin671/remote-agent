@@ -1218,6 +1218,7 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
   try {
     // Seed account-scoped keys that must be wiped on logout.
     localStorage.setItem("ra-scope", "mac:1");
+    localStorage.setItem("ra-conn-quality-v1", '{"v":1,"days":[]}');
     localStorage.setItem("ra-push", JSON.stringify({ attention: true, turns: true, scheduled: true }));
     localStorage.setItem("schedule-ended-open", "true");
     localStorage.setItem("ra-usage-cache:https://example.com|dev-1:mac-1:1", "AQID");
@@ -1254,6 +1255,7 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
 
     // All account-scoped keys are removed.
     expect(localStorage.getItem("ra-scope")).toBeNull();
+    expect(localStorage.getItem("ra-conn-quality-v1")).toBeNull();
     expect(localStorage.getItem("ra-push")).toBeNull();
     expect(localStorage.getItem("schedule-ended-open")).toBeNull();
     expect(localStorage.getItem("ra-usage-cache:https://example.com|dev-1:mac-1:1")).toBeNull();
@@ -1729,5 +1731,76 @@ test("in-flight setPushPrefs from account A does not overwrite account B ra-push
   } finally {
     localStorage.clear();
     vi.unstubAllGlobals();
+  }
+});
+
+test("connectionQualityStore handles load, save, delete, read errors, and cacheWritesBlocked in localStorage", async () => {
+  const { ConnectionQualityStoreEffectSchema } = await import("../gen/remoteagent/core/v1/settings_view_pb");
+  localStorage.clear();
+  try {
+    const host = new CoreHost(undefined, { executor: makeExecutor() });
+    hosts.push(host);
+    const storage = (host as unknown as {
+      storage: {
+        handleStorageEffect(eff: unknown): boolean;
+        blockCacheWrites(): void;
+        allowCacheWrites(): void;
+      };
+    }).storage;
+
+    const loadedPayloads: string[] = [];
+    const origDispatchSettings = (host as unknown as { dispatchSettings(ev: { case?: string; value?: unknown }): void }).dispatchSettings.bind(host);
+    vi.spyOn(host as unknown as { dispatchSettings(ev: { case?: string; value?: unknown }): void }, "dispatchSettings").mockImplementation((ev) => {
+      if (ev.case === "connectionQualityLoaded" && ev.value) {
+        loadedPayloads.push(new TextDecoder().decode((ev.value as { payload: Uint8Array }).payload));
+      }
+      origDispatchSettings(ev);
+    });
+
+    const emit = (op: number, payload?: Uint8Array) =>
+      storage.handleStorageEffect({
+        effect: {
+          case: "connectionQualityStore",
+          value: create(ConnectionQualityStoreEffectSchema, { op, payload: payload ?? new Uint8Array() }),
+        },
+      });
+
+    // op=1 when empty replies with empty payload.
+    expect(emit(1)).toBe(true);
+    expect(loadedPayloads).toEqual([""]);
+
+    // op=2 saves UTF-8 JSON under ra-conn-quality-v1 and op=1 reads it back.
+    const sample = '{"v":1,"days":[{"d":20792,"c":[1]}]}';
+    expect(emit(2, new TextEncoder().encode(sample))).toBe(true);
+    expect(localStorage.getItem("ra-conn-quality-v1")).toBe(sample);
+    expect(emit(1)).toBe(true);
+    expect(loadedPayloads).toEqual(["", sample]);
+
+    // op=1 still replies empty when localStorage.getItem throws.
+    const getSpy = vi.spyOn(localStorage, "getItem").mockImplementationOnce(() => {
+      throw new Error("storage blocked");
+    });
+    expect(emit(1)).toBe(true);
+    getSpy.mockRestore();
+    expect(loadedPayloads).toEqual(["", sample, ""]);
+
+    // When cacheWritesBlocked is set: op=2 is skipped, op=1 still replies empty, op=3 still deletes.
+    storage.blockCacheWrites();
+    expect(emit(2, new TextEncoder().encode('{"v":1,"days":[]}'))).toBe(true);
+    expect(localStorage.getItem("ra-conn-quality-v1")).toBe(sample);
+    expect(emit(1)).toBe(true);
+    expect(loadedPayloads).toEqual(["", sample, "", ""]);
+    expect(emit(3)).toBe(true);
+    expect(localStorage.getItem("ra-conn-quality-v1")).toBeNull();
+
+    // Normal op=3 removes saved entry.
+    storage.allowCacheWrites();
+    expect(emit(2, new TextEncoder().encode(sample))).toBe(true);
+    expect(localStorage.getItem("ra-conn-quality-v1")).toBe(sample);
+    expect(emit(3)).toBe(true);
+    expect(localStorage.getItem("ra-conn-quality-v1")).toBeNull();
+  } finally {
+    localStorage.clear();
+    vi.restoreAllMocks();
   }
 });

@@ -55,9 +55,11 @@ import {
 import { UsageRangePreset } from "../gen/remoteagent/v1/local_pb";
 
 const SCOPE_STORAGE_KEY = "ra-scope";
+const CONN_QUALITY_STORAGE_KEY = "ra-conn-quality-v1";
 
 const ACCOUNT_LOCAL_STORAGE_KEYS = [
   SCOPE_STORAGE_KEY,
+  CONN_QUALITY_STORAGE_KEY,
   "ra-push",
   "schedule-ended-open",
 ] as const;
@@ -465,6 +467,26 @@ export class HostStorageBridge {
     try { localStorage.setItem(this.usageCacheStorageKey(machineId, preset), encodeBytesBase64(rawSnapshot)); } catch {}
   }
 
+  private readConnectionQuality(): Uint8Array {
+    if (this.cacheWritesBlocked || typeof localStorage === "undefined") return new Uint8Array();
+    try {
+      const raw = localStorage.getItem(CONN_QUALITY_STORAGE_KEY);
+      return raw ? new TextEncoder().encode(raw) : new Uint8Array();
+    } catch {
+      return new Uint8Array();
+    }
+  }
+
+  private writeConnectionQuality(payload: Uint8Array): void {
+    if (this.cacheWritesBlocked || payload.byteLength === 0 || typeof localStorage === "undefined") return;
+    try { localStorage.setItem(CONN_QUALITY_STORAGE_KEY, new TextDecoder().decode(payload)); } catch {}
+  }
+
+  private deleteConnectionQuality(): void {
+    if (typeof localStorage === "undefined") return;
+    try { localStorage.removeItem(CONN_QUALITY_STORAGE_KEY); } catch {}
+  }
+
   // --- Storage, Preferences, Schedule & Security Effect Handler ---
 
   handleStorageEffect(storage: StorageEffect): boolean {
@@ -720,12 +742,17 @@ export class HostStorageBridge {
       }
 
       case "connectionQualityStore":
-        // Batch 1 placeholder: op 1=LOAD replies empty so Core completes hydration; real localStorage lands in Batch 2a.
-        if (val.value.op === 1 && !this.host.isClosed) {
-          this.host.dispatchSettings({
-            case: "connectionQualityLoaded",
-            value: create(ConnectionQualityLoadedEventSchema, {}),
-          });
+        if (val.value.op === 1) {
+          if (!this.host.isClosed) {
+            this.host.dispatchSettings({
+              case: "connectionQualityLoaded",
+              value: create(ConnectionQualityLoadedEventSchema, { payload: this.readConnectionQuality() }),
+            });
+          }
+        } else if (val.value.op === 2) {
+          this.writeConnectionQuality(val.value.payload);
+        } else if (val.value.op === 3) {
+          this.deleteConnectionQuality();
         }
         return true;
 

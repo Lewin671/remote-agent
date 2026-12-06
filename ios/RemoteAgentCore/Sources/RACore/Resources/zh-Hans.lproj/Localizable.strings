@@ -179,6 +179,9 @@
 "connection_previous_below" = "下面是上次的内容";
 "connection_quality_approval_routes" = "审批操作";
 "connection_quality_approval_val" = "%3$@ 次（直连/中继/失败/未知 %1$@）· 中位/P95 %2$@";
+"connection_quality_clear" = "清除记录";
+"connection_quality_clear_confirm" = "清除本机记录的连接质量数据？";
+"connection_quality_copy" = "复制摘要";
 "connection_quality_count_hist" = "%1$@ 次 · 中位/P95/最长 %2$@";
 "connection_quality_direct_attempts" = "直连建立";
 "connection_quality_direct_fails" = "失败原因";

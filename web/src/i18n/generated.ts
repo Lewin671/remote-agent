@@ -212,6 +212,9 @@ export interface MessageArgs {
   "connection.previous_below": { [name: string]: never };
   "connection.quality_approval_routes": { [name: string]: never };
   "connection.quality_approval_val": { dist: string; lat: string; total: string };
+  "connection.quality_clear": { [name: string]: never };
+  "connection.quality_clear_confirm": { [name: string]: never };
+  "connection.quality_copy": { [name: string]: never };
   "connection.quality_count_hist": { count: string; lat: string };
   "connection.quality_direct_attempts": { [name: string]: never };
   "connection.quality_direct_fails": { [name: string]: never };
@@ -2082,6 +2085,9 @@ export const defaultMessages = {
   "connection.previous_below": "下面是上次的内容",
   "connection.quality_approval_routes": "审批操作",
   "connection.quality_approval_val": "{total} 次（直连/中继/失败/未知 {dist}）· 中位/P95 {lat}",
+  "connection.quality_clear": "清除记录",
+  "connection.quality_clear_confirm": "清除本机记录的连接质量数据？",
+  "connection.quality_copy": "复制摘要",
   "connection.quality_count_hist": "{count} 次 · 中位/P95/最长 {lat}",
   "connection.quality_direct_attempts": "直连建立",
   "connection.quality_direct_fails": "失败原因",

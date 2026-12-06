@@ -14,6 +14,8 @@ import { ScreenGoldenFileSchema, type ScreenGoldenFile } from "../gen/remoteagen
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
   ConnCheckSummaryViewSchema,
+  DiagGroupViewSchema,
+  DiagRowViewSchema,
   MachineLatencySegmentSchema,
   MachineLatencyState,
   MachineLatencyViewSchema,
@@ -282,6 +284,93 @@ describe("connection check event wiring and core integration", () => {
     root = undefined;
     expect(onStopCheck).toHaveBeenCalledTimes(1);
     expect(events.at(-1)).toBe("stop");
+  });
+
+  it("renders quality groups when present, copies plain summary, and confirms before resetting", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const onResetQuality = vi.fn();
+
+    const emptyCc = create(ConnCheckSummaryViewSchema, {
+      connState: ConnState.CONNECTED,
+      networkAvailable: true,
+      livePushConnected: true,
+      everOnline: true,
+      serverState: ConnProbeState.WORKING,
+      latencyMs: 30,
+    });
+    mount(
+      <ConnCheckScreenView
+        cc={emptyCc}
+        machines={[]}
+        serverHost="relay.example.com"
+        onReconnect={vi.fn()}
+        onResetQuality={onResetQuality}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(host.querySelector(".conn-quality-section")).toBeNull();
+
+    const withQuality = create(ConnCheckSummaryViewSchema, {
+      ...emptyCc,
+      qualityGroups: [
+        create(DiagGroupViewSchema, {
+          titleText: create(TextSchema, { literal: "近 14 天（记录 2 天）" }),
+          rows: [
+            create(DiagRowViewSchema, {
+              labelText: create(TextSchema, { literal: "意外断开" }),
+              valueText: create(TextSchema, { literal: "3 次（含活性探测 1）" }),
+            }),
+            create(DiagRowViewSchema, {
+              labelText: create(TextSchema, { literal: "恢复耗时" }),
+              valueText: create(TextSchema, { literal: "3 次 · 中位/P95/最长 <=0.5s / 0.5-1s / 620ms" }),
+            }),
+          ],
+        }),
+      ],
+    });
+    act(() => root!.render(
+      <ConnCheckScreenView
+        cc={withQuality}
+        machines={[]}
+        serverHost="relay.example.com"
+        onReconnect={vi.fn()}
+        onResetQuality={onResetQuality}
+        onClose={vi.fn()}
+      />,
+    ));
+
+    expect(host.querySelector(".conn-quality-group .fl")?.textContent).toBe("近 14 天（记录 2 天）");
+    const rows = [...host.querySelectorAll<HTMLElement>(".conn-quality .mi")].map((el) => [
+      el.querySelector(".mt")?.textContent,
+      el.querySelector(".mv")?.textContent,
+    ]);
+    expect(rows).toEqual([
+      ["意外断开", "3 次（含活性探测 1）"],
+      ["恢复耗时", "3 次 · 中位/P95/最长 <=0.5s / 0.5-1s / 620ms"],
+    ]);
+
+    const copyBtn = [...host.querySelectorAll<HTMLButtonElement>(".conn-quality-actions button")].find(
+      (b) => b.textContent === message("connection.quality_copy"),
+    )!;
+    await act(async () => { copyBtn.click(); await Promise.resolve(); });
+    expect(writeText).toHaveBeenCalledWith(
+      "近 14 天（记录 2 天）\n意外断开: 3 次（含活性探测 1）\n恢复耗时: 3 次 · 中位/P95/最长 <=0.5s / 0.5-1s / 620ms",
+    );
+    expect(copyBtn.textContent).toBe(message("common.copied"));
+
+    const clearBtn = [...host.querySelectorAll<HTMLButtonElement>(".conn-quality-actions button")].find(
+      (b) => b.textContent === message("connection.quality_clear"),
+    )!;
+    act(() => clearBtn.click());
+    expect(onResetQuality).not.toHaveBeenCalled();
+    const dialog = host.querySelector<HTMLElement>('[role="alertdialog"]')!;
+    expect(dialog.textContent).toContain(message("connection.quality_clear_confirm"));
+
+    const confirmBtn = dialog.querySelector<HTMLButtonElement>(".btn.danger")!;
+    act(() => confirmBtn.click());
+    expect(onResetQuality).toHaveBeenCalledTimes(1);
+    expect(host.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
   describe("live core smoke with DemoRemote", () => {

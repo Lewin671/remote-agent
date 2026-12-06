@@ -854,6 +854,11 @@ h1, h2, h3 { font-weight: var(--w7); }
 .sheet > .gf { padding: 0 12px; margin: 8px 0 0; }
 .banner > span > .ic { width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }
 .conn-again { margin-top: 12px; }
+.conn-quality-section { margin-top: 18px; }
+.list.conn-check.conn-quality .mi { align-items: flex-start; gap: 12px; min-height: 44px; padding: 10px 16px 10px 18px; }
+.list.conn-check.conn-quality .mi .mt { flex: 0 1 auto; padding: 0; font-size: 15px; line-height: 1.4; }
+.list.conn-check.conn-quality .mi .mv { flex: 1 1 55%; white-space: normal; text-align: right; overflow-wrap: anywhere; justify-content: flex-end; font-size: 14px; line-height: 1.4; }
+.conn-quality-actions .btn.err { color: var(--red); }
 .manage > .hint { margin-top: 12px; }
 /* List pickers: modes, models, machines, folders; the picked one ends in a blue ✓. */
 .list .mi { display: flex; gap: 10px; align-items: center; padding: 0 16px 0 18px; min-height: 50px; font-size: 17px; width: 100%; text-align: left; position: relative; }
@@ -1978,6 +1983,9 @@ html .mo-leave.mo-ghost.composer-picker { transform-origin: bottom center; anima
 .desk .list.conn-check .mi .mv { font-size: 15px; }
 .desk .conn-again { justify-content: flex-end; gap: 12px; margin-top: 14px; }
 .desk .conn-again .btn { flex: none; min-height: 34px; padding: 0 16px; border-radius: 8px; font-size: 13px; }
+.desk .list.conn-check.conn-quality .mi { padding: 9px 16px; }
+.desk .list.conn-check.conn-quality .mi .mt { font-size: 14px; }
+.desk .list.conn-check.conn-quality .mi .mv { font-size: 13px; }
 .desk .plist .pi { min-height: 48px; padding: 6px 12px; font-size: 15px; }
 .desk .plist .pi + .pi::before { left: 52px; }
 .desk .plist .pi b { font-size: 15px; }

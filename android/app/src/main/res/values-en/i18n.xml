@@ -196,6 +196,9 @@
     <string name="connection_previous_below" formatted="false">"Showing previous content below"</string>
     <string name="connection_quality_approval_routes" formatted="false">"Approvals"</string>
     <string name="connection_quality_approval_val">"%3$s (direct/relay/fail/unknown %1$s) · p50/p95 %2$s"</string>
+    <string name="connection_quality_clear" formatted="false">"Clear record"</string>
+    <string name="connection_quality_clear_confirm" formatted="false">"Clear the connection quality data recorded on this device?"</string>
+    <string name="connection_quality_copy" formatted="false">"Copy summary"</string>
     <string name="connection_quality_count_hist">"%1$s · p50/p95/max %2$s"</string>
     <string name="connection_quality_direct_attempts" formatted="false">"Direct establish"</string>
     <string name="connection_quality_direct_fails" formatted="false">"Failure reasons"</string>

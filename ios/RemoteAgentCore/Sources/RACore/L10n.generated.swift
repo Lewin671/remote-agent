@@ -230,6 +230,9 @@ public enum L10n {
     public static func connectionPreviousBelow(locale: String = MessageLocale.current) -> String { f("connection_previous_below", locale) }
     public static func connectionQualityApprovalRoutes(locale: String = MessageLocale.current) -> String { f("connection_quality_approval_routes", locale) }
     public static func connectionQualityApprovalVal(dist: String, lat: String, total: String, locale: String = MessageLocale.current) -> String { f("connection_quality_approval_val", locale, [dist, lat, total]) }
+    public static func connectionQualityClear(locale: String = MessageLocale.current) -> String { f("connection_quality_clear", locale) }
+    public static func connectionQualityClearConfirm(locale: String = MessageLocale.current) -> String { f("connection_quality_clear_confirm", locale) }
+    public static func connectionQualityCopy(locale: String = MessageLocale.current) -> String { f("connection_quality_copy", locale) }
     public static func connectionQualityCountHist(count: String, lat: String, locale: String = MessageLocale.current) -> String { f("connection_quality_count_hist", locale, [count, lat]) }
     public static func connectionQualityDirectAttempts(locale: String = MessageLocale.current) -> String { f("connection_quality_direct_attempts", locale) }
     public static func connectionQualityDirectFails(locale: String = MessageLocale.current) -> String { f("connection_quality_direct_fails", locale) }
@@ -2315,6 +2318,9 @@ public enum L10nMessage {
     public static func connectionPreviousBelow() -> LocalizedMessage { .init(key: "connection_previous_below") }
     public static func connectionQualityApprovalRoutes() -> LocalizedMessage { .init(key: "connection_quality_approval_routes") }
     public static func connectionQualityApprovalVal(dist: String, lat: String, total: String) -> LocalizedMessage { .init(key: "connection_quality_approval_val", arguments: [.string(dist), .string(lat), .string(total)]) }
+    public static func connectionQualityClear() -> LocalizedMessage { .init(key: "connection_quality_clear") }
+    public static func connectionQualityClearConfirm() -> LocalizedMessage { .init(key: "connection_quality_clear_confirm") }
+    public static func connectionQualityCopy() -> LocalizedMessage { .init(key: "connection_quality_copy") }
     public static func connectionQualityCountHist(count: String, lat: String) -> LocalizedMessage { .init(key: "connection_quality_count_hist", arguments: [.string(count), .string(lat)]) }
     public static func connectionQualityDirectAttempts() -> LocalizedMessage { .init(key: "connection_quality_direct_attempts") }
     public static func connectionQualityDirectFails() -> LocalizedMessage { .init(key: "connection_quality_direct_fails") }
@@ -4371,23 +4377,24 @@ connection.latency_outdated_computer,connection.latency_pending,connection.laten
 connection.latency_wait_direct,connection.live_push,connection.live_push_is_not_connected,connection.local_network
 connection.network_required,connection.no_network,connection.no_network_empty,connection.no_network_previous
 connection.no_response,connection.no_server,connection.not_checked,connection.previous_below
-connection.quality_approval_routes,connection.quality_direct_attempts,connection.quality_direct_fails
-connection.quality_direct_pairs,connection.quality_fg_resume,connection.quality_net_recovery
-connection.quality_relay_drops,connection.quality_relay_reasons,connection.quality_relay_recovery
-connection.reconnect_now,connection.reconnecting,connection.reconnecting_conn_check
-connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow,connection.test_again
-connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable,connection.unreachable
-connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle,dock.handle_terminal
-dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear,dock.plan_clear_record
-dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered,dock.question_changed
-dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder,dock.waiting_confirmation
-errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed,errors.connection_timed_out
-errors.connection_timed_out_reconnecting,errors.disconnected_from_server,errors.establishing_push_connection
-errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry,errors.history_has_a_gap_retry
-errors.history_keys_unavailable_records_from_before_recovery_cannot_be,errors.image_content_does_not_match_its_format
-errors.invalid_ciphertext_signature_key_or_content_verification_failed,errors.invalid_command
-errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address,errors.ios_terminal_closed
-errors.ios_this_deletes_the_account_keys_and_cache_on_this,errors.it_may_have_been_deleted_or_belong_to_a
+connection.quality_approval_routes,connection.quality_clear,connection.quality_clear_confirm,connection.quality_copy
+connection.quality_direct_attempts,connection.quality_direct_fails,connection.quality_direct_pairs
+connection.quality_fg_resume,connection.quality_net_recovery,connection.quality_relay_drops
+connection.quality_relay_reasons,connection.quality_relay_recovery,connection.reconnect_now,connection.reconnecting
+connection.reconnecting_conn_check,connection.reconnecting_conn_check_label,connection.server_retrying,connection.slow
+connection.test_again,connection.this_device_has_no_network_it_will_reconnect_when,connection.unavailable
+connection.unreachable,connection.working,dock.agy_plan_note,dock.answer_title,dock.claude_plan_note,dock.handle
+dock.handle_terminal,dock.ios_question_answered,dock.multiselect,dock.none_fit,dock.other_terminal,dock.plan_clear
+dock.plan_clear_record,dock.plan_full,dock.plan_implement_record,dock.plan_keep,dock.plan_unread,dock.question_answered
+dock.question_changed,dock.recommended,dock.select_then_submit,dock.submitting,dock.trust_folder
+dock.waiting_confirmation,errors.cannot_connect_to_terminal,errors.client_out_of_date,errors.command_failed
+errors.connection_timed_out,errors.connection_timed_out_reconnecting,errors.disconnected_from_server
+errors.establishing_push_connection,errors.executed_result_unavailable,errors.history_could_not_continue_loading_retry
+errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
+errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
+errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
+errors.ios_terminal_closed,errors.ios_this_deletes_the_account_keys_and_cache_on_this
+errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting

@@ -111,7 +111,7 @@ import {
 import {
   CheckForUpdatesEventSchema, ClearDeviceActionEventSchema, ClientDetailScreenRequestSchema,
   ClientUpdateStateEventSchema, ConnCheckStartEventSchema, ConnCheckStopEventSchema,
-  DeleteMachineRecordsActionSchema, DirectDiagnosticsScreenRequestSchema,
+  ConnectionQualityResetActionSchema, DeleteMachineRecordsActionSchema, DirectDiagnosticsScreenRequestSchema,
   MachineSettingsOpenEventSchema, MachineSettingsScreenRequestSchema,
   RemoveDeviceActionSchema, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
   ThemePreference, ToggleMachineAgentEventSchema, UpdateClientNameEventSchema,
@@ -849,6 +849,7 @@ export class CoreHost {
   onTerminalHistoryUpdated(terminalId: string, fn: (upd: TerminalHistoryUpdatedEffect) => void): () => void { return this.transport.onTerminalHistoryUpdated(terminalId, fn); }
   startConnCheck(): void { if (!this.closed) this.dispatchSettings({ case: "connCheckStart", value: create(ConnCheckStartEventSchema) }); }
   stopConnCheck(): void { if (!this.closed) this.dispatchSettings({ case: "connCheckStop", value: create(ConnCheckStopEventSchema) }); }
+  resetConnectionQuality(): void { if (!this.closed) this.dispatchSettings({ case: "connectionQualityReset", value: create(ConnectionQualityResetActionSchema) }); }
 
   // --- Subscriptions & ViewModel lookups ---
 
