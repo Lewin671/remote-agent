@@ -1,6 +1,7 @@
 package transport
 
 import (
+	"bytes"
 	"crypto/ecdh"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -1778,4 +1779,166 @@ func TestCoordinatorUnconfirmedSetupRestartAndClosingOnFailure(t *testing.T) {
 			t.Fatalf("expected pc_failed close when in-flight RefreshDiagnostics stats returned, got %q (%+v)", closedReason, closeEffs)
 		}
 	})
+}
+
+func TestCoordinatorKeyAgreeFailureReclaimsPendingRoundAndBacksOff(t *testing.T) {
+	now := int64(2_000_000)
+	client := newCoordActor(t, 0x91, 1)
+	daemon := newCoordActor(t, 0x92, 2)
+	var dom, headHash [32]byte
+	copy(dom[:], bytes.Repeat([]byte{0x44}, 32))
+	copy(headHash[:], bytes.Repeat([]byte{0x55}, 32))
+
+	coord := NewCoordinator(CoordConfig{
+		Supported:       true,
+		Account:         "00000000000000000000000000000001",
+		ProtocolVersion: 18,
+		ServerHost:      "127.0.0.1",
+	})
+	// Provide deterministic entropy: 0xff bytes yield jitter unit close to 1.0 (~ceiling).
+	coord.ProvideRandomBytes(now, bytes.Repeat([]byte{0xff}, CoordEntropyRefillBytes))
+	coord.SetLifecycle(now, true)
+	coord.SetMainLeg(now, true)
+
+	snap := CoordSecuritySnapshot{
+		Member:        true,
+		Account:       "00000000000000000000000000000001",
+		Domain:        dom,
+		Head:          "head-1",
+		HeadHash:      headHash,
+		Epoch:         1,
+		StartedAt:     now,
+		LeaseNotAfter: now + 60_000,
+		SelfID:        client.id,
+		SelfEdPub:     client.signPub,
+		SelfXPub:      client.xPub,
+		Members: []CoordMember{
+			{ID: client.id, EdPub: client.signPub, XPub: client.xPub, Self: true, Kind: MemberKindClient},
+			{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
+		},
+	}
+	effs := coord.OnSecuritySnapshot(now, snap)
+	var firstAgree uint64
+	for _, e := range effs {
+		if ka, ok := e.(CoordKeyAgree); ok && ka.PeerID == daemon.id {
+			firstAgree = ka.OpID
+		}
+	}
+	if firstAgree == 0 {
+		t.Fatal("expected CoordKeyAgree for daemon")
+	}
+	if len(coord.pendingStarts) != 1 {
+		t.Fatalf("expected 1 pendingStart waiting on key agreement, got %d", len(coord.pendingStarts))
+	}
+	if st := coord.Status(now, daemon.id); st.State != StateConnecting {
+		t.Fatalf("expected StateConnecting while waiting on key agreement, got %+v", st)
+	}
+
+	// Failure 1: OnKeyAgreed(ok=false) must immediately reclaim the pending round without waiting 10s.
+	t1 := now + 10
+	failEffs := coord.OnKeyAgreed(t1, firstAgree, nil, false)
+	if len(coord.pendingStarts) != 0 {
+		t.Fatalf("expected pendingStarts immediately empty on key agree failure, got %d", len(coord.pendingStarts))
+	}
+	if len(coord.engine.rounds) != 0 || coord.engine.peers[daemon.id] != nil {
+		t.Fatalf("expected engine round/peer cleared immediately, rounds=%d peer=%v", len(coord.engine.rounds), coord.engine.peers[daemon.id])
+	}
+	if _, _, _, sessOK, _, _ := coord.NextTimers(t1); sessOK {
+		t.Fatal("expected no lingering 10s session timer after pendingStart was reclaimed")
+	}
+	sawChanged := false
+	for _, e := range failEffs {
+		if _, ok := e.(CoordChanged); ok {
+			sawChanged = true
+		}
+	}
+	if !sawChanged {
+		t.Fatalf("expected CoordChanged on immediate round reclaim, got %+v", failEffs)
+	}
+	st1 := coord.Status(t1, daemon.id)
+	if st1.State != StateNone || st1.Reason != ReasonFailed || !st1.RetryScheduled {
+		t.Fatalf("expected StateNone/ReasonFailed/RetryScheduled=true after failure 1, got %+v", st1)
+	}
+	retry1 := coord.engine.retryAfter[daemon.id]
+	if coord.engine.failureCount[daemon.id] != 1 || retry1 <= t1 || retry1 > t1+RetryFirstMs {
+		t.Fatalf("expected failureCount=1 and retryAfter in (%d, %d], got count=%d retryAfter=%d",
+			t1, t1+RetryFirstMs, coord.engine.failureCount[daemon.id], retry1)
+	}
+
+	// Tick before retryAfter must NOT start a new round.
+	if beforeEffs := coord.OnEngineTimer(retry1 - 1); len(coord.pendingStarts) != 0 {
+		t.Fatalf("expected no retry before backoff deadline %d, got pendingStarts=%d effs=%+v", retry1, len(coord.pendingStarts), beforeEffs)
+	}
+
+	// Tick at retryAfter must start round 2 and emit a fresh CoordKeyAgree.
+	retryEffs := coord.OnEngineTimer(retry1)
+	var secondAgree uint64
+	for _, e := range retryEffs {
+		if ka, ok := e.(CoordKeyAgree); ok && ka.PeerID == daemon.id {
+			secondAgree = ka.OpID
+		}
+	}
+	if secondAgree == 0 || secondAgree == firstAgree || len(coord.pendingStarts) != 1 {
+		t.Fatalf("expected fresh CoordKeyAgree and 1 pendingStart at retry1=%d, op=%d pending=%d", retry1, secondAgree, len(coord.pendingStarts))
+	}
+
+	// Failure 2 (invalid short shared secret even with ok=true) must immediately reclaim and escalate backoff ceiling to 2s.
+	t2 := retry1 + 10
+	_ = coord.OnKeyAgreed(t2, secondAgree, []byte{1, 2, 3}, true)
+	if len(coord.pendingStarts) != 0 || coord.engine.failureCount[daemon.id] != 2 {
+		t.Fatalf("expected immediate reclaim and failureCount=2, pending=%d count=%d", len(coord.pendingStarts), coord.engine.failureCount[daemon.id])
+	}
+	retry2 := coord.engine.retryAfter[daemon.id]
+	if retry2 <= t2+RetryFirstMs || retry2 > t2+(RetryFirstMs<<1) {
+		t.Fatalf("expected 2nd backoff retryAfter in (%d, %d], got %d", t2+RetryFirstMs, t2+(RetryFirstMs<<1), retry2)
+	}
+
+	// Round 3: rotate SelfXPub while an older agreeOp is in flight; stale failure from old SelfXPub
+	// must NOT reclaim the round started under the new SelfXPub, and new agreement starts the round cleanly.
+	t3 := retry2 + 10
+	effs3 := coord.OnEngineTimer(t3)
+	var thirdAgree uint64
+	for _, e := range effs3 {
+		if ka, ok := e.(CoordKeyAgree); ok && ka.PeerID == daemon.id {
+			thirdAgree = ka.OpID
+		}
+	}
+	if thirdAgree == 0 {
+		t.Fatal("expected 3rd CoordKeyAgree after 2nd backoff")
+	}
+	rotatedClient := newCoordActor(t, 0x93, 1)
+	rotatedClient.id = client.id
+	rotatedClient.signPriv = client.signPriv
+	rotatedClient.signPub = client.signPub
+	snap2 := snap
+	snap2.Head = "head-2"
+	copy(snap2.HeadHash[:], bytes.Repeat([]byte{0x66}, 32))
+	snap2.Epoch = 2
+	snap2.StartedAt = t3 + 5
+	snap2.LeaseNotAfter = t3 + 60_000
+	snap2.SelfXPub = rotatedClient.xPub
+	snap2.Members = []CoordMember{
+		{ID: client.id, EdPub: client.signPub, XPub: rotatedClient.xPub, Self: true, Kind: MemberKindClient},
+		{ID: daemon.id, EdPub: daemon.signPub, XPub: daemon.xPub, Kind: MemberKindMachine},
+	}
+	rotEffs := coord.OnSecuritySnapshot(t3+5, snap2)
+	var fourthAgree uint64
+	for _, e := range rotEffs {
+		if ka, ok := e.(CoordKeyAgree); ok && ka.PeerID == daemon.id {
+			fourthAgree = ka.OpID
+		}
+	}
+	if fourthAgree == 0 || len(coord.pendingStarts) != 1 {
+		t.Fatalf("expected new CoordKeyAgree and pendingStart after SelfXPub rotation, op=%d pending=%d", fourthAgree, len(coord.pendingStarts))
+	}
+	// Late stale failure from thirdAgree (old SelfXPub) must be ignored.
+	_ = coord.OnKeyAgreed(t3+6, thirdAgree, nil, false)
+	if len(coord.pendingStarts) != 1 {
+		t.Fatalf("stale OnKeyAgreed from old SelfXPub must not reclaim new pendingStart, got pending=%d", len(coord.pendingStarts))
+	}
+	// Valid completion for fourthAgree starts the outbound round.
+	okEffs := coord.OnKeyAgreed(t3+7, fourthAgree, rotatedClient.agree(daemon.xPub), true)
+	if len(coord.pendingStarts) != 0 || len(coord.rounds) != 1 {
+		t.Fatalf("expected outbound round created on valid OnKeyAgreed, pending=%d rounds=%d effs=%+v", len(coord.pendingStarts), len(coord.rounds), okEffs)
+	}
 }

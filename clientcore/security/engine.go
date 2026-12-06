@@ -377,7 +377,9 @@ func (e *Engine) HandleKeyAgreed(nowMs int64, ev *corev1.SecurityKeyAgreedEvent)
 		se := &secEvent{kind: evAgree, tag: w.tag, bytes: ev.Shared}
 		if ev.Error != "" {
 			se.err = newRawWfError("storage", ev.Error)
-		} else if w.cachePeer && len(ev.Shared) == 32 {
+		} else if len(ev.Shared) != 32 {
+			se.err = newWfError("storage", WorkflowReasonNone)
+		} else if w.cachePeer {
 			var k [32]byte
 			copy(k[:], ev.Shared)
 			e.peerShared[w.cachePeerX] = k

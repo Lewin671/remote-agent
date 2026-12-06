@@ -192,8 +192,9 @@ type dhKey struct {
 }
 
 type agreeOp struct {
-	peerID string
-	xPub   [32]byte
+	peerID   string
+	xPub     [32]byte
+	selfXPub [32]byte
 }
 
 type signOp struct {
@@ -880,13 +881,16 @@ func (c *Coordinator) ensureAgree(peerID string, xPub [32]byte) ([]byte, bool) {
 		c.nextAgreeOp++
 		opID := c.nextAgreeOp
 		c.agreeInFlight[key] = opID
-		c.agreeOps[opID] = agreeOp{peerID: peerID, xPub: xPub}
+		c.agreeOps[opID] = agreeOp{peerID: peerID, xPub: xPub, selfXPub: c.snap.SelfXPub}
 		c.emit(CoordKeyAgree{OpID: opID, PeerID: peerID, PeerXPub: xPub})
 	}
 	return nil, false
 }
 
 // OnKeyAgreed delivers the computed X25519 shared secret for opID.
+// When ok is false (or shared is not 32 bytes), any pending signals and
+// pending outbound rounds waiting on this key agreement are reclaimed
+// immediately instead of hanging until their 10s round deadline.
 func (c *Coordinator) OnKeyAgreed(now int64, opID uint64, shared []byte, ok bool) []CoordEffect {
 	op, exists := c.agreeOps[opID]
 	if !exists {
@@ -897,8 +901,11 @@ func (c *Coordinator) OnKeyAgreed(now int64, opID uint64, shared []byte, ok bool
 	if c.agreeInFlight[key] == opID {
 		delete(c.agreeInFlight, key)
 	}
+	if op.selfXPub != c.snap.SelfXPub {
+		return c.take()
+	}
 	if !ok || len(shared) != 32 {
-		c.dropPendingForPeer(op.peerID, op.xPub)
+		c.dropPendingForPeer(now, op.peerID, op.xPub)
 		return c.take()
 	}
 	c.dhCache[key] = append([]byte(nil), shared...)
@@ -989,7 +996,7 @@ func (c *Coordinator) countPendingSignals(source string) int {
 	return n
 }
 
-func (c *Coordinator) dropPendingForPeer(peerID string, xPub [32]byte) {
+func (c *Coordinator) dropPendingForPeer(now int64, peerID string, xPub [32]byte) {
 	kept := c.pendingSignals[:0]
 	for _, s := range c.pendingSignals {
 		if s.source == peerID && s.xPub == xPub {
@@ -999,6 +1006,18 @@ func (c *Coordinator) dropPendingForPeer(peerID string, xPub [32]byte) {
 		kept = append(kept, s)
 	}
 	c.pendingSignals = kept
+
+	var failedStarts []RoundID
+	for id, ps := range c.pendingStarts {
+		if ps != nil && ps.machine == peerID && ps.xPub == xPub {
+			failedStarts = append(failedStarts, id)
+		}
+	}
+	slices.Sort(failedStarts)
+	for _, id := range failedStarts {
+		delete(c.pendingStarts, id)
+		c.handleEngine(now, RoundEnded{Round: id})
+	}
 }
 
 func (c *Coordinator) prunePendingSignals(now int64) {
@@ -2022,7 +2041,7 @@ func (c *Coordinator) maybeNeedPendingEntropy() {
 }
 
 func (c *Coordinator) onStartRound(now int64, eff StartRound) {
-	if c.codec == nil {
+	if c.codec == nil || !c.hasSnap || !c.snap.Member {
 		c.handleEngine(now, RoundEnded{Round: eff.Round})
 		return
 	}
