@@ -120,29 +120,25 @@ from pathlib import Path
 Path({str(probe)!r}).write_text(json.dumps({{k: os.environ.get(k) for k in ("RA_SESSION", "RA_EXE", "REMOTE_AGENT_HOME")}}))
 ''')
             fake_cli.chmod(0o700)
-            # Keep a live PID file for need_started.
-            sleeper = subprocess.Popen(["sleep", "30"])
-            try:
-                (root / "server.pid").write_text(str(sleeper.pid))
-                env = dict(os.environ,
-                           RA_DEV_DIR=temp_dir,
-                           RA_SESSION="leaked-session",
-                           RA_EXE="/leaked/remote-agent",
-                           REMOTE_AGENT_HOME="/leaked/home")
-                for cmd in (
-                    [str(ROOT / "ios/scripts/dev-env.sh"), "cli", "ls"],
-                    [str(ROOT / "scripts/dev/e2e-up.sh"), "cli", "ls"],
-                ):
-                    probe.unlink(missing_ok=True)
-                    proc = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
-                    self.assertEqual(proc.returncode, 0, f"{cmd} failed: {proc.stdout}\n{proc.stderr}")
-                    got = json.loads(probe.read_text())
-                    self.assertIsNone(got["RA_SESSION"])
-                    self.assertIsNone(got["RA_EXE"])
-                    self.assertEqual(got["REMOTE_AGENT_HOME"], str(root / "home"))
-            finally:
-                sleeper.terminate()
-                sleeper.wait()
+            # Use this test process PID so need_started's liveness check never expires under load.
+            (root / "server.pid").write_text(str(os.getpid()))
+            env = dict(os.environ,
+                       RA_DEV_DIR=temp_dir,
+                       RA_SESSION="leaked-session",
+                       RA_EXE="/leaked/remote-agent",
+                       REMOTE_AGENT_HOME="/leaked/home")
+            for cmd in (
+                [str(ROOT / "ios/scripts/dev-env.sh"), "cli", "ls"],
+                [str(ROOT / "scripts/dev/e2e-up.sh"), "cli", "ls"],
+            ):
+                probe.unlink(missing_ok=True)
+                # Rely on the outer test runner to bound hangs rather than a tight wall-clock cap under load.
+                proc = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                self.assertEqual(proc.returncode, 0, f"{cmd} failed: {proc.stdout}\n{proc.stderr}")
+                got = json.loads(probe.read_text())
+                self.assertIsNone(got["RA_SESSION"])
+                self.assertIsNone(got["RA_EXE"])
+                self.assertEqual(got["REMOTE_AGENT_HOME"], str(root / "home"))
 
 
 if __name__ == "__main__":

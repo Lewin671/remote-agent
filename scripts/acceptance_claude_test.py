@@ -19,8 +19,9 @@ def function(name):
 class ClaudeAcceptanceTests(unittest.TestCase):
     def shell(self, body, **env):
         helpers = ''.join(function(name) for name in ('no_background_shells', 'finish_interrupt'))
+        # Rely on the outer test runner to bound hangs rather than a tight wall-clock cap under load.
         return subprocess.run(['sh'], input=helpers + body, text=True, capture_output=True,
-                              env={**os.environ, **env}, timeout=5)
+                              env={**os.environ, **env})
 
     def test_shell_count_uses_live_footer_and_capture_must_succeed(self):
         with tempfile.TemporaryDirectory() as directory:

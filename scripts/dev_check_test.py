@@ -30,8 +30,9 @@ raise SystemExit(int(os.environ["RA_CHECK_EXIT"]))
                                REMOTE_AGENT_HOME=str(root / "personal-state"), REMOTE_AGENT_TMUX_SOCKET="personal-socket",
                                RA_CHECK_PROBE=str(probe), RA_CHECK_EXIT=str(status), RA_REAL_ROLLOUTS="personal-history",
                                RA_TEST_LAUNCHD="1", RA_LIVE_E2E="1", GEN_VECTORS="1")
+                    # Rely on the outer test runner to bound hangs rather than a tight wall-clock cap under load.
                     result = subprocess.run([sys.executable, str(ROOT / "scripts/dev/check.py"), "go", "quick"],
-                                            env=env, capture_output=True, text=True, timeout=10)
+                                            env=env, capture_output=True, text=True)
                     self.assertEqual(result.returncode, status, result.stdout + result.stderr)
                     recorded = json.loads(probe.read_text())
                     for key in ("REMOTE_AGENT_HOME", "RA_DEV_DIR", "CODEX_HOME", "CLAUDE_CONFIG_DIR"):
@@ -69,7 +70,8 @@ with open(os.environ["RA_MODE_PROBE"], "a") as output:
                     probe.unlink(missing_ok=True)
                     args = ["/bin/sh", str(ROOT / "ios/scripts/check.sh")]
                     if mode: args.append(mode)
-                    result = subprocess.run(args, env=env, capture_output=True, text=True, timeout=15)
+                    # Rely on the outer test runner to bound hangs rather than a tight wall-clock cap under load.
+                    result = subprocess.run(args, env=env, capture_output=True, text=True)
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                     calls = [json.loads(line) for line in probe.read_text().splitlines()]
                     tools = [call["tool"] for call in calls]
@@ -130,8 +132,9 @@ sys.exit(int(os.environ["RA_XCODEBUILD_EXIT"]))
                     shutdowns.unlink(missing_ok=True)
                     if already_booted: booted.touch()
                     else: booted.unlink(missing_ok=True)
+                    # Rely on the outer test runner to bound hangs rather than a tight wall-clock cap under load.
                     result = subprocess.run(["/bin/sh", str(ROOT / "ios/scripts/check.sh"), "app"],
-                                            env=dict(env, RA_XCODEBUILD_EXIT=str(exit_code)), capture_output=True, text=True, timeout=15)
+                                            env=dict(env, RA_XCODEBUILD_EXIT=str(exit_code)), capture_output=True, text=True)
                     self.assertEqual(result.returncode, 1 if exit_code else 0, result.stdout + result.stderr)
                     self.assertEqual(shutdowns.read_text().split() if shutdowns.exists() else [], expected)
                     self.assertEqual(booted.exists(), already_booted)

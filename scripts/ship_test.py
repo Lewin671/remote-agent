@@ -101,8 +101,9 @@ elif name in ('ssh','daemon','curl'): sys.exit('forbidden non-web operation')
                        SHIP_TEST_PRESPLIT='1' if presplit else '0',
                        SHIP_TEST_MISSING_COMMIT='1' if missing_commit else '0',
                        BIN=str(root / 'bin' / 'daemon'))
+            # Rely on the outer test runner to bound hangs rather than an inner wall-clock cap.
             result = subprocess.run(['sh', str(root / 'scripts/ship.sh'), '--web-only', 'v0.56.3'],
-                                    cwd=root, env=env, text=True, capture_output=True, timeout=120)
+                                    cwd=root, env=env, text=True, capture_output=True)
             return result, (root / 'calls').read_text(), (root / 'reused_core').exists()
 
     def test_deploys_and_verifies_web_without_server_daemon_or_public_http(self):

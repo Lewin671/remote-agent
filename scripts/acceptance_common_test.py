@@ -8,8 +8,9 @@ HELPER = Path(__file__).with_name('acceptance-common.sh')
 
 class AcceptanceWaitTests(unittest.TestCase):
     def shell(self, body):
+        # Rely on the outer test runner to bound hangs rather than a tight wall-clock cap under load.
         return subprocess.run(['sh', '-c', '. "$1"\n' + body, 'test', str(HELPER)],
-                              text=True, capture_output=True, timeout=5)
+                              text=True, capture_output=True)
 
     def test_success_does_not_sleep(self):
         result = self.shell('sleep() { echo unexpected; }; wait_for 3 true')

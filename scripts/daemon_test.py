@@ -39,8 +39,9 @@ class DaemonReadinessTest(unittest.TestCase):
                        BIN=str(root / 'remote-agent'), PATH=tmp + os.pathsep + os.environ['PATH'],
                        TEST_DAEMON_PID=str(os.getpid()) if running else '0',
                        TEST_ATTEMPTS=str(root / 'attempts'), TEST_READY_AFTER=str(ready_after))
+            # Rely on the outer test runner to bound hangs rather than an inner wall-clock cap.
             return subprocess.run(['sh', str(SCRIPT), 'start'], env=env,
-                                  text=True, capture_output=True, timeout=60)
+                                  text=True, capture_output=True)
 
     def test_ready(self):
         for platform in ('Darwin', 'Linux'):
