@@ -17,79 +17,13 @@ private func waitFor(
     try await awaitObservable(label, condition)
 }
 
-private actor SecurityMockRelay {
-    var states: [PBSecurityState] = []
-    var lease = Data()
-    var devicePubs: [String: Data] = [:]
-    var approverPub = Data()
-    let nowMs: Int64 = 1_791_000_000_000
-
-    func handle(_ eff: PBRelayRpcEffect) -> PBRelayRpcResultEvent {
-        var res = PBRelayRpcResultEvent()
-        res.opID = eff.opID
-        do {
-            switch eff.method {
-            case .registerDevice:
-                let req = try PBRegisterDeviceRequest(serializedBytes: eff.requestBytes)
-                let reg = try PBDeviceRegistration(serializedBytes: req.registration)
-                let devId = sha256(reg.devicePublicKey).prefix(16).hex
-                devicePubs[devId] = reg.devicePublicKey
-                if approverPub.isEmpty { approverPub = reg.devicePublicKey }
-                res.responseBytes = try PBRegisterDeviceResponse.with { $0.deviceID = devId }.serializedData()
-            case .getChallenge:
-                res.responseBytes = try PBGetChallengeResponse.with {
-                    $0.challenge = Data(repeating: 0x33, count: 32)
-                }.serializedData()
-            case .login:
-                let req = try PBLoginRequest(serializedBytes: eff.requestBytes)
-                res.responseBytes = try PBLoginResponse.with {
-                    $0.token = "tok-\(req.deviceID)"
-                    $0.expiresMs = nowMs + 86_400_000
-                    $0.devicePublicKey = devicePubs[req.deviceID] ?? Data()
-                }.serializedData()
-            case .pinSecurityDomain:
-                let req = try PBPinSecurityDomainRequest(serializedBytes: eff.requestBytes)
-                states = [.with { $0.state = req.genesisState }]
-                res.responseBytes = try PBPinSecurityDomainResponse().serializedData()
-            case .putSecurityState:
-                let req = try PBPutSecurityStateRequest(serializedBytes: eff.requestBytes)
-                states.append(contentsOf: req.states)
-                if !req.lease.isEmpty { lease = req.lease }
-                res.responseBytes = try PBPutSecurityStateResponse.with {
-                    $0.headEpoch = UInt64(states.count)
-                    $0.head = states.last?.state ?? Data()
-                }.serializedData()
-            case .getSecurityStates:
-                let req = try PBGetSecurityStatesRequest(serializedBytes: eff.requestBytes)
-                let start = Int(req.afterEpoch)
-                let slice = start < states.count ? Array(states[start...]) : []
-                res.responseBytes = try PBGetSecurityStatesResponse.with {
-                    $0.states = slice
-                    $0.headEpoch = UInt64(states.count)
-                    $0.lease = lease
-                }.serializedData()
-            case .listDevices:
-                res.responseBytes = try PBListDevicesResponse().serializedData()
-            default:
-                res.httpStatus = 501
-                res.diagnosticMessage = "unhandled rpc \(eff.method)"
-            }
-        } catch {
-            res.httpStatus = 500
-            res.diagnosticMessage = error.localizedDescription
-        }
-        return res
-    }
-}
-
 private final class HostBox: @unchecked Sendable {
     weak var host: CoreHost?
 }
 
 @MainActor
 private func makeTestSingleCoreHost(
-    store: any SecurityStoreV4 = MemorySecurityStoreV4(),
-    relayRpcOverride: SecurityExecutor.RelayRpcOverride? = nil
+    store: any SecurityStoreV4 = MemorySecurityStoreV4()
 ) async throws -> (CoreHost, CoreScreens) {
     let screens = CoreScreens()
     let box = HostBox()
@@ -108,7 +42,6 @@ private func makeTestSingleCoreHost(
         screens: screens,
         clock: { 1_791_000_000_000 },
         sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
-        relayRpcOverride: relayRpcOverride,
         callbacks: callbacks
     )
     box.host = host
@@ -121,18 +54,6 @@ private func makeTestSingleCoreHost(
         defaultServer: "https://relay.example.com"
     )
     return (host, screens)
-}
-
-@MainActor
-private func createReadyAccount(host: CoreHost, screens: CoreScreens) async throws {
-    try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
-    await host.onboardingSetMode(.create)
-    await host.onboardingCreateEdit(serverInput: "https://relay.example.com")
-    await host.onboardingCreateSubmit(serverInput: "https://relay.example.com")
-    try await waitFor("recovery code generated") { !screens.onboarding.create.recoveryCode.isEmpty }
-    await host.onboardingCreateEdit(codeSavedChecked: true)
-    await host.onboardingCreateSubmit(serverInput: "https://relay.example.com", confirmCodeSaved: true)
-    try await waitFor("ready stage after create") { screens.appRoot.stage == .ready }
 }
 
 @MainActor
@@ -434,51 +355,6 @@ private enum SwiftUIViewInspector {
         ])
         #expect(store.readLoginTokenRaw() == nil)
         #expect(store.loadLoginToken(server: "https://relay.example.com", deviceId: "exited-device") == nil)
-    }
-
-    @Test func recoveryRotationRequiresSavedCheckAndClearsDraftOnReturnToOverview() async throws {
-        let relay = SecurityMockRelay()
-        let (host, screens) = try await makeTestSingleCoreHost(relayRpcOverride: { eff in await relay.handle(eff) })
-        defer { host.close() }
-
-        try await createReadyAccount(host: host, screens: screens)
-
-        await host.accountSecurityOpen(subpage: .overview)
-        await host.accountSecurityAction(.setSubpage, subpage: .rotateRecovery)
-        try await waitFor("rotate subpage") { screens.accountSecurity.subpage == .rotateRecovery }
-        await host.accountSecurityAction(.prepareRotation)
-        try await waitFor("rotation code prepared") {
-            !screens.accountSecurity.preparedCode.isEmpty
-        }
-        #expect(!screens.accountSecurity.codeSavedChecked)
-        #expect(!screens.accountSecurity.canPublishRotation)
-
-        await host.accountSecurityAction(.setRotationSaved, flag: true)
-        try await waitFor("rotation submittable") {
-            screens.accountSecurity.codeSavedChecked && screens.accountSecurity.canPublishRotation
-        }
-
-        // Switching back to overview clears the unpublished draft while keeping AccountSecurity open.
-        await host.accountSecurityAction(.setSubpage, subpage: .overview)
-        try await waitFor("rotation draft cleared") {
-            screens.accountSecurity.subpage == .overview
-                && screens.accountSecurity.preparedCode.isEmpty
-                && !screens.accountSecurity.codeSavedChecked
-        }
-
-        // Publishing a replacement and returning to overview preserves Core's successNotice.
-        await host.accountSecurityAction(.setSubpage, subpage: .rotateRecovery)
-        await host.accountSecurityAction(.prepareRotation)
-        try await waitFor("second rotation code prepared") { !screens.accountSecurity.preparedCode.isEmpty }
-        await host.accountSecurityAction(.setRotationSaved, flag: true)
-        await host.accountSecurityAction(.publishRotation)
-        try await waitFor("rotation published with notice") {
-            !renderCoreText(screens.accountSecurity.successNotice).isEmpty && screens.accountSecurity.preparedCode.isEmpty
-        }
-        await host.accountSecurityAction(.setSubpage, subpage: .overview)
-        try await waitFor("back on overview") { screens.accountSecurity.subpage == .overview }
-        #expect(!renderCoreText(screens.accountSecurity.successNotice).isEmpty)
-        await host.accountSecurityClose()
     }
 
     @Test func startupRoutingRendersActualScreenForEachAppRootStage() async throws {

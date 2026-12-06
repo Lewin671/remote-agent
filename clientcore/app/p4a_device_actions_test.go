@@ -1644,3 +1644,154 @@ func TestP4AMutualExclusionClearSecurityAndEmptyRenameID(t *testing.T) {
 		}
 	})
 }
+
+// Guards against publishing a recovery code rotation before the user confirms saving the new code,
+// leaking an unpublished recovery code across subpage changes, or losing the success notice on return to overview.
+func TestAccountSecurityRecoveryRotationLifecycle(t *testing.T) {
+	h := newP4ASecHarness(t, false)
+	var putStateRPCs int
+	h.rpcHandler = func(eff *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+		switch eff.Method {
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_SECURITY_STATES:
+			return h.getStatesResp(eff)
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_SECURITY_STATE:
+			putStateRPCs++
+			var req v1.PutSecurityStateRequest
+			if err := proto.Unmarshal(eff.RequestBytes, &req); err != nil {
+				t.Fatal(err)
+			}
+			h.states = append(h.states, req.States...)
+			if len(req.Lease) > 0 {
+				h.leaseRaw = req.Lease
+			}
+			headBytes := h.states[len(h.states)-1].State
+			headState, err := devicesec.ParseState(headBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return okRPC(eff.OpId, &v1.PutSecurityStateResponse{
+				HeadEpoch: headState.Core.Epoch,
+				Head:      headBytes,
+			})
+		case corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_DEVICES:
+			return okRPC(eff.OpId, &v1.ListDevicesResponse{
+				Devices: []*v1.Device{{Id: h.selfID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT}},
+			})
+		default:
+			return nil
+		}
+	}
+
+	dispatchAction := func(act *corev1.AccountSecurityAction) {
+		t.Helper()
+		b := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityAction{
+				AccountSecurityAction: act,
+			}}},
+		})
+		h.pump(b)
+	}
+
+	// Open AccountSecurity and navigate to ROTATE_RECOVERY.
+	h.pump(h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityOpen{
+			AccountSecurityOpen: &corev1.AccountSecurityOpenAction{Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW},
+		}}},
+	}))
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind:    corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE,
+		Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY,
+	})
+	vm := mustViewAccountSecurity(t, h.core)
+	if vm.Subpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY || !vm.CanPrepareRotation || vm.CanPublishRotation {
+		t.Fatalf("unexpected initial rotate VM: subpage=%v canPrepare=%v canPublish=%v", vm.Subpage, vm.CanPrepareRotation, vm.CanPublishRotation)
+	}
+
+	// Prepare rotation -> code appears, saved checkbox defaults false, publish stays gated.
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION,
+	})
+	vm = mustViewAccountSecurity(t, h.core)
+	if vm.PreparedCode == "" || vm.CodeSavedChecked || vm.CanPublishRotation || vm.CanPrepareRotation {
+		t.Fatalf("after PREPARE_ROTATION: code=%q saved=%v canPublish=%v canPrepare=%v", vm.PreparedCode, vm.CodeSavedChecked, vm.CanPublishRotation, vm.CanPrepareRotation)
+	}
+
+	// Attempting PUBLISH_ROTATION before confirming saved must be ignored (no RPC emitted).
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION,
+	})
+	if putStateRPCs != 0 {
+		t.Fatalf("PUBLISH_ROTATION before SET_ROTATION_SAVED(true) sent %d PutSecurityState RPCs, want 0", putStateRPCs)
+	}
+	if vm := mustViewAccountSecurity(t, h.core); vm.PreparedCode == "" || vm.SuccessNotice != nil {
+		t.Fatalf("premature publish mutated state: code=%q notice=%+v", vm.PreparedCode, vm.SuccessNotice)
+	}
+
+	// Checking saved unlocks publish.
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED,
+		Flag: true,
+	})
+	vm = mustViewAccountSecurity(t, h.core)
+	if !vm.CodeSavedChecked || !vm.CanPublishRotation {
+		t.Fatalf("after SET_ROTATION_SAVED(true): saved=%v canPublish=%v", vm.CodeSavedChecked, vm.CanPublishRotation)
+	}
+
+	// Returning to OVERVIEW clears the unpublished in-memory draft without publishing.
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind:    corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE,
+		Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW,
+	})
+	vm = mustViewAccountSecurity(t, h.core)
+	if vm.Subpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW || vm.PreparedCode != "" || vm.CodeSavedChecked || vm.CanPublishRotation {
+		t.Fatalf("return to overview must clear unpublished draft: %+v", vm)
+	}
+	if putStateRPCs != 0 {
+		t.Fatalf("unpublished draft emitted %d PutSecurityState RPCs, want 0", putStateRPCs)
+	}
+
+	// Prepare again, confirm saved, and publish -> clears plaintext code, sets success notice, and advances epoch.
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind:    corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE,
+		Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY,
+	})
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PREPARE_ROTATION,
+	})
+	if mustViewAccountSecurity(t, h.core).PreparedCode == "" {
+		t.Fatal("expected second prepared recovery code")
+	}
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_ROTATION_SAVED,
+		Flag: true,
+	})
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind: corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_PUBLISH_ROTATION,
+	})
+	if putStateRPCs != 1 {
+		t.Fatalf("PUBLISH_ROTATION sent %d PutSecurityState RPCs, want 1", putStateRPCs)
+	}
+	vm = mustViewAccountSecurity(t, h.core)
+	if vm.PreparedCode != "" || vm.CodeSavedChecked || vm.CanPublishRotation {
+		t.Fatalf("after publish draft must clear: code=%q saved=%v canPublish=%v", vm.PreparedCode, vm.CodeSavedChecked, vm.CanPublishRotation)
+	}
+	if vm.SuccessNotice == nil || vm.SuccessNotice.GetKey() != text.KeySecurityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery {
+		t.Fatalf("unexpected SuccessNotice after publish: %+v", vm.SuccessNotice)
+	}
+
+	// Returning to OVERVIEW preserves the published success notice; closing resets cleanly.
+	dispatchAction(&corev1.AccountSecurityAction{
+		Kind:    corev1.AccountSecurityActionKind_ACCOUNT_SECURITY_ACTION_KIND_SET_SUBPAGE,
+		Subpage: corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW,
+	})
+	vm = mustViewAccountSecurity(t, h.core)
+	if vm.Subpage != corev1.AccountSecuritySubpage_ACCOUNT_SECURITY_SUBPAGE_OVERVIEW ||
+		vm.SuccessNotice == nil || vm.SuccessNotice.GetKey() != text.KeySecurityRecoveryCodeUpdatedThePreviousCodeAndPendingRecovery {
+		t.Fatalf("expected overview with preserved SuccessNotice, got subpage=%v notice=%+v", vm.Subpage, vm.SuccessNotice)
+	}
+	h.pump(h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_AccountSecurityClose{
+			AccountSecurityClose: &corev1.AccountSecurityCloseAction{},
+		}}},
+	}))
+}
