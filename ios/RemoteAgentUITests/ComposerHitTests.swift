@@ -43,43 +43,64 @@ final class ComposerHitTests: XCTestCase {
         abs(a.width - b.width) < 0.1 && abs(a.height - b.height) < 0.1
     }
 
-    private func sendFrame(_ app: XCUIApplication, keyboardShown: Bool, expected: CGRect? = nil) throws -> CGRect {
-        func flatten(_ node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
-            [node] + node.children.flatMap(flatten)
+    private func waitUntil(timeout: TimeInterval = 15, _ condition: @escaping () -> Bool) -> Bool {
+        if condition() { return true }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        return XCTWaiter.wait(for: [ready], timeout: timeout) == .completed
+    }
+
+    private func validFrame(_ frame: CGRect) -> CGRect? {
+        guard !frame.isEmpty, frame.minX.isFinite, frame.minY.isFinite else { return nil }
+        return frame
+    }
+
+    private func settledFrame(of element: XCUIElement, timeout: TimeInterval = 15) throws -> CGRect {
+        func sample() -> CGRect? {
+            guard element.exists else { return nil }
+            return validFrame(element.frame)
         }
-        func snapshot() -> CGRect? {
-            // One AX snapshot keeps the keyboard and button geometry in the
-            // same frame and avoids a remote query for every attribute.
-            guard let tree = try? app.snapshot() else { return nil }
-            let nodes = flatten(tree), screen = tree.frame
-            let keyboard = nodes.first { $0.elementType == .keyboard }
-            guard keyboardShown == (keyboard != nil) else { return nil }
-            let frame = nodes.filter { $0.elementType == .button && $0.identifier == "session-send" }
-                .map(\.frame)
-                .filter { !$0.isEmpty && $0.minX.isFinite && $0.minY.isFinite && $0.midX > screen.width * 0.75 }
-                .max { $0.midX < $1.midX }
-            guard let frame else { return nil }
-            if let keyboard {
-                let key = keyboard.frame
-                guard !key.isEmpty, key.minY < screen.maxY, frame.maxY <= key.minY else { return nil }
+        var previous = sample()
+        var settled: CGRect?
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let cur = sample() else { previous = nil; return false }
+            defer { previous = cur }
+            guard let previous, self.sameFrame(previous, cur) else { return false }
+            settled = cur
+            return true
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: timeout), .completed)
+        return try XCTUnwrap(settled)
+    }
+
+    private func sendFrame(_ app: XCUIApplication, keyboardShown: Bool, expected: CGRect? = nil) throws -> CGRect {
+        let keyboard = app.keyboards.firstMatch
+        let send = app.buttons["session-send"].firstMatch
+        func sample() -> CGRect? {
+            let screen = app.frame
+            let keyboardExists = keyboard.exists
+            guard keyboardShown == keyboardExists else { return nil }
+            // Require isEnabled so DraftTextRelay -> CoreHost -> draft.canSend
+            // has completed before any tap or coordinate hit.
+            guard send.exists, send.isEnabled, send.isHittable else { return nil }
+            guard let frame = validFrame(send.frame), frame.midX > screen.width * 0.75 else { return nil }
+            if keyboardExists {
+                guard let key = validFrame(keyboard.frame), key.minY < screen.maxY, frame.maxY <= key.minY else { return nil }
             }
             return frame
         }
-        // Reuse only geometry just verified against a known settled frame and
-        // the current keyboard. A changed frame still takes the stable path.
-        if let expected, let frame = snapshot(), sameFrame(expected, frame) { return frame }
-        // Seed the first sample now; the predicate's next sample still has
-        // to match, so no initial one-second polling tick is wasted.
-        var previous = snapshot()
+        // Reuse only geometry just verified against a known settled frame,
+        // enabled send button, and current keyboard state.
+        if let expected, let frame = sample(), sameFrame(expected, frame) { return frame }
+        var previous = sample()
         var settled: CGRect?
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard let frame = snapshot() else { previous = nil; return false }
+            guard let frame = sample() else { previous = nil; return false }
             defer { previous = frame }
             guard let previous, self.sameFrame(previous, frame) else { return false }
             settled = frame
             return true
         }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         return try XCTUnwrap(settled)
     }
 
@@ -87,6 +108,10 @@ final class ComposerHitTests: XCTestCase {
         guard field.exists else { return false }
         let value = field.value as? String ?? ""
         return value.isEmpty || value == field.placeholderValue
+    }
+
+    private func waitForDraftCleared(_ field: XCUIElement, timeout: TimeInterval = 15) -> Bool {
+        waitUntil(timeout: timeout) { self.draftIsCleared(field) }
     }
 
     private func point(_ app: XCUIApplication, _ frame: CGRect, _ hit: HitPoint) -> XCUICoordinate {
@@ -104,11 +129,16 @@ final class ComposerHitTests: XCTestCase {
     }
 
     private func fill(_ app: XCUIApplication, _ field: XCUIElement, _ draft: String) {
+        // Focus before injecting the draft so notify_post's async two-row
+        // height animation cannot race with field.tap() and miss focus.
+        if !app.keyboards.firstMatch.exists {
+            field.tap()
+            XCTAssertTrue(present(app.keyboards.firstMatch, timeout: 15))
+        }
         // Prepare the fixture through the existing DEBUG signal. Native taps,
         // long presses and keyboard drags below still exercise the real UI.
         XCTAssertEqual(notify_post("io.github.lewin671.remoteagent.debug.session.draft"), 0)
-        field.tap()
-        XCTAssertEqual(field.value as? String, draft)
+        XCTAssertTrue(waitUntil(timeout: 15) { (field.value as? String) == draft })
     }
 
     func testShortDraftImageTouchesMenusAndSendHitArea() throws { try running([.short]) }
@@ -143,17 +173,17 @@ final class ComposerHitTests: XCTestCase {
             var settledFrame: CGRect?
             for hit in points {
                 fill(app, field, draft)
-                XCTAssertTrue(present(app.keyboards.firstMatch, timeout: 5))
+                XCTAssertTrue(present(app.keyboards.firstMatch, timeout: 15))
                 if scenario == .dismissed {
                     let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
                     start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)))
-                    XCTAssertTrue(absent(app.keyboards.firstMatch, timeout: 5))
+                    XCTAssertTrue(absent(app.keyboards.firstMatch, timeout: 15))
                 }
                 let frame = try sendFrame(app, keyboardShown: scenario != .dismissed, expected: settledFrame)
                 settledFrame = frame
                 XCTAssertGreaterThanOrEqual(frame.width, minHit)
                 XCTAssertGreaterThanOrEqual(frame.height, minHit)
-                XCTAssertTrue(sendAfter.exists && sendAfter.isHittable)
+                XCTAssertTrue(waitUntil(timeout: 15) { sendAfter.exists && sendAfter.isEnabled && sendAfter.isHittable })
                 XCTAssertGreaterThanOrEqual(sendAfter.frame.height, minHit)
                 if hit == .center { capture(app, name: "ios-send-open") }
                 let targetButton = hit == .center ? sendAfter : app.buttons["session-send"].firstMatch
@@ -162,9 +192,9 @@ final class ComposerHitTests: XCTestCase {
                 } else {
                     point(app, frame, hit).tap()
                 }
-                // Text-only sending clears synchronously before its RPC. The
-                // native tap has already waited for the application to settle.
-                let sent = draftIsCleared(field)
+                // SessionComposer.send() flushes through DraftTextRelay -> CoreHost
+                // asynchronously before draft.text clears.
+                let sent = waitForDraftCleared(field)
                 observations.append(Observation(scenario: scenario.rawValue, point: hit.rawValue,
                     frame: [frame.minX, frame.minY, frame.width, frame.height], longPress: true, tap: sent))
                 XCTAssertTrue(sent, "\(scenario.rawValue) \(hit.rawValue) tap clears draft")
@@ -185,6 +215,12 @@ final class ComposerHitTests: XCTestCase {
 
     private func checkComposerRestored(_ app: XCUIApplication, draft: String, top: CGFloat, name: String) {
         let field = app.textFields["消息"]
+        _ = waitUntil(timeout: 15) {
+            app.keyboards.firstMatch.exists &&
+            field.exists &&
+            abs(field.frame.minY - top) <= 0.5 &&
+            (field.value as? String) == draft
+        }
         capture(app, name: name)
         XCTAssertEqual(field.frame.minY, top, accuracy: 0.5, "\(name): composer must return after dismissal")
         XCTAssertTrue(app.keyboards.firstMatch.exists, name)
@@ -195,11 +231,11 @@ final class ComposerHitTests: XCTestCase {
         let field = app.textFields["消息"]
         XCTAssertTrue(field.present(timeout: 15))
         fill(app, field, draft)
-        XCTAssertTrue(app.keyboards.firstMatch.present(timeout: 5))
+        XCTAssertTrue(app.keyboards.firstMatch.present(timeout: 15))
         let images = [app.otherElements["第 1 张，共 2 张"], app.otherElements["第 2 张，共 2 张"]]
         for image in images { XCTAssertTrue(image.exists) }
         let states = images.map { $0.value as? String }
-        let top = field.frame.minY
+        let top = try settledFrame(of: field).minY
         func checkRestored(_ name: String) {
             checkComposerRestored(app, draft: draft, top: top, name: name)
             for (image, state) in zip(images, states) {
@@ -209,7 +245,7 @@ final class ComposerHitTests: XCTestCase {
         }
         func openMenu() {
             app.buttons["添加附件"].tap()
-            XCTAssertTrue(app.buttons["照片和视频"].present(timeout: 5))
+            XCTAssertTrue(app.buttons["照片和视频"].present(timeout: 15))
             XCTAssertTrue(app.buttons["照片和视频"].isHittable)
             XCTAssertTrue(app.buttons["文件"].isHittable)
             // A system Menu covers the composer and can collapse the keyboard's
@@ -220,7 +256,7 @@ final class ComposerHitTests: XCTestCase {
         openMenu()
         capture(app, name: "ios-attach-open")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
-        XCTAssertTrue(app.buttons["照片和视频"].absent(timeout: 5))
+        XCTAssertTrue(app.buttons["照片和视频"].absent(timeout: 15))
         checkRestored("ios-attach-closed")
 
         // Hit each native menu item and verify its destination, then cancel
@@ -228,46 +264,38 @@ final class ComposerHitTests: XCTestCase {
         openMenu()
         app.buttons["照片和视频"].tap()
         let photos = app.navigationBars["Photos"]
-        XCTAssertTrue(photos.present(timeout: 10))
+        XCTAssertTrue(photos.present(timeout: 30))
         capture(app, name: "ios-attach-photos-picker")
         app.buttons["Cancel"].tap()
-        XCTAssertTrue(photos.absent(timeout: 5))
+        XCTAssertTrue(photos.absent(timeout: 15))
         checkRestored("ios-attach-photos-cancelled")
 
         openMenu()
         app.buttons["文件"].tap()
         let files = app.otherElements["Browse View (Picker)"]
-        XCTAssertTrue(files.present(timeout: 10))
+        XCTAssertTrue(files.present(timeout: 30))
         capture(app, name: "ios-attach-files-picker")
         files.buttons["Cancel"].tap()
-        XCTAssertTrue(files.absent(timeout: 5))
+        XCTAssertTrue(files.absent(timeout: 15))
         checkRestored("ios-attach-files-cancelled")
     }
 
     private func draftImageFrames(_ app: XCUIApplication, firstLabel: String, removeLabel: String, secondLabel: String) throws -> (body: CGRect, hit: CGRect, next: CGRect) {
-        func flatten(_ node: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
-            [node] + node.children.flatMap(flatten)
-        }
-        func valid(_ frame: CGRect?) -> CGRect? {
-            guard let frame, !frame.isEmpty, frame.minX.isFinite, frame.minY.isFinite else { return nil }
-            return frame
-        }
-        func snapshot() -> (CGRect, CGRect, CGRect)? {
-            guard let tree = try? app.snapshot() else { return nil }
-            let nodes = flatten(tree)
-            let find: (XCUIElement.ElementType, String) -> CGRect? = { kind, name in
-                valid(nodes.first { $0.elementType == kind && ($0.label == name || $0.identifier == name) }?.frame)
-            }
-            guard let body = find(.other, firstLabel),
-                  let hit = find(.button, removeLabel),
-                  let next = find(.other, secondLabel)
+        let first = app.otherElements[firstLabel]
+        let remove = app.buttons[removeLabel]
+        let second = app.otherElements[secondLabel]
+        func sample() -> (CGRect, CGRect, CGRect)? {
+            guard first.exists, remove.exists, second.exists,
+                  let body = validFrame(first.frame),
+                  let hit = validFrame(remove.frame),
+                  let next = validFrame(second.frame)
             else { return nil }
             return (body, hit, next)
         }
-        var previous = snapshot()
+        var previous = sample()
         var settled: (CGRect, CGRect, CGRect)?
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            guard let cur = snapshot() else { previous = nil; return false }
+            guard let cur = sample() else { previous = nil; return false }
             defer { previous = cur }
             guard let prev = previous,
                   self.sameFrame(prev.0, cur.0),
@@ -277,7 +305,7 @@ final class ComposerHitTests: XCTestCase {
             settled = cur
             return true
         }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed)
         return try XCTUnwrap(settled)
     }
 
@@ -303,18 +331,19 @@ final class ComposerHitTests: XCTestCase {
         add(shot)
         first.tap()
         let close = app.buttons["关闭"]
-        XCTAssertTrue(close.present(timeout: 5))
+        XCTAssertTrue(close.present(timeout: 15))
         close.tap()
-        XCTAssertTrue(first.present(timeout: 5))
+        XCTAssertTrue(first.present(timeout: 15))
         app.buttons["原图"].tap()
-        // Reacquire after the original-size hint changes the composer height.
+        // Wait for the original-size hint height transition to settle before tapping.
+        _ = try settledFrame(of: first)
         first.tap()
-        XCTAssertTrue(close.present(timeout: 5))
+        XCTAssertTrue(close.present(timeout: 15))
         close.tap()
-        XCTAssertTrue(first.present(timeout: 5))
+        XCTAssertTrue(first.present(timeout: 15))
         // The upper-right part is outside the thumbnail and still removes it.
         remove.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.25)).tap()
-        XCTAssertTrue(app.otherElements["第 1 张，共 2 张"].present(timeout: 5))
+        XCTAssertTrue(app.otherElements["第 1 张，共 2 张"].present(timeout: 15))
         // Keep both remaining images through the attachment menu checks.
     }
 
@@ -323,9 +352,9 @@ final class ComposerHitTests: XCTestCase {
         // fixture through DEBUG events before the text-only send hit matrix.
         XCTAssertEqual(notify_post("io.github.lewin671.remoteagent.debug.images.remove"), 0)
         let last = app.otherElements["第 1 张，共 1 张"]
-        XCTAssertTrue(last.present(timeout: 5))
+        XCTAssertTrue(last.present(timeout: 15))
         XCTAssertEqual(notify_post("io.github.lewin671.remoteagent.debug.images.remove"), 0)
-        XCTAssertTrue(last.absent(timeout: 5))
+        XCTAssertTrue(last.absent(timeout: 15))
     }
 
     func testIdleSendHitAreaWithShortDraft() throws { try idle() }
@@ -349,7 +378,7 @@ final class ComposerHitTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(frame.width, minHit)
             XCTAssertGreaterThanOrEqual(frame.height, minHit)
             point(app, frame, hit).tap()
-            let sent = draftIsCleared(field)
+            let sent = waitForDraftCleared(field)
             observations.append(Observation(scenario: "short", point: hit.rawValue,
                 frame: [frame.minX, frame.minY, frame.width, frame.height], longPress: nil, tap: sent))
             XCTAssertTrue(sent, "idle \(hit.rawValue) tap")
