@@ -3,51 +3,111 @@ import XCTest
 /// Real controls on isolated demo data. No server, account, or CLI is started.
 @MainActor
 final class BatchALocaleTests: XCTestCase {
+    private func sameFrame(_ a: CGRect, _ b: CGRect) -> Bool {
+        abs(a.minX - b.minX) < 0.5 && abs(a.minY - b.minY) < 0.5 &&
+        abs(a.width - b.width) < 0.5 && abs(a.height - b.height) < 0.5
+    }
+
+    private func waitUntil(timeout: TimeInterval, _ condition: @escaping () -> Bool) -> Bool {
+        if condition() { return true }
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        return XCTWaiter.wait(for: [ready], timeout: timeout) == .completed
+    }
+
+    /// Wait across two distinct predicate ticks for `element` to sit stably above the
+    /// keyboard (NewTaskScreen focuses the prompt after 450 ms, and system Menus briefly
+    /// collapse the keyboard prediction bar and shift the composer row vertically).
+    private func waitForSettledAboveKeyboard(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval) -> Bool {
+        let keyboard = app.keyboards.firstMatch
+        var previous: (el: CGRect, key: CGRect)?
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            guard let keySnap = try? keyboard.snapshot(),
+                  !keySnap.frame.isEmpty,
+                  let elSnap = try? element.snapshot(),
+                  elSnap.isEnabled,
+                  !elSnap.frame.isEmpty,
+                  elSnap.frame.maxY <= keySnap.frame.minY
+            else {
+                previous = nil
+                return false
+            }
+            let cur = (el: elSnap.frame, key: keySnap.frame)
+            defer { previous = cur }
+            guard let prev = previous else { return false }
+            return self.sameFrame(prev.el, cur.el) && self.sameFrame(prev.key, cur.key)
+        }, object: nil)
+        return XCTWaiter.wait(for: [ready], timeout: timeout) == .completed
+    }
+
     func testModelAndCliScreensInBothLanguages() throws {
         for locale in ["zh-CN", "en"] {
             let app = XCUIApplication()
             app.launchArguments = ["-demo", "-newTask", "/Users/me/Code/foo", "-messageLocale", locale]
             app.launch()
+            defer { app.terminate() }
             let cli = app.buttons["new-task-cli"]
             XCTAssertTrue(cli.present(timeout: 15))
+            // NewSessionContent focuses the prompt 450 ms after appear; wait for the
+            // keyboard and composer row to settle before tapping the CLI menu.
+            XCTAssertTrue(app.keyboards.firstMatch.present(timeout: 15))
+            XCTAssertTrue(waitForSettledAboveKeyboard(cli, in: app, timeout: 10), "CLI chip must settle above keyboard before tapping")
             // The demo inherits the latest session's CLI, which varies with the
             // clock. Choose the long Codex list instead of assuming that default.
             try pickCli("Codex", in: app)
             let model = app.buttons["new-task-model"]
             XCTAssertTrue(model.present(timeout: 5))
+            XCTAssertTrue(waitForSettledAboveKeyboard(model, in: app, timeout: 5), "model chip must settle after CLI menu dismissal")
+            XCTAssertTrue(waitUntil(timeout: 5) { model.isHittable })
             model.tap()
             let all = app.buttons["new-model-show-all"]
             XCTAssertTrue(all.present(timeout: 10))
+            XCTAssertTrue(waitUntil(timeout: 5) { (try? all.snapshot())?.isEnabled == true })
             try capture(app, "\(locale)-codex-models")
             all.tap()
             XCTAssertTrue(app.buttons["new-model-back"].present(timeout: 5))
             try capture(app, "\(locale)-all-models")
             app.buttons[locale == "en" ? "Done" : "完成"].tap()
             XCTAssertTrue(app.buttons["new-model-back"].absent(timeout: 5))
+            XCTAssertTrue(app.otherElements["new-model-popover"].absent(timeout: 5))
+            XCTAssertTrue(waitUntil(timeout: 5) { cli.isHittable })
             try pickCli("Claude Code", in: app, captureAs: "\(locale)-cli-menu")
             XCTAssertTrue(model.present(timeout: 5))
+            XCTAssertTrue(waitForSettledAboveKeyboard(model, in: app, timeout: 5), "model chip must settle after Claude Code menu dismissal")
+            XCTAssertTrue(waitUntil(timeout: 5) { model.isHittable })
             model.tap()
             let standard = app.buttons[locale == "en" ? "Standard 200k" : "标准 200k"]
             XCTAssertTrue(standard.present(timeout: 10))
+            XCTAssertTrue(waitUntil(timeout: 5) { (try? standard.snapshot())?.isEnabled == true && standard.isHittable })
             standard.tap()
-            XCTAssertTrue(standard.isSelected, "the localized label must select the stable standard value")
+            XCTAssertTrue(
+                waitUntil(timeout: 5) { (try? standard.snapshot())?.isSelected == true },
+                "the localized label must select the stable standard value"
+            )
             try capture(app, "\(locale)-claude-window")
-            app.buttons["1M"].tap()
-            XCTAssertTrue(app.buttons["1M"].isSelected)
+            let extended = app.buttons["1M"]
+            XCTAssertTrue(waitUntil(timeout: 5) { (try? extended.snapshot())?.isEnabled == true && extended.isHittable })
+            extended.tap()
+            XCTAssertTrue(waitUntil(timeout: 5) { (try? extended.snapshot())?.isSelected == true })
             app.terminate()
         }
     }
 
     private func pickCli(_ name: String, in app: XCUIApplication, captureAs screenshot: String? = nil) throws {
         let cli = app.buttons["new-task-cli"]
+        XCTAssertTrue(waitUntil(timeout: 5) { cli.isHittable })
         cli.tap()
         let option = app.buttons[name]
         let ready = try XCTUnwrap(option.present(timeout: 5) ? option : nil, "CLI menu must offer \(name)")
+        XCTAssertTrue(waitUntil(timeout: 5) { ready.isHittable })
         if let screenshot { try capture(app, screenshot) }
         ready.tap()
-        if cli.label.hasSuffix(name) { return }
-        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", name), object: cli)
-        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 5), .completed, "CLI selection must settle before opening its model list")
+        // Always wait for the system Menu to dismiss even when the chosen CLI was
+        // already selected; otherwise the dismissing overlay covers new-task-model.
+        XCTAssertTrue(option.absent(timeout: 5), "CLI menu must dismiss after selecting \(name)")
+        XCTAssertTrue(
+            waitUntil(timeout: 5) { ((try? cli.snapshot())?.label ?? "").hasSuffix(name) },
+            "CLI selection must settle before opening its model list"
+        )
     }
 
     private func capture(_ app: XCUIApplication, _ name: String) throws {
