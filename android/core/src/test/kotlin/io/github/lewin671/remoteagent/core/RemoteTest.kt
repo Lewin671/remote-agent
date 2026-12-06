@@ -12,13 +12,11 @@ import io.github.lewin671.remoteagent.proto.SessionStatus
 import io.github.lewin671.remoteagent.proto.StoredEvent
 import io.github.lewin671.remoteagent.proto.UserMessage
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -104,14 +102,10 @@ class RemoteTest {
         )
         val r = client(cache = cache)
         r.start()
-        val retiredVm = kotlinx.coroutines.withTimeout(10_000) {
-            r.watchSession("retired").first { it.timeline.retired }
-        }
+        val retiredVm = r.watchSession("retired").first { it.timeline.retired }
         assertTrue(retiredVm.timeline.retired)
         assertTrue(retiredVm.timeline.hasHistoryNotice())
-        val s1Vm = kotlinx.coroutines.withTimeout(10_000) {
-            r.watchSession("s1").first { it.header.found && it.timeline.retired }
-        }
+        val s1Vm = r.watchSession("s1").first { it.header.found && it.timeline.retired }
         assertTrue(s1Vm.timeline.retired)
         assertTrue(s1Vm.timeline.hasHistoryNotice())
         assertTrue(s1Vm.timeline.itemsList.isEmpty())
@@ -127,22 +121,10 @@ class RemoteTest {
         get() = connected
     private val io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.isOffline: Boolean
         get() = state == io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_OFFLINE
-    private fun Remote.machineCard(id: String) =
-        coreHost.snapshotSettingsView().machinesList.firstOrNull { it.machineId == id }
-    private fun Remote.clientRow(id: String) =
-        coreHost.snapshotDevicesView().clientsList.firstOrNull { it.deviceId == id }
-    private fun Remote.projectListing() =
-        coreHost.snapshotProjectView(manage = true).manage.listing
     private fun Remote.isProjectPinned(path: String): Boolean =
         coreHost.snapshotProjectView(manage = false, projectKey = path).detail.isPinned
     private fun Remote.isProjectHidden(path: String): Boolean =
         coreHost.snapshotProjectView(manage = false, projectKey = path).detail.isHidden
-
-    private suspend fun Remote.awaitUntil(what: String, ok: () -> Boolean) {
-        kotlinx.coroutines.withTimeout(15_000) {
-            while (!ok()) delay(15)
-        }
-    }
 
     @Test
     fun storedPrefsSurviveRemovalOfTheirWriter() =
@@ -152,23 +134,21 @@ class RemoteTest {
             writer.start()
             writer.coreHost.connectionView.first { it.isOnline }
             writer.coreHost.toggleProjectPin("/stored")
-            writer.awaitUntil("writer pinned") { !writer.projectListing().loading && writer.isProjectPinned("/stored") }
+            writer.coreHost.projectView.first { !it.manage.listing.loading && writer.isProjectPinned("/stored") }
             val admin = fixtureRemote(daemon.phone, http)
             closers += AutoCloseable { admin.close() }
             admin.ensureSecurityBootstrapped()
             admin.coreHost.openDevices()
             admin.coreHost.removeDevice(writer.account.deviceId)
-            withTimeout(15_000) {
-                admin.coreHost.devicesView.first {
-                    it.deviceAction.deviceId == writer.account.deviceId &&
-                        it.deviceAction.status == io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
-                }
+            admin.coreHost.devicesView.first {
+                it.deviceAction.deviceId == writer.account.deviceId &&
+                    it.deviceAction.status == io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
             }
             reader.start()
             reader.coreHost.connectionView.first { it.isOnline }
             reader.coreHost.toggleProjectHide("/next")
-            reader.awaitUntil("reader hidden") {
-                !reader.projectListing().loading && reader.isProjectPinned("/stored") && reader.isProjectHidden("/next")
+            reader.coreHost.projectView.first {
+                !it.manage.listing.loading && reader.isProjectPinned("/stored") && reader.isProjectHidden("/next")
             }
             assertTrue(reader.isProjectPinned("/stored"))
             assertTrue(reader.isProjectHidden("/next"))
@@ -204,12 +184,12 @@ class RemoteTest {
             try {
                 r.start()
                 other.start()
-                r.awaitUntil("online") {
-                    r.conn.isOnline && r.clientRow(r.account.deviceId) != null
-                }
-                other.awaitUntil("online") {
-                    other.conn.isOnline && other.clientRow(r.account.deviceId) != null
-                }
+                combine(r.coreHost.connectionView, r.coreHost.devicesView) { conn, devs ->
+                    conn.isOnline && devs.clientsList.any { it.deviceId == r.account.deviceId }
+                }.first { it }
+                combine(other.coreHost.connectionView, other.coreHost.devicesView) { conn, devs ->
+                    conn.isOnline && devs.clientsList.any { it.deviceId == r.account.deviceId }
+                }.first { it }
                 other.refreshDevices()
                 removeAsAuthority(daemon.phone, r.account.deviceId, http)
                 val st = r.coreHost.connectionView.first { it.removed }
@@ -217,10 +197,8 @@ class RemoteTest {
                 // It stays put rather than reconnecting, also when asked to start.
                 watchStartLogin.set(true)
                 r.start()
-                kotlinx.coroutines.withTimeout(5_000) {
-                    startLoginSeen.await()
-                    r.coreHost.connectionView.first { it.removed && it.isOffline }
-                }
+                startLoginSeen.await()
+                r.coreHost.connectionView.first { it.removed && it.isOffline }
                 assertTrue(r.conn.removed)
                 assertTrue(r.conn.isOffline)
                 // Asked to try again, hold the retry login RPC so trying=!removed is observed
@@ -307,15 +285,16 @@ class RemoteTest {
         vmFlow.first { r.conn.isOnline && it.header.found && it.header.computerOnline }
         daemon.putMachine("fake-mac.local", protocol)
         val wantMismatch = protocol.compareTo(PEER_PROTOCOL_VERSION)
-        r.awaitUntil("machine protocol") {
-            r.machineCard(daemon.id)?.protocolMismatch == wantMismatch
+        r.coreHost.settingsView.first { vm ->
+            vm.machinesList.firstOrNull { it.machineId == daemon.id }?.protocolMismatch == wantMismatch
         }
         r.coreHost.renameSession("s1", "Updated Title")
         val failed = vmFlow.first {
             it.actions.rename.status == io.github.lewin671.remoteagent.core.proto.SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED
         }
         // Nothing was sent.
-        assertEquals(null, daemon.commands.poll(300, TimeUnit.MILLISECONDS))
+        r.coreHost.flushMailboxForTest()
+        assertTrue(daemon.commands.isEmpty())
         return CommandException(
             failed.actions.rename.errorCode,
             coreTextToMessageText(failed.actions.rename.errorText),
@@ -359,7 +338,9 @@ class RemoteTest {
             closers += AutoCloseable { r.close() }
             r.start()
             // The stream stays up throughout: nothing but the read itself brings them.
-            r.awaitUntil("preferences") { r.conn.isOnline && !r.projectListing().loading && reads.get() >= 2 }
+            combine(r.coreHost.connectionView, r.coreHost.projectView) { conn, proj ->
+                conn.isOnline && !proj.manage.listing.loading && reads.get() >= 2
+            }.first { it }
             assertTrue(r.conn.isOnline)
             assertEquals(2, reads.get())
         }

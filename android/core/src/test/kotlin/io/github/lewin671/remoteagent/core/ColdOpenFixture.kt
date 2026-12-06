@@ -256,7 +256,7 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
                             finished.countDown()
                         }
                     }
-                    entered.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    entered.await()
                 }
             },
         ).apply {
@@ -285,7 +285,7 @@ internal class ColdOpenPeer(val fixture: ColdOpenFixture, val test: TestScope) :
                     try {
                         val res = handleRpc(request, bodyBytes)
                         done.complete(res)
-                        finished?.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        finished?.await()
                     } catch (t: Throwable) {
                         done.completeExceptionally(t)
                         if (t is CancellationException) throw t

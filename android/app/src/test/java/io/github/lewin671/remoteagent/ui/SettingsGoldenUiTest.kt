@@ -28,9 +28,9 @@ import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.DeviceKind
 import io.github.lewin671.remoteagent.proto.DeviceMeta
 import io.github.lewin671.remoteagent.proto.MachineMeta
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -43,6 +43,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SettingsGoldenUiTest {
+    @get:Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule val resources = SessionMessageContextRule()
     @get:Rule val ui = createComposeRule()
 
@@ -265,10 +266,14 @@ class SettingsGoldenUiTest {
             Api.defaultHttp(),
         )
         try {
-            var directPref: Pair<String, Boolean>? = null
-            remote.coreHost.onDirectPreference = { eff -> directPref = eff.machineId to eff.enabled }
+            val directPref = CompletableDeferred<Pair<String, Boolean>>()
+            remote.coreHost.onDirectPreference = { eff -> directPref.complete(eff.machineId to eff.enabled) }
             var checkUpdatesCalled = 0
-            remote.coreHost.onCheckUpdates = { checkUpdatesCalled++ }
+            val checkUpdatesSeen = CompletableDeferred<Unit>()
+            remote.coreHost.onCheckUpdates = {
+                checkUpdatesCalled++
+                checkUpdatesSeen.complete(Unit)
+            }
             remote.showForTest(
                 RemoteState(
                     conn = ConnState.ONLINE,
@@ -296,42 +301,25 @@ class SettingsGoldenUiTest {
             )
             remote.coreHost.openSettings()
             remote.coreHost.setAppearancePref(ThemePreference.THEME_PREFERENCE_DARK)
-            withTimeout(3000) {
-                while (remote.settingsView.value.appearance.theme != ThemePreference.THEME_PREFERENCE_DARK) {
-                    kotlinx.coroutines.delay(15)
-                }
-            }
+            remote.settingsView.first { it.appearance.theme == ThemePreference.THEME_PREFERENCE_DARK }
             assertEquals(ThemePreference.THEME_PREFERENCE_DARK, remote.settingsView.value.appearance.theme)
 
             remote.coreHost.checkForUpdates()
-            withTimeout(3000) {
-                while (checkUpdatesCalled == 0) {
-                    kotlinx.coroutines.delay(15)
-                }
-            }
+            checkUpdatesSeen.await()
             assertTrue(checkUpdatesCalled >= 1)
 
             remote.coreHost.updateDirectPreference("m1", false)
-            withTimeout(3000) {
-                while (directPref == null) {
-                    kotlinx.coroutines.delay(15)
-                }
-            }
-            assertEquals("m1" to false, directPref)
+            assertEquals("m1" to false, directPref.await())
 
             remote.coreHost.openClientDetail("self-client")
             remote.coreHost.renameClient("self-client", "Desk Phone")
-            val renamedVm = withTimeout(3000) {
-                remote.clientDetailView.first {
-                    it.deviceId == "self-client" && (it.renameSaving || it.hasRenameError() || it.renameSuccessSeq > 0L)
-                }
+            val renamedVm = remote.clientDetailView.first {
+                it.deviceId == "self-client" && (it.renameSaving || it.hasRenameError() || it.renameSuccessSeq > 0L)
             }
             assertEquals("self-client", renamedVm.deviceId)
             if (renamedVm.hasRenameError()) {
                 remote.coreHost.clearClientRenameError("self-client")
-                withTimeout(3000) {
-                    remote.clientDetailView.first { it.deviceId == "self-client" && !it.hasRenameError() }
-                }
+                remote.clientDetailView.first { it.deviceId == "self-client" && !it.hasRenameError() }
             }
         } finally {
             remote.close()

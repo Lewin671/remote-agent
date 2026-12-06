@@ -16,6 +16,7 @@ import org.junit.Test
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @org.robolectric.annotation.Config(sdk=[35], application=android.app.Application::class)
 class NetworkAttachmentTest {
+    @get:org.junit.Rule val hangGuard = hangGuard()
     @get:org.junit.Rule val fixture=RaAppTestRule()
     @Test fun networkObservedBeforeAccountLoadingSeedsEachEngine()=runTest {
         val app=fixture.app
@@ -44,7 +45,7 @@ class NetworkAttachmentTest {
                             finished.countDown()
                         }
                     }
-                    entered.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    entered.await()
                 }
             },
         ).apply {
@@ -86,7 +87,7 @@ class NetworkAttachmentTest {
                             .body(response.toByteArray().toResponseBody("application/proto".toMediaType()))
                             .build()
                         done.complete(httpRes)
-                        finished?.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        finished?.await()
                     } catch (t: Throwable) {
                         done.completeExceptionally(t)
                         if (t is CancellationException) throw t

@@ -17,6 +17,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AuthorityLifecycleTest {
+    @get:Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule val ui = createComposeRule()
 
     @Test
@@ -36,7 +37,7 @@ class AuthorityLifecycleTest {
         }
         ui.runOnIdle { assertEquals("pairing started before its foreground scope", 0, starts) }
         ui.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
-        ui.waitUntil { starts == 1 }
+        ui.runOnIdle { assertEquals(1, starts) }
         ui.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
         ui.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
         ui.runOnIdle { assertEquals("resuming replaced the original pairing", 1, starts) }

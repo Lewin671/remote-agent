@@ -30,11 +30,10 @@ class I18nBatchATest(private val locale: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun locales() = listOf(arrayOf("zh-CN"), arrayOf("en"))
     }
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = io.github.lewin671.remoteagent.RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val ui = createComposeRule()
-    @get:Rule(order = 2) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 2) val appJobs = appFixture.stopJobs(ui)
     private val remote = Remote(Account("http://127.0.0.1:1", "preview-client"), Api.defaultHttp(), dispatcher = kotlinx.coroutines.Dispatchers.Unconfined)
     private val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     private val path = "/example/demo"

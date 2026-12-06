@@ -8,7 +8,7 @@ import io.github.lewin671.remoteagent.core.transport.RtcPeerState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -28,12 +28,12 @@ import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 class AndroidRtcAdapterTest {
+    @get:org.junit.Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     private val noopPeerListener = object : RtcPeerListener {
         override fun onIceCandidate(candidate: RtcIceCandidate) {}
         override fun onIceGatheringComplete() {}
@@ -205,7 +205,7 @@ class AndroidRtcAdapterTest {
             uafErrors = errors,
             onSendEntered = {
                 inSend.countDown()
-                releaseSend.await(2, TimeUnit.SECONDS)
+                releaseSend.await()
             },
         )
         val pc = AndroidRtcPeerConnection(noopPeerListener, statsTimeoutMs = 100L) { nativePeer }
@@ -214,7 +214,7 @@ class AndroidRtcAdapterTest {
         val exec = Executors.newFixedThreadPool(3)
         try {
             val sendFuture = exec.submit { dc.send(byteArrayOf(1, 2, 3), true) }
-            assertTrue("send did not enter native JNI", inSend.await(2, TimeUnit.SECONDS))
+            inSend.await()
             val closeEntered = CountDownLatch(1)
             val closeThread = AtomicReference<Thread>()
             val closeFuture = exec.submit {
@@ -222,16 +222,16 @@ class AndroidRtcAdapterTest {
                 closeEntered.countDown()
                 pc.close()
             }
-            assertTrue(closeEntered.await(2, TimeUnit.SECONDS))
+            closeEntered.await()
             // Wait until close() is blocked waiting on nativeLock.writeLock() while send() is still inside JNI.
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
-            while (closeThread.get()?.state != Thread.State.WAITING && System.nanoTime() < deadline) {
+            while (closeThread.get()?.state != Thread.State.WAITING) {
+                if (Thread.interrupted()) throw InterruptedException("Interrupted waiting for close() to block on writeLock")
                 Thread.yield()
             }
             assertEquals(Thread.State.WAITING, closeThread.get()?.state)
             releaseSend.countDown()
-            sendFuture.get(2, TimeUnit.SECONDS)
-            closeFuture.get(2, TimeUnit.SECONDS)
+            sendFuture.get()
+            closeFuture.get()
         } finally {
             releaseSend.countDown()
             exec.shutdownNow()
@@ -251,7 +251,7 @@ class AndroidRtcAdapterTest {
             onUnregister = {
                 // Simulates libwebrtc BlockingCall onto the signaling thread during dc.unregisterObserver().
                 closeStartedUnregister.countDown()
-                signalingThread.submit {}.get(2, TimeUnit.SECONDS)
+                signalingThread.submit {}.get()
             },
         )
         val pc = AndroidRtcPeerConnection(noopPeerListener, statsTimeoutMs = 100L) { nativePeer }
@@ -266,7 +266,7 @@ class AndroidRtcAdapterTest {
                 override fun onMessage(data: ByteArray) {
                     inOnMessage.countDown()
                     // Wait until close() is holding writeLock and blocked waiting on signalingThread.
-                    closeStartedUnregister.await(2, TimeUnit.SECONDS)
+                    closeStartedUnregister.await()
                     // Must not deadlock trying to acquire readLock on signalingThread.
                     dcRef.get().send(byteArrayOf(1), true)
                 }
@@ -280,11 +280,12 @@ class AndroidRtcAdapterTest {
             val sigFuture = signalingThread.submit {
                 nativeDc.observer?.onMessage(DataChannel.Buffer(ByteBuffer.wrap(byteArrayOf(0)), true))
             }
-            assertTrue(inOnMessage.await(2, TimeUnit.SECONDS))
+            inOnMessage.await()
             val closeFuture = closer.submit { pc.close() }
-            closeFuture.get(2, TimeUnit.SECONDS)
-            sigFuture.get(2, TimeUnit.SECONDS)
+            closeFuture.get()
+            sigFuture.get()
         } finally {
+            closeStartedUnregister.countDown()
             closer.shutdownNow()
             signalingThread.shutdownNow()
         }
@@ -308,25 +309,23 @@ class AndroidRtcAdapterTest {
         val stats = async(Dispatchers.Default) { runCatching { pc.readStats() } }
 
         // Wait until all 6 coroutines have entered their native calls and suspended in pending.
-        assertTrue(allEntered.await(2, TimeUnit.SECONDS))
+        allEntered.await()
         pc.close()
 
-        withTimeout(1_000L) {
-            assertTrue(offer.await().isFailure)
-            assertTrue(answer.await().isFailure)
-            assertTrue(setLocal.await().isFailure)
-            assertTrue(setRemote.await().isFailure)
-            assertTrue(addCand.await().isFailure)
-            assertTrue(stats.await().isFailure)
-        }
+        assertTrue(offer.await().isFailure)
+        assertTrue(answer.await().isFailure)
+        assertTrue(setLocal.await().isFailure)
+        assertTrue(setRemote.await().isFailure)
+        assertTrue(addCand.await().isFailure)
+        assertTrue(stats.await().isFailure)
     }
 
     @Test
-    fun readStatsTimesOutWhenNativeCallbackNeverFires() = runBlocking {
+    fun readStatsTimesOutWhenNativeCallbackNeverFires() = runTest {
         val nativePeer = GuardedNativePeer()
         val pc = AndroidRtcPeerConnection(noopPeerListener, statsTimeoutMs = 60L) { nativePeer }
         try {
-            val res = withTimeout(1_000L) { runCatching { pc.readStats() } }
+            val res = runCatching { pc.readStats() }
             assertTrue("expected readStats timeout to throw so DirectExecutor reports failed=true", res.isFailure)
         } finally {
             pc.close()

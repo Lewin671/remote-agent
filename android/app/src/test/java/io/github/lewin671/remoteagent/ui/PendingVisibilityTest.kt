@@ -22,11 +22,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PendingVisibilityTest {
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = io.github.lewin671.remoteagent.RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val ui = createComposeRule()
-    @get:Rule(order = 2) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 2) val appJobs = appFixture.stopJobs(ui)
     private val remote = Remote(Account("http://127.0.0.1:1", "test-client"), Api.defaultHttp())
     private val session = SessionView("s", "m", Session.newBuilder().setId("s").setCwd("/example/demo").setAgent(Agent.AGENT_CODEX).setStatus(SessionStatus.SESSION_STATUS_RUNNING).build())
     private val state = RemoteState(conn = io.github.lewin671.remoteagent.core.ConnState.ONLINE, loaded = true, machines = mapOf("m" to MachineView("m", true, 0)), sessions = mapOf("s" to session))
@@ -82,7 +81,9 @@ class PendingVisibilityTest {
                 }
             }
         }
-        ui.waitUntil(5000) { ui.onAllNodesWithText("Reply 12", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) {
+            ui.onAllNodesWithText("Reply 12", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
         ui.waitForIdle()
         val queued = SessionTrayItemView.newBuilder()
             .setRequestId("queued")

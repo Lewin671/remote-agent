@@ -64,6 +64,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class AccountLogoutTest {
+    @get:org.junit.Rule val hangGuard = hangGuard()
     @get:org.junit.Rule val appFixture = RaAppTestRule()
 
     @Test
@@ -97,7 +98,7 @@ class AccountLogoutTest {
         }
     }
 
-    private fun <T> awaitFlow(flow: StateFlow<T>, timeoutMs: Long = 5_000L, predicate: (T) -> Boolean) {
+    private fun <T> awaitFlow(flow: StateFlow<T>, predicate: (T) -> Boolean) {
         val signal = LinkedBlockingQueue<Unit>()
         val done = AtomicBoolean(false)
         val job = CoroutineScope(Dispatchers.Default).launch {
@@ -107,13 +108,10 @@ class AccountLogoutTest {
             }
         }
         try {
-            val deadline = System.nanoTime() + timeoutMs * 1_000_000L
             while (!done.get()) {
                 org.robolectric.shadows.ShadowLooper.idleMainLooper()
                 if (done.get()) break
-                val remMs = ((deadline - System.nanoTime()) / 1_000_000L).coerceAtLeast(0L)
-                check(remMs > 0L) { "Timed out waiting for flow condition after $timeoutMs ms" }
-                signal.poll(minOf(remMs, 20L), TimeUnit.MILLISECONDS)
+                signal.poll(20L, TimeUnit.MILLISECONDS)
             }
         } finally {
             job.cancel()
@@ -188,18 +186,16 @@ class AccountLogoutTest {
         }
     }
 
-    private fun <T> runAwaitingMainLooper(timeoutMs: Long = 5_000L, block: suspend () -> T): T {
+    private fun <T> runAwaitingMainLooper(block: suspend () -> T): T {
         val resultQueue = LinkedBlockingQueue<Result<T>>()
         val job = CoroutineScope(Dispatchers.Default).launch {
             resultQueue.offer(runCatching { block() })
         }
         try {
-            val deadline = System.nanoTime() + timeoutMs * 1_000_000L
             while (true) {
                 org.robolectric.shadows.ShadowLooper.idleMainLooper()
                 val res = resultQueue.poll(10L, TimeUnit.MILLISECONDS)
                 if (res != null) return res.getOrThrow()
-                check(System.nanoTime() < deadline) { "Timed out awaiting suspend block after $timeoutMs ms" }
             }
         } finally {
             job.cancel()

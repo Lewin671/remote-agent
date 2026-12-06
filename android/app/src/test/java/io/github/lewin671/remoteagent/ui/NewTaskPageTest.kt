@@ -1,5 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
+import io.github.lewin671.remoteagent.core.flushMailboxForTest
 import io.github.lewin671.remoteagent.core.showForTest
 
 import android.app.Application
@@ -66,11 +67,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class NewTaskPageTest {
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = io.github.lewin671.remoteagent.RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val ui = createComposeRule()
-    @get:Rule(order = 2) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 2) val appJobs = appFixture.stopJobs(ui)
     private val remote = Remote(Account("http://127.0.0.1:1", "test-client"), Api.defaultHttp(), dispatcher = kotlinx.coroutines.Dispatchers.Unconfined)
     private val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     private val path = "/example/demo"
@@ -116,9 +116,7 @@ class NewTaskPageTest {
                 }
             }
         }
-        ui.waitUntil(5000) {
-            ui.mainClock.advanceTimeByFrame()
-            ui.waitForIdle()
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) {
             !remote.coreHost.snapshotAttachmentDraft(io.github.lewin671.remoteagent.core.newSessionDraftScope(path)).restoring
         }
         ui.waitForIdle()
@@ -179,7 +177,7 @@ class NewTaskPageTest {
         ui.onNodeWithTag("new-model").performClick()
         ui.onNodeWithTag("new-model-popover").assertExists()
         ui.runOnIdle { remote.coreHost.selectNewSessionMachine("b") }
-        ui.waitUntil(2000) { remote.newSessionView.value.config.machineId == "b" }
+        remote.coreHost.flushMailboxForTest()
         ui.waitForIdle()
         ui.onNodeWithTag("new-model-popover").assertDoesNotExist()
         ui.runOnIdle {
@@ -216,7 +214,8 @@ class NewTaskPageTest {
         ui.onNodeWithTag("new-model").performClick()
         ui.onNodeWithTag("new-model").assertIsSelected()
         ui.onNodeWithText("low").performClick()
-        ui.waitUntil(2000) { remote.newSessionView.value.config.effort == "low" }
+        remote.coreHost.flushMailboxForTest()
+        ui.waitForIdle()
         ui.onNodeWithTag("new-model").assertContentDescriptionEquals("模型：First，推理强度：low")
         ui.onNodeWithText("Second").performClick()
         ui.onNodeWithTag("new-model").assertContentDescriptionEquals("模型：Second，推理强度：high")

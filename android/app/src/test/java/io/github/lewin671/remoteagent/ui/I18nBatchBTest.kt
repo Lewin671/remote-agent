@@ -36,11 +36,10 @@ class I18nBatchBTest(private val locale: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun locales() = listOf(arrayOf("zh-CN"), arrayOf("en"))
     }
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = io.github.lewin671.remoteagent.RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val ui = createComposeRule()
-    @get:Rule(order = 2) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 2) val appJobs = appFixture.stopJobs(ui)
     private val remote = Remote(Account("http://127.0.0.1:1", "preview-client"), Api.defaultHttp())
     private val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     private var language by mutableStateOf(locale)
@@ -250,7 +249,10 @@ class I18nBatchBTest(private val locale: String) {
             .setApproval(SessionApprovalDockView.newBuilder().setApprovalId("a").setCommandPreview("git diff --stat").setBody("git diff --stat").setDescription("Inspect the proposed changes"))
             .build()
         remote.showForTest(state, sessions = mapOf("s" to sessionVm(dock = dock)))
-        show { ApprovalPage("s", "a") }; ui.waitUntil(5000) { ui.onAllNodesWithText("git diff --stat", substring = true).fetchSemanticsNodes().isNotEmpty() }; shot("approval-page")
+        show { ApprovalPage("s", "a") }
+        remote.coreHost.flushMailboxForTest()
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) { ui.onAllNodesWithText("git diff --stat", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        shot("approval-page")
     }
     @Test fun questionDock() {
         val q = SessionQuestionStepView.newBuilder().setQuestionText("Which implementation should we use?").setMultiSelect(true)
@@ -275,7 +277,10 @@ class I18nBatchBTest(private val locale: String) {
             .setQuestion(SessionQuestionDockView.newBuilder().setQuestionId("q").setTotalQuestions(1).setQuestion(q))
             .build()
         remote.showForTest(state, sessions = mapOf("s" to sessionVm(dock = dock)))
-        show { QuestionPage("s", "q") }; ui.waitUntil(5000) { ui.onAllNodesWithText("Which implementation should we use?", substring = true).fetchSemanticsNodes().isNotEmpty() }; shot("question-page")
+        show { QuestionPage("s", "q") }
+        remote.coreHost.flushMailboxForTest()
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) { ui.onAllNodesWithText("Which implementation should we use?", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        shot("question-page")
     }
     @Test fun planDock() {
         val dock = SessionDockView.newBuilder()
@@ -293,14 +298,19 @@ class I18nBatchBTest(private val locale: String) {
             .setPlan(SessionPlanDockView.newBuilder().setMarkdown(samplePlanMarkdown).addChoices(SessionPlanChoiceOptionView.newBuilder().setChoice(PlanChoice.PLAN_CHOICE_IMPLEMENT).setLabel(Text.newBuilder().setLiteral("Implement plan"))))
             .build()
         remote.showForTest(state, sessions = mapOf("s" to sessionVm(dock = dock)))
-        show { PlanPage("s") }; ui.waitUntil(5000) { ui.onAllNodesWithText("Proposed plan", substring = true).fetchSemanticsNodes().isNotEmpty() }; shot("plan-page")
+        show { PlanPage("s") }
+        remote.coreHost.flushMailboxForTest()
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) { ui.onAllNodesWithText("Proposed plan", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        shot("plan-page")
     }
     @Test fun modelAndModeSheets() {
         val choices = listOf(SessionModelChoiceView.newBuilder().setSlug("example-model").setDisplayName("Example model").addEfforts("high").setSelected(true).build())
         remote.showForTest(state, sessions = mapOf("s" to sessionVm(modelsLoading = true)))
         show { val current by remote.watchSession("s").collectAsState(initial = defaultSessionVm); ModelSheet("s", current) {} }
         ui.runOnIdle { remote.showForTest(state, sessions = mapOf("s" to sessionVm(modelChoices = choices))) }
-        ui.waitUntil(5000) { ui.onAllNodesWithText("Example model", substring = true).fetchSemanticsNodes().isNotEmpty() }; shot("session-settings")
+        remote.coreHost.flushMailboxForTest()
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) { ui.onAllNodesWithText("Example model", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        shot("session-settings")
     }
     @Test fun modeSheet() { show { ModeSheet("s", defaultSessionVm) {} }; shot("approval-mode") }
     @Test fun renameDialog() { show { RenameDialog("s", defaultSessionVm) {} }; shot("rename") }
@@ -417,7 +427,7 @@ class I18nBatchBTest(private val locale: String) {
         ui.runOnIdle { language = if (locale == "en") "zh-CN" else "en" }
         ui.onAllNodes(hasSetTextAction()).onLast().assertTextEquals(draft.value)
         ui.onAllNodesWithContentDescription(text(UiMessages.composerSend())).onLast().assertExists()
-        ui.waitUntil(5000) { ui.onAllNodesWithText(text(UiMessages.sessionTurnDuration("1m12s"))).fetchSemanticsNodes().isNotEmpty() }
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) { ui.onAllNodesWithText(text(UiMessages.sessionTurnDuration("1m12s"))).fetchSemanticsNodes().isNotEmpty() }
     }
     @Test fun quantitiesAndSourceIdentity() {
         for (count in listOf(0, 1, 2, 1000)) {

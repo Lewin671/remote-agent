@@ -26,6 +26,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ForegroundPushTest {
+    @get:org.junit.Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:org.junit.Rule val appFixture = io.github.lewin671.remoteagent.RaAppTestRule()
     @Test
     fun scheduledPushBypassesForegroundUnlessItsSessionIsVisible() = runBlocking {

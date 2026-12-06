@@ -34,11 +34,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ProjectTest {
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = io.github.lewin671.remoteagent.RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val ui = createComposeRule()
-    @get:Rule(order = 2) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 2) val appJobs = appFixture.stopJobs(ui)
 
     private val remote = Remote(Account("http://127.0.0.1:1", "test-client"), Api.defaultHttp())
     private val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})

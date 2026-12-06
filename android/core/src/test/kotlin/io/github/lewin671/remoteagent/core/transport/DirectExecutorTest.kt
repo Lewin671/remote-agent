@@ -30,6 +30,7 @@ import java.nio.charset.StandardCharsets
 import java.util.concurrent.CopyOnWriteArrayList
 
 class DirectExecutorTest {
+    @get:org.junit.Rule val hangGuard = io.github.lewin671.remoteagent.core.hangGuard()
     private class StubDataChannel(private val listener: RtcDataChannelListener) : RtcDataChannel {
         @Volatile var chState = RtcChannelState.CONNECTING
         @Volatile var buffered: Long = 0L
@@ -231,11 +232,11 @@ class DirectExecutorTest {
                 .build(),
         )
         val dataCh = pc!!.channels.getValue(0)
-        kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(1) }
-        val sendOk = kotlinx.coroutines.withTimeout(2_000L) {
+        dataCh.awaitSentCount(1)
+        val sendOk = run {
             while (true) {
                 val ev = eventSignals.receive()
-                if (ev.hasDirectDcSendResult() && ev.directDcSendResult.sendId == 2L) return@withTimeout ev.directDcSendResult
+                if (ev.hasDirectDcSendResult() && ev.directDcSendResult.sendId == 2L) return@run ev.directDcSendResult
             }
             @Suppress("UNREACHABLE_CODE")
             error("unreachable")
@@ -255,10 +256,10 @@ class DirectExecutorTest {
             .setFragment(ByteString.copyFrom(rawInbound))
             .build()
         dataCh.deliver(inFrag.toByteArray())
-        val receivedEv = kotlinx.coroutines.withTimeout(2_000L) {
+        val receivedEv = run {
             while (true) {
                 val ev = eventSignals.receive()
-                if (ev.hasDirectDcMessageReceived()) return@withTimeout ev.directDcMessageReceived
+                if (ev.hasDirectDcMessageReceived()) return@run ev.directDcMessageReceived
             }
             @Suppress("UNREACHABLE_CODE")
             error("unreachable")
@@ -269,7 +270,7 @@ class DirectExecutorTest {
         // 5. pcClose closes PC without emitting unexpected DirectPcClosedEvent
         val countBeforeClose = events.size
         executor.pcClose(DirectPcCloseEffect.newBuilder().setPcId(10L).setReason("done").build())
-        kotlinx.coroutines.withTimeout(2_000L) { pc!!.closedDeferred.await() }
+        pc!!.closedDeferred.await()
         assertTrue(pc!!.closed)
         assertFalse(events.drop(countBeforeClose).any { it.hasDirectPcClosed() })
 
@@ -331,7 +332,7 @@ class DirectExecutorTest {
         )
         try {
             remote.start()
-            val workerThread = kotlinx.coroutines.withTimeout(3_000L) { prewarmedOn.await() }
+            val workerThread = prewarmedOn.await()
             assertTrue(workerThread !== callerThread)
         } finally {
             remote.close()
@@ -366,15 +367,11 @@ class DirectExecutorTest {
             val statsJob = async(kotlinx.coroutines.Dispatchers.Default) {
                 executor.dcReadStats(DirectDcReadStatsEffect.newBuilder().setPcId(10L).build())
             }
-            kotlinx.coroutines.withTimeout(1_000L) {
-                describeEntered.await()
-                statsEntered.await()
-            }
+            describeEntered.await()
+            statsEntered.await()
             executor.pcClose(DirectPcCloseEffect.newBuilder().setPcId(10L).setReason("closed").build())
-            kotlinx.coroutines.withTimeout(1_000L) {
-                descJob.await()
-                statsJob.await()
-            }
+            descJob.await()
+            statsJob.await()
             assertTrue(
                 "expected failed DirectDcStatsEvent after pcClose",
                 events.any { it.hasDirectDcStats() && it.directDcStats.pcId == 10L && it.directDcStats.failed },
@@ -423,7 +420,7 @@ class DirectExecutorTest {
             http = okhttp3.OkHttpClient(),
             rtcFactory = RtcFactory { _, l ->
                 inCreate.countDown()
-                releaseCreate.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                releaseCreate.await()
                 object : RtcPeerConnection {
                     val stub = StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it }
                     override fun createDataChannel(label: String, id: Int, ordered: Boolean, maxRetransmits: Int?, listener: RtcDataChannelListener): RtcDataChannel {
@@ -453,7 +450,7 @@ class DirectExecutorTest {
             remote.coreHost.onDirectPcCreate(
                 DirectPcCreateEffect.newBuilder().setPcId(77L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build(),
             )
-            assertTrue(inCreate.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            inCreate.await()
             // Queue confirm and sendProbe while pcCreate is still running on directDispatcher.
             remote.coreHost.onDirectPcConfirm(
                 DirectPcConfirmEffect.newBuilder().setPcId(77L).setMachineId("m-1").setUse(1).build(),
@@ -465,7 +462,7 @@ class DirectExecutorTest {
                     .build(),
             )
             releaseCreate.countDown()
-            val sentThread = kotlinx.coroutines.withTimeout(2_000L) { probeSentThread.await() }
+            val sentThread = probeSentThread.await()
             assertTrue("sendProbe must run off caller thread on directDispatcher", sentThread !== callerThread)
             assertEquals(1, pc!!.channels.getValue(1).sent.size)
         } finally {
@@ -585,7 +582,7 @@ class DirectExecutorTest {
                     .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3, 4)))
                     .build(),
             )
-            kotlinx.coroutines.withTimeout(2_000L) { backpressureEntered.await() }
+            backpressureEntered.await()
             assertEquals(0, dataCh.sent.size)
 
             executor.dcCancelSend(DirectDcCancelSendEffect.newBuilder().setPcId(61L).setSendId(77L).build())
@@ -606,7 +603,7 @@ class DirectExecutorTest {
                     .setPayload(ByteString.copyFrom(byteArrayOf(5, 6)))
                     .build(),
             )
-            kotlinx.coroutines.withTimeout(2_000L) { dataCh.awaitSentCount(1) }
+            dataCh.awaitSentCount(1)
             assertEquals(1, dataCh.sent.size)
             val onlyFrag = Fragment.parseFrom(dataCh.sent[0])
             assertArrayEquals(byteArrayOf(5, 6), onlyFrag.fragment.toByteArray())
@@ -644,7 +641,7 @@ class DirectExecutorTest {
                     .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
                     .build(),
             )
-            kotlinx.coroutines.withTimeout(2_000L) { backpressureEntered.await() }
+            backpressureEntered.await()
             peerListener!!.onConnectionStateChange(RtcPeerState.CLOSED)
 
             val sendIdx = events.indexOfFirst { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 77L }
@@ -688,7 +685,7 @@ class DirectExecutorTest {
                     .setPayload(ByteString.copyFrom(byteArrayOf(9, 8)))
                     .build(),
             )
-            kotlinx.coroutines.withTimeout(2_000L) { closedSeen.await() }
+            closedSeen.await()
             val sendIdx = events.indexOfFirst { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 88L }
             val closeIdx = events.indexOfFirst { it.hasDirectPcClosed() && it.directPcClosed.pcId == 42L }
             assertTrue("expected DirectDcSendResultEvent", sendIdx >= 0)
@@ -736,15 +733,13 @@ class DirectExecutorTest {
                         .build(),
                 )
             }
-            kotlinx.coroutines.withTimeout(2_000L) { backpressureEntered.await() }
+            backpressureEntered.await()
             dataCh.onBufferedAmountChecked = null
             dataCh.buffered = 0L
             dataCh.notifyBufferedAmountLow((128 shl 10).toLong())
 
-            kotlinx.coroutines.withTimeout(5_000L) {
-                dataCh.awaitSentCount(count)
-                completed.await()
-            }
+            dataCh.awaitSentCount(count)
+            completed.await()
 
             val observed = dataCh.sent.map { raw ->
                 val frag = Fragment.parseFrom(raw)
@@ -778,10 +773,7 @@ class DirectExecutorTest {
                         }
                     }
                     t.start()
-                    t.join(1_000L)
-                    if (t.isAlive) {
-                        reenterError.set(AssertionError("deadlock: emit invoked while holding ActiveSend.lock"))
-                    }
+                    t.join()
                     reenterFinished.complete(Unit)
                 }
             },
@@ -801,7 +793,7 @@ class DirectExecutorTest {
                     .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
                     .build(),
             )
-            kotlinx.coroutines.withTimeout(3_000L) { reenterFinished.await() }
+            reenterFinished.await()
             reenterError.get()?.let { throw it }
         } finally {
             executor.close()
@@ -989,31 +981,31 @@ class DirectExecutorTest {
                 },
                 onClosed = { closedEvents.add(it) },
             )
-            kotlinx.coroutines.withTimeout(2_000L) { wsReady.await() }
+            wsReady.await()
             val socket = ws!!
             val listener = wsListener!!
 
             // Push a burst of normal frames; the first blocks the main consumer while the rest queue up.
             repeat(20) { listener.onMessage(socket, okio.ByteString.of(*heartbeatBytes)) }
-            kotlinx.coroutines.withTimeout(2_000L) { normalEntered.await() }
+            normalEntered.await()
 
             // Push both field 11 and field 12 signaling frames; they must bypass the 19 queued normal frames.
             listener.onMessage(socket, okio.ByteString.of(*deliveryBytes))
             listener.onMessage(socket, okio.ByteString.of(*resultBytes))
-            kotlinx.coroutines.withTimeout(2_000L) { twoSignalsDelivered.await() }
+            twoSignalsDelivered.await()
             assertEquals(2, deliveredSignals.size)
             assertTrue(deliveredSignals[0].contentEquals(deliveryBytes))
             assertTrue(deliveredSignals[1].contentEquals(resultBytes))
 
             // Overflowing the 64-frame signal queue drops excess signaling frames silently without closing the stream.
             listener.onMessage(socket, okio.ByteString.of(*deliveryBytes))
-            kotlinx.coroutines.withTimeout(2_000L) { signalHoldEntered.await() }
+            signalHoldEntered.await()
             repeat(70) { listener.onMessage(socket, okio.ByteString.of(*deliveryBytes)) }
             assertTrue("signal queue overflow must not close the main stream", closedEvents.isEmpty())
 
             // Closing Remote must cancel the active signal consumer cleanly.
             remote.close()
-            kotlinx.coroutines.withTimeout(2_000L) { signalHoldCancelled.await() }
+            signalHoldCancelled.await()
         } finally {
             normalGate.complete(Unit)
             signalHoldGate.complete(Unit)

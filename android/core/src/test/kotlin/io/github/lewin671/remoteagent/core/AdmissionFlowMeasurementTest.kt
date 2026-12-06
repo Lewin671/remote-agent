@@ -84,12 +84,10 @@ class AdmissionFlowMeasurementTest {
             remote.start()
             val feed = remote.watchSession(sid)
             follow = launch(start = CoroutineStart.UNDISPATCHED) { feed.collect {} }
-            withTimeout(10000) {
-                feed.first {
-                    it.header.connState == io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_CONNECTED &&
-                        it.header.found &&
-                        it.header.title.literal.startsWith("owner-read-")
-                }
+            feed.first {
+                it.header.connState == io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_CONNECTED &&
+                    it.header.found &&
+                    it.header.title.literal.startsWith("owner-read-")
             }
             repeat(20) { resolveApproval(it, 5000) }
             val load = control("start"); loaded = true

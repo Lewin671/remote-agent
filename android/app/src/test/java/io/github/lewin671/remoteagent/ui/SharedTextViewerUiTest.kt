@@ -38,6 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "w390dp-h844dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SharedTextViewerUiTest {
+    @get:Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule val ui = createComposeRule()
     private val context: Application get() = ApplicationProvider.getApplicationContext()
     private lateinit var manager: SharedFileManager
@@ -81,7 +82,9 @@ class SharedTextViewerUiTest {
         open("# Preview\n\nReadable **Markdown**".toByteArray())
         ui.onNodeWithTag("text-viewer").assertIsDisplayed()
         ui.onNodeWithTag("text-viewer-toolbar").assertHeightIsEqualTo(56.dp)
-        ui.waitUntil(5_000) { ui.onAllNodesWithText("Preview").fetchSemanticsNodes().isNotEmpty() }
+        io.github.lewin671.remoteagent.awaitUiCondition(ui) {
+            ui.onAllNodesWithText("Preview").fetchSemanticsNodes().isNotEmpty()
+        }
         ui.onNodeWithText("Preview").assertIsDisplayed()
         assertEquals("# Preview\n\nReadable **Markdown**", host.textPreview?.text)
         assertNull(shadowOf(context).nextStartedActivity)

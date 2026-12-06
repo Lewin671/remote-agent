@@ -85,8 +85,7 @@ class TestServer(
             Thread(work, "test-relay-ready").apply { isDaemon = true }
         }
         try {
-            val ready = reader.submit<String> { started.inputStream.bufferedReader().readLine() }
-                .get(10, TimeUnit.SECONDS)
+            val ready = reader.submit<String> { started.inputStream.bufferedReader().readLine() }.get()
             check(ready != null && ready.startsWith("TEST_SERVER_URL=")) { "test relay exited before readiness" }
             port = java.net.URI(ready.substringAfter('=')).port
             check(port > 0)

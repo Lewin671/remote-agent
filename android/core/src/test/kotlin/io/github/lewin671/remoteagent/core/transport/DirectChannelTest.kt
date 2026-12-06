@@ -107,6 +107,7 @@ private class FakePeerConnection(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectChannelTest {
+    @get:org.junit.Rule val hangGuard = io.github.lewin671.remoteagent.core.hangGuard()
     private val validSdp =
         "v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=fingerprint:sha-256 00\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n"
             .toByteArray(StandardCharsets.UTF_8)
@@ -368,7 +369,7 @@ class DirectChannelTest {
         try {
             channel.close()
             // pc.close() is still blocked, yet channel.close() returned, closed fired, and budget was released.
-            assertTrue(enterLatch.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            enterLatch.await()
             assertTrue(closed.get())
             assertTrue(budget.acquire("m-1", "99", 0))
             budget.release("m-1", 0)
@@ -534,12 +535,12 @@ class DirectChannelTest {
             runCatching {
                 channel.write(ByteArray(1024)) {
                     inHandoff.countDown()
-                    releaseHandoff.await(2, java.util.concurrent.TimeUnit.SECONDS)
+                    releaseHandoff.await()
                 }
             }
         }
         try {
-            assertTrue(inHandoff.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            inHandoff.await()
             // Close while write() is still actively holding send budget and inside write().
             channel.close()
             assertTrue("new round should acquire immediately after close()", budget.acquire("m-1", "31", 1))

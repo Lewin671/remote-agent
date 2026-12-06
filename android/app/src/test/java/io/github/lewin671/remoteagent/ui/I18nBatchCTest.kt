@@ -38,11 +38,10 @@ class I18nBatchCTest(private val locale: String) {
         @JvmStatic @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")
         fun locales() = listOf(arrayOf("zh-CN"), arrayOf("en"))
     }
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = io.github.lewin671.remoteagent.RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val ui = createComposeRule()
-    @get:Rule(order = 2) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 2) val appJobs = appFixture.stopJobs(ui)
     private val remote = Remote(Account("http://127.0.0.1:1", "preview-client"), Api.defaultHttp())
     private val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
     private val stamp = System.currentTimeMillis()
@@ -416,7 +415,9 @@ class I18nBatchCTest(private val locale: String) {
         remote.coreHost.openSettings()
         try {
             show { UpdateSheet {} }
-            ui.waitUntil(3000) { remote.settingsView.value.update.hasUpdate }
+            remote.coreHost.flushMailboxForTest()
+            ui.waitForIdle()
+            Assert.assertTrue(remote.settingsView.value.update.hasUpdate)
             shot("update")
         } finally { updates.value = UpdateState.Unknown }
     }

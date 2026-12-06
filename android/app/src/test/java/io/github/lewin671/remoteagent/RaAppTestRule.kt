@@ -2,7 +2,7 @@ package io.github.lewin671.remoteagent
 
 import android.content.Context
 import android.content.ContextWrapper
-import kotlinx.coroutines.CoroutineScope
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import kotlinx.coroutines.Job
 import org.junit.rules.ExternalResource
 import org.junit.rules.TestRule
@@ -30,8 +30,13 @@ class RaAppTestRule(
 
     /** Install inside the Compose rule: drain jobs while its scheduler lives,
      * then let Compose dispose its content before the outer rule restores the app. */
-    fun stopJobs(awaitStopped: (() -> Boolean) -> Unit): TestRule = object : ExternalResource() {
-        override fun after() { fixture?.stopJobs(awaitStopped) }
+    fun stopJobs(ui: ComposeTestRule): TestRule = object : ExternalResource() {
+        override fun after() {
+            fixture?.stopJobs {
+                ui.mainClock.advanceTimeByFrame()
+                ui.waitForIdle()
+            }
+        }
     }
 
     override fun after() {
@@ -74,24 +79,18 @@ internal class AttachedRaApp(context: Context) : AutoCloseable {
         }
     }
 
-    fun stopJobs(awaitStopped: ((() -> Boolean) -> Unit)?) {
+    fun stopJobs(pump: (() -> Unit)?) {
         app.closeCoreHostForTest()
         val jobs = listOfNotNull(app.scope.coroutineContext[Job])
         jobs.forEach { it.cancel() }
         // Cancellation alone does not finish a running draft IO operation.
         // Compose fixtures pump their own test scheduler before it is torn
         // down; plain Robolectric fixtures pump the Android main looper.
-        if (awaitStopped != null) awaitStopped { jobs.all { it.isCompleted } }
-        else {
-            val stopped = CountDownLatch(jobs.size)
-            jobs.forEach { it.invokeOnCompletion { stopped.countDown() } }
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-            while (stopped.count > 0) {
-                org.robolectric.shadows.ShadowLooper.idleMainLooper()
-                check(stopped.await(1, TimeUnit.MILLISECONDS) || System.nanoTime() < deadline) {
-                    "fixture app jobs did not stop"
-                }
-            }
+        val stopped = CountDownLatch(jobs.size)
+        jobs.forEach { it.invokeOnCompletion { stopped.countDown() } }
+        while (stopped.count > 0) {
+            if (pump != null) pump() else org.robolectric.shadows.ShadowLooper.idleMainLooper()
+            if (stopped.count > 0) stopped.await(1, TimeUnit.MILLISECONDS)
         }
     }
 }

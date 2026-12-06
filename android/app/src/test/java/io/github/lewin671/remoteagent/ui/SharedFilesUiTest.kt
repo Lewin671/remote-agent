@@ -98,6 +98,9 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SharedFilesUiTest {
 
+    @get:Rule(order = -1)
+    val hangGuard = io.github.lewin671.remoteagent.hangGuard()
+
     @get:Rule(order = 0)
     val appFixture = RaAppTestRule(preparePendingStore = true)
 
@@ -105,9 +108,7 @@ class SharedFilesUiTest {
     val ui = createComposeRule()
 
     @get:Rule(order = 2)
-    val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    val appJobs = appFixture.stopJobs(ui)
 
     private val context: Application get() = ApplicationProvider.getApplicationContext()
     private val remote = Remote(Account("http://127.0.0.1:1", "c1"), Api.defaultHttp())

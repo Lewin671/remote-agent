@@ -344,7 +344,7 @@ class SharedFilesTest {
             availableBytesProvider = {
                 order += "inspect-start"
                 probeLatch.countDown()
-                allowProbeFinish.await(5, TimeUnit.SECONDS)
+                allowProbeFinish.await()
                 order += "inspect-end"
                 1_000_000L
             },
@@ -363,7 +363,7 @@ class SharedFilesTest {
             )
             host.onSharedFileClearAll(SharedFileClearAllEffect.getDefaultInstance())
 
-            assertTrue(probeLatch.await(5, TimeUnit.SECONDS))
+            probeLatch.await()
             // DeleteSession and ClearAll MUST NOT run until InspectDisk finishes.
             assertEquals(listOf("inspect-start"), order.toList())
             allowProbeFinish.countDown()
@@ -373,6 +373,7 @@ class SharedFilesTest {
                 order.toList(),
             )
         } finally {
+            allowProbeFinish.countDown()
             host.close()
             executor.close()
             root.deleteRecursively()

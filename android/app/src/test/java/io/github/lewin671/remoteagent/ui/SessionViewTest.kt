@@ -55,12 +55,11 @@ import org.robolectric.annotation.Config
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SessionViewTest {
+    @get:Rule(order = -1) val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule(order = 0) val appFixture = RaAppTestRule(preparePendingStore = true)
     @get:Rule(order = 1) val sessionMessages = SessionMessageContextRule()
     @get:Rule(order = 2) val ui = createComposeRule()
-    @get:Rule(order = 3) val appJobs = appFixture.stopJobs { done ->
-        ui.waitUntil(5000) { ui.mainClock.advanceTimeByFrame(); ui.waitForIdle(); done() }
-    }
+    @get:Rule(order = 3) val appJobs = appFixture.stopJobs(ui)
 
     @Test
     fun aPlanOfMoreLinesThanItsPreviewCanBeOpenedHoweverItLaysOut() {

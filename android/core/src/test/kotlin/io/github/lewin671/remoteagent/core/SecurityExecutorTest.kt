@@ -16,6 +16,7 @@ import io.github.lewin671.remoteagent.proto.RelayErrorDetail
 import io.github.lewin671.remoteagent.proto.RelayErrorReason
 import java.io.File
 import java.util.Base64
+import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.buffer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -151,7 +152,6 @@ class SecurityExecutorTest {
         val bodyBytes = body.toByteArray()
 
         java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress()).use { server ->
-            server.soTimeout = 3000
             val served = java.util.concurrent.CompletableFuture.runAsync {
                 server.accept().use { sock ->
                     val reader = sock.getInputStream().bufferedReader()
@@ -170,7 +170,7 @@ class SecurityExecutorTest {
                 server = "http://127.0.0.1:${server.localPort}",
                 opId = 42L,
             )
-            served.get(5, java.util.concurrent.TimeUnit.SECONDS)
+            served.get()
             assertEquals(42L, ev.opId)
             assertEquals(412, ev.httpStatus)
             assertEquals("application/json", ev.contentType)
@@ -267,25 +267,21 @@ class SecurityExecutorTest {
                 .build()
         }
 
-        val netEv = kotlinx.coroutines.withTimeout(1_500L) {
-            executeRelayRpcUnary(
-                http = clientWithFailingBody(java.io.IOException("tcp reset mid-body")),
-                path = "/healthz",
-                server = "https://relay.example.com",
-                opId = 101L,
-            )
-        }
+        val netEv = executeRelayRpcUnary(
+            http = clientWithFailingBody(java.io.IOException("tcp reset mid-body")),
+            path = "/healthz",
+            server = "https://relay.example.com",
+            opId = 101L,
+        )
         assertEquals(101L, netEv.opId)
         assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NETWORK, netEv.transportErrorKind)
 
-        val timeoutEv = kotlinx.coroutines.withTimeout(1_500L) {
-            executeRelayRpcUnary(
-                http = clientWithFailingBody(java.io.InterruptedIOException("body read timeout")),
-                path = "/healthz",
-                server = "https://relay.example.com",
-                opId = 102L,
-            )
-        }
+        val timeoutEv = executeRelayRpcUnary(
+            http = clientWithFailingBody(java.io.InterruptedIOException("body read timeout")),
+            path = "/healthz",
+            server = "https://relay.example.com",
+            opId = 102L,
+        )
         assertEquals(102L, timeoutEv.opId)
         assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_TIMEOUT, timeoutEv.transportErrorKind)
     }
@@ -303,30 +299,40 @@ class SecurityExecutorTest {
 
         // 2) Whole-call timeout_ms overrides shorter per-phase readTimeout on base OkHttpClient
         // (prevents 45s readTimeout truncation when Core sets timeout_ms > 45s).
+        var seenReadTimeoutMs = -1
+        var seenConnectTimeoutMs = -1
+        var seenWriteTimeoutMs = -1
+        var seenCallTimeoutNanos = -1L
         val shortReadBase = okhttp3.OkHttpClient.Builder()
+            .connectTimeout(40, java.util.concurrent.TimeUnit.MILLISECONDS)
             .readTimeout(40, java.util.concurrent.TimeUnit.MILLISECONDS)
-            .build()
-        java.net.ServerSocket(0, 4, java.net.InetAddress.getLoopbackAddress()).use { server ->
-            server.soTimeout = 3000
-            val served = java.util.concurrent.CompletableFuture.runAsync {
-                server.accept().use { sock ->
-                    val reader = sock.getInputStream().bufferedReader()
-                    while (!reader.readLine().isNullOrEmpty()) { }
-                    Thread.sleep(120)
-                    val resp = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
-                    sock.getOutputStream().write(resp.toByteArray())
-                }
+            .writeTimeout(40, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .addInterceptor { chain ->
+                seenConnectTimeoutMs = chain.connectTimeoutMillis()
+                seenReadTimeoutMs = chain.readTimeoutMillis()
+                seenWriteTimeoutMs = chain.writeTimeoutMillis()
+                seenCallTimeoutNanos = chain.call().timeout().timeoutNanos()
+                okhttp3.Response.Builder()
+                    .request(chain.request())
+                    .protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body("ok".toByteArray().toResponseBody())
+                    .build()
             }
-            val ev = executeRelayRpcUnary(
-                http = shortReadBase,
-                path = "/healthz",
-                server = "http://127.0.0.1:${server.localPort}",
-                timeoutMs = 1_500L,
-                opId = 202L,
-            )
-            served.get(5, java.util.concurrent.TimeUnit.SECONDS)
-            assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, ev.transportErrorKind)
-            assertArrayEquals("ok".toByteArray(), ev.responseBytes.toByteArray())
-        }
+            .build()
+        val ev = executeRelayRpcUnary(
+            http = shortReadBase,
+            path = "/healthz",
+            server = "https://relay.example.com",
+            timeoutMs = 1_500L,
+            opId = 202L,
+        )
+        assertEquals(0, seenConnectTimeoutMs)
+        assertEquals(0, seenReadTimeoutMs)
+        assertEquals(0, seenWriteTimeoutMs)
+        assertEquals(java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(1_500L), seenCallTimeoutNanos)
+        assertEquals(RelayTransportErrorKind.RELAY_TRANSPORT_ERROR_KIND_NONE, ev.transportErrorKind)
+        assertArrayEquals("ok".toByteArray(), ev.responseBytes.toByteArray())
     }
 }

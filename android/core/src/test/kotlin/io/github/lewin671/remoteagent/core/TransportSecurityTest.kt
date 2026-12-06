@@ -8,21 +8,19 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.net.SocketException
 import java.util.concurrent.CompletableFuture
-import java.util.concurrent.TimeUnit
 
 class TransportSecurityTest {
     @get:org.junit.Rule val hangGuard = hangGuard()
     @Test fun rpcDoesNotFollowRedirectsEvenWithAnInjectedPermissiveClient() = runBlocking {
         ServerSocket(0, 4, InetAddress.getLoopbackAddress()).use { server ->
-            server.soTimeout = 1500
             val requests = CompletableFuture.supplyAsync {
                 var count = 0
                 try {
                     while (true) {
                         server.accept().use { socket ->
                             count++
-                            socket.soTimeout = 1500
                             val input = socket.getInputStream().bufferedReader()
                             while (!input.readLine().isNullOrEmpty()) { }
                             socket.getOutputStream().write(("HTTP/1.1 307 Temporary Redirect\r\n" +
@@ -30,7 +28,7 @@ class TransportSecurityTest {
                                 "Content-Length: 0\r\nConnection: close\r\n\r\n").toByteArray())
                         }
                     }
-                } catch (_: java.net.SocketTimeoutException) { count }
+                } catch (_: SocketException) { count }
             }
             val res = executeRelayRpcUnary(
                 http = OkHttpClient(),
@@ -38,8 +36,9 @@ class TransportSecurityTest {
                 server = "http://127.0.0.1:${server.localPort}",
                 requestBytes = GetChallengeRequest.newBuilder().setDeviceId("test").build().toByteArray(),
             )
+            server.close()
             assertEquals(307, res.httpStatus)
-            assertEquals(1, requests.get(5, TimeUnit.SECONDS))
+            assertEquals(1, requests.get())
         }
     }
 

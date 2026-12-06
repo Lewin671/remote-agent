@@ -80,7 +80,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -332,9 +331,7 @@ class CoreHostSmokeTest {
             assertEquals(0L, h.devicesView.value.leaseEndMs)
 
             // Subscribing for the first time must proactively refresh and deliver the up-to-date ViewModel.
-            val devicesVm = withTimeout(5_000L) {
-                h.devicesView.first { it.isManager }
-            }
+            val devicesVm = h.devicesView.first { it.isManager }
             assertEquals(nowMs + 3_600_000L, devicesVm.leaseEndMs)
         } finally {
             h.close()

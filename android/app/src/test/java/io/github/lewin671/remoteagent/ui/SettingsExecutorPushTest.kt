@@ -27,6 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class SettingsExecutorPushTest {
+    @get:org.junit.Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
 
     @Test
     fun hydrateRollbackAndSyncPushSubscriptionDriveCoreWithoutWriteBackLoop() = runBlocking {

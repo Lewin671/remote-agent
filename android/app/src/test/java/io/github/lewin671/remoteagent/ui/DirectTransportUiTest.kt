@@ -1,6 +1,7 @@
 package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.directEnabled
+import io.github.lewin671.remoteagent.core.flushMailboxForTest
 import io.github.lewin671.remoteagent.core.showForTest
 
 import android.app.Application
@@ -51,6 +52,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class DirectTransportUiTest {
+    @get:Rule val hangGuard = io.github.lewin671.remoteagent.hangGuard()
     @get:Rule val resources = SessionMessageContextRule()
     @get:Rule val ui = createComposeRule()
 
@@ -109,33 +111,33 @@ class DirectTransportUiTest {
                     }
                 }
             }
-            ui.waitUntil(3000) {
-                val vm = remote.machineSettingsView.value
-                vm.found && vm.member && vm.hasConnection() && vm.connection.toggleEnabled &&
-                    ui.onAllNodesWithText("直连").fetchSemanticsNodes().isNotEmpty()
-            }
             ui.waitForIdle()
+            remote.coreHost.flushMailboxForTest()
+            ui.waitForIdle()
+            val initialVm = remote.machineSettingsView.value
+            assertTrue(initialVm.found && initialVm.member && initialVm.hasConnection() && initialVm.connection.toggleEnabled)
             ui.onNodeWithText("直连").performScrollTo().performClick()
-            ui.waitUntil(3000) { ui.onAllNodesWithText("允许直连").fetchSemanticsNodes().isNotEmpty() }
+            ui.waitForIdle()
             ui.onNodeWithText("允许直连").assertIsDisplayed()
             ui.onAllNodesWithText("文件传输").assertCountEquals(0)
             ui.onAllNodesWithText("响应时间").assertCountEquals(0)
             ui.onNodeWithText("发消息、审批和终端输入同时经直连和中继发出，以先到的为准；后台时只用中继。").performScrollTo().assertIsDisplayed()
 
             ui.onNodeWithText("允许直连").performClick()
-            ui.waitUntil(3000) { !remote.directEnabled(machineId) }
+            ui.waitForIdle()
+            remote.coreHost.flushMailboxForTest()
+            ui.waitForIdle()
             assertFalse(remote.directEnabled(machineId))
             assertFalse(SharedPrefsDirectPreferenceStore(context).isEnabled("https://example.com", acct.deviceId, machineId))
-            ui.waitUntil(3000) {
-                !remote.machineSettingsView.value.connection.toggleChecked &&
-                    ui.onAllNodesWithText("已关闭").fetchSemanticsNodes().isNotEmpty()
-            }
-            ui.waitForIdle()
+            assertFalse(remote.machineSettingsView.value.connection.toggleChecked)
+            ui.onNodeWithText("已关闭").assertExists()
             ui.onAllNodesWithText("正在用直连").assertCountEquals(0)
             ui.onAllNodesWithText("文件传输").assertCountEquals(0)
 
             ui.onNodeWithText("允许直连").performClick()
-            ui.waitUntil(3000) { remote.directEnabled(machineId) }
+            ui.waitForIdle()
+            remote.coreHost.flushMailboxForTest()
+            ui.waitForIdle()
             assertTrue(remote.directEnabled(machineId))
         } finally {
             remote.close()
