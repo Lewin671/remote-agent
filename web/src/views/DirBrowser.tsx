@@ -1,40 +1,18 @@
 import { t } from "../i18n";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { renderText } from "../core/text";
+import type { DirPickerView } from "../gen/remoteagent/core/v1/project_view_pb";
 import { ChevronLeft, ChevronRight } from "../icons";
 import { Banner } from "../ui";
 
-export interface DirCrumbItem {
-  label: string;
-  path: string;
-}
-
-export interface DirEntryItem {
-  name: string;
-  path: string;
-}
-
-/** Pure folder browser presentation shared by Core's DirPickerView and legacy machine pickers. */
+/** Pure folder browser presentation for Core's DirPickerView. */
 export function DirBrowserView({
-  crumbs,
-  parentPath,
-  dirs,
-  loading,
-  error,
-  confirmLabel,
-  canConfirm,
-  head,
+  picker,
   onOpenDir,
   onRetry,
   onConfirm,
 }: {
-  crumbs: readonly DirCrumbItem[];
-  parentPath: string;
-  dirs: readonly DirEntryItem[];
-  loading: boolean;
-  error: string;
-  confirmLabel: string;
-  canConfirm: boolean;
-  head?: ReactNode;
+  picker: DirPickerView;
   onOpenDir: (path: string) => void;
   onRetry: () => void;
   onConfirm: () => void;
@@ -48,15 +26,17 @@ export function DirBrowserView({
     const down = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
     setEdges((e) => (e.up === up && e.down === down ? e : { up, down }));
   };
-  useEffect(measure, [dirs, loading]);
-  const lastName = crumbs[crumbs.length - 1]?.label || "/";
+  useEffect(measure, [picker.dirs, picker.loading]);
+  const crumbs = picker.crumbs.map((c) => renderText(c.label));
+  const lastName = crumbs[crumbs.length - 1] || "/";
+  const error = renderText(picker.error);
+  const confirmLabel = renderText(picker.confirmLabel) || t("projects.use_directory", { name: lastName });
   return (
     <>
-      {head}
       <div className="crumb">
         {crumbs.length > 0 ? (
           <>
-            {crumbs.slice(0, -1).map((c) => c.label).join(" / ")}
+            {crumbs.slice(0, -1).join(" / ")}
             {crumbs.length > 1 && " / "}
             <b>{lastName}</b>
           </>
@@ -74,27 +54,27 @@ export function DirBrowserView({
         ref={listRef}
         onScroll={measure}
       >
-        {parentPath && (
-          <button className="mi" disabled={loading} onClick={() => onOpenDir(parentPath)}>
+        {picker.parentPath && (
+          <button className="mi" disabled={picker.loading} onClick={() => onOpenDir(picker.parentPath)}>
             <ChevronLeft className="lead" />
             <div className="mt">{t("projects.parent_directory")}</div>
           </button>
         )}
-        {dirs.map((d) => (
-          <button key={d.path} className="mi" disabled={loading} onClick={() => onOpenDir(d.path)}>
+        {picker.dirs.map((d) => (
+          <button key={d.path} className="mi" disabled={picker.loading} onClick={() => onOpenDir(d.path)}>
             <div className="mt">{d.name}</div>
             <ChevronRight className="chev" />
           </button>
         ))}
-        {!loading && !error && dirs.length === 0 && (
+        {!picker.loading && !error && picker.dirs.length === 0 && (
           <div className="mi note">{t("projects.no_subdirectories")}</div>
         )}
-        {loading && dirs.length === 0 && !error && (
+        {picker.loading && picker.dirs.length === 0 && !error && (
           <div className="mi note">{t("projects.reading_directory")}</div>
         )}
       </div>
       <div className="btns sheet-foot">
-        <button className="btn pri" disabled={!canConfirm || loading} onClick={onConfirm}>
+        <button className="btn pri" disabled={!picker.canConfirm || picker.loading} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>

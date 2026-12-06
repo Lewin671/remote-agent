@@ -196,11 +196,6 @@ export function* jpegSegments(b: Uint8Array): Generator<JpegSegment> {
   }
 }
 
-/** Whether a JPEG segment survives metadata stripping (decided by Core). */
-export function keepJpegSegment(_b: Uint8Array, s: JpegSegment): boolean {
-  return s.keep;
-}
-
 /**
  * Removes metadata without touching pixel data. Throws ImageError("decode_failed")
  * on malformed files and ImageError("unsupported") for formats not handled.

@@ -6,10 +6,7 @@ import {
   type MarkdownDocument,
   MarkdownDocumentSchema,
   type MarkdownLine,
-  MarkdownLineSchema,
-  MarkdownParagraphSchema,
   type MarkdownSpan,
-  MarkdownSpanSchema,
   type MarkdownTable,
   MarkdownTableAlign,
   MarkdownTaskState,
@@ -31,27 +28,6 @@ const EMPTY_DOC: MarkdownDocument = create(MarkdownDocumentSchema);
 export function parseMarkdown(text: string): MarkdownDocument {
   if (!text) return EMPTY_DOC;
   return fromBinary(MarkdownDocumentSchema, getCore().parseMarkdown(text));
-}
-
-/** Wraps plain localized text as a single-paragraph MarkdownDocument without invoking the parser. */
-export function plainMarkdownDocument(text: string): MarkdownDocument {
-  if (!text) return EMPTY_DOC;
-  return create(MarkdownDocumentSchema, {
-    blocks: [
-      {
-        kind: {
-          case: "paragraph",
-          value: create(MarkdownParagraphSchema, {
-            lines: text.split("\n").map((line) =>
-              create(MarkdownLineSchema, {
-                spans: line ? [create(MarkdownSpanSchema, { kind: { case: "text", value: line } })] : [],
-              }),
-            ),
-          }),
-        },
-      },
-    ],
-  });
 }
 
 function isWebHref(href: string): boolean {

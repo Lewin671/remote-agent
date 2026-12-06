@@ -1,7 +1,7 @@
 import * as l10n from "./i18n";
 // Web Push: subscribe this browser and choose which notifications to get.
 
-import { getCoreHost } from "./core/host";
+import { defaultRaceTimeout, getCoreHost } from "./core/host";
 import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
 import type { Remote } from "./remote";
 
@@ -75,6 +75,27 @@ function inTurn<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
+function notifyKinds(prefs: PushPrefs): NotifyKind[] {
+  return [
+    ...(prefs.attention ? [NotifyKind.ATTENTION] : []),
+    ...(prefs.turns ? [NotifyKind.TURN_ENDED] : []),
+    NotifyKind.SECURITY,
+    ...(prefs.scheduled !== false ? [NotifyKind.SCHEDULED] : []),
+  ];
+}
+
+async function ensureSubscription(remote: Remote, isCurrent: () => boolean): Promise<PushSubscription | undefined> {
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!isCurrent()) return undefined;
+  if (!sub) {
+    const key = await remote.pushKey();
+    if (!isCurrent()) return undefined;
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+  }
+  return sub;
+}
+
 /** Registers this browser's saved choices for the current device after
  * connecting, including when it has joined again under a new device ID. */
 export function restorePushPrefs(remote: Remote, isCurrent?: () => boolean): Promise<void> {
@@ -82,35 +103,21 @@ export function restorePushPrefs(remote: Remote, isCurrent?: () => boolean): Pro
     if (!pushSupported() || Notification.permission !== "granted") return;
     // As saved when its turn comes, not when the connection opened.
     const prefs = pushPrefs();
-    const kinds = [...(prefs.attention ? [NotifyKind.ATTENTION] : []), ...(prefs.turns ? [NotifyKind.TURN_ENDED] : []), NotifyKind.SECURITY, ...(prefs.scheduled !== false ? [NotifyKind.SCHEDULED] : [])];
     const current = isCurrent ?? (() => {
       const c = getCoreHost(remote).viewConnection();
       return !remote.removed && !c.removed && c.connected;
     });
-    const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    if (!current()) return;
-    if (!sub) {
-      const key = await remote.pushKey();
-      if (!current()) return;
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-    }
-    if (current()) await remote.setPushSubscription(JSON.stringify(sub), kinds);
+    const sub = await ensureSubscription(remote, current);
+    if (sub && current()) await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
   });
 }
 
 /** Subscribes or unsubscribes to match prefs. */
 export function setPushPrefs(remote: Remote, prefs: PushPrefs, shouldPersist: () => boolean = () => true): Promise<void> {
   return inTurn(async () => {
-    const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
-    const kinds = [...(prefs.attention ? [NotifyKind.ATTENTION] : []), ...(prefs.turns ? [NotifyKind.TURN_ENDED] : []), NotifyKind.SECURITY, ...(prefs.scheduled !== false ? [NotifyKind.SCHEDULED] : [])];
     if (Notification.permission !== "granted" && (await Notification.requestPermission()) !== "granted") throw new Error(l10n.t("notifications.the_browser_did_not_allow_notifications"));
-    if (!sub) {
-      const key = await remote.pushKey();
-      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-    }
-    await remote.setPushSubscription(JSON.stringify(sub), kinds);
+    const sub = await ensureSubscription(remote, () => true);
+    if (sub) await remote.setPushSubscription(JSON.stringify(sub), notifyKinds(prefs));
     if (shouldPersist()) localStorage.setItem(KEY, JSON.stringify(prefs));
   });
 }
@@ -120,8 +127,7 @@ export function setPushPrefs(remote: Remote, prefs: PushPrefs, shouldPersist: ()
  * via RelayRpcEffect; this only unsubscribes the browser PushSubscription so
  * the Service Worker stops receiving notifications for an exited account. */
 export async function unregisterPushOnExit(timeoutMs = 5000): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const work = (async () => {
+  await defaultRaceTimeout((async () => {
     if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
       try {
         const reg = await navigator.serviceWorker.getRegistration();
@@ -131,17 +137,7 @@ export async function unregisterPushOnExit(timeoutMs = 5000): Promise<void> {
         // Best effort: never block local key erasure.
       }
     }
-  })();
-  try {
-    await Promise.race([
-      work,
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, timeoutMs);
-      }),
-    ]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
+  })(), timeoutMs);
 }
 
 /** A foreground signal carries no private material; always pull the signed

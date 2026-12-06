@@ -30,7 +30,7 @@ import {
   type DirectPcSetRemoteEffect,
   type DirectSignalSendEffect,
 } from "../gen/remoteagent/core/v1/transport_pb";
-import type { FrameStream } from "./path";
+import type { FrameStream } from "../remote";
 import { DirectBudget, DirectChannel } from "./direct-channel";
 import { errorName } from "../crypto";
 

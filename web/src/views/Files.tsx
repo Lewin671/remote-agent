@@ -5,7 +5,6 @@ import * as i18n from "../i18n";
 import { FileIcon, X } from "../icons";
 
 export interface FileChipInfo {
-  fileId?: string;
   name: string;
   displayName?: string;
   nameHead?: string;

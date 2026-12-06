@@ -34,7 +34,8 @@ import {
 import { RelayErrorDetailSchema, RelayErrorReason } from "../gen/remoteagent/v1/relay_pb";
 import { toBinary } from "@bufbuild/protobuf";
 import vectors from "../../../internal/deviceauth/testdata/domain-v3.json";
-import { concat, fromHex, utf8 } from "../crypto";
+import { fromHex } from "../crypto";
+import { concat, utf8 } from "../test/bytes";
 
 const fromB64Url = (s: string): Uint8Array<ArrayBuffer> =>
   Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));

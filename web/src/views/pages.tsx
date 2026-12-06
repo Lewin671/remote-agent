@@ -71,7 +71,6 @@ export const NotificationsPage = page(() => settings().then((m) => ({ default: m
 export const ClientsPage = page(() => settings().then((m) => ({ default: m.ClientsPage })));
 export const LicensesPage = page(() => settings().then((m) => ({ default: m.LicensesPage })));
 export const ClientPage = page(() => settings().then((m) => ({ default: m.ClientPage })));
-export const DevicesPage = page(() => settings().then((m) => ({ default: m.DevicesPage })));
 export const MachinePage = page(() => settings().then((m) => ({ default: m.MachinePage })));
 export const MachineStatusPage = page(() => machineStatus().then((m) => ({ default: m.MachineStatusPage })));
 export const UsagePage = page(() => usage().then((m) => ({ default: m.UsagePage })));
@@ -99,7 +98,7 @@ export function preloadRoute(route: string): Promise<void> {
   } else if (kind === "settings" && (sub === "security" || sub === "add-device")) {
     tasks.push(SecurityPage.preload(), PairCodePage.preload());
   } else if (kind === "settings" || kind === "devices" || kind === "q" || kind === "c" || kind === "m") {
-    tasks.push(SettingsPage.preload(), NotificationsPage.preload(), ClientsPage.preload(), LicensesPage.preload(), DevicesPage.preload(), QuotaPage.preload(), ClientPage.preload(), MachinePage.preload());
+    tasks.push(SettingsPage.preload(), NotificationsPage.preload(), ClientsPage.preload(), LicensesPage.preload(), QuotaPage.preload(), ClientPage.preload(), MachinePage.preload());
   } else if (kind === "machine-status") {
     tasks.push(MachineStatusPage.preload());
   } else if (kind === "u") {

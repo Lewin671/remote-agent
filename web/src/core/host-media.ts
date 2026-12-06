@@ -6,6 +6,7 @@ import * as l10n from "../i18n";
 import { SharedFileExecutor, WEB_LOCAL_CACHE_MAX_BYTES } from "../shared-files";
 import { sharedFileStore, type SharedFileStore } from "../shared-file-store";
 import type { Remote } from "../remote";
+import type { CoreHost } from "./host";
 import {
   registerActiveAttachmentClearer,
   registerActiveCacheWriteBlocker,
@@ -14,34 +15,22 @@ import {
 import {
   SessionWatchEventSchema,
   type MediaEffect,
-  type MediaEvent,
-  type SessionEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
 import { AttachmentCandidateInputSchema } from "../gen/remoteagent/core/v1/attachments_view_pb";
 import {
   AttachmentConfigEventSchema,
-  AttachmentPauseUploadActionSchema,
-  AttachmentResumeUploadActionSchema,
   DraftAddItemsActionSchema,
+  DraftAppendTextActionSchema,
   DraftClearAllActionSchema,
   DraftForgetSessionActionSchema,
-  DraftImageViewerCloseActionSchema,
-  DraftImageViewerNavigateActionSchema,
-  DraftImageViewerOpenActionSchema,
   DraftOpenActionSchema,
   DraftPickedItemSchema,
-  DraftPutBackInputActionSchema,
   DraftReleaseSlotsActionSchema,
-  DraftRemoveItemActionSchema,
   DraftReserveSlotsActionSchema,
-  DraftRetryItemActionSchema,
   DraftScopeKind,
   DraftScopeSchema,
-  DraftSendSessionActionSchema,
-  DraftSetOriginalActionSchema,
   DraftSetTextActionSchema,
   DraftStorageBucket,
-  type AttachmentDraftViewModel,
   type DraftScope,
 } from "../gen/remoteagent/core/v1/attachments_pb";
 import {
@@ -49,41 +38,13 @@ import {
   type SessionImageLoadedEffect,
 } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import {
-  SessionAnswerPlanActionSchema,
-  SessionAnswerQuestionActionSchema,
-  SessionEditApprovalDenyActionSchema,
-  SessionImageViewerCloseActionSchema,
-  SessionImageViewerNavigateActionSchema,
-  SessionImageViewerOpenActionSchema,
-  SessionLoadEarlierActionSchema,
-  SessionOpenActionSchema,
-  SessionRenameActionSchema,
-  SessionResolveApprovalActionSchema,
-  SessionRetryCommandActionSchema,
-  SessionRetryLoadActionSchema,
-  SessionSetApprovalModeActionSchema,
-  SessionSetModelActionSchema,
-  SessionSimpleCommandActionSchema,
-  SessionSimpleCommandKind,
-  SessionSlotActionSchema,
-  SessionToggleQuestionOptionActionSchema,
-  SessionTrayItemActionSchema,
-  SessionTraySessionActionSchema,
   SharedFileFailureKind,
   type SessionRestoreComposerEffect,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import {
-  SharedFileCancelDownloadActionSchema,
   SharedFileClearAllActionSchema,
   SharedFileConfigEventSchema,
-  SharedFileDeleteLocalActionSchema,
-  SharedFileDurationProbedEventSchema,
-  SharedFileForgetSessionActionSchema,
-  SharedFilePauseDownloadActionSchema,
-  SharedFileStartDownloadActionSchema,
 } from "../gen/remoteagent/core/v1/shared_files_pb";
-import type { ApprovalMode, SendMode } from "../gen/remoteagent/v1/event_pb";
-import type { PlanChoice } from "../gen/remoteagent/v1/local_pb";
 
 export interface DraftCandidateEntry {
   file?: Blob;
@@ -105,7 +66,7 @@ export function newSessionDraftScope(projectKey: string): DraftScope {
   return create(DraftScopeSchema, { kind: DraftScopeKind.NEW_SESSION, id: projectKey });
 }
 
-export function parseDraftStorageKeyToScope(key: string): DraftScope | undefined {
+function parseDraftStorageKeyToScope(key: string): DraftScope | undefined {
   if (key.startsWith("session:") && key.length > "session:".length) {
     return sessionDraftScope(key.slice("session:".length));
   }
@@ -115,16 +76,7 @@ export function parseDraftStorageKeyToScope(key: string): DraftScope | undefined
   return undefined;
 }
 
-export interface HostMediaContext {
-  isClosed(): boolean;
-  dispatchMedia(event: MediaEvent["event"], onProcessed?: () => void): void;
-  dispatchSession(event: SessionEvent["event"], onProcessed?: () => void): void;
-  ensureSecurityBootstrapped(): Promise<void>;
-  viewAttachmentDraft(scope: DraftScope): AttachmentDraftViewModel;
-  clearSessionCacheFor(sessionId: string): void;
-}
-
-export interface HostMediaInitOptions {
+interface HostMediaInitOptions {
   remote?: Remote;
   sharedFileStore?: SharedFileStore;
   onDeliverLargeSharedFile?: (blob: Blob, displayName: string) => void;
@@ -135,7 +87,7 @@ export interface HostMediaInitOptions {
 
 /**
  * Owns draft storage, attachment image transcoding & chunk reads, shared-file
- * download persistence, session image loading, and session composer/tray actions.
+ * download persistence, session image loading, and session watch/composer restore state.
  */
 export class HostMediaBridge {
   readonly sharedFiles: SharedFileExecutor;
@@ -155,13 +107,13 @@ export class HostMediaBridge {
   private unregisterCacheWriteBlocker?: () => void;
 
   constructor(
-    private readonly ctx: HostMediaContext,
+    private readonly host: CoreHost,
     opts: HostMediaInitOptions,
   ) {
     this.sharedFiles = new SharedFileExecutor({
       store: opts.sharedFileStore ?? opts.remote?.sharedFileStore ?? sharedFileStore,
       onEvent: (event) => {
-        if (!this.ctx.isClosed()) this.ctx.dispatchMedia(event);
+        if (!this.host.isClosed) this.host.dispatchMedia(event);
       },
       onDeliverOnly: opts.onDeliverLargeSharedFile,
     });
@@ -174,7 +126,7 @@ export class HostMediaBridge {
     this.attachments = new AttachmentExecutor({
       store: attStore,
       onEvent: (event) => {
-        if (this.ctx.isClosed()) return;
+        if (this.host.isClosed) return;
         if (event.case === "draftStorageListed") {
           for (const entry of event.value.entries) {
             if (entry.bucket === DraftStorageBucket.DRAFT && !entry.corrupt) {
@@ -183,15 +135,13 @@ export class HostMediaBridge {
             }
           }
         }
-        this.ctx.dispatchMedia(event);
+        this.host.dispatchMedia(event);
       },
-      ensureStorageReady: () => this.ctx.ensureSecurityBootstrapped(),
-      prepareImage:
-        opts.prepareImage ??
-        ((blob, pOpts) => {
-          if (initialRemote?.prepareImageOverride) return initialRemote.prepareImageOverride(blob, pOpts);
-          return import("./attachment-prepare-default").then((m) => m.prepareImageDefault(blob, pOpts));
-        }),
+      ensureStorageReady: () => this.host.storage.ensureSecurityBootstrapped(),
+      prepareImage: opts.prepareImage ?? (initialRemote ? (blob, pOpts) => {
+        if (initialRemote.prepareImageOverride) return initialRemote.prepareImageOverride(blob, pOpts);
+        return import("./attachment-prepare-default").then((m) => m.prepareImageDefault(blob, pOpts));
+      } : undefined),
       probeVideoDurationMs: opts.probeVideoDurationMs,
     });
     this.unregisterSharedFileClearer = registerActiveSharedFileClearer(() => this.sharedFileClearAllAndWait());
@@ -224,10 +174,10 @@ export class HostMediaBridge {
   }
 
   ensureAttachmentConfigured(): void {
-    if (this.ctx.isClosed() || this.attachmentConfigured) return;
+    if (this.host.isClosed || this.attachmentConfigured) return;
     this.attachmentConfigured = true;
     const owned = this.attachments.store.storageOwned;
-    this.ctx.dispatchMedia({
+    this.host.dispatchMedia({
       case: "attachmentConfig",
       value: create(AttachmentConfigEventSchema, {
         persistDrafts: owned,
@@ -241,7 +191,7 @@ export class HostMediaBridge {
   }
 
   emitSharedFileConfig(): void {
-    this.ctx.dispatchMedia({
+    this.host.dispatchMedia({
       case: "sharedFileConfig",
       value: create(SharedFileConfigEventSchema, {
         localCacheMaxBytes: WEB_LOCAL_CACHE_MAX_BYTES,
@@ -252,9 +202,9 @@ export class HostMediaBridge {
   }
 
   private onAttachmentStorageDegraded(): void {
-    if (this.ctx.isClosed() || !this.attachmentConfigured) return;
+    if (this.host.isClosed || !this.attachmentConfigured) return;
     const owned = this.attachments.store.storageOwned;
-    this.ctx.dispatchMedia({
+    this.host.dispatchMedia({
       case: "attachmentConfig",
       value: create(AttachmentConfigEventSchema, {
         persistDrafts: owned,
@@ -269,10 +219,10 @@ export class HostMediaBridge {
 
   async acquireAndProbeStorage(): Promise<void> {
     const owned = await (this.attachments.store.acquireStorageLock?.() ?? Promise.resolve(true)).catch(() => true);
-    if (this.ctx.isClosed()) return;
+    if (this.host.isClosed) return;
     if (owned) {
       await this.attachments.store.probe().catch(() => false);
-      if (this.ctx.isClosed()) return;
+      if (this.host.isClosed) return;
     }
     this.ensureAttachmentConfigured();
   }
@@ -308,143 +258,39 @@ export class HostMediaBridge {
     this.attachments.store.releaseStorageLock?.();
   }
 
-  // --- Session Image & Shared File Intents ---
-
   fetchSessionImage(
     sessionId: string,
     imageId: string,
     machineId = "",
     cachedEnvelope?: Uint8Array<ArrayBuffer>,
   ): Promise<SessionImageLoadedEffect> {
+    if (this.host.isClosed) return Promise.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
     const opId = this.nextImageFetchOpId++;
-    const ev = {
-      case: "sessionFetchImage" as const,
-      value: create(SessionFetchImageActionSchema, {
-        opId,
-        sessionId,
-        imageId,
-        machineId,
-        ...(cachedEnvelope ? { cachedEnvelope } : {}),
-      }),
-    };
-    if (this.ctx.isClosed()) return Promise.reject(new Error(l10n.t("errors.terminal_connection_canceled")));
     return new Promise<SessionImageLoadedEffect>((resolve, reject) => {
       this.imageFetchWaiters.set(opId, { resolve, reject });
-      this.ctx.dispatchMedia(ev);
+      this.host.dispatchMedia({
+        case: "sessionFetchImage",
+        value: create(SessionFetchImageActionSchema, {
+          opId,
+          sessionId,
+          imageId,
+          machineId,
+          ...(cachedEnvelope ? { cachedEnvelope } : {}),
+        }),
+      });
     });
-  }
-
-  sharedFileStartDownload(sessionId: string, fileId: string, autoOpenIfStaying: boolean): void {
-    if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.dispatchMedia({
-        case: "sharedFileStartDownload",
-        value: create(SharedFileStartDownloadActionSchema, { sessionId, fileId, autoOpenIfStaying }),
-      });
-    }
-  }
-
-  sharedFilePauseDownload(sessionId: string, fileId: string): void {
-    if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.dispatchMedia({
-        case: "sharedFilePauseDownload",
-        value: create(SharedFilePauseDownloadActionSchema, { sessionId, fileId }),
-      });
-    }
-  }
-
-  sharedFileCancelDownload(sessionId: string, fileId: string): void {
-    if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.dispatchMedia({
-        case: "sharedFileCancelDownload",
-        value: create(SharedFileCancelDownloadActionSchema, { sessionId, fileId }),
-      });
-    }
-  }
-
-  sharedFileDeleteLocal(sessionId: string, fileId: string): void {
-    if (!this.ctx.isClosed() && sessionId && fileId) {
-      this.ctx.dispatchMedia({
-        case: "sharedFileDeleteLocal",
-        value: create(SharedFileDeleteLocalActionSchema, { sessionId, fileId }),
-      });
-    }
-  }
-
-  sharedFileForgetSession(sessionId: string): void {
-    if (!this.ctx.isClosed() && sessionId) {
-      this.ctx.dispatchMedia({
-        case: "sharedFileForgetSession",
-        value: create(SharedFileForgetSessionActionSchema, { sessionId }),
-      });
-    }
-  }
-
-  sharedFileClearAll(): void {
-    if (!this.ctx.isClosed()) {
-      this.ctx.dispatchMedia({ case: "sharedFileClearAll", value: create(SharedFileClearAllActionSchema) });
-    }
   }
 
   async sharedFileClearAllAndWait(): Promise<void> {
-    if (!this.ctx.isClosed()) this.sharedFileClearAll();
-    else await this.sharedFiles.drainAndClear(this.writesBlocked);
+    if (!this.host.isClosed) {
+      this.host.dispatchMedia({ case: "sharedFileClearAll", value: create(SharedFileClearAllActionSchema) });
+    } else {
+      await this.sharedFiles.drainAndClear(this.writesBlocked);
+    }
     await this.sharedFiles.whenIdle();
   }
 
-  sharedFileDurationProbed(sessionId: string, fileId: string, durationMs: number): void {
-    if (!this.ctx.isClosed() && sessionId && fileId && Number.isFinite(durationMs) && durationMs > 0) {
-      this.ctx.dispatchMedia({
-        case: "sharedFileDurationProbed",
-        value: create(SharedFileDurationProbedEventSchema, {
-          sessionId,
-          fileId,
-          durationMs: BigInt(Math.round(durationMs)),
-        }),
-      });
-    }
-  }
-
-  sessionImageViewerOpen(
-    sessionId: string,
-    opts: { seq?: bigint; imageIndex?: number; viewerIndex?: number },
-  ): void {
-    if (!sessionId) return;
-    this.ctx.dispatchSession({
-      case: "sessionImageViewerOpen",
-      value: create(SessionImageViewerOpenActionSchema, {
-        sessionId,
-        seq: opts.seq ?? 0n,
-        imageIndex: opts.imageIndex ?? 0,
-        viewerIndex: opts.viewerIndex ?? 0,
-      }),
-    });
-  }
-
-  sessionImageViewerNavigate(
-    sessionId: string,
-    opts: { delta?: number; setIndex?: boolean; index?: number },
-  ): void {
-    if (!sessionId) return;
-    this.ctx.dispatchSession({
-      case: "sessionImageViewerNavigate",
-      value: create(SessionImageViewerNavigateActionSchema, {
-        sessionId,
-        delta: opts.delta ?? 0,
-        setIndex: !!opts.setIndex,
-        index: opts.index ?? 0,
-      }),
-    });
-  }
-
-  sessionImageViewerClose(sessionId: string): void {
-    if (!sessionId) return;
-    this.ctx.dispatchSession({
-      case: "sessionImageViewerClose",
-      value: create(SessionImageViewerCloseActionSchema, { sessionId }),
-    });
-  }
-
-  // --- Attachment & Draft Intents ---
+  // --- Attachment & Draft State ---
 
   private trackDraftScope(scope: DraftScope): void {
     if (scope.id) this.knownDraftScopes.set(draftScopeKey(scope), scope);
@@ -454,33 +300,14 @@ export class HostMediaBridge {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
     this.trackDraftScope(scope);
-    this.ctx.dispatchMedia({ case: "draftOpen", value: create(DraftOpenActionSchema, { scope, machineId }) });
+    this.host.dispatchMedia({ case: "draftOpen", value: create(DraftOpenActionSchema, { scope, machineId }) });
   }
 
   draftSetText(scope: DraftScope, text: string): void {
     if (!scope.id) return;
     this.ensureAttachmentConfigured();
     this.trackDraftScope(scope);
-    this.ctx.dispatchMedia({ case: "draftSetText", value: create(DraftSetTextActionSchema, { scope, text }) });
-  }
-
-  draftReserveSlots(scope: DraftScope, reservationId: string, imageSlots: number, fileSlots: number): void {
-    if (!scope.id || !reservationId) return;
-    this.ensureAttachmentConfigured();
-    this.trackDraftScope(scope);
-    this.ctx.dispatchMedia({
-      case: "draftReserveSlots",
-      value: create(DraftReserveSlotsActionSchema, { scope, reservationId, imageSlots, fileSlots }),
-    });
-  }
-
-  draftReleaseSlots(scope: DraftScope, reservationId: string): void {
-    if (!scope.id || !reservationId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({
-      case: "draftReleaseSlots",
-      value: create(DraftReleaseSlotsActionSchema, { scope, reservationId }),
-    });
+    this.host.dispatchMedia({ case: "draftSetText", value: create(DraftSetTextActionSchema, { scope, text }) });
   }
 
   stageAndAddDraftItems(
@@ -499,8 +326,12 @@ export class HostMediaBridge {
       if (!forceFile && entry.mimeType.toLowerCase().startsWith("image/")) imageSlots++;
       else fileSlots++;
     }
-    if (imageSlots > 0 || fileSlots > 0) {
-      this.draftReserveSlots(scope, reservationId, imageSlots, fileSlots);
+    const reserved = imageSlots > 0 || fileSlots > 0;
+    if (reserved) {
+      this.host.dispatchMedia({
+        case: "draftReserveSlots",
+        value: create(DraftReserveSlotsActionSchema, { scope, reservationId, imageSlots, fileSlots }),
+      });
     }
     const stagedRefs: string[] = [];
     try {
@@ -523,147 +354,71 @@ export class HostMediaBridge {
           durationMs: 0n,
         });
       });
-      this.ctx.dispatchMedia({
+      this.host.dispatchMedia({
         case: "draftAddItems",
         value: create(DraftAddItemsActionSchema, {
           scope,
-          reservationId: imageSlots > 0 || fileSlots > 0 ? reservationId : "",
+          reservationId: reserved ? reservationId : "",
           items,
         }),
       });
     } catch (err) {
-      if (imageSlots > 0 || fileSlots > 0) this.draftReleaseSlots(scope, reservationId);
+      if (reserved) {
+        this.host.dispatchMedia({
+          case: "draftReleaseSlots",
+          value: create(DraftReleaseSlotsActionSchema, { scope, reservationId }),
+        });
+      }
       if (stagedRefs.length > 0) void this.attachments.store.deleteLocalRefs(stagedRefs).catch(() => undefined);
       throw err;
     }
-  }
-
-  draftRemoveItem(scope: DraftScope, itemId: string): void {
-    if (!scope.id || !itemId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({ case: "draftRemoveItem", value: create(DraftRemoveItemActionSchema, { scope, itemId }) });
-  }
-
-  draftRetryItem(scope: DraftScope, itemId: string): void {
-    if (!scope.id || !itemId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({ case: "draftRetryItem", value: create(DraftRetryItemActionSchema, { scope, itemId }) });
-  }
-
-  draftSetOriginal(scope: DraftScope, original: boolean): void {
-    if (!scope.id) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({ case: "draftSetOriginal", value: create(DraftSetOriginalActionSchema, { scope, original }) });
   }
 
   draftForgetSession(sessionId: string): void {
     if (!sessionId) return;
     this.ensureAttachmentConfigured();
     this.knownDraftScopes.delete(draftScopeKey(sessionDraftScope(sessionId)));
-    this.ctx.dispatchMedia({ case: "draftForgetSession", value: create(DraftForgetSessionActionSchema, { sessionId }) });
-  }
-
-  draftClearAll(): void {
-    if (!this.writesBlocked) this.ensureAttachmentConfigured();
-    this.knownDraftScopes.clear();
-    this.ctx.dispatchMedia({ case: "draftClearAll", value: create(DraftClearAllActionSchema, {}) });
+    this.host.dispatchMedia({ case: "draftForgetSession", value: create(DraftForgetSessionActionSchema, { sessionId }) });
   }
 
   async draftClearAllAndWait(): Promise<void> {
-    if (!this.ctx.isClosed()) this.draftClearAll();
-    else await this.attachments.drainAndClear(this.writesBlocked);
+    if (!this.host.isClosed) {
+      if (!this.writesBlocked) this.ensureAttachmentConfigured();
+      this.knownDraftScopes.clear();
+      this.host.dispatchMedia({ case: "draftClearAll", value: create(DraftClearAllActionSchema, {}) });
+    } else {
+      await this.attachments.drainAndClear(this.writesBlocked);
+    }
     await this.attachments.whenIdle();
-  }
-
-  attachmentPauseUpload(scope: DraftScope, itemId: string): void {
-    if (!scope.id || !itemId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({
-      case: "attachmentPauseUpload",
-      value: create(AttachmentPauseUploadActionSchema, { scope, itemId }),
-    });
-  }
-
-  attachmentResumeUpload(scope: DraftScope, itemId: string): void {
-    if (!scope.id || !itemId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({
-      case: "attachmentResumeUpload",
-      value: create(AttachmentResumeUploadActionSchema, { scope, itemId }),
-    });
-  }
-
-  draftSendSession(sessionId: string, mode: SendMode): void {
-    if (!sessionId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({ case: "draftSendSession", value: create(DraftSendSessionActionSchema, { sessionId, mode }) });
-  }
-
-  draftPutBackInput(sessionId: string, requestId: string): void {
-    if (!sessionId || !requestId) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({
-      case: "draftPutBackInput",
-      value: create(DraftPutBackInputActionSchema, { sessionId, requestId }),
-    });
-  }
-
-  draftImageViewerOpen(scope: DraftScope, index: number): void {
-    if (!scope.id) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({ case: "draftImageViewerOpen", value: create(DraftImageViewerOpenActionSchema, { scope, index }) });
-  }
-
-  draftImageViewerNavigate(scope: DraftScope, opts: { delta?: number; setIndex?: boolean; index?: number }): void {
-    if (!scope.id) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({
-      case: "draftImageViewerNavigate",
-      value: create(DraftImageViewerNavigateActionSchema, {
-        scope,
-        delta: opts.delta ?? 0,
-        setIndex: !!opts.setIndex,
-        index: opts.index ?? 0,
-      }),
-    });
-  }
-
-  draftImageViewerClose(scope: DraftScope): void {
-    if (!scope.id) return;
-    this.ensureAttachmentConfigured();
-    this.ctx.dispatchMedia({ case: "draftImageViewerClose", value: create(DraftImageViewerCloseActionSchema, { scope }) });
   }
 
   appendNewSessionPrompt(projectKey: string, prompt: string): void {
     if (!projectKey || !prompt) return;
     const scope = newSessionDraftScope(projectKey);
-    const existing = this.ctx.viewAttachmentDraft(scope).draft?.text ?? "";
-    const next = !existing ? prompt : existing.includes(prompt) ? existing : `${existing}\n\n${prompt}`;
-    this.draftSetText(scope, next);
+    this.ensureAttachmentConfigured();
+    this.trackDraftScope(scope);
+    this.host.dispatchMedia({
+      case: "draftAppendText",
+      value: create(DraftAppendTextActionSchema, { scope, text: prompt }),
+    });
   }
 
   hasUnsavedDrafts(): boolean {
     for (const scope of this.knownDraftScopes.values()) {
-      if (this.ctx.viewAttachmentDraft(scope).draft?.hasUnsavedContent) return true;
+      if (this.host.viewAttachmentDraft(scope).draft?.hasUnsavedContent) return true;
     }
     return false;
   }
 
-  // --- Session Watch, Commands & Composer Restore ---
-
-  retrySession(sessionId: string): void {
-    if (sessionId) {
-      this.ctx.dispatchSession({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });
-    }
-  }
+  // --- Session Watch & Composer Restore ---
 
   watchSession(sessionId: string): void {
     if (!sessionId) return;
     const prev = this.watchCounts.get(sessionId) ?? 0;
     this.watchCounts.set(sessionId, prev + 1);
     if (prev === 0) {
-      this.ctx.clearSessionCacheFor(sessionId);
-      this.ctx.dispatchSession({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: true }) });
+      this.host.clearSessionCacheFor(sessionId);
+      this.host.dispatchSession({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: true }) });
     }
   }
 
@@ -672,130 +427,13 @@ export class HostMediaBridge {
     const prev = this.watchCounts.get(sessionId) ?? 0;
     if (prev <= 1) {
       this.watchCounts.delete(sessionId);
-      this.ctx.clearSessionCacheFor(sessionId);
+      this.host.clearSessionCacheFor(sessionId);
       if (prev === 1) {
-        this.ctx.dispatchSession({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: false }) });
+        this.host.dispatchSession({ case: "sessionWatch", value: create(SessionWatchEventSchema, { sessionId, watched: false }) });
       }
       return;
     }
     this.watchCounts.set(sessionId, prev - 1);
-  }
-
-  sessionOpen(sessionId: string, refreshModels = false, refreshSettings = false): void {
-    if (!sessionId) return;
-    this.ctx.dispatchSession({
-      case: "sessionOpen",
-      value: create(SessionOpenActionSchema, { sessionId, refreshModels, refreshSettings }),
-    });
-  }
-
-  sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
-    this.ctx.dispatchSession({
-      case: "sessionEditApprovalDeny",
-      value: create(SessionEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }),
-    });
-  }
-
-  sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = ""): void {
-    this.ctx.dispatchSession({
-      case: "sessionResolveApproval",
-      value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }),
-    });
-  }
-
-  sessionToggleQuestionOption(sessionId: string, questionId: string, optionNum: number): void {
-    this.ctx.dispatchSession({
-      case: "sessionToggleQuestionOption",
-      value: create(SessionToggleQuestionOptionActionSchema, { sessionId, questionId, optionNum }),
-    });
-  }
-
-  sessionAnswerQuestion(sessionId: string, questionId: string, optionNum = 0, optionNums: number[] = []): void {
-    this.ctx.dispatchSession({
-      case: "sessionAnswerQuestion",
-      value: create(SessionAnswerQuestionActionSchema, { sessionId, questionId, optionNum, optionNums }),
-    });
-  }
-
-  sessionAnswerPlan(sessionId: string, choice: PlanChoice): void {
-    this.ctx.dispatchSession({
-      case: "sessionAnswerPlan",
-      value: create(SessionAnswerPlanActionSchema, { sessionId, choice }),
-    });
-  }
-
-  sessionSimpleCommand(sessionId: string, kind: SessionSimpleCommandKind): void {
-    this.ctx.dispatchSession({
-      case: "sessionSimpleCommand",
-      value: create(SessionSimpleCommandActionSchema, { sessionId, kind }),
-    });
-  }
-
-  sessionRename(sessionId: string, title: string): void {
-    this.ctx.dispatchSession({
-      case: "sessionRename",
-      value: create(SessionRenameActionSchema, { sessionId, title }),
-    });
-  }
-
-  sessionSetApprovalMode(sessionId: string, mode: ApprovalMode): void {
-    this.ctx.dispatchSession({
-      case: "sessionSetApprovalMode",
-      value: create(SessionSetApprovalModeActionSchema, { sessionId, mode }),
-    });
-  }
-
-  sessionSetModel(sessionId: string, model: string, effort = ""): void {
-    this.ctx.dispatchSession({
-      case: "sessionSetModel",
-      value: create(SessionSetModelActionSchema, { sessionId, model, effort }),
-    });
-  }
-
-  sessionRetryCommand(sessionId: string, slotKey: string): void {
-    this.ctx.dispatchSession({
-      case: "sessionRetryCommand",
-      value: create(SessionRetryCommandActionSchema, { sessionId, slotKey }),
-    });
-  }
-
-  sessionAbandonCommand(slotKey: string, sessionId: string): void {
-    this.ctx.dispatchSession({
-      case: "sessionAbandonCommand",
-      value: create(SessionSlotActionSchema, { slotKey, sessionId }),
-    });
-  }
-
-  sessionTrayItem(
-    kind:
-      | "sessionCancelTrayItem"
-      | "sessionIgnoreTrayItem"
-      | "sessionPromoteTrayItem"
-      | "sessionRestoreTrayItem"
-      | "sessionRetryTrayItem"
-      | "sessionResumeTrayItem",
-    sessionId: string,
-    requestId: string,
-  ): void {
-    this.ctx.dispatchSession({
-      case: kind,
-      value: create(SessionTrayItemActionSchema, { sessionId, requestId }),
-    });
-  }
-
-  sessionTrayAll(kind: "sessionCancelAllPaused" | "sessionUndoCancel", sessionId: string): void {
-    this.ctx.dispatchSession({
-      case: kind,
-      value: create(SessionTraySessionActionSchema, { sessionId }),
-    });
-  }
-
-  sessionLoadEarlier(sessionId: string): void {
-    if (!sessionId) return;
-    this.ctx.dispatchSession({
-      case: "sessionLoadEarlier",
-      value: create(SessionLoadEarlierActionSchema, { sessionId }),
-    });
   }
 
   onRestoreComposer(sessionId: string, fn: (eff: SessionRestoreComposerEffect) => void): () => void {
@@ -833,77 +471,26 @@ export class HostMediaBridge {
         return true;
       }
 
-      case "sharedFileScanLocal":
-        if (!this.writesBlocked) this.sharedFiles.handleScanLocal(val.value);
-        return true;
+      case "sharedFileClearAll": this.sharedFiles.handleClearAll(); return true;
+      case "draftStorageClearAll": this.attachments.handleDraftStorageClearAll(); return true;
 
-      case "sharedFileInspectDisk":
-        if (!this.writesBlocked) this.sharedFiles.handleInspectDisk(val.value);
-        return true;
+      case "sharedFileScanLocal": if (!this.writesBlocked) this.sharedFiles.handleScanLocal(val.value); return true;
+      case "sharedFileInspectDisk": if (!this.writesBlocked) this.sharedFiles.handleInspectDisk(val.value); return true;
+      case "sharedFileWriteChunk": if (!this.writesBlocked) this.sharedFiles.handleWriteChunk(val.value); return true;
+      case "sharedFileVerifyAndCommit": if (!this.writesBlocked) this.sharedFiles.handleVerifyAndCommit(val.value); return true;
+      case "sharedFileDeletePartial": if (!this.writesBlocked) this.sharedFiles.handleDeletePartial(val.value); return true;
+      case "sharedFileDeleteLocal": if (!this.writesBlocked) this.sharedFiles.handleDeleteLocal(val.value); return true;
+      case "sharedFileDeleteSession": if (!this.writesBlocked) this.sharedFiles.handleDeleteSession(val.value); return true;
+      case "sharedFileCompleted": if (!this.writesBlocked) this.sharedFiles.handleCompleted(val.value); return true;
 
-      case "sharedFileWriteChunk":
-        if (!this.writesBlocked) this.sharedFiles.handleWriteChunk(val.value);
-        return true;
-
-      case "sharedFileVerifyAndCommit":
-        if (!this.writesBlocked) this.sharedFiles.handleVerifyAndCommit(val.value);
-        return true;
-
-      case "sharedFileDeletePartial":
-        if (!this.writesBlocked) this.sharedFiles.handleDeletePartial(val.value);
-        return true;
-
-      case "sharedFileDeleteLocal":
-        if (!this.writesBlocked) this.sharedFiles.handleDeleteLocal(val.value);
-        return true;
-
-      case "sharedFileDeleteSession":
-        if (!this.writesBlocked) this.sharedFiles.handleDeleteSession(val.value);
-        return true;
-
-      case "sharedFileClearAll":
-        this.sharedFiles.handleClearAll();
-        return true;
-
-      case "sharedFileCompleted":
-        if (!this.writesBlocked) this.sharedFiles.handleCompleted(val.value);
-        return true;
-
-      case "attachmentPrepareImage":
-        if (!this.writesBlocked) this.attachments.handlePrepareImage(val.value);
-        return true;
-
-      case "attachmentHashFile":
-        if (!this.writesBlocked) this.attachments.handleHashFile(val.value);
-        return true;
-
-      case "attachmentReadChunk":
-        if (!this.writesBlocked) this.attachments.handleReadChunk(val.value);
-        return true;
-
-      case "attachmentReleaseLocal":
-        if (!this.writesBlocked) this.attachments.handleReleaseLocal(val.value);
-        return true;
-
-      case "draftStorageList":
-        if (!this.writesBlocked) this.attachments.handleDraftStorageList(val.value);
-        return true;
-
-      case "draftStorageRead":
-        if (!this.writesBlocked) this.attachments.handleDraftStorageRead(val.value);
-        return true;
-
-      case "draftStorageWrite":
-        if (!this.writesBlocked) this.attachments.handleDraftStorageWrite(val.value);
-        return true;
-
-      case "draftStorageDelete":
-        if (!this.writesBlocked) this.attachments.handleDraftStorageDelete(val.value);
-        return true;
-
-      case "draftStorageClearAll":
-        this.attachments.handleDraftStorageClearAll();
-        return true;
+      case "attachmentPrepareImage": if (!this.writesBlocked) this.attachments.handlePrepareImage(val.value); return true;
+      case "attachmentHashFile": if (!this.writesBlocked) this.attachments.handleHashFile(val.value); return true;
+      case "attachmentReadChunk": if (!this.writesBlocked) this.attachments.handleReadChunk(val.value); return true;
+      case "attachmentReleaseLocal": if (!this.writesBlocked) this.attachments.handleReleaseLocal(val.value); return true;
+      case "draftStorageList": if (!this.writesBlocked) this.attachments.handleDraftStorageList(val.value); return true;
+      case "draftStorageRead": if (!this.writesBlocked) this.attachments.handleDraftStorageRead(val.value); return true;
+      case "draftStorageWrite": if (!this.writesBlocked) this.attachments.handleDraftStorageWrite(val.value); return true;
+      case "draftStorageDelete": if (!this.writesBlocked) this.attachments.handleDraftStorageDelete(val.value); return true;
 
       default:
         return false;

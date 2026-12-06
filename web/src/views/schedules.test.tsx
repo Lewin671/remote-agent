@@ -33,7 +33,7 @@ import {
   ScheduleDetail,
   ScheduleStrip,
   SchedulesPage,
-  TimingSheet,
+  TimingSheetView,
 } from "./Schedules";
 import { SessionPage } from "./Session";
 
@@ -932,7 +932,18 @@ it("disables weekly completion without selected days and hides interval timezone
     kind: ScheduleTimingKind.WEEKLY,
     weekdays: [1],
   });
-  await mount(<TimingSheet host={core} formKey={formKey} onClose={() => {}} />);
+  const { useScheduleFormView } = await import("../core/host");
+  function TimingSheetHarness() {
+    const form = useScheduleFormView(core, formKey);
+    return form.timing ? (
+      <TimingSheetView
+        draft={form.timing}
+        onUpdate={(patch) => core.scheduleFormUpdateTiming({ formKey: form.formKey, ...patch })}
+        onClose={() => {}}
+      />
+    ) : null;
+  }
+  await mount(<TimingSheetHarness />);
   const jitterSelect = host.querySelector<HTMLSelectElement>(`select[aria-label="${message("schedule.jitter_label")}"]`)!;
   expect(jitterSelect).not.toBeNull();
   await act(async () => {

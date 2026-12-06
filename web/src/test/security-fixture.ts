@@ -6,9 +6,10 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { fromBinary, toBinary, create } from "@bufbuild/protobuf";
 import { IDBFactory } from "fake-indexeddb";
 import { SecurityStoreV4 } from "../core/security-store-v4";
-import { concat, hex } from "../crypto";
+import { hex } from "../crypto";
+import { concat } from "./bytes";
 import { EnvelopeSchema, HeaderSchema, type Envelope, type Header } from "../gen/remoteagent/v1/envelope_pb";
-import type { StoredAccount } from "../storage";
+import type { StoredAccount } from "../remote";
 import {
   encodeV4Record,
   parseTestLease,

@@ -27,19 +27,7 @@ export async function requestAuthorityPersistence(): Promise<boolean> {
   }
 }
 
-export class SecurityWorkflowError extends Error {
-  constructor(
-    message: string,
-    readonly code: SecurityErrorCode,
-    readonly retryable: boolean,
-    readonly uncertain: boolean,
-    readonly errorAction: string,
-  ) {
-    super(message);
-  }
-}
-
-export function translateSecurityErrorMessage(
+function translateSecurityErrorMessage(
   res: Pick<SecurityWorkflowResultEffect, "errorText" | "structuredErrorCode">,
 ): string {
   if (res.errorText) {
@@ -80,15 +68,7 @@ export class SecurityClient {
     if (!w) return;
     this.waiters.delete(res.actionId);
     if (!res.ok) {
-      w.reject(
-        new SecurityWorkflowError(
-          translateSecurityErrorMessage(res),
-          res.structuredErrorCode,
-          res.retryable,
-          res.uncertain,
-          res.errorAction,
-        ),
-      );
+      w.reject(new Error(translateSecurityErrorMessage(res)));
       return;
     }
     w.resolve(res);

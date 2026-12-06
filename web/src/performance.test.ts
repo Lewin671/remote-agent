@@ -46,7 +46,7 @@ async function probe(opts?: { seedDefaultSession?: boolean }) {
 it("does not open a stale main socket when stopped during login", async () => {
   vi.stubGlobal("WebSocket", Socket);
   const r = await probe();
-  const status = await r.securityClient.getStatus();
+  const status = await getCoreHost(r).securityClient.getStatus();
   vi.spyOn((r as unknown as { ensureHost(): { securityClient: { syncNow: () => Promise<unknown> } } }).ensureHost().securityClient, "syncNow").mockResolvedValue(status);
   let finish!: () => void;
   (r as unknown as { api: object }).api = {
@@ -512,7 +512,7 @@ it("starts from what the browser kept: the token, and the last listing", async (
   Socket.all[0].closedBy(1006);
   // Token reuse is independent of the backoff duration (covered separately).
   // The foreground request now honors the same bounded jitter as other hints.
-  r.reconnectNow();
+  host.reconnectNow();
   await vi.waitFor(() => expect(Socket.all).toHaveLength(2));
   expect((r as any).token).toBe("kept-token");
   expect(login).not.toHaveBeenCalled();

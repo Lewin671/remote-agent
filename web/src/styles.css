@@ -411,6 +411,7 @@ h1, h2, h3 { font-weight: var(--w7); }
 .think summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 4px; min-height: 20px; }
 .think summary::-webkit-details-marker { display: none; }
 .thinktext { white-space: pre-wrap; margin-top: 4px; }
+.preline { white-space: pre-line; }
 .newmsg { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; background: var(--paper); color: var(--blue); font-size: 13px; font-weight: var(--w6);
   border-radius: 16px; padding: 5px 12px; box-shadow: var(--glass-shadow); white-space: nowrap; min-height: 32px; z-index: 2; }
 .chat .banner { margin: 0 0 12px; }

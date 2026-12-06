@@ -48,7 +48,7 @@ async function mount(initiallyHidden = false) {
   vi.spyOn(remoteModule.Remote, "load").mockResolvedValue(remote);
   const start = vi.spyOn(remote, "start").mockImplementation(() => {});
   const stop = vi.spyOn(remote, "stop").mockImplementation(() => {});
-  const reconnect = vi.spyOn(remote, "reconnectNow").mockImplementation(() => {});
+  const reconnect = vi.spyOn(CoreHost.prototype, "reconnectNow").mockImplementation(() => {});
   host = document.createElement("div"); document.body.append(host);
   root = createRoot(host);
   await act(async () => {
@@ -154,8 +154,8 @@ it("uses the same waiting delay in the narrow home header", async () => {
 });
 
 it("calls setForeground(true) only once when returning from hidden to visible (audit opt 1)", async () => {
-  const { remote, visibility } = await mount();
-  const fg = vi.spyOn(remote, "setForeground");
+  const { visibility } = await mount();
+  const fg = vi.spyOn(CoreHost.prototype, "setForeground");
   await visibility(true);
   expect(fg.mock.calls).toEqual([[false]]);
   fg.mockClear();

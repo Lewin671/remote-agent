@@ -3,7 +3,7 @@ import { NEAR_END } from "./scroll-follow";
 import { Virtuoso, type StateSnapshot, type VirtuosoHandle } from "react-virtuoso";
 import type { Remote } from "../remote";
 
-type Position = { state: StateSnapshot; count: number; width: number; first: number; anchor?: { key: string; index: number; offset: number } };
+type Position = { state: StateSnapshot; count: number; width: number; first: number; anchor?: { key: string; offset: number } };
 type Entry<T> = { at: "header" } | { at: "footer" } | { at: "row"; item: T };
 const positions = new WeakMap<Remote, Map<string, Position>>();
 type Props<T> = {
@@ -198,7 +198,7 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
       const row = [...parent.querySelectorAll<HTMLElement>("[data-item-index]")].find((el) => el.getBoundingClientRect().bottom > edge);
       const index = Number(row?.dataset.itemIndex) - firstNow.current;
       const item = currentItems.current[index - 1];
-      map.set(sid, { state, count: count.current, width: parent.clientWidth, first: firstNow.current, anchor: row && item ? { key: item.key, index, offset: edge - row.getBoundingClientRect().top } : undefined });
+      map.set(sid, { state, count: count.current, width: parent.clientWidth, first: firstNow.current, anchor: row && item ? { key: item.key, offset: edge - row.getBoundingClientRect().top } : undefined });
       while (map.size > 8) map.delete(map.keys().next().value!);
     });
   }, [remote, sid, parent]);

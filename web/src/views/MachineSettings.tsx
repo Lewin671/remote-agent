@@ -187,7 +187,7 @@ export function ChoiceSheet({
             onClick={o.onPick}
           >
             <div className="mt">
-              <b>{o.label}</b>
+              <b className={o.danger ? "nowrap" : undefined}>{o.label}</b>
               {o.desc && <div className="md">{o.desc}</div>}
             </div>
             {o.selected && (
@@ -219,7 +219,7 @@ function CliSettingsSheet({
   const [subPicker, setSubPicker] = useState<"model" | "effort" | "mode">();
   const canToggleCli = vm.cliVersions.length >= 2 && vm.showCliSwitches;
   const locked = cli.lockedLastEnabled;
-  const ad = cli.defaults ?? (vm.agentDefaults?.agent === cli.agent ? vm.agentDefaults : undefined);
+  const ad = cli.defaults;
 
   if (subPicker && ad) {
     const pickerTitle =
@@ -269,35 +269,12 @@ function CliSettingsSheet({
             }));
 
     return (
-      <Sheet
-        onClose={onClose}
-        back={() => setSubPicker(undefined)}
+      <ChoiceSheet
         title={pickerTitle}
-      >
-        <div className="list" role="radiogroup" aria-label={pickerTitle}>
-          {items.map((o) => (
-            <button
-              key={o.key}
-              type="button"
-              role="radio"
-              aria-checked={o.selected}
-              className={"mi" + (o.danger ? " danger" : "")}
-              disabled={o.disabled}
-              onClick={o.onPick}
-            >
-              <div className="mt">
-                <b className={o.danger ? "nowrap" : undefined}>{o.label}</b>
-                {o.desc && <div className="md">{o.desc}</div>}
-              </div>
-              {o.selected && (
-                <span className="ck">
-                  <Check />
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </Sheet>
+        back={() => setSubPicker(undefined)}
+        onClose={onClose}
+        items={items}
+      />
     );
   }
 
@@ -648,7 +625,6 @@ export function MachineSettingsScreenView({
   go: Go;
   onBack: () => void;
   onRetrySettings: () => void;
-  onSelectAgent?: (agent: Agent) => void;
   onToggleAgent?: (agent: Agent, enabled: boolean) => void;
   onUpdateAgentDefaults: (agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }) => void;
   onUpdateDaemonSettings: (patch: { approvalTimeoutSeconds?: number; idleCloseMinutes?: number; imageUploadQuotaBytes?: bigint; cleanImages?: boolean }) => void;
@@ -657,10 +633,6 @@ export function MachineSettingsScreenView({
   renderDirectSheet?: (close: () => void) => ReactNode;
   rejoinSlot?: ReactNode;
   deviceActionsSlot?: ReactNode;
-  // Kept for caller compatibility; removed machines render inline archive view cleanly.
-  removedSlot?: ReactNode;
-  ringsSlot?: ReactNode;
-  connectionSlot?: ReactNode;
 }) {
   const [activeCliAgent, setActiveCliAgent] = useState<Agent>();
   const [directOpen, setDirectOpen] = useState(directOpenDefault);
@@ -720,7 +692,7 @@ export function MachineSettingsScreenView({
 
   const cg = vm.connection;
   const directUnsupported = cg?.stage === ConnectionGroupStage.UNSUPPORTED;
-  const directSpinning = !!cg?.rowSpinning || cg?.stage === ConnectionGroupStage.CONNECTING;
+  const directSpinning = !!cg?.rowSpinning;
   const directValue = renderText(cg?.rowValueText) || renderText(cg?.statusText) || "—";
   const directSub = renderText(cg?.rowSubtitleText);
 
@@ -1042,7 +1014,6 @@ export function MachinePage({
       go={go}
       onBack={onBack}
       onRetrySettings={() => host.machineSettingsOpen(id)}
-      onSelectAgent={(a) => host.machineSettingsSelectAgent(id, a)}
       onToggleAgent={(a, enabled) => host.toggleMachineAgent(id, a, enabled)}
       onUpdateAgentDefaults={(a, p) => host.updateMachineAgentDefaults(id, a, p)}
       onUpdateDaemonSettings={(p) => host.updateMachineDaemonSettings(id, p)}

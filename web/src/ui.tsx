@@ -609,12 +609,8 @@ export function queueKeys(fine: boolean, platform = navigator.platform): string 
   return /Mac|iP/.test(platform) ? "⌥↵" : "Alt+↵";
 }
 
-/** Whether foreground UI work should run; App manages the connection lifetime. */
-export function usePageVisible() {
-  return useSyncExternalStore(
-    (notify) => { document.addEventListener("visibilitychange", notify); return () => document.removeEventListener("visibilitychange", notify); },
-    () => !document.hidden,
-  );
+export function useWide(): boolean {
+  return useSyncExternalStore(subscribeWide, () => wideQuery().matches);
 }
 
 /** The arrow of something that opens in place: down, or up once open

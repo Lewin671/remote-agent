@@ -19,8 +19,4 @@ describe("future times", () => {
   ])("recognizes tomorrow across calendar boundaries", (current, time) => {
     expect(futureTime(time, current)).toBe("明天 03:59");
   });
-  it("formats pairing expiry as a 24-hour clock only, including after midnight", () => {
-    expect(futureTime(new Date(2026, 9, 21, 5, 2, 59).getTime(), now, "time")).toBe("05:02");
-    expect(futureTime(new Date(2026, 9, 21, 0, 0, 1).getTime(), now, "time")).toBe("00:00");
-  });
 });

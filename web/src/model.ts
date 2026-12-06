@@ -8,12 +8,10 @@ export function hhmm(ms: number): string {
 }
 
 /** A future local time, independent of the browser's locale.
- * Compare calendar dates so midnight, month/year changes and DST stay correct.
- * Pairing expiry uses only the zero-padded 24-hour clock. */
-export function futureTime(ms: number | bigint, now = Date.now(), format: "date-time" | "time" = "date-time"): string {
+ * Compare calendar dates so midnight, month/year changes and DST stay correct. */
+export function futureTime(ms: number | bigint, now = Date.now()): string {
   const time = Number(ms);
   const clockStr = hhmm(time).padStart(5, "0");
-  if (format === "time") return clockStr;
   const date = new Date(time);
   const today = new Date(now);
   const tomorrow = new Date(now);

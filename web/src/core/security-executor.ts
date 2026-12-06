@@ -1,5 +1,5 @@
 import { create, type DescMessage, type MessageInitShape, type MessageShape } from "@bufbuild/protobuf";
-import { apiBase, errorMessage } from "../crypto";
+import { apiBase, errorMessage, hex } from "../crypto";
 import {
   EventSchema as CoreEventSchema,
   type Event as CoreEvent,
@@ -33,10 +33,9 @@ import {
   type SecurityKeySignEffect,
   type SecurityStorageEffect,
 } from "../gen/remoteagent/core/v1/security_pb";
-import { relayFetch } from "../transport";
+import { RELAY_EPOCH_HEADER, relayFetch } from "../transport";
 import { loadLoginToken, SecurityStoreV4, securityStoreV4 } from "./security-store-v4";
 
-const RELAY_EPOCH_HEADER = "Remote-Agent-Relay-Epoch";
 const HEALTHZ_PATH = "/healthz";
 const DEFAULT_RELAY_RPC_TIMEOUT_MS = 45_000;
 
@@ -139,47 +138,22 @@ export async function executeRelayRpcUnary(params: RelayRpcUnaryParams): Promise
   }
 }
 
-export interface SecurityEffectHandler {
-  securityKeyGenerate?(eff: SecurityKeyGenerateEffect): void;
-  securityKeySign?(eff: SecurityKeySignEffect): void;
-  securityKeyAgree?(eff: SecurityKeyAgreeEffect): void;
-  securityKeyEncapsulate?(eff: SecurityKeyEncapsulateEffect): void;
-  securityKeyDiscard?(eff: SecurityKeyDiscardEffect): void;
-  securityStorage?(eff: SecurityStorageEffect): void;
-  securityCryptoBatch?(eff: SecurityCryptoBatchEffect): void;
-}
-
-/** Routes Go `security*` effects to a `WebSecurityExecutor` or mock `HostExecutor`. */
+/** Routes Go `security*` effects to a `WebSecurityExecutor`. */
 export function dispatchSecurityEffect(
-  exec: SecurityEffectHandler | WebSecurityExecutor | undefined,
+  exec: WebSecurityExecutor | undefined,
   eff: SecurityEffect["effect"] | TransportEffect["effect"],
 ): boolean {
-  if (!exec) return false;
-  if (exec instanceof WebSecurityExecutor) {
-    const h: Record<string, ((v: never) => void) | undefined> = {
-      securityKeyGenerate: (v) => void exec.keyGenerate(v),
-      securityKeySign: (v) => void exec.keySign(v),
-      securityKeyAgree: (v) => void exec.keyAgree(v),
-      securityKeyEncapsulate: (v) => void exec.keyEncapsulate(v),
-      securityKeyDiscard: (v) => void exec.keyDiscard(v),
-      securityStorage: (v) => void exec.storage(v),
-      securityCryptoBatch: (v) => void exec.cryptoBatch(v),
-      relayRpc: (v) => void exec.relayRpc(v),
-      relayRpcCancel: (v) => exec.relayRpcCancel(v),
-    };
-    const fn = eff.case ? h[eff.case] : undefined;
-    if (!fn) return false;
-    fn(eff.value as never);
-    return true;
-  }
+  if (!exec || !eff.case) return false;
   switch (eff.case) {
-    case "securityKeyGenerate": exec.securityKeyGenerate?.(eff.value); return true;
-    case "securityKeySign": exec.securityKeySign?.(eff.value); return true;
-    case "securityKeyAgree": exec.securityKeyAgree?.(eff.value); return true;
-    case "securityKeyEncapsulate": exec.securityKeyEncapsulate?.(eff.value); return true;
-    case "securityKeyDiscard": exec.securityKeyDiscard?.(eff.value); return true;
-    case "securityStorage": exec.securityStorage?.(eff.value); return true;
-    case "securityCryptoBatch": exec.securityCryptoBatch?.(eff.value); return true;
+    case "securityKeyGenerate": void exec.keyGenerate(eff.value); return true;
+    case "securityKeySign": void exec.keySign(eff.value); return true;
+    case "securityKeyAgree": void exec.keyAgree(eff.value); return true;
+    case "securityKeyEncapsulate": void exec.keyEncapsulate(eff.value); return true;
+    case "securityKeyDiscard": void exec.keyDiscard(eff.value); return true;
+    case "securityStorage": void exec.storage(eff.value); return true;
+    case "securityCryptoBatch": void exec.cryptoBatch(eff.value); return true;
+    case "relayRpc": void exec.relayRpc(eff.value); return true;
+    case "relayRpcCancel": exec.relayRpcCancel(eff.value); return true;
     default: return false;
   }
 }
@@ -250,7 +224,7 @@ export class WebSecurityExecutor {
   }
 
   private importCached(tag: string, key: Uint8Array, alg: string, usages: KeyUsage[]): Promise<CryptoKey> {
-    const id = tag + Array.from(key, (x) => x.toString(16).padStart(2, "0")).join("");
+    const id = tag + hex(key);
     let p = this.caches.get(id);
     if (!p) {
       if (this.caches.size >= 512) this.caches.clear();
@@ -333,37 +307,6 @@ export class WebSecurityExecutor {
       entry.canceled = true;
       this.activeRpcs.delete(eff.opId);
       entry.ctrl.abort(new DOMException("canceled", "AbortError"));
-    }
-  }
-
-  async executeUnary(params: {
-    opId: bigint;
-    path: string;
-    server: string;
-    authToken?: string;
-    timeoutMs?: number;
-    attemptHeader?: string;
-    requestBytes?: Uint8Array;
-    trackCancel?: boolean;
-  }): Promise<RelayRpcResultEvent> {
-    const entry = params.trackCancel ? { ctrl: new AbortController(), canceled: false } : undefined;
-    if (entry) this.activeRpcs.set(params.opId, entry);
-    try {
-      return await executeRelayRpcUnary({
-        opId: params.opId,
-        path: params.path,
-        server: params.server || this.defaultServer || "",
-        authToken: params.authToken,
-        timeoutMs: params.timeoutMs,
-        attemptHeader: params.attemptHeader,
-        requestBytes: params.requestBytes,
-        fetch: this.fetchFn,
-        signal: entry?.ctrl.signal,
-      });
-    } finally {
-      if (entry && this.activeRpcs.get(params.opId) === entry) {
-        this.activeRpcs.delete(params.opId);
-      }
     }
   }
 

@@ -23,7 +23,6 @@ import {
 } from "./gen/remoteagent/core/v1/attachments_pb";
 import { ImageFormat } from "./gen/remoteagent/v1/event_pb";
 import { ImageError } from "./imagecodec/error";
-import { mimeOf } from "./imageview";
 import { PartialTruncatedError, StreamingSha256 } from "./shared-file-sha256";
 import { hasQuotaExceeded } from "./shared-file-store";
 
@@ -100,7 +99,7 @@ async function makeThumbnailBlob(
   prepared: PreparedImageOutput,
   opts: ThumbnailOptions,
 ): Promise<{ blob: Blob; ext: string }> {
-  const mime = mimeOf(formatToProto(prepared.format)) || "image/jpeg";
+  const mime = `image/${prepared.format}`;
   const fullBlob = new Blob([prepared.bytes as Uint8Array<ArrayBuffer>], { type: mime });
   if (
     (opts.skipBytes > 0 && prepared.bytes.byteLength <= opts.skipBytes) ||
@@ -121,15 +120,13 @@ async function makeThumbnailBlob(
     const scale = opts.maxDimensionPx / maxDim;
     const w = Math.max(1, Math.round(bmp.width * scale));
     const h = Math.max(1, Math.round(bmp.height * scale));
+    let out: Blob | null = null;
     if (typeof OffscreenCanvas !== "undefined") {
       const c = new OffscreenCanvas(w, h);
       const ctx = c.getContext("2d");
       if (ctx) {
         ctx.drawImage(bmp, 0, 0, w, h);
-        const out = await c.convertToBlob({ type: "image/jpeg", quality });
-        if (out && out.size > 0 && out.size < prepared.bytes.byteLength) {
-          return { blob: out, ext: "jpg" };
-        }
+        out = await c.convertToBlob({ type: "image/jpeg", quality });
       }
     } else {
       const c = document.createElement("canvas");
@@ -138,11 +135,11 @@ async function makeThumbnailBlob(
       const ctx = c.getContext("2d");
       if (ctx) {
         ctx.drawImage(bmp, 0, 0, w, h);
-        const out = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", quality));
-        if (out && out.size > 0 && out.size < prepared.bytes.byteLength) {
-          return { blob: out, ext: "jpg" };
-        }
+        out = await new Promise<Blob | null>((resolve) => c.toBlob(resolve, "image/jpeg", quality));
       }
+    }
+    if (out && out.size > 0 && out.size < prepared.bytes.byteLength) {
+      return { blob: out, ext: "jpg" };
     }
   } catch {
     // Fall back to full prepared bytes as thumbnail.
@@ -210,10 +207,9 @@ function classifyStorageIOError(err: unknown): { errorKind: AttachmentIOErrorKin
 function classifyPrepareError(err: unknown): {
   errorKind: AttachmentIOErrorKind;
   errorDetail: string;
-  isReadingSource: boolean;
 } {
   if (hasQuotaExceeded(err)) {
-    return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, errorDetail: "", isReadingSource: false };
+    return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_STORAGE_FULL, errorDetail: "" };
   }
   if (err instanceof ImageError) {
     const errorKind =
@@ -224,13 +220,9 @@ function classifyPrepareError(err: unknown): {
           : err.problem === "dimensions"
             ? AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS
             : AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DECODE;
-    return { errorKind, errorDetail: err.detail, isReadingSource: false };
+    return { errorKind, errorDetail: err.detail };
   }
-  return {
-    errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
-    errorDetail: errorMessage(err),
-    isReadingSource: false,
-  };
+  return { errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER, errorDetail: errorMessage(err) };
 }
 
 /** Pure platform I/O executor for Core's 9 attachment/draft Effects (Contract §2).
@@ -270,6 +262,20 @@ export class AttachmentExecutor {
     this.clearEpoch++;
   }
 
+  private async clearStoreNow(): Promise<void> {
+    for (;;) {
+      const io = [...this.activeIO];
+      if (io.length === 0) break;
+      await Promise.all(io);
+    }
+    this.clearEpoch++;
+    await this.store.clearAll().catch(() => undefined);
+    if (this.blobCache.size > 0) {
+      this.blobCache.clear();
+      this.emitBlobs();
+    }
+  }
+
   drainAndClear(blockWrites = false): Promise<void> {
     if (blockWrites) {
       this.writesBlocked = true;
@@ -278,19 +284,7 @@ export class AttachmentExecutor {
     this.clearEpoch++;
     if (blockWrites && this.clearedWhileBlocked) return this.storageQueue;
     if (blockWrites) this.clearedWhileBlocked = true;
-    const clear = this.storageQueue.then(async () => {
-      for (;;) {
-        const io = [...this.activeIO];
-        if (io.length === 0) break;
-        await Promise.all(io);
-      }
-      this.clearEpoch++;
-      await this.store.clearAll().catch(() => undefined);
-      if (this.blobCache.size > 0) {
-        this.blobCache.clear();
-        this.emitBlobs();
-      }
-    });
+    const clear = this.storageQueue.then(() => this.clearStoreNow());
     this.storageQueue = clear;
     return clear;
   }
@@ -502,19 +496,7 @@ export class AttachmentExecutor {
       return;
     }
     this.clearEpoch++;
-    void this.enqueueStorage(async () => {
-      for (;;) {
-        const io = [...this.activeIO];
-        if (io.length === 0) break;
-        await Promise.all(io);
-      }
-      this.clearEpoch++;
-      await this.store.clearAll().catch(() => undefined);
-      if (this.blobCache.size > 0) {
-        this.blobCache.clear();
-        this.emitBlobs();
-      }
-    });
+    void this.enqueueStorage(() => this.clearStoreNow());
   }
 
   handleReleaseLocal(eff: AttachmentReleaseLocalEffect) {
@@ -542,31 +524,21 @@ export class AttachmentExecutor {
         outboxRequestId: eff.outboxRequestId,
         itemId: eff.itemId,
       };
+      const resultEvent = (fields: Omit<Parameters<typeof create<typeof AttachmentPrepareImageResultEventSchema>>[1], keyof typeof base>): MediaEvent["event"] => ({
+        case: "attachmentPrepareImageResult",
+        value: create(AttachmentPrepareImageResultEventSchema, { ...base, ...fields }),
+      });
+      const clearedEvent = () =>
+        resultEvent({ ok: false, errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER, errorDetail: "cleared" });
       let preparedRef = "";
       let thumbRef = "";
       let ev: MediaEvent["event"];
       try {
         const source = await this.store.getLocalBlob(eff.sourceRef);
         if (this.clearEpoch !== epoch) {
-          ev = {
-            case: "attachmentPrepareImageResult",
-            value: create(AttachmentPrepareImageResultEventSchema, {
-              ...base,
-              ok: false,
-              errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
-              errorDetail: "cleared",
-            }),
-          };
+          ev = clearedEvent();
         } else if (!source) {
-          ev = {
-            case: "attachmentPrepareImageResult",
-            value: create(AttachmentPrepareImageResultEventSchema, {
-              ...base,
-              ok: false,
-              errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING,
-              isReadingSource: true,
-            }),
-          };
+          ev = resultEvent({ ok: false, errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_SOURCE_MISSING, isReadingSource: true });
         } else {
           const prepared = await this.prepareImageFn(source, {
             original: eff.original,
@@ -581,99 +553,52 @@ export class AttachmentExecutor {
             originalReencodeJpegQuality: eff.originalReencodeJpegQuality,
           });
           if (this.clearEpoch !== epoch) {
-            ev = {
-              case: "attachmentPrepareImageResult",
-              value: create(AttachmentPrepareImageResultEventSchema, {
-                ...base,
-                ok: false,
-                errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
-                errorDetail: "cleared",
-              }),
-            };
+            ev = clearedEvent();
           } else {
             const protoFmt = formatToProto(prepared.format);
-            const mime = mimeOf(protoFmt) || "image/jpeg";
+            const mime = `image/${prepared.format}`;
             const sha256 = await sha256Bytes(prepared.bytes);
             const preparedBlob = new Blob([prepared.bytes as Uint8Array<ArrayBuffer>], { type: mime });
-            preparedRef = await this.store.putLocalBlob(preparedBlob, {
-              mimeType: mime,
-              ext: formatToExt(prepared.format),
-            });
+            preparedRef = await this.store.putLocalBlob(preparedBlob, { mimeType: mime, ext: formatToExt(prepared.format) });
             if (this.clearEpoch !== epoch) {
               await this.store.deleteLocalRefs([preparedRef]).catch(() => undefined);
               preparedRef = "";
-              ev = {
-                case: "attachmentPrepareImageResult",
-                value: create(AttachmentPrepareImageResultEventSchema, {
-                  ...base,
-                  ok: false,
-                  errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
-                  errorDetail: "cleared",
-                }),
-              };
+              ev = clearedEvent();
             } else {
               const thumb = await makeThumbnailBlob(prepared, {
                 maxDimensionPx: eff.thumbnailMaxDimensionPx,
                 jpegQuality: eff.thumbnailJpegQuality,
                 skipBytes: Number(eff.thumbnailSkipBytes),
               });
-              thumbRef = await this.store.putLocalBlob(thumb.blob, {
-                mimeType: thumb.blob.type || mime,
-                ext: thumb.ext,
-              });
+              thumbRef = await this.store.putLocalBlob(thumb.blob, { mimeType: thumb.blob.type || mime, ext: thumb.ext });
               if (this.clearEpoch !== epoch) {
                 await this.store.deleteLocalRefs([preparedRef, thumbRef]).catch(() => undefined);
                 preparedRef = "";
                 thumbRef = "";
-                ev = {
-                  case: "attachmentPrepareImageResult",
-                  value: create(AttachmentPrepareImageResultEventSchema, {
-                    ...base,
-                    ok: false,
-                    errorKind: AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_OTHER,
-                    errorDetail: "cleared",
-                  }),
-                };
+                ev = clearedEvent();
               } else {
-                if (!this.store.hasPersistedPreparedImages) {
-                  this.blobCache.set(preparedRef, preparedBlob);
-                }
+                if (!this.store.hasPersistedPreparedImages) this.blobCache.set(preparedRef, preparedBlob);
                 this.blobCache.set(thumbRef, thumb.blob);
                 this.emitBlobs();
-                ev = {
-                  case: "attachmentPrepareImageResult",
-                  value: create(AttachmentPrepareImageResultEventSchema, {
-                    ...base,
-                    ok: true,
-                    preparedRef,
-                    thumbRef,
-                    format: protoFmt,
-                    width: prepared.width,
-                    height: prepared.height,
-                    sizeBytes: BigInt(prepared.bytes.byteLength),
-                    sha256,
-                  }),
-                };
+                ev = resultEvent({
+                  ok: true,
+                  preparedRef,
+                  thumbRef,
+                  format: protoFmt,
+                  width: prepared.width,
+                  height: prepared.height,
+                  sizeBytes: BigInt(prepared.bytes.byteLength),
+                  sha256,
+                });
               }
             }
           }
         }
       } catch (err) {
         const cleanup = [preparedRef, thumbRef].filter(Boolean);
-        if (cleanup.length > 0) {
-          await this.store.deleteLocalRefs(cleanup).catch(() => undefined);
-        }
+        if (cleanup.length > 0) await this.store.deleteLocalRefs(cleanup).catch(() => undefined);
         const c = classifyPrepareError(err);
-        ev = {
-          case: "attachmentPrepareImageResult",
-          value: create(AttachmentPrepareImageResultEventSchema, {
-            ...base,
-            ok: false,
-            errorKind: c.errorKind,
-            errorDetail: c.errorDetail,
-            isReadingSource: c.isReadingSource,
-          }),
-        };
+        ev = resultEvent({ ok: false, errorKind: c.errorKind, errorDetail: c.errorDetail });
       }
       this.onEvent(ev);
     })();

@@ -30,7 +30,7 @@ import {
 import { SessionScreenView, type SessionScreenViewProps } from "./Session";
 import {
   ClientDetailScreenView,
-  DevicesScreenView,
+  ClientsScreenView,
   MachineSettingsScreenView,
   QuotaScreenView,
   SettingsScreenView,
@@ -626,7 +626,6 @@ describe("golden SessionScreenView layout and interaction", () => {
           onSelectAgent: vi.fn(),
           onOpenConfig: vi.fn(),
           onSubmit,
-          onRetryMutation: vi.fn(),
           onAbandonMutation: vi.fn(),
         }}
       />,
@@ -697,8 +696,6 @@ describe("golden SessionScreenView layout and interaction", () => {
         onCheckForUpdates={onCheck}
         onApplyUpdate={onApply}
         onSetTheme={onTheme}
-        onSetNotificationPref={vi.fn()}
-        onEnablePushNotifications={vi.fn()}
       />,
     );
     expect(host.textContent).toContain("BuildBox");
@@ -740,8 +737,6 @@ describe("golden SessionScreenView layout and interaction", () => {
           onCheckForUpdates={onCheck}
           onApplyUpdate={onApply}
           onSetTheme={onTheme}
-          onSetNotificationPref={vi.fn()}
-          onEnablePushNotifications={vi.fn()}
         />,
       ),
     );
@@ -765,8 +760,6 @@ describe("golden SessionScreenView layout and interaction", () => {
           onCheckForUpdates={onCheck}
           onApplyUpdate={onApply}
           onSetTheme={onTheme}
-          onSetNotificationPref={vi.fn()}
-          onEnablePushNotifications={vi.fn()}
         />,
       ),
     );
@@ -779,7 +772,7 @@ describe("golden SessionScreenView layout and interaction", () => {
     expect(devicesVm.view.case).toBe("devices");
     if (devicesVm.view.case !== "devices") return;
     const devView = devicesVm.view.value;
-    act(() => root!.render(<DevicesScreenView vm={devView} go={onGo} onBack={vi.fn()} onRetry={vi.fn()} />));
+    act(() => root!.render(<ClientsScreenView vm={devView} go={onGo} onBack={vi.fn()} onRetry={vi.fn()} />));
     expect(host.textContent).not.toContain("BuildBox");
     expect(host.querySelectorAll(".row.client").length).toBeGreaterThan(0);
 
@@ -833,13 +826,12 @@ describe("golden SessionScreenView layout and interaction", () => {
     expect(initVm.view.case).toBe("machineSettings");
     if (initVm.view.case !== "machineSettings") return;
 
-    const onSelectAgent = vi.fn();
     const onUpdateDefaults = vi.fn();
     const onUpdateDaemon = vi.fn();
     const onRetry = vi.fn();
     const renderMS = (v: typeof initVm.view.value) => (
       <MachineSettingsScreenView id={v.machineId} vm={v} go={vi.fn()} onBack={vi.fn()}
-        onRetrySettings={onRetry} onSelectAgent={onSelectAgent} onUpdateAgentDefaults={onUpdateDefaults} onUpdateDaemonSettings={onUpdateDaemon} />
+        onRetrySettings={onRetry} onUpdateAgentDefaults={onUpdateDefaults} onUpdateDaemonSettings={onUpdateDaemon} />
     );
 
     mount(renderMS(initVm.view.value));

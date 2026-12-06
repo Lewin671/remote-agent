@@ -61,16 +61,6 @@ it("keeps a row's entrance on across later renders, so its class is not taken aw
   expect(r[2]).toEqual(["b"]);
 });
 
-it("gives no entrance to a row that only replaces one that has gone", async () => {
-  const r = await run([{ keys: ["a", "r1"] }, { keys: ["a", "t1"] }], { replaces: (k, gone) => k[0] === "t" && gone.some((g) => g[0] === "r") });
-  expect(r[1]).toEqual([]);
-});
-
-it("counts arrivals anywhere when asked to (a list that sorts)", async () => {
-  const r = await run([{ keys: ["b", "c"] }, { keys: ["a", "b", "c"] }], { anywhere: true });
-  expect(r[1]).toEqual(["a"]);
-});
-
 // The stylesheet is where durations and the curve live (design-system §4 动效).
 // Vitest leaves CSS out of modules, so the file itself is read (tests run in
 // web/); typed here because the browser build has no Node types.

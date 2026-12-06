@@ -26,7 +26,6 @@ import {
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   ConnProbeState,
-  getCoreHost,
   NotificationPermissionState,
   PushRegistrationState,
   ThemePreference,
@@ -147,39 +146,24 @@ function MachineCard({ m, go }: { m: MachineListCardView; go: Go }) {
       : m.appearance === MachineCardAppearance.OFFLINE || m.dimmed
         ? "mc is-off"
         : "mc";
-  const cls = {
-    hd: "mc-hd",
-    wrap: "mc-title-wrap",
-    name: "mc-name",
-    tag: "mc-tag",
-    chev: "chev",
-    meta: "mc-meta",
-    off: "off" as const,
-    direct: "mc-direct",
-    alert: "mc-alert",
-    quotas: "mc-quotas",
-    qt: "mc-qt",
-    l: "l",
-    cli: "cli",
-  };
   const disambigA11y = renderText(m.disambiguatorA11y) || undefined;
   const segments = machineMetaSegments(m);
   const hasMeta = m.statusDot !== MachineStatusDot.UNSPECIFIED || segments.length !== 0;
   return (
     <button type="button" className={cardClass} onClick={() => go(host)}>
-      <span className={cls.hd}>
-        <span className={cls.wrap}>
-          <span className={cls.name} title={m.name}>{m.name}</span>
+      <span className="mc-hd">
+        <span className="mc-title-wrap">
+          <span className="mc-name" title={m.name}>{m.name}</span>
           {m.disambiguator && (
-            <span className={cls.tag} aria-label={disambigA11y}>{m.disambiguator}</span>
+            <span className="mc-tag" aria-label={disambigA11y}>{m.disambiguator}</span>
           )}
         </span>
-        <ChevronRight className={cls.chev} />
+        <ChevronRight className="chev" />
       </span>
       {hasMeta && (
-        <span className={cls.meta}>
+        <span className="mc-meta">
           {m.statusDot !== MachineStatusDot.UNSPECIFIED && (
-            <StatusDotMark dot={m.statusDot} fallback={cls.off} />
+            <StatusDotMark dot={m.statusDot} fallback="off" />
           )}
           {segments.map((seg, idx) => {
             const showSep = idx !== 0 && Boolean(m.metaSeparator);
@@ -187,7 +171,7 @@ function MachineCard({ m, go }: { m: MachineListCardView; go: Go }) {
               <Fragment key={idx}>
                 {showSep && <span aria-hidden={true}>{m.metaSeparator}</span>}
                 {seg.icon === MachineCardMetaIcon.DIRECT ? (
-                  <span className={cls.direct}>
+                  <span className="mc-direct">
                     <Zap />
                     <span>{seg.txt}</span>
                   </span>
@@ -200,25 +184,24 @@ function MachineCard({ m, go }: { m: MachineListCardView; go: Go }) {
         </span>
       )}
       {m.alerts.map((alert, idx) => (
-        <span key={idx} className={cls.alert}>
+        <span key={idx} className="mc-alert">
           {alert.kind === MachineAlertKind.DISK_LOW && <DiskIcon />}
           <span>{renderText(alert.text)}</span>
         </span>
       ))}
       {m.quotaItems.length > 0 && (
-        <span className={cls.quotas}>
+        <span className="mc-quotas">
           {m.quotaItems.map((q) => {
             const pct = Math.max(0, Math.min(100, q.remainingPercent));
-            const valCls = q.warn ? "val warn" : "val";
             const barCls = q.warn ? "mc-bar warn" : "mc-bar";
             return (
-              <span key={q.agent} className={cls.qt}>
-                <span className={cls.l}>
-                  <span className={cls.cli}>
+              <span key={q.agent} className="mc-qt">
+                <span className="l">
+                  <span className="cli">
                     <AgentMark agent={q.agent} named />
                     <span>{q.agentName}</span>
                   </span>
-                  <span className={valCls}>{renderText(q.valueText)}</span>
+                  <span className={q.warn ? "val warn" : "val"}>{renderText(q.valueText)}</span>
                 </span>
                 <span className={barCls}>
                   <i style={{ width: `${pct}%` }} />
@@ -260,15 +243,11 @@ export function SettingsScreenView({
   onCheckForUpdates: () => void;
   onApplyUpdate?: () => void;
   onSetTheme: (theme: ThemePreference) => void;
-  onSetNotificationPref?: (patch: { notifyAttention?: boolean; notifyTurnEnded?: boolean; notifyScheduled?: boolean }) => void;
-  onEnablePushNotifications?: () => void;
   onAddDevice?: () => void;
   onOpenConnCheck?: () => void;
   onOpenLeave?: () => void;
   syncEffectsSlot?: ReactNode;
   recoverySlot?: ReactNode;
-  managementSlot?: ReactNode;
-  securitySlot?: ReactNode;
   overlaysSlot?: ReactNode;
 }) {
   const notifSummary = renderText(vm.notifications?.summaryText);
@@ -674,7 +653,6 @@ export function ClientsScreenView({
   onBack: () => void;
   onRetry: () => void;
   unfinishedSlot?: ReactNode;
-  managementInGroupSlot?: ReactNode;
   managementStandaloneSlot?: ReactNode;
 }) {
   const hintText = renderText(vm.errorText);
@@ -822,9 +800,6 @@ export function ClientsPage({
     />
   );
 }
-
-export const DevicesScreenView = ClientsScreenView;
-export const DevicesPage = ClientsPage;
 
 export function ClientDetailScreenView({
   vm,
@@ -1045,7 +1020,7 @@ export function QuotaScreenView({
           <QuotaSectionView key={sec.agent} sec={sec} />
         ))}
         <div className="gf">
-          {l10n.t("settings.times_are_shown_in_beijing_time_quotas_belong_to")}
+          {renderText(vm.footerNote) || l10n.t("settings.times_are_shown_in_beijing_time_quotas_belong_to")}
         </div>
       </div>
     </div>
@@ -1059,7 +1034,6 @@ export function QuotaPage({
 }: {
   remote: Remote;
   id: string;
-  go?: Go;
   onBack: () => void;
 }) {
   const host = useCoreHost(remote);
@@ -1148,32 +1122,23 @@ function QuotaSectionView({ sec }: { sec: QuotaCliSection }) {
   );
 }
 
-export function RemovedScreen({ host, remote }: { host?: CoreHost; remote?: Remote }) {
-  const effectiveHost = host ?? (remote ? getCoreHost(remote) : undefined);
-  if (!effectiveHost) return null;
-  return <RemovedScreenInner host={effectiveHost} remote={remote} />;
-}
-
-function RemovedScreenInner({ host, remote }: { host: CoreHost; remote?: Remote }) {
+export function RemovedScreen({ host, remote }: { host: CoreHost; remote?: Remote }) {
   const root = useAppRootView(host);
   const vm = root.removed;
   const server = vm?.server || root.server || remote?.account.server || "";
   const removalVerified = vm ? vm.removalVerified : !!remote?.removalVerified;
-  const formatCoreMsg = renderText;
-  const verifyResult = formatCoreMsg(vm?.verifyResultText);
+  const verifyResult = renderText(vm?.verifyResultText);
+  const heading = removalVerified
+    ? l10n.t("settings.this_device_was_removed_from_the_account")
+    : l10n.t("settings.cannot_sign_in_to_the_relay_right_now");
+  const detail = removalVerified
+    ? l10n.t("settings.signed_account_state_confirms_this_device_was_removed_sessions")
+    : l10n.t("settings.the_device_may_have_been_removed_the_service_reset");
   return (
     <div className="center">
       <div className="gone">
-        <div className="et">
-          {removalVerified
-            ? l10n.t("settings.this_device_was_removed_from_the_account")
-            : l10n.t("settings.cannot_sign_in_to_the_relay_right_now")}
-        </div>
-        <p className="muted">
-          {removalVerified
-            ? l10n.t("settings.signed_account_state_confirms_this_device_was_removed_sessions")
-            : l10n.t("settings.the_device_may_have_been_removed_the_service_reset")}
-        </p>
+        <div className="et">{heading}</div>
+        <p className="muted">{detail}</p>
         <RejoinButton host={host} server={server}>{l10n.t("settings.rejoin_account")}</RejoinButton>
         <p className="muted small">
           {l10n.t("settings.the_account_keys_in_this_browser_will_be_deleted")}

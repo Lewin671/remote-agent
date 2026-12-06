@@ -7,7 +7,6 @@ export interface CoreWasmApi {
   close(handle: number): void;
   parseMarkdown(md: string): CoreWasmResult;
   sniffImageFormat(header?: Uint8Array): number;
-  tiffOrientation(tiff?: Uint8Array): number;
   imagePlanMaxSteps(totalLen: number): number;
   newImagePlan(mode: number, expectedFormat: number, totalLen: number): number;
   imagePlanStep(handle: number, offset: number, buf?: Uint8Array): CoreWasmResult;
@@ -235,10 +234,6 @@ export class RemoteAgentCore {
 
   sniffImageFormat(header: Uint8Array): number {
     return this.api.sniffImageFormat(header);
-  }
-
-  tiffOrientation(tiff: Uint8Array): number {
-    return this.api.tiffOrientation(tiff);
   }
 
   imagePlanMaxSteps(totalLen: number): number {

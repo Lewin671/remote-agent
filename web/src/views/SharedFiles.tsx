@@ -38,8 +38,8 @@ import {
 } from "../icons";
 import { errorText, type Remote } from "../remote";
 import { saveBlobAsDownload } from "../shared-files";
-import { GlassButton, Sheet, useDialogFocus, useEscape, wideQuery } from "../ui";
-import { ImageViewer } from "./Images";
+import { GlassButton, Sheet, useDialogFocus, useEscape, useWide } from "../ui";
+import { ImageViewer, useObjectUrl } from "./Images";
 
 export interface SharedFilePreviewTarget {
   file: SessionSharedFileItem;
@@ -57,17 +57,6 @@ export const SharedFileViewContext = createContext<SharedFileViewContextValue>({
   openFile: () => undefined,
   onToast: () => undefined,
 });
-
-function useWide(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const m = wideQuery();
-      m.addEventListener("change", onChange);
-      return () => m.removeEventListener("change", onChange);
-    },
-    () => wideQuery().matches,
-  );
-}
 
 function useLocalBlob(
   remote: Remote | undefined,
@@ -715,7 +704,7 @@ export function SharedFilePreviewOverlay({
   target: SharedFilePreviewTarget;
   onClose: () => void;
 }) {
-  const [mediaUrl, setMediaUrl] = useState("");
+  const mediaUrl = useObjectUrl(target.kind === SharedFileWebPreviewKind.IMAGE ? undefined : target.previewBlob);
   const boxRef = useRef<HTMLDivElement>(null);
   useEscape(onClose);
   useDialogFocus(boxRef);
@@ -723,16 +712,6 @@ export function SharedFilePreviewOverlay({
   const safeName = target.file.displayName;
   const pathText = target.file.displayPath || safeName;
   const sizeText = renderText(target.file.sizeText);
-
-  useEffect(() => {
-    if (target.kind === SharedFileWebPreviewKind.IMAGE) return;
-    const url = URL.createObjectURL(target.previewBlob);
-    setMediaUrl(url);
-    return () => {
-      URL.revokeObjectURL(url);
-      setMediaUrl("");
-    };
-  }, [target]);
 
   if (target.kind === SharedFileWebPreviewKind.IMAGE) {
     return (
@@ -756,6 +735,20 @@ export function SharedFilePreviewOverlay({
     "aria-modal": true,
     "aria-label": safeName,
   };
+  const media = (
+    <>
+      {target.kind === SharedFileWebPreviewKind.VIDEO && mediaUrl && (
+        <video className="sf-media-video" src={mediaUrl} controls autoPlay playsInline />
+      )}
+      {target.kind === SharedFileWebPreviewKind.AUDIO && mediaUrl && (
+        <div className="sf-media-audio-wrap">
+          <MusicIcon />
+          <b>{safeName}</b>
+          <audio className="sf-media-audio" src={mediaUrl} controls autoPlay />
+        </div>
+      )}
+    </>
+  );
 
   if (wide) {
     return (
@@ -766,18 +759,7 @@ export function SharedFilePreviewOverlay({
             <X />
           </GlassButton>
         </div>
-        <div className="lb-mid sf-media-mid">
-          {target.kind === SharedFileWebPreviewKind.VIDEO && mediaUrl && (
-            <video className="sf-media-video" src={mediaUrl} controls autoPlay playsInline />
-          )}
-          {target.kind === SharedFileWebPreviewKind.AUDIO && mediaUrl && (
-            <div className="sf-media-audio-wrap">
-              <MusicIcon />
-              <b>{safeName}</b>
-              <audio className="sf-media-audio" src={mediaUrl} controls autoPlay />
-            </div>
-          )}
-        </div>
+        <div className="lb-mid sf-media-mid">{media}</div>
         <div className="lb-foot">
           <span className="lb-info">
             {safeName} · <code>{pathText}</code> · {sizeText}
@@ -802,18 +784,7 @@ export function SharedFilePreviewOverlay({
         <b>{safeName}</b>
         <span />
       </div>
-      <div className="vimg sf-media-mid">
-        {target.kind === SharedFileWebPreviewKind.VIDEO && mediaUrl && (
-          <video className="sf-media-video" src={mediaUrl} controls autoPlay playsInline />
-        )}
-        {target.kind === SharedFileWebPreviewKind.AUDIO && mediaUrl && (
-          <div className="sf-media-audio-wrap">
-            <MusicIcon />
-            <b>{safeName}</b>
-            <audio className="sf-media-audio" src={mediaUrl} controls autoPlay />
-          </div>
-        )}
-      </div>
+      <div className="vimg sf-media-mid">{media}</div>
       <div className="vinfo">
         <b>{safeName}</b>
         <code>{pathText}</code>

@@ -1,6 +1,6 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { DirectCandFamily, DirectCandType, DirectStatsPairSchema, DirectStatsReportSchema, DirectStateKind, type DirectStatsPair, type DirectStatsReport } from "../gen/remoteagent/core/v1/transport_pb";
-import { FragmentSchema } from "../gen/remoteagent/v1/transport_pb";
+import { FragmentSchema, type Fragment } from "../gen/remoteagent/v1/transport_pb";
 import { cleanup } from "../cleanup";
 import { equalBytes, hex } from "../crypto";
 import { PathChanged, abortable, combineSignals } from "./recovery";
@@ -112,57 +112,6 @@ export interface ChannelOptions {
   closed: (reason?: string) => void;
   probeReply?: (raw: Uint8Array<ArrayBuffer>) => void;
   factory?: (config: RTCConfiguration) => RTCPeerConnection;
-}
-
-/** Strict unknown-field check for Fragment (fields 1..7 only). */
-function hasUnknownFragmentFields(raw: Uint8Array): boolean {
-  let pos = 0;
-  while (pos < raw.byteLength) {
-    let tag = 0;
-    let shift = 0;
-    let ok = false;
-    for (let i = 0; i < 10 && pos < raw.byteLength; i++) {
-      const b = raw[pos++];
-      tag |= (b & 0x7f) << shift;
-      if ((b & 0x80) === 0) {
-        ok = true;
-        break;
-      }
-      shift += 7;
-    }
-    if (!ok) return true;
-    const field = tag >>> 3;
-    const wire = tag & 7;
-    if (field < 1 || field > 7) return true;
-    if (wire === 0) {
-      let vok = false;
-      for (let i = 0; i < 10 && pos < raw.byteLength; i++) {
-        if ((raw[pos++] & 0x80) === 0) {
-          vok = true;
-          break;
-        }
-      }
-      if (!vok) return true;
-    } else if (wire === 2) {
-      let len = 0;
-      let lshift = 0;
-      let lok = false;
-      for (let i = 0; i < 10 && pos < raw.byteLength; i++) {
-        const b = raw[pos++];
-        len |= (b & 0x7f) << lshift;
-        if ((b & 0x80) === 0) {
-          lok = true;
-          break;
-        }
-        lshift += 7;
-      }
-      if (!lok || len < 0 || pos + len > raw.byteLength) return true;
-      pos += len;
-    } else {
-      return true;
-    }
-  }
-  return false;
 }
 
 /** Browser-native WebRTC peer connection & DataChannel framing adapter. */
@@ -329,7 +278,6 @@ export class DirectChannel {
       this.pc.connectionState !== "closed"
     );
   }
-  get signal() { return this.lifetime.signal; }
 
   sendProbe(raw: Uint8Array<ArrayBuffer>): boolean {
     if (!this.ready || this.probe.readyState !== "open" || raw.byteLength !== 17) return false;
@@ -387,31 +335,16 @@ export class DirectChannel {
       dcState = this.data.readyState ?? "";
     } catch { /* Best-effort snapshot. */ }
     const pairs: DirectStatsPair[] = [];
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const stats = await new Promise<RTCStatsReport>((resolve, reject) => {
-      const onAbort = () => reject(new PathChanged());
-      if (this.lifetime.signal.aborted) {
-        reject(new PathChanged());
-        return;
-      }
-      this.lifetime.signal.addEventListener("abort", onAbort, { once: true });
-      timer = setTimeout(() => {
-        this.lifetime.signal.removeEventListener("abort", onAbort);
-        reject(new PathChanged());
-      }, timeoutMs);
-      this.pc.getStats().then(
-        (res) => {
-          this.lifetime.signal.removeEventListener("abort", onAbort);
-          resolve(res);
-        },
-        (err) => {
-          this.lifetime.signal.removeEventListener("abort", onAbort);
-          reject(err);
-        },
-      );
-    }).finally(() => {
-      if (timer !== undefined) clearTimeout(timer);
-    });
+    const timer = new AbortController();
+    const timeout = setTimeout(() => timer.abort(new PathChanged()), timeoutMs);
+    const combined = combineSignals([this.lifetime.signal, timer.signal]);
+    let stats: RTCStatsReport;
+    try {
+      stats = await abortable(this.pc.getStats(), combined.signal);
+    } finally {
+      clearTimeout(timeout);
+      combined.dispose();
+    }
     const locals = new Map<string, { type: DirectCandType; family: DirectCandFamily }>();
     const remotes = new Map<string, { type: DirectCandType; family: DirectCandFamily }>();
     const rawPairs: Array<Record<string, unknown>> = [];
@@ -535,8 +468,13 @@ export class DirectChannel {
 
   private async receive(raw: Uint8Array<ArrayBuffer>) {
     if (!this.valid()) return;
-    if (hasUnknownFragmentFields(raw)) return;
-    const frame = fromBinary(FragmentSchema, raw);
+    let frame: Fragment;
+    try {
+      frame = fromBinary(FragmentSchema, raw);
+    } catch {
+      return;
+    }
+    if (frame.$unknown?.length) return;
     if (
       frame.messageId.byteLength !== 16 ||
       frame.ciphertextSha256.byteLength !== 32 ||

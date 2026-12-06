@@ -2,6 +2,7 @@ import * as l10n from "./i18n";
 import {
   AppRootStage,
   CoreHost,
+  getCoreHost,
   OnboardingMode,
   useAppRootView,
   type AccountRuntimeChangedEffect,
@@ -14,8 +15,8 @@ import { RetainedIdentityDeniedScreen } from "./Rejoin";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { SetupReset } from "./SetupReset";
 import { Remote, errorText } from "./remote";
-import { bindNetworkChanges, stableNetworkSignature, type NetworkConnection } from "./transport/network";
-import { watchAccountLogout } from "./storage";
+import { bindNetworkChanges, type NetworkConnection } from "./transport/network";
+import { watchAccountLogout } from "./core/security-store-v4";
 import { guardUpdateInput } from "./update";
 import { page, preloadRoute, RemovedScreen } from "./views/pages";
 
@@ -43,8 +44,6 @@ function readDefaultServer(): string {
   }
 }
 
-export { bindNetworkChanges, stableNetworkSignature };
-
 type WorkspaceModule = Awaited<ReturnType<typeof loadWorkspace>>;
 
 function CoreDrivenApp({
@@ -58,8 +57,6 @@ function CoreDrivenApp({
   const [remote, setRemote] = useState<Remote | null>(() => host.remote ?? null);
   const [workspace, setWorkspace] = useState(initialWorkspace as WorkspaceModule | undefined);
   const activeGen = useRef(0);
-  const currentRemote = useRef(null as Remote | null);
-  currentRemote.current = remote;
 
   useEffect(() => {
     const onRuntime = (eff: AccountRuntimeChangedEffect) => {
@@ -106,13 +103,14 @@ function CoreDrivenApp({
 
   useEffect(() => {
     if (!remote) return;
+    const activeHost = getCoreHost(remote);
     return guardUpdateInput(
       () =>
         [...remote.approvalReasons.values()].some((text) => text.length > 0) ||
-        host.hasUnsavedDrafts() ||
-        host.hasUnsavedScheduleDrafts(),
+        activeHost.hasUnsavedDrafts() ||
+        activeHost.hasUnsavedScheduleDrafts(),
     );
-  }, [host, remote]);
+  }, [remote]);
 
   // Keep Core's foreground state synced across both pre-login (pairing/recovery polls) and active sessions.
   useEffect(() => {
@@ -146,11 +144,12 @@ function CoreDrivenApp({
       window,
       () => running,
     );
+    const activeHost = getCoreHost(remote);
     const resume = () => {
       if (document.hidden) return;
       cancelHidden();
       running = true;
-      remote.setForeground(true);
+      activeHost.setForeground(true);
       remote.start();
       netBinding.report();
     };
@@ -159,7 +158,7 @@ function CoreDrivenApp({
         resume();
         return;
       }
-      remote.setForeground(false);
+      activeHost.setForeground(false);
       if (running && hiddenTimer === undefined) {
         hiddenTimer = setTimeout(pause, HIDDEN_GRACE_MS);
       }

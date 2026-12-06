@@ -23,14 +23,14 @@ const DEMO_MACHINE = "mac";
 const DEMO_PROJECT = "/work/demo";
 
 class SeedDemoRemote extends Remote {
-  private readonly host: CoreHost;
+  private readonly demoHost: CoreHost;
 
   override readonly sharedFileStore = new MemorySharedFileStore();
   override readonly attachmentStore = new MemoryAttachmentStore();
 
   constructor(host: CoreHost) {
     super({ server: "https://demo.invalid", deviceId: DEMO_DEVICE, accountId: "demo-account" });
-    this.host = host;
+    this.demoHost = host;
     host.attachRemote(this);
   }
 
@@ -39,15 +39,11 @@ class SeedDemoRemote extends Remote {
   }
 
   override start(): void {
-    this.host.start();
+    this.demoHost.start();
   }
 
   override stop(): void {
-    this.host.stop();
-  }
-
-  override setForeground(fg: boolean): void {
-    this.host.setForeground(fg);
+    this.demoHost.stop();
   }
 }
 

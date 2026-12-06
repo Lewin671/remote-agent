@@ -47,7 +47,6 @@ export interface ApprovalCardProps {
   command?: SessionCommandState;
   reason?: string;
   onReasonChange?: (v: string) => void;
-  defaultDenying?: boolean;
   /** Core-driven deny-form open state when connected to Core; falls back to local state in previews/tests. */
   denyingOpen?: boolean;
   /** Core-driven flag to keep the full deny card open during delivery/failure. */
@@ -86,7 +85,6 @@ export function ApprovalCard({
   command,
   reason: controlledReason,
   onReasonChange,
-  defaultDenying = false,
   denyingOpen,
   holdOpenCard,
   title,
@@ -100,12 +98,12 @@ export function ApprovalCard({
   onAbandon,
 }: ApprovalCardProps) {
   const [full, setFull] = useState(false);
-  const [localDenying, setLocalDenying] = useState(defaultDenying);
+  const [localDenying, setLocalDenying] = useState(false);
   const [localReason, setLocalReason] = useState("");
   const [reachedBottom, setReachedBottom] = useState(() => !docked || (!!approvalId && latchedBottomIds.has(approvalId)));
   const [shortViewport, setShortViewport] = useState(false);
   const scrollRef = useRef(null as HTMLDivElement | null);
-  const denying = denyingOpen !== undefined ? denyingOpen || defaultDenying : localDenying;
+  const denying = denyingOpen ?? localDenying;
   const setDenying = (v: boolean) => {
     if (denyingOpen === undefined) setLocalDenying(v);
     onDenying?.(v);

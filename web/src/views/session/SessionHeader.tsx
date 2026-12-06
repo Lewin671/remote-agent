@@ -1,5 +1,4 @@
 import * as i18n from "../../i18n";
-import { t } from "../../i18n";
 import { renderText } from "../../core/text";
 import {
   SessionCommandStatus,
@@ -17,34 +16,28 @@ import { useRef, type ReactNode, type RefObject } from "react";
 
 export type Tab = View;
 
-export function sessionMark(header?: SessionHeaderView): Mark {
+export const SESSION_MARKS: Partial<Record<SessionDisplayStatus, Mark>> = {
+  [SessionDisplayStatus.STARTING]: "run",
+  [SessionDisplayStatus.RUNNING]: "run",
+  [SessionDisplayStatus.APPROVAL]: "wait",
+  [SessionDisplayStatus.QUESTION]: "wait",
+  [SessionDisplayStatus.PLAN]: "wait",
+  [SessionDisplayStatus.POPUP]: "wait",
+  [SessionDisplayStatus.ENDED]: "off",
+  [SessionDisplayStatus.OFFLINE]: "off",
+  [SessionDisplayStatus.UNLINKED]: "off",
+  [SessionDisplayStatus.IDLE]: "idle",
+};
+
+const TONE_MARKS: Partial<Record<SessionTone, Mark>> = {
+  [SessionTone.LIVE]: "run",
+  [SessionTone.WARN]: "wait",
+  [SessionTone.BAD]: "off",
+};
+
+function sessionMark(header?: SessionHeaderView): Mark {
   if (!header) return "off";
-  switch (header.status) {
-    case SessionDisplayStatus.STARTING:
-    case SessionDisplayStatus.RUNNING:
-      return "run";
-    case SessionDisplayStatus.APPROVAL:
-    case SessionDisplayStatus.QUESTION:
-    case SessionDisplayStatus.PLAN:
-    case SessionDisplayStatus.POPUP:
-      return "wait";
-    case SessionDisplayStatus.ENDED:
-    case SessionDisplayStatus.OFFLINE:
-    case SessionDisplayStatus.UNLINKED:
-      return "off";
-    case SessionDisplayStatus.IDLE:
-      return "idle";
-  }
-  switch (header.tone) {
-    case SessionTone.LIVE:
-      return "run";
-    case SessionTone.WARN:
-      return "wait";
-    case SessionTone.BAD:
-      return "off";
-    default:
-      return "idle";
-  }
+  return SESSION_MARKS[header.status] ?? TONE_MARKS[header.tone] ?? "idle";
 }
 
 export function commandErrorText(cmd?: SessionCommandState): string {
@@ -120,35 +113,40 @@ export function SessionHeader({
   const chip = header?.directChip;
   const showDirectChip = (!exited && !!chip?.visible) || directOpen;
   const modeLabel = renderText(header?.approvalModeLabel);
-  const modeTail =
-    !exited && modeLabel ? (
+  const statusText = pending ? i18n.t("common.loading") : renderText(header?.statusText);
+  const renderModeTail = () => {
+    if (exited || !modeLabel) return null;
+    return (
       <>
         {" "}
         · <span className={header?.approvalMode === ApprovalMode.FULL_ACCESS ? "red" : ""}>{modeLabel}</span>
       </>
-    ) : null;
-  const directChip = showDirectChip ? (
-    <span className="dchip-wrap">
-      {!wide && " · "}
-      <button
-        ref={directBtnRef}
-        type="button"
-        className="dchip"
-        aria-expanded={directOpen}
-        aria-label={t("transport.popover_a11y")}
-        onClick={onToggleDirect}
-      >
-        <Zap />
-        <span>{renderText(chip?.labelText) || t("transport.direct")}</span>
-      </button>
-    </span>
-  ) : null;
-  const statusText = pending ? t("common.loading") : renderText(header?.statusText);
+    );
+  };
+  const renderDirectChip = () => {
+    if (!showDirectChip) return null;
+    return (
+      <span className="dchip-wrap">
+        {!wide && " · "}
+        <button
+          ref={directBtnRef}
+          type="button"
+          className="dchip"
+          aria-expanded={directOpen}
+          aria-label={i18n.t("transport.popover_a11y")}
+          onClick={onToggleDirect}
+        >
+          <Zap />
+          <span>{renderText(chip?.labelText) || i18n.t("transport.direct")}</span>
+        </button>
+      </span>
+    );
+  };
   const sub = (
     <>
       {pending ? <span data-late="1">{statusText}</span> : statusText}
-      {modeTail}
-      {directChip}
+      {renderModeTail()}
+      {renderDirectChip()}
     </>
   );
 
@@ -160,7 +158,7 @@ export function SessionHeader({
     return (
       <header className="dh">
         {header?.taskOwned && (
-          <button className="schedule-run-back" aria-label={t("common.back")} title={i18n.t("session.back_task")} onClick={onBack}>
+          <button className="schedule-run-back" aria-label={i18n.t("common.back")} title={i18n.t("session.back_task")} onClick={onBack}>
             <ChevronLeft />
           </button>
         )}
@@ -169,9 +167,9 @@ export function SessionHeader({
           <StateMark kind={sessionMark(header)} />
           <span>
             {statusText}
-            {modeTail}
+            {renderModeTail()}
           </span>
-          {directChip}
+          {renderDirectChip()}
         </span>
         <span className="sp" />
         {seg}

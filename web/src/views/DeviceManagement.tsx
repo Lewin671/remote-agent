@@ -1,7 +1,7 @@
 import * as l10n from "../i18n";
 import { t } from "../i18n";
 import { pairingQRCode } from "../qr-code";
-import { LoaderCircle, Plus } from "../icons";
+import { LoaderCircle } from "../icons";
 import { useEffect, useRef, useState } from "react";
 import {
   AddDeviceActionKind,
@@ -11,35 +11,11 @@ import {
   useAddDeviceView,
   useCoreHost,
   useDevicesView,
-  useSettingsView,
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
 import { errorText, type Remote } from "../remote";
 import { Alert, Banner, NavBar } from "../ui";
 
-/** 添加设备 on the current authority: a line of blue words with ＋ after
- * the computers' cards, or the last row of a list of them (row); on any
- * other device, where to do it instead. */
-export function ManagementEntry({
-  remote,
-  go,
-  row,
-}: {
-  remote: Remote;
-  go: (r: string) => void;
-  row?: boolean;
-}) {
-  const vm = useDevicesView(useCoreHost(remote));
-  return vm.isManager ? (
-    <button className={row ? "row has-ic act" : "addrow"} onClick={() => go("settings/add-device")}>
-      <span className={row ? "lead" : undefined}><Plus /></span>
-      <span className={row ? "row-name" : undefined}>{l10n.t("home.add_device")}</span>
-    </button>
-  ) : (
-    <p className="gf">
-      {fmt(vm.addDeviceHint) || l10n.t("security.add_on_authority", { name: vm.authorityName || l10n.t("security.client") })}</p>
-  );
-}
 export function DeviceActions({
   remote,
   id,
@@ -57,7 +33,6 @@ export function DeviceActions({
 }) {
   const host = useCoreHost(remote);
   const vm = useDevicesView(host);
-  const settingsVm = useSettingsView(host);
   const [confirm, setConfirm] = useState<"remove" | "delete" | undefined>();
   const actionState = vm.deviceAction;
   const matchesThis = actionState?.deviceId === id;
@@ -80,7 +55,7 @@ export function DeviceActions({
   }, [matchesThis, actionState?.status, actionState?.seq, onRemoved]);
   useEffect(() => () => host.clearDeviceAction(id), [host, id]);
   const active = machine
-    ? (settingsVm.machines.find((m) => m.machineId === id)?.inDeviceDirectory ?? false)
+    ? (vm.computers.find((m) => m.machineId === id)?.inDeviceDirectory ?? false)
     : vm.clients.some((c) => c.deviceId === id);
   const managerName = vm.authorityName || l10n.t("security.client");
   if (!vm.isManager) {

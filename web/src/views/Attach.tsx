@@ -24,7 +24,7 @@ import { useGrow } from "../motion";
 import { Banner } from "../ui";
 import { keepComposerFocus, useComposerMenuDismiss } from "./ComposerPicker";
 import { FileChip } from "./Files";
-import { DraftImageViewer, useLocalAttachmentBlob } from "./Images";
+import { DraftImageViewer, useLocalAttachmentBlob, useObjectUrl } from "./Images";
 
 /** Files in a drop, paste, or file input change event. */
 export function attachmentFiles(list: FileList | DataTransferItemList | null | undefined): File[] {
@@ -47,18 +47,7 @@ export function filesToCandidates(files: readonly File[]): DraftCandidateEntry[]
 }
 
 function useLocalBlobUrl(attachments: AttachmentExecutor | undefined, ref: string | undefined): string | undefined {
-  const blob = useLocalAttachmentBlob(attachments, ref);
-  const [shown, setShown] = useState<{ blob: Blob; url: string }>();
-  useEffect(() => {
-    if (!blob) {
-      setShown(undefined);
-      return;
-    }
-    const u = URL.createObjectURL(blob);
-    setShown({ blob, url: u });
-    return () => URL.revokeObjectURL(u);
-  }, [blob]);
-  return shown && shown.blob === blob ? shown.url : undefined;
+  return useObjectUrl(useLocalAttachmentBlob(attachments, ref));
 }
 
 /** ＋ opens the library at once; when the machine offers file uploads it
@@ -227,7 +216,7 @@ function Thumb({
         {url && <img src={url} alt="" />}
         {busy && item.progress > 0 && item.progress < 1 ? (
           <span className="pct">
-            <b style={{ width: `${Math.round(item.progress * 100)}%` }} />
+            <b style={{ width: `${item.progressPercent}%` }} />
           </span>
         ) : (
           busy && <span className="ring spin" aria-label={statusText} />

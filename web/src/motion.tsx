@@ -145,9 +145,6 @@ type ExitOptions = {
   collapse?: boolean;
   /** A class the stylesheet animates the ghost and its parts by. */
   leave?: string;
-  /** Asked as it unmounts: true when something takes its place at once, and
-   * it should go without a sound. */
-  skip?: () => boolean;
 };
 
 /** Plays an element's exit on a ghost left in its place. Held until the
@@ -182,7 +179,7 @@ export function useExit(ref: RefObject<HTMLElement | null>, o: ExitOptions = {})
     alive.current = true;
     return () => {
       alive.current = false;
-      if (el && el.isConnected && canAnimate() && !opts.current.skip?.()) leaving(el, opts.current, () => alive.current);
+      if (el && el.isConnected && canAnimate()) leaving(el, opts.current, () => alive.current);
     };
   }, [ref]);
 }
@@ -215,7 +212,7 @@ export function useGrow(ref: RefObject<HTMLElement | null>, { rise = false, ente
  * its height eases to the new one while the old content, copied just
  * before, fades out above the new. Resizing the window or the keyboard
  * (`--content-max` moving) is not this and does not ease. */
-export function useHeightFlip(ref: RefObject<HTMLElement | null>, { fade = true }: { fade?: boolean } = {}) {
+export function useHeightFlip(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !canAnimate() || typeof ResizeObserver === "undefined") return;
@@ -228,7 +225,6 @@ export function useHeightFlip(ref: RefObject<HTMLElement | null>, { fade = true 
     let copy: HTMLElement | undefined;
     let at = -Infinity;
     const snap = (every = 0) => {
-      if (!fade) return;
       const t = performance.now();
       if (t - at < every || sizing(el)) return;
       const card = el.firstElementChild as HTMLElement | null;
@@ -252,11 +248,11 @@ export function useHeightFlip(ref: RefObject<HTMLElement | null>, { fade = true 
       if (from === undefined || moved || Math.abs(from - to) < 1) return snap();
       // Without size motion the new content still fades in.
       if (sizeMs() === 0) {
-        if (fade) el.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enterMs("base"), easing: easeOut() });
+        el.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enterMs("base"), easing: easeOut() });
         return snap();
       }
       play(el, [{ height: `${from}px` }, { height: `${to}px` }], sizeMs(), easeOut());
-      if (fade) el.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enterMs("base"), easing: easeOut() });
+      el.firstElementChild?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: enterMs("base"), easing: easeOut() });
       if (copy) {
         const old = copy;
         old.classList.add("mo-swap-out");
@@ -412,19 +408,7 @@ export function useKnob(ref: RefObject<HTMLElement | null>, value: unknown) {
 export function useFresh(
   keys: readonly string[],
   armed: boolean,
-  {
-    bulk = 8,
-    anywhere = false,
-    replaces,
-  }: {
-    /** More new keys than this at once are a load, not an arrival. */
-    bulk?: number;
-    /** New keys count wherever they stand, not only behind the known ones. */
-    anywhere?: boolean;
-    /** Whether a new key only takes the place of one that has gone (a
-     * running tool that finished): its entrance would blink, so it has none. */
-    replaces?: (key: string, gone: string[]) => boolean;
-  } = {},
+  { bulk = 8 }: { /** More new keys than this at once are a load, not an arrival. */ bulk?: number } = {},
 ): (key: string) => boolean {
   const known = useRef<Set<string> | undefined>(undefined);
   const born = useRef(new Map<string, number>());
@@ -435,12 +419,10 @@ export function useFresh(
     keys.forEach((k, i) => {
       if (prior.has(k)) lastKnown = i;
     });
-    const arrived = keys.filter((k, i) => !prior.has(k) && (anywhere || i > lastKnown));
+    const arrived = keys.filter((k, i) => !prior.has(k) && i > lastKnown);
     const added = keys.filter((k) => !prior.has(k));
     if (arrived.length > 0 && added.length <= bulk) {
-      const have = new Set(keys);
-      const gone = [...prior].filter((k) => !have.has(k));
-      for (const k of arrived) if (!born.current.has(k) && !replaces?.(k, gone)) born.current.set(k, now);
+      for (const k of arrived) if (!born.current.has(k)) born.current.set(k, now);
     }
   }
   useLayoutEffect(() => {
@@ -451,31 +433,4 @@ export function useFresh(
     const t = born.current.get(key);
     return t !== undefined && now - t < 600;
   };
-}
-
-/** A line that has done its work (the status under a message that has gone
- * through) closes up: it fades and gives its height back, then is hidden.
- * With `on` false it is left as it is. */
-export function useSettle(ref: RefObject<HTMLElement | null>, on: boolean) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || !on || !canAnimate()) return;
-    const { shut, open } = boxFrames(el, el.getBoundingClientRect().height);
-    const hide = () => {
-      el.style.display = "none";
-    };
-    if (sizeMs() === 0) {
-      const a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: exitMs("fast"), easing: easeIn(), fill: "forwards" });
-      a.addEventListener("finish", hide);
-      return;
-    }
-    const a = el.animate([{ ...open, opacity: 1 }, { ...shut, marginBottom: "0px", opacity: 0 }], {
-      duration: sizeMs(),
-      easing: easeIn(),
-      fill: "forwards",
-      id: SIZE,
-    });
-    el.style.overflow = "hidden";
-    a.addEventListener("finish", hide);
-  }, [ref, on]);
 }

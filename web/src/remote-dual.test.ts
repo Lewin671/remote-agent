@@ -4,7 +4,7 @@ import { Code, ConnectError, readyStreamFrame, SyntheticRemote } from "./test/re
 import { getCoreHost } from "./core/host";
 import { NotForwardedSchema } from "./gen/remoteagent/v1/relay_pb";
 import { DirectSignalSendEffectSchema } from "./gen/remoteagent/core/v1/transport_pb";
-import type { FrameStream } from "./transport/path";
+import type { FrameStream } from "./remote";
 
 describe("Core-driven command attempt execution (Direct byte-pipe & Relay legs)", () => {
   it("routes CommandRouteLeg.RELAY through Core RelayRpcEffect and distinguishes bound NotForwarded from stale epoch", async () => {

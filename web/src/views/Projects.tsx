@@ -3,9 +3,9 @@ import { t } from "../i18n";
 // list for the scope menu, the project picker and 项目管理.
 
 import { useState, type ReactNode } from "react";
-import { useCoreHost, useHomeView, useProjectView, type Go } from "../core/host";
+import { useCoreHost, useProjectView, type Go } from "../core/host";
 import { renderText } from "../core/text";
-import type { ProjectListingView, ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
+import type { HomePrefsBannerView, ProjectListingView, ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
 import type { DirPickerView, HiddenProjectNoticeView, ManageProjectsView } from "../gen/remoteagent/core/v1/project_view_pb";
 import type { Remote } from "../remote";
 import { ActionSheet, Alert, Avatar, Banner, NavBar, PathText, Segmented, Sheet, StateMark } from "../ui";
@@ -13,20 +13,18 @@ import { Ellipsis, Laptop, LoaderCircle, Plus, Search, X } from "../icons";
 import { DirBrowserView } from "./DirBrowser";
 
 /** What the list's sync is doing on Home banners: saving or load failed. */
-export function PrefsBanner({ remote, quiet }: { remote: Remote; quiet?: boolean }) {
-  const host = useCoreHost(remote);
-  const banner = useHomeView(host, 1).prefsBanner;
+export function PrefsBanner({ banner, onRetry, quiet }: { banner?: HomePrefsBannerView; onRetry: () => void; quiet?: boolean }) {
   if (!banner?.visible) return null;
   if (banner.syncing) return <Banner><LoaderCircle /> {renderText(banner.text) || t("projects.syncing")}</Banner>;
   if (quiet) return null;
   if (banner.errorTone) {
-    return <Banner kind="err" action={banner.canRetry ? t("common.retry") : undefined} onAction={banner.canRetry ? () => host.retryPrefs() : undefined}>{renderText(banner.text) || t("projects.load_failed")}</Banner>;
+    return <Banner kind="err" action={banner.canRetry ? t("common.retry") : undefined} onAction={banner.canRetry ? onRetry : undefined}>{renderText(banner.text) || t("projects.load_failed")}</Banner>;
   }
   return null;
 }
 
 /** One project row rendered directly from Core's ProjectRowView. */
-export function ProjectItem({ p, onClick, end, onMore, checked, label }: { p: ProjectRowView; onClick: () => void; end?: ReactNode; onMore?: () => void; checked?: boolean; label?: string }) {
+export function ProjectItem({ p, onClick, end, onMore, label }: { p: ProjectRowView; onClick: () => void; end?: ReactNode; onMore?: () => void; label?: string }) {
   const name = renderText(p.name) || t("projects.unknown");
   const sub = renderText(p.subtitle);
   const text = (
@@ -36,7 +34,7 @@ export function ProjectItem({ p, onClick, end, onMore, checked, label }: { p: Pr
     </>
   );
   if (!onMore) {
-    return <button className="pi" role={checked === undefined ? undefined : "menuitemradio"} aria-checked={checked} aria-label={label} onClick={onClick}>{text}{end}</button>;
+    return <button className="pi" aria-label={label} onClick={onClick}>{text}{end}</button>;
   }
   return (
     <div className={"pi split" + (p.syncing ? " busy" : "")}>
@@ -47,7 +45,7 @@ export function ProjectItem({ p, onClick, end, onMore, checked, label }: { p: Pr
 }
 
 /** The projects list rendered from Core's ProjectListingView. */
-export function ProjectList({ listing, onSearch, item, first, onNew, children }: { listing: ProjectListingView; onSearch: (query: string) => void; item: (p: ProjectRowView) => ReactNode; first?: ReactNode; onNew: () => void; children?: ReactNode }) {
+export function ProjectList({ listing, onSearch, item, onNew }: { listing: ProjectListingView; onSearch: (query: string) => void; item: (p: ProjectRowView) => ReactNode; onNew: () => void }) {
   return (
     <>
       {(listing.canSearch || listing.searching) && (
@@ -57,30 +55,22 @@ export function ProjectList({ listing, onSearch, item, first, onNew, children }:
           {listing.searchQuery && <button className="x" aria-label={t("common.clear_search")} onClick={() => onSearch("")}><X /></button>}
         </label>
       )}
-      <div className="plist" role={first ? "menu" : undefined}>
-        {!listing.searching && first && <div className="grp">{first}</div>}
+      <div className="plist">
         {listing.titled && <div className="fl">{t("projects.pinned")}</div>}
         {listing.pinned.length > 0 && <div className="grp">{listing.pinned.map(item)}</div>}
         {listing.titled && <div className="fl">{t("projects.others")}</div>}
         {listing.others.length > 0 && <div className="grp">{listing.others.map(item)}</div>}
         {listing.emptyMatch && <div className="hint">{renderText(listing.emptyMatch)}</div>}
-        <div className="grp"><button className="pi add" onClick={onNew}><Plus /> {t("projects.new")}</button>{children}</div>
+        <div className="grp"><button className="pi add" onClick={onNew}><Plus /> {t("projects.new")}</button></div>
       </div>
     </>
   );
-}
-
-/** Confirmation alert before hiding a project from the list. */
-export function RemoveProjectAlert({ name, onOk, onCancel }: { name: string; onOk: () => void; onCancel: () => void }) {
-  return <Alert title={t("projects.remove_title", { name })} text={t("projects.remove_explanation")} ok={t("common.remove")} danger onCancel={onCancel} onOk={() => { onCancel(); onOk(); }} />;
 }
 
 /** Core-driven directory picker sheet for adding a project. */
 export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConfirm, onBack, onClose }: { picker: DirPickerView; fixedMachine?: string; title?: string; onNavigate: (machineId: string, path: string) => void; onConfirm: (path: string) => void; onBack?: () => void; onClose: () => void }) {
   const [initialPath] = useState(() => `${picker.machineId}:${picker.currentPath}`);
   const dirty = picker.canConfirm && `${picker.machineId}:${picker.currentPath}` !== initialPath;
-  const crumbs = picker.crumbs.map((c) => ({ label: renderText(c.label), path: c.path }));
-  const confirmLabel = renderText(picker.confirmLabel) || t("projects.use_directory", { name: crumbs[crumbs.length - 1]?.label || "/" });
   const fixedEntry = fixedMachine ? picker.machines.find((x) => { return x.machineId === fixedMachine; }) : undefined;
   return (
     <Sheet onClose={onClose} dirty={dirty} title={title ?? t("projects.new_choose_directory")} back={onBack}>
@@ -90,7 +80,7 @@ export function DirPickerSheet({ picker, fixedMachine, title, onNavigate, onConf
         <Segmented className="full machines" label={t("common.machine")} value={picker.machineId || undefined} onChange={(id) => onNavigate(id, "")} options={picker.machines.map((x) => ({ value: x.machineId, disabled: !x.online, label: <><StateMark kind={x.online ? "online" : "off"} />{x.name}</> }))} />
       )}
       {!picker.machineId ? <div className="hint">{t("projects.no_online_computers")}</div> : (
-        <DirBrowserView crumbs={crumbs} parentPath={picker.parentPath} dirs={picker.dirs} loading={picker.loading} error={renderText(picker.error)} confirmLabel={confirmLabel} canConfirm={picker.canConfirm} onOpenDir={(path) => onNavigate(picker.machineId, path)} onRetry={() => onNavigate(picker.machineId, picker.currentPath)} onConfirm={() => onConfirm(picker.currentPath)} />
+        <DirBrowserView picker={picker} onOpenDir={(path) => onNavigate(picker.machineId, path)} onRetry={() => onNavigate(picker.machineId, picker.currentPath)} onConfirm={() => onConfirm(picker.currentPath)} />
       )}
     </Sheet>
   );
@@ -149,7 +139,16 @@ export function ManageProjectsScreen(p: { vm: ManageProjectsView; onSearch: (que
           onClose={() => setMenuKey("")}
         />
       )}
-      {removing && <RemoveProjectAlert name={renderText(removing.name) || t("projects.unknown")} onOk={() => p.onToggleHide(removing.key)} onCancel={() => setRemovingKey("")} />}
+      {removing && (
+        <Alert
+          title={t("projects.remove_title", { name: renderText(removing.name) || t("projects.unknown") })}
+          text={t("projects.remove_explanation")}
+          ok={t("common.remove")}
+          danger
+          onCancel={() => setRemovingKey("")}
+          onOk={() => { setRemovingKey(""); p.onToggleHide(removing.key); }}
+        />
+      )}
       {vm.dirPicker?.open && <DirPickerSheet picker={vm.dirPicker} onNavigate={p.onDirNavigate} onConfirm={p.onAddProject} onClose={p.onCloseDirPicker} />}
     </div>
   );

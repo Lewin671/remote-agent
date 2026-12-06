@@ -378,7 +378,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
     expect(host.textContent).toContain(message("settings.delete_computer_records_ellipsis"));
     expect(host.textContent).not.toContain(message("settings.this_device_was_removed_from_the_account"));
 
-    // Verify !vm.member does NOT fall back to RemovedScreen when removedSlot is passed
+    // Verify !vm.member renders inline archive view cleanly
     const removedVm = create(MachineSettingsViewModelSchema, {
       found: true,
       machineId: "mini",
@@ -402,10 +402,8 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
         onRetrySettings={() => undefined}
         onUpdateAgentDefaults={() => undefined}
         onUpdateDaemonSettings={() => undefined}
-        removedSlot={<div data-removed-bug="true">WRONG_REMOVED_SLOT</div>}
       />,
     );
-    expect(host.querySelector('[data-removed-bug]')).toBeNull();
     expect(host.textContent).toContain("已移除");
     expect(host.textContent).toContain("这台电脑已从账户成员名单移除");
   });

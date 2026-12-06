@@ -1,7 +1,7 @@
 // The parts of the computer-status screens that are not a screen of their
 // own: motion/visibility preferences, rolling digits, and FLIP list/box helpers.
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState } from "react";
 import { canAnimate } from "../motion";
 
 /** Whether the system asks for less motion: every transition here is then a plain change. */
@@ -60,28 +60,6 @@ export function Roll({ text }: { text: string }) {
       </span>
     </span>
   );
-}
-
-/** Moves each child that has a `data-flip` to where it now is from where it
- * was (300ms), after every render: a row that changed places slides instead
- * of jumping. */
-export function useFlipList(ref: RefObject<HTMLElement | null>, ms = 300) {
-  const reduced = useReducedMotion();
-  const tops = useRef(new Map<string, number>());
-  useLayoutEffect(() => {
-    const root = ref.current;
-    if (!root) return;
-    const next = new Map<string, number>();
-    for (const el of root.querySelectorAll<HTMLElement>("[data-flip]")) {
-      const id = el.dataset.flip!;
-      const top = el.offsetTop;
-      next.set(id, top);
-      const was = tops.current.get(id);
-      if (was !== undefined && was !== top && !reduced && canAnimate())
-        el.animate([{ transform: `translateY(${was - top}px)` }, { transform: "none" }], { duration: ms, easing: "cubic-bezier(.2, .8, .2, 1)" });
-    }
-    tops.current = next;
-  });
 }
 
 /** Moves an element from the box it had to the box it has, scaling as it goes. */

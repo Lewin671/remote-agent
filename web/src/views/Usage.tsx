@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { AgentMark } from "../agent-mark";
 import {
-  routeForUsage,
   UsageSortColumn,
   useCoreHost,
   useUsageView,
   UsageRangePreset,
   type Go,
 } from "../core/host";
+import { ChevronDown } from "../icons";
 import { renderText } from "../core/text";
 import { t, useLocale, type Locale } from "../i18n";
 import {
@@ -68,14 +68,6 @@ function fromLocalDateInputValue(s: string): bigint | undefined {
   const parts = s.split("-").map(Number);
   if (parts.length !== 3 || parts.some((p) => !Number.isFinite(p))) return undefined;
   return BigInt(new Date(parts[0], parts[1] - 1, parts[2]).getTime());
-}
-
-function ChevronDownSmall() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
 }
 
 function ClearXIcon() {
@@ -665,7 +657,7 @@ function CustomRangeButton({
       onClick={onToggle}
     >
       <span>{formatUsageCustomRange(startMs, endMs, locale)}</span>
-      <ChevronDownSmall />
+      <ChevronDown />
     </button>
   );
 }
@@ -1003,5 +995,3 @@ export function UsagePage({
     />
   );
 }
-
-export { routeForUsage };

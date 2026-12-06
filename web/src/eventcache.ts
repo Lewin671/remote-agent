@@ -188,6 +188,22 @@ async function ensureAccountInTx(tx: IDBTransaction, account: CacheAccountKey): 
   values.put({ deviceId: account.deviceId, server: account.server }, ACCOUNT_KEY);
 }
 
+async function withAccountTx(
+  store: string,
+  account: CacheAccountKey,
+  apply: (tx: IDBTransaction) => void | Promise<void>,
+): Promise<void> {
+  const sig = accountSig(account);
+  const conn = await db();
+  const epoch = dbEpoch;
+  const needsStamp = stampedAccountSig !== sig;
+  const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [store], "readwrite");
+  if (needsStamp) await ensureAccountInTx(tx, account);
+  await apply(tx);
+  await done(tx);
+  if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
+}
+
 function readPrevBytes(store: IDBObjectStore, range: IDBKeyRange, cap: number): Promise<Uint8Array[]> {
   return new Promise<Uint8Array[]>((resolve, reject) => {
     const out: Uint8Array[] = [];
@@ -310,59 +326,30 @@ const idbCache: EventCache = {
 
   async putMachine(machineId, raw, account) {
     if (!machineId || raw.byteLength === 0) return;
-    const sig = accountSig(account);
-    const conn = await db();
-    const epoch = dbEpoch;
-    const needsStamp = stampedAccountSig !== sig;
-    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [MACHINES], "readwrite");
-    if (needsStamp) await ensureAccountInTx(tx, account);
-    tx.objectStore(MACHINES).put(raw, machineId);
-    await done(tx);
-    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
+    await withAccountTx(MACHINES, account, (tx) => { tx.objectStore(MACHINES).put(raw, machineId); });
   },
 
   async putSession(sessionId, machineId, raw, account) {
     if (!sessionId || raw.byteLength === 0) return;
-    const sig = accountSig(account);
-    const conn = await db();
-    const epoch = dbEpoch;
-    const needsStamp = stampedAccountSig !== sig;
-    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
-    if (needsStamp) await ensureAccountInTx(tx, account);
-    const rec: SessionRecord = { sessionId, machineId, raw, listed: true };
-    tx.objectStore(SESSIONS).put(rec);
-    await done(tx);
-    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
+    await withAccountTx(SESSIONS, account, (tx) => {
+      tx.objectStore(SESSIONS).put({ sessionId, machineId, raw, listed: true } satisfies SessionRecord);
+    });
   },
 
   async keepSessionOwner(sessionId, machineId, account) {
     if (!sessionId || !machineId) return;
-    const sig = accountSig(account);
-    const conn = await db();
-    const epoch = dbEpoch;
-    const needsStamp = stampedAccountSig !== sig;
-    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [SESSIONS], "readwrite");
-    if (needsStamp) await ensureAccountInTx(tx, account);
-    const store = tx.objectStore(SESSIONS);
-    const existing = await result(store.get(sessionId) as IDBRequest<SessionRecord | undefined>);
-    if (!existing) {
-      store.put({ sessionId, machineId, listed: false } satisfies SessionRecord);
-    }
-    await done(tx);
-    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
+    await withAccountTx(SESSIONS, account, async (tx) => {
+      const store = tx.objectStore(SESSIONS);
+      const existing = await result(store.get(sessionId) as IDBRequest<SessionRecord | undefined>);
+      if (!existing) store.put({ sessionId, machineId, listed: false } satisfies SessionRecord);
+    });
   },
 
   async putPrefs(raw, account) {
     if (raw.byteLength === 0) return;
-    const sig = accountSig(account);
-    const conn = await db();
-    const epoch = dbEpoch;
-    const needsStamp = stampedAccountSig !== sig;
-    const tx = conn.transaction(needsStamp ? [MACHINES, SESSIONS, EVENTS, USAGE, VALUES] : [VALUES], "readwrite");
-    if (needsStamp) await ensureAccountInTx(tx, account);
-    tx.objectStore(VALUES).put({ bytes: raw, deviceId: account.deviceId, server: account.server }, "prefs");
-    await done(tx);
-    if (needsStamp && epoch === dbEpoch) stampedAccountSig = sig;
+    await withAccountTx(VALUES, account, (tx) => {
+      tx.objectStore(VALUES).put({ bytes: raw, deviceId: account.deviceId, server: account.server }, "prefs");
+    });
   },
 
   async unlistSession(sessionId) {

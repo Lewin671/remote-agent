@@ -1,6 +1,4 @@
 import { create } from "@bufbuild/protobuf";
-import { errorMessage, newRequestID } from "../crypto";
-export { errorMessage };
 import {
   LocalCalendarSchema,
   MonthStartSchema,
@@ -87,16 +85,6 @@ export function localCalendar(nowMs = Date.now(), monthHistory = 0, dayHistory =
     hasTzOffset: true,
     dayStartsMs,
   });
-}
-
-export function randomFloats(count: number): number[] {
-  const arr = new Uint32Array(count);
-  crypto.getRandomValues(arr);
-  return Array.from(arr, (n) => n / 0x1_0000_0000);
-}
-
-export function randomIds(count: number): string[] {
-  return Array.from({ length: count }, () => newRequestID());
 }
 
 export function defaultRaceTimeout<T>(work: Promise<T>, ms: number): Promise<T | undefined> {

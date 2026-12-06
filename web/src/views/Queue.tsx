@@ -14,10 +14,9 @@ import {
 import { ChevronDown, ChevronUp, LoaderCircle, Paperclip, X } from "../icons";
 import { useFresh } from "../motion";
 
-export interface PendingTrayProps {
+interface PendingTrayProps {
   tray?: SessionPendingTrayView;
   keyboardCollapsed?: boolean;
-  onExpandKeyboard?: () => void;
   onTerminal?: () => void;
   onCancelItem: (requestId: string) => void;
   onIgnoreItem: (requestId: string) => void;
@@ -28,7 +27,6 @@ export interface PendingTrayProps {
   onCancelAllPaused: () => void;
   onUndo: () => void;
   rowRefs?: MutableRefObject<Map<string, HTMLDivElement>>;
-  defaultExpandedAll?: boolean;
 }
 
 const keepFocus = (e: PointerEvent | MouseEvent) => {
@@ -52,7 +50,6 @@ function rowBodyText(it: SessionTrayItemView): string {
 export function PendingTray({
   tray,
   keyboardCollapsed = false,
-  onExpandKeyboard,
   onTerminal,
   onCancelItem,
   onIgnoreItem,
@@ -63,9 +60,8 @@ export function PendingTray({
   onCancelAllPaused,
   onUndo,
   rowRefs,
-  defaultExpandedAll = false,
 }: PendingTrayProps) {
-  const [all, setAll] = useState(defaultExpandedAll);
+  const [all, setAll] = useState(false);
   const [openID, setOpenID] = useState<string | null>(null);
   const [kbExpanded, setKbExpanded] = useState(false);
 
@@ -100,10 +96,7 @@ export function PendingTray({
           type="button"
           className="ptray-sum"
           onPointerDown={keepFocus}
-          onClick={() => {
-            setKbExpanded(true);
-            onExpandKeyboard?.();
-          }}
+          onClick={() => setKbExpanded(true)}
         >
           <span>
             {i18n.t("queue.keyboard_summary", { count: totalCount })}
@@ -159,7 +152,6 @@ export function PendingTray({
               const rTone = toneClass(it.tone);
               const src = renderText(it.sourceLabel);
               const reason = renderText(it.reasonText);
-              const canExpand = true;
               const toggleOpen = () => setOpenID((prev) => (prev === id ? null : id));
               const hasExpandOpts =
                 isOpen &&
@@ -187,7 +179,7 @@ export function PendingTray({
                   </span>
                   <div className="ptray-body">
                     <div
-                      className={"ptray-hit" + (canExpand ? "" : " static")}
+                      className="ptray-hit"
                       role="button"
                       tabIndex={0}
                       aria-expanded={isOpen}

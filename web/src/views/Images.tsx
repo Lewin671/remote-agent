@@ -1,5 +1,4 @@
 import * as i18n from "../i18n";
-import { t } from "../i18n";
 // Pictures in a session (client-v2 会话里的图片): previews under messages
 // and tool rows, the card of a generated image, and the viewer that
 // fetches the display copy on demand. Viewer indexing, paging, source
@@ -79,7 +78,7 @@ export function useBlobUrl(
 }
 
 /** The URL of a blob while mounted. */
-function useObjectUrl(blob: Blob | undefined): string | undefined {
+export function useObjectUrl(blob: Blob | undefined): string | undefined {
   const [shown, setShown] = useState<{ blob: Blob; url: string }>();
   useEffect(() => {
     if (!blob) return setShown(undefined);
@@ -134,7 +133,6 @@ function usePreview(
 /** One preview, laid out at its own proportions before it loads. */
 export function Pic({
   image: r,
-  meta,
   height = 96,
   number,
   badge,
@@ -142,7 +140,6 @@ export function Pic({
   className = "",
 }: {
   image: SessionImageView;
-  meta?: SessionViewerImageView;
   height?: number;
   number?: number;
   badge?: string;
@@ -151,12 +148,12 @@ export function Pic({
 }) {
   const url = usePreview(r);
   const aspect = height
-    ? (meta?.clampedAspectRatio || r.clampedAspectRatio || meta?.aspectRatio || r.aspectRatio || 4 / 3)
-    : (meta?.aspectRatio || r.aspectRatio || 4 / 3);
+    ? (r.clampedAspectRatio || r.aspectRatio || 4 / 3)
+    : (r.aspectRatio || 4 / 3);
   const style: CSSProperties = height
     ? previewGeometry(aspect, height)
     : { aspectRatio: String(aspect) };
-  const name = meta?.displayName || r.displayName;
+  const name = r.displayName;
   if (r.syncState === SessionImageSyncState.NAME_ONLY || (!url && r.syncState !== SessionImageSyncState.SYNCED))
     return (
       <button
@@ -205,7 +202,6 @@ export function ImageStrip({
   height?: number;
 }) {
   const open = useContext(OpenImage);
-  const metaMap = useContext(ViewerImagesMeta);
   if (!refs.length) return null;
   const shown = refs.slice(0, 4);
   const more = refs.length - shown.length;
@@ -213,12 +209,10 @@ export function ImageStrip({
     <span className={"pics " + className}>
       {shown.map((r, i) => {
         const anchor = anchors?.[i] ?? { seq, imageIndex: i };
-        const meta = metaMap.get(viewerImageKey(anchor.seq, anchor.imageIndex));
         return (
           <span key={i} className="picwrap">
             <Pic
               image={r}
-              meta={meta}
               height={height}
               number={numbered && r.cliIndex ? r.cliIndex : undefined}
               onOpen={() => open(anchor)}
@@ -258,10 +252,10 @@ export function GenCard({
         const anchor = { seq, imageIndex: i };
         const meta = metaMap.get(viewerImageKey(seq, i));
         const label = renderText(meta?.sourceLabel) || i18n.t("image.generated");
-        const size = meta?.sizeText || r.sizeText;
+        const size = r.sizeText;
         return (
           <div key={i} className="gen-card">
-            <Pic image={r} meta={meta} className="lg" height={0} onOpen={() => open(anchor)} />
+            <Pic image={r} className="lg" height={0} onOpen={() => open(anchor)} />
             <div className="meta">
               <span>{label}{size && ` · ${size}`}</span>
               {prompt && i === 0 && (
@@ -544,7 +538,7 @@ export function ImageViewer({
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": png }),
       ]);
-      setNote(t("common.copied"));
+      setNote(i18n.t("common.copied"));
     } catch (e) {
       setNote(i18n.t("image.copy_failed", { reason: errorText(e) }));
     }
@@ -555,12 +549,12 @@ export function ImageViewer({
     <>
       {local.canRetry && onDraftRetry && (
         <button type="button" className="glass" onClick={() => onDraftRetry(local.itemId)}>
-          {t("common.retry")}
+          {i18n.t("common.retry")}
         </button>
       )}
       {local.canRemove && onDraftRemove && (
         <button type="button" className="glass" onClick={() => onDraftRemove(local.itemId)}>
-          {t("common.remove")}
+          {i18n.t("common.remove")}
         </button>
       )}
     </>
@@ -695,14 +689,14 @@ export function ImageViewer({
           {note && <span className="lb-note">{note}</span>}
           {draftViewer ? draftActions : <>
             <button className="glass" onClick={save} disabled={!full}>
-              {t("common.save")}
+              {i18n.t("common.save")}
             </button>
             <button
               className="glass"
               onClick={() => void copy()}
               disabled={!blob || typeof ClipboardItem === "undefined"}
             >
-              {t("common.copy")}
+              {i18n.t("common.copy")}
             </button>
             <button className="glass" onClick={onClose}>{i18n.t("image.back_message")}</button>
           </>}
@@ -749,7 +743,7 @@ export function ImageViewer({
       <div className="vact">
         {draftViewer ? draftActions : <>
           <button className="glass" onClick={save} disabled={!full}>
-            {t("common.save")}
+            {i18n.t("common.save")}
           </button>
           {canShare && <button className="glass" onClick={() => void share()}>{i18n.t("image.share")}</button>}
           <button className="glass" onClick={onClose}>{i18n.t("image.back_message")}</button>

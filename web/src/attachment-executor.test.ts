@@ -350,7 +350,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     expect(c1?.case === "attachmentReadChunkResult" && c1.value.ok).toBe(true);
     expect(c1?.case === "attachmentReadChunkResult" && c1.value.data).toEqual(new Uint8Array([30, 40, 50]));
 
-    store.replaceBlob(fileRef, new Blob([new Uint8Array([1])]));
+    store.seedBlob(fileRef, new Blob([new Uint8Array([1])]));
     exec.handleReadChunk(
       create(AttachmentReadChunkEffectSchema, {
         opId: 42n,

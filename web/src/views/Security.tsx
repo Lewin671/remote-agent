@@ -24,7 +24,6 @@ import { Alert, Banner, NavBar } from "../ui";
 import { CodeBackup, PersistenceResult } from "./AuthorityKit";
 
 export {
-  ManagementEntry,
   PairCodePage,
   DeviceActions,
 } from "./DeviceManagement";

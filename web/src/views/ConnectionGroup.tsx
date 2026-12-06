@@ -5,7 +5,6 @@ import {
   useCoreHost,
   useDirectDiagnosticsView,
   useDirectError,
-  useMachineSettingsView,
 } from "../core/host";
 import { renderText as renderCoreMsg } from "../core/text";
 import {
@@ -57,7 +56,7 @@ function DiagCheckItem({ mark, label, detail, status }: { mark: DiagCheckMark; l
 export function DirectSettingsSheet({
   remote,
   id,
-  connection: passed,
+  connection: cg,
   onClose,
 }: {
   remote: Remote;
@@ -66,7 +65,6 @@ export function DirectSettingsSheet({
   onClose: () => void;
 }) {
   const host = useCoreHost(remote);
-  const vm = useMachineSettingsView(host, id);
   const diagVm = useDirectDiagnosticsView(host, id);
   const error = useDirectError(host, id);
   const [turnedOn, setTurnedOn] = useState<number>();
@@ -91,7 +89,6 @@ export function DirectSettingsSheet({
     return () => clearTimeout(timer);
   }, [turnedOn]);
 
-  const cg = passed ?? vm.connection;
   const running = diagVm.trying || cg?.stage === ConnectionGroupStage.CONNECTING;
   const diagTitle = renderCoreMsg(diagVm.titleText);
   const diagBody = renderCoreMsg(diagVm.bodyText);
@@ -182,8 +179,9 @@ export function DirectSettingsSheet({
     );
   };
 
+  const retryDisabled = running || cooldown || diagVm.connected || diagVm.peerOutdated || browserUnsupported || !diagVm.canRetry;
   const retryDirect = () => {
-    if (running || cooldown || diagVm.connected || diagVm.peerOutdated || browserUnsupported || !diagVm.canRetry) return;
+    if (retryDisabled) return;
     setLiveMsg(t("transport.diag_retrying"));
     void host.retryDirectNow(id).then((started) => {
       if (!started) {
@@ -241,7 +239,7 @@ export function DirectSettingsSheet({
             <button
               type="button"
               className="diag-retry"
-              disabled={running || cooldown || diagVm.connected || diagVm.peerOutdated || browserUnsupported || !diagVm.canRetry}
+              disabled={retryDisabled}
               onClick={retryDirect}
             >
               {running && <LoaderCircle />}

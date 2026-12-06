@@ -5,8 +5,8 @@ import { closeScheduleNotification, pushPrefs, restorePushPrefs, setPushPrefs } 
 import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
 import { EventSchema } from "./gen/remoteagent/core/v1/app_pb";
 import { DemoSecuritySchema, SeedDemoWorldEventSchema } from "./gen/remoteagent/core/v1/security_pb";
-import { getCoreHost } from "./core/host";
-import { Remote, type StreamLegCallbacks } from "./remote";
+import { getCoreHost, type StreamLegCallbacks } from "./core/host";
+import { Remote } from "./remote";
 import { readyStreamFrame } from "./test/remote-fixture";
 
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });

@@ -1,5 +1,5 @@
 import * as l10n from "../i18n";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 import {
   ScheduleDisplayGroup, ScheduleFormMode, ScheduleFormNoticeKind, ScheduleFormNoticeSeverity,
@@ -15,7 +15,7 @@ import {
   useScheduleFormView, useScheduleSessionStripView, useSchedulesView, type CoreHost, type Go,
 } from "../core/host";
 import { renderText } from "../core/text";
-import { Markdown, plainMarkdownDocument } from "../markdown";
+import { Markdown } from "../markdown";
 import { type Remote } from "../remote";
 import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, Plus, X } from "../icons";
@@ -190,7 +190,7 @@ export function ScheduleMenu({
       )}
       {frozen && (
         <Banner kind="warn" action={onAbandonMutation ? t("common.cancel") : undefined} onAction={onAbandonMutation}>
-          {t("schedule.the_previous_operation_s_result_is_unconfirmed_verify_the")}
+          {renderText(mutation?.frozenHint) || t("schedule.the_previous_operation_s_result_is_unconfirmed_verify_the")}
         </Banner>
       )}
     </Sheet>
@@ -723,7 +723,6 @@ export function ScheduleResultCard({ card, onOpenSession, onShowLatestResult }: 
   const [expanded, setExpanded] = useState(false), [long, setLong] = useState(false), body = useRef<HTMLDivElement>(null);
   const fallback = !card.markdownBody ? renderText(card.fallbackReasonText) : "";
   const text = card.markdownBody || fallback;
-  const fallbackDoc = useMemo(() => (fallback ? plainMarkdownDocument(fallback) : undefined), [fallback]);
   useEffect(() => {
     const el = body.current;
     if (!el) return;
@@ -762,7 +761,7 @@ export function ScheduleResultCard({ card, onOpenSession, onShowLatestResult }: 
         {text && (
           <>
             <div className="ai" ref={body}>
-              <Markdown doc={card.markdownBody ? card.markdownDocument : fallbackDoc} text={card.markdownBody || undefined} />
+              {!card.markdownBody ? <p className="preline">{fallback}</p> : <Markdown doc={card.markdownDocument} text={card.markdownBody} />}
             </div>
             {long && !expanded && <button className="schedule-expand" onClick={() => setExpanded(true)}>{t("markdown.expand")}<ChevronDown /></button>}
           </>
@@ -822,6 +821,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
   const canEditDef = !!vm.actions?.canEditDefinition && !busy && !frozen;
   const canRename = !!vm.actions?.canRename && !busy && !frozen;
   const canToggleNotify = !!vm.actions?.canToggleNotify && !busy && !frozen;
+  const showEmptyHistory = vm.emptyHistory || (!vm.activeRun?.hasActive && vm.earlierGroups.length === 0);
 
   return (
     <div className="page schedules-page schedule-detail">
@@ -831,7 +831,7 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
         <div className="schedule-detail-content">
           {vm.readOnly && vm.readOnlyNotice && <Banner kind="warn">{renderText(vm.readOnlyNotice)}</Banner>}
           {machineErr && <Banner kind="err" action={vm.canRetryMachineList ? t("common.retry") : undefined} onAction={actions.onRetryMachine}>{machineErr}</Banner>}
-          {frozen && <Banner kind="warn" action={t("schedule.retry_same_request")} onAction={actions.onRetryMutation}>{t("schedule.the_previous_operation_s_result_is_unconfirmed_verify_the")}</Banner>}
+          {frozen && <Banner kind="warn" action={t("schedule.retry_same_request")} onAction={actions.onRetryMutation}>{renderText(vm.mutation?.frozenHint) || t("schedule.the_previous_operation_s_result_is_unconfirmed_verify_the")}</Banner>}
           {mutErr && !frozen && <Banner kind="err">{mutErr}</Banner>}
           {(vm.attention?.show || renderText(vm.attention?.message)) && (
             <>
@@ -867,11 +867,12 @@ export function ScheduleDetailView({ vm, actions }: { vm: ScheduleDetailViewMode
               </div>
             </div>
           )}
-          {vm.resultCard?.hasResult ? (
+          {vm.resultCard?.hasResult && (
             <ScheduleResultCard card={vm.resultCard} onOpenSession={actions.onOpenSession} onShowLatestResult={actions.onShowLatestResult} />
-          ) : !vm.activeRun?.hasActive && vm.earlierGroups.length === 0 ? (
-            <p className="home-note">{t("schedule.has_not_run_yet")}</p>
-          ) : null}
+          )}
+          {!vm.resultCard?.hasResult && showEmptyHistory && (
+            <p className="home-note">{renderText(vm.emptyHistoryText) || t("schedule.has_not_run_yet")}</p>
+          )}
 
           {vm.earlierGroups.length > 0 && (
             <section className="schedule-history">
@@ -987,7 +988,6 @@ export interface ScheduleFormActions {
   onSelectAgent?(agent: Agent): void;
   onOpenConfig?(): void;
   onSubmit(allowFullAccess?: boolean): void;
-  onRetryMutation(): void;
   onAbandonMutation(): void;
 }
 
@@ -998,7 +998,6 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
   const [confirmFull, setConfirmFull] = useState(false);
   const busy = !!vm.mutation?.busy, frozen = !!vm.mutation?.frozen, errText = renderText(vm.mutation?.error);
   const titleHint = renderText(vm.titlePlaceholder) || t("schedule.leave_blank_to_use_the_message_s_first_sentence");
-  const isCreate = vm.mode === ScheduleFormMode.CREATE_NEW || vm.mode === ScheduleFormMode.CREATE_FOR_SESSION || vm.mode === ScheduleFormMode.UNSPECIFIED;
   const submit = () => (vm.requiresFullAccessConfirm ? setConfirmFull(true) : actions.onSubmit(false));
 
   const rows = (
@@ -1037,7 +1036,7 @@ export function ScheduleFormView({ vm, sessionScoped = false, actions, children 
       )}
       {frozen && (
         <Banner kind="warn" action={t("schedule.retry_same_request")} onAction={actions.onAbandonMutation}>
-          {t("schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the")}{isCreate ? " " : ""}
+          {t("schedule.the_previous_creation_result_is_unconfirmed_retrying_uses_the")}
         </Banner>
       )}
       {errText && !frozen && <Banner kind="err">{errText}</Banner>}
@@ -1077,7 +1076,6 @@ export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remo
     onSelectAgent: (a) => host.scheduleFormSelectAgent(vm.formKey, a),
     onOpenConfig: () => setConfigOpen(true),
     onSubmit: (allowFull = false) => host.scheduleFormSubmit(vm.formKey, allowFull),
-    onRetryMutation: () => host.scheduleRetryMutation(vm.machineId, "", vm.formKey),
     onAbandonMutation: () => host.scheduleAbandonMutation(vm.machineId, "", vm.formKey),
   };
   return (
@@ -1107,7 +1105,7 @@ export function ScheduleCreate({ remote, go, onBack, sessionId }: { remote: Remo
   );
 }
 
-// --- Session Strip & TimingSheet Wrapper ---
+// --- Session Strip ---
 
 export function ScheduleStripView({ vm, onSelectTask }: { vm: ScheduleSessionStripViewModel; onSelectTask: (machineId: string, taskId: string) => void }) {
   const [choosing, setChoosing] = useState(false);
@@ -1137,10 +1135,4 @@ export function ScheduleStripView({ vm, onSelectTask }: { vm: ScheduleSessionStr
 export function ScheduleStrip({ remote, sessionId, go }: { remote: Remote; sessionId: string; go: Go }) {
   const vm = useScheduleSessionStripView(useCoreHost(remote, go), sessionId);
   return <ScheduleStripView vm={vm} onSelectTask={(mid, tid) => go(routeForTask(mid, tid))} />;
-}
-
-export function TimingSheet({ host, formKey = "", submitOnApply = false, onApplied, onClose }: {
-  host: CoreHost; formKey?: string; submitOnApply?: boolean; onApplied?: () => void; onClose: () => void;
-}) {
-  return <TimingSheetForm host={host} form={useScheduleFormView(host, formKey)} submitOnApply={submitOnApply} onApplied={onApplied} onClose={onClose} />;
 }

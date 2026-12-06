@@ -314,7 +314,6 @@ export function SessionPage({
       onRestoreText={onRestoreText}
       onLoadEarlier={onLoadEarlier}
       onRetrySession={onRetrySession}
-      onRetryEvents={onRetrySession}
       onRefreshModels={onRefreshModels}
       onExpandGroup={onExpandGroup}
       onScheduleRevealed={onScheduleRevealed}

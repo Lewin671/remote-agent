@@ -26,7 +26,7 @@ import {
   RemovedDeviceViewSchema,
 } from "../gen/remoteagent/core/v1/security_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
-import { Settings, DevicesPage, RemovedScreen } from "./Settings";
+import { Settings, ClientsPage, RemovedScreen } from "./Settings";
 import { DeviceActions, LeaveAlert, PairCodePage, SecurityPage } from "./Security";
 import { Home } from "./Home";
 
@@ -132,7 +132,7 @@ it.each(["authority", "member", "machine"])(
       await click(message("settings.add_first_computer"));
       expect(go).toHaveBeenCalledWith("settings/add-device");
     }
-    await act(async () => root.render(<DevicesPage remote={r} go={go} onBack={() => {}} />));
+    await act(async () => root.render(<ClientsPage remote={r} go={go} onBack={() => {}} />));
     expect(!!button(message("settings.clients_add_client"))).toBe(role === "authority");
     await act(async () => root.render(<Home remote={r} go={go} />));
     expect(!!button(message("home.add_device"))).toBe(role === "authority");

@@ -1,8 +1,5 @@
-import { DirectExecutor } from "./transport/direct-executor";
+import { create } from "@bufbuild/protobuf";
 import { cleanup } from "./cleanup";
-import { Link as DeviceLink } from "./transport/link";
-import { RelayPath } from "./transport/relay-path";
-import type { FrameStream } from "./transport/path";
 import * as l10n from "./i18n";
 import type { ImagePrepareFn } from "./attachment-executor";
 import type { AttachmentStore } from "./attachment-store";
@@ -18,14 +15,8 @@ import {
   readStoredScope,
   type CoreExecutor,
   type CoreHost,
-  type HostBridge,
   type StreamLegCallbacks,
 } from "./core/host";
-export type { StreamLegCallbacks } from "./core/host";
-import {
-  SecurityClient,
-  translateSecurityErrorMessage,
-} from "./core/security-client";
 import {
   CacheBootstrapLoadedEventSchema,
   CacheEventsLoadedEventSchema,
@@ -34,6 +25,7 @@ import {
   type CacheDeleteEffect,
   type CacheEventsLoadedEvent,
   type CacheWriteEffect,
+  type Event,
   type SecurityEffect,
   type TransportEffect,
 } from "./gen/remoteagent/core/v1/app_pb";
@@ -55,19 +47,6 @@ import {
   type SecurityTokenUpdatedEffect,
   type SecurityWorkflowStatus,
 } from "./gen/remoteagent/core/v1/security_pb";
-import type {
-  DirectDcCancelSendEffect,
-  DirectDcReadStatsEffect,
-  DirectDcSendMessageEffect,
-  DirectPcAddCandidatesEffect,
-  DirectPcCloseEffect,
-  DirectPcConfirmEffect,
-  DirectPcCreateEffect,
-  DirectPcDescribeEffect,
-  DirectPcSendProbeEffect,
-  DirectPcSetRemoteEffect,
-  DirectSignalSendEffect,
-} from "./gen/remoteagent/core/v1/transport_pb";
 import {
   ScheduleCacheLoadedEventSchema,
   ScheduleSeenLoadedEventSchema,
@@ -79,21 +58,35 @@ import {
 } from "./gen/remoteagent/core/v1/schedules_view_pb";
 import type { SharedFileStore } from "./shared-file-store";
 import { dispatchSecurityEffect, WebSecurityExecutor } from "./core/security-executor";
-
 import { NotifyKind } from "./gen/remoteagent/v1/relay_pb";
-import { create } from "@bufbuild/protobuf";
 import { relayFetch } from "./transport";
+import { DirectExecutor } from "./transport/direct-executor";
 import { closeScheduleNotification, watchSecurityPush } from "./push";
-import { apiBase, errorMessage as errorText } from "./crypto";
+import { apiBase, errorMessage as errorText, hex } from "./crypto";
 import { ImageFormat } from "./gen/remoteagent/v1/event_pb";
 import { CACHE_PAGE_SIZE, eventCache, pinSessionOpen, type CachedEventRow, type EventCache } from "./eventcache";
-import { type StoredAccount } from "./storage";
+
+export interface StoredAccount {
+  server: string;
+  deviceId: string;
+  accountId?: string;
+}
+
+export interface FrameStream {
+  readonly ready: boolean;
+  onOpen?: () => void;
+  onFrame?: (data: ArrayBuffer) => void;
+  onError?: () => void;
+  onEnd?: (code?: number) => void;
+  send(frame: Uint8Array<ArrayBuffer>): void;
+  close(): void;
+}
 
 export { apiBase, errorText };
 
 export const TermConfirmKind = { Input: 1, Restart: 2 } as const;
 export type TermConfirmKind = (typeof TermConfirmKind)[keyof typeof TermConfirmKind];
-export type TermStateEvent =
+type TermStateEvent =
   | { kind: "confirm"; confirmKind: TermConfirmKind }
   | { kind: "rebuild" }
   | { kind: "reconnecting" }
@@ -110,12 +103,6 @@ export interface TermConn {
 const IMAGE_CACHE = 40;
 const SCOPE_HMAC_KEY_VALUE = "scope-hmac-key";
 
-function legKey(legId: Uint8Array): string {
-  let out = "";
-  for (let i = 0; i < legId.length; i++) out += legId[i].toString(16).padStart(2, "0");
-  return out;
-}
-
 export type ImageResult = { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat } | { kind: "expired" } | { kind: "missing" } | { kind: "bad"; why?: string };
 
 type CacheWritePayload =
@@ -127,8 +114,7 @@ type CacheWritePayload =
   | { kind: "sessionOpen"; sessionId: string; open: boolean };
 
 export class Remote implements CoreExecutor {
-  private hostBridge?: HostBridge;
-
+  private host?: CoreHost;
   private securityStatusSnapshot?: SecurityWorkflowStatus;
 
   directExec: DirectExecutor;
@@ -136,7 +122,7 @@ export class Remote implements CoreExecutor {
   readonly attachmentStore?: AttachmentStore;
   prepareImageOverride?: ImagePrepareFn;
   private readonly secExec: WebSecurityExecutor;
-  readonly deviceLink: DeviceLink;
+  private readonly termStreams = new Set<{ end(reason: string, notify?: boolean): void }>();
 
   private unwatchSecurityPush?: () => void;
   private token = "";
@@ -171,9 +157,8 @@ export class Remote implements CoreExecutor {
       fetch: fetchFn,
       defaultServer: account.server,
       defaultDeviceId: account.deviceId,
-      emit: (ev) => this.hostBridge?.dispatchEvent(ev),
+      emit: (ev) => this.host?.dispatch(ev),
     });
-    this.deviceLink = new DeviceLink(new RelayPath());
     this.directExec = this.newDirectExecutor();
   }
 
@@ -189,22 +174,33 @@ export class Remote implements CoreExecutor {
     return r;
   }
 
-  attachHost(bridge: HostBridge) {
-    this.hostBridge = bridge;
+  attachHost(host: CoreHost) {
+    this.host = host;
   }
 
-  private ensureHost(): HostBridge {
-    if (!this.hostBridge) {
-      getCoreHost(this);
-    }
-    return this.hostBridge!;
+  private ensureHost(): CoreHost {
+    if (!this.host) getCoreHost(this);
+    return this.host!;
   }
 
-  protected dispatchToHost(ev: import("./gen/remoteagent/core/v1/app_pb").Event) {
-    this.ensureHost().dispatchEvent(ev);
+  protected dispatchToHost(ev: Event) {
+    this.ensureHost().dispatch(ev);
   }
 
-  // --- Host bridge delegation for remaining Step 3-6 callers ---
+  openSocket(address: string): FrameStream {
+    const socket = new WebSocket(address);
+    socket.binaryType = "arraybuffer";
+    const stream: FrameStream = {
+      get ready() { return socket.readyState === WebSocket.OPEN; },
+      send(frame) { socket.send(frame); },
+      close() { socket.close(); },
+    };
+    socket.onopen = () => stream.onOpen?.();
+    socket.onmessage = (event) => stream.onFrame?.(event.data as ArrayBuffer);
+    socket.onerror = () => stream.onError?.();
+    socket.onclose = (event) => stream.onEnd?.(event?.code);
+    return stream;
+  }
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -224,7 +220,7 @@ export class Remote implements CoreExecutor {
 
   private newDirectExecutor() {
     return new DirectExecutor({
-      emit: (ev) => this.hostBridge?.dispatchEvent(ev),
+      emit: (ev) => this.host?.dispatch(ev),
     });
   }
 
@@ -260,9 +256,10 @@ export class Remote implements CoreExecutor {
     this.directExec.close();
     this.unwatchSecurityPush?.();
     this.unwatchSecurityPush = undefined;
-    this.deviceLink.closeStreams(l10n.t("errors.terminal_connection_closed"));
+    const closedMsg = l10n.t("errors.terminal_connection_closed");
+    cleanup(...[...this.termStreams].map((s) => () => s.end(closedMsg)));
     for (const legId of [...this.legs.keys()]) this.closeStreamLeg(legId);
-    this.hostBridge?.stop();
+    this.host?.stop();
   }
 
   dispose(disposeHost = true) {
@@ -271,7 +268,7 @@ export class Remote implements CoreExecutor {
     if (disposeHost) {
       disposeCoreHost(this);
     }
-    this.hostBridge = undefined;
+    this.host = undefined;
   }
 
   private applySecurityStatusSnapshot(status: SecurityWorkflowStatus) {
@@ -282,13 +279,9 @@ export class Remote implements CoreExecutor {
       this.clearLocalToken();
       if (!this.closed) this.stop();
     }
-    if (this.removed !== prevRemoved || this.hostBridge) {
+    if (this.removed !== prevRemoved || this.host) {
       this.changed();
     }
-  }
-
-  setForeground(active: boolean) {
-    this.ensureHost().setForeground(active);
   }
 
   setNetwork(available: boolean, signature?: string) {
@@ -297,28 +290,16 @@ export class Remote implements CoreExecutor {
     this.changed(true);
   }
 
-  reconnectNow(networkChanged = false) {
-    this.ensureHost().reconnectNow(networkChanged);
-  }
-
   loadMoreSessions(): Promise<boolean> {
-    return this.ensureHost().loadMoreSessions();
-  }
-
-  retryList() {
-    this.ensureHost().retryList();
-  }
-
-  retryPrefs() {
-    this.ensureHost().retryPrefs();
+    this.ensureHost().homeRetryLoad();
+    return Promise.resolve(true);
   }
 
   protected sessionMachineId(sid: string): string {
-    return this.hostBridge?.viewSession(sid).header?.machineId || "";
+    return this.host?.viewSession(sid).header?.machineId || "";
   }
 
-  get removed(): boolean { return Boolean(this.hostBridge?.viewConnection().removed || this.securityStatusSnapshot?.removed || this.removalVerified); }
-  get securityClient(): SecurityClient { return this.ensureHost().securityClient; }
+  get removed(): boolean { return Boolean(this.host?.viewConnection().removed || this.securityStatusSnapshot?.removed || this.removalVerified); }
   demoFlag(_name: string): boolean { return false; }
 
   // --- CoreExecutor: Stream / Auth / Security / Cache / Relay Pipe ---
@@ -334,7 +315,7 @@ export class Remote implements CoreExecutor {
   openStreamLeg(legId: bigint, token: string, callbacks: StreamLegCallbacks, helloFrame?: Uint8Array<ArrayBuffer>) {
     if (token) this.token = token;
     this.closeStreamLeg(legId);
-    const ws = this.deviceLink.openPathStream(apiBase(this.account.server).replace(/^http/, "ws") + "/v1/stream");
+    const ws = this.openSocket(apiBase(this.account.server).replace(/^http/, "ws") + "/v1/stream");
     const state = { ws, stopped: false };
     this.legs.set(legId, state);
 
@@ -514,11 +495,6 @@ export class Remote implements CoreExecutor {
     return payload ? () => this.writeCachePayload(payload) : undefined;
   }
 
-  async writeCache(eff: CacheWriteEffect): Promise<void> {
-    const payload = this.extractCacheWrite(eff);
-    if (payload) await this.writeCachePayload(payload);
-  }
-
   private async writeCachePayload(payload: CacheWritePayload): Promise<void> {
     if (this.closed) return;
     switch (payload.kind) {
@@ -553,19 +529,8 @@ export class Remote implements CoreExecutor {
     }
   }
 
-  // --- CoreExecutor: Direct DataChannel Byte Pipe (relay & direct routing run in Core) ---
+  // --- CoreExecutor: Terminal Byte Pipe ---
 
-  directSignalSend(eff: DirectSignalSendEffect) { this.directExec.signalSend(eff); }
-  directPcCreate(eff: DirectPcCreateEffect) { this.directExec.pcCreate(eff); }
-  directPcDescribe(eff: DirectPcDescribeEffect) { void this.directExec.pcDescribe(eff); }
-  directPcSetRemote(eff: DirectPcSetRemoteEffect) { void this.directExec.pcSetRemote(eff); }
-  directPcAddCandidates(eff: DirectPcAddCandidatesEffect) { void this.directExec.pcAddCandidates(eff); }
-  directPcConfirm(eff: DirectPcConfirmEffect) { this.directExec.pcConfirm(eff); }
-  directPcClose(eff: DirectPcCloseEffect) { this.directExec.pcClose(eff); }
-  directPcSendProbe(eff: DirectPcSendProbeEffect) { this.directExec.pcSendProbe(eff); }
-  directDcReadStats(eff: DirectDcReadStatsEffect) { void this.directExec.dcReadStats(eff); }
-  directDcSendMessage(eff: DirectDcSendMessageEffect) { this.directExec.dcSendMessage(eff); }
-  directDcCancelSend(eff: DirectDcCancelSendEffect) { this.directExec.dcCancelSend(eff); }
   terminalRelaySend(eff: TerminalRelaySendEffect) {
     this.terminalStreams.get(eff.streamId)?.onRelaySend(eff);
   }
@@ -702,7 +667,7 @@ export class Remote implements CoreExecutor {
         sockets.clear();
         return;
       }
-      const key = legKey(legId);
+      const key = hex(legId);
       const s = sockets.get(key);
       if (s) {
         sockets.delete(key);
@@ -710,18 +675,30 @@ export class Remote implements CoreExecutor {
       }
     };
     const abort = () => finish(l10n.t("errors.terminal_connection_canceled"));
-    const stream = this.deviceLink.openStream(onClose, (reason) => {
-      closed = true;
-      signal?.removeEventListener("abort", abort);
-      this.pendingTerminalOpens.delete(opId);
-      if (streamId) this.terminalStreams.delete(streamId);
-      host.terminalClose(streamId, opId);
-      if (!settled) {
-        settled = true;
-        rejectOpening(new Error(reason));
-      }
-      closeSocket(new Uint8Array(0));
-    });
+    let streamEnded = false;
+    const stream = {
+      end: (reason: string, notify = true) => {
+        if (streamEnded) return;
+        streamEnded = true;
+        this.termStreams.delete(stream);
+        cleanup(
+          () => {
+            closed = true;
+            signal?.removeEventListener("abort", abort);
+            this.pendingTerminalOpens.delete(opId);
+            if (streamId) this.terminalStreams.delete(streamId);
+            host.terminalClose(streamId, opId);
+            if (!settled) {
+              settled = true;
+              rejectOpening(new Error(reason));
+            }
+            closeSocket(new Uint8Array(0));
+          },
+          () => { if (notify) onClose(reason); },
+        );
+      },
+    };
+    this.termStreams.add(stream);
     const finish = (reason: string, notify = true) => stream.end(reason, notify);
     signal?.addEventListener("abort", abort, { once: true });
 
@@ -745,13 +722,13 @@ export class Remote implements CoreExecutor {
       if (eff.maxInboundBytes > 0) maxInboundBytes = eff.maxInboundBytes;
       if (eff.maxInboundFrameBytes > 0) maxInboundFrameBytes = eff.maxInboundFrameBytes;
       const legId = new Uint8Array(eff.legId);
-      const key = legKey(legId);
+      const key = hex(legId);
       const prev = sockets.get(key);
       if (prev) {
         sockets.delete(key);
         prev.sock.close();
       }
-      const sock = this.deviceLink.openPathStream(termUrl);
+      const sock = this.openSocket(termUrl);
       const reportClose = (error: string, transportError: boolean, code?: number) => {
         if (sockets.get(key)?.sock !== sock) return;
         sockets.delete(key);
@@ -854,7 +831,7 @@ export class Remote implements CoreExecutor {
         this.terminalStreams.set(streamId, {
           onRelaySend: (sendEff) => {
             if (closed) return;
-            const entry = sockets.get(legKey(sendEff.legId));
+            const entry = sockets.get(hex(sendEff.legId));
             if (entry?.sock.ready) {
               try {
                 entry.sock.send(sendEff.sealedEnvelope as Uint8Array<ArrayBuffer>);
@@ -948,5 +925,3 @@ export class Remote implements CoreExecutor {
     }
   }
 }
-
-export { translateSecurityErrorMessage };

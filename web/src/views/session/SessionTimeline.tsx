@@ -1,5 +1,4 @@
 import * as i18n from "../../i18n";
-import { t } from "../../i18n";
 import type { AttachmentExecutor } from "../../attachment-executor";
 import { renderText } from "../../core/text";
 import type { OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
@@ -40,7 +39,7 @@ export const ChatBody = memo(function ChatBody({
   onRestoreText,
   onTerminal,
   onLoadEarlier,
-  onRetryEvents,
+  onRetrySession,
   onExpandGroup,
   onScheduleRevealed,
 }: {
@@ -53,7 +52,7 @@ export const ChatBody = memo(function ChatBody({
   onRestoreText?: (text: string, requestId?: string) => void;
   onTerminal?: () => void;
   onLoadEarlier: () => void;
-  onRetryEvents?: () => void;
+  onRetrySession?: () => void;
   onExpandGroup: (groupId: string) => void;
   onScheduleRevealed?: () => void;
 }) {
@@ -269,7 +268,7 @@ export const ChatBody = memo(function ChatBody({
             <div className="muted small">{i18n.t("session.loading_earlier")}</div>
           )}
           {!loadingEarlier && loadEarlierFailed && (
-            <Banner kind="err" action={onRetryEvents ? t("common.retry") : undefined} onAction={onRetryEvents}>
+            <Banner kind="err" action={onRetrySession ? i18n.t("common.retry") : undefined} onAction={onRetrySession}>
               {fetchError}
             </Banner>
           )}
@@ -288,7 +287,7 @@ export const ChatBody = memo(function ChatBody({
   const listFooter = (
     <>
       {fetchError && !timeline?.fetchErrorIsEarlier && (
-        <Banner kind="err" action={onRetryEvents ? t("common.retry") : undefined} onAction={onRetryEvents}>
+        <Banner kind="err" action={onRetrySession ? i18n.t("common.retry") : undefined} onAction={onRetrySession}>
           {fetchError}
         </Banner>
       )}
@@ -313,7 +312,6 @@ export const ChatBody = memo(function ChatBody({
   );
 
   const online = header?.computerOnline ?? true;
-  const hasSharedFiles = header?.capabilities?.supportsSharedFiles ?? false;
 
   const renderEntry = useCallback(
     (entry: TimelineRowEntry) => {
@@ -326,7 +324,6 @@ export const ChatBody = memo(function ChatBody({
             lostAt={lostAt}
             awaitingApproval={awaitingApprovalTool}
             remote={remote}
-            hasSharedFiles={hasSharedFiles}
             locale={locale}
             onTerminal={onTerminal}
             attachments={attachments}
@@ -337,7 +334,7 @@ export const ChatBody = memo(function ChatBody({
         </RowState>
       );
     },
-    [sid, online, remote, lostAt, awaitingApprovalTool, hasSharedFiles, locale, onTerminal, attachments, outboxAttachments, onRestoreText, onExpandGroup],
+    [sid, online, remote, lostAt, awaitingApprovalTool, locale, onTerminal, attachments, outboxAttachments, onRestoreText, onExpandGroup],
   );
 
   return (
@@ -422,7 +419,7 @@ export const ChatBody = memo(function ChatBody({
           connected={header?.connState === ConnState.CONNECTED}
           scroller={scroller}
           error={historyError || undefined}
-          onRetry={onRetryEvents}
+          onRetry={onRetrySession}
         />
       )}
       {(away || unseen > 0) && (

@@ -107,7 +107,6 @@ function ApprovalDock({
   approval,
   canSend,
   frame,
-  defaultDenying,
   reason,
   onReasonChange,
   onEditApprovalDeny,
@@ -119,7 +118,6 @@ function ApprovalDock({
   approval: SessionApprovalDockView;
   canSend: boolean;
   frame: Frame;
-  defaultDenying?: boolean;
   reason?: string;
   onReasonChange?: (v: string) => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
@@ -143,7 +141,7 @@ function ApprovalDock({
   if (!frame.open) {
     return <FoldedLine frame={frame} label={title} brief={approval.commandPreview.replace(/\s+/g, " ")} busy={!!cmd?.busy} />;
   }
-  const reasoning = approval.denyingOpen || !!defaultDenying;
+  const reasoning = approval.denyingOpen;
   const body = approval.body || approval.commandPreview || approval.toolName;
   return (
     <div className={"dock pending open" + (reasoning ? " reasoning" : "") + (cmd?.busy ? " submitting" : "")}>
@@ -153,7 +151,6 @@ function ApprovalDock({
         body={body}
         description={approval.description}
         truncated={approval.bodyTruncated}
-        isSkeleton={approval.isSkeleton}
         canAlwaysAllow={approval.canAlwaysAllow}
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
@@ -162,7 +159,6 @@ function ApprovalDock({
         command={cmd}
         reason={reason}
         onReasonChange={onReasonChange}
-        defaultDenying={defaultDenying}
         denyingOpen={onEditApprovalDeny ? approval.denyingOpen : undefined}
         holdOpenCard={onEditApprovalDeny ? approval.holdOpenCard : undefined}
         docked
@@ -210,6 +206,7 @@ function useQuestionState(
   const answeredLabel = renderText(q.answeredText);
   const ticked = q.draftedOptionNums;
   const sent = q.submittedOptionNums;
+  const submitLabel = renderText(q.submitButtonLabel);
   const errMsg = renderText(cmd?.errorText) || renderText(cmd?.statusText);
   const showError = hasError;
   const progress = [renderText(q.progressText) || step.header, multi ? i18n.t("dock.multiselect") : ""].filter(Boolean).join(" · ");
@@ -251,10 +248,6 @@ function useQuestionState(
       })}
     </div>
   );
-
-  const submitLabel =
-    renderText(q.submitButtonLabel) ||
-    (busy ? i18n.t("dock.submitting") : ticked.length ? i18n.t("dock.submit_selected", { count: ticked.length }) : i18n.t("dock.select_then_submit"));
 
   const submit = multi && !(showError && cmd?.frozen) && (
     <div className="btns">
@@ -488,28 +481,27 @@ function formatTrustHint(text: string) {
 function PopupDock({
   dock,
   popup,
-  agentName,
   frame,
   onTerminal,
 }: {
   dock: SessionDockView;
   popup: SessionTerminalPopupDockView;
-  agentName: string;
   frame: Frame;
   onTerminal: () => void;
 }) {
+  const qCls = "q mono";
   const title = renderText(popup.popupTitle) || renderText(dock.title);
-  const hint = renderText(popup.hint) || (popup.isTrustFolder ? i18n.t("dock.trust_folder") : "");
+  const hint = renderText(popup.hint);
   return (
     <Pending
       frame={frame}
       label={i18n.t("list_state.popup")}
       brief={title}
-      meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), i18n.t("dock.agent_waiting", { agent: agentName }))}
+      meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), renderText(dock.meta))}
       body={
         title ? (
           <>
-            <div className="q mono">{title}</div>
+            <div className={qCls}>{title}</div>
             {hint && <div className="y">{formatTrustHint(hint)}</div>}
           </>
         ) : undefined
@@ -555,7 +547,6 @@ export interface DockProps {
   height?: number;
   seenKeys?: Set<string>;
   closedKeys?: Set<string>;
-  defaultDenying?: boolean;
   reason?: string;
   onReasonChange?: (approvalId: string, v: string) => void;
   onExpand?: () => void;
@@ -583,7 +574,6 @@ export function Dock({
   height = 0,
   seenKeys,
   closedKeys,
-  defaultDenying,
   reason,
   onReasonChange,
   onExpand,
@@ -613,10 +603,19 @@ export function Dock({
   }
   const open = hasDock && !((closedKeys ?? localClosed.current).has(key));
   const activeApproval = hasDock && dock!.kind === SessionDockKind.APPROVAL && dock!.detail.case === "approval" ? dock!.detail.value : undefined;
-  const reasoning = !!activeApproval && (activeApproval.denyingOpen || !!defaultDenying);
+  const reasoning = !!activeApproval && activeApproval.denyingOpen;
   const shown = open && (reasoning || room >= DOCK_MIN_ROOM);
   const isDenyingNow = shown && reasoning;
   const externalNotice = dock?.externalResolution ? renderText(dock.externalResolution.text) : "";
+  const max = dockContentMax(room, height);
+  const style = (max === undefined ? {} : { "--content-max": `${max}px` }) as CSSProperties;
+  const noticeBanner = externalNotice && (
+    <div className="dock pending">
+      <div className="tc line" role="status">
+        <div className="k"><i />{externalNotice}</div>
+      </div>
+    </div>
+  );
 
   useEffect(() => {
     onDenyingChange?.(isDenyingNow);
@@ -631,18 +630,7 @@ export function Dock({
   const closed = closedKeys ?? localClosed.current;
 
   if (!hasDock) {
-    if (externalNotice) {
-      return (
-        <DockBox style={dockContentMax(room, height) === undefined ? {} : ({ "--content-max": `${dockContentMax(room, height)}px` } as CSSProperties)}>
-          <div className="dock pending">
-            <div className="tc line" role="status">
-              <div className="k"><i />{externalNotice}</div>
-            </div>
-          </div>
-        </DockBox>
-      );
-    }
-    return null;
+    return noticeBanner ? <DockBox style={style}>{noticeBanner}</DockBox> : null;
   }
 
   const openAsPage = () => {
@@ -666,8 +654,6 @@ export function Dock({
     },
   };
 
-  const max = dockContentMax(room, height);
-  const style = (max === undefined ? {} : { "--content-max": `${max}px` }) as CSSProperties;
   const canSend = header?.capabilities?.canSend ?? true;
 
   let card: ReactNode = null;
@@ -681,7 +667,6 @@ export function Dock({
           approval={a}
           canSend={canSend}
           frame={frame}
-          defaultDenying={defaultDenying}
           reason={reason}
           onReasonChange={onReasonChange ? (v) => onReasonChange(a.approvalId, v) : undefined}
           onEditApprovalDeny={onEditApprovalDeny}
@@ -729,7 +714,6 @@ export function Dock({
           key={dock.itemId}
           dock={dock}
           popup={dock.detail.value}
-          agentName={header?.agentName ?? ""}
           frame={frame}
           onTerminal={onTerminal}
         />
@@ -740,13 +724,7 @@ export function Dock({
   if (!card) return null;
   return (
     <DockBox style={style}>
-      {externalNotice && (
-        <div className="dock pending">
-          <div className="tc line" role="status">
-            <div className="k"><i />{externalNotice}</div>
-          </div>
-        </div>
-      )}
+      {noticeBanner}
       {card}
     </DockBox>
   );

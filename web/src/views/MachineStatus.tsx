@@ -32,7 +32,7 @@ import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { NavBar } from "../ui";
 import { DirPickerSheet } from "./Projects";
-import { Roll, flipBox, useFlipList, usePageVisible, useReducedMotion } from "./machine-status-hooks";
+import { Roll, flipBox, usePageVisible, useReducedMotion } from "./machine-status-hooks";
 
 type Go = (route: string) => void;
 type Main = "cpu" | "mem";
@@ -312,13 +312,11 @@ function DiskTile({ vm, onOpen }: { vm: MachineStatusViewModel; onOpen: () => vo
 }
 
 function Ranking({ vm, stale, main, go }: { vm: MachineStatusViewModel; stale: boolean; main: Main; go: Go }) {
-  const list = useRef<HTMLUListElement>(null);
-  useFlipList(list, useReducedMotion() ? 0 : 300);
   const top = vm.topUsage;
   if (!top || !top.rows.length) return <div className="ms-card ms-list ms-none">{renderText(top?.emptyText) || t("machine_status.no_running_sessions")}</div>;
   const byMem = main === "mem" && Number(top.rows[0].memoryBytes) > 0;
   return (
-    <ul className="ms-card ms-list" ref={list}>
+    <ul className="ms-card ms-list">
       {top.rows.map((row, i) => {
         const pct = Math.max(0, Math.min(100, Math.round((byMem ? row.memoryBarFraction : row.cpuBarFraction) * 100)));
         const primaryVal = renderText(byMem ? row.memoryValueText : row.cpuValueText);

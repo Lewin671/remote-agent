@@ -22,7 +22,7 @@ function bare(): Set<string> {
 it("styles no state or inner-part name on its own", () => {
   const scoped = [
     // StateMark kinds and other states, always written with their component: .mark.wait, .sw.off
-    "wait", "run", "idle", "off", "unread", "on", "sel", "open", "warn", "dis", "last", "stale", "offl",
+    "wait", "run", "idle", "off", "unread", "on", "sel", "open", "warn", "dis", "last", "stale",
     // inner parts of a session row and of a list row
     "gut", "sm", "row1", "pv", "mc", "s", "v", "n",
   ];
@@ -60,9 +60,11 @@ it("keeps the draft remove target at the corner, inside its cell and before its 
 // happy-dom does not lay out container queries. Assert the production CSS
 // contract here; Playwright checks actual bounds at normal/enlarged root text.
 it("stacks machine rings and cards when their container cannot fit large text", () => {
-  expect(css).toMatch(/\.ms-rings-wrap, \.ms-cards\s*\{\s*container-type: inline-size;/);
+  expect(css).toMatch(/\.ms-cards\s*\{\s*container-type: inline-size;/);
+  expect(css).toMatch(/\.set \.grp, \.rings-card\s*\{\s*container-type: inline-size;/);
   const adaptive = css.slice(css.indexOf("@container (max-width: 22rem)"));
-  expect(adaptive).toMatch(/\.ms-rings\s*\{[^}]*flex-direction: column/);
   expect(adaptive).toMatch(/\.ms-grid\s*\{[^}]*grid-template-columns: 1fr;/);
-  expect(css).toMatch(/\.ms-ring b\s*\{[^}]*font-size: 1.0625rem;/);
+  const settingsAdaptive = css.slice(css.indexOf("@container (max-width: 21rem)"));
+  expect(settingsAdaptive).toMatch(/\.rings-row\s*\{[^}]*grid-template-columns: 1fr;/);
+  expect(css).toMatch(/\.rg b\s*\{[^}]*font-size: 16px;/);
 });

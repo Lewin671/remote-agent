@@ -1,12 +1,11 @@
 import { describe, expect as want, it } from "vitest";
 import {
   checkServer,
-  concat,
   fromHex,
   hex,
   newRequestID,
-  utf8,
 } from "./crypto";
+import { concat, utf8 } from "./test/bytes";
 
 describe("web crypto helpers", () => {
   it("encodes hex, utf8, concat, and random request IDs", () => {

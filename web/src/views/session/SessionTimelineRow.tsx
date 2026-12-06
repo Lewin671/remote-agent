@@ -13,7 +13,7 @@ import { Bell, Check, ChevronDown, ChevronRight, Minus, X } from "../../icons";
 import { Markdown } from "../../markdown";
 import { type Remote } from "../../remote";
 import { Exp } from "../../ui";
-import { FileChip, FileChips } from "../Files";
+import { FileChips } from "../Files";
 import { GenCard, ImageStrip, OutboxThumbs } from "../Images";
 import { RememberDetails, useRowExpanded } from "../RowState";
 import { ScheduleText } from "../ScheduleText";
@@ -122,7 +122,6 @@ export const TimelineRow = memo(function TimelineRow({
   lostAt,
   awaitingApproval,
   remote,
-  hasSharedFiles,
   locale: _locale,
   attachments,
   outboxAttachments,
@@ -136,7 +135,6 @@ export const TimelineRow = memo(function TimelineRow({
   lostAt?: number;
   awaitingApproval: boolean;
   remote?: Remote;
-  hasSharedFiles: boolean;
   locale: string;
   attachments?: AttachmentExecutor;
   outboxAttachments?: Map<string, readonly OutboxAttachmentSummary[]>;
@@ -203,38 +201,15 @@ export const TimelineRow = memo(function TimelineRow({
           awaitingApproval={awaitingApproval}
         />
       );
-    case "toolGroup":
+    case "toolGroup": {
       return <ToolGroupView group={item.kind.value} itemSeq={item.seq} />;
-    case "sharedFiles": {
-      const sf = item.kind.value;
-      if (hasSharedFiles) {
-        return (
-          <SharedFileCards
-            remote={remote}
-            sessionId={sessionId}
-            files={sf.files}
-          />
-        );
-      }
-      return (
-        <div className="file-chips">
-          {sf.files.map((f, i) => (
-            <FileChip
-              key={f.fileId || String(i)}
-              file={{
-                name: f.displayName,
-                displayName: f.displayName,
-                nameHead: f.nameHead,
-                nameTail: f.nameTail,
-                sizeText: renderText(f.sizeText),
-              }}
-            />
-          ))}
-        </div>
-      );
     }
-    case "generatedImages":
+    case "sharedFiles": {
+      return <SharedFileCards remote={remote} sessionId={sessionId} files={item.kind.value.files} />;
+    }
+    case "generatedImages": {
       return <GenCard refs={item.kind.value.imageViews} seq={item.seq} prompt={item.kind.value.revisedPrompt} />;
+    }
     case "asyncQuestion": {
       const aq = item.kind.value;
       return (

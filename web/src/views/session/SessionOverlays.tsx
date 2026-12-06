@@ -1,5 +1,4 @@
 import * as i18n from "../../i18n";
-import { t } from "../../i18n";
 import { AgentMark } from "../../agent-mark";
 import { routeForUsage, type Go } from "../../core/host";
 import { renderText } from "../../core/text";
@@ -186,7 +185,6 @@ interface SessionOverlaysProps {
   actions?: SessionActionsView;
   title: string;
   wide: boolean;
-  exited: boolean;
   remote?: Remote;
   go?: Go;
   menu: boolean;
@@ -222,7 +220,6 @@ export function SessionOverlays({
   actions,
   title,
   wide,
-  exited,
   remote,
   go,
   menu,
@@ -287,11 +284,7 @@ export function SessionOverlays({
   const project = renderText(header?.projectName);
   const forkCmd = actions?.fork;
   const chip = header?.directChip;
-  const directActive =
-    !exited &&
-    !!header?.computerOnline &&
-    !header?.computerUnlinked &&
-    !!chip?.active;
+  const directActive = !!chip?.active;
 
   const menuActions = (actions?.menuItems ?? [])
     .filter((item) => {
@@ -459,23 +452,23 @@ export function SessionOverlays({
           <div
             className="dpop"
             role="dialog"
-            aria-label={t("transport.direct")}
+            aria-label={i18n.t("transport.direct")}
             style={popStyle}
           >
             <div className="dpop-hd">
               <StateMark kind={directActive ? "online" : "off"} />
               <span>
                 {renderText(chip?.popoverTitle) ||
-                  (directActive ? t("transport.popover_direct_title", { name: mname }) : t("transport.popover_relay_title", { name: mname }))}
+                  (directActive ? i18n.t("transport.popover_direct_title", { name: mname }) : i18n.t("transport.popover_relay_title", { name: mname }))}
               </span>
             </div>
             <p className="dpop-body">
               {renderText(chip?.popoverBody) ||
-                (directActive ? t("transport.popover_direct_body") : t("transport.popover_relay_body"))}
+                (directActive ? i18n.t("transport.popover_direct_body") : i18n.t("transport.popover_relay_body"))}
             </p>
             <div className="dpop-foot">
               <span>
-                {renderText(chip?.popoverFoot) || t("transport.popover_switched_relay")}
+                {renderText(chip?.popoverFoot) || i18n.t("transport.popover_switched_relay")}
               </span>
               {go && (
                 <button
@@ -485,7 +478,7 @@ export function SessionOverlays({
                     go(`m/${encodeURIComponent(header.machineId)}/direct`);
                   }}
                 >
-                  {t("transport.popover_settings")}
+                  {i18n.t("transport.popover_settings")}
                   <ChevronRight />
                 </button>
               )}

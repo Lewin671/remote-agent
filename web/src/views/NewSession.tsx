@@ -8,7 +8,6 @@ import {
   newSessionDraftScope,
   routeForMachineCli,
   routeForMachineSettings,
-  useAttachmentDraftView,
   useCoreHost,
   useNewSessionView,
   useProjectView,
@@ -30,7 +29,6 @@ import { DiskFullCard } from "./DiskFullCard";
 import { NewTaskModelPanel, NewTaskTools } from "./NewTaskModels";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
 
-export type { Go };
 type PickLayer = "" | "machine" | "model";
 
 const NOTICE_KIND: Record<NoticeSeverity, "" | "warn" | "err"> = {
@@ -72,7 +70,6 @@ export function NewBoxView(p: {
   onRetrySaveConfig: () => void;
   onSetPrompt: (prompt: string) => void;
   onSubmit: () => void;
-  onRetryDiskFull?: () => void;
   onAbandonStart: () => void;
   onOpenMachineSettings: (machineId: string, agent?: Agent) => void;
   onOpenDiskUsage: (machineId: string) => void;
@@ -234,7 +231,7 @@ export function NewBoxView(p: {
       );
     }
     if (n.kind === NoticeKind.DISK_FULL) {
-      return <DiskFullCard key={`disk-${idx}`} onUsage={() => p.onOpenDiskUsage(n.targetMachineId || machineId)} onRetry={p.onRetryDiskFull ?? submit} />;
+      return <DiskFullCard key={`disk-${idx}`} onUsage={() => p.onOpenDiskUsage(n.targetMachineId || machineId)} onRetry={submit} />;
     }
     const label = NOTICE_ACTION_LABEL[n.action]?.();
     const runAction = () => {
@@ -403,8 +400,6 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
   const vm = useNewSessionView(host, projectKey);
   const activeKey = vm.projectKey || projectKey;
   const scope = useMemo(() => newSessionDraftScope(activeKey), [activeKey]);
-  const draftVm = useAttachmentDraftView(host, scope);
-  const draft = vm.draft ?? draftVm.draft;
   const machineId = vm.config?.machineId ?? "";
 
   useLayoutEffect(() => {
@@ -422,7 +417,7 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
     <NewBoxView
       key={activeKey}
       vm={vm}
-      draft={draft}
+      draft={vm.draft}
       attachments={host.attachments}
       autoFocus={autoFocus}
       variant={variant}
@@ -439,7 +434,6 @@ export function NewBox({ remote, projectKey, go, autoFocus, variant = "sheet", f
       onRetrySaveConfig={() => host.newSessionRetrySaveConfig(activeKey)}
       onSetPrompt={(text) => host.draftSetText(scope, text)}
       onSubmit={() => host.newSessionSubmit(activeKey)}
-      onRetryDiskFull={() => host.newSessionSubmit(activeKey)}
       onAbandonStart={() => host.newSessionAbandonStart(activeKey)}
       onOpenMachineSettings={(machineId, agent) =>
         go(agent ? routeForMachineCli(machineId, agent) : routeForMachineSettings(machineId))

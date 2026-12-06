@@ -13,9 +13,6 @@ import { renderText } from "../core/text";
 import { Banner } from "../ui";
 import { LoaderCircle } from "../icons";
 
-export const joinLead = () => l10n.t("security.on_the_managing_client_open_settings_add_device_and");
-export const joinExistingLead = () => l10n.t("security.the_original_device_identity_keys_and_history_are_preserved");
-
 /** Joins this browser with explicit approval from an enrolled device. */
 export function Setup({
   host,
@@ -124,7 +121,9 @@ export function Setup({
           : l10n.t("security.join_account")}
       </h3>
       <p className="txt lead">
-        {vm?.isExistingRepair ? joinExistingLead() : joinLead()}
+        {vm?.isExistingRepair
+          ? l10n.t("security.the_original_device_identity_keys_and_history_are_preserved")
+          : l10n.t("security.on_the_managing_client_open_settings_add_device_and")}
       </p>
       <input
         className="field code-in"

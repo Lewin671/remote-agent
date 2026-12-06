@@ -21,8 +21,6 @@ import {
   Globe as LGlobe,
   Image as LImage,
   Info as LInfo,
-  Lock as LLock,
-  Moon as LMoon,
   Keyboard as LKeyboard,
   Laptop as LLaptop,
   CloudOff as LCloudOff,
@@ -36,7 +34,6 @@ import {
   Settings as LSettings,
   Smartphone as LSmartphone,
   Square as LSquare,
-  SquarePen as LSquarePen,
   Tablet as LTablet,
   X as LX,
   File as LFile,
@@ -83,8 +80,6 @@ export const Ellipsis = icon(LEllipsis);
 /** Adds to the message, or to the end of a list. */
 export const Plus = icon(LPlus);
 export const Paperclip = icon(LPaperclip);
-/** A new session. */
-export const SquarePen = icon(LSquarePen);
 /** Sends. */
 export const ArrowUp = icon(LArrowUp);
 /** Interrupts the turn; the one filled icon. */
@@ -117,10 +112,7 @@ export const MessageCircle = icon(LMessageCircle);
 export const Settings = icon(LSettings);
 /** A photo or video to add to a message. */
 export const ImageIcon = icon(LImage);
-/** Settings rows: account security, appearance, about;
- * info also leads a stopped task's banner. */
-export const Lock = icon(LLock);
-export const Moon = icon(LMoon);
+/** Settings info row; also leads a stopped task's banner. */
 export const Info = icon(LInfo);
 /** A computer. */
 export const Laptop = icon(LLaptop);

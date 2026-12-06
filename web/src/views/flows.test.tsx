@@ -3012,7 +3012,7 @@ it("marks a quota window as waiting for an update once its reset time passes (re
   try {
     const r = demo();
     const { QuotaPage } = await import("./Settings");
-    mount(<QuotaPage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
+    mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
     expect(host.textContent).not.toContain(message("quota.awaiting_update"));
     // The demo's 5-hour window resets in three hours; nothing else changes.
     // Jump the fake wall clock by 3 hours and advance one 60s clock tick rather
@@ -3070,7 +3070,7 @@ it("shows Claude Code's collected quota on the quota page (Go ed1a14d)", async (
   const { patchSyncState } = await import("../test/remote-fixture");
   patchSyncState(r, { machines: new Map(demoMachines(r)) });
   const { QuotaPage } = await import("./Settings");
-  mount(<QuotaPage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
+  mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
   expect(host.textContent).not.toContain(message("quota.quota_lookup_is_not_supported_yet"));
   expect(host.textContent).toContain("剩 72%");
   expect(host.textContent).toContain(message("quota.waiting", { name: "Codex" }));
@@ -3106,7 +3106,7 @@ it("renders Antigravity's quota windows grouped by family on the quota page", as
   const { patchSyncState } = await import("../test/remote-fixture");
   patchSyncState(r, { machines: new Map(demoMachines(r)) });
   const { QuotaPage } = await import("./Settings");
-  mount(<QuotaPage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
+  mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
   const labels = [...host.querySelectorAll(".label")].map((el) => el.textContent);
   expect(labels).toContain("Gemini");
   expect(labels).toContain(message("quota.third_party_models_claude_gpt_oss"));
@@ -4396,8 +4396,8 @@ describe("client names", () => {
   it("calls an unnamed client by what it runs on and asks for no name", async () => {
     const r = demo();
     await vi.waitFor(() => expect(getCoreHost(r).viewDevices().clients.length).toBeGreaterThan(0));
-    const { DevicesPage } = await import("./Settings");
-    mount(<DevicesPage remote={r} go={() => undefined} onBack={() => undefined} />);
+    const { ClientsPage } = await import("./Settings");
+    mount(<ClientsPage remote={r} go={() => undefined} onBack={() => undefined} />);
     const names = [...host.querySelectorAll(".row.client .client-info")].map((x) => x.firstChild?.textContent);
     expect(names).toEqual(["Chrome on macOS", "Android 16 · Pixel 9", "cccc0000cccc0000cccc0000cccc92de"]);
     expect(document.body.textContent).not.toContain("起个名字");
@@ -4735,7 +4735,7 @@ it("keeps a named quota warning next to its card before the received time", asyn
   const { patchSyncState } = await import("../test/remote-fixture");
   patchSyncState(r, { machines: new Map(demoMachines(r)) });
   const { QuotaPage } = await import("./Settings");
-  mount(<QuotaPage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
+  mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
   const text = host.textContent!;
   expect(text).toContain(message("quota.warning", {"name":"Claude Code","window":message("quota.days", { count: 7 })}));
   expect(text.indexOf("Claude Code · 7 天额度即将用尽")).toBeLessThan(text.indexOf("最近成功收到"));

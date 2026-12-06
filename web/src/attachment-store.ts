@@ -274,13 +274,8 @@ export class MemoryAttachmentStore implements AttachmentStore {
     this.records.set(this.recKey(bucket, key), { bucket, key, data: data.slice(), corrupt });
   }
 
-  /** Test helper: seeds a blob under an explicit ref name (e.g. orphan GC tests). */
+  /** Test helper: seeds or replaces a blob under an explicit ref name. */
   seedBlob(ref: string, blob: Blob) {
-    this.blobs.set(ref, blob);
-  }
-
-  /** Test helper: replaces a blob under an existing ref (e.g. source-changed tests). */
-  replaceBlob(ref: string, blob: Blob) {
     this.blobs.set(ref, blob);
   }
 }
@@ -381,25 +376,24 @@ async function writeEncryptedBlobToOpfs(
   key: CryptoKey,
   owner: string,
 ): Promise<void> {
+  const writeTo = async (handle: FileSystemFileHandle, cleanupName: string) => {
+    const w = await handle.createWritable({ keepExistingData: false });
+    try {
+      await writeEncryptedStreamToWritable(w, blob, name, key, owner);
+      await w.close();
+    } catch (err) {
+      try { await w.abort(); } catch { /* ignore */ }
+      await removeQuiet(dir, cleanupName);
+      throw err;
+    }
+  };
   const tmpName = `${name}.tmp`;
   const targetHandle = await dir.getFileHandle(tmpName, { create: true });
   if (typeof targetHandle.createWritable !== "function") {
     await removeQuiet(dir, tmpName);
     throw new Error("OPFS createWritable unavailable");
   }
-  const w = await targetHandle.createWritable({ keepExistingData: false });
-  try {
-    await writeEncryptedStreamToWritable(w, blob, name, key, owner);
-    await w.close();
-  } catch (err) {
-    try {
-      await w.abort();
-    } catch {
-      /* ignore */
-    }
-    await removeQuiet(dir, tmpName);
-    throw err;
-  }
+  await writeTo(targetHandle, tmpName);
   const movable = targetHandle as FileSystemFileHandle & { move?: (newName: string) => Promise<void> };
   if (typeof movable.move === "function") {
     await removeQuiet(dir, name);
@@ -407,19 +401,8 @@ async function writeEncryptedBlobToOpfs(
     return;
   }
   // Fallback if OPFS move() is unavailable: write directly into final name.
-  const finalHandle = await dir.getFileHandle(name, { create: true });
-  const fw = await finalHandle.createWritable({ keepExistingData: false });
   try {
-    await writeEncryptedStreamToWritable(fw, blob, name, key, owner);
-    await fw.close();
-  } catch (err) {
-    try {
-      await fw.abort();
-    } catch {
-      /* ignore */
-    }
-    await removeQuiet(dir, name);
-    throw err;
+    await writeTo(await dir.getFileHandle(name, { create: true }), name);
   } finally {
     await removeQuiet(dir, tmpName);
   }

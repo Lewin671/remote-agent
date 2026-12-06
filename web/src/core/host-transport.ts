@@ -1,10 +1,10 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
+import { errorMessage } from "../crypto";
 import * as l10n from "../i18n";
 import { PEER_PROTOCOL_VERSION } from "../protocol";
-import type { Remote } from "../remote";
-import { errorMessage, routeForProject, type Go } from "./host-routes";
-import type { SecurityClient } from "./security-client";
-import type { WebSecurityExecutor } from "./security-executor";
+import type { DirectExecutor } from "../transport/direct-executor";
+import { routeForProject } from "./host-routes";
+import type { CoreHost } from "./host";
 import {
   CommandOutcomeEventSchema,
   OutcomeSource,
@@ -16,45 +16,25 @@ import {
   type CacheWriteEffect,
   type CommandOutcomeEvent,
   type DispatchCommandEffect,
-  type Event,
-  type NavigationEvent,
   type SecurityEffect,
-  type SettingsEvent,
   type StreamClosedEvent,
   type TransportEffect,
-  type TransportEvent,
 } from "../gen/remoteagent/core/v1/app_pb";
+import { ConnBannerKind } from "../gen/remoteagent/core/v1/connection_view_pb";
+import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
-  ConnBannerKind,
-  type ConnectionViewModel,
-} from "../gen/remoteagent/core/v1/connection_view_pb";
-import { ConnState, type HomeViewModel } from "../gen/remoteagent/core/v1/home_view_pb";
-import {
-  MachineChartKind,
   MachinePollMode,
-  MachineStatusCleanupEventSchema,
   MachineStatusPollTickEventSchema,
-  MachineStatusRetryEventSchema,
-  MachineStatusScrubEventSchema,
-  MachineStatusTabEventSchema,
   MachineStatusWatchEventSchema,
-  MachineUsageTab,
   type PrepareCleanupSessionEffect,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
 import {
   PushRpcActionSchema,
   RefreshDevicesActionSchema,
   StreamRawFrameEventSchema,
-  TerminalCloseActionSchema,
-  TerminalConfirmRebuildActionSchema,
-  TerminalInboundBytesEventSchema,
-  TerminalInputActionSchema,
-  TerminalOpenActionSchema,
-  TerminalSocketEventSchema,
   type PushRpcResultEffect,
   type RelayRpcCancelEffect,
   type RelayRpcEffect,
-  type SessionImageLoadedEffect,
   type TerminalCloseSocketEffect,
   type TerminalDeliverOutputEffect,
   type TerminalOpenSocketEffect,
@@ -71,21 +51,12 @@ import type {
   SecurityStatusChangedEffect,
   SecurityTokenUpdatedEffect,
 } from "../gen/remoteagent/core/v1/security_pb";
-import type { SessionViewModel } from "../gen/remoteagent/core/v1/session_view_pb";
 import {
-  ConnCheckStartEventSchema,
-  ConnCheckStopEventSchema,
   ConnProbeState,
-  MachineSettingsOpenEventSchema,
-  MachineSettingsSelectAgentEventSchema,
-  ToggleMachineAgentEventSchema,
   UpdateDirectPreferenceEventSchema,
-  UpdateMachineAgentDefaultsEventSchema,
-  UpdateMachineDaemonSettingsEventSchema,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
   TerminalHistoryEventKind,
-  TerminalHistoryEventSchema,
   TerminalHistoryPhase,
   TerminalHistoryStatus,
   TerminalRunWidth,
@@ -98,61 +69,15 @@ import {
 import {
   DirectPreferenceEntrySchema,
   DirectPreferencesLoadedEventSchema,
-  DirectRefreshDiagnosticsActionSchema,
   DirectRetryNowActionSchema,
   TerminalStreamEventKind,
-  TerminalStreamEventSchema,
   TransportConfigEventSchema,
-  type DirectDcCancelSendEffect,
-  type DirectDcReadStatsEffect,
-  type DirectDcSendMessageEffect,
-  type DirectPcAddCandidatesEffect,
-  type DirectPcCloseEffect,
-  type DirectPcConfirmEffect,
-  type DirectPcCreateEffect,
-  type DirectPcDescribeEffect,
-  type DirectPcSendProbeEffect,
-  type DirectPcSetRemoteEffect,
   type DirectPreferenceEntry,
-  type DirectSignalSendEffect,
 } from "../gen/remoteagent/core/v1/transport_pb";
-import type { Agent, ApprovalMode } from "../gen/remoteagent/v1/event_pb";
 
 export interface StreamLegCallbacks {
   onRawFrame(legId: bigint, rawServerFrame: Uint8Array<ArrayBuffer>): void;
   onClosed(legId: bigint, info: Partial<Omit<StreamClosedEvent, "$typeName" | "legId">>): void;
-}
-
-export interface HostBridge {
-  start(): void;
-  stop(): void;
-  setForeground(active: boolean): void;
-  setNetwork(available: boolean, signature?: string): void;
-  reconnectNow(networkChanged?: boolean): void;
-  loadMoreSessions(): Promise<boolean>;
-  retryList(): void;
-  retryPrefs(): void;
-  retrySession(sessionId: string): void;
-  refreshDevices(): Promise<void>;
-  pushRpc(req: Omit<MessageInitShape<typeof PushRpcActionSchema>, "opId">): Promise<PushRpcResultEffect>;
-  fetchSessionImage(
-    sessionId: string,
-    imageId: string,
-    machineId?: string,
-    cachedEnvelope?: Uint8Array<ArrayBuffer>,
-  ): Promise<SessionImageLoadedEffect>;
-  terminalOpen(opId: bigint, sessionId: string, machineId: string, terminalId: string): void;
-  terminalClose(streamId: string, opId?: bigint): void;
-  terminalSocket(ev: MessageInitShape<typeof TerminalSocketEventSchema>): void;
-  terminalInboundBytes(streamId: string, rawEnvelope: Uint8Array<ArrayBuffer>): void;
-  terminalInput(req: MessageInitShape<typeof TerminalInputActionSchema>): void;
-  terminalConfirmRebuild(streamId: string): void;
-  readonly securityClient: SecurityClient;
-  dispatchEvent(ev: Event, onProcessed?: () => void): void;
-  subscribe(target: ScreenTarget, fn: () => void): () => void;
-  viewConnection(): ConnectionViewModel;
-  viewHome(endedLimit?: number): HomeViewModel;
-  viewSession(sessionId: string): SessionViewModel;
 }
 
 export interface CoreExecutor {
@@ -175,7 +100,7 @@ export interface CoreExecutor {
     beforeSeq?: bigint,
   ): Promise<CacheEventsLoadedEvent>;
   prepareCacheWrite?(eff: CacheWriteEffect): (() => Promise<void>) | undefined;
-  writeCache(eff: CacheWriteEffect): Promise<void>;
+  writeCache?(eff: CacheWriteEffect): Promise<void>;
   deleteCache(eff: CacheDeleteEffect): Promise<void>;
   relayRpc?(eff: RelayRpcEffect): void;
   relayRpcCancel?(eff: RelayRpcCancelEffect): void;
@@ -190,58 +115,12 @@ export interface CoreExecutor {
   securityEffect?(eff: SecurityEffect["effect"] | TransportEffect["effect"]): void;
   securityTokenUpdated?(eff: SecurityTokenUpdatedEffect): void;
   securityStatusChanged?(eff: SecurityStatusChangedEffect): void;
-  directSignalSend?(eff: DirectSignalSendEffect): void;
-  directPcCreate?(eff: DirectPcCreateEffect): void;
-  directPcDescribe?(eff: DirectPcDescribeEffect): void;
-  directPcSetRemote?(eff: DirectPcSetRemoteEffect): void;
-  directPcAddCandidates?(eff: DirectPcAddCandidatesEffect): void;
-  directPcConfirm?(eff: DirectPcConfirmEffect): void;
-  directPcClose?(eff: DirectPcCloseEffect): void;
-  directPcSendProbe?(eff: DirectPcSendProbeEffect): void;
-  directDcReadStats?(eff: DirectDcReadStatsEffect): void;
-  directDcSendMessage?(eff: DirectDcSendMessageEffect): void;
-  directDcCancelSend?(eff: DirectDcCancelSendEffect): void;
+  readonly directExec?: DirectExecutor;
   terminalRelaySend?(eff: TerminalRelaySendEffect): void;
   terminalOpenSocket?(eff: TerminalOpenSocketEffect): void;
   terminalCloseSocket?(eff: TerminalCloseSocketEffect): void;
   terminalDeliverOutput?(eff: TerminalDeliverOutputEffect): void;
   terminalStateChanged?(eff: TerminalStateChangedEffect): void;
-}
-
-export interface HostTransportContext {
-  isClosed(): boolean;
-  isStarted(): boolean;
-  getRemote(): Remote | undefined;
-  getExecutor(): CoreExecutor | undefined;
-  getOwnSecExec(): WebSecurityExecutor | undefined;
-  getSecurityClient(): SecurityClient;
-  getGo(): Go | undefined;
-  dispatchTransport(event: TransportEvent["event"], onProcessed?: () => void): void;
-  dispatchSettings(event: SettingsEvent["event"], onProcessed?: () => void): void;
-  dispatchNavigation(event: NavigationEvent["event"], onProcessed?: () => void): void;
-  dispatch(ev: Event, onProcessed?: () => void): void;
-  subscribe(target: ScreenTarget, fn: () => void): () => void;
-  ensureSecurityConfigured(): void;
-  bumpExtra(): void;
-  appendNewSessionPrompt(projectKey: string, prompt: string): void;
-  start(): void;
-  stop(): void;
-  setForeground(active: boolean): void;
-  setNetwork(available: boolean, signature?: string): void;
-  reconnectNow(): void;
-  loadMoreSessions(): Promise<boolean>;
-  retryList(): void;
-  retryPrefs(): void;
-  retrySession(sessionId: string): void;
-  fetchSessionImage(
-    sessionId: string,
-    imageId: string,
-    machineId?: string,
-    cachedEnvelope?: Uint8Array<ArrayBuffer>,
-  ): Promise<SessionImageLoadedEffect>;
-  viewConnection(): ConnectionViewModel;
-  viewHome(endedLimit?: number): HomeViewModel;
-  viewSession(sessionId: string): SessionViewModel;
 }
 
 /**
@@ -264,65 +143,20 @@ export class HostTransportBridge {
     { resolve: (eff: PushRpcResultEffect) => void; reject: (err: Error) => void }
   >();
 
-  constructor(private readonly ctx: HostTransportContext) {}
-
-  bindRemoteBridge(remote: Remote): void {
-    remote.attachHost({
-      start: () => this.ctx.start(),
-      stop: () => this.ctx.stop(),
-      setForeground: (active) => this.ctx.setForeground(active),
-      setNetwork: (available, signature) => this.ctx.setNetwork(available, signature),
-      reconnectNow: () => this.ctx.reconnectNow(),
-      loadMoreSessions: () => this.ctx.loadMoreSessions(),
-      retryList: () => this.ctx.retryList(),
-      retryPrefs: () => this.ctx.retryPrefs(),
-      retrySession: (sid) => this.ctx.retrySession(sid),
-      refreshDevices: () => this.refreshDevices(),
-      pushRpc: (req) => this.pushRpc(req),
-      fetchSessionImage: (sid, imageId, machineId, cachedEnvelope) =>
-        this.ctx.fetchSessionImage(sid, imageId, machineId, cachedEnvelope),
-      terminalOpen: (opId, sessionId, machineId, terminalId) =>
-        this.ctx.dispatchTransport({
-          case: "terminalOpen",
-          value: create(TerminalOpenActionSchema, { opId, sessionId, machineId, terminalId }),
-        }),
-      terminalClose: (streamId, opId = 0n) =>
-        this.ctx.dispatchTransport({ case: "terminalClose", value: create(TerminalCloseActionSchema, { streamId, opId }) }),
-      terminalSocket: (ev) =>
-        this.ctx.dispatchTransport({ case: "terminalSocket", value: create(TerminalSocketEventSchema, ev) }),
-      terminalInboundBytes: (streamId, rawEnvelope) =>
-        this.ctx.dispatchTransport({
-          case: "terminalInboundBytes",
-          value: create(TerminalInboundBytesEventSchema, { streamId, rawEnvelope }),
-        }),
-      terminalInput: (req) =>
-        this.ctx.dispatchTransport({ case: "terminalInput", value: create(TerminalInputActionSchema, req) }),
-      terminalConfirmRebuild: (streamId) =>
-        this.ctx.dispatchTransport({
-          case: "terminalConfirmRebuild",
-          value: create(TerminalConfirmRebuildActionSchema, { streamId }),
-        }),
-      securityClient: this.ctx.getSecurityClient(),
-      dispatchEvent: (ev, onProcessed) => this.ctx.dispatch(ev, onProcessed),
-      subscribe: (target, fn) => this.ctx.subscribe(target, fn),
-      viewConnection: () => this.ctx.viewConnection(),
-      viewHome: (endedLimit) => this.ctx.viewHome(endedLimit),
-      viewSession: (sid) => this.ctx.viewSession(sid),
-    });
-  }
+  constructor(private readonly host: CoreHost) {}
 
   emitStartupTransportConfig(): void {
     const storedPrefs = this.readStoredDirectPreferences();
     if (storedPrefs.length > 0) {
-      this.ctx.dispatchTransport({
+      this.host.dispatchTransport({
         case: "directPreferencesLoaded",
         value: create(DirectPreferencesLoadedEventSchema, { entries: storedPrefs }),
       });
     }
-    const remote = this.ctx.getRemote();
+    const remote = this.host.remote;
     const serverHost = remote ? new URL(remote.account.server).hostname : "localhost";
     const configuredStun = import.meta.env.VITE_DIRECT_STUN_URL ?? "";
-    this.ctx.dispatchTransport({
+    this.host.dispatchTransport({
       case: "transportConfig",
       value: create(TransportConfigEventSchema, {
         supported: typeof RTCPeerConnection !== "undefined",
@@ -369,8 +203,8 @@ export class HostTransportBridge {
   // --- Relay RPC, Push RPC & Device Refresh ---
 
   refreshDevices(): Promise<void> {
-    if (this.ctx.isClosed()) return Promise.resolve();
-    this.ctx.ensureSecurityConfigured();
+    if (this.host.isClosed) return Promise.resolve();
+    this.host.storage.ensureSecurityConfigured();
     return new Promise<void>((resolve) => {
       let done = false;
       const finish = () => {
@@ -380,145 +214,48 @@ export class HostTransportBridge {
         unsub();
         resolve();
       };
-      const unsub = this.ctx.subscribe(ScreenTarget.DEVICES, finish);
+      const unsub = this.host.subscribe(ScreenTarget.DEVICES, finish);
       const timer = setTimeout(finish, 15_000);
-      this.ctx.dispatchTransport({ case: "refreshDevices", value: create(RefreshDevicesActionSchema) });
+      this.host.dispatchTransport({ case: "refreshDevices", value: create(RefreshDevicesActionSchema) });
     });
   }
 
   pushRpc(req: Omit<MessageInitShape<typeof PushRpcActionSchema>, "opId">): Promise<PushRpcResultEffect> {
-    if (this.ctx.isClosed()) return Promise.reject(new Error("closed"));
+    if (this.host.isClosed) return Promise.reject(new Error("closed"));
     const opId = this.nextPushRpcOpId++;
     return new Promise<PushRpcResultEffect>((resolve, reject) => {
       this.pushRpcWaiters.set(opId, { resolve, reject });
-      this.ctx.dispatchTransport({
+      this.host.dispatchTransport({
         case: "pushRpc",
         value: create(PushRpcActionSchema, { ...req, opId } as MessageInitShape<typeof PushRpcActionSchema>),
       });
     });
   }
 
-  // --- Machine Status, Settings & ConnCheck ---
+  // --- Machine Status & Direct Preferences ---
 
   onCleanupPicker(fn: (eff: PrepareCleanupSessionEffect) => void): () => void {
     this.cleanupPickerListeners.add(fn);
-    return () => {
-      this.cleanupPickerListeners.delete(fn);
-    };
+    return () => { this.cleanupPickerListeners.delete(fn); };
   }
 
   watchMachineStatus(machineId: string, mode: MachinePollMode): () => void {
-    if (!machineId || mode === MachinePollMode.OFF || this.ctx.isClosed()) return () => {};
+    if (!machineId || mode === MachinePollMode.OFF || this.host.isClosed) return () => {};
     const watcherId = String(this.nextMachineWatcherId++);
-    this.ctx.dispatchSettings({
+    this.host.dispatchSettings({
       case: "machineStatusWatch",
       value: create(MachineStatusWatchEventSchema, { machineId, visible: true, mode, watcherId }),
     });
     let released = false;
     return () => {
-      if (released || this.ctx.isClosed()) return;
+      if (released || this.host.isClosed) return;
       released = true;
-      this.ctx.dispatchSettings({
+      this.host.dispatchSettings({
         case: "machineStatusWatch",
         value: create(MachineStatusWatchEventSchema, { machineId, visible: false, mode: MachinePollMode.OFF, watcherId }),
       });
     };
   }
-
-  retryMachineStatus(machineId: string): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({ case: "machineStatusRetry", value: create(MachineStatusRetryEventSchema, { machineId }) });
-    }
-  }
-
-  selectMachineStatusTab(machineId: string, tab: MachineUsageTab): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({ case: "machineStatusTab", value: create(MachineStatusTabEventSchema, { machineId, tab }) });
-    }
-  }
-
-  scrubMachineStatus(machineId: string, kind: MachineChartKind, pointIndex: number, clear = false): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({
-        case: "machineStatusScrub",
-        value: create(MachineStatusScrubEventSchema, { machineId, kind, pointIndex, clear }),
-      });
-    }
-  }
-
-  cleanupMachineStatus(machineId: string): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) });
-    }
-  }
-
-  machineSettingsOpen(machineId: string): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) });
-    }
-  }
-
-  machineSettingsSelectAgent(machineId: string, agent: Agent): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({
-        case: "machineSettingsSelectAgent",
-        value: create(MachineSettingsSelectAgentEventSchema, { machineId, agent }),
-      });
-    }
-  }
-
-  toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({
-        case: "toggleMachineAgent",
-        value: create(ToggleMachineAgentEventSchema, { machineId, agent, enabled }),
-      });
-    }
-  }
-
-  updateMachineAgentDefaults(
-    machineId: string,
-    agent: Agent,
-    patch: { model?: string; effort?: string; mode?: ApprovalMode },
-  ): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({
-        case: "updateMachineAgentDefaults",
-        value: create(UpdateMachineAgentDefaultsEventSchema, { machineId, agent, ...patch }),
-      });
-    }
-  }
-
-  updateMachineDaemonSettings(
-    machineId: string,
-    patch: {
-      approvalTimeoutSeconds?: number;
-      idleCloseMinutes?: number;
-      imageUploadQuotaBytes?: bigint;
-      cleanImages?: boolean;
-    },
-  ): void {
-    if (machineId && !this.ctx.isClosed()) {
-      this.ctx.dispatchSettings({
-        case: "updateMachineDaemonSettings",
-        value: create(UpdateMachineDaemonSettingsEventSchema, {
-          machineId,
-          ...patch,
-          cleanImages: !!patch.cleanImages,
-        }),
-      });
-    }
-  }
-
-  startConnCheck(): void {
-    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "connCheckStart", value: create(ConnCheckStartEventSchema) });
-  }
-
-  stopConnCheck(): void {
-    if (!this.ctx.isClosed()) this.ctx.dispatchSettings({ case: "connCheckStop", value: create(ConnCheckStopEventSchema) });
-  }
-
-  // --- WebRTC Direct & Terminal Pipe ---
 
   directError(machineId: string): string {
     return this.directToggleErrors.get(machineId) ?? "";
@@ -528,11 +265,11 @@ export class HostTransportBridge {
     if ((this.directToggleErrors.get(machineId) ?? "") === error) return;
     if (error) this.directToggleErrors.set(machineId, error);
     else this.directToggleErrors.delete(machineId);
-    this.ctx.bumpExtra();
+    this.host.bumpExtra();
   }
 
   private directPrefPrefix(): string {
-    const acct = this.ctx.getRemote()?.account;
+    const acct = this.host.remote?.account;
     return `remote-agent-direct:${acct?.server ?? "local"}:${acct?.deviceId ?? "local"}:`;
   }
 
@@ -564,16 +301,16 @@ export class HostTransportBridge {
   }
 
   updateDirectPreference(machineId: string, enabled: boolean): void {
-    if (!machineId || this.ctx.isClosed()) return;
+    if (!machineId || this.host.isClosed) return;
     this.setDirectError(machineId, "");
-    this.ctx.dispatchSettings({
+    this.host.dispatchSettings({
       case: "updateDirectPreference",
       value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled }),
     });
   }
 
   retryDirectNow(machineId: string): Promise<boolean> {
-    if (!machineId || this.ctx.isClosed() || !this.ctx.isStarted()) return Promise.resolve(false);
+    if (!machineId || this.host.isClosed || !this.host.isStarted) return Promise.resolve(false);
     return new Promise<boolean>((resolve) => {
       let list = this.retryNowWaiters.get(machineId);
       if (!list) {
@@ -581,67 +318,32 @@ export class HostTransportBridge {
         this.retryNowWaiters.set(machineId, list);
       }
       list.push(resolve);
-      this.ctx.dispatchTransport({ case: "directRetryNow", value: create(DirectRetryNowActionSchema, { machineId }) });
+      this.host.dispatchTransport({ case: "directRetryNow", value: create(DirectRetryNowActionSchema, { machineId }) });
     });
   }
 
-  refreshDirectDiagnostics(machineId: string): void {
-    if (machineId && !this.ctx.isClosed() && this.ctx.isStarted()) {
-      this.ctx.dispatchTransport({
-        case: "directRefreshDiagnostics",
-        value: create(DirectRefreshDiagnosticsActionSchema, { machineId }),
-      });
-    }
-  }
-
-  sendTerminalStream(terminalId: string, kind: TerminalStreamEventKind, opened: boolean): void {
-    if (terminalId && !this.ctx.isClosed()) {
-      this.ctx.dispatchTransport({ case: "terminalStream", value: create(TerminalStreamEventSchema, { terminalId, kind, opened }) });
-    }
+  private registerTerminalListener<T>(map: Map<string, T>, terminalId: string, fn: T): () => void {
+    map.set(terminalId, fn);
+    return () => { if (map.get(terminalId) === fn) map.delete(terminalId); };
   }
 
   onTerminalReopen(terminalId: string, fn: () => void): () => void {
-    this.terminalReopenListeners.set(terminalId, fn);
-    return () => {
-      if (this.terminalReopenListeners.get(terminalId) === fn) this.terminalReopenListeners.delete(terminalId);
-    };
+    return this.registerTerminalListener(this.terminalReopenListeners, terminalId, fn);
   }
 
-  sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void {
-    if (terminalId && !this.ctx.isClosed()) {
-      this.ctx.dispatchTransport({
-        case: "terminalHistory",
-        value: create(TerminalHistoryEventSchema, { terminalId, kind, rawPage }),
-      });
-    }
-  }
-
-  onTerminalHistorySendRequest(
-    terminalId: string,
-    fn: (req: TerminalHistorySendRequestEffect) => void,
-  ): () => void {
-    this.terminalHistoryRequestListeners.set(terminalId, fn);
-    return () => {
-      if (this.terminalHistoryRequestListeners.get(terminalId) === fn) {
-        this.terminalHistoryRequestListeners.delete(terminalId);
-      }
-    };
+  onTerminalHistorySendRequest(terminalId: string, fn: (req: TerminalHistorySendRequestEffect) => void): () => void {
+    return this.registerTerminalListener(this.terminalHistoryRequestListeners, terminalId, fn);
   }
 
   onTerminalHistoryUpdated(terminalId: string, fn: (upd: TerminalHistoryUpdatedEffect) => void): () => void {
-    this.terminalHistoryUpdatedListeners.set(terminalId, fn);
-    return () => {
-      if (this.terminalHistoryUpdatedListeners.get(terminalId) === fn) {
-        this.terminalHistoryUpdatedListeners.delete(terminalId);
-      }
-    };
+    return this.registerTerminalListener(this.terminalHistoryUpdatedListeners, terminalId, fn);
   }
 
   // --- Transport Effect Handler ---
 
   handleEffect(transport: TransportEffect): boolean {
     const val = transport.effect;
-    const exec = this.ctx.getExecutor();
+    const exec = this.host.executor;
     switch (val.case) {
       case "openStream":
         exec?.openStreamLeg(
@@ -649,14 +351,14 @@ export class HostTransportBridge {
           val.value.token,
           {
             onRawFrame: (id, rawServerFrame) =>
-              !this.ctx.isClosed() &&
-              this.ctx.dispatchTransport({
+              !this.host.isClosed &&
+              this.host.dispatchTransport({
                 case: "streamRawFrame",
                 value: create(StreamRawFrameEventSchema, { legId: id, rawServerFrame }),
               }),
             onClosed: (id, info) =>
-              !this.ctx.isClosed() &&
-              this.ctx.dispatchTransport({ case: "streamClosed", value: create(StreamClosedEventSchema, { legId: id, ...info }) }),
+              !this.host.isClosed &&
+              this.host.dispatchTransport({ case: "streamClosed", value: create(StreamClosedEventSchema, { legId: id, ...info }) }),
           },
           val.value.helloFrame.byteLength > 0 ? new Uint8Array(val.value.helloFrame) : undefined,
         );
@@ -667,7 +369,7 @@ export class HostTransportBridge {
         return true;
 
       case "relayRpc": {
-        const ownSec = this.ctx.getOwnSecExec();
+        const ownSec = this.host.storage.ownSecExec;
         if (exec?.relayRpc) exec.relayRpc(val.value);
         else if (exec?.securityEffect) exec.securityEffect(val);
         else if (ownSec) void ownSec.relayRpc(val.value);
@@ -675,7 +377,7 @@ export class HostTransportBridge {
       }
 
       case "relayRpcCancel": {
-        const ownSec = this.ctx.getOwnSecExec();
+        const ownSec = this.host.storage.ownSecExec;
         if (exec?.relayRpcCancel) exec.relayRpcCancel(val.value);
         else if (exec?.securityEffect) exec.securityEffect(val);
         else if (ownSec) ownSec.relayRpcCancel(val.value);
@@ -696,7 +398,7 @@ export class HostTransportBridge {
       case "dispatchCommand": {
         const cmdEff = val.value;
         if (!exec?.executeCommandAttempt) {
-          this.ctx.dispatchTransport({
+          this.host.dispatchTransport({
             case: "commandOutcome",
             value: create(CommandOutcomeEventSchema, {
               requestId: cmdEff.requestId,
@@ -711,12 +413,12 @@ export class HostTransportBridge {
         }
         void exec.executeCommandAttempt(cmdEff).then(
           (value) => {
-            if (!this.ctx.isClosed()) this.ctx.dispatchTransport({ case: "commandOutcome", value });
+            if (!this.host.isClosed) this.host.dispatchTransport({ case: "commandOutcome", value });
           },
           (err) => {
-            if (this.ctx.isClosed()) return;
+            if (this.host.isClosed) return;
             const c = err as { code?: string; outcome?: string };
-            this.ctx.dispatchTransport({
+            this.host.dispatchTransport({
               case: "commandOutcome",
               value: create(CommandOutcomeEventSchema, {
                 requestId: cmdEff.requestId,
@@ -739,13 +441,13 @@ export class HostTransportBridge {
           clearTimeout(prev.handle);
           this.machinePollTimers.delete(machineId);
         }
-        if (!cancel && !this.ctx.isClosed()) {
+        if (!cancel && !this.host.isClosed) {
           const handle = setTimeout(() => {
             const cur = this.machinePollTimers.get(machineId);
             if (!cur || cur.generation !== generation) return;
             this.machinePollTimers.delete(machineId);
-            if (!this.ctx.isClosed()) {
-              this.ctx.dispatchSettings({
+            if (!this.host.isClosed) {
+              this.host.dispatchSettings({
                 case: "machineStatusPollTick",
                 value: create(MachineStatusPollTickEventSchema, { machineId, generation }),
               });
@@ -762,14 +464,14 @@ export class HostTransportBridge {
           for (const fn of [...this.cleanupPickerListeners]) fn(eff);
           return true;
         }
-        const remote = this.ctx.getRemote();
+        const remote = this.host.remote;
         if (eff.projectKey && remote) {
           const prompt = l10n.t("machine_status.cleanup_prompt");
-          this.ctx.appendNewSessionPrompt(eff.projectKey, prompt);
+          this.host.appendNewSessionPrompt(eff.projectKey, prompt);
           if (eff.machineId) remote.draftMachines.set(eff.projectKey, eff.machineId);
           remote.focusProject = eff.projectKey;
           remote.touch();
-          this.ctx.getGo()?.(routeForProject(eff.projectKey));
+          this.host.navigator?.(routeForProject(eff.projectKey));
         }
         return true;
       }
@@ -777,68 +479,34 @@ export class HostTransportBridge {
       case "directPreference": {
         const { machineId, enabled } = val.value;
         if (this.revertingDirect.delete(machineId)) return true;
-        const onFail = (err: unknown) => {
-          if (this.ctx.isClosed()) return;
-          this.setDirectError(machineId, errorMessage(err));
-          this.revertingDirect.add(machineId);
-          this.ctx.dispatchSettings({
-            case: "updateDirectPreference",
-            value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled: !enabled }),
-          });
-        };
         try {
           if (typeof localStorage !== "undefined") {
             localStorage.setItem(this.directPrefKey(machineId), enabled ? "auto" : "off");
           }
         } catch (err) {
-          onFail(err);
+          if (!this.host.isClosed) {
+            this.setDirectError(machineId, errorMessage(err));
+            this.revertingDirect.add(machineId);
+            this.host.dispatchSettings({
+              case: "updateDirectPreference",
+              value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled: !enabled }),
+            });
+          }
         }
         return true;
       }
 
-      case "directSignalSend":
-        exec?.directSignalSend?.(val.value);
-        return true;
-
-      case "directPcCreate":
-        exec?.directPcCreate?.(val.value);
-        return true;
-
-      case "directPcDescribe":
-        exec?.directPcDescribe?.(val.value);
-        return true;
-
-      case "directPcSetRemote":
-        exec?.directPcSetRemote?.(val.value);
-        return true;
-
-      case "directPcAddCandidates":
-        exec?.directPcAddCandidates?.(val.value);
-        return true;
-
-      case "directPcConfirm":
-        exec?.directPcConfirm?.(val.value);
-        return true;
-
-      case "directPcClose":
-        exec?.directPcClose?.(val.value);
-        return true;
-
-      case "directPcSendProbe":
-        exec?.directPcSendProbe?.(val.value);
-        return true;
-
-      case "directDcReadStats":
-        exec?.directDcReadStats?.(val.value);
-        return true;
-
-      case "directDcSendMessage":
-        exec?.directDcSendMessage?.(val.value);
-        return true;
-
-      case "directDcCancelSend":
-        exec?.directDcCancelSend?.(val.value);
-        return true;
+      case "directSignalSend": exec?.directExec?.signalSend(val.value); return true;
+      case "directPcCreate": exec?.directExec?.pcCreate(val.value); return true;
+      case "directPcDescribe": void exec?.directExec?.pcDescribe(val.value); return true;
+      case "directPcSetRemote": void exec?.directExec?.pcSetRemote(val.value); return true;
+      case "directPcAddCandidates": void exec?.directExec?.pcAddCandidates(val.value); return true;
+      case "directPcConfirm": exec?.directExec?.pcConfirm(val.value); return true;
+      case "directPcClose": exec?.directExec?.pcClose(val.value); return true;
+      case "directPcSendProbe": exec?.directExec?.pcSendProbe(val.value); return true;
+      case "directDcReadStats": void exec?.directExec?.dcReadStats(val.value); return true;
+      case "directDcSendMessage": exec?.directExec?.dcSendMessage(val.value); return true;
+      case "directDcCancelSend": exec?.directExec?.dcCancelSend(val.value); return true;
 
       case "directRetryNowResult": {
         const list = this.retryNowWaiters.get(val.value.machineId);
@@ -850,37 +518,14 @@ export class HostTransportBridge {
         return true;
       }
 
-      case "terminalReopen":
-        this.terminalReopenListeners.get(val.value.terminalId)?.();
-        return true;
-
-      case "terminalHistorySendRequest":
-        this.terminalHistoryRequestListeners.get(val.value.terminalId)?.(val.value);
-        return true;
-
-      case "terminalHistoryUpdated":
-        this.terminalHistoryUpdatedListeners.get(val.value.terminalId)?.(val.value);
-        return true;
-
-      case "terminalRelaySend":
-        exec?.terminalRelaySend?.(val.value);
-        return true;
-
-      case "terminalOpenSocket":
-        exec?.terminalOpenSocket?.(val.value);
-        return true;
-
-      case "terminalCloseSocket":
-        exec?.terminalCloseSocket?.(val.value);
-        return true;
-
-      case "terminalDeliverOutput":
-        exec?.terminalDeliverOutput?.(val.value);
-        return true;
-
-      case "terminalStateChanged":
-        exec?.terminalStateChanged?.(val.value);
-        return true;
+      case "terminalReopen": this.terminalReopenListeners.get(val.value.terminalId)?.(); return true;
+      case "terminalHistorySendRequest": this.terminalHistoryRequestListeners.get(val.value.terminalId)?.(val.value); return true;
+      case "terminalHistoryUpdated": this.terminalHistoryUpdatedListeners.get(val.value.terminalId)?.(val.value); return true;
+      case "terminalRelaySend": exec?.terminalRelaySend?.(val.value); return true;
+      case "terminalOpenSocket": exec?.terminalOpenSocket?.(val.value); return true;
+      case "terminalCloseSocket": exec?.terminalCloseSocket?.(val.value); return true;
+      case "terminalDeliverOutput": exec?.terminalDeliverOutput?.(val.value); return true;
+      case "terminalStateChanged": exec?.terminalStateChanged?.(val.value); return true;
 
       default:
         return false;

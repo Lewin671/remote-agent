@@ -4,7 +4,7 @@ import * as i18n from "./i18n";
 
 import { useEffect, useRef, useState } from "react";
 import { renderText } from "./core/text";
-import { SessionCommandStatus, type SessionCommandState } from "./gen/remoteagent/core/v1/home_view_pb";
+import { commandErrorText } from "./views/session/SessionHeader";
 import {
   type SessionActionsView,
   type SessionHeaderView,
@@ -24,7 +24,7 @@ function SheetHead({ name, header }: { name: string; header?: SessionHeaderView 
 }
 
 /** Asks before switching to full access; used wherever it can be chosen. */
-export function FullAccessAlert({ onOk, onCancel, forNew }: { onOk: () => void; onCancel: () => void; forNew?: boolean }) {
+function FullAccessAlert({ onOk, onCancel, forNew }: { onOk: () => void; onCancel: () => void; forNew?: boolean }) {
   return (
     <Alert
       title={i18n.t("modes.full_title")}
@@ -38,11 +38,7 @@ export function FullAccessAlert({ onOk, onCancel, forNew }: { onOk: () => void; 
 }
 
 /** The longest title a session can be given; Core enforces it canonically on submit. */
-export const TITLE_MAX = 60;
-
-function isCommandError(cmd?: SessionCommandState): boolean {
-  return !!cmd && (cmd.status === SessionCommandStatus.FAILED || cmd.status === SessionCommandStatus.UNKNOWN);
-}
+const TITLE_MAX = 60;
 
 /** Renames a session. The title the user gives wins over the automatic
  * one; an empty one goes back to it. */
@@ -72,17 +68,12 @@ export function RenameDialog({
 
   const cmd = actions?.rename;
   const busy = !!cmd?.busy;
-  const hasError = isCommandError(cmd);
-  const error = hasError ? renderText(cmd?.errorText) || renderText(cmd?.statusText) : "";
+  const error = commandErrorText(cmd);
   const succeededSeq = cmd?.succeededSeq ?? 0n;
 
   useEffect(() => {
     if (succeededSeq > initialSeq.current) onClose();
   }, [succeededSeq, onClose]);
-
-  const save = () => {
-    onRename(title);
-  };
 
   return (
     <div className="overlay" ref={root}>
@@ -94,7 +85,7 @@ export function RenameDialog({
         aria-label={i18n.t("session.rename_title")}
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy) save();
+          if (!busy) onRename(title);
         }}
       >
         <h5>{i18n.t("session.rename_title")}</h5>
@@ -136,8 +127,7 @@ export function ModeSheet({
 
   const cmd = actions?.setMode;
   const busy = !!cmd?.busy;
-  const hasError = isCommandError(cmd);
-  const error = hasError ? renderText(cmd?.errorText) || renderText(cmd?.statusText) : "";
+  const error = commandErrorText(cmd);
   const cur = header?.approvalMode || undefined;
   const succeededSeq = cmd?.succeededSeq ?? 0n;
 
@@ -145,17 +135,13 @@ export function ModeSheet({
     if (succeededSeq > initialSeq.current) onClose();
   }, [succeededSeq, onClose]);
 
-  const pick = (mode: ApprovalMode) => {
-    onSetMode(mode);
-  };
-
   if (confirmFull) {
     return (
       <FullAccessAlert
         onCancel={() => setConfirmFull(false)}
         onOk={() => {
           setConfirmFull(false);
-          pick(ApprovalMode.FULL_ACCESS);
+          onSetMode(ApprovalMode.FULL_ACCESS);
         }}
       />
     );
@@ -180,7 +166,7 @@ export function ModeSheet({
               key={m.mode}
               className={"mi" + (m.mode === ApprovalMode.FULL_ACCESS ? " danger" : "") + (why ? " dis" : "")}
               disabled={disabled}
-              onClick={() => (m.selected ? onClose() : m.mode === ApprovalMode.FULL_ACCESS ? setConfirmFull(true) : pick(m.mode))}
+              onClick={() => (m.selected ? onClose() : m.mode === ApprovalMode.FULL_ACCESS ? setConfirmFull(true) : onSetMode(m.mode))}
             >
               <div className="mt">
                 <b>{renderText(m.label)}</b>
@@ -223,7 +209,17 @@ function SessionUsageEntryRow({
   const foot = renderText(ue.footnote);
   const canNav = ue.supported && !!onOpenUsage;
   const a11yLabel = [titleText, sub, val].filter(Boolean).join(" · ");
-  const mtCls = "mt";
+  const renderContent = () => {
+    return (
+      <>
+        <div className="mt">
+          <b>{titleText}</b>
+          {sub && <div className="md">{sub}</div>}
+        </div>
+        {val && <span className="mv">{val}</span>}
+      </>
+    );
+  };
   return (
     <>
       <div className="list session-usage-entry">
@@ -237,21 +233,11 @@ function SessionUsageEntryRow({
               onOpenUsage();
             }}
           >
-            <div className={mtCls}>
-              <b>{titleText}</b>
-              {sub && <div className="md">{sub}</div>}
-            </div>
-            {val && <span className="mv">{val}</span>}
+            {renderContent()}
             <ChevronRight />
           </button>
         ) : (
-          <div className="mi dis" aria-disabled="true" aria-label={a11yLabel}>
-            <div className={mtCls}>
-              <b>{titleText}</b>
-              {sub && <div className="md">{sub}</div>}
-            </div>
-            {val && <span className="mv">{val}</span>}
-          </div>
+          <div className="mi dis" aria-disabled="true" aria-label={a11yLabel}>{renderContent()}</div>
         )}
       </div>
       {foot && <div className="hint">{foot}</div>}
@@ -283,11 +269,11 @@ export function SessionSheet({
 
   const modelCmd = actions?.setModel;
   const modelBusy = !!modelCmd?.busy;
-  const modelErr = isCommandError(modelCmd) ? renderText(modelCmd?.errorText) || renderText(modelCmd?.statusText) : "";
+  const modelErr = commandErrorText(modelCmd);
 
   const compactCmd = actions?.compact;
   const compactBusy = !!compactCmd?.busy;
-  const compactErr = isCommandError(compactCmd) ? renderText(compactCmd?.errorText) || renderText(compactCmd?.statusText) : "";
+  const compactErr = commandErrorText(compactCmd);
   const compactSucceededSeq = compactCmd?.succeededSeq ?? 0n;
 
   useEffect(() => {

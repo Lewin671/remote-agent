@@ -8,7 +8,8 @@ import {
   V4_STORE_KEYS,
   V4_STORE_META,
 } from "../core/security-store-v4";
-import { concat, fromHex, utf8 } from "../crypto";
+import { fromHex } from "../crypto";
+import { concat, utf8 } from "./bytes";
 import { SecurityKeyKind, SecurityStoreBucket } from "../gen/remoteagent/core/v1/security_pb";
 import { EnvelopeSchema, HeaderSchema, type Envelope } from "../gen/remoteagent/v1/envelope_pb";
 import type { Event } from "../gen/remoteagent/v1/event_pb";

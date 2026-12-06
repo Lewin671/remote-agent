@@ -83,7 +83,7 @@ export function TerminalView({
   running,
 }: {
   remote: Remote;
-  session: { id: string; machineId: string };
+  session: { id: string };
   header?: import("../gen/remoteagent/core/v1/session_view_pb").SessionHeaderView;
   compact?: boolean;
   wide?: boolean;
@@ -130,17 +130,16 @@ export function TerminalView({
   const [unsentDraft, setUnsentDraft] = useState<{ text: string; bytes: number } | null>(null);
   const [draftCopied, setDraftCopied] = useState(false);
   const [details, setDetails] = useState(false);
-  const hostBridge = coreHost;
   const terminalIdRef = useRef("");
   if (!terminalIdRef.current) terminalIdRef.current = `term-${++nextTerminalStreamId}`;
   const terminalId = terminalIdRef.current;
   const [history, setHistory] = useState(EMPTY_TERMINAL_HISTORY);
   const historyRef = useRef(EMPTY_TERMINAL_HISTORY);
   const loadEarlierHistory = () => {
-    hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.LOAD_EARLIER);
+    coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.LOAD_EARLIER);
   };
   const retryHistory = () => {
-    hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.RETRY);
+    coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.RETRY);
   };
   // How the reader shows text, and how far up the first page opens: taken
   // from the live terminal at the moment the gesture opened it.
@@ -154,12 +153,12 @@ export function TerminalView({
     setReader({ font: t.options.fontSize ?? 12, height: cellHeight(t), offset: distance, left: pan.current?.scrollLeft ?? 0, grid: host.current?.offsetWidth ?? 0 });
     // Reading is passive: any open keyboard goes away.
     t.blur();
-    hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.OPEN);
+    coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.OPEN);
   };
   const beginRef = useRef(beginReading);
   beginRef.current = beginReading;
   const leaveReading = () => {
-    hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
+    coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
     setNewOutput(false);
   };
   const [fitted, setFitted] = useState(false);
@@ -337,15 +336,15 @@ export function TerminalView({
   const nextAttemptRef = useRef(0);
   const allowedAttemptRef = useRef(0);
   useEffect(() => {
-    const offReopen = hostBridge.onTerminalReopen(terminalId, () => {
+    const offReopen = coreHost.onTerminalReopen(terminalId, () => {
       const next = ++nextAttemptRef.current;
       allowedAttemptRef.current = next;
       setAttempt(next);
     });
-    const offHistReq = hostBridge.onTerminalHistorySendRequest(terminalId, (req) => {
+    const offHistReq = coreHost.onTerminalHistorySendRequest(terminalId, (req) => {
       conn.current?.sendHistory(req.requestId, req.cursor);
     });
-    const offHistUpd = hostBridge.onTerminalHistoryUpdated(terminalId, (upd) => {
+    const offHistUpd = coreHost.onTerminalHistoryUpdated(terminalId, (upd) => {
       const next = applyTerminalHistoryUpdate(historyRef.current, upd);
       historyRef.current = next;
       setHistory(next);
@@ -355,14 +354,14 @@ export function TerminalView({
       // Dispatch DISPOSED while listeners are still attached so a session prop
       // switch on the same TerminalView instance synchronously receives Core's
       // IDLE reset update and clears stale reader pages/newOutput.
-      hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISPOSED);
+      coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISPOSED);
       offReopen();
       offHistReq();
       offHistUpd();
       allowedAttemptRef.current = 0;
-      hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.DISPOSED, false);
+      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.DISPOSED, false);
     };
-  }, [hostBridge, terminalId, session.id]);
+  }, [coreHost, terminalId, session.id]);
   useEffect(() => {
     if (heldForWaitingRef.current) {
       if (online) {
@@ -372,7 +371,7 @@ export function TerminalView({
       }
       if (!waitingPeer) {
         heldForWaitingRef.current = false;
-        hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
+        coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
         setTerminalState("closed");
         setReason("");
         setLinked(false);
@@ -382,7 +381,7 @@ export function TerminalView({
     if (!online && !waitingPeer) {
       endDisconnectedRef.current();
     }
-  }, [online, waitingPeer, hostBridge, terminalId, session.id]);
+  }, [online, waitingPeer, coreHost, terminalId, session.id]);
   useEffect(() => {
     reconnectingRef.current = false;
     endDisconnectedRef.current = () => undefined;
@@ -397,7 +396,7 @@ export function TerminalView({
         return;
       }
       heldForWaitingRef.current = false;
-      hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
+      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, false);
       setTerminalState("closed");
       setReason("");
       setLinked(false);
@@ -413,13 +412,13 @@ export function TerminalView({
       const active = conn.current;
       conn.current = null;
       active?.close();
-      hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
+      coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
       setTerminalState("closed");
       setLinked(false);
-      hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+      coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
     };
     endDisconnectedRef.current = closeDisconnected;
-    hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
+    coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
     setTerminalState("connecting");
     setReason("");
     setConfirmKind(TermConfirmKind.Input);
@@ -467,7 +466,7 @@ export function TerminalView({
               pictured.current = true;
               if (conn.current) {
                 setTerminalState("live");
-                hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
+                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
               }
               return written;
             }
@@ -486,10 +485,10 @@ export function TerminalView({
           ended = true;
           reconnectingRef.current = false;
           conn.current = null;
-          hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
+          coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
           setTerminalState("closed");
           setReason((r) => r || why);
-          hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
         },
         opening.signal,
         (ev) => {
@@ -536,7 +535,7 @@ export function TerminalView({
           // The snapshot can be here before the opening command has answered: live once both are.
           if (pictured.current && !reconnectingRef.current && stateRef.current === "connecting") {
             setTerminalState("live");
-            hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
+            coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.LIVE, true);
           }
         },
         (e) => {
@@ -544,10 +543,10 @@ export function TerminalView({
           ended = true;
           reconnectingRef.current = false;
           conn.current = null;
-          hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
+          coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.DISCONNECTED);
           setTerminalState("closed");
           setReason(errorText(e));
-          hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
+          coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, opened);
         },
       );
     return () => {
@@ -557,7 +556,7 @@ export function TerminalView({
       opening.abort();
       conn.current?.close();
       conn.current = null;
-      hostBridge.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
+      coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.CLOSE);
     };
   }, [remote, session.id, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -683,7 +682,7 @@ export function TerminalView({
                 conn.current = null;
                 setTerminalState("closed");
                 setReason("");
-                hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, true);
+                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.CLOSED, true);
               }}>
                 {i18n.t("terminal.confirm_close_action")}</button>
               <button className="btn pri" onClick={() => {
@@ -701,7 +700,7 @@ export function TerminalView({
             <div className="btns">
               <button className="btn pri" onClick={() => {
                 dismissUnsentDraft();
-                hostBridge.sendTerminalStream(terminalId, TerminalStreamEventKind.MANUAL_RECONNECT, false);
+                coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.MANUAL_RECONNECT, false);
               }}>
                 {i18n.t("terminal.reconnect")}</button>
             </div>

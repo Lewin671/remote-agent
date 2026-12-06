@@ -10,7 +10,6 @@ import {
   HeadlineKind,
   HomeEmptyKind,
   HomeFocusPhase,
-  SessionDisplayStatus,
   TailKind,
   type AttentionCardView,
   type ConnectionStatusView,
@@ -36,18 +35,9 @@ import { NewBox, NewFlow } from "./NewSession";
 import { PrefsBanner, RemovedNotice } from "./Projects";
 import { SchedulesPage } from "./Schedules";
 import { RecoveryNotice } from "./authority-notice";
+import { SESSION_MARKS } from "./session/SessionHeader";
 
 export type { Go } from "../core/host";
-
-const SESSION_MARKS: Partial<Record<SessionDisplayStatus, Mark>> = {
-  [SessionDisplayStatus.STARTING]: "run",
-  [SessionDisplayStatus.RUNNING]: "run",
-  [SessionDisplayStatus.APPROVAL]: "wait",
-  [SessionDisplayStatus.QUESTION]: "wait",
-  [SessionDisplayStatus.PLAN]: "wait",
-  [SessionDisplayStatus.POPUP]: "wait",
-  [SessionDisplayStatus.IDLE]: "idle",
-};
 
 function connMark(c?: ConnectionStatusView): Mark {
   if (!c || c.state === ConnState.CONNECTED) return "online";
@@ -65,16 +55,13 @@ function UpdateBanner() {
   return useUpdate() === "ready" ? <Banner action={t("common.reload")} onAction={applyUpdate}>{t("home.update_ready")}</Banner> : null;
 }
 
-function ListError({ remote }: { remote: Remote }) {
-  const host = useCoreHost(remote);
-  const vm = useHomeView(host, 1);
+function ListError({ vm, onRetry }: { vm: HomeViewModel; onRetry: () => void }) {
   const msg = renderText(vm.listErrorText);
-  return msg ? <Banner kind="err" action={t("common.retry")} onAction={() => host.homeRetryLoad()}>{msg}</Banner> : null;
+  return msg ? <Banner kind="err" action={t("common.retry")} onAction={onRetry}>{msg}</Banner> : null;
 }
 
-function HomeBanners({ remote, go, quiet }: { remote: Remote; go: Go; quiet?: boolean }) {
+function HomeBanners({ vm, remote, go, quiet }: { vm: HomeViewModel; remote: Remote; go: Go; quiet?: boolean }) {
   const host = useCoreHost(remote);
-  const vm = useHomeView(host, 1);
   const clockWarning = renderText(vm.clockSkewBannerText);
   return (
     <div className="home-banners">
@@ -82,8 +69,8 @@ function HomeBanners({ remote, go, quiet }: { remote: Remote; go: Go; quiet?: bo
       {clockWarning && <Banner kind="warn">{clockWarning}</Banner>}
       <RecoveryNotice remote={remote} go={go} />
       <DiskReminders remote={remote} go={go} />
-      <ListError remote={remote} />
-      <PrefsBanner remote={remote} quiet={quiet} />
+      <ListError vm={vm} onRetry={() => host.homeRetryLoad()} />
+      <PrefsBanner banner={vm.prefsBanner} onRetry={() => host.retryPrefs()} quiet={quiet} />
     </div>
   );
 }
@@ -147,7 +134,6 @@ function TopQuestionSlot({
   // Pure visual state: 150ms spinner delay during SUBMITTING and 160ms collapse fade after Core's 900ms hold ends.
   const [showSpinner, setShowSpinner] = useState(false);
   const [exiting, setExiting] = useState<{ label: string; checked: boolean } | undefined>(undefined);
-  const [previewResolved, setPreviewResolved] = useState<string | undefined>(undefined);
   const prevResolved = useRef<{ label: string; checked: boolean } | undefined>(undefined);
 
   const phase = question?.phase ?? HomeFocusPhase.IDLE;
@@ -199,14 +185,12 @@ function TopQuestionSlot({
     );
   }
 
-  if (resolved || previewResolved !== undefined) {
-    const isSelf = previewResolved !== undefined || phase === HomeFocusPhase.RESOLVED_THIS_CLIENT;
-    const label = previewResolved ?? renderText(question.resolutionText);
+  if (resolved) {
     return (
       <div className="tc line" role="status">
         <div className="k">
-          {isSelf && <Check />}
-          <span>{label}</span>
+          {phase === HomeFocusPhase.RESOLVED_THIS_CLIENT && <Check />}
+          <span>{renderText(question.resolutionText)}</span>
         </div>
       </div>
     );
@@ -246,10 +230,7 @@ function TopQuestionSlot({
               type="button"
               className={cls}
               disabled={!question.canAnswer || sending}
-              onClick={() => {
-                if (host) host.homeAnswerQuestion(question.sessionId, question.questionId, opt.optionNum);
-                else setPreviewResolved(t("home.question_answered_line", { answer: opt.label }));
-              }}
+              onClick={() => host?.homeAnswerQuestion(question.sessionId, question.questionId, opt.optionNum)}
             >
               <div>
                 <b>
@@ -577,7 +558,7 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
         onRetryLoad={() => host.homeRetryLoad()}
         onOpenDetails={() => setConnOpen(true)}
         connBar={<ConnBar remote={remote} />}
-        banners={<HomeBanners remote={remote} go={go} />}
+        banners={<HomeBanners vm={vm} remote={remote} go={go} />}
         bottomBar={<BottomBar remote={remote} active="sessions" waiting={vm.waitingTotal} canStart={vm.canStart && vm.connection?.state === ConnState.CONNECTED} onStart={startTask} go={go} />}
       />
       {picking && <NewFlow remote={remote} go={go} onClose={() => setPicking(false)} />}
@@ -589,7 +570,6 @@ export function Home({ remote, go }: { remote: Remote; go: Go }) {
 /** Pure desktop Sidebar view driven by HomeViewModel. */
 export function SidebarView(p: {
   vm: HomeViewModel;
-  remote?: Remote;
   selected?: string;
   tasks?: boolean;
   scheduleSidebar?: ReactNode;
@@ -674,13 +654,13 @@ export function SidebarView(p: {
 }
 
 /** Connected wide sidebar backed by CoreHost. */
-export function Sidebar({ remote, selected, project, active = "sessions", tasks, selectedTask, go, settingsActive }: { remote: Remote; selected?: string; project?: string; active?: "sessions" | "tasks" | "settings"; tasks?: boolean; selectedTask?: string; go: Go; settingsActive?: boolean }) {
+export function Sidebar({ remote, selected, project, active = "sessions", selectedTask, go }: { remote: Remote; selected?: string; project?: string; active?: "sessions" | "tasks" | "settings"; selectedTask?: string; go: Go }) {
   useRemote(remote);
   const host = useCoreHost(remote, go);
   const vm = useHomeView(host);
   const schedVm = useSchedulesView(host, 1);
   const [connOpen, setConnOpen] = useState(false);
-  const showTasks = tasks ?? active === "tasks";
+  const showTasks = active === "tasks";
 
   useEffect(() => { host.homeSelectSession(selected ?? ""); }, [host, selected]);
 
@@ -690,13 +670,12 @@ export function Sidebar({ remote, selected, project, active = "sessions", tasks,
     <>
       <SidebarView
         vm={vm}
-        remote={remote}
         selected={selected}
         tasks={showTasks}
         scheduleSidebar={showTasks ? <SchedulesPage remote={remote} go={go} sidebar selected={selectedTask} /> : undefined}
         scheduleAttention={schedVm.attentionCount}
         scheduleNew={schedVm.hasNewResults}
-        settingsActive={settingsActive ?? active === "settings"}
+        settingsActive={active === "settings"}
         onSelectScope={(scopeKey) => { host.homeSetScope(scopeKey); if (project !== undefined) go(""); }}
         onSetFilter={host.homeSetFilter}
         onSelectSession={(sid) => go("s/" + encodeURIComponent(sid))}
@@ -708,7 +687,7 @@ export function Sidebar({ remote, selected, project, active = "sessions", tasks,
         onOpenConnCheck={() => setConnOpen(true)}
         onLoadMoreEnded={() => host.homeLoadMoreEnded()}
         onRetryLoad={() => host.homeRetryLoad()}
-        banners={<HomeBanners remote={remote} go={go} quiet />}
+        banners={<HomeBanners vm={vm} remote={remote} go={go} quiet />}
       />
       {connOpen && <ConnCheck remote={remote} onClose={() => setConnOpen(false)} />}
     </>
@@ -732,13 +711,13 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
 
   if (!homeVm.canStart) {
     if (homeVm.empty?.kind === HomeEmptyKind.LOADING || homeVm.empty?.kind === HomeEmptyKind.NONE) {
-      return <div className="page wnew"><div className="wstart">{renderText(homeVm.listErrorText) ? <ListError remote={remote} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
+      return <div className="page wnew"><div className="wstart">{renderText(homeVm.listErrorText) ? <ListError vm={homeVm} onRetry={() => host.homeRetryLoad()} /> : <div data-late="1"><Skeleton /></div>}</div></div>;
     }
     return (
       <div className="page wnew">
         <div className="wstart">
           <Headline vm={homeVm.headline} />
-          <div className="home-banners"><ListError remote={remote} /><PrefsBanner remote={remote} /></div>
+          <div className="home-banners"><ListError vm={homeVm} onRetry={() => host.homeRetryLoad()} /><PrefsBanner banner={homeVm.prefsBanner} onRetry={() => host.retryPrefs()} /></div>
           <HomeEmpty empty={homeVm.empty} onAddDevice={() => go("devices")} onStartFirst={() => {}} onRetry={() => host.homeRetryLoad()} />
         </div>
       </div>
@@ -761,63 +740,45 @@ export function WideHome({ remote, go, project }: { remote: Remote; go: Go; proj
   );
 }
 
-export interface BottomBarAction { label: string; icon: ReactNode; onClick: () => void; disabled?: boolean; }
+interface BottomBarAction { label: string; icon: ReactNode; onClick: () => void; disabled?: boolean; }
 
-function BottomBarInner(p: { remote?: Remote; active: "sessions" | "tasks"; action?: BottomBarAction; waiting: number; canStart: boolean; scheduleAttention?: number; scheduleNew?: boolean; onStart?: () => void; go: Go }) {
-  const [picking, setPicking] = useState(false);
-  const prevWaiting = useRef(p.waiting);
-  const [exitingBadge, setExitingBadge] = useState(undefined as number | undefined);
-
-  useEffect(() => {
-    if (prevWaiting.current > 0 && p.waiting === 0) {
-      setExitingBadge(prevWaiting.current);
-      const timer = setTimeout(() => setExitingBadge(undefined), 120);
-      prevWaiting.current = p.waiting;
-      return () => clearTimeout(timer);
-    }
-    if (p.waiting > 0) setExitingBadge(undefined);
-    prevWaiting.current = p.waiting;
-    return undefined;
-  }, [p.waiting]);
-
-  const badgeNum = p.waiting ? p.waiting : exitingBadge;
-
-  return (
-    <>
-      <div className="bbar">
-        <div className="tabs glass">
-          <button type="button" className={p.active === "sessions" ? "on" : undefined} onClick={() => p.go("")}>
-            <MessageCircle />{t("home.sessions_tab")}{badgeNum !== undefined && <span className={"count" + (p.waiting === 0 ? " exit" : "")}>{badgeNum > 99 ? "99+" : badgeNum}</span>}
-          </button>
-          <button type="button" className={p.active === "tasks" ? "on" : undefined} onClick={() => p.go("tasks")}>
-            <Clock />{t("home.schedules_tab")}<ScheduleBadges attention={p.scheduleAttention ?? 0} hasNew={p.scheduleNew ?? false} />
-          </button>
-        </div>
-        <button type="button" className="fab" disabled={p.action ? p.action.disabled : !p.canStart} onClick={p.action ? p.action.onClick : () => p.onStart ? p.onStart() : p.remote && setPicking(true)}>
-          {p.action ? p.action.icon : <Plus />}{p.action ? p.action.label : t("home.new_task")}
-        </button>
-      </div>
-      {picking && p.remote && <NewFlow remote={p.remote} go={p.go} onClose={() => setPicking(false)} />}
-    </>
-  );
-}
-
-function BottomBarConnected(p: { remote: Remote; active: "sessions" | "tasks"; action?: BottomBarAction; waiting?: number; canStart?: boolean; onStart?: () => void; go: Go }) {
+/** Floating bottom tabs + primary pill on phone. */
+export function BottomBar(p: { remote: Remote; active: "sessions" | "tasks"; action?: BottomBarAction; waiting?: number; canStart?: boolean; onStart?: () => void; go: Go }) {
   const host = useCoreHost(p.remote, p.go);
   const vm = useHomeView(host, 1);
   const schedVm = useSchedulesView(host, 1);
-  return (
-    <BottomBarInner
-      {...p}
-      waiting={p.waiting ?? vm.waitingTotal}
-      canStart={p.canStart ?? (vm.canStart && vm.connection?.state === ConnState.CONNECTED)}
-      scheduleAttention={schedVm.attentionCount}
-      scheduleNew={schedVm.hasNewResults}
-    />
-  );
-}
+  const waiting = p.waiting ?? vm.waitingTotal;
+  const canStart = p.canStart ?? (vm.canStart && vm.connection?.state === ConnState.CONNECTED);
+  const prevWaiting = useRef(waiting);
+  const [exitingBadge, setExitingBadge] = useState(undefined as number | undefined);
 
-/** Floating bottom tabs + primary pill on phone. */
-export function BottomBar(props: { remote?: Remote; active: "sessions" | "tasks"; action?: BottomBarAction; waiting?: number; canStart?: boolean; onStart?: () => void; go: Go }) {
-  return props.remote ? <BottomBarConnected {...props} remote={props.remote} /> : <BottomBarInner {...props} waiting={props.waiting ?? 0} canStart={props.canStart ?? false} />;
+  useEffect(() => {
+    if (prevWaiting.current > 0 && waiting === 0) {
+      setExitingBadge(prevWaiting.current);
+      const timer = setTimeout(() => setExitingBadge(undefined), 120);
+      prevWaiting.current = waiting;
+      return () => clearTimeout(timer);
+    }
+    if (waiting > 0) setExitingBadge(undefined);
+    prevWaiting.current = waiting;
+    return undefined;
+  }, [waiting]);
+
+  const badgeNum = waiting ? waiting : exitingBadge;
+
+  return (
+    <div className="bbar">
+      <div className="tabs glass">
+        <button type="button" className={p.active === "sessions" ? "on" : undefined} onClick={() => p.go("")}>
+          <MessageCircle />{t("home.sessions_tab")}{badgeNum !== undefined && <span className={"count" + (waiting === 0 ? " exit" : "")}>{badgeNum > 99 ? "99+" : badgeNum}</span>}
+        </button>
+        <button type="button" className={p.active === "tasks" ? "on" : undefined} onClick={() => p.go("tasks")}>
+          <Clock />{t("home.schedules_tab")}<ScheduleBadges attention={schedVm.attentionCount} hasNew={schedVm.hasNewResults} />
+        </button>
+      </div>
+      <button type="button" className="fab" disabled={p.action ? p.action.disabled : !canStart} onClick={p.action ? p.action.onClick : p.onStart}>
+        {p.action ? p.action.icon : <Plus />}{p.action ? p.action.label : t("home.new_task")}
+      </button>
+    </div>
+  );
 }

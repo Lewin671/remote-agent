@@ -193,7 +193,8 @@ it("gives up on a stream that never opens, and retains backoff when the network 
     expect(remoteConnState(r)).toBe("offline");
     // Explicit reconnect replaces the active/pending attempt with a fresh socket.
     const before = sockets.length;
-    r.reconnectNow();
+    const { getCoreHost } = await import("./core/host");
+    getCoreHost(r).reconnectNow();
     await vi.waitFor(() => expect(sockets.length).toBe(before + 1));
     expect(sockets[before - 1].closed).toBe(true);
   } finally {
@@ -367,7 +368,8 @@ it("bootstraps current owner state from a checkpoint without loading a history p
 it("installs the updated head and valid lease through Core sync after a head change", async () => {
   const r = await probe();
   const other = await r.addClient();
-  const before = await r.securityClient.getStatus();
+  const { getCoreHost } = await import("./core/host");
+  const before = await getCoreHost(r).securityClient.getStatus();
   await r.world.fixture.remove([other.account.deviceId]);
   const synced = await r.syncSecurityNow();
   expect(synced.headEpoch).toBeGreaterThan(before.headEpoch);
@@ -446,15 +448,9 @@ it("seals terminal frames with purpose-specific domains and a default deadline",
 
 it("does not run a duplicate shell-side 12s security sync timer (Core drives AuthorizeEveryMs) (audit opt 1)", async () => {
   const r = await probe();
-  const status = await r.securityClient.getStatus();
-  const host = (r as unknown as {
-    ensureHost(): {
-      start(): void;
-      stop(): void;
-      setForeground(active: boolean): void;
-      securityClient: { syncNow: () => Promise<unknown> };
-    };
-  }).ensureHost();
+  const { getCoreHost } = await import("./core/host");
+  const host = getCoreHost(r);
+  const status = await host.securityClient.getStatus();
   vi.spyOn(host, "start").mockImplementation(() => undefined);
   vi.spyOn(host, "stop").mockImplementation(() => undefined);
   vi.spyOn(host, "setForeground").mockImplementation(() => undefined);
@@ -633,7 +629,7 @@ it("stores signed schedule cache via writeScheduleCache and decrypts via readSch
 it("updates security status and trusted machine count when sync pulls a newly enrolled machine", async () => {
   const r = await probe();
   const { getCoreHost } = await import("./core/host");
-  const before = await r.securityClient.getStatus();
+  const before = await getCoreHost(r).securityClient.getStatus();
   const enrolled = await r.world.fixture.enroll(r.world.fixture.phone.json.member, 1);
   const updated = await r.syncSecurityNow();
   expect(updated.headEpoch).toBeGreaterThan(before.headEpoch);
@@ -657,19 +653,19 @@ it("preserves cached events and snapshot on unlistSessionId while hiding from bo
     const rawEv = new Uint8Array([40, 50, 60]);
     const rawSnap = new Uint8Array([1, 2, 3, 4]);
 
-    await r.writeCache(
+    await r.prepareCacheWrite(
       create(CacheWriteEffectSchema, {
         kind: { case: "putSession", value: { sessionId: sid, machineId: r.machine, raw: rawSess } },
       }),
-    );
-    await r.writeCache(
+    )?.();
+    await r.prepareCacheWrite(
       create(CacheWriteEffectSchema, {
         kind: {
           case: "writeStoredEvents",
           value: { sessionId: sid, rows: [{ seq: 1n, raw: rawEv }], rawSnapshot: rawSnap },
         },
       }),
-    );
+    )?.();
 
     expect((await r.readBootstrapCache(1n)).rawSessions).toEqual([rawSess]);
     expect(await cache.read(sid)).toEqual([rawEv]);
@@ -700,13 +696,13 @@ it("routes terminal sockets and relay sends strictly by leg_id and switches on s
   } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
 
   const r = await probe();
-  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  const host = (r as unknown as { ensureHost(): import("./core/host").CoreHost }).ensureHost();
   vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
   const socketEvents: unknown[] = [];
   vi.spyOn(host, "terminalSocket").mockImplementation((ev) => { socketEvents.push(ev); });
   vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
   const openedSockets: Array<{ sent: Uint8Array[]; closed: boolean; ready: boolean; triggerOpen(): void }> = [];
-  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => {
+  vi.spyOn(r, "openSocket").mockImplementation(() => {
     const rec = {
       sent: [] as Uint8Array[],
       closed: false,
@@ -716,7 +712,7 @@ it("routes terminal sockets and relay sends strictly by leg_id and switches on s
         sock.onOpen?.();
       },
     };
-    const sock: import("./transport/path").FrameStream = {
+    const sock: import("./remote").FrameStream = {
       get ready() { return rec.ready && !rec.closed; },
       send(data) { rec.sent.push(new Uint8Array(data)); },
       close() { rec.closed = true; },
@@ -800,7 +796,7 @@ it("closes existing terminal socket before overwriting duplicate leg_id without 
   } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
 
   const r = await probe();
-  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  const host = (r as unknown as { ensureHost(): import("./core/host").CoreHost }).ensureHost();
   vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
   const socketEvents: Array<{ legId: Uint8Array; opened?: boolean; closed?: boolean }> = [];
   vi.spyOn(host, "terminalSocket").mockImplementation((ev) => {
@@ -808,7 +804,7 @@ it("closes existing terminal socket before overwriting duplicate leg_id without 
   });
   vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
   const openedSockets: Array<{ sent: Uint8Array[]; closed: boolean; ready: boolean; triggerOpen(): void }> = [];
-  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => {
+  vi.spyOn(r, "openSocket").mockImplementation(() => {
     const rec = {
       sent: [] as Uint8Array[],
       closed: false,
@@ -818,7 +814,7 @@ it("closes existing terminal socket before overwriting duplicate leg_id without 
         sock.onOpen?.();
       },
     };
-    const sock: import("./transport/path").FrameStream = {
+    const sock: import("./remote").FrameStream = {
       get ready() { return rec.ready && !rec.closed; },
       send(data) { rec.sent.push(new Uint8Array(data)); },
       close() {
@@ -884,12 +880,12 @@ it("forwards unsent_input_drafts before rebuild and closed transitions", async (
   } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
 
   const r = await probe();
-  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  const host = (r as unknown as { ensureHost(): import("./core/host").CoreHost }).ensureHost();
   vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
   vi.spyOn(host, "terminalSocket").mockImplementation(() => undefined);
   vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
-  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => {
-    const sock: import("./transport/path").FrameStream = {
+  vi.spyOn(r, "openSocket").mockImplementation(() => {
+    const sock: import("./remote").FrameStream = {
       ready: true,
       send() {},
       close() {},
@@ -979,13 +975,13 @@ it("terminal deliverQueue reports frame consumer errors via reportError while ke
     TerminalStateChangedEffectSchema,
   } = await import("./gen/remoteagent/core/v1/relay_pipe_pb");
   const r = await probe();
-  const host = (r as unknown as { ensureHost(): import("./core/host").HostBridge }).ensureHost();
+  const host = (r as unknown as { ensureHost(): import("./core/host").CoreHost }).ensureHost();
   vi.spyOn(host, "terminalOpen").mockImplementation(() => undefined);
   vi.spyOn(host, "terminalSocket").mockImplementation(() => undefined);
   vi.spyOn(host, "terminalClose").mockImplementation(() => undefined);
   const reported: unknown[] = [];
   vi.stubGlobal("reportError", (err: unknown) => { reported.push(err); });
-  vi.spyOn(r.deviceLink, "openPathStream").mockImplementation(() => ({
+  vi.spyOn(r, "openSocket").mockImplementation(() => ({
     ready: true,
     send() {},
     close() {},

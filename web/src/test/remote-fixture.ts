@@ -107,7 +107,7 @@ import {
   TimerKind,
 } from "../gen/remoteagent/core/v1/app_pb";
 import { ConnState as CoreConnState, HomeEmptyKind } from "../gen/remoteagent/core/v1/home_view_pb";
-import type { DeviceInfo } from "../devices";
+import type { DeviceInfo } from "../dev/demo";
 
 export type TestConnState = "connecting" | "online" | "offline";
 export type TestMachineView = { id: string; online: boolean; lastSeenMs: bigint; meta?: MachineMeta; metaRev: bigint };

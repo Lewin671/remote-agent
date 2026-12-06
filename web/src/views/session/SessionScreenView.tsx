@@ -98,12 +98,6 @@ export interface SessionScreenViewProps {
   approvalReason?: string;
   toast?: string;
   sentCount?: number;
-  defaultTab?: Tab;
-  defaultPage?: SessionPageOverlay;
-  defaultMenu?: boolean;
-  defaultDenying?: boolean;
-  defaultExpandedQueueAll?: boolean;
-  defaultKeyboardCollapsed?: boolean;
   onBack: () => void;
   onDraft: (v: string) => void;
   onApprovalReasonChange?: (approvalId: string, v: string) => void;
@@ -131,7 +125,6 @@ export interface SessionScreenViewProps {
   onRestoreText?: (text: string, requestId?: string) => void;
   onLoadEarlier: () => void;
   onRetrySession?: () => void;
-  onRetryEvents?: () => void;
   onRefreshModels?: () => void;
   onExpandGroup: (groupId: string) => void;
   onScheduleRevealed?: () => void;
@@ -165,12 +158,6 @@ export function SessionScreenView({
   toast = "",
   onClearToast,
   sentCount = 0,
-  defaultTab,
-  defaultPage = "",
-  defaultMenu = false,
-  defaultDenying = false,
-  defaultExpandedQueueAll = false,
-  defaultKeyboardCollapsed = false,
   onSend,
   onEditApprovalDeny,
   onResolveApproval = noop,
@@ -194,7 +181,6 @@ export function SessionScreenView({
   onRestoreText,
   onLoadEarlier,
   onRetrySession,
-  onRetryEvents,
   onRefreshModels,
   onExpandGroup,
   onScheduleRevealed,
@@ -209,6 +195,7 @@ export function SessionScreenView({
   const composer = vm.composer;
   const timeline = vm.timeline;
 
+  const approvalsRef = useRef({ seen: new Set([] as string[]), resolved: new Set([] as string[]) });
   const [rootRef, width] = useWidth<HTMLDivElement>();
   const canSplit = wide && width >= 840;
 
@@ -218,24 +205,19 @@ export function SessionScreenView({
     !!vm.composer?.pendingTray?.undo?.visible;
   const pending = (!header || (!header.found && !header.missing && !header.lookupFailed)) && !hasContent;
   const exited = !!header?.exited;
-  const reachabilityUnknown = (() => {
-    return header?.computerReachability === ComputerReachability.UNKNOWN;
-  })();
+  const reachabilityUnknown = header?.computerReachability === ComputerReachability.UNKNOWN;
   const unlinked = !!header?.computerUnlinked && !reachabilityUnknown;
   const showEndCard = exited || unlinked;
-
-  const seenApprovals = useRef(new Set<string>());
-  const resolvedByUs = useRef(new Set<string>());
   const currentApprovalId = dock?.hasItem && dock.kind === SessionDockKind.APPROVAL && dock.detail.case === "approval" ? dock.detail.value.approvalId : "";
   if (currentApprovalId) {
-    seenApprovals.current.add(currentApprovalId);
-    if (dock?.command?.busy) resolvedByUs.current.add(currentApprovalId);
+    approvalsRef.current.seen.add(currentApprovalId);
+    if (dock?.command?.busy) approvalsRef.current.resolved.add(currentApprovalId);
   }
   const retainedReasons = useMemo(() => {
     if (!remote || !timeline?.loaded || remote.approvalReasons.size === 0) return EMPTY_REASONS;
     const out: RetainedReason[] = [];
     for (const [id, reason] of remote.approvalReasons) {
-      if (reason && id !== currentApprovalId && seenApprovals.current.has(id) && !resolvedByUs.current.has(id)) {
+      if (reason && id !== currentApprovalId && approvalsRef.current.seen.has(id) && !approvalsRef.current.resolved.has(id)) {
         out.push({ id, reason });
       }
     }
@@ -243,7 +225,6 @@ export function SessionScreenView({
   }, [remote, timeline?.loaded, currentApprovalId, remote?.approvalReasons.size]);
 
   const [tabPick, setTab] = useState<Tab>(() => {
-    if (defaultTab) return defaultTab;
     if (remote?.termFirst.delete(sid)) return wide ? "split" : "term";
     return !header?.found ? "chat" : getView();
   });
@@ -256,21 +237,21 @@ export function SessionScreenView({
   const toTerminal = useCallback(() => setTab(canSplit ? "split" : "term"), [canSplit]);
 
   const [sheet, setSheet] = useState("" as "" | "mode" | "model");
-  const [menu, setMenu] = useState(defaultMenu);
+  const [menu, setMenu] = useState(false);
   const [scheduling, setScheduling] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const [dockDenying, setDockDenying] = useState(defaultDenying);
+  const [dockDenying, setDockDenying] = useState(false);
   const [dockOpen, setDockOpen] = useState(false);
   const [directOpen, setDirectOpen] = useState(false);
   const directBtnRef = useRef(null as HTMLButtonElement | null);
-  const [page, setPage] = useState(defaultPage as SessionPageOverlay);
+  const [page, setPage] = useState("" as SessionPageOverlay);
   useEffect(() => {
     setMenu(false);
     setDirectOpen(false);
-    setDockDenying(defaultDenying);
-    setPage(defaultPage);
-  }, [sid, defaultPage, defaultDenying]);
+    setDockDenying(false);
+    setPage("");
+  }, [sid]);
 
   const closeDirect = useCallback(() => setDirectOpen(false), []);
   const toggleDirect = useCallback(() => setDirectOpen((v) => !v), []);
@@ -534,13 +515,10 @@ export function SessionScreenView({
                   onClearToast={onClearToast}
                   dockSeen={dockSeen}
                   dockClosed={dockClosed}
-                  defaultDenying={defaultDenying}
                   dockDenying={dockDenying}
                   onDockDenyingChange={setDockDenying}
                   dockOpen={dockOpen}
                   onDockOpenChange={setDockOpen}
-                  defaultExpandedQueueAll={defaultExpandedQueueAll}
-                  defaultKeyboardCollapsed={defaultKeyboardCollapsed}
                   onSend={onSend}
                   onSimpleCommand={onSimpleCommand}
                   onOpenPage={setPage}
@@ -562,7 +540,7 @@ export function SessionScreenView({
                   onUndoCancel={onUndoCancel}
                   onRestoreText={onRestoreText}
                   onLoadEarlier={onLoadEarlier}
-                  onRetryEvents={onRetryEvents}
+                  onRetrySession={onRetrySession}
                   onExpandGroup={onExpandGroup}
                   onScheduleRevealed={onScheduleRevealed}
                 />
@@ -572,7 +550,7 @@ export function SessionScreenView({
                   <Suspense fallback={null}>
                     <TerminalView
                       remote={remote}
-                      session={{ id: sid, machineId: header?.machineId ?? "" }}
+                      session={{ id: sid }}
                       header={header}
                       compact={tab === "split"}
                       wide={wide}
@@ -588,7 +566,6 @@ export function SessionScreenView({
               actions={actions}
               title={title}
               wide={wide}
-              exited={exited}
               remote={remote}
               go={go}
               menu={menu}

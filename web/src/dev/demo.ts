@@ -90,7 +90,7 @@ import {
   Remote,
   type TermConn,
 } from "../remote";
-import type { LiveSnapshot, MachineMeta } from "../gen/remoteagent/v1/remote_pb";
+import type { DeviceMeta, LiveSnapshot, MachineMeta } from "../gen/remoteagent/v1/remote_pb";
 
 type MachineView = { id: string; online: boolean; lastSeenMs: bigint; meta?: MachineMeta; metaRev: bigint };
 type SessionView = {
@@ -145,7 +145,6 @@ import {
   type CacheBootstrapLoadedEvent,
   type CacheDeleteEffect,
   type CacheEventsLoadedEvent,
-  type CacheWriteEffect,
   type CommandOutcomeEvent,
   type DispatchCommandEffect,
   type StreamClosedEvent,
@@ -1585,6 +1584,16 @@ const longCommand = [
   "git status --short",
 ].join("\n");
 
+export interface DeviceInfo {
+  id: string;
+  kind: DeviceKind;
+  createdMs: bigint;
+  meta?: DeviceMeta;
+  metaRev: bigint;
+  pairingIncomplete?: boolean;
+  lastSeenMs: bigint;
+}
+
 export class DemoRemote extends Remote {
   // Locally authored samples, with no relay or account data.
   override readonly sharedFileStore = new MemorySharedFileStore();
@@ -1594,7 +1603,7 @@ export class DemoRemote extends Remote {
   private demoUploadSeq = 0;
   private demoMachines = new Map<string, MachineView>();
   private demoSessions = new Map<string, SessionView>();
-  private demoDevices = new Map<string, import("../devices").DeviceInfo>();
+  private demoDevices = new Map<string, DeviceInfo>();
   demoActive = false;
   private demoDisposed = false;
   private demoSeedSynced = false;
@@ -1663,7 +1672,7 @@ export class DemoRemote extends Remote {
       rawCheckpoint: cp ? toBinary(LiveSnapshotSchema, cp) : new Uint8Array(),
     });
   }
-  private demoDeviceProto(d: import("../devices").DeviceInfo) {
+  private demoDeviceProto(d: DeviceInfo) {
     return create(DemoDeviceSchema, {
       deviceId: d.id,
       kind: d.kind,
@@ -1840,7 +1849,6 @@ export class DemoRemote extends Remote {
   override readEventsCache(opId: bigint, sessionId: string): Promise<CacheEventsLoadedEvent> {
     return Promise.resolve(create(CacheEventsLoadedEventSchema, { opId, sessionId }));
   }
-  override async writeCache(_eff: CacheWriteEffect) {}
   override async deleteCache(_eff: CacheDeleteEffect) {}
   override readScheduleCache(opId: bigint, machineId: string) {
     return Promise.resolve(create(ScheduleCacheLoadedEventSchema, { opId, machineId }));
@@ -2849,11 +2857,6 @@ export class DemoRemote extends Remote {
   // The link's state is the one asked for, whatever this browser's network.
   override setNetwork() {}
 
-  override reconnectNow() {
-    this.opts.set("conn", "connecting");
-    this.syncDemoToCore();
-  }
-
   override start() {
     if (this.demoDisposed) return;
     super.start();
@@ -2872,12 +2875,6 @@ export class DemoRemote extends Remote {
     for (const id of this.demoHealthzTimers.values()) clearTimeout(id);
     this.demoHealthzTimers.clear();
     super.dispose(disposeHost);
-  }
-
-  override retryList() {
-    this.demoListRetried = true;
-    super.retryList();
-    this.syncDemoToCore();
   }
 
   private demoEvents(sid: string): Event[] {

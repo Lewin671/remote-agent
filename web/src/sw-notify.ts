@@ -65,27 +65,23 @@ function completeOrderedWasmPaths(paths: readonly string[]): string[] | undefine
 }
 
 export async function resolveCachedCoreWasm(cache: WasmCacheLike): Promise<Response> {
+  const tryLoad = async (paths: string[]): Promise<Response | undefined> => {
+    const ordered = completeOrderedWasmPaths(paths);
+    if (!ordered) return undefined;
+    const matched = await Promise.all(ordered.map((p) => cache.match(p, ANY_VARY)));
+    return matched.every((r): r is Response => Boolean(r))
+      ? concatWasmResponses(matched.map((r) => Promise.resolve(r)))
+      : undefined;
+  };
   const home = await cache.match("/", ANY_VARY);
   if (home) {
     const html = await home.text();
-    const htmlPaths = [...new Set(html.match(/\/assets\/core-[\w.-]+\.wasm/g) ?? [])].sort();
-    const ordered = completeOrderedWasmPaths(htmlPaths);
-    if (ordered) {
-      const matched = await Promise.all(ordered.map((p) => cache.match(p, ANY_VARY)));
-      if (matched.every((r): r is Response => Boolean(r))) {
-        return concatWasmResponses(matched.map((r) => Promise.resolve(r)));
-      }
-    }
+    const res = await tryLoad([...new Set(html.match(/\/assets\/core-[\w.-]+\.wasm/g) ?? [])].sort());
+    if (res) return res;
   }
   const keys = await cache.keys();
-  const keyPaths = keys.map((r) => new URL(r.url).pathname);
-  const fallbackOrdered = completeOrderedWasmPaths(keyPaths);
-  if (fallbackOrdered) {
-    const matched = await Promise.all(fallbackOrdered.map((p) => cache.match(p, ANY_VARY)));
-    if (matched.every((r): r is Response => Boolean(r))) {
-      return concatWasmResponses(matched.map((r) => Promise.resolve(r)));
-    }
-  }
+  const res = await tryLoad(keys.map((r) => new URL(r.url).pathname));
+  if (res) return res;
   throw new Error("core wasm unavailable");
 }
 

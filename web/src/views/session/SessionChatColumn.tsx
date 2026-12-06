@@ -72,11 +72,8 @@ interface SessionChatColumnProps {
   toast: string;
   dockSeen: StringSet;
   dockClosed: StringSet;
-  defaultDenying: boolean;
   dockDenying: boolean;
   dockOpen: boolean;
-  defaultExpandedQueueAll: boolean;
-  defaultKeyboardCollapsed: boolean;
   onDraft: (v: string) => void;
   onApprovalReasonChange?: (approvalId: string, v: string) => void;
   onClearToast?: () => void;
@@ -103,7 +100,7 @@ interface SessionChatColumnProps {
   onUndoCancel: () => void;
   onRestoreText?: (text: string, requestId?: string) => void;
   onLoadEarlier: () => void;
-  onRetryEvents?: () => void;
+  onRetrySession?: () => void;
   onExpandGroup: (groupId: string) => void;
   onScheduleRevealed?: () => void;
 }
@@ -133,13 +130,10 @@ export function SessionChatColumn({
   onClearToast,
   dockSeen,
   dockClosed,
-  defaultDenying,
   dockDenying,
   onDockDenyingChange,
   dockOpen,
   onDockOpenChange,
-  defaultExpandedQueueAll,
-  defaultKeyboardCollapsed,
   onSend,
   onSimpleCommand,
   onOpenPage,
@@ -161,7 +155,7 @@ export function SessionChatColumn({
   onUndoCancel,
   onRestoreText,
   onLoadEarlier,
-  onRetryEvents,
+  onRetrySession,
   onExpandGroup,
   onScheduleRevealed,
 }: SessionChatColumnProps) {
@@ -297,7 +291,7 @@ export function SessionChatColumn({
         onRestoreText={onRestoreText}
         onTerminal={exited ? undefined : onToTerminal}
         onLoadEarlier={onLoadEarlier}
-        onRetryEvents={onRetryEvents}
+        onRetrySession={onRetrySession}
         onExpandGroup={onExpandGroup}
         onScheduleRevealed={onScheduleRevealed}
       />
@@ -316,7 +310,6 @@ export function SessionChatColumn({
           height={colHeight}
           seenKeys={dockSeen}
           closedKeys={dockClosed}
-          defaultDenying={defaultDenying}
           reason={approvalReason}
           onReasonChange={onApprovalReasonChange}
           onDenyingChange={onDockDenyingChange}
@@ -358,7 +351,7 @@ export function SessionChatColumn({
           pendingTray={
             <PendingTray
               tray={composer?.pendingTray}
-              keyboardCollapsed={defaultKeyboardCollapsed || kbCollapsed}
+              keyboardCollapsed={kbCollapsed}
               onTerminal={exited ? undefined : onToTerminal}
               onCancelItem={onCancelTrayItem}
               onIgnoreItem={onIgnoreTrayItem}
@@ -369,7 +362,6 @@ export function SessionChatColumn({
               onCancelAllPaused={onCancelAllPaused}
               onUndo={onUndoCancel}
               rowRefs={trayRowRefs}
-              defaultExpandedAll={defaultExpandedQueueAll}
             />
           }
           attach={attach}

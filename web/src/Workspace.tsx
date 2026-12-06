@@ -11,6 +11,7 @@ import {
 } from "./views/pages";
 import { useConnectionView, useCoreHost, useSchedulesView } from "./core/host";
 import { Plus } from "./icons";
+import { useWide } from "./ui";
 
 const Setup = page(() => import("./views/Pairing").then(m => ({ default: m.Setup })));
 const loading = <div className="page" aria-hidden="true" />;
@@ -51,18 +52,6 @@ function useRoute(): [string, Go] {
     if (replace) location.replace(location.pathname + location.search + "#/" + r);
     else location.hash = "/" + r;
   }];
-}
-
-const wideQuery = matchMedia("(min-width: 900px)");
-
-function subscribeWide(fn: () => void) {
-  wideQuery.addEventListener("change", fn);
-  return () => wideQuery.removeEventListener("change", fn);
-}
-
-/** Whether the window is wide enough for the sidebar layout. */
-function useWide() {
-  return useSyncExternalStore(subscribeWide, () => wideQuery.matches);
 }
 
 /** The wide main area's toolbar gets a hairline under it once the page
@@ -174,7 +163,7 @@ export default function Workspace({ remote }: { remote: Remote }) {
   else if (kind === "devices")
     page = <ClientsPage remote={remote} go={go} onBack={back} />;
   else if (kind === "q")
-    page = <QuotaPage remote={remote} id={arg} go={go} onBack={back} />;
+    page = <QuotaPage remote={remote} id={arg} onBack={back} />;
   else if (kind === "c")
     page = <ClientPage remote={remote} id={arg} onBack={back} />;
   else if (kind === "m") {

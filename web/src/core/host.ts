@@ -1,13 +1,14 @@
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import type { ImagePrepareFn } from "../attachment-executor";
 import type { AttachmentStore } from "../attachment-store";
+import { describeBrowser } from "../devices";
 import * as l10n from "../i18n";
 import type { Remote } from "../remote";
 import type { SharedFileStore } from "../shared-file-store";
 import {
   CLOCK_TICK_MS, defaultRaceTimeout, INITIAL_ENTROPY_COUNT,
-  localCalendar, navigateToCoreRoute, randomFloats, randomIds, scheduleLocalContext, timerKey, type Go,
+  localCalendar, navigateToCoreRoute, scheduleLocalContext, timerKey, type Go,
 } from "./host-routes";
 import { draftScopeKey, HostMediaBridge, type DraftCandidateEntry } from "./host-media";
 import { HostStorageBridge, readStoredScope } from "./host-storage";
@@ -34,7 +35,12 @@ import {
   type TransportEvent, type ViewModel,
 } from "../gen/remoteagent/core/v1/app_pb";
 import {
-  AttachmentDraftScreenRequestSchema, DraftScopeSchema, type AttachmentDraftViewModel, type DraftScope,
+  AttachmentDraftScreenRequestSchema, AttachmentPauseUploadActionSchema,
+  AttachmentResumeUploadActionSchema, DraftImageViewerCloseActionSchema,
+  DraftImageViewerNavigateActionSchema, DraftImageViewerOpenActionSchema,
+  DraftPutBackInputActionSchema, DraftRemoveItemActionSchema, DraftRetryItemActionSchema,
+  DraftSendSessionActionSchema, DraftSetOriginalActionSchema,
+  type AttachmentDraftViewModel, type DraftScope,
 } from "../gen/remoteagent/core/v1/attachments_pb";
 import { ConnectionScreenRequestSchema, type ConnectionViewModel } from "../gen/remoteagent/core/v1/connection_view_pb";
 import {
@@ -43,44 +49,94 @@ import {
   HomeRetryAttentionActionSchema, type HomeViewModel,
 } from "../gen/remoteagent/core/v1/home_view_pb";
 import {
-  MachineChartKind, MachinePollMode, MachineStatusScreenRequestSchema, MachineUsageTab,
+  MachineChartKind, MachinePollMode, MachineStatusCleanupEventSchema,
+  MachineStatusRetryEventSchema, MachineStatusScreenRequestSchema,
+  MachineStatusScrubEventSchema, MachineStatusTabEventSchema, MachineUsageTab,
   QuotaScreenRequestSchema, type MachineStatusViewModel, type PrepareCleanupSessionEffect, type QuotaViewModel,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
 import type { NewSessionViewModel } from "../gen/remoteagent/core/v1/new_session_view_pb";
 import type { ProjectViewModel } from "../gen/remoteagent/core/v1/project_view_pb";
-import type { PushRpcActionSchema, PushRpcResultEffect, SessionImageLoadedEffect } from "../gen/remoteagent/core/v1/relay_pipe_pb";
 import {
-  ScheduleDetailScreenRequestSchema, ScheduleFormScreenRequestSchema,
-  ScheduleFormUpdateTimingActionSchema, ScheduleSessionStripScreenRequestSchema,
-  SchedulesScreenRequestSchema, type ScheduleDetailViewModel, type ScheduleFormMode,
+  TerminalCloseActionSchema, TerminalConfirmRebuildActionSchema,
+  TerminalInboundBytesEventSchema, TerminalInputActionSchema,
+  TerminalOpenActionSchema, TerminalSocketEventSchema,
+  type PushRpcActionSchema, type PushRpcResultEffect, type SessionImageLoadedEffect,
+} from "../gen/remoteagent/core/v1/relay_pipe_pb";
+import {
+  ScheduleBoolActionSchema, ScheduleDetailScreenRequestSchema,
+  ScheduleFormBoolActionSchema, ScheduleFormScreenRequestSchema,
+  ScheduleFormSelectAgentActionSchema, ScheduleFormSelectModelActionSchema,
+  ScheduleFormSelectProjectActionSchema, ScheduleFormStringActionSchema,
+  ScheduleFormUpdateTimingActionSchema, ScheduleMarkReadActionSchema,
+  ScheduleMutationRefSchema, ScheduleOperateActionSchema,
+  ScheduleSessionStripScreenRequestSchema, SchedulesScreenRequestSchema,
+  ScheduleStringActionSchema, ScheduleTaskBoolActionSchema,
+  ScheduleTaskRefSchema, ScheduleTaskStringActionSchema,
+  type ScheduleDetailViewModel, type ScheduleFormMode,
   type ScheduleFormViewModel, type ScheduleOperationKind, type ScheduleSessionStripViewModel,
   type SchedulesViewModel,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import { SecurityForegroundEventSchema } from "../gen/remoteagent/core/v1/security_pb";
 import {
-  AccountSecurityActionKind, AccountSecurityScreenRequestSchema, AccountSecuritySubpage,
-  AddDeviceActionKind, AddDeviceScreenRequestSchema, AppRootScreenRequestSchema,
-  ExitConfirmScreenRequestSchema, ExitIntentKind, HandoffActionKind, HandoffScreenRequestSchema,
-  OnboardingMode, OnboardingRecoveryActionKind, OnboardingScreenRequestSchema,
+  AccountSecurityActionKind, AccountSecurityActionSchema, AccountSecurityCloseActionSchema,
+  AccountSecurityOpenActionSchema, AccountSecurityScreenRequestSchema, AccountSecuritySubpage,
+  AddDeviceActionKind, AddDeviceActionSchema, AddDeviceCloseActionSchema,
+  AddDeviceOpenActionSchema, AddDeviceScreenRequestSchema, AppRootDismissUpgradeNoticeActionSchema,
+  AppRootRetryBootstrapActionSchema, AppRootScreenRequestSchema, AppRootVerifyPendingOpActionSchema,
+  ClientInitEventSchema, DeleteAccountActionSchema, ExitConfirmActionSchema,
+  ExitConfirmScreenRequestSchema, ExitIntentKind, ExitPushUnregisterMode, ExitRequestActionSchema,
+  HandoffActionKind, HandoffActionSchema, HandoffScreenRequestSchema,
+  OnboardingCreateEditActionSchema, OnboardingCreateSubmitActionSchema,
+  OnboardingJoinBannerActionSchema, OnboardingJoinCancelActionSchema,
+  OnboardingJoinConfirmSasActionSchema, OnboardingJoinEditActionSchema,
+  OnboardingJoinSubmitActionSchema, OnboardingMode, OnboardingRecoveryActionKind,
+  OnboardingRecoveryActionSchema, OnboardingRecoveryEditActionSchema,
+  OnboardingScreenRequestSchema, OnboardingSetModeActionSchema,
   type AccountRuntimeChangedEffect, type AccountSecurityViewModel, type AddDeviceViewModel,
   type AppRootViewModel, type ExitConfirmView, type HandoffViewModel, type OnboardingViewModel,
 } from "../gen/remoteagent/core/v1/security_view_pb";
 import {
-  SessionScreenRequestSchema, SessionSimpleCommandKind, SessionWindowRequestSchema,
-  SetVisibleSessionActionSchema,
+  SessionAnswerPlanActionSchema, SessionAnswerQuestionActionSchema,
+  SessionEditApprovalDenyActionSchema, SessionImageViewerCloseActionSchema,
+  SessionImageViewerNavigateActionSchema, SessionImageViewerOpenActionSchema,
+  SessionLoadEarlierActionSchema, SessionOpenActionSchema, SessionRenameActionSchema,
+  SessionResolveApprovalActionSchema, SessionRetryCommandActionSchema,
+  SessionRetryLoadActionSchema, SessionScreenRequestSchema,
+  SessionSetApprovalModeActionSchema, SessionSetModelActionSchema,
+  SessionSimpleCommandActionSchema, SessionSimpleCommandKind, SessionSlotActionSchema,
+  SessionToggleQuestionOptionActionSchema, SessionTrayItemActionSchema,
+  SessionTraySessionActionSchema, SessionWindowRequestSchema, SetVisibleSessionActionSchema,
   type SessionHeaderView, type SessionRestoreComposerEffect, type SessionViewModel,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import {
-  ClientDetailScreenRequestSchema, DirectDiagnosticsScreenRequestSchema,
-  MachineSettingsScreenRequestSchema, ThemePreference, type ClientDetailViewModel,
-  type ClientUpdateStateEvent, type DevicesViewModel, type DirectDiagnosticsViewModel,
-  type MachineSettingsViewModel, type SetNotificationPrefEvent, type SettingsViewModel,
+  CheckForUpdatesEventSchema, ClearDeviceActionEventSchema, ClientDetailScreenRequestSchema,
+  ClientUpdateStateEventSchema, ConnCheckStartEventSchema, ConnCheckStopEventSchema,
+  DeleteMachineRecordsActionSchema, DirectDiagnosticsScreenRequestSchema,
+  MachineSettingsOpenEventSchema, MachineSettingsScreenRequestSchema,
+  RemoveDeviceActionSchema, SetAppearancePrefEventSchema, SetNotificationPrefEventSchema,
+  ThemePreference, ToggleMachineAgentEventSchema, UpdateClientNameEventSchema,
+  UpdateMachineAgentDefaultsEventSchema, UpdateMachineDaemonSettingsEventSchema,
+  type ClientDetailViewModel, type ClientUpdateStateEvent, type DevicesViewModel,
+  type DirectDiagnosticsViewModel, type MachineSettingsViewModel,
+  type SetNotificationPrefEvent, type SettingsViewModel,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
-import type {
-  TerminalHistoryEventKind, TerminalHistorySendRequestEffect, TerminalHistoryUpdatedEffect,
+import {
+  SharedFileCancelDownloadActionSchema, SharedFileDeleteLocalActionSchema,
+  SharedFileDurationProbedEventSchema, SharedFileForgetSessionActionSchema,
+  SharedFilePauseDownloadActionSchema, SharedFileStartDownloadActionSchema,
+} from "../gen/remoteagent/core/v1/shared_files_pb";
+import {
+  TerminalHistoryEventKind, TerminalHistoryEventSchema,
+  type TerminalHistorySendRequestEffect, type TerminalHistoryUpdatedEffect,
 } from "../gen/remoteagent/core/v1/terminal_history_pb";
-import type { TerminalStreamEventKind } from "../gen/remoteagent/core/v1/transport_pb";
-import { UsageScreenRequestSchema, UsageSortColumn, type UsageViewModel } from "../gen/remoteagent/core/v1/usage_view_pb";
+import {
+  DirectRefreshDiagnosticsActionSchema, TerminalStreamEventKind, TerminalStreamEventSchema,
+} from "../gen/remoteagent/core/v1/transport_pb";
+import {
+  UsageScreenOpenEventSchema, UsageScreenRequestSchema, UsageScreenRetryEventSchema,
+  UsageScreenScrubEventSchema, UsageScreenSelectSeriesEventSchema,
+  UsageScreenSelectSortEventSchema, UsageSortColumn, type UsageViewModel,
+} from "../gen/remoteagent/core/v1/usage_view_pb";
 import type { ApprovalMode, SendMode, Agent } from "../gen/remoteagent/v1/event_pb";
 import { UsageRangePreset, type PlanChoice } from "../gen/remoteagent/v1/local_pb";
 
@@ -98,7 +154,7 @@ export interface SessionWindowOptions {
   expandedGroupIds?: string[];
 }
 
-export interface CoreHostOptions {
+interface CoreHostOptions {
   executor?: CoreExecutor;
   onEffect?: (effect: Effect) => void;
   go?: Go;
@@ -144,8 +200,8 @@ export class CoreHost {
   private readonly explicitScopeHmacKey?: Uint8Array;
   private go?: Go;
 
-  private readonly storage: HostStorageBridge;
-  private readonly media: HostMediaBridge;
+  readonly storage: HostStorageBridge;
+  readonly media: HostMediaBridge;
   private readonly transport: HostTransportBridge;
 
   readonly securityClient: SecurityClient;
@@ -186,98 +242,35 @@ export class CoreHost {
     this.go = opts.go;
     this.explicitScopeHmacKey = opts.scopeHmacKey;
 
-    this.storage = new HostStorageBridge(
-      {
-        isClosed: () => this.closed,
-        getRemote: () => this._remote,
-        getExecutor: () => this._executor,
-        getGo: () => this.go,
-        dispatchLifecycle: (ev, onProcessed) => this.dispatchLifecycle(ev, onProcessed),
-        dispatchSchedules: (ev, onProcessed) => this.dispatchSchedules(ev, onProcessed),
-        dispatchSettings: (ev, onProcessed) => this.dispatchSettings(ev, onProcessed),
-        dispatchSecurity: (ev, onProcessed) => this.dispatchSecurity(ev, onProcessed),
-        enqueueEvent: (ev) => this.pendingEvents.push({ ev }),
-        dispatch: (ev, onProcessed) => this.dispatch(ev, onProcessed),
-        detachRemote: () => this.detachRemote(),
-        blockMediaWrites: () => this.media?.blockCacheWrites(),
-        bumpExtra: () => this.bumpExtra(),
-        acquireAndProbeMediaStorage: () => this.media.acquireAndProbeStorage(),
-        forgetSessionMedia: (sid) => {
-          this.media.sharedFileForgetSession(sid);
-          this.media.draftForgetSession(sid);
-        },
-        viewAppRoot: () => this.viewAppRoot(),
-        viewSchedules: () => this.viewSchedules(),
-        viewScheduleForm: (key) => this.viewScheduleForm(key),
-      },
-      {
-        hasExplicitExecutor: !!opts.executor,
-        securityStore: opts.securityStore,
-        securityFetch: opts.securityFetch,
-        onAccountRuntimeChanged: opts.onAccountRuntimeChanged,
-      },
-    );
-    this.media = new HostMediaBridge(
-      {
-        isClosed: () => this.closed,
-        dispatchMedia: (ev, onProcessed) => this.dispatchMedia(ev, onProcessed),
-        dispatchSession: (ev, onProcessed) => this.dispatchSession(ev, onProcessed),
-        ensureSecurityBootstrapped: () => this.storage.ensureSecurityBootstrapped(),
-        viewAttachmentDraft: (scope) => this.viewAttachmentDraft(scope),
-        clearSessionCacheFor: (sid) => this.clearSessionCacheFor(sid),
-      },
-      {
-        remote,
-        sharedFileStore: opts.sharedFileStore,
-        onDeliverLargeSharedFile: opts.onDeliverLargeSharedFile,
-        attachmentStore: opts.attachmentStore,
-        prepareImage: opts.prepareImage,
-        probeVideoDurationMs: opts.probeVideoDurationMs,
-      },
-    );
-    this.transport = new HostTransportBridge({
-      isClosed: () => this.closed,
-      isStarted: () => this.started,
-      getRemote: () => this._remote,
-      getExecutor: () => this._executor,
-      getOwnSecExec: () => this.storage.ownSecExec,
-      getSecurityClient: () => this.storage.securityClient,
-      getGo: () => this.go,
-      dispatchTransport: (ev, onProcessed) => this.dispatchTransport(ev, onProcessed),
-      dispatchSettings: (ev, onProcessed) => this.dispatchSettings(ev, onProcessed),
-      dispatchNavigation: (ev, onProcessed) => this.dispatchNavigation(ev, onProcessed),
-      dispatch: (ev, onProcessed) => this.dispatch(ev, onProcessed),
-      subscribe: (target, fn) => this.subscribe(target, fn),
-      ensureSecurityConfigured: () => this.storage.ensureSecurityConfigured(),
-      bumpExtra: () => this.bumpExtra(),
-      appendNewSessionPrompt: (pk, prompt) => this.media.appendNewSessionPrompt(pk, prompt),
-      start: () => this.start(),
-      stop: () => this.stop(),
-      setForeground: (active) => this.setForeground(active),
-      setNetwork: (available, sig) => this.setNetwork(available, sig),
-      reconnectNow: () => this.reconnectNow(),
-      loadMoreSessions: () => this.loadMoreSessions(),
-      retryList: () => this.retryList(),
-      retryPrefs: () => this.retryPrefs(),
-      retrySession: (sid) => this.retrySession(sid),
-      fetchSessionImage: (sid, imgId, mid, env) => this.media.fetchSessionImage(sid, imgId, mid, env),
-      viewConnection: () => this.viewConnection(),
-      viewHome: (limit) => this.viewHome(limit),
-      viewSession: (sid) => this.viewSession(sid),
+    this.storage = new HostStorageBridge(this, {
+      hasExplicitExecutor: !!opts.executor,
+      securityStore: opts.securityStore,
+      securityFetch: opts.securityFetch,
+      onAccountRuntimeChanged: opts.onAccountRuntimeChanged,
     });
+    this.media = new HostMediaBridge(this, {
+      remote,
+      sharedFileStore: opts.sharedFileStore,
+      onDeliverLargeSharedFile: opts.onDeliverLargeSharedFile,
+      attachmentStore: opts.attachmentStore,
+      prepareImage: opts.prepareImage,
+      probeVideoDurationMs: opts.probeVideoDurationMs,
+    });
+    this.transport = new HostTransportBridge(this);
 
     this.securityClient = this.storage.securityClient;
     this.sharedFiles = this.media.sharedFiles;
     this.attachments = this.media.attachments;
 
-    if (this._remote) this.transport.bindRemoteBridge(this._remote);
+    if (this._remote) this._remote.attachHost(this);
 
+    const initEntropy = buildEntropyProvided(INITIAL_ENTROPY_COUNT, INITIAL_ENTROPY_COUNT, 4096);
     this.dispatch(create(EventSchema, {
       domain: { case: "lifecycle", value: { event: { case: "clockUpdated", value: localCalendar(Date.now(), this.calendarMonthHistory, this.calendarDayHistory) } } },
-      randomIds: randomIds(INITIAL_ENTROPY_COUNT),
-      unitFloats: randomFloats(INITIAL_ENTROPY_COUNT),
+      randomIds: initEntropy.randomIds,
+      unitFloats: initEntropy.unitFloats,
     }));
-    this.dispatchLifecycle({ case: "entropyProvided", value: create(EntropyProvidedSchema, { randomBytes: crypto.getRandomValues(new Uint8Array(4096)) }) });
+    this.dispatchLifecycle({ case: "entropyProvided", value: create(EntropyProvidedSchema, { randomBytes: initEntropy.randomBytes }) });
     this.dispatchSchedules({ case: "scheduleLocalContext", value: scheduleLocalContext() });
     this.dispatchLifecycle({ case: "localeChanged", value: create(LocaleChangedEventSchema, { uiLocale: l10n.localeStore.snapshot() }) });
     this.storage.ensureSecurityConfigured();
@@ -287,35 +280,34 @@ export class CoreHost {
   }
 
   get remote(): Remote | undefined { return this._remote; }
+  get executor(): CoreExecutor | undefined { return this._executor; }
+  get navigator(): Go | undefined { return this.go; }
+  get isClosed(): boolean { return this.closed; }
+  get isStarted(): boolean { return this.started; }
+
+  enqueueEvent(ev: Event): void { this.pendingEvents.push({ ev }); }
 
   dispatchLifecycle(event: LifecycleEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "lifecycle", value: { event } } }), onProcessed);
   }
-
   dispatchNavigation(event: NavigationEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "navigation", value: { event } } }), onProcessed);
   }
-
   dispatchSession(event: SessionEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "session", value: { event } } }), onProcessed);
   }
-
   dispatchMedia(event: MediaEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "media", value: { event } } }), onProcessed);
   }
-
   dispatchSchedules(event: ScheduleEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "schedules", value: { event } } }), onProcessed);
   }
-
   dispatchSettings(event: SettingsEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "settings", value: { event } } }), onProcessed);
   }
-
   dispatchTransport(event: TransportEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "transport", value: { event } } }), onProcessed);
   }
-
   dispatchSecurity(event: SecurityEvent["event"], onProcessed?: () => void): void {
     this.dispatch(create(EventSchema, { domain: { case: "security", value: { event } } }), onProcessed);
   }
@@ -342,7 +334,7 @@ export class CoreHost {
     this._remote = remote;
     if (!this.explicitExecutor) this._executor = remote;
     hosts.set(remote, this);
-    this.transport.bindRemoteBridge(remote);
+    remote.attachHost(this);
     this.storage.allowCacheWrites();
     this.media.allowCacheWrites();
     this.storage.markSecurityReadyIfActive();
@@ -439,13 +431,6 @@ export class CoreHost {
     if (!this.closed) this.dispatchLifecycle({ case: "syncLifecycle", value: create(SyncLifecycleActionSchema, { kind: SyncLifecycleKind.RETRY_LOGIN }) });
   }
 
-  loadMoreSessions(): Promise<boolean> {
-    this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
-    return Promise.resolve(true);
-  }
-
-  retryList(): void { this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) }); }
-
   retryPrefs(): void {
     if (this.lastProjectPrefEvent && this.viewProject("", true).manage?.saveError) {
       this.dispatch(this.lastProjectPrefEvent);
@@ -454,7 +439,9 @@ export class CoreHost {
     this.dispatchNavigation({ case: "homeRetryLoad", value: create(HomeRetryLoadActionSchema) });
   }
 
-  retrySession(sessionId: string): void { this.media.retrySession(sessionId); }
+  retrySession(sessionId: string): void {
+    if (sessionId) this.dispatchSession({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });
+  }
   tickClock(): void { if (!this.closed) this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar(Date.now(), this.calendarMonthHistory, this.calendarDayHistory) }); }
 
   // --- Home, Project & NewSession Intents ---
@@ -502,191 +489,366 @@ export class CoreHost {
   newSessionAbandonStart = (projectKey: string) =>
     this.dispatchNavigation({ case: "newSessionAbandonStart", value: create(NewSessionProjectActionSchema, { projectKey }) });
 
-  // --- Subdomain Action Forwarding ---
+  // --- Security Intents ---
 
-  clientInit(params: Parameters<HostStorageBridge["clientInit"]>[0]): void { this.storage.clientInit(params); }
-  appRootRetryBootstrap(): void { this.storage.appRootRetryBootstrap(); }
-  appRootVerifyPendingOp(): void { this.storage.appRootVerifyPendingOp(); }
-  appRootDismissUpgradeNotice(): void { this.storage.appRootDismissUpgradeNotice(); }
-  onboardingSetMode(mode: OnboardingMode, opts?: { initialUrl?: string; existingRepair?: boolean; existingServer?: string }): void { this.storage.onboardingSetMode(mode, opts); }
-  onboardingCreateEdit(patch: { serverInput?: string; codeSavedChecked?: boolean }): void { this.storage.onboardingCreateEdit(patch); }
-  onboardingCreateSubmit(params?: { serverInput?: string; setupToken?: string; confirmCodeSaved?: boolean }): void { this.storage.onboardingCreateSubmit(params); }
-  onboardingJoinEdit(patch: { codeInput?: string; serverInput?: string }): void { this.storage.onboardingJoinEdit(patch); }
-  onboardingJoinSubmit(params?: { rawLink?: string; serverInput?: string; codeInput?: string }): void { this.storage.onboardingJoinSubmit(params); }
-  onboardingJoinConfirmSas(): void { this.storage.onboardingJoinConfirmSas(); }
-  onboardingJoinCancel(): void { this.storage.onboardingJoinCancel(); }
-  onboardingJoinBannerAction(): void { this.storage.onboardingJoinBannerAction(); }
-  onboardingRecoveryEdit(patch: { serverInput?: string; codeSavedChecked?: boolean }): void { this.storage.onboardingRecoveryEdit(patch); }
-  onboardingRecoveryAction(kind: OnboardingRecoveryActionKind, params?: { serverInput?: string; oldCode?: string }): void { this.storage.onboardingRecoveryAction(kind, params); }
-  addDeviceOpen(params?: { replacesDeviceId?: string; webOrigin?: string; autoStart?: boolean }): void { this.storage.addDeviceOpen(params); }
-  addDeviceClose(replacesDeviceId = ""): void { this.storage.addDeviceClose(replacesDeviceId); }
-  addDeviceAction(kind: AddDeviceActionKind, params?: { flag?: boolean; deviceId?: string }): void { this.storage.addDeviceAction(kind, params); }
-  accountSecurityOpen(subpage?: AccountSecuritySubpage): void { this.storage.accountSecurityOpen(subpage); }
-  accountSecurityClose(): void { this.storage.accountSecurityClose(); }
+  clientInit(params: {
+    uiLocale?: string; platform?: string; deviceDescription?: string; inlineCrypto?: boolean;
+    foreground?: boolean; networkAvailable?: boolean; networkSignature?: string;
+    initialUrl?: string; defaultServer?: string; requestStoragePersist?: boolean;
+    exitPushUnregisterMode?: ExitPushUnregisterMode;
+  }): void {
+    this.dispatchSecurity({
+      case: "clientInit",
+      value: create(ClientInitEventSchema, {
+        uiLocale: params.uiLocale ?? l10n.localeStore.snapshot(),
+        platform: params.platform ?? "web",
+        deviceDescription: params.deviceDescription ?? (typeof navigator === "undefined" ? "" : describeBrowser(navigator.userAgent)),
+        inlineCrypto: params.inlineCrypto ?? false,
+        foreground: params.foreground ?? (typeof document === "undefined" ? true : !document.hidden),
+        networkAvailable: params.networkAvailable ?? (typeof navigator === "undefined" ? true : navigator.onLine),
+        networkSignature: params.networkSignature ?? "",
+        initialUrl: params.initialUrl ?? "",
+        defaultServer: params.defaultServer ?? "",
+        requestStoragePersist: params.requestStoragePersist ?? true,
+        exitPushUnregisterMode: params.exitPushUnregisterMode ?? ExitPushUnregisterMode.WEB_PUSH,
+      }),
+    });
+  }
+  appRootRetryBootstrap(): void { this.dispatchSecurity({ case: "appRootRetryBootstrap", value: create(AppRootRetryBootstrapActionSchema, {}) }); }
+  appRootVerifyPendingOp(): void { this.dispatchSecurity({ case: "appRootVerifyPendingOp", value: create(AppRootVerifyPendingOpActionSchema, {}) }); }
+  appRootDismissUpgradeNotice(): void { this.dispatchSecurity({ case: "appRootDismissUpgradeNotice", value: create(AppRootDismissUpgradeNoticeActionSchema, {}) }); }
+  onboardingSetMode(mode: OnboardingMode, opts?: { initialUrl?: string; existingRepair?: boolean; existingServer?: string }): void {
+    this.dispatchSecurity({ case: "onboardingSetMode", value: create(OnboardingSetModeActionSchema, { mode, initialUrl: opts?.initialUrl ?? "", existingRepair: !!opts?.existingRepair, existingServer: opts?.existingServer ?? "" }) });
+  }
+  onboardingCreateEdit(patch: { serverInput?: string; codeSavedChecked?: boolean }): void {
+    this.dispatchSecurity({ case: "onboardingCreateEdit", value: create(OnboardingCreateEditActionSchema, { hasServerInput: patch.serverInput !== undefined, serverInput: patch.serverInput ?? "", hasCodeSavedChecked: patch.codeSavedChecked !== undefined, codeSavedChecked: !!patch.codeSavedChecked }) });
+  }
+  onboardingCreateSubmit(params: { serverInput?: string; setupToken?: string; confirmCodeSaved?: boolean } = {}): void {
+    this.dispatchSecurity({ case: "onboardingCreateSubmit", value: create(OnboardingCreateSubmitActionSchema, { serverInput: params.serverInput ?? "", setupToken: params.setupToken ?? "", confirmCodeSaved: !!params.confirmCodeSaved }) });
+  }
+  onboardingJoinEdit(patch: { codeInput?: string; serverInput?: string }): void {
+    this.dispatchSecurity({ case: "onboardingJoinEdit", value: create(OnboardingJoinEditActionSchema, { hasCodeInput: patch.codeInput !== undefined, codeInput: patch.codeInput ?? "", hasServerInput: patch.serverInput !== undefined, serverInput: patch.serverInput ?? "" }) });
+  }
+  onboardingJoinSubmit(params: { rawLink?: string; serverInput?: string; codeInput?: string } = {}): void {
+    this.dispatchSecurity({ case: "onboardingJoinSubmit", value: create(OnboardingJoinSubmitActionSchema, { rawLink: params.rawLink ?? "", serverInput: params.serverInput ?? "", codeInput: params.codeInput ?? "" }) });
+  }
+  onboardingJoinConfirmSas(): void { this.dispatchSecurity({ case: "onboardingJoinConfirmSas", value: create(OnboardingJoinConfirmSasActionSchema, {}) }); }
+  onboardingJoinCancel(): void { this.dispatchSecurity({ case: "onboardingJoinCancel", value: create(OnboardingJoinCancelActionSchema, {}) }); }
+  onboardingJoinBannerAction(): void { this.dispatchSecurity({ case: "onboardingJoinBannerAction", value: create(OnboardingJoinBannerActionSchema, {}) }); }
+  onboardingRecoveryEdit(patch: { serverInput?: string; codeSavedChecked?: boolean }): void {
+    this.dispatchSecurity({ case: "onboardingRecoveryEdit", value: create(OnboardingRecoveryEditActionSchema, { hasServerInput: patch.serverInput !== undefined, serverInput: patch.serverInput ?? "", hasCodeSavedChecked: patch.codeSavedChecked !== undefined, codeSavedChecked: !!patch.codeSavedChecked }) });
+  }
+  onboardingRecoveryAction(kind: OnboardingRecoveryActionKind, params?: { serverInput?: string; oldCode?: string }): void {
+    this.dispatchSecurity({ case: "onboardingRecoveryAction", value: create(OnboardingRecoveryActionSchema, { kind, serverInput: params?.serverInput ?? "", oldCode: params?.oldCode ?? "" }) });
+  }
+  addDeviceOpen(params: { replacesDeviceId?: string; webOrigin?: string; autoStart?: boolean } = {}): void {
+    this.dispatchSecurity({ case: "addDeviceOpen", value: create(AddDeviceOpenActionSchema, { replacesDeviceId: params.replacesDeviceId ?? "", webOrigin: params.webOrigin ?? "", autoStart: !!params.autoStart }) });
+  }
+  addDeviceClose(replacesDeviceId = ""): void { this.dispatchSecurity({ case: "addDeviceClose", value: create(AddDeviceCloseActionSchema, { replacesDeviceId }) }); }
+  addDeviceAction(kind: AddDeviceActionKind, params?: { flag?: boolean; deviceId?: string }): void {
+    this.dispatchSecurity({ case: "addDeviceAction", value: create(AddDeviceActionSchema, { kind, flag: !!params?.flag, deviceId: params?.deviceId ?? "" }) });
+  }
+  accountSecurityOpen(subpage = AccountSecuritySubpage.OVERVIEW): void { this.dispatchSecurity({ case: "accountSecurityOpen", value: create(AccountSecurityOpenActionSchema, { subpage }) }); }
+  accountSecurityClose(): void { this.dispatchSecurity({ case: "accountSecurityClose", value: create(AccountSecurityCloseActionSchema, {}) }); }
   externalLogout(): void { this.storage.externalLogout(); }
-  accountSecurityAction(kind: AccountSecurityActionKind, params?: { subpage?: AccountSecuritySubpage; flag?: boolean }): void { this.storage.accountSecurityAction(kind, params); }
-  handoffAction(kind: HandoffActionKind, params?: { targetDeviceId?: string; flag?: boolean; recoveryCode?: string }): void { this.storage.handoffAction(kind, params); }
-  exitRequest(intent: ExitIntentKind, server = ""): void { this.storage.exitRequest(intent, server); }
-  exitConfirm(confirm: boolean): void { this.storage.exitConfirm(confirm); }
+  accountSecurityAction(kind: AccountSecurityActionKind, params?: { subpage?: AccountSecuritySubpage; flag?: boolean }): void {
+    this.dispatchSecurity({ case: "accountSecurityAction", value: create(AccountSecurityActionSchema, { kind, subpage: params?.subpage ?? AccountSecuritySubpage.UNSPECIFIED, flag: !!params?.flag }) });
+  }
+  handoffAction(kind: HandoffActionKind, params?: { targetDeviceId?: string; flag?: boolean; recoveryCode?: string }): void {
+    this.dispatchSecurity({ case: "handoffAction", value: create(HandoffActionSchema, { kind, targetDeviceId: params?.targetDeviceId ?? "", flag: !!params?.flag, recoveryCode: params?.recoveryCode ?? "" }) });
+  }
+  exitRequest(intent: ExitIntentKind, server = ""): void { this.dispatchSecurity({ case: "exitRequest", value: create(ExitRequestActionSchema, { intent, server }) }); }
+  exitConfirm(confirm: boolean): void { this.dispatchSecurity({ case: "exitConfirm", value: create(ExitConfirmActionSchema, { confirm }) }); }
+  deleteAccount(clearError = false): void { if (!this.closed) this.dispatchSecurity({ case: "deleteAccount", value: create(DeleteAccountActionSchema, { clearError }) }); }
 
-  scheduleRefresh = (machineId = "") => this.storage.scheduleRefresh(machineId);
-  scheduleListOpen = (open: boolean) => this.storage.scheduleListOpen(open);
-  scheduleSelectTask = (machineId: string, taskId: string) => this.storage.scheduleSelectTask(machineId, taskId);
+  // --- Schedule Intents ---
+
+  scheduleRefresh = (machineId = "") => this.dispatchSchedules({ case: "scheduleRefresh", value: create(ScheduleStringActionSchema, { value: machineId }) });
+  scheduleListOpen = (open: boolean) => this.dispatchSchedules({ case: "scheduleListOpen", value: create(ScheduleBoolActionSchema, { value: open }) });
+  scheduleSelectTask = (machineId: string, taskId: string) => this.dispatchSchedules({ case: "scheduleSelectTask", value: create(ScheduleTaskRefSchema, { machineId, taskId }) });
   scheduleToggleEnded = (open?: boolean) => this.storage.scheduleToggleEnded(open);
-  scheduleMarkRead = (tasks: Array<{ machineId: string; taskId: string }>, allFresh = false) => this.storage.scheduleMarkRead(tasks, allFresh);
-  scheduleMarkUnread = (machineId: string, taskId: string, unread = true) => this.storage.scheduleMarkUnread(machineId, taskId, unread);
-  scheduleDetailOpen = (machineId: string, taskId: string) => this.storage.scheduleDetailOpen(machineId, taskId);
-  scheduleDetailClose = (machineId: string, taskId: string) => this.storage.scheduleDetailClose(machineId, taskId);
-  scheduleDetailShowLatestResult = (machineId: string, taskId: string) => this.storage.scheduleDetailShowLatestResult(machineId, taskId);
-  scheduleDetailToggleQuietGroup = (machineId: string, taskId: string, groupKey: string) => this.storage.scheduleDetailToggleQuietGroup(machineId, taskId, groupKey);
-  scheduleDetailShowAllRuns = (machineId: string, taskId: string, open: boolean) => this.storage.scheduleDetailShowAllRuns(machineId, taskId, open);
-  scheduleDetailOpenRun = (machineId: string, taskId: string, runId: string) => this.storage.scheduleDetailOpenRun(machineId, taskId, runId);
-  scheduleOperate = (machineId: string, taskId: string, operation: ScheduleOperationKind) => this.storage.scheduleOperate(machineId, taskId, operation);
-  scheduleSetNotify = (machineId: string, taskId: string, notify: boolean) => this.storage.scheduleSetNotify(machineId, taskId, notify);
-  scheduleAbandonMutation = (machineId = "", taskId = "", formKey = "") => this.storage.scheduleAbandonMutation(machineId, taskId, formKey);
-  scheduleRetryMutation = (machineId = "", taskId = "", formKey = "") => this.storage.scheduleRetryMutation(machineId, taskId, formKey);
+  scheduleMarkRead = (tasks: Array<{ machineId: string; taskId: string }>, allFresh = false) =>
+    this.dispatchSchedules({ case: "scheduleMarkRead", value: create(ScheduleMarkReadActionSchema, { tasks: tasks.map((t) => create(ScheduleTaskRefSchema, t)), allFresh }) });
+  scheduleMarkUnread = (machineId: string, taskId: string, unread = true) =>
+    this.dispatchSchedules({ case: "scheduleMarkUnread", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: unread }) });
+  scheduleDetailOpen = (machineId: string, taskId: string) => this.dispatchSchedules({ case: "scheduleDetailOpen", value: create(ScheduleTaskRefSchema, { machineId, taskId }) });
+  scheduleDetailClose = (machineId: string, taskId: string) => this.dispatchSchedules({ case: "scheduleDetailClose", value: create(ScheduleTaskRefSchema, { machineId, taskId }) });
+  scheduleDetailShowLatestResult = (machineId: string, taskId: string) => this.dispatchSchedules({ case: "scheduleDetailShowLatestResult", value: create(ScheduleTaskRefSchema, { machineId, taskId }) });
+  scheduleDetailToggleQuietGroup = (machineId: string, taskId: string, groupKey: string) =>
+    this.dispatchSchedules({ case: "scheduleDetailToggleQuietGroup", value: create(ScheduleTaskStringActionSchema, { machineId, taskId, value: groupKey }) });
+  scheduleDetailShowAllRuns = (machineId: string, taskId: string, open: boolean) =>
+    this.dispatchSchedules({ case: "scheduleDetailShowAllRuns", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: open }) });
+  scheduleDetailOpenRun = (machineId: string, taskId: string, runId: string) =>
+    this.dispatchSchedules({ case: "scheduleDetailOpenRun", value: create(ScheduleTaskStringActionSchema, { machineId, taskId, value: runId }) });
+  scheduleOperate = (machineId: string, taskId: string, operation: ScheduleOperationKind) =>
+    this.dispatchSchedules({ case: "scheduleOperate", value: create(ScheduleOperateActionSchema, { machineId, taskId, operation }) });
+  scheduleSetNotify = (machineId: string, taskId: string, notify: boolean) =>
+    this.dispatchSchedules({ case: "scheduleSetNotify", value: create(ScheduleTaskBoolActionSchema, { machineId, taskId, value: notify }) });
+  scheduleAbandonMutation = (machineId = "", taskId = "", formKey = "") =>
+    this.dispatchSchedules({ case: "scheduleAbandonMutation", value: create(ScheduleMutationRefSchema, { formKey, machineId, taskId }) });
+  scheduleRetryMutation = (machineId = "", taskId = "", formKey = "") =>
+    this.dispatchSchedules({ case: "scheduleRetryMutation", value: create(ScheduleMutationRefSchema, { formKey, machineId, taskId }) });
   scheduleFormOpen(mode: ScheduleFormMode, opts?: { machineId?: string; taskId?: string; sessionId?: string; projectKey?: string }): string { return this.storage.scheduleFormOpen(mode, opts); }
   scheduleFormClose = (formKey: string, discard = false) => this.storage.scheduleFormClose(formKey, discard);
-  scheduleFormSetNotify = (formKey: string, value: boolean) => this.storage.scheduleFormSetNotify(formKey, value);
-  scheduleFormSubmit = (formKey: string, allowDuplicate = false) => this.storage.scheduleFormSubmit(formKey, allowDuplicate);
-  scheduleFormSetMessage = (formKey: string, value: string) => this.storage.scheduleFormSetMessage(formKey, value);
-  scheduleFormSetTitle = (formKey: string, value: string) => this.storage.scheduleFormSetTitle(formKey, value);
-  scheduleFormSelectMachine = (formKey: string, machineId: string) => this.storage.scheduleFormSelectMachine(formKey, machineId);
-  scheduleFormRetryModels = (formKey: string) => this.storage.scheduleFormRetryModels(formKey);
-  scheduleFormSelectProject = (formKey: string, projectKey: string, machineId = "") => this.storage.scheduleFormSelectProject(formKey, projectKey, machineId);
-  scheduleFormSelectAgent = (formKey: string, agent: Agent) => this.storage.scheduleFormSelectAgent(formKey, agent);
-  scheduleFormSelectModel = (formKey: string, model: string, effort: string, mode?: ApprovalMode) => this.storage.scheduleFormSelectModel(formKey, model, effort, mode);
-  scheduleFormUpdateTiming = (opts: Omit<Parameters<typeof create<typeof ScheduleFormUpdateTimingActionSchema>>[1], "$typeName">) => this.storage.scheduleFormUpdateTiming(opts);
+  scheduleFormSetNotify = (formKey: string, value: boolean) => this.dispatchSchedules({ case: "scheduleFormSetNotify", value: create(ScheduleFormBoolActionSchema, { formKey, value }) });
+  scheduleFormSubmit = (formKey: string, allowDuplicate = false) => this.dispatchSchedules({ case: "scheduleFormSubmit", value: create(ScheduleFormBoolActionSchema, { formKey, value: allowDuplicate }) });
+  scheduleFormSetMessage = (formKey: string, value: string) => this.dispatchSchedules({ case: "scheduleFormSetMessage", value: create(ScheduleFormStringActionSchema, { formKey, value }) });
+  scheduleFormSetTitle = (formKey: string, value: string) => this.dispatchSchedules({ case: "scheduleFormSetTitle", value: create(ScheduleFormStringActionSchema, { formKey, value }) });
+  scheduleFormSelectMachine = (formKey: string, machineId: string) => this.dispatchSchedules({ case: "scheduleFormSelectMachine", value: create(ScheduleFormStringActionSchema, { formKey, value: machineId }) });
+  scheduleFormRetryModels = (formKey: string) => this.dispatchSchedules({ case: "scheduleFormRetryModels", value: create(ScheduleFormStringActionSchema, { formKey, value: "" }) });
+  scheduleFormSelectProject = (formKey: string, projectKey: string, machineId = "") =>
+    this.dispatchSchedules({ case: "scheduleFormSelectProject", value: create(ScheduleFormSelectProjectActionSchema, { formKey, projectKey, machineId }) });
+  scheduleFormSelectAgent = (formKey: string, agent: Agent) =>
+    this.dispatchSchedules({ case: "scheduleFormSelectAgent", value: create(ScheduleFormSelectAgentActionSchema, { formKey, agent }) });
+  scheduleFormSelectModel = (formKey: string, model: string, effort: string, mode?: ApprovalMode) =>
+    this.dispatchSchedules({ case: "scheduleFormSelectModel", value: create(ScheduleFormSelectModelActionSchema, { formKey, model, effort, ...(mode !== undefined ? { mode } : {}) }) });
+  scheduleFormUpdateTiming = (opts: Omit<Parameters<typeof create<typeof ScheduleFormUpdateTimingActionSchema>>[1], "$typeName">) =>
+    this.dispatchSchedules({ case: "scheduleFormUpdateTiming", value: create(ScheduleFormUpdateTimingActionSchema, opts) });
   onScheduleFormClose(formKey: string, fn: () => void): () => void { return this.storage.onScheduleFormClose(formKey, fn); }
   onScheduleFormOpenTiming(formKey: string, fn: (formKey: string) => void): () => void { return this.storage.onScheduleFormOpenTiming(formKey, fn); }
   getScheduleFocus(sessionId: string) { return this.storage.getScheduleFocus(sessionId); }
   clearScheduleFocus(sessionId: string): void { this.storage.clearScheduleFocus(sessionId); }
   hasUnsavedScheduleDrafts(): boolean { return this.storage.hasUnsavedScheduleDrafts(); }
 
+  // --- Settings, Usage & Machine Intents ---
+
   syncBrowserPrefs(): void { this.storage.syncBrowserPrefs(); }
-  setNotificationPref(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">): void { this.storage.setNotificationPref(patch); }
-  enablePushNotifications(): void { this.storage.enablePushNotifications(); }
-  setAppearancePref(theme: ThemePreference): void { this.storage.setAppearancePref(theme); }
-  updateClientName(deviceId: string, name: string, restoreDefault = false): void { this.storage.updateClientName(deviceId, name, restoreDefault); }
-  clearClientRenameError(deviceId: string): void { this.storage.clearClientRenameError(deviceId); }
-  removeDevice(deviceId: string): void { this.storage.removeDevice(deviceId); }
-  deleteMachineRecords(machineId: string): void { this.storage.deleteMachineRecords(machineId); }
-  clearDeviceAction(deviceId = ""): void { this.storage.clearDeviceAction(deviceId); }
-  deleteAccount(clearError = false): void { this.storage.deleteAccount(clearError); }
-  reportClientUpdateState(ev: Omit<Partial<ClientUpdateStateEvent>, "$typeName">): void { this.storage.reportClientUpdateState(ev); }
-  checkForUpdates(): void { this.storage.checkForUpdates(); }
-  openUsageScreen(machineId: string, preset = UsageRangePreset.UNSPECIFIED, customStartMs = 0n, customEndMs = 0n, opts?: { applyFocus?: boolean; focusAgent?: Agent; focusModel?: string }): void {
-    this.storage.openUsageScreen(machineId, preset, customStartMs, customEndMs, opts);
+  setNotificationPref(patch: Omit<Partial<SetNotificationPrefEvent>, "$typeName">): void {
+    if (!this.closed) this.dispatchSettings({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, patch) });
   }
-  retryUsageScreen(machineId: string): void { this.storage.retryUsageScreen(machineId); }
-  selectUsageSort(machineId: string, sortBy: UsageSortColumn): void { this.storage.selectUsageSort(machineId, sortBy); }
-  selectUsageSeries(machineId: string, seriesKey: string, toggle = true): void { this.storage.selectUsageSeries(machineId, seriesKey, toggle); }
-  scrubUsage(machineId: string, bucketIndex: number, clear = false): void { this.storage.scrubUsage(machineId, bucketIndex, clear); }
+  enablePushNotifications(): void {
+    if (!this.closed && this._remote) this.dispatchSettings({ case: "setNotificationPref", value: create(SetNotificationPrefEventSchema, { applyPush: true }) });
+  }
+  setAppearancePref(theme: ThemePreference): void {
+    if (!this.closed) this.dispatchSettings({ case: "setAppearancePref", value: create(SetAppearancePrefEventSchema, { theme }) });
+  }
+  private dispatchClientName(fields: { deviceId: string; name?: string; restoreDefault?: boolean; clearError?: boolean }): void {
+    if (!this.closed) this.dispatchSettings({ case: "updateClientName", value: create(UpdateClientNameEventSchema, fields) });
+  }
+  updateClientName(deviceId: string, name: string, restoreDefault = false): void {
+    if (deviceId) this.dispatchClientName({ deviceId, name, restoreDefault });
+  }
+  clearClientRenameError(deviceId: string): void {
+    this.dispatchClientName({ deviceId, clearError: true });
+  }
+  removeDevice(deviceId: string): void {
+    if (deviceId && !this.closed) this.dispatchSettings({ case: "removeDevice", value: create(RemoveDeviceActionSchema, { deviceId }) });
+  }
+  deleteMachineRecords(machineId: string): void {
+    if (machineId && !this.closed) this.dispatchSettings({ case: "deleteMachineRecords", value: create(DeleteMachineRecordsActionSchema, { machineId }) });
+  }
+  clearDeviceAction(deviceId = ""): void {
+    if (!this.closed) this.dispatchSettings({ case: "clearDeviceAction", value: create(ClearDeviceActionEventSchema, { deviceId }) });
+  }
+  reportClientUpdateState(ev: Omit<Partial<ClientUpdateStateEvent>, "$typeName">): void {
+    if (!this.closed) this.dispatchSettings({ case: "clientUpdateState", value: create(ClientUpdateStateEventSchema, ev) });
+  }
+  checkForUpdates(): void { if (!this.closed) this.dispatchSettings({ case: "checkForUpdates", value: create(CheckForUpdatesEventSchema) }); }
+  openUsageScreen(machineId: string, preset = UsageRangePreset.UNSPECIFIED, customStartMs = 0n, customEndMs = 0n, opts?: { applyFocus?: boolean; focusAgent?: Agent; focusModel?: string }): void {
+    if (!machineId || this.closed) return;
+    this.dispatchSettings({
+      case: "usageScreenOpen",
+      value: create(UsageScreenOpenEventSchema, { machineId, preset, customStartMs, customEndMs, applyFocus: opts?.applyFocus ?? false, focusAgent: opts?.focusAgent ?? (0 as Agent), focusModel: opts?.focusModel ?? "" }),
+    });
+  }
+  retryUsageScreen(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "usageScreenRetry", value: create(UsageScreenRetryEventSchema, { machineId }) }); }
+  selectUsageSort(machineId: string, sortBy: UsageSortColumn): void { if (machineId && !this.closed) this.dispatchSettings({ case: "usageScreenSelectSort", value: create(UsageScreenSelectSortEventSchema, { machineId, sortBy }) }); }
+  selectUsageSeries(machineId: string, seriesKey: string, toggle = true): void { if (machineId && !this.closed) this.dispatchSettings({ case: "usageScreenSelectSeries", value: create(UsageScreenSelectSeriesEventSchema, { machineId, seriesKey, toggle }) }); }
+  scrubUsage(machineId: string, bucketIndex: number, clear = false): void { if (machineId && !this.closed) this.dispatchSettings({ case: "usageScreenScrub", value: create(UsageScreenScrubEventSchema, { machineId, bucketIndex, clear }) }); }
+
+  // --- Media, Shared Files, Drafts & Session Intents ---
 
   fetchSessionImage(sessionId: string, imageId: string, machineId = "", cachedEnvelope?: Uint8Array<ArrayBuffer>): Promise<SessionImageLoadedEffect> {
     return this.media.fetchSessionImage(sessionId, imageId, machineId, cachedEnvelope);
   }
-  sharedFileStartDownload(sessionId: string, fileId: string, autoOpenIfStaying: boolean): void { this.media.sharedFileStartDownload(sessionId, fileId, autoOpenIfStaying); }
-  sharedFilePauseDownload(sessionId: string, fileId: string): void { this.media.sharedFilePauseDownload(sessionId, fileId); }
-  sharedFileCancelDownload(sessionId: string, fileId: string): void { this.media.sharedFileCancelDownload(sessionId, fileId); }
-  sharedFileDeleteLocal(sessionId: string, fileId: string): void { this.media.sharedFileDeleteLocal(sessionId, fileId); }
+  sharedFileStartDownload(sessionId: string, fileId: string, autoOpenIfStaying: boolean): void {
+    if (!this.closed && sessionId && fileId) this.dispatchMedia({ case: "sharedFileStartDownload", value: create(SharedFileStartDownloadActionSchema, { sessionId, fileId, autoOpenIfStaying }) });
+  }
+  sharedFilePauseDownload(sessionId: string, fileId: string): void {
+    if (!this.closed && sessionId && fileId) this.dispatchMedia({ case: "sharedFilePauseDownload", value: create(SharedFilePauseDownloadActionSchema, { sessionId, fileId }) });
+  }
+  sharedFileCancelDownload(sessionId: string, fileId: string): void {
+    if (!this.closed && sessionId && fileId) this.dispatchMedia({ case: "sharedFileCancelDownload", value: create(SharedFileCancelDownloadActionSchema, { sessionId, fileId }) });
+  }
+  sharedFileDeleteLocal(sessionId: string, fileId: string): void {
+    if (!this.closed && sessionId && fileId) this.dispatchMedia({ case: "sharedFileDeleteLocal", value: create(SharedFileDeleteLocalActionSchema, { sessionId, fileId }) });
+  }
   enterVisibleSession(sessionId: string): () => void {
     if (!sessionId || this.closed) return () => {};
     const ownerId = String(this.nextVisibleSessionOwner++);
-    this.dispatchSession({
-      case: "setVisibleSession",
-      value: create(SetVisibleSessionActionSchema, { sessionId, ownerId }),
-    });
+    this.dispatchSession({ case: "setVisibleSession", value: create(SetVisibleSessionActionSchema, { sessionId, ownerId }) });
     let left = false;
     return () => {
       if (left || this.closed) return;
       left = true;
-      this.dispatchSession({
-        case: "setVisibleSession",
-        value: create(SetVisibleSessionActionSchema, { sessionId: "", ownerId }),
-      });
+      this.dispatchSession({ case: "setVisibleSession", value: create(SetVisibleSessionActionSchema, { sessionId: "", ownerId }) });
     };
   }
-  sharedFileForgetSession(sessionId: string): void { this.media.sharedFileForgetSession(sessionId); }
-  sharedFileClearAll(): void { this.media.sharedFileClearAll(); }
+  sharedFileForgetSession(sessionId: string): void {
+    if (!this.closed && sessionId) this.dispatchMedia({ case: "sharedFileForgetSession", value: create(SharedFileForgetSessionActionSchema, { sessionId }) });
+  }
   sharedFileClearAllAndWait(): Promise<void> { return this.media.sharedFileClearAllAndWait(); }
-  sharedFileDurationProbed(sessionId: string, fileId: string, durationMs: number): void { this.media.sharedFileDurationProbed(sessionId, fileId, durationMs); }
-  sessionImageViewerOpen = (sessionId: string, opts: { seq?: bigint; imageIndex?: number; viewerIndex?: number }) => this.media.sessionImageViewerOpen(sessionId, opts);
-  sessionImageViewerNavigate = (sessionId: string, opts: { delta?: number; setIndex?: boolean; index?: number }) => this.media.sessionImageViewerNavigate(sessionId, opts);
-  sessionImageViewerClose = (sessionId: string) => this.media.sessionImageViewerClose(sessionId);
+  sharedFileDurationProbed(sessionId: string, fileId: string, durationMs: number): void {
+    if (!this.closed && sessionId && fileId && Number.isFinite(durationMs) && durationMs > 0) {
+      this.dispatchMedia({ case: "sharedFileDurationProbed", value: create(SharedFileDurationProbedEventSchema, { sessionId, fileId, durationMs: BigInt(Math.round(durationMs)) }) });
+    }
+  }
+  sessionImageViewerOpen = (sessionId: string, opts: { seq?: bigint; imageIndex?: number; viewerIndex?: number }) => {
+    if (sessionId) this.dispatchSession({ case: "sessionImageViewerOpen", value: create(SessionImageViewerOpenActionSchema, { sessionId, seq: opts.seq ?? 0n, imageIndex: opts.imageIndex ?? 0, viewerIndex: opts.viewerIndex ?? 0 }) });
+  };
+  sessionImageViewerNavigate = (sessionId: string, opts: { delta?: number; setIndex?: boolean; index?: number }) => {
+    if (sessionId) this.dispatchSession({ case: "sessionImageViewerNavigate", value: create(SessionImageViewerNavigateActionSchema, { sessionId, delta: opts.delta ?? 0, setIndex: !!opts.setIndex, index: opts.index ?? 0 }) });
+  };
+  sessionImageViewerClose = (sessionId: string) => {
+    if (sessionId) this.dispatchSession({ case: "sessionImageViewerClose", value: create(SessionImageViewerCloseActionSchema, { sessionId }) });
+  };
 
   draftOpen = (scope: DraftScope, machineId = "") => this.media.draftOpen(scope, machineId);
   draftSetText = (scope: DraftScope, text: string) => this.media.draftSetText(scope, text);
-  draftReserveSlots = (scope: DraftScope, reservationId: string, imageSlots: number, fileSlots: number) => this.media.draftReserveSlots(scope, reservationId, imageSlots, fileSlots);
-  draftReleaseSlots = (scope: DraftScope, reservationId: string) => this.media.draftReleaseSlots(scope, reservationId);
   stageAndAddDraftItems = (scope: DraftScope, entries: readonly DraftCandidateEntry[], forceFile: boolean) => this.media.stageAndAddDraftItems(scope, entries, forceFile);
-  draftRemoveItem = (scope: DraftScope, itemId: string) => this.media.draftRemoveItem(scope, itemId);
-  draftRetryItem = (scope: DraftScope, itemId: string) => this.media.draftRetryItem(scope, itemId);
-  draftSetOriginal = (scope: DraftScope, original: boolean) => this.media.draftSetOriginal(scope, original);
+  draftRemoveItem = (scope: DraftScope, itemId: string) => {
+    if (scope.id && itemId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftRemoveItem", value: create(DraftRemoveItemActionSchema, { scope, itemId }) }); }
+  };
+  draftRetryItem = (scope: DraftScope, itemId: string) => {
+    if (scope.id && itemId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftRetryItem", value: create(DraftRetryItemActionSchema, { scope, itemId }) }); }
+  };
+  draftSetOriginal = (scope: DraftScope, original: boolean) => {
+    if (scope.id) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftSetOriginal", value: create(DraftSetOriginalActionSchema, { scope, original }) }); }
+  };
   draftForgetSession = (sessionId: string) => this.media.draftForgetSession(sessionId);
-  draftClearAll = () => this.media.draftClearAll();
   draftClearAllAndWait(): Promise<void> { return this.media.draftClearAllAndWait(); }
-  attachmentPauseUpload = (scope: DraftScope, itemId: string) => this.media.attachmentPauseUpload(scope, itemId);
-  attachmentResumeUpload = (scope: DraftScope, itemId: string) => this.media.attachmentResumeUpload(scope, itemId);
-  draftSendSession = (sessionId: string, mode: SendMode) => this.media.draftSendSession(sessionId, mode);
-  draftPutBackInput = (sessionId: string, requestId: string) => this.media.draftPutBackInput(sessionId, requestId);
-  draftImageViewerOpen = (scope: DraftScope, index: number) => this.media.draftImageViewerOpen(scope, index);
-  draftImageViewerNavigate = (scope: DraftScope, opts: { delta?: number; setIndex?: boolean; index?: number }) => this.media.draftImageViewerNavigate(scope, opts);
-  draftImageViewerClose = (scope: DraftScope) => this.media.draftImageViewerClose(scope);
+  attachmentPauseUpload = (scope: DraftScope, itemId: string) => {
+    if (scope.id && itemId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "attachmentPauseUpload", value: create(AttachmentPauseUploadActionSchema, { scope, itemId }) }); }
+  };
+  attachmentResumeUpload = (scope: DraftScope, itemId: string) => {
+    if (scope.id && itemId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "attachmentResumeUpload", value: create(AttachmentResumeUploadActionSchema, { scope, itemId }) }); }
+  };
+  draftSendSession = (sessionId: string, mode: SendMode) => {
+    if (sessionId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftSendSession", value: create(DraftSendSessionActionSchema, { sessionId, mode }) }); }
+  };
+  draftPutBackInput = (sessionId: string, requestId: string) => {
+    if (sessionId && requestId) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftPutBackInput", value: create(DraftPutBackInputActionSchema, { sessionId, requestId }) }); }
+  };
+  draftImageViewerOpen = (scope: DraftScope, index: number) => {
+    if (scope.id) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftImageViewerOpen", value: create(DraftImageViewerOpenActionSchema, { scope, index }) }); }
+  };
+  draftImageViewerNavigate = (scope: DraftScope, opts: { delta?: number; setIndex?: boolean; index?: number }) => {
+    if (scope.id) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftImageViewerNavigate", value: create(DraftImageViewerNavigateActionSchema, { scope, delta: opts.delta ?? 0, setIndex: !!opts.setIndex, index: opts.index ?? 0 }) }); }
+  };
+  draftImageViewerClose = (scope: DraftScope) => {
+    if (scope.id) { this.media.ensureAttachmentConfigured(); this.dispatchMedia({ case: "draftImageViewerClose", value: create(DraftImageViewerCloseActionSchema, { scope }) }); }
+  };
   appendNewSessionPrompt = (projectKey: string, prompt: string) => this.media.appendNewSessionPrompt(projectKey, prompt);
   hasUnsavedDrafts(): boolean { return this.media.hasUnsavedDrafts(); }
 
   watchSession(sessionId: string): void { this.media.watchSession(sessionId); }
   unwatchSession(sessionId: string): void { this.media.unwatchSession(sessionId); }
-  sessionOpen(sessionId: string, refreshModels = false, refreshSettings = false): void { this.media.sessionOpen(sessionId, refreshModels, refreshSettings); }
-  sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void { this.media.sessionEditApprovalDeny(sessionId, approvalId, denyingOpen); }
-  sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = ""): void { this.media.sessionResolveApproval(sessionId, approvalId, allow, always, denyReason); }
-  sessionToggleQuestionOption(sessionId: string, questionId: string, optionNum: number): void { this.media.sessionToggleQuestionOption(sessionId, questionId, optionNum); }
-  sessionAnswerQuestion(sessionId: string, questionId: string, optionNum = 0, optionNums: number[] = []): void { this.media.sessionAnswerQuestion(sessionId, questionId, optionNum, optionNums); }
-  sessionAnswerPlan(sessionId: string, choice: PlanChoice): void { this.media.sessionAnswerPlan(sessionId, choice); }
-  sessionSimpleCommand(sessionId: string, kind: SessionSimpleCommandKind): void { this.media.sessionSimpleCommand(sessionId, kind); }
-  sessionRename(sessionId: string, title: string): void { this.media.sessionRename(sessionId, title); }
-  sessionSetApprovalMode(sessionId: string, mode: ApprovalMode): void { this.media.sessionSetApprovalMode(sessionId, mode); }
-  sessionSetModel(sessionId: string, model: string, effort = ""): void { this.media.sessionSetModel(sessionId, model, effort); }
-  sessionRetryCommand(sessionId: string, slotKey: string): void { this.media.sessionRetryCommand(sessionId, slotKey); }
-  sessionAbandonCommand(slotKey: string, sessionId: string): void { this.media.sessionAbandonCommand(slotKey, sessionId); }
-  sessionCancelTrayItem(sessionId: string, requestId: string): void { this.media.sessionTrayItem("sessionCancelTrayItem", sessionId, requestId); }
-  sessionIgnoreTrayItem(sessionId: string, requestId: string): void { this.media.sessionTrayItem("sessionIgnoreTrayItem", sessionId, requestId); }
-  sessionPromoteTrayItem(sessionId: string, requestId: string): void { this.media.sessionTrayItem("sessionPromoteTrayItem", sessionId, requestId); }
-  sessionRestoreTrayItem(sessionId: string, requestId: string): void { this.media.sessionTrayItem("sessionRestoreTrayItem", sessionId, requestId); }
-  sessionRetryTrayItem(sessionId: string, requestId: string): void { this.media.sessionTrayItem("sessionRetryTrayItem", sessionId, requestId); }
-  sessionResumeTrayItem(sessionId: string, requestId: string): void { this.media.sessionTrayItem("sessionResumeTrayItem", sessionId, requestId); }
-  sessionCancelAllPaused(sessionId: string): void { this.media.sessionTrayAll("sessionCancelAllPaused", sessionId); }
-  sessionUndoCancel(sessionId: string): void { this.media.sessionTrayAll("sessionUndoCancel", sessionId); }
-  sessionLoadEarlier(sessionId: string): void { this.media.sessionLoadEarlier(sessionId); }
+  sessionOpen(sessionId: string, refreshModels = false, refreshSettings = false): void {
+    if (sessionId) this.dispatchSession({ case: "sessionOpen", value: create(SessionOpenActionSchema, { sessionId, refreshModels, refreshSettings }) });
+  }
+  sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
+    this.dispatchSession({ case: "sessionEditApprovalDeny", value: create(SessionEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }) });
+  }
+  sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = ""): void {
+    this.dispatchSession({ case: "sessionResolveApproval", value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });
+  }
+  sessionToggleQuestionOption(sessionId: string, questionId: string, optionNum: number): void {
+    this.dispatchSession({ case: "sessionToggleQuestionOption", value: create(SessionToggleQuestionOptionActionSchema, { sessionId, questionId, optionNum }) });
+  }
+  sessionAnswerQuestion(sessionId: string, questionId: string, optionNum = 0, optionNums: number[] = []): void {
+    this.dispatchSession({ case: "sessionAnswerQuestion", value: create(SessionAnswerQuestionActionSchema, { sessionId, questionId, optionNum, optionNums }) });
+  }
+  sessionAnswerPlan(sessionId: string, choice: PlanChoice): void {
+    this.dispatchSession({ case: "sessionAnswerPlan", value: create(SessionAnswerPlanActionSchema, { sessionId, choice }) });
+  }
+  sessionSimpleCommand(sessionId: string, kind: SessionSimpleCommandKind): void {
+    this.dispatchSession({ case: "sessionSimpleCommand", value: create(SessionSimpleCommandActionSchema, { sessionId, kind }) });
+  }
+  sessionRename(sessionId: string, newTitle: string): void {
+    this.dispatchSession({ case: "sessionRename", value: create(SessionRenameActionSchema, { sessionId, title: newTitle }) });
+  }
+  sessionSetApprovalMode(sessionId: string, mode: ApprovalMode): void {
+    this.dispatchSession({ case: "sessionSetApprovalMode", value: create(SessionSetApprovalModeActionSchema, { sessionId, mode }) });
+  }
+  sessionSetModel(sessionId: string, model: string, effort = ""): void {
+    this.dispatchSession({ case: "sessionSetModel", value: create(SessionSetModelActionSchema, { sessionId, model, effort }) });
+  }
+  sessionRetryCommand(sessionId: string, slotKey: string): void {
+    this.dispatchSession({ case: "sessionRetryCommand", value: create(SessionRetryCommandActionSchema, { sessionId, slotKey }) });
+  }
+  sessionAbandonCommand(slotKey: string, sessionId: string): void {
+    this.dispatchSession({ case: "sessionAbandonCommand", value: create(SessionSlotActionSchema, { slotKey, sessionId }) });
+  }
+  private sessionTrayItem(
+    kind: "sessionCancelTrayItem" | "sessionIgnoreTrayItem" | "sessionPromoteTrayItem" | "sessionRestoreTrayItem" | "sessionRetryTrayItem" | "sessionResumeTrayItem",
+    sessionId: string, requestId: string,
+  ): void {
+    this.dispatchSession({ case: kind, value: create(SessionTrayItemActionSchema, { sessionId, requestId }) });
+  }
+  sessionCancelTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionCancelTrayItem", sessionId, requestId); }
+  sessionIgnoreTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionIgnoreTrayItem", sessionId, requestId); }
+  sessionPromoteTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionPromoteTrayItem", sessionId, requestId); }
+  sessionRestoreTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionRestoreTrayItem", sessionId, requestId); }
+  sessionRetryTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionRetryTrayItem", sessionId, requestId); }
+  sessionResumeTrayItem(sessionId: string, requestId: string): void { this.sessionTrayItem("sessionResumeTrayItem", sessionId, requestId); }
+  sessionCancelAllPaused(sessionId: string): void { this.dispatchSession({ case: "sessionCancelAllPaused", value: create(SessionTraySessionActionSchema, { sessionId }) }); }
+  sessionUndoCancel(sessionId: string): void { this.dispatchSession({ case: "sessionUndoCancel", value: create(SessionTraySessionActionSchema, { sessionId }) }); }
+  sessionLoadEarlier(sessionId: string): void { if (sessionId) this.dispatchSession({ case: "sessionLoadEarlier", value: create(SessionLoadEarlierActionSchema, { sessionId }) }); }
   onRestoreComposer(sessionId: string, fn: (eff: SessionRestoreComposerEffect) => void): () => void { return this.media.onRestoreComposer(sessionId, fn); }
+
+  // --- Transport, Direct, Terminal & Machine Intents ---
 
   refreshDevices(): Promise<void> { return this.transport.refreshDevices(); }
   pushRpc(req: Omit<MessageInitShape<typeof PushRpcActionSchema>, "opId">): Promise<PushRpcResultEffect> { return this.transport.pushRpc(req); }
   directError(machineId: string): string { return this.transport.directError(machineId); }
   onCleanupPicker(fn: (eff: PrepareCleanupSessionEffect) => void): () => void { return this.transport.onCleanupPicker(fn); }
   watchMachineStatus(machineId: string, mode: MachinePollMode): () => void { return this.transport.watchMachineStatus(machineId, mode); }
-  retryMachineStatus(machineId: string): void { this.transport.retryMachineStatus(machineId); }
-  selectMachineStatusTab(machineId: string, tab: MachineUsageTab): void { this.transport.selectMachineStatusTab(machineId, tab); }
-  scrubMachineStatus(machineId: string, kind: MachineChartKind, pointIndex: number, clear = false): void { this.transport.scrubMachineStatus(machineId, kind, pointIndex, clear); }
-  cleanupMachineStatus(machineId: string): void { this.transport.cleanupMachineStatus(machineId); }
-  machineSettingsOpen(machineId: string): void { this.transport.machineSettingsOpen(machineId); }
-  machineSettingsSelectAgent(machineId: string, agent: Agent): void { this.transport.machineSettingsSelectAgent(machineId, agent); }
-  toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void { this.transport.toggleMachineAgent(machineId, agent, enabled); }
-  updateMachineAgentDefaults(machineId: string, agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }): void { this.transport.updateMachineAgentDefaults(machineId, agent, patch); }
+  retryMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusRetry", value: create(MachineStatusRetryEventSchema, { machineId }) }); }
+  selectMachineStatusTab(machineId: string, tab: MachineUsageTab): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusTab", value: create(MachineStatusTabEventSchema, { machineId, tab }) }); }
+  scrubMachineStatus(machineId: string, kind: MachineChartKind, pointIndex: number, clear = false): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusScrub", value: create(MachineStatusScrubEventSchema, { machineId, kind, pointIndex, clear }) }); }
+  cleanupMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusCleanup", value: create(MachineStatusCleanupEventSchema, { machineId }) }); }
+  machineSettingsOpen(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineSettingsOpen", value: create(MachineSettingsOpenEventSchema, { machineId }) }); }
+  toggleMachineAgent(machineId: string, agent: Agent, enabled: boolean): void { if (machineId && !this.closed) this.dispatchSettings({ case: "toggleMachineAgent", value: create(ToggleMachineAgentEventSchema, { machineId, agent, enabled }) }); }
+  updateMachineAgentDefaults(machineId: string, agent: Agent, patch: { model?: string; effort?: string; mode?: ApprovalMode }): void {
+    if (machineId && !this.closed) this.dispatchSettings({ case: "updateMachineAgentDefaults", value: create(UpdateMachineAgentDefaultsEventSchema, { machineId, agent, ...patch }) });
+  }
   updateMachineDaemonSettings(machineId: string, patch: { approvalTimeoutSeconds?: number; idleCloseMinutes?: number; imageUploadQuotaBytes?: bigint; cleanImages?: boolean }): void {
-    this.transport.updateMachineDaemonSettings(machineId, patch);
+    if (machineId && !this.closed) this.dispatchSettings({ case: "updateMachineDaemonSettings", value: create(UpdateMachineDaemonSettingsEventSchema, { machineId, ...patch, cleanImages: !!patch.cleanImages }) });
   }
   updateDirectPreference(machineId: string, enabled: boolean): void { this.transport.updateDirectPreference(machineId, enabled); }
   retryDirectNow(machineId: string): Promise<boolean> { return this.transport.retryDirectNow(machineId); }
-  refreshDirectDiagnostics(machineId: string): void { this.transport.refreshDirectDiagnostics(machineId); }
-  sendTerminalStream(terminalId: string, kind: TerminalStreamEventKind, opened: boolean): void { this.transport.sendTerminalStream(terminalId, kind, opened); }
+  refreshDirectDiagnostics(machineId: string): void {
+    if (machineId && !this.closed && this.started) this.dispatchTransport({ case: "directRefreshDiagnostics", value: create(DirectRefreshDiagnosticsActionSchema, { machineId }) });
+  }
+  terminalOpen(opId: bigint, sessionId: string, machineId: string, terminalId: string): void {
+    this.dispatchTransport({ case: "terminalOpen", value: create(TerminalOpenActionSchema, { opId, sessionId, machineId, terminalId }) });
+  }
+  terminalClose(streamId: string, opId = 0n): void {
+    this.dispatchTransport({ case: "terminalClose", value: create(TerminalCloseActionSchema, { streamId, opId }) });
+  }
+  terminalSocket(ev: MessageInitShape<typeof TerminalSocketEventSchema>): void {
+    this.dispatchTransport({ case: "terminalSocket", value: create(TerminalSocketEventSchema, ev) });
+  }
+  terminalInboundBytes(streamId: string, rawEnvelope: Uint8Array<ArrayBuffer>): void {
+    this.dispatchTransport({ case: "terminalInboundBytes", value: create(TerminalInboundBytesEventSchema, { streamId, rawEnvelope }) });
+  }
+  terminalInput(req: MessageInitShape<typeof TerminalInputActionSchema>): void {
+    this.dispatchTransport({ case: "terminalInput", value: create(TerminalInputActionSchema, req) });
+  }
+  terminalConfirmRebuild(streamId: string): void {
+    this.dispatchTransport({ case: "terminalConfirmRebuild", value: create(TerminalConfirmRebuildActionSchema, { streamId }) });
+  }
+  sendTerminalStream(terminalId: string, kind: TerminalStreamEventKind, opened: boolean): void {
+    if (terminalId && !this.closed) this.dispatchTransport({ case: "terminalStream", value: create(TerminalStreamEventSchema, { terminalId, kind, opened }) });
+  }
   onTerminalReopen(terminalId: string, fn: () => void): () => void { return this.transport.onTerminalReopen(terminalId, fn); }
-  sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void { this.transport.sendTerminalHistory(terminalId, kind, rawPage); }
+  sendTerminalHistory(terminalId: string, kind: TerminalHistoryEventKind, rawPage?: Uint8Array<ArrayBuffer>): void {
+    if (terminalId && !this.closed) this.dispatchTransport({ case: "terminalHistory", value: create(TerminalHistoryEventSchema, { terminalId, kind, rawPage }) });
+  }
   onTerminalHistorySendRequest(terminalId: string, fn: (req: TerminalHistorySendRequestEffect) => void): () => void { return this.transport.onTerminalHistorySendRequest(terminalId, fn); }
   onTerminalHistoryUpdated(terminalId: string, fn: (upd: TerminalHistoryUpdatedEffect) => void): () => void { return this.transport.onTerminalHistoryUpdated(terminalId, fn); }
-  startConnCheck(): void { this.transport.startConnCheck(); }
-  stopConnCheck(): void { this.transport.stopConnCheck(); }
+  startConnCheck(): void { if (!this.closed) this.dispatchSettings({ case: "connCheckStart", value: create(ConnCheckStartEventSchema) }); }
+  stopConnCheck(): void { if (!this.closed) this.dispatchSettings({ case: "connCheckStop", value: create(ConnCheckStopEventSchema) }); }
 
   // --- Subscriptions & ViewModel lookups ---
 
@@ -697,7 +859,7 @@ export class CoreHost {
 
   getExtraVersion(): number { return this.extraVersion; }
 
-  private bumpExtra(): void {
+  bumpExtra(): void {
     this.extraVersion++;
     for (const fn of [...this.extraListeners]) fn();
   }
@@ -711,7 +873,7 @@ export class CoreHost {
 
   version(target: ScreenTarget): number { return this.screenVersions.get(target) ?? 0; }
 
-  private clearSessionCacheFor(sessionId: string): void {
+  clearSessionCacheFor(sessionId: string): void {
     const sessionMap = this.mapCaches.get(ScreenTarget.SESSION);
     if (!sessionMap) return;
     const prefix = `${sessionId}\0`;
@@ -761,7 +923,7 @@ export class CoreHost {
     const k = `${projectKey}\0${manage ? 1 : 0}\0${machineId}\0${pickerKey}`;
     return this.cachedMap(ScreenTarget.PROJECT, k, "project", () => ({ case: "project", value: create(ProjectScreenRequestSchema, { projectKey, manage, machineId, pickerKey }) }));
   }
-  viewNewSession(projectKey = ""): NewSessionViewModel { return this.cachedSingle(ScreenTarget.NEW_SESSION, projectKey, "newSession", () => ({ case: "newSession", value: create(NewSessionScreenRequestSchema, { projectKey }) })); }
+  viewNewSession(projectKey = ""): NewSessionViewModel { return this.cachedMap(ScreenTarget.NEW_SESSION, projectKey, "newSession", () => ({ case: "newSession", value: create(NewSessionScreenRequestSchema, { projectKey }) })); }
   viewAttachmentDraft(scope: DraftScope): AttachmentDraftViewModel {
     return this.cachedMap(ScreenTarget.ATTACHMENT_DRAFT, draftScopeKey(scope), "attachmentDraft", () => ({ case: "attachmentDraft", value: create(AttachmentDraftScreenRequestSchema, { scope }) }));
   }
@@ -802,9 +964,9 @@ export class CoreHost {
     return this.viewSession(sessionId).header;
   }
 
-  viewSchedules(endedLimit = 0): SchedulesViewModel { return this.cachedSingle(ScreenTarget.SCHEDULES, String(endedLimit), "schedules", () => ({ case: "schedules", value: create(SchedulesScreenRequestSchema, { endedLimit }) })); }
+  viewSchedules(endedLimit = 0): SchedulesViewModel { return this.cachedMap(ScreenTarget.SCHEDULES, String(endedLimit), "schedules", () => ({ case: "schedules", value: create(SchedulesScreenRequestSchema, { endedLimit }) })); }
   viewScheduleDetail(machineId: string, taskId: string, earlierRunsLimit = 10): ScheduleDetailViewModel {
-    return this.cachedSingle(ScreenTarget.SCHEDULE_DETAIL, `${machineId}\0${taskId}\0${earlierRunsLimit}`, "scheduleDetail", () => ({
+    return this.cachedMap(ScreenTarget.SCHEDULE_DETAIL, `${machineId}\0${taskId}\0${earlierRunsLimit}`, "scheduleDetail", () => ({
       case: "scheduleDetail",
       value: create(ScheduleDetailScreenRequestSchema, { machineId, taskId, earlierRunsLimit }),
     }));
@@ -894,21 +1056,11 @@ export class CoreHost {
 
   private handleEffect(eff: Effect): void {
     switch (eff.domain.case) {
-      case "lifecycle":
-        this.handleLifecycleEffect(eff.domain.value);
-        break;
-      case "storage":
-        this.storage.handleStorageEffect(eff.domain.value);
-        break;
-      case "media":
-        this.media.handleEffect(eff.domain.value);
-        break;
-      case "transport":
-        this.transport.handleEffect(eff.domain.value);
-        break;
-      case "security":
-        this.storage.handleSecurityEffect(eff.domain.value);
-        break;
+      case "lifecycle": this.handleLifecycleEffect(eff.domain.value); break;
+      case "storage": this.storage.handleStorageEffect(eff.domain.value); break;
+      case "media": this.media.handleEffect(eff.domain.value); break;
+      case "transport": this.transport.handleEffect(eff.domain.value); break;
+      case "security": this.storage.handleSecurityEffect(eff.domain.value); break;
     }
     this.onEffect?.(eff);
   }
@@ -1063,30 +1215,32 @@ function useExtraVersion(host: CoreHost): number {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-export function useHomeView(host: CoreHost, endedLimit = 0): HomeViewModel {
-  const version = useScreenVersion(host, ScreenTarget.HOME);
-  return useMemo(() => host.viewHome(endedLimit), [host, version, endedLimit]);
-}
-
-export function useProjectView(host: CoreHost, projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel {
-  const version = useScreenVersion(host, ScreenTarget.PROJECT);
-  return useMemo(() => host.viewProject(projectKey, manage, machineId, pickerKey), [host, version, projectKey, manage, machineId, pickerKey]);
-}
-
-export function useNewSessionView(host: CoreHost, projectKey = ""): NewSessionViewModel {
-  const version = useScreenVersion(host, ScreenTarget.NEW_SESSION);
-  return useMemo(() => host.viewNewSession(projectKey), [host, version, projectKey]);
-}
-
-export function useConnectionView(host: CoreHost): ConnectionViewModel {
-  const version = useScreenVersion(host, ScreenTarget.CONNECTION);
-  return useMemo(() => host.viewConnection(), [host, version]);
-}
+export const useHomeView = (host: CoreHost, endedLimit = 0): HomeViewModel => (useScreenVersion(host, ScreenTarget.HOME), host.viewHome(endedLimit));
+export const useProjectView = (host: CoreHost, projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel => (useScreenVersion(host, ScreenTarget.PROJECT), host.viewProject(projectKey, manage, machineId, pickerKey));
+export const useNewSessionView = (host: CoreHost, projectKey = ""): NewSessionViewModel => (useScreenVersion(host, ScreenTarget.NEW_SESSION), host.viewNewSession(projectKey));
+export const useConnectionView = (host: CoreHost): ConnectionViewModel => (useScreenVersion(host, ScreenTarget.CONNECTION), host.viewConnection());
+export const useSchedulesView = (host: CoreHost, endedLimit = 0): SchedulesViewModel => (useScreenVersion(host, ScreenTarget.SCHEDULES), host.viewSchedules(endedLimit));
+export const useScheduleDetailView = (host: CoreHost, machineId: string, taskId: string, earlierRunsLimit = 10): ScheduleDetailViewModel => (useScreenVersion(host, ScreenTarget.SCHEDULE_DETAIL), host.viewScheduleDetail(machineId, taskId, earlierRunsLimit));
+export const useScheduleFormView = (host: CoreHost, formKey = ""): ScheduleFormViewModel => (useScreenVersion(host, ScreenTarget.SCHEDULE_FORM), host.viewScheduleForm(formKey));
+export const useScheduleSessionStripView = (host: CoreHost, sessionId: string): ScheduleSessionStripViewModel => (useScreenVersion(host, ScreenTarget.SCHEDULE_SESSION_STRIP), host.viewScheduleSessionStrip(sessionId));
+export const useSettingsView = (host: CoreHost): SettingsViewModel => (useScreenVersion(host, ScreenTarget.SETTINGS), host.viewSettings());
+export const useQuotaView = (host: CoreHost, machineId: string): QuotaViewModel => (useScreenVersion(host, ScreenTarget.QUOTA), host.viewQuota(machineId));
+export const useDevicesView = (host: CoreHost): DevicesViewModel => (useScreenVersion(host, ScreenTarget.DEVICES), host.viewDevices());
+export const useClientDetailView = (host: CoreHost, deviceId: string): ClientDetailViewModel => (useScreenVersion(host, ScreenTarget.CLIENT_DETAIL), host.viewClientDetail(deviceId));
+export const useDirectError = (host: CoreHost, machineId: string): string => (useExtraVersion(host), host.directError(machineId));
+export const useDirectDiagnosticsView = (host: CoreHost, machineId: string): DirectDiagnosticsViewModel => (useScreenVersion(host, ScreenTarget.DIRECT_DIAGNOSTICS), host.viewDirectDiagnostics(machineId));
+export const useAttachmentDraftView = (host: CoreHost, scope: DraftScope): AttachmentDraftViewModel => (useScreenVersion(host, ScreenTarget.ATTACHMENT_DRAFT), host.viewAttachmentDraft(scope));
+export const useAppRootView = (host: CoreHost): AppRootViewModel => (useScreenVersion(host, ScreenTarget.APP_ROOT), host.viewAppRoot());
+export const useOnboardingView = (host: CoreHost): OnboardingViewModel => (useScreenVersion(host, ScreenTarget.ONBOARDING), host.viewOnboarding());
+export const useAddDeviceView = (host: CoreHost): AddDeviceViewModel => (useScreenVersion(host, ScreenTarget.ADD_DEVICE), host.viewAddDevice());
+export const useAccountSecurityView = (host: CoreHost): AccountSecurityViewModel => (useScreenVersion(host, ScreenTarget.ACCOUNT_SECURITY), host.viewAccountSecurity());
+export const useHandoffView = (host: CoreHost): HandoffViewModel => (useScreenVersion(host, ScreenTarget.HANDOFF), host.viewHandoff());
+export const useExitConfirmView = (host: CoreHost): ExitConfirmView => (useScreenVersion(host, ScreenTarget.EXIT_CONFIRM), host.viewExitConfirm());
 
 export function useSessionHeader(host: CoreHost, sessionId: string): SessionHeaderView | undefined {
   const subscribe = useCallback((cb: () => void) => (sessionId ? host.subscribe(ScreenTarget.SESSION, cb) : () => {}), [host, sessionId]);
-  const version = useSyncExternalStore(subscribe, () => (sessionId ? host.version(ScreenTarget.SESSION) : 0));
-  return useMemo(() => (sessionId ? host.viewSessionHeader(sessionId) : undefined), [host, version, sessionId]);
+  useSyncExternalStore(subscribe, () => (sessionId ? host.version(ScreenTarget.SESSION) : 0));
+  return sessionId ? host.viewSessionHeader(sessionId) : undefined;
 }
 
 export function useSessionView(
@@ -1101,69 +1255,20 @@ export function useSessionView(
     host.sessionOpen(sessionId, refreshModels, refreshSettings);
     return () => host.unwatchSession(sessionId);
   }, [host, sessionId, refreshModels, refreshSettings]);
-  const version = useScreenVersion(host, ScreenTarget.SESSION);
-  const limit = window?.limit;
-  const beforeSeq = window?.beforeSeq;
-  const aroundSeq = window?.aroundSeq;
-  const revealSeq = window?.revealSeq;
-  const revealRunId = window?.revealRunId;
-  const expandedKey = (window?.expandedGroupIds ?? []).join(",");
-  return useMemo(
-    () => host.viewSession(sessionId, { limit, beforeSeq, aroundSeq, revealSeq, revealRunId, expandedGroupIds: expandedKey ? expandedKey.split(",") : [] }),
-    [host, version, sessionId, limit, beforeSeq, aroundSeq, revealSeq, revealRunId, expandedKey],
-  );
-}
-
-export function useSchedulesView(host: CoreHost, endedLimit = 0): SchedulesViewModel {
-  const version = useScreenVersion(host, ScreenTarget.SCHEDULES);
-  return useMemo(() => host.viewSchedules(endedLimit), [host, version, endedLimit]);
-}
-
-export function useScheduleDetailView(host: CoreHost, machineId: string, taskId: string, earlierRunsLimit = 10): ScheduleDetailViewModel {
-  const version = useScreenVersion(host, ScreenTarget.SCHEDULE_DETAIL);
-  return useMemo(() => host.viewScheduleDetail(machineId, taskId, earlierRunsLimit), [host, version, machineId, taskId, earlierRunsLimit]);
-}
-
-export function useScheduleFormView(host: CoreHost, formKey = ""): ScheduleFormViewModel {
-  const version = useScreenVersion(host, ScreenTarget.SCHEDULE_FORM);
-  return useMemo(() => host.viewScheduleForm(formKey), [host, version, formKey]);
-}
-
-export function useScheduleSessionStripView(host: CoreHost, sessionId: string): ScheduleSessionStripViewModel {
-  const version = useScreenVersion(host, ScreenTarget.SCHEDULE_SESSION_STRIP);
-  return useMemo(() => host.viewScheduleSessionStrip(sessionId), [host, version, sessionId]);
-}
-
-export function useSettingsView(host: CoreHost): SettingsViewModel {
-  const version = useScreenVersion(host, ScreenTarget.SETTINGS);
-  return useMemo(() => host.viewSettings(), [host, version]);
+  useScreenVersion(host, ScreenTarget.SESSION);
+  return host.viewSession(sessionId, window);
 }
 
 export function useMachineStatusView(host: CoreHost, machineId: string, mode: MachinePollMode = MachinePollMode.LIVE): MachineStatusViewModel {
   useEffect(() => host.watchMachineStatus(machineId, mode), [host, machineId, mode]);
-  const version = useScreenVersion(host, ScreenTarget.MACHINE_STATUS);
-  return useMemo(() => host.viewMachineStatus(machineId), [host, version, machineId]);
+  useScreenVersion(host, ScreenTarget.MACHINE_STATUS);
+  return host.viewMachineStatus(machineId);
 }
 
 export function useMachineSettingsView(host: CoreHost, machineId: string): MachineSettingsViewModel {
   useEffect(() => { if (machineId) host.machineSettingsOpen(machineId); }, [host, machineId]);
-  const version = useScreenVersion(host, ScreenTarget.MACHINE_SETTINGS);
-  return useMemo(() => host.viewMachineSettings(machineId), [host, version, machineId]);
-}
-
-export function useQuotaView(host: CoreHost, machineId: string): QuotaViewModel {
-  const version = useScreenVersion(host, ScreenTarget.QUOTA);
-  return useMemo(() => host.viewQuota(machineId), [host, version, machineId]);
-}
-
-export function useDevicesView(host: CoreHost): DevicesViewModel {
-  const version = useScreenVersion(host, ScreenTarget.DEVICES);
-  return useMemo(() => host.viewDevices(), [host, version]);
-}
-
-export function useClientDetailView(host: CoreHost, deviceId: string): ClientDetailViewModel {
-  const version = useScreenVersion(host, ScreenTarget.CLIENT_DETAIL);
-  return useMemo(() => host.viewClientDetail(deviceId), [host, version, deviceId]);
+  useScreenVersion(host, ScreenTarget.MACHINE_SETTINGS);
+  return host.viewMachineSettings(machineId);
 }
 
 export function useUsageView(
@@ -1181,56 +1286,6 @@ export function useUsageView(
     appliedFocusRef.current = focusSig;
     host.openUsageScreen(req.machineId, preset, customStartMs, customEndMs, { applyFocus, focusAgent: req.focusAgent, focusModel: req.focusModel });
   }, [host, focusSig, req.machineId, req.focusAgent, req.focusModel, preset, customStartMs, customEndMs]);
-  const version = useScreenVersion(host, ScreenTarget.USAGE);
-  return useMemo(
-    () => host.viewUsage({ machineId: req.machineId, focusAgent: req.focusAgent, focusModel: req.focusModel, preset, customStartMs, customEndMs }),
-    [host, version, req.machineId, req.focusAgent, req.focusModel, preset, customStartMs, customEndMs],
-  );
-}
-
-export function useDirectError(host: CoreHost, machineId: string): string {
-  useExtraVersion(host);
-  return host.directError(machineId);
-}
-
-export function useDirectDiagnosticsView(host: CoreHost, machineId: string): DirectDiagnosticsViewModel {
-  const version = useScreenVersion(host, ScreenTarget.DIRECT_DIAGNOSTICS);
-  return useMemo(() => host.viewDirectDiagnostics(machineId), [host, version, machineId]);
-}
-
-export function useAttachmentDraftView(host: CoreHost, scope: DraftScope): AttachmentDraftViewModel {
-  const version = useScreenVersion(host, ScreenTarget.ATTACHMENT_DRAFT);
-  const kind = scope.kind;
-  const id = scope.id;
-  return useMemo(() => host.viewAttachmentDraft(create(DraftScopeSchema, { kind, id })), [host, version, kind, id]);
-}
-
-export function useAppRootView(host: CoreHost): AppRootViewModel {
-  const version = useScreenVersion(host, ScreenTarget.APP_ROOT);
-  return useMemo(() => host.viewAppRoot(), [host, version]);
-}
-
-export function useOnboardingView(host: CoreHost): OnboardingViewModel {
-  const version = useScreenVersion(host, ScreenTarget.ONBOARDING);
-  return useMemo(() => host.viewOnboarding(), [host, version]);
-}
-
-export function useAddDeviceView(host: CoreHost): AddDeviceViewModel {
-  const version = useScreenVersion(host, ScreenTarget.ADD_DEVICE);
-  return useMemo(() => host.viewAddDevice(), [host, version]);
-}
-
-export function useAccountSecurityView(host: CoreHost): AccountSecurityViewModel {
-  const version = useScreenVersion(host, ScreenTarget.ACCOUNT_SECURITY);
-  return useMemo(() => host.viewAccountSecurity(), [host, version]);
-}
-
-export function useHandoffView(host: CoreHost): HandoffViewModel {
-  const version = useScreenVersion(host, ScreenTarget.HANDOFF);
-  return useMemo(() => host.viewHandoff(), [host, version]);
-}
-
-export function useExitConfirmView(host: CoreHost): ExitConfirmView {
-  const version = useScreenVersion(host, ScreenTarget.EXIT_CONFIRM);
-  return useMemo(() => host.viewExitConfirm(), [host, version]);
+  useScreenVersion(host, ScreenTarget.USAGE);
+  return host.viewUsage({ machineId: req.machineId, focusAgent: req.focusAgent, focusModel: req.focusModel, preset, customStartMs, customEndMs });
 }

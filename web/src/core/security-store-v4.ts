@@ -1,4 +1,5 @@
 import { create } from "@bufbuild/protobuf";
+import { errorMessage } from "../crypto";
 import { clearEventCache } from "../eventcache";
 import {
   SecurityEncapsulatedPairSchema,
@@ -631,7 +632,7 @@ export class SecurityStoreV4 {
               };
               readPubs = readPubsFromTx(tx);
             } catch (e) {
-              outcomeErr = e instanceof Error ? e.message : String(e);
+              outcomeErr = errorMessage(e);
               try { tx.abort(); } catch { /* ignore */ }
             }
           };
@@ -682,16 +683,21 @@ async function openLocalValue(stored: SealedLocalValue): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: stored.iv, additionalData: new TextEncoder().encode(stored.binding) }, stored.key, stored.ciphertext));
 }
 
-function readMetaIfHasRecord(db: IDBDatabase, metaKey: string, failMsg: string): Promise<SealedLocalValue | undefined> {
+function readMetaIfHasRecord<T = SealedLocalValue>(db: IDBDatabase, metaKey: string, failMsg: string): Promise<T | undefined> {
   return runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readonly", failMsg, (tx) => {
     const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-    const mReq = tx.objectStore(V4_STORE_META).get(metaKey) as IDBRequest<SealedLocalValue | undefined>;
+    const mReq = tx.objectStore(V4_STORE_META).get(metaKey) as IDBRequest<T | undefined>;
     return () => (bReq.result?.data.byteLength ? mReq.result : undefined);
   });
 }
 
-function writeMetaIfHasRecord(failMsg: string, abortOnMissing: boolean, apply: (mStore: IDBObjectStore) => void): Promise<void> {
-  return withDB(indexedDB, (db) =>
+function writeMetaIfHasRecord(
+  failMsg: string,
+  abortOnMissing: boolean,
+  apply: (mStore: IDBObjectStore) => void,
+  idb: IDBFactory = indexedDB,
+): Promise<void> {
+  return withDB(idb, (db) =>
     runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readwrite", failMsg, (tx) => {
       const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
       bReq.onsuccess = () => {
@@ -776,13 +782,7 @@ export async function loadAttachmentBlobKey(
   idb: IDBFactory = indexedDB,
 ): Promise<CryptoKey | undefined> {
   const owner = JSON.stringify([server, memberID]);
-  const stored = await withDB(idb, (db) =>
-    runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readonly", "load attachment blob key failed", (tx) => {
-      const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-      const mReq = tx.objectStore(V4_STORE_META).get(BLOB_KEY_META_KEY) as IDBRequest<StoredAttachmentBlobKey | undefined>;
-      return () => (bReq.result?.data.byteLength ? mReq.result : undefined);
-    }),
-  );
+  const stored = await withDB(idb, (db) => readMetaIfHasRecord<StoredAttachmentBlobKey>(db, BLOB_KEY_META_KEY, "load attachment blob key failed"));
   if (!stored || stored.binding !== owner || !(stored.key instanceof CryptoKey) || stored.key.extractable) {
     return undefined;
   }
@@ -922,16 +922,7 @@ export async function writeDraftRecord(
   const metaKey = draftMetaKey(bucket, key);
   const binding = JSON.stringify([JSON.stringify([server, memberID]), metaKey]);
   const sealed = await sealLocalValue(binding, data);
-  await withDB(idb, (db) =>
-    runTx(db, [V4_STORE_BUCKETS, V4_STORE_META], "readwrite", "write draft record failed", (tx) => {
-      const bReq = tx.objectStore(V4_STORE_BUCKETS).get(RECORD_ID) as IDBRequest<StoredBucketRow | undefined>;
-      bReq.onsuccess = () => {
-        if (bReq.result?.data.byteLength) tx.objectStore(V4_STORE_META).put(sealed, metaKey);
-        else tx.abort();
-      };
-      return () => undefined;
-    }),
-  );
+  await writeMetaIfHasRecord("write draft record failed", true, (mStore) => mStore.put(sealed, metaKey), idb);
 }
 
 export async function deleteDraftRecord(

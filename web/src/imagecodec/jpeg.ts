@@ -9,9 +9,8 @@ import * as l10n from "../i18n";
 // cameras and phones write. Everything else yields undefined and the
 // caller re-encodes instead.
 
-import { ImageError } from "./error";
-import { malformed } from "./error";
-import { EOI, jpegSegments, keepJpegSegment, SOS } from "./metadata";
+import { ImageError, malformed } from "./error";
+import { EOI, jpegSegments, SOS } from "./metadata";
 
 /** Natural (row-major) index of the k-th coefficient in zigzag order. */
 export const ZIGZAG = Uint8Array.from([
@@ -232,7 +231,7 @@ export function decodeJpegCoefficients(b: Uint8Array): JpegCoefficients | undefi
     } else if (m >= 0xc2 && m <= 0xcf && m !== 0xc4 && m !== 0xc8) {
       return undefined; // progressive, lossless, hierarchical or arithmetic (0xCC: DAC)
     } else if (m >= 0xe0 && m <= 0xef) {
-      if (keepJpegSegment(b, s)) extra.push(b.slice(s.start, s.end));
+      if (s.keep) extra.push(b.slice(s.start, s.end));
     } else if (m === SOS) {
       if (!frame) throw malformed("JPEG scan before the frame header");
       const ns = b[p];
