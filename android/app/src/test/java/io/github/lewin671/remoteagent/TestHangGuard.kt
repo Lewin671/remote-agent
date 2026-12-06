@@ -24,11 +24,14 @@ fun hangGuard(timeoutSeconds: Long = 120L): TestRule = TestRule { base, descript
             val timer = Executors.newSingleThreadScheduledExecutor { r ->
                 Thread(r, "test-hang-guard").apply { isDaemon = true }
             }
-            val future = timer.schedule({
-                timedOut.set(true)
-                stuckTrace.set(testThread.stackTrace.joinToString("\n    at "))
+            // Keep interrupting once a second after the deadline: a test that swallows the
+            // first interrupt (or teardown that waits again) must not hang forever.
+            val future = timer.scheduleWithFixedDelay({
+                if (timedOut.compareAndSet(false, true)) {
+                    stuckTrace.set(testThread.stackTrace.joinToString("\n    at "))
+                }
                 testThread.interrupt()
-            }, timeoutSeconds, TimeUnit.SECONDS)
+            }, timeoutSeconds, 1, TimeUnit.SECONDS)
             try {
                 base.evaluate()
                 if (timedOut.get()) {
