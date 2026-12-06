@@ -144,23 +144,14 @@ struct ClientRow: View {
     @Environment(Navigator.self) private var nav
 
     var body: some View {
-        let roleOrUsed: String = if client.pairingIncomplete {
-            L10n.settingsClientsPairingIncompleteBadge()
-        } else if client.isSelf || client.isAuthority {
-            client.roleLabel.rendered()
-        } else {
-            client.lastUsedText.rendered()
-        }
-        let baseSub = [client.description_p, client.shortID].filter { !$0.isEmpty }.joined(separator: " · ")
-        let sub = client.pairingIncomplete
-            ? [L10n.settingsClientsPairingIncompleteDesc(), baseSub].filter { !$0.isEmpty }.joined(separator: " · ")
-            : baseSub
+        let sub = client.subtitleText.rendered()
+        let trailing = client.trailingText.rendered()
         GRow(
             client.displayName,
             sub: sub.isEmpty ? nil : sub,
-            value: roleOrUsed.isEmpty ? nil : roleOrUsed,
+            value: trailing.isEmpty ? nil : trailing,
             chevron: true,
-            valueColor: client.pairingIncomplete ? DS.orangeInk : nil
+            valueColor: client.trailingWarning ? DS.orangeInk : nil
         ) { nav.open(.client(id: client.deviceID)) }
         .lead {
             SymbolImage(clientIcon(kind: client.iconKind), size: 20, color: DS.ink2)

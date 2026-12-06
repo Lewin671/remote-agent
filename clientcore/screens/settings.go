@@ -496,56 +496,53 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 		member := d.Trusted || isSelf || isAuth
 		incomplete := ((member && !d.Registered) || (syncView.SecurityLoaded && !d.Trusted)) && !isSelf && !isAuth
 
-		var role *corev1.Text
-		switch {
-		case isSelf:
-			role = text.Msg(text.KeySettingsCurrent)
-		case isAuth:
-			role = text.Msg(text.KeySettingsManagingClient)
-		case incomplete:
-			role = text.Msg(text.KeySettingsUnfinishedPairing)
-		default:
-			role = text.Msg(text.KeySettingsPairedClient)
-		}
-
-		var lastUsed *corev1.Text
-		switch {
-		case isSelf:
-			lastUsed = text.Msg(text.KeySettingsNow)
-		case d.LastSeenMs <= 0:
-			lastUsed = text.Msg(text.KeySettingsNoRecord)
-		default:
-			lastUsed = formatRelativeTime(d.LastSeenMs, st.Cal)
-		}
-
 		desc := machine.DefaultClientName(d)
+		shortID := machine.ShortID(d.DeviceID)
+		var subParts []*corev1.Text
+		var trailing *corev1.Text
+		if incomplete {
+			subParts = append(subParts, text.Msg(text.KeySettingsClientsPairingIncompleteDesc))
+			trailing = text.Msg(text.KeySettingsClientsPairingIncompleteBadge)
+		} else {
+			if desc != "" && desc != name {
+				subParts = append(subParts, text.Plain(desc))
+			}
+			switch {
+			case isSelf:
+				trailing = text.Msg(text.KeySettingsCurrent)
+			case isAuth:
+				trailing = text.Msg(text.KeySettingsManagingClient)
+			case d.LastSeenMs <= 0:
+				trailing = text.Msg(text.KeySettingsNoRecord)
+			default:
+				trailing = formatRelativeTime(d.LastSeenMs, st.Cal)
+			}
+		}
+		if shortID != "" {
+			subParts = append(subParts, text.Plain(shortID))
+		}
 		plat := ""
 		if d.Meta != nil {
 			plat = d.Meta.Platform
 		}
 		canRemove := isMgr && !isSelf && !isAuth && online && (member || incomplete)
-		var remLabel, remTitle, remText *corev1.Text
+		var remTitle, remText *corev1.Text
 		if canRemove {
-			remLabel, remTitle, remText = clientRemoveTexts(name, incomplete)
+			_, remTitle, remText = clientRemoveTexts(name, incomplete)
 		}
 		row := &corev1.ClientRowView{
 			DeviceId:           d.DeviceID,
 			DisplayName:        name,
 			Description:        desc,
-			ShortId:            machine.ShortID(d.DeviceID),
 			IsSelf:             isSelf,
-			IsAuthority:        isAuth,
-			Member:             member,
-			PairingIncomplete:  incomplete,
-			RoleLabel:          role,
-			LastUsedText:       lastUsed,
-			AddedText:          formatCalendarDay(d.CreatedMs, st.Cal),
 			Kind:               d.Kind,
 			IconKind:           ClassifyClientIcon(d.Kind, plat, desc),
 			CanRemove:          canRemove,
-			RemoveLabel:        remLabel,
 			RemoveConfirmTitle: remTitle,
 			RemoveConfirmText:  remText,
+			SubtitleText:       text.JoinLiteral(" · ", subParts...),
+			TrailingText:       trailing,
+			TrailingWarning:    incomplete,
 		}
 		if incomplete {
 			unfinished = append(unfinished, row)

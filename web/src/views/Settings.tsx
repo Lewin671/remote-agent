@@ -662,19 +662,20 @@ export function ClientsScreenView({
           <>
             <div className="label">{l10n.t("settings.unfinished_pairing")}</div>
             <div className="grp">
-              {vm.unfinishedPairings.map((d) => (
-                <div key={d.deviceId} className="row has-ic">
-                  <span className="lead">{d.kind === DeviceKind.MACHINE ? <Laptop /> : <Smartphone />}</span>
-                  <span className="row-name">
-                    <b>{d.displayName || d.description || d.shortId || d.deviceId}</b>
-                    <small>
-                      {l10n.t("settings.clients_pairing_incomplete_desc")}
-                      {d.shortId ? ` · ${d.shortId}` : ""}
-                    </small>
-                  </span>
-                  <span className="v warn-txt">{l10n.t("settings.clients_pairing_incomplete_badge")}</span>
-                </div>
-              ))}
+              {vm.unfinishedPairings.map((d) => {
+                const sub = renderText(d.subtitleText);
+                const trailing = renderText(d.trailingText);
+                return (
+                  <div key={d.deviceId} className="row has-ic">
+                    <span className="lead">{d.kind === DeviceKind.MACHINE ? <Laptop /> : <Smartphone />}</span>
+                    <span className="row-name">
+                      <b>{d.displayName || d.description || d.deviceId}</b>
+                      {sub && <small>{sub}</small>}
+                    </span>
+                    {trailing && <span className={d.trailingWarning ? "v warn-txt" : "v"}>{trailing}</span>}
+                  </div>
+                );
+              })}
             </div>
           </>
         )}
@@ -693,17 +694,8 @@ export function ClientsScreenView({
             </div>
           )}
           {vm.clients.map((c: ClientRowView) => {
-            const title = c.displayName || c.description || c.shortId;
-            const sub = [
-              c.displayName && c.description && c.description !== c.displayName ? c.description : "",
-              c.shortId,
-            ]
-              .filter(Boolean)
-              .join(" · ");
-            const trailing =
-              c.isSelf || c.isAuthority
-                ? renderText(c.roleLabel) || renderText(c.lastUsedText)
-                : renderText(c.lastUsedText) || renderText(c.roleLabel);
+            const sub = renderText(c.subtitleText);
+            const trailing = renderText(c.trailingText);
             return (
               <button
                 key={c.deviceId}
@@ -713,10 +705,10 @@ export function ClientsScreenView({
               >
                 <span className="lead ico"><ClientIcon kind={c.iconKind} /></span>
                 <span className="row-name client-info">
-                  <b>{title}</b>
+                  <b>{c.displayName || c.description || c.deviceId}</b>
                   {sub && <small>{sub}</small>}
                 </span>
-                <span className="v">{trailing}</span>
+                <span className={c.trailingWarning ? "v warn-txt" : "v"}>{trailing}</span>
                 <ChevronRight className="chev" />
               </button>
             );
@@ -755,22 +747,20 @@ export function ClientsPage({
       <div className="label">{l10n.t("settings.unfinished_pairing")}</div>
       <p className="gf">{l10n.t("settings.the_new_device_has_not_finished_joining_if_it")}</p>
       {vm.unfinishedPairings.map((d) => {
-        const kind = d.kind;
+        const sub = renderText(d.subtitleText);
+        const trailing = renderText(d.trailingText);
         return (
           <div key={d.deviceId}>
             <div className="grp">
               <div className="row has-ic">
                 <span className="lead">
-                  {kind === DeviceKind.MACHINE ? <Laptop /> : <Smartphone />}
+                  {d.kind === DeviceKind.MACHINE ? <Laptop /> : <Smartphone />}
                 </span>
                 <span className="row-name">
-                  <b>{kind === DeviceKind.MACHINE ? l10n.t("settings.computer") : l10n.t("security.client")}</b>
-                  <small>
-                    {l10n.t("settings.clients_pairing_incomplete_desc")}
-                    {d.shortId ? ` · ${d.shortId}` : ""}
-                  </small>
+                  <b>{d.kind === DeviceKind.MACHINE ? l10n.t("settings.computer") : l10n.t("security.client")}</b>
+                  {sub && <small>{sub}</small>}
                 </span>
-                <span className="v warn-txt">{l10n.t("settings.clients_pairing_incomplete_badge")}</span>
+                {trailing && <span className={d.trailingWarning ? "v warn-txt" : "v"}>{trailing}</span>}
               </div>
             </div>
             {d.canRemove && <DeviceActions remote={remote} id={d.deviceId} />}

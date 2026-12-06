@@ -52,7 +52,7 @@ func TestBuildDevicesAndSettingsExcludeMachinesFromClientRows(t *testing.T) {
 	if len(dvm.Clients) != 1 || dvm.Clients[0].DeviceId != "c1" {
 		t.Fatalf("expected only client c1 in Clients, got %+v", dvm.Clients)
 	}
-	if len(dvm.UnfinishedPairings) != 1 || dvm.UnfinishedPairings[0].DeviceId != "m-incomplete" || !dvm.UnfinishedPairings[0].Member || !dvm.UnfinishedPairings[0].PairingIncomplete {
+	if len(dvm.UnfinishedPairings) != 1 || dvm.UnfinishedPairings[0].DeviceId != "m-incomplete" || !dvm.UnfinishedPairings[0].TrailingWarning {
 		t.Fatalf("expected incomplete trusted machine in UnfinishedPairings, got %+v", dvm.UnfinishedPairings)
 	}
 	detail := BuildClientDetail(st, sv, nil, "m-incomplete")
@@ -1294,8 +1294,8 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 						break
 					}
 				}
-				if row == nil || row.CanRemove != tc.wantCanRemove || row.GetRemoveLabel().GetKey() != tc.wantLabelKey {
-					t.Fatalf("row=%+v, want CanRemove=%v label=%q", row, tc.wantCanRemove, tc.wantLabelKey)
+				if row == nil || row.CanRemove != tc.wantCanRemove || row.TrailingWarning != tc.wantIncomplete || row.GetRemoveConfirmText().GetKey() != tc.wantConfirmKey {
+					t.Fatalf("row=%+v, want CanRemove=%v warning=%v confirm=%q", row, tc.wantCanRemove, tc.wantIncomplete, tc.wantConfirmKey)
 				}
 			})
 		}
@@ -1455,4 +1455,117 @@ func TestSmallDriftedViewModelFields(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestBuildClientRowsSubtitleAndTrailing(t *testing.T) {
+	nowMs := int64(1_700_000_600_000)
+	st := NewState(nil)
+	st.Cal = lists.Calendar{NowMs: nowMs}
+	sv := &world.SyncState{
+		SelfDeviceID:      "aaaa1111bbbb2222",
+		AuthorityDeviceID: "cccc3333dddd4444",
+		SecurityLoaded:    true,
+		Devices: []*world.SyncDevice{
+			{
+				DeviceID:   "aaaa1111bbbb2222",
+				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
+				Trusted:    true,
+				Registered: true,
+				LastSeenMs: nowMs - 10_000,
+				Meta:       &v1.DeviceMeta{Name: "My iPhone", Platform: "ios", Description: "iPhone 16 Pro"},
+			},
+			{
+				DeviceID:   "cccc3333dddd4444",
+				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
+				Trusted:    true,
+				Registered: true,
+				LastSeenMs: nowMs - 60_000,
+				Meta:       &v1.DeviceMeta{Platform: "ios", Description: "iPad Pro"},
+			},
+			{
+				DeviceID:   "eeee5555ffff6666",
+				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
+				Trusted:    true,
+				Registered: true,
+				LastSeenMs: nowMs - 120_000,
+				Meta:       &v1.DeviceMeta{Name: "Desk Browser", Platform: "web", Description: "Chrome on macOS"},
+			},
+			{
+				DeviceID:   "7777888899990000",
+				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
+				Trusted:    true,
+				Registered: true,
+				LastSeenMs: 0,
+				Meta:       &v1.DeviceMeta{Platform: "android", Description: "Pixel 9"},
+			},
+			{
+				DeviceID:   "1234567890abcdef",
+				Kind:       v1.DeviceKind_DEVICE_KIND_CLIENT,
+				Trusted:    true,
+				Registered: false,
+				Meta:       &v1.DeviceMeta{Platform: "ios", Description: "iPhone 15"},
+			},
+		},
+	}
+
+	dvm := BuildDevices(st, sv, nil)
+	byID := map[string]*corev1.ClientRowView{}
+	for _, r := range append(append([]*corev1.ClientRowView{}, dvm.Clients...), dvm.UnfinishedPairings...) {
+		byID[r.DeviceId] = r
+	}
+
+	cases := []struct {
+		id              string
+		wantSubJoinLen  int
+		wantSubFirstLit string
+		wantSubFirstKey string
+		wantSubLastLit  string
+		wantTrailKey    string
+		wantWarning     bool
+	}{
+		// Self with custom name != description -> "iPhone 16 Pro · …2222", trailing = current
+		{"aaaa1111bbbb2222", 2, "iPhone 16 Pro", "", "…2222", text.KeySettingsCurrent, false},
+		// Authority without custom name (displayName == description) -> deduplicated to "…4444", trailing = managing client
+		{"cccc3333dddd4444", 0, "…4444", "", "…4444", text.KeySettingsManagingClient, false},
+		// Paired client with custom name -> "Chrome on macOS · …6666", trailing = relative time
+		{"eeee5555ffff6666", 2, "Chrome on macOS", "", "…6666", text.KeyTimeMinutesAgo, false},
+		// Paired client with no LastSeenMs and displayName == description -> deduplicated to "…0000", trailing = no record
+		{"7777888899990000", 0, "…0000", "", "…0000", text.KeySettingsNoRecord, false},
+		// Unfinished pairing omits description -> "pairing_incomplete_desc · …cdef", trailing = badge + warning
+		{"1234567890abcdef", 2, "", text.KeySettingsClientsPairingIncompleteDesc, "…cdef", text.KeySettingsClientsPairingIncompleteBadge, true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.id, func(t *testing.T) {
+			r := byID[tc.id]
+			if r == nil {
+				t.Fatalf("missing row %s", tc.id)
+			}
+			if r.TrailingWarning != tc.wantWarning {
+				t.Fatalf("TrailingWarning=%v, want %v", r.TrailingWarning, tc.wantWarning)
+			}
+			if got := r.GetTrailingText().GetKey(); got != tc.wantTrailKey {
+				t.Fatalf("TrailingText.Key=%q, want %q", got, tc.wantTrailKey)
+			}
+			sub := r.GetSubtitleText()
+			if tc.wantSubJoinLen == 0 {
+				if len(sub.GetJoin()) != 0 || sub.GetLiteral() != tc.wantSubFirstLit {
+					t.Fatalf("SubtitleText=%+v, want single literal %q", sub, tc.wantSubFirstLit)
+				}
+			} else {
+				if len(sub.GetJoin()) != tc.wantSubJoinLen {
+					t.Fatalf("SubtitleText join len=%d (%+v), want %d", len(sub.GetJoin()), sub, tc.wantSubJoinLen)
+				}
+				if tc.wantSubFirstLit != "" && sub.GetJoin()[0].GetLiteral() != tc.wantSubFirstLit {
+					t.Fatalf("SubtitleText[0].Literal=%q, want %q", sub.GetJoin()[0].GetLiteral(), tc.wantSubFirstLit)
+				}
+				if tc.wantSubFirstKey != "" && sub.GetJoin()[0].GetKey() != tc.wantSubFirstKey {
+					t.Fatalf("SubtitleText[0].Key=%q, want %q", sub.GetJoin()[0].GetKey(), tc.wantSubFirstKey)
+				}
+				if sub.GetJoin()[len(sub.GetJoin())-1].GetLiteral() != tc.wantSubLastLit {
+					t.Fatalf("SubtitleText[last].Literal=%q, want %q", sub.GetJoin()[len(sub.GetJoin())-1].GetLiteral(), tc.wantSubLastLit)
+				}
+			}
+		})
+	}
 }

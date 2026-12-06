@@ -18,7 +18,6 @@ public  final class ClientRowView extends
     deviceId_ = "";
     displayName_ = "";
     description_ = "";
-    shortId_ = "";
   }
   private int bitField0_;
   public static final int DEVICE_ID_FIELD_NUMBER = 1;
@@ -165,54 +164,6 @@ public  final class ClientRowView extends
 
   }
 
-  public static final int SHORT_ID_FIELD_NUMBER = 4;
-  private java.lang.String shortId_;
-  /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   * @return The shortId.
-   */
-  @java.lang.Override
-  public java.lang.String getShortId() {
-    return shortId_;
-  }
-  /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   * @return The bytes for shortId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getShortIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(shortId_);
-  }
-  /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   * @param value The shortId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setShortId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    shortId_ = value;
-  }
-  /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   */
-  private void clearShortId() {
-
-    shortId_ = getDefaultInstance().getShortId();
-  }
-  /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   * @param value The bytes for shortId to set.
-   */
-  private void setShortIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    shortId_ = value.toStringUtf8();
-
-  }
-
   public static final int IS_SELF_FIELD_NUMBER = 5;
   private boolean isSelf_;
   /**
@@ -237,228 +188,6 @@ public  final class ClientRowView extends
   private void clearIsSelf() {
 
     isSelf_ = false;
-  }
-
-  public static final int IS_AUTHORITY_FIELD_NUMBER = 6;
-  private boolean isAuthority_;
-  /**
-   * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-   * @return The isAuthority.
-   */
-  @java.lang.Override
-  public boolean getIsAuthority() {
-    return isAuthority_;
-  }
-  /**
-   * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-   * @param value The isAuthority to set.
-   */
-  private void setIsAuthority(boolean value) {
-    
-    isAuthority_ = value;
-  }
-  /**
-   * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-   */
-  private void clearIsAuthority() {
-
-    isAuthority_ = false;
-  }
-
-  public static final int MEMBER_FIELD_NUMBER = 7;
-  private boolean member_;
-  /**
-   * <code>bool member = 7 [json_name = "member"];</code>
-   * @return The member.
-   */
-  @java.lang.Override
-  public boolean getMember() {
-    return member_;
-  }
-  /**
-   * <code>bool member = 7 [json_name = "member"];</code>
-   * @param value The member to set.
-   */
-  private void setMember(boolean value) {
-    
-    member_ = value;
-  }
-  /**
-   * <code>bool member = 7 [json_name = "member"];</code>
-   */
-  private void clearMember() {
-
-    member_ = false;
-  }
-
-  public static final int PAIRING_INCOMPLETE_FIELD_NUMBER = 8;
-  private boolean pairingIncomplete_;
-  /**
-   * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-   * @return The pairingIncomplete.
-   */
-  @java.lang.Override
-  public boolean getPairingIncomplete() {
-    return pairingIncomplete_;
-  }
-  /**
-   * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-   * @param value The pairingIncomplete to set.
-   */
-  private void setPairingIncomplete(boolean value) {
-    
-    pairingIncomplete_ = value;
-  }
-  /**
-   * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-   */
-  private void clearPairingIncomplete() {
-
-    pairingIncomplete_ = false;
-  }
-
-  public static final int ROLE_LABEL_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text roleLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRoleLabel() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getRoleLabel() {
-    return roleLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : roleLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRoleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    roleLabel_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRoleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (roleLabel_ != null &&
-        roleLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      roleLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(roleLabel_).mergeFrom(value).buildPartial();
-    } else {
-      roleLabel_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   */
-  private void clearRoleLabel() {
-    roleLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int LAST_USED_TEXT_FIELD_NUMBER = 10;
-  private io.github.lewin671.remoteagent.core.proto.Text lastUsedText_;
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasLastUsedText() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getLastUsedText() {
-    return lastUsedText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lastUsedText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setLastUsedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    lastUsedText_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeLastUsedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (lastUsedText_ != null &&
-        lastUsedText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      lastUsedText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lastUsedText_).mergeFrom(value).buildPartial();
-    } else {
-      lastUsedText_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   */
-  private void clearLastUsedText() {
-    lastUsedText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int ADDED_TEXT_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text addedText_;
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAddedText() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getAddedText() {
-    return addedText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : addedText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAddedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    addedText_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAddedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (addedText_ != null &&
-        addedText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      addedText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(addedText_).mergeFrom(value).buildPartial();
-    } else {
-      addedText_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   */
-  private void clearAddedText() {
-    addedText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static final int KIND_FIELD_NUMBER = 12;
@@ -571,54 +300,6 @@ public  final class ClientRowView extends
     canRemove_ = false;
   }
 
-  public static final int REMOVE_LABEL_FIELD_NUMBER = 15;
-  private io.github.lewin671.remoteagent.core.proto.Text removeLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRemoveLabel() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel() {
-    return removeLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    removeLabel_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (removeLabel_ != null &&
-        removeLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      removeLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeLabel_).mergeFrom(value).buildPartial();
-    } else {
-      removeLabel_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   */
-  private void clearRemoveLabel() {
-    removeLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
   public static final int REMOVE_CONFIRM_TITLE_FIELD_NUMBER = 16;
   private io.github.lewin671.remoteagent.core.proto.Text removeConfirmTitle_;
   /**
@@ -626,7 +307,7 @@ public  final class ClientRowView extends
    */
   @java.lang.Override
   public boolean hasRemoveConfirmTitle() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
@@ -642,7 +323,7 @@ public  final class ClientRowView extends
   private void setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     removeConfirmTitle_ = value;
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
@@ -657,14 +338,14 @@ public  final class ClientRowView extends
     } else {
       removeConfirmTitle_ = value;
     }
-    bitField0_ |= 0x00000010;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
    */
   private void clearRemoveConfirmTitle() {
     removeConfirmTitle_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int REMOVE_CONFIRM_TEXT_FIELD_NUMBER = 17;
@@ -674,7 +355,7 @@ public  final class ClientRowView extends
    */
   @java.lang.Override
   public boolean hasRemoveConfirmText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_confirm_text = 17 [json_name = "removeConfirmText"];</code>
@@ -690,7 +371,7 @@ public  final class ClientRowView extends
   private void setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     removeConfirmText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_confirm_text = 17 [json_name = "removeConfirmText"];</code>
@@ -705,14 +386,136 @@ public  final class ClientRowView extends
     } else {
       removeConfirmText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text remove_confirm_text = 17 [json_name = "removeConfirmText"];</code>
    */
   private void clearRemoveConfirmText() {
     removeConfirmText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int SUBTITLE_TEXT_FIELD_NUMBER = 18;
+  private io.github.lewin671.remoteagent.core.proto.Text subtitleText_;
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSubtitleText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSubtitleText() {
+    return subtitleText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : subtitleText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSubtitleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    subtitleText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSubtitleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (subtitleText_ != null &&
+        subtitleText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      subtitleText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(subtitleText_).mergeFrom(value).buildPartial();
+    } else {
+      subtitleText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   */
+  private void clearSubtitleText() {
+    subtitleText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int TRAILING_TEXT_FIELD_NUMBER = 19;
+  private io.github.lewin671.remoteagent.core.proto.Text trailingText_;
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasTrailingText() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getTrailingText() {
+    return trailingText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : trailingText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTrailingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    trailingText_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeTrailingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (trailingText_ != null &&
+        trailingText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      trailingText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(trailingText_).mergeFrom(value).buildPartial();
+    } else {
+      trailingText_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   */
+  private void clearTrailingText() {
+    trailingText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int TRAILING_WARNING_FIELD_NUMBER = 20;
+  private boolean trailingWarning_;
+  /**
+   * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+   * @return The trailingWarning.
+   */
+  @java.lang.Override
+  public boolean getTrailingWarning() {
+    return trailingWarning_;
+  }
+  /**
+   * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+   * @param value The trailingWarning to set.
+   */
+  private void setTrailingWarning(boolean value) {
+    
+    trailingWarning_ = value;
+  }
+  /**
+   * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+   */
+  private void clearTrailingWarning() {
+
+    trailingWarning_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ClientRowView parseFrom(
@@ -960,55 +763,6 @@ public  final class ClientRowView extends
     }
 
     /**
-     * <code>string short_id = 4 [json_name = "shortId"];</code>
-     * @return The shortId.
-     */
-    @java.lang.Override
-    public java.lang.String getShortId() {
-      return instance.getShortId();
-    }
-    /**
-     * <code>string short_id = 4 [json_name = "shortId"];</code>
-     * @return The bytes for shortId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getShortIdBytes() {
-      return instance.getShortIdBytes();
-    }
-    /**
-     * <code>string short_id = 4 [json_name = "shortId"];</code>
-     * @param value The shortId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShortId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setShortId(value);
-      return this;
-    }
-    /**
-     * <code>string short_id = 4 [json_name = "shortId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearShortId() {
-      copyOnWrite();
-      instance.clearShortId();
-      return this;
-    }
-    /**
-     * <code>string short_id = 4 [json_name = "shortId"];</code>
-     * @param value The bytes for shortId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setShortIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setShortIdBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool is_self = 5 [json_name = "isSelf"];</code>
      * @return The isSelf.
      */
@@ -1033,231 +787,6 @@ public  final class ClientRowView extends
     public Builder clearIsSelf() {
       copyOnWrite();
       instance.clearIsSelf();
-      return this;
-    }
-
-    /**
-     * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-     * @return The isAuthority.
-     */
-    @java.lang.Override
-    public boolean getIsAuthority() {
-      return instance.getIsAuthority();
-    }
-    /**
-     * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-     * @param value The isAuthority to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsAuthority(boolean value) {
-      copyOnWrite();
-      instance.setIsAuthority(value);
-      return this;
-    }
-    /**
-     * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsAuthority() {
-      copyOnWrite();
-      instance.clearIsAuthority();
-      return this;
-    }
-
-    /**
-     * <code>bool member = 7 [json_name = "member"];</code>
-     * @return The member.
-     */
-    @java.lang.Override
-    public boolean getMember() {
-      return instance.getMember();
-    }
-    /**
-     * <code>bool member = 7 [json_name = "member"];</code>
-     * @param value The member to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMember(boolean value) {
-      copyOnWrite();
-      instance.setMember(value);
-      return this;
-    }
-    /**
-     * <code>bool member = 7 [json_name = "member"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMember() {
-      copyOnWrite();
-      instance.clearMember();
-      return this;
-    }
-
-    /**
-     * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-     * @return The pairingIncomplete.
-     */
-    @java.lang.Override
-    public boolean getPairingIncomplete() {
-      return instance.getPairingIncomplete();
-    }
-    /**
-     * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-     * @param value The pairingIncomplete to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPairingIncomplete(boolean value) {
-      copyOnWrite();
-      instance.setPairingIncomplete(value);
-      return this;
-    }
-    /**
-     * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPairingIncomplete() {
-      copyOnWrite();
-      instance.clearPairingIncomplete();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRoleLabel() {
-      return instance.hasRoleLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getRoleLabel() {
-      return instance.getRoleLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-     */
-    public Builder setRoleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setRoleLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-     */
-    public Builder setRoleLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRoleLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-     */
-    public Builder mergeRoleLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeRoleLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-     */
-    public Builder clearRoleLabel() {  copyOnWrite();
-      instance.clearRoleLabel();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasLastUsedText() {
-      return instance.hasLastUsedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getLastUsedText() {
-      return instance.getLastUsedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-     */
-    public Builder setLastUsedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setLastUsedText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-     */
-    public Builder setLastUsedText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setLastUsedText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-     */
-    public Builder mergeLastUsedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeLastUsedText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-     */
-    public Builder clearLastUsedText() {  copyOnWrite();
-      instance.clearLastUsedText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAddedText() {
-      return instance.hasAddedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getAddedText() {
-      return instance.getAddedText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-     */
-    public Builder setAddedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setAddedText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-     */
-    public Builder setAddedText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAddedText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-     */
-    public Builder mergeAddedText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeAddedText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-     */
-    public Builder clearAddedText() {  copyOnWrite();
-      instance.clearAddedText();
       return this;
     }
 
@@ -1382,53 +911,6 @@ public  final class ClientRowView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRemoveLabel() {
-      return instance.hasRemoveLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel() {
-      return instance.getRemoveLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-     */
-    public Builder setRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setRemoveLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-     */
-    public Builder setRemoveLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRemoveLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-     */
-    public Builder mergeRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeRemoveLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-     */
-    public Builder clearRemoveLabel() {  copyOnWrite();
-      instance.clearRemoveLabel();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
      */
     @java.lang.Override
@@ -1522,6 +1004,128 @@ public  final class ClientRowView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSubtitleText() {
+      return instance.hasSubtitleText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSubtitleText() {
+      return instance.getSubtitleText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+     */
+    public Builder setSubtitleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSubtitleText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+     */
+    public Builder setSubtitleText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSubtitleText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+     */
+    public Builder mergeSubtitleText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSubtitleText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+     */
+    public Builder clearSubtitleText() {  copyOnWrite();
+      instance.clearSubtitleText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasTrailingText() {
+      return instance.hasTrailingText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getTrailingText() {
+      return instance.getTrailingText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+     */
+    public Builder setTrailingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setTrailingText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+     */
+    public Builder setTrailingText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTrailingText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+     */
+    public Builder mergeTrailingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeTrailingText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+     */
+    public Builder clearTrailingText() {  copyOnWrite();
+      instance.clearTrailingText();
+      return this;
+    }
+
+    /**
+     * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+     * @return The trailingWarning.
+     */
+    @java.lang.Override
+    public boolean getTrailingWarning() {
+      return instance.getTrailingWarning();
+    }
+    /**
+     * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+     * @param value The trailingWarning to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTrailingWarning(boolean value) {
+      copyOnWrite();
+      instance.setTrailingWarning(value);
+      return this;
+    }
+    /**
+     * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTrailingWarning() {
+      copyOnWrite();
+      instance.clearTrailingWarning();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientRowView)
   }
   @java.lang.Override
@@ -1542,26 +1146,20 @@ public  final class ClientRowView extends
             "deviceId_",
             "displayName_",
             "description_",
-            "shortId_",
             "isSelf_",
-            "isAuthority_",
-            "member_",
-            "pairingIncomplete_",
-            "roleLabel_",
-            "lastUsedText_",
-            "addedText_",
             "kind_",
             "iconKind_",
             "canRemove_",
-            "removeLabel_",
             "removeConfirmTitle_",
             "removeConfirmText_",
+            "subtitleText_",
+            "trailingText_",
+            "trailingWarning_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0011\u0011\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\u0208\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0000" +
-              "\n\u1009\u0001\u000b\u1009\u0002\f\f\r\f\u000e\u0007\u000f\u1009\u0003\u0010\u1009" +
-              "\u0004\u0011\u1009\u0005";
+              "\u0000\f\u0000\u0001\u0001\u0014\f\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u0208\u0005\u0007\f\f\r\f\u000e\u0007\u0010\u1009\u0000\u0011\u1009\u0001\u0012" +
+              "\u1009\u0002\u0013\u1009\u0003\u0014\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

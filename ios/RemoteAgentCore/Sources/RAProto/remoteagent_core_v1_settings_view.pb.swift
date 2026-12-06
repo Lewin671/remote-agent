@@ -1180,57 +1180,10 @@ public struct PBClientRowView: @unchecked Sendable {
     set {_uniqueStorage()._description_p = newValue}
   }
 
-  public var shortID: String {
-    get {return _storage._shortID}
-    set {_uniqueStorage()._shortID = newValue}
-  }
-
   public var isSelf: Bool {
     get {return _storage._isSelf}
     set {_uniqueStorage()._isSelf = newValue}
   }
-
-  public var isAuthority: Bool {
-    get {return _storage._isAuthority}
-    set {_uniqueStorage()._isAuthority = newValue}
-  }
-
-  public var member: Bool {
-    get {return _storage._member}
-    set {_uniqueStorage()._member = newValue}
-  }
-
-  public var pairingIncomplete: Bool {
-    get {return _storage._pairingIncomplete}
-    set {_uniqueStorage()._pairingIncomplete = newValue}
-  }
-
-  public var roleLabel: PBCoreText {
-    get {return _storage._roleLabel ?? PBCoreText()}
-    set {_uniqueStorage()._roleLabel = newValue}
-  }
-  /// Returns true if `roleLabel` has been explicitly set.
-  public var hasRoleLabel: Bool {return _storage._roleLabel != nil}
-  /// Clears the value of `roleLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearRoleLabel() {_uniqueStorage()._roleLabel = nil}
-
-  public var lastUsedText: PBCoreText {
-    get {return _storage._lastUsedText ?? PBCoreText()}
-    set {_uniqueStorage()._lastUsedText = newValue}
-  }
-  /// Returns true if `lastUsedText` has been explicitly set.
-  public var hasLastUsedText: Bool {return _storage._lastUsedText != nil}
-  /// Clears the value of `lastUsedText`. Subsequent reads from it will return its default value.
-  public mutating func clearLastUsedText() {_uniqueStorage()._lastUsedText = nil}
-
-  public var addedText: PBCoreText {
-    get {return _storage._addedText ?? PBCoreText()}
-    set {_uniqueStorage()._addedText = newValue}
-  }
-  /// Returns true if `addedText` has been explicitly set.
-  public var hasAddedText: Bool {return _storage._addedText != nil}
-  /// Clears the value of `addedText`. Subsequent reads from it will return its default value.
-  public mutating func clearAddedText() {_uniqueStorage()._addedText = nil}
 
   public var kind: PBDeviceKind {
     get {return _storage._kind}
@@ -1246,15 +1199,6 @@ public struct PBClientRowView: @unchecked Sendable {
     get {return _storage._canRemove}
     set {_uniqueStorage()._canRemove = newValue}
   }
-
-  public var removeLabel: PBCoreText {
-    get {return _storage._removeLabel ?? PBCoreText()}
-    set {_uniqueStorage()._removeLabel = newValue}
-  }
-  /// Returns true if `removeLabel` has been explicitly set.
-  public var hasRemoveLabel: Bool {return _storage._removeLabel != nil}
-  /// Clears the value of `removeLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearRemoveLabel() {_uniqueStorage()._removeLabel = nil}
 
   public var removeConfirmTitle: PBCoreText {
     get {return _storage._removeConfirmTitle ?? PBCoreText()}
@@ -1273,6 +1217,29 @@ public struct PBClientRowView: @unchecked Sendable {
   public var hasRemoveConfirmText: Bool {return _storage._removeConfirmText != nil}
   /// Clears the value of `removeConfirmText`. Subsequent reads from it will return its default value.
   public mutating func clearRemoveConfirmText() {_uniqueStorage()._removeConfirmText = nil}
+
+  public var subtitleText: PBCoreText {
+    get {return _storage._subtitleText ?? PBCoreText()}
+    set {_uniqueStorage()._subtitleText = newValue}
+  }
+  /// Returns true if `subtitleText` has been explicitly set.
+  public var hasSubtitleText: Bool {return _storage._subtitleText != nil}
+  /// Clears the value of `subtitleText`. Subsequent reads from it will return its default value.
+  public mutating func clearSubtitleText() {_uniqueStorage()._subtitleText = nil}
+
+  public var trailingText: PBCoreText {
+    get {return _storage._trailingText ?? PBCoreText()}
+    set {_uniqueStorage()._trailingText = newValue}
+  }
+  /// Returns true if `trailingText` has been explicitly set.
+  public var hasTrailingText: Bool {return _storage._trailingText != nil}
+  /// Clears the value of `trailingText`. Subsequent reads from it will return its default value.
+  public mutating func clearTrailingText() {_uniqueStorage()._trailingText = nil}
+
+  public var trailingWarning: Bool {
+    get {return _storage._trailingWarning}
+    set {_uniqueStorage()._trailingWarning = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5113,26 +5080,21 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}description\0\u{3}short_id\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}pairing_incomplete\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{1}kind\0\u{3}icon_kind\0\u{3}can_remove\0\u{3}remove_label\0\u{3}remove_confirm_title\0\u{3}remove_confirm_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}description\0\u{4}\u{2}is_self\0\u{2}\u{7}kind\0\u{3}icon_kind\0\u{3}can_remove\0\u{4}\u{2}remove_confirm_title\0\u{3}remove_confirm_text\0\u{3}subtitle_text\0\u{3}trailing_text\0\u{3}trailing_warning\0\u{b}short_id\0\u{b}is_authority\0\u{b}member\0\u{b}pairing_incomplete\0\u{b}role_label\0\u{b}last_used_text\0\u{b}added_text\0\u{b}remove_label\0\u{c}\u{4}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}\u{c}\u{f}\u{1}")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
     var _displayName: String = String()
     var _description_p: String = String()
-    var _shortID: String = String()
     var _isSelf: Bool = false
-    var _isAuthority: Bool = false
-    var _member: Bool = false
-    var _pairingIncomplete: Bool = false
-    var _roleLabel: PBCoreText? = nil
-    var _lastUsedText: PBCoreText? = nil
-    var _addedText: PBCoreText? = nil
     var _kind: PBDeviceKind = .unspecified
     var _iconKind: PBClientIconKind = .unspecified
     var _canRemove: Bool = false
-    var _removeLabel: PBCoreText? = nil
     var _removeConfirmTitle: PBCoreText? = nil
     var _removeConfirmText: PBCoreText? = nil
+    var _subtitleText: PBCoreText? = nil
+    var _trailingText: PBCoreText? = nil
+    var _trailingWarning: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5146,20 +5108,15 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       _deviceID = source._deviceID
       _displayName = source._displayName
       _description_p = source._description_p
-      _shortID = source._shortID
       _isSelf = source._isSelf
-      _isAuthority = source._isAuthority
-      _member = source._member
-      _pairingIncomplete = source._pairingIncomplete
-      _roleLabel = source._roleLabel
-      _lastUsedText = source._lastUsedText
-      _addedText = source._addedText
       _kind = source._kind
       _iconKind = source._iconKind
       _canRemove = source._canRemove
-      _removeLabel = source._removeLabel
       _removeConfirmTitle = source._removeConfirmTitle
       _removeConfirmText = source._removeConfirmText
+      _subtitleText = source._subtitleText
+      _trailingText = source._trailingText
+      _trailingWarning = source._trailingWarning
     }
   }
 
@@ -5181,20 +5138,15 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._deviceID) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._displayName) }()
         case 3: try { try decoder.decodeSingularStringField(value: &_storage._description_p) }()
-        case 4: try { try decoder.decodeSingularStringField(value: &_storage._shortID) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._isSelf) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._isAuthority) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._member) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._pairingIncomplete) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._roleLabel) }()
-        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._lastUsedText) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._addedText) }()
         case 12: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
         case 13: try { try decoder.decodeSingularEnumField(value: &_storage._iconKind) }()
         case 14: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
-        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._removeLabel) }()
         case 16: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmTitle) }()
         case 17: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmText) }()
+        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._subtitleText) }()
+        case 19: try { try decoder.decodeSingularMessageField(value: &_storage._trailingText) }()
+        case 20: try { try decoder.decodeSingularBoolField(value: &_storage._trailingWarning) }()
         default: break
         }
       }
@@ -5216,30 +5168,9 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       if !_storage._description_p.isEmpty {
         try visitor.visitSingularStringField(value: _storage._description_p, fieldNumber: 3)
       }
-      if !_storage._shortID.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._shortID, fieldNumber: 4)
-      }
       if _storage._isSelf != false {
         try visitor.visitSingularBoolField(value: _storage._isSelf, fieldNumber: 5)
       }
-      if _storage._isAuthority != false {
-        try visitor.visitSingularBoolField(value: _storage._isAuthority, fieldNumber: 6)
-      }
-      if _storage._member != false {
-        try visitor.visitSingularBoolField(value: _storage._member, fieldNumber: 7)
-      }
-      if _storage._pairingIncomplete != false {
-        try visitor.visitSingularBoolField(value: _storage._pairingIncomplete, fieldNumber: 8)
-      }
-      try { if let v = _storage._roleLabel {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      try { if let v = _storage._lastUsedText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
-      try { if let v = _storage._addedText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      } }()
       if _storage._kind != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._kind, fieldNumber: 12)
       }
@@ -5249,15 +5180,21 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       if _storage._canRemove != false {
         try visitor.visitSingularBoolField(value: _storage._canRemove, fieldNumber: 14)
       }
-      try { if let v = _storage._removeLabel {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
-      } }()
       try { if let v = _storage._removeConfirmTitle {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
       } }()
       try { if let v = _storage._removeConfirmText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
       } }()
+      try { if let v = _storage._subtitleText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
+      try { if let v = _storage._trailingText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
+      } }()
+      if _storage._trailingWarning != false {
+        try visitor.visitSingularBoolField(value: _storage._trailingWarning, fieldNumber: 20)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5270,20 +5207,15 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         if _storage._deviceID != rhs_storage._deviceID {return false}
         if _storage._displayName != rhs_storage._displayName {return false}
         if _storage._description_p != rhs_storage._description_p {return false}
-        if _storage._shortID != rhs_storage._shortID {return false}
         if _storage._isSelf != rhs_storage._isSelf {return false}
-        if _storage._isAuthority != rhs_storage._isAuthority {return false}
-        if _storage._member != rhs_storage._member {return false}
-        if _storage._pairingIncomplete != rhs_storage._pairingIncomplete {return false}
-        if _storage._roleLabel != rhs_storage._roleLabel {return false}
-        if _storage._lastUsedText != rhs_storage._lastUsedText {return false}
-        if _storage._addedText != rhs_storage._addedText {return false}
         if _storage._kind != rhs_storage._kind {return false}
         if _storage._iconKind != rhs_storage._iconKind {return false}
         if _storage._canRemove != rhs_storage._canRemove {return false}
-        if _storage._removeLabel != rhs_storage._removeLabel {return false}
         if _storage._removeConfirmTitle != rhs_storage._removeConfirmTitle {return false}
         if _storage._removeConfirmText != rhs_storage._removeConfirmText {return false}
+        if _storage._subtitleText != rhs_storage._subtitleText {return false}
+        if _storage._trailingText != rhs_storage._trailingText {return false}
+        if _storage._trailingWarning != rhs_storage._trailingWarning {return false}
         return true
       }
       if !storagesAreEqual {return false}

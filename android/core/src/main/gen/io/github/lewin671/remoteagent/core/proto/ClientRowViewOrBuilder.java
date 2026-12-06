@@ -47,73 +47,10 @@ public interface ClientRowViewOrBuilder extends
       getDescriptionBytes();
 
   /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   * @return The shortId.
-   */
-  java.lang.String getShortId();
-  /**
-   * <code>string short_id = 4 [json_name = "shortId"];</code>
-   * @return The bytes for shortId.
-   */
-  com.google.protobuf.ByteString
-      getShortIdBytes();
-
-  /**
    * <code>bool is_self = 5 [json_name = "isSelf"];</code>
    * @return The isSelf.
    */
   boolean getIsSelf();
-
-  /**
-   * <code>bool is_authority = 6 [json_name = "isAuthority"];</code>
-   * @return The isAuthority.
-   */
-  boolean getIsAuthority();
-
-  /**
-   * <code>bool member = 7 [json_name = "member"];</code>
-   * @return The member.
-   */
-  boolean getMember();
-
-  /**
-   * <code>bool pairing_incomplete = 8 [json_name = "pairingIncomplete"];</code>
-   * @return The pairingIncomplete.
-   */
-  boolean getPairingIncomplete();
-
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   * @return Whether the roleLabel field is set.
-   */
-  boolean hasRoleLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text role_label = 9 [json_name = "roleLabel"];</code>
-   * @return The roleLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRoleLabel();
-
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   * @return Whether the lastUsedText field is set.
-   */
-  boolean hasLastUsedText();
-  /**
-   * <code>.remoteagent.core.v1.Text last_used_text = 10 [json_name = "lastUsedText"];</code>
-   * @return The lastUsedText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLastUsedText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   * @return Whether the addedText field is set.
-   */
-  boolean hasAddedText();
-  /**
-   * <code>.remoteagent.core.v1.Text added_text = 11 [json_name = "addedText"];</code>
-   * @return The addedText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getAddedText();
 
   /**
    * <code>.remoteagent.v1.DeviceKind kind = 12 [json_name = "kind"];</code>
@@ -144,17 +81,6 @@ public interface ClientRowViewOrBuilder extends
   boolean getCanRemove();
 
   /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   * @return Whether the removeLabel field is set.
-   */
-  boolean hasRemoveLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
-   * @return The removeLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel();
-
-  /**
    * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
    * @return Whether the removeConfirmTitle field is set.
    */
@@ -175,4 +101,32 @@ public interface ClientRowViewOrBuilder extends
    * @return The removeConfirmText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   * @return Whether the subtitleText field is set.
+   */
+  boolean hasSubtitleText();
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle_text = 18 [json_name = "subtitleText"];</code>
+   * @return The subtitleText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSubtitleText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   * @return Whether the trailingText field is set.
+   */
+  boolean hasTrailingText();
+  /**
+   * <code>.remoteagent.core.v1.Text trailing_text = 19 [json_name = "trailingText"];</code>
+   * @return The trailingText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getTrailingText();
+
+  /**
+   * <code>bool trailing_warning = 20 [json_name = "trailingWarning"];</code>
+   * @return The trailingWarning.
+   */
+  boolean getTrailingWarning();
 }

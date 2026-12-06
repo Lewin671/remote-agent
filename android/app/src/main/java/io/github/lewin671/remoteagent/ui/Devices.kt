@@ -108,7 +108,7 @@ internal fun DevicesScreenContent(
             )
             val pairedRows: List<@Composable () -> Unit> = buildList {
                 for (c in vm.clientsList) {
-                    add { DeviceClientRow(c, unfinished = false, onClick = { onClientClick(c.deviceId) }) }
+                    add { DeviceClientRow(c, onClick = { onClientClick(c.deviceId) }) }
                 }
                 if (vm.canAddDevice) {
                     add {
@@ -135,7 +135,7 @@ internal fun DevicesScreenContent(
             if (vm.unfinishedPairingsList.isNotEmpty()) {
                 ClientsAlignedCard(
                     rows = vm.unfinishedPairingsList.map { u ->
-                        @Composable { DeviceClientRow(u, unfinished = true, onClick = { onClientClick(u.deviceId) }) }
+                        @Composable { DeviceClientRow(u, onClick = { onClientClick(u.deviceId) }) }
                     },
                 )
             }
@@ -173,32 +173,21 @@ internal fun ClientsAlignedCard(rows: List<@Composable () -> Unit>) {
 }
 
 @Composable
-private fun DeviceClientRow(c: ClientRowView, unfinished: Boolean, onClick: () -> Unit) {
+private fun DeviceClientRow(c: ClientRowView, onClick: () -> Unit) {
     val p = pal
-    val copy = uiText()
-    val role = uiText(c.roleLabel)
-    val used = uiText(c.lastUsedText)
-    val subtitle = if (unfinished) {
-        listOfNotNull(
-            copy(UiMessages.settingsClientsPairingIncompleteDesc()),
-            c.shortId.ifEmpty { null },
-        ).joinToString(" · ")
-    } else {
-        listOfNotNull(
-            c.description.ifEmpty { null },
-            c.shortId.ifEmpty { null },
-            role.ifEmpty { null },
-        ).joinToString(" · ")
-    }
+    val subtitle = uiText(c.subtitleText)
+    val trailing = uiText(c.trailingText)
     AlignedNavRow(
         onClick = onClick,
         leading = { Ic(clientIconForKind(c.iconKind), 20.dp, p.ink2) },
         trailing = {
-            if (unfinished) {
-                Text(copy(UiMessages.settingsClientsPairingIncompleteBadge()), style = T.s13b, color = p.orangeInk, maxLines = 1)
-            } else {
-                val trail = used.ifEmpty { role }
-                if (trail.isNotEmpty()) Text(trail, style = T.s13, color = p.ink2, maxLines = 1)
+            if (trailing.isNotEmpty()) {
+                Text(
+                    trailing,
+                    style = if (c.trailingWarning) T.s13b else T.s13,
+                    color = if (c.trailingWarning) p.orangeInk else p.ink2,
+                    maxLines = 1,
+                )
             }
             Arrow(p.ink3, T.s15)
         },

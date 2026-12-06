@@ -198,23 +198,20 @@ enum ClientIconKind {
 }
 
 message ClientRowView {
+  reserved 4, 6, 7, 8, 9, 10, 11, 15;
+  reserved "short_id", "is_authority", "member", "pairing_incomplete", "role_label", "last_used_text", "added_text", "remove_label";
   string device_id = 1;
   string display_name = 2;
   string description = 3;
-  string short_id = 4;
   bool is_self = 5;
-  bool is_authority = 6;
-  bool member = 7;
-  bool pairing_incomplete = 8;
-  Text role_label = 9;
-  Text last_used_text = 10;
-  Text added_text = 11;
   remoteagent.v1.DeviceKind kind = 12;
   ClientIconKind icon_kind = 13;
   bool can_remove = 14;
-  Text remove_label = 15;
   Text remove_confirm_title = 16;
   Text remove_confirm_text = 17;
+  Text subtitle_text = 18;
+  Text trailing_text = 19;
+  bool trailing_warning = 20;
 }
 
 message HandoffCandidateView {

@@ -307,10 +307,16 @@ describe("Pure Clients page (settings/clients)", () => {
       isManager: true,
       canAddDevice: true,
       clients: [
-        create(ClientRowViewSchema, { deviceId: "c-self", displayName: "My iPhone", description: "iPhone 16 Pro", shortId: "…11112222", isSelf: true, member: true, roleLabel: lit("本机") }),
+        create(ClientRowViewSchema, { deviceId: "c-self", displayName: "My iPhone", description: "iPhone 16 Pro", isSelf: true, subtitleText: lit("iPhone 16 Pro · …11112222"), trailingText: lit("本机") }),
       ],
       unfinishedPairings: [
-        create(ClientRowViewSchema, { deviceId: "cand-1", displayName: "未命名设备", shortId: "…cand0001", pairingIncomplete: true }),
+        create(ClientRowViewSchema, {
+          deviceId: "cand-1",
+          displayName: "未命名设备",
+          subtitleText: lit(`${message("settings.clients_pairing_incomplete_desc")} · …cand0001`),
+          trailingText: lit(message("settings.clients_pairing_incomplete_badge")),
+          trailingWarning: true,
+        }),
       ],
     });
     await mountAsync(<ClientsScreenView vm={vm} go={go} onBack={() => undefined} onRetry={() => undefined} />);
@@ -668,7 +674,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
     expect(document.querySelector(".sheet .cli-sh-ttl")?.textContent).toContain("Claude Code");
   });
 
-  it("renders paired client lastUsedText (not generic roleLabel), hides single effort choice, and allows unloaded storage retry", async () => {
+  it("renders client row subtitle and trailing from core, hides single effort choice, and allows unloaded storage retry", async () => {
     const devVm = create(DevicesViewModelSchema, {
       clientCountText: create(TextSchema, { literal: "共 3 台客户端" }),
       clients: [
@@ -676,20 +682,17 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
           deviceId: "c-self",
           displayName: "My iPhone",
           description: "iPhone 16 Pro",
-          shortId: "…11112222",
           isSelf: true,
-          roleLabel: create(TextSchema, { literal: "本机" }),
-          lastUsedText: create(TextSchema, { literal: "现在" }),
+          subtitleText: create(TextSchema, { literal: "iPhone 16 Pro · …11112222" }),
+          trailingText: create(TextSchema, { literal: "本机" }),
         }),
         create(ClientRowViewSchema, {
           deviceId: "c-peer",
           displayName: "iPad Pro",
           description: "iPadOS",
-          shortId: "…33334444",
           isSelf: false,
-          isAuthority: false,
-          roleLabel: create(TextSchema, { literal: "已配对的客户端" }),
-          lastUsedText: create(TextSchema, { literal: "2 小时前" }),
+          subtitleText: create(TextSchema, { literal: "iPadOS · …33334444" }),
+          trailingText: create(TextSchema, { literal: "2 小时前" }),
         }),
       ],
     });

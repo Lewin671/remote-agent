@@ -367,24 +367,25 @@ class SettingsRedesignTest {
                     .setDeviceId("c-self")
                     .setDisplayName("Pixel Test")
                     .setDescription("Android Phone")
-                    .setShortId("…self")
                     .setIsSelf(true)
-                    .setLastUsedText(lit("现在")),
+                    .setSubtitleText(lit("Android Phone · …self"))
+                    .setTrailingText(lit("当前客户端")),
             )
             .addClients(
                 ClientRowView.newBuilder()
                     .setDeviceId("c-desk")
                     .setDisplayName("Desk Browser")
                     .setDescription("Chrome")
-                    .setShortId("…desk")
-                    .setLastUsedText(lit("5 分钟前")),
+                    .setSubtitleText(lit("Chrome · …desk"))
+                    .setTrailingText(lit("5 分钟前")),
             )
             .addUnfinishedPairings(
                 ClientRowView.newBuilder()
                     .setDeviceId("c-pending")
                     .setDisplayName("Tablet Pending")
-                    .setShortId("…pend")
-                    .setPairingIncomplete(true),
+                    .setSubtitleText(lit("尚未完成图案核对与确认 · …pend"))
+                    .setTrailingText(lit("待完成"))
+                    .setTrailingWarning(true),
             )
             .addComputers(
                 MachineListCardView.newBuilder().setMachineId("m1").setName("HiddenMachine"),

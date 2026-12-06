@@ -135,7 +135,8 @@ class SettingsGoldenUiTest {
         ui.onAllNodesWithText("BuildBox").assertCountEquals(0)
         ui.onAllNodesWithText("BackupMac").assertCountEquals(0)
         ui.onNodeWithText("My Phone").assertIsDisplayed()
-        ui.onNodeWithText("Pixel 9 · …self · 当前").assertIsDisplayed()
+        ui.onNodeWithText("Pixel 9 · …self").assertIsDisplayed()
+        ui.onNodeWithText("当前").assertIsDisplayed()
 
         ui.runOnUiThread { showDevices.value = false }
         ui.waitForIdle()
