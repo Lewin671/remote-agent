@@ -741,3 +741,183 @@ func TestSeedDemoWorldClosesStreamTerminalAndSessionImageWithoutNetworkEffects(t
 		t.Fatalf("expected settled CLOSED TerminalStateChangedEffect in demo mode, got %+v", termState)
 	}
 }
+
+// Guards against dropping cached events when encountering retired v1 envelopes,
+// hiding the explicit timeline HistoryNotice on retired sessions or cached events,
+// or omitting RetiredHistory/CanRetry=false on retired v1 image fetches.
+func TestRetiredHistoryProjectionPreservesCacheAndMarksImageBad(t *testing.T) {
+	c, _, trusted, _, _, dom, s1, sec, _, _, nowMs := setupOpaqueCacheTestCore(t, true)
+
+	v1Envelope := func(kind v1.PayloadKind) *v1.Envelope {
+		t.Helper()
+		hdr, err := proto.Marshal(&v1.Header{Version: 1, Kind: kind})
+		if err != nil {
+			t.Fatalf("marshal v1 header: %v", err)
+		}
+		return &v1.Envelope{Header: hdr}
+	}
+
+	// Seed one retired v1-key session ("retired") and one valid v2 session ("s1") via bootstrap cache.
+	seed := bytes.Repeat([]byte{0x4D}, 32)
+	s1KeyEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, nil, seed, devicesec.SessionKey, trusted.id, "s1", "", 1)
+	s1MetaBytes, err := proto.Marshal(&v1.Session{Id: "s1", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CODEX})
+	if err != nil {
+		t.Fatalf("marshal s1 meta: %v", err)
+	}
+	s1MetaEnv := sealDaemonWireWithSeed(t, trusted, dom, s1, sec, nil, s1MetaBytes, devicesec.SessionMeta, trusted.id, "s1", "", 1)
+
+	bootBatch := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 50,
+		MonoMs: 1100,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheBootstrapLoaded{
+			CacheBootstrapLoaded: &corev1.CacheBootstrapLoadedEvent{
+				OpId: 1,
+				RawSessions: testrelay.MustRawSlice([]*v1.RemoteSession{
+					{
+						SessionId: "retired",
+						MachineId: trusted.id,
+						Key:       v1Envelope(v1.PayloadKind_PAYLOAD_KIND_SESSION_KEY),
+					},
+					{
+						SessionId: "s1",
+						MachineId: trusted.id,
+						LastSeq:   1,
+						Key:       s1KeyEnv,
+						Meta:      s1MetaEnv,
+					},
+				}),
+			},
+		}}},
+	})
+	for _, eff := range bootBatch.GetEffects() {
+		if eff.GetStorage().GetCacheDelete() != nil {
+			t.Fatalf("retired bootstrap session must not emit CacheDelete: %+v", eff)
+		}
+	}
+
+	// 1. Watching the retired-key session immediately projects Retired=true + explicit HistoryNotice with no cache read/delete.
+	watchRetired := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 60,
+		MonoMs: 1110,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "retired", Watched: true},
+		}}},
+	})
+	for _, eff := range watchRetired.GetEffects() {
+		if eff.GetStorage().GetCacheRead() != nil || eff.GetStorage().GetCacheDelete() != nil {
+			t.Fatalf("retired session watch must not read or delete cache: %+v", eff)
+		}
+	}
+	retiredVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{
+		Session: &corev1.SessionScreenRequest{SessionId: "retired"},
+	}})
+	if err != nil {
+		t.Fatalf("View(retired): %v", err)
+	}
+	rTL := retiredVM.GetSession().GetTimeline()
+	if !rTL.GetRetired() || !rTL.GetHistoryPartial() || rTL.GetCanLoadEarlier() || len(rTL.GetItems()) != 0 {
+		t.Fatalf("unexpected retired timeline: %+v", rTL)
+	}
+	if rTL.GetHistoryNotice().GetKey() != text.KeySessionHistoryUnreadable {
+		t.Fatalf("retired HistoryNotice = %+v, want KeySessionHistoryUnreadable", rTL.GetHistoryNotice())
+	}
+
+	// 2. Watching valid session "s1" whose cached event uses a v1 envelope marks buffer/session retired
+	//    with the same explicit HistoryNotice while preserving cached events (no CacheDelete).
+	watchS1 := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 70,
+		MonoMs: 1120,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s1", Watched: true},
+		}}},
+	})
+	var evReadOp uint64
+	for _, eff := range watchS1.GetEffects() {
+		if ev := eff.GetStorage().GetCacheRead().GetEvents(); ev != nil && ev.SessionId == "s1" {
+			evReadOp = ev.OpId
+			break
+		}
+	}
+	if evReadOp == 0 {
+		t.Fatal("expected CacheReadEvents for s1")
+	}
+	retiredStoredRaw, err := proto.Marshal(&v1.StoredEvent{
+		Seq:      1,
+		Envelope: v1Envelope(v1.PayloadKind_PAYLOAD_KIND_EVENT),
+	})
+	if err != nil {
+		t.Fatalf("marshal retired StoredEvent: %v", err)
+	}
+	loadedS1 := c.Dispatch(&corev1.Event{
+		NowMs:  nowMs + 80,
+		MonoMs: 1130,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_CacheEventsLoaded{
+			CacheEventsLoaded: &corev1.CacheEventsLoadedEvent{
+				OpId:      evReadOp,
+				SessionId: "s1",
+				RawEvents: [][]byte{retiredStoredRaw},
+			},
+		}}},
+	})
+	for _, eff := range loadedS1.GetEffects() {
+		if eff.GetStorage().GetCacheDelete() != nil {
+			t.Fatalf("retired cached event must preserve cache (no CacheDelete), got %+v", eff)
+		}
+	}
+	s1VM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{
+		Session: &corev1.SessionScreenRequest{SessionId: "s1"},
+	}})
+	if err != nil {
+		t.Fatalf("View(s1): %v", err)
+	}
+	if !s1VM.GetSession().GetHeader().GetFound() {
+		t.Fatalf("expected s1 header found=true, got %+v", s1VM.GetSession().GetHeader())
+	}
+	s1TL := s1VM.GetSession().GetTimeline()
+	if !s1TL.GetRetired() || !s1TL.GetHistoryPartial() || len(s1TL.GetItems()) != 0 {
+		t.Fatalf("unexpected s1 retired timeline: %+v", s1TL)
+	}
+	if s1TL.GetHistoryNotice().GetKey() != text.KeySessionHistoryUnreadable {
+		t.Fatalf("s1 HistoryNotice = %+v, want KeySessionHistoryUnreadable", s1TL.GetHistoryNotice())
+	}
+	if s1TL.GetError().GetKey() != text.KeyErrorsHistoryKeysUnavailableRecordsFromBeforeRecoveryCannotBe {
+		t.Fatalf("s1 Error = %+v, want KeyErrorsHistoryKeysUnavailableRecordsFromBeforeRecoveryCannotBe", s1TL.GetError())
+	}
+
+	// 3. Fetching a retired v1 image (both from cache and from relay) returns BAD + RetiredHistory=true + CanRetry=false.
+	v1ImgEnv := v1Envelope(v1.PayloadKind_PAYLOAD_KIND_IMAGE)
+	v1ImgRaw, err := proto.Marshal(v1ImgEnv)
+	if err != nil {
+		t.Fatalf("marshal v1 image envelope: %v", err)
+	}
+	cachedImg, cachedRPCs, _ := runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{
+		OpId:           701,
+		SessionId:      "s1",
+		ImageId:        "retired",
+		CachedEnvelope: v1ImgRaw,
+	}, nowMs+100, nil)
+	if cachedRPCs != 0 || cachedImg == nil ||
+		cachedImg.Status != corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_BAD ||
+		!cachedImg.RetiredHistory || cachedImg.CanRetry ||
+		cachedImg.GetErrorText().GetKey() != text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan ||
+		cachedImg.GetNoteText().GetKey() != text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan {
+		t.Fatalf("unexpected cached v1 image result: rpcs=%d res=%+v", cachedRPCs, cachedImg)
+	}
+
+	relayImg, relayRPCs, _ := runImageFetchAndDrain(t, c, &corev1.SessionFetchImageAction{
+		OpId:      702,
+		SessionId: "s1",
+		ImageId:   "retired-remote",
+	}, nowMs+120, func(rpc *corev1.RelayRpcEffect) *corev1.RelayRpcResultEvent {
+		return &corev1.RelayRpcResultEvent{
+			OpId:          rpc.OpId,
+			ResponseBytes: marshalStdGetImageResp(t, v1ImgEnv, false),
+		}
+	})
+	if relayRPCs != 1 || relayImg == nil ||
+		relayImg.Status != corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_BAD ||
+		!relayImg.RetiredHistory || relayImg.CanRetry ||
+		relayImg.GetNoteText().GetKey() != text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan {
+		t.Fatalf("unexpected relay v1 image result: rpcs=%d res=%+v", relayRPCs, relayImg)
+	}
+}

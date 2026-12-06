@@ -3,13 +3,10 @@ package io.github.lewin671.remoteagent.core
 import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import io.github.lewin671.remoteagent.core.assertMessageEquals as assertEquals
 
-import io.github.lewin671.remoteagent.proto.*
 import io.github.lewin671.remoteagent.proto.AgentMessage
 import io.github.lewin671.remoteagent.proto.Event
-import io.github.lewin671.remoteagent.proto.RemoteSession
 import io.github.lewin671.remoteagent.proto.Session
 import io.github.lewin671.remoteagent.proto.SessionStatus
-import io.github.lewin671.remoteagent.proto.StoredEvent
 import io.github.lewin671.remoteagent.proto.UserMessage
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
@@ -17,7 +14,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -69,41 +65,6 @@ class RemoteTest {
         val r = fixtureRemote(acct, http, cache)
         closers += AutoCloseable { r.close() }
         return r
-    }
-
-    @Test
-    fun retiredSessionAndCachedEventShowTheSameExplicitError() = runBlocking<Unit> {
-        val cache = MemoryCache()
-        val old = Envelope.newBuilder().setHeader(Header.newBuilder().setVersion(1)
-            .setKind(PayloadKind.PAYLOAD_KIND_SESSION_KEY).build().toByteString()).build()
-        cache.putSession(
-            "retired",
-            daemon.account.deviceId,
-            RemoteSession.newBuilder().setSessionId("retired")
-                .setMachineId(daemon.account.deviceId).setKey(old).build().toByteArray(),
-        )
-        cache.putEvents(
-            "s1",
-            listOf(
-                1L to StoredEvent.newBuilder().setSeq(1).setEnvelope(old.toBuilder()
-                    .setHeader(Header.newBuilder().setVersion(1).setKind(PayloadKind.PAYLOAD_KIND_EVENT).build().toByteString())).build().toByteArray(),
-            ),
-        )
-        val r = client(cache = cache)
-        r.start()
-        val retiredVm = r.watchSession("retired").first { it.timeline.retired }
-        assertTrue(retiredVm.timeline.retired)
-        assertTrue(retiredVm.timeline.hasHistoryNotice())
-        val s1Vm = r.watchSession("s1").first { it.header.found && it.timeline.retired }
-        assertTrue(s1Vm.timeline.retired)
-        assertTrue(s1Vm.timeline.hasHistoryNotice())
-        assertTrue(s1Vm.timeline.itemsList.isEmpty())
-        assertEquals(1, cache.events("s1").size)
-        cache.putImage("s1/retired", old.toBuilder().setHeader(Header.newBuilder().setVersion(1)
-            .setKind(PayloadKind.PAYLOAD_KIND_IMAGE).build().toByteString()).build().toByteArray())
-        val img = r.image("s1", "retired") as Remote.ImageResult.Unavailable
-        assertTrue(!img.canRetry)
-        assertEquals(RETIRED_HISTORY_ERROR, img.note)
     }
 
     private val io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.isOnline: Boolean
