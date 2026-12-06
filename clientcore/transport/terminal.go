@@ -103,6 +103,7 @@ func (CoordTerminalInputPruned) coordEffect()  {}
 
 type earlyTermOutput struct {
 	seq        uint64
+	deadlineMs uint64
 	frameHash  []byte
 	payload    []byte
 	fromDirect bool
@@ -216,7 +217,7 @@ func (c *Coordinator) TerminalDirectOpen(now int64, streamID, machineID, session
 			if c.termStreams[streamID] != ct {
 				break
 			}
-			c.processTerminalOutput(now, ct, item.seq, item.frameHash, item.payload, item.fromDirect, item.pcID)
+			c.processTerminalOutput(now, ct, item.seq, item.deadlineMs, item.frameHash, item.payload, item.fromDirect, item.pcID)
 		}
 	}
 	return c.take()
@@ -517,21 +518,23 @@ func (c *Coordinator) TerminalDirectInput(now int64, streamID string, seq uint64
 
 // TerminalDirectOutput reorders and deduplicates verified inbound terminal output
 // frames from either relay WS or direct DC, replacing seq <= last close-on-duplicate.
-// Frames arriving slightly before TerminalDirectOpen are boundedly buffered (M6).
-func (c *Coordinator) TerminalDirectOutput(now int64, streamID string, seq uint64, frameHash, payload []byte, fromDirect bool, pcID uint64) []CoordEffect {
+// deadlineMs carries the original authenticated envelope Header.Deadline (0 when the
+// sender did not set one). Frames arriving slightly before TerminalDirectOpen are
+// boundedly buffered (M6).
+func (c *Coordinator) TerminalDirectOutput(now int64, streamID string, seq, deadlineMs uint64, frameHash, payload []byte, fromDirect bool, pcID uint64) []CoordEffect {
 	if streamID == "" || seq == 0 {
 		return nil
 	}
 	ct := c.termStreams[streamID]
 	if ct == nil {
-		c.bufferEarlyOutput(now, streamID, seq, frameHash, payload, fromDirect, pcID)
+		c.bufferEarlyOutput(now, streamID, seq, deadlineMs, frameHash, payload, fromDirect, pcID)
 		return nil
 	}
-	c.processTerminalOutput(now, ct, seq, frameHash, payload, fromDirect, pcID)
+	c.processTerminalOutput(now, ct, seq, deadlineMs, frameHash, payload, fromDirect, pcID)
 	return c.take()
 }
 
-func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq uint64, frameHash, payload []byte, fromDirect bool, pcID uint64) {
+func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq, deadlineMs uint64, frameHash, payload []byte, fromDirect bool, pcID uint64) {
 	if !ct.daemonReady {
 		ct.daemonReady = true
 		c.maybeAttachDirectTerminal(now, ct)
@@ -542,7 +545,7 @@ func (c *Coordinator) processTerminalOutput(now int64, ct *clientTermStream, seq
 	action, ready, err := ct.stream.ReceiveOutput(nowU, linkcore.TermFrame{
 		Seq:         seq,
 		PayloadHash: hash32,
-		DeadlineMs:  nowU + termDefaultDeadlineMs,
+		DeadlineMs:  deadlineMs,
 		RawBytes:    len(payload),
 		PlainBytes:  append([]byte(nil), payload...),
 	})
@@ -638,7 +641,7 @@ func isRelayFailStopFrame(plain []byte) bool {
 	return ok && bytes.HasPrefix(f.B, []byte(linkcore.TermRelayFailStopTag))
 }
 
-func (c *Coordinator) bufferEarlyOutput(now int64, streamID string, seq uint64, frameHash, payload []byte, fromDirect bool, pcID uint64) {
+func (c *Coordinator) bufferEarlyOutput(now int64, streamID string, seq, deadlineMs uint64, frameHash, payload []byte, fromDirect bool, pcID uint64) {
 	c.pruneEarlyOutputs(now)
 	if len(payload) > earlyOutputMaxBytes {
 		return
@@ -655,6 +658,7 @@ func (c *Coordinator) bufferEarlyOutput(now int64, streamID string, seq uint64, 
 	}
 	c.earlyOutputs[streamID] = append(list, earlyTermOutput{
 		seq:        seq,
+		deadlineMs: deadlineMs,
 		frameHash:  append([]byte(nil), frameHash...),
 		payload:    append([]byte(nil), payload...),
 		fromDirect: fromDirect,

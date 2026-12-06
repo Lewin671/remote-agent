@@ -1197,7 +1197,7 @@ func (e *Engine) finishTerminalOpen(stepCtx *StepContext, op *pendingSecOp, resu
 			ts.pendingConsumedBytes += item.rawBytes
 		}
 		e.emitCoordEffects(stepCtx, e.ensureTransportCoord().TerminalDirectOutput(
-			e.nowMs, ts.streamID, r.Header.Seq, sum[:], r.Plain, item.fromDirect, item.pcID,
+			e.nowMs, ts.streamID, r.Header.Seq, r.Header.Deadline, sum[:], r.Plain, item.fromDirect, item.pcID,
 		))
 		if !ts.closed && (ts.pendingConsumedFrames > 0 || ts.pendingConsumedBytes > 0) {
 			cf, cb := ts.pendingConsumedFrames, ts.pendingConsumedBytes

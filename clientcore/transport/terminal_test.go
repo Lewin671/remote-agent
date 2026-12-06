@@ -73,10 +73,10 @@ func TestCoordinatorPhase3TerminalContinuityAndFailover(t *testing.T) {
 	o2 := []byte("out-2")
 	oh1 := sha256.Sum256(o1)
 	oh2 := sha256.Sum256(o2)
-	if effs := coord.TerminalDirectOutput(now+10, streamID, 2, oh2[:], o2, true, readPC); len(effs) != 0 {
+	if effs := coord.TerminalDirectOutput(now+10, streamID, 2, 0, oh2[:], o2, true, readPC); len(effs) != 0 {
 		t.Fatalf("expected out-of-order seq=2 to buffer without immediate delivery, got %+v", effs)
 	}
-	delivEffs := coord.TerminalDirectOutput(now+12, streamID, 1, oh1[:], o1, false, 0)
+	delivEffs := coord.TerminalDirectOutput(now+12, streamID, 1, 0, oh1[:], o1, false, 0)
 	var delivered [][]byte
 	for _, e := range delivEffs {
 		if de, ok := e.(CoordTerminalDeliver); ok {
@@ -87,7 +87,7 @@ func TestCoordinatorPhase3TerminalContinuityAndFailover(t *testing.T) {
 		t.Fatalf("expected ordered delivery [out-1, out-2], got %q", delivered)
 	}
 	// Duplicate seq=1 with matching hash must NOT deliver again and must NOT close stream.
-	dupEffs := coord.TerminalDirectOutput(now+13, streamID, 1, oh1[:], o1, true, readPC)
+	dupEffs := coord.TerminalDirectOutput(now+13, streamID, 1, 0, oh1[:], o1, true, readPC)
 	for _, e := range dupEffs {
 		if _, ok := e.(CoordTerminalDeliver); ok {
 			t.Fatal("duplicate seq=1 must not re-deliver")
@@ -328,10 +328,10 @@ func TestCoordinatorEarlyOutputBufferedBeforeOpen(t *testing.T) {
 	h2 := sha256.Sum256(o2)
 
 	// Arrive out-of-order BEFORE TerminalDirectOpen.
-	if effs := coord.TerminalDirectOutput(now, streamID, 2, h2[:], o2, true, 99); len(effs) != 0 {
+	if effs := coord.TerminalDirectOutput(now, streamID, 2, 0, h2[:], o2, true, 99); len(effs) != 0 {
 		t.Fatalf("expected early seq=2 before open to buffer, got %+v", effs)
 	}
-	if effs := coord.TerminalDirectOutput(now+10, streamID, 1, h1[:], o1, false, 0); len(effs) != 0 {
+	if effs := coord.TerminalDirectOutput(now+10, streamID, 1, 0, h1[:], o1, false, 0); len(effs) != 0 {
 		t.Fatalf("expected early seq=1 before open to buffer, got %+v", effs)
 	}
 
@@ -767,7 +767,7 @@ func TestReview3_C_PureRelayFailStopClosedEntersConfirmationGate(t *testing.T) {
 
 	closedPayload := peerwire.PB(peerwire.B(3, []byte(linkcore.TermRelayFailStopTag+" input could not be confirmed")))
 	h := sha256.Sum256(closedPayload)
-	effs := coord.TerminalDirectOutput(now+10, streamID, 1, h[:], closedPayload, false, 0)
+	effs := coord.TerminalDirectOutput(now+10, streamID, 1, 0, h[:], closedPayload, false, 0)
 	var sawConfirm bool
 	for _, e := range effs {
 		if _, ok := e.(CoordTerminalDeliver); ok {
@@ -875,7 +875,7 @@ func TestTerminalRelayOpenRespectsNeedsConfirmAndInitialLegIdempotency(t *testin
 	initLeg := []byte("relay000000000b3")
 	_ = coord.TerminalDirectOpen(now+20, s2, daemon.id, "sess-b6-2", initLeg)
 	h := sha256.Sum256([]byte("out1"))
-	_ = coord.TerminalDirectOutput(now+21, s2, 1, h[:], []byte("out1"), false, 0)
+	_ = coord.TerminalDirectOutput(now+21, s2, 1, 0, h[:], []byte("out1"), false, 0)
 	ct2 := coord.termStreams[s2]
 	if !ct2.daemonReady || ct2.relayGen != 1 {
 		t.Fatalf("precondition: daemonReady=%v relayGen=%d", ct2.daemonReady, ct2.relayGen)
@@ -931,7 +931,7 @@ func TestTerminalRecoveryControlTimeoutsAndReplay(t *testing.T) {
 	_ = coord.TerminalDirectLeg(now+1, sGap, []byte("relay00000000b81"), false, true, 0)
 	// Deliver seq=2 (missing seq=1 -> output gap opens).
 	h2 := sha256.Sum256([]byte("out2"))
-	_ = coord.TerminalDirectOutput(now+10, sGap, 2, h2[:], []byte("out2"), true, r.globalPC[UseRead])
+	_ = coord.TerminalDirectOutput(now+10, sGap, 2, 0, h2[:], []byte("out2"), true, r.globalPC[UseRead])
 	_, _, sessAt, sessOK, _, _ := coord.NextTimers(now + 10)
 	if !sessOK || sessAt > now+10+termReplayDebounceMs {
 		t.Fatalf("B8: output gap NextTimers scheduled at %d (expected Replay at <= %d)",
@@ -1342,6 +1342,111 @@ func TestConfirmRebuild_FinalStatusByConfirmTrigger(t *testing.T) {
 			if st, ok := e.(CoordTerminalState); ok && st.Reason == "rebuild_confirmed" && len(st.UnsentSeqs) != 0 {
 				t.Fatalf("expected no UnsentSeqs on hash mismatch, got %v", st.UnsentSeqs)
 			}
+		}
+	})
+}
+
+func TestTerminalOutputHonorsEnvelopeDeadlineAndRemovesFallback(t *testing.T) {
+	now := int64(2_000_000)
+
+	t.Run("expired_output_frame_rejected", func(t *testing.T) {
+		coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 18})
+		streamID := "outdl00123456789abcdef0123456789"
+		_ = coord.TerminalDirectOpen(now, streamID, "m1", "s1", []byte("relay00000000dl1"))
+
+		body := []byte("stale-output")
+		h := sha256.Sum256(body)
+		// Frame whose original envelope deadline has already passed must be rejected, not given a 60s fallback.
+		effs := coord.TerminalDirectOutput(now+100, streamID, 1, uint64(now+100), h[:], body, false, 0)
+		for _, e := range effs {
+			if _, ok := e.(CoordTerminalDeliver); ok {
+				t.Fatalf("expected expired output frame to be rejected, got deliver: %+v", e)
+			}
+		}
+		if ct := coord.termStreams[streamID]; ct == nil || ct.stream.Rendered() != 0 {
+			t.Fatalf("expected rendered watermark to remain 0 after expired frame, got %+v", ct)
+		}
+	})
+
+	t.Run("out_of_order_gap_bounded_by_envelope_deadline", func(t *testing.T) {
+		coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 18})
+		streamID := "outdl00223456789abcdef0123456789"
+		_ = coord.TerminalDirectOpen(now, streamID, "m1", "s1", []byte("relay00000000dl2"))
+
+		body := []byte("out-seq-2")
+		h := sha256.Sum256(body)
+		// Envelope deadline is 3s away (< 10s TermGapTimeoutMs), so gap due must be now+3000, not now+10000.
+		wantDue := uint64(now + 3_000)
+		_ = coord.TerminalDirectOutput(now+10, streamID, 2, wantDue, h[:], body, false, 0)
+		ct := coord.termStreams[streamID]
+		if ct == nil || ct.stream.OutputGapDue() != wantDue {
+			t.Fatalf("expected OutputGapDue=%d from original envelope deadline, got %v", wantDue, ct.stream.OutputGapDue())
+		}
+
+		// Advancing to wantDue closes the stream with output_gap_timeout well before 10s.
+		effs := coord.OnSessionTimer(int64(wantDue))
+		sawTimeout := false
+		for _, e := range effs {
+			if st, ok := e.(CoordTerminalState); ok && st.StreamID == streamID && st.State == TermStateClosed && st.Reason == "output_gap_timeout" {
+				sawTimeout = true
+			}
+		}
+		if !sawTimeout || coord.termStreams[streamID] != nil {
+			t.Fatalf("expected output_gap_timeout at envelope deadline %d, sawTimeout=%v streamAlive=%v", wantDue, sawTimeout, coord.termStreams[streamID] != nil)
+		}
+	})
+
+	t.Run("early_output_preserves_envelope_deadline_across_open", func(t *testing.T) {
+		coord := NewCoordinator(CoordConfig{Supported: false, ProtocolVersion: 18})
+		streamID := "outdl00323456789abcdef0123456789"
+		o1 := []byte("early-expired")
+		o2 := []byte("early-gap")
+		h1 := sha256.Sum256(o1)
+		h2 := sha256.Sum256(o2)
+
+		// seq=1 expires before TerminalDirectOpen; seq=2 has a 2.5s deadline that bounds the gap.
+		_ = coord.TerminalDirectOutput(now, streamID, 1, uint64(now+15), h1[:], o1, false, 0)
+		wantDue := uint64(now + 2_500)
+		_ = coord.TerminalDirectOutput(now+5, streamID, 2, wantDue, h2[:], o2, false, 0)
+
+		openEffs := coord.TerminalDirectOpen(now+20, streamID, "m1", "s1", []byte("relay00000000dl3"))
+		for _, e := range openEffs {
+			if _, ok := e.(CoordTerminalDeliver); ok {
+				t.Fatalf("expected expired early seq=1 not to be delivered, got %+v", e)
+			}
+		}
+		ct := coord.termStreams[streamID]
+		if ct == nil || ct.stream.OutputGapDue() != wantDue {
+			t.Fatalf("expected early seq=2 to preserve OutputGapDue=%d, got %d", wantDue, ct.stream.OutputGapDue())
+		}
+	})
+
+	t.Run("zero_deadline_does_not_synthesize_60s_eviction", func(t *testing.T) {
+		coord, _, daemon, base, _, rid, readPC := driveEstablishedCoordRound(t, "127.0.0.1", "")
+		coord.handleEngine(base, Capabilities{Round: rid, Seq: 1, Terminal: true})
+		streamID := "outdl00423456789abcdef0123456789"
+		_ = coord.TerminalDirectOpen(base, streamID, daemon.id, "s1", []byte("relay00000000dl4"))
+		_ = coord.TerminalDirectLeg(base+1, streamID, []byte("relay00000000dl4"), false, true, 0)
+
+		o1 := []byte("out-1")
+		h1 := sha256.Sum256(o1)
+		_ = coord.TerminalDirectOutput(base+10, streamID, 1, 0, h1[:], o1, false, 0)
+		// Keep security freshness active past 60s so activeTerminalRound can emit ControlAck.
+		coord.engine.freshUntil = base + 120_000
+		// Past 60s with deadlineMs=0 (daemon did not set a deadline): rendered identity stays in the
+		// sliding window instead of being evicted by a synthetic 60s fallback, so a duplicate is ACKed.
+		dupEffs := coord.TerminalDirectOutput(base+65_000, streamID, 1, 0, h1[:], o1, true, readPC)
+		sawSignAck := false
+		for _, e := range dupEffs {
+			if _, ok := e.(CoordKeySign); ok {
+				sawSignAck = true
+			}
+			if _, ok := e.(CoordTerminalDeliver); ok {
+				t.Fatal("duplicate seq=1 must not re-deliver")
+			}
+		}
+		if !sawSignAck {
+			t.Fatalf("expected duplicate seq=1 past 60s with deadlineMs=0 to emit ACK (not ErrTermIdentityUnknown), got %+v", dupEffs)
 		}
 	})
 }
