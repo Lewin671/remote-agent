@@ -278,7 +278,9 @@ func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string,
 
 func (m *Model) syncDraftAutoSupport(key string, res lists.ProjectStartResult) {
 	d := m.state.NewSessions[key]
-	if d == nil {
+	// A start in flight or frozen owns its submitted config; filling defaults now
+	// would read as a user edit and abandon a start that may already have run.
+	if d == nil || d.Busy || d.Frozen {
 		return
 	}
 	modelsEntry := m.state.MachineModels[screens.MachineAgentKey{
@@ -287,10 +289,8 @@ func (m *Model) syncDraftAutoSupport(key string, res lists.ProjectStartResult) {
 	}]
 	settingsEntry := m.state.MachineSettings[d.Config.MachineID]
 	var models *v1.ListModelsResponse
-	var hasModels bool
 	if modelsEntry != nil && modelsEntry.Loaded {
 		models = modelsEntry.Response
-		hasModels = models != nil
 	}
 	var settings *v1.DaemonSettings
 	if settingsEntry != nil && settingsEntry.Loaded {
@@ -307,7 +307,6 @@ func (m *Model) syncDraftAutoSupport(key string, res lists.ProjectStartResult) {
 			d.Config.Effort = effort
 		}
 	}
-	_ = hasModels
 }
 
 func (m *Model) decodeScopeIfReady() {

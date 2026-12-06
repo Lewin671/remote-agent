@@ -1380,6 +1380,21 @@ func TestNewSessionFrozenDraftAutoAbandonsOnEdit(t *testing.T) {
 		}
 	})
 
+	t.Run("models arriving while frozen keep same request ID", func(t *testing.T) {
+		c, req1 := setupFrozen(t, false)
+		c.m.state.MachineModels[screens.MachineAgentKey{MachineID: "m-1", Agent: v1.Agent_AGENT_CODEX}] = &screens.ModelsCacheEntry{
+			Loaded:   true,
+			Response: &v1.ListModelsResponse{DefaultModel: "m1", Models: []*v1.ModelInfo{{Slug: "m1", DisplayName: "M1", Efforts: []string{"low", "high"}, DefaultEffort: "high"}}},
+		}
+		c.Dispatch(&corev1.Event{
+			NowMs:  1100,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projKey}}}},
+		})
+		if req2 := submitReqID(t, c, 1110); req2 != req1 {
+			t.Fatalf("retry after models loaded got new request ID %q, want %q", req2, req1)
+		}
+	})
+
 	cases := []struct {
 		name    string
 		expired bool
