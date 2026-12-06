@@ -687,6 +687,9 @@ message SessionToolCallItem {
   uint64 seq = 22;
   repeated SessionImageView image_views = 23;
   Text status_label = 24;
+  string command_text = 25;
+  Text running_preview = 26;
+  Text completed_meta_text = 27;
 }
 
 message SessionToolGroupItem {

@@ -241,6 +241,32 @@ public  final class ModelOptionView extends
     supports1M_ = false;
   }
 
+  public static final int HIDDEN_WHEN_FOLDED_FIELD_NUMBER = 7;
+  private boolean hiddenWhenFolded_;
+  /**
+   * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+   * @return The hiddenWhenFolded.
+   */
+  @java.lang.Override
+  public boolean getHiddenWhenFolded() {
+    return hiddenWhenFolded_;
+  }
+  /**
+   * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+   * @param value The hiddenWhenFolded to set.
+   */
+  private void setHiddenWhenFolded(boolean value) {
+    
+    hiddenWhenFolded_ = value;
+  }
+  /**
+   * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+   */
+  private void clearHiddenWhenFolded() {
+
+    hiddenWhenFolded_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ModelOptionView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -567,6 +593,34 @@ public  final class ModelOptionView extends
       return this;
     }
 
+    /**
+     * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+     * @return The hiddenWhenFolded.
+     */
+    @java.lang.Override
+    public boolean getHiddenWhenFolded() {
+      return instance.getHiddenWhenFolded();
+    }
+    /**
+     * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+     * @param value The hiddenWhenFolded to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHiddenWhenFolded(boolean value) {
+      copyOnWrite();
+      instance.setHiddenWhenFolded(value);
+      return this;
+    }
+    /**
+     * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHiddenWhenFolded() {
+      copyOnWrite();
+      instance.clearHiddenWhenFolded();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ModelOptionView)
   }
   @java.lang.Override
@@ -590,10 +644,11 @@ public  final class ModelOptionView extends
             "checked_",
             "supportsAuto_",
             "supports1M_",
+            "hiddenWhenFolded_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u0007\u0005\u0007\u0006\u0007";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u1009\u0000\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

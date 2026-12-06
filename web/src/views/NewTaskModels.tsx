@@ -39,8 +39,7 @@ export function NewTaskModelPanel({ panel, selectedModel, configEffort, settled 
 }) {
   const [all, setAll] = useState(false);
   const list = panel.models;
-  const picked = list.find((m) => m.checked);
-  const shown = all || list.length <= 5 ? list : [...list.slice(0, 3), ...(picked && !list.slice(0, 3).includes(picked) ? [picked] : [])];
+  const shown = all ? list : list.filter((m) => !m.hiddenWhenFolded);
   const enabled = settled && panel.panelEnabled;
   const hasError = !panel.modelsLoading && !!panel.modelsError;
   const loading = !settled || (panel.modelsLoading && list.length === 0);

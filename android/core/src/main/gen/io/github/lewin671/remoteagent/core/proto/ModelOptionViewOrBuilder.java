@@ -62,4 +62,10 @@ public interface ModelOptionViewOrBuilder extends
    * @return The supports1m.
    */
   boolean getSupports1M();
+
+  /**
+   * <code>bool hidden_when_folded = 7 [json_name = "hiddenWhenFolded"];</code>
+   * @return The hiddenWhenFolded.
+   */
+  boolean getHiddenWhenFolded();
 }

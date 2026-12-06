@@ -35,12 +35,8 @@ struct SecurityBanner: View {
     }
 
     private var actionLabel: String? {
-        switch banner.action {
-        case .retry: L10n.commonRetry()
-        case .refill: L10n.securityReEnter()
-        case .restart: L10n.securityStartOver()
-        case .none, .UNRECOGNIZED: nil
-        }
+        let label = banner.actionLabel.rendered()
+        return label.isEmpty ? nil : label
     }
 
     var body: some View {

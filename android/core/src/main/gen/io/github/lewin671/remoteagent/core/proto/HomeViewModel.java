@@ -1554,6 +1554,82 @@ public  final class HomeViewModel extends
     endedLimit_ = 0;
   }
 
+  public static final int ATTENTION_FOLD_LIMIT_FIELD_NUMBER = 35;
+  private int attentionFoldLimit_;
+  /**
+   * <pre>
+   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+   * @return The attentionFoldLimit.
+   */
+  @java.lang.Override
+  public int getAttentionFoldLimit() {
+    return attentionFoldLimit_;
+  }
+  /**
+   * <pre>
+   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+   * @param value The attentionFoldLimit to set.
+   */
+  private void setAttentionFoldLimit(int value) {
+    
+    attentionFoldLimit_ = value;
+  }
+  /**
+   * <pre>
+   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+   */
+  private void clearAttentionFoldLimit() {
+
+    attentionFoldLimit_ = 0;
+  }
+
+  public static final int RUNNING_FOLD_LIMIT_FIELD_NUMBER = 36;
+  private int runningFoldLimit_;
+  /**
+   * <pre>
+   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+   * @return The runningFoldLimit.
+   */
+  @java.lang.Override
+  public int getRunningFoldLimit() {
+    return runningFoldLimit_;
+  }
+  /**
+   * <pre>
+   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+   * @param value The runningFoldLimit to set.
+   */
+  private void setRunningFoldLimit(int value) {
+    
+    runningFoldLimit_ = value;
+  }
+  /**
+   * <pre>
+   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+   */
+  private void clearRunningFoldLimit() {
+
+    runningFoldLimit_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.HomeViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3216,6 +3292,86 @@ public  final class HomeViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+     * </pre>
+     *
+     * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+     * @return The attentionFoldLimit.
+     */
+    @java.lang.Override
+    public int getAttentionFoldLimit() {
+      return instance.getAttentionFoldLimit();
+    }
+    /**
+     * <pre>
+     * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+     * </pre>
+     *
+     * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+     * @param value The attentionFoldLimit to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAttentionFoldLimit(int value) {
+      copyOnWrite();
+      instance.setAttentionFoldLimit(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+     * </pre>
+     *
+     * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAttentionFoldLimit() {
+      copyOnWrite();
+      instance.clearAttentionFoldLimit();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+     * </pre>
+     *
+     * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+     * @return The runningFoldLimit.
+     */
+    @java.lang.Override
+    public int getRunningFoldLimit() {
+      return instance.getRunningFoldLimit();
+    }
+    /**
+     * <pre>
+     * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+     * </pre>
+     *
+     * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+     * @param value The runningFoldLimit to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRunningFoldLimit(int value) {
+      copyOnWrite();
+      instance.setRunningFoldLimit(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+     * </pre>
+     *
+     * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRunningFoldLimit() {
+      copyOnWrite();
+      instance.clearRunningFoldLimit();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.HomeViewModel)
   }
   @java.lang.Override
@@ -3270,14 +3426,16 @@ public  final class HomeViewModel extends
             "prefsBanner_",
             "hasMoreSessions_",
             "endedLimit_",
+            "attentionFoldLimit_",
+            "runningFoldLimit_",
           };
           java.lang.String info =
-              "\u0000!\u0000\u0001\u0002\"!\u0000\u0004\u0000\u0002\u0007\u0003\u0208\u0004\u1009" +
+              "\u0000#\u0000\u0001\u0002$#\u0000\u0004\u0000\u0002\u0007\u0003\u0208\u0004\u1009" +
               "\u0000\u0005\u0208\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003\t\u0007\n\u0208" +
               "\u000b\u1009\u0004\f\u0007\r\u0004\u000e\u0004\u000f\u0004\u0010\u0004\u0011\u0208" +
               "\u0012\u0007\u0013\u1009\u0005\u0014\u001b\u0015\u001b\u0016\u001b\u0017\u1009\u0006" +
               "\u0018\u001b\u0019\u1009\u0007\u001a\u0007\u001b\u0208\u001c\u0007\u001d\u1009\b" +
-              "\u001e\u1009\t\u001f\u1009\n \u1009\u000b!\u0007\"\u0004";
+              "\u001e\u1009\t\u001f\u1009\n \u1009\u000b!\u0007\"\u0004#\u0004$\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

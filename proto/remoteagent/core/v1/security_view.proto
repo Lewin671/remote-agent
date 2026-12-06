@@ -40,6 +40,7 @@ message SecurityBannerView {
   SecurityBannerTone tone = 2;
   Text text = 3;
   SecurityBannerAction action = 4;
+  Text action_label = 5;
 }
 
 // ---- AppRootViewModel (Screen 50) ----

@@ -251,11 +251,24 @@ func DeriveRecoveryPhase(rec *corev1.SecurityRecoveryInfo, pendingOp *corev1.Sec
 	return corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM
 }
 
+func securityBannerActionLabel(act corev1.SecurityBannerAction) *corev1.Text {
+	switch act {
+	case corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RETRY:
+		return text.Msg(text.KeyCommonRetry)
+	case corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_REFILL:
+		return text.Msg(text.KeySecurityReEnter)
+	case corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RESTART:
+		return text.Msg(text.KeySecurityStartOver)
+	default:
+		return nil
+	}
+}
+
 func buildSecurityBanner(b SecurityBannerState) *corev1.SecurityBannerView {
 	if !b.Visible || text.IsEmpty(b.Text) {
 		return nil
 	}
-	return &corev1.SecurityBannerView{Visible: true, Tone: b.Tone, Text: b.Text, Action: b.Action}
+	return &corev1.SecurityBannerView{Visible: true, Tone: b.Tone, Text: b.Text, Action: b.Action, ActionLabel: securityBannerActionLabel(b.Action)}
 }
 
 func makeBanner(tone corev1.SecurityBannerTone, msg *corev1.Text, act corev1.SecurityBannerAction) SecurityBannerState {

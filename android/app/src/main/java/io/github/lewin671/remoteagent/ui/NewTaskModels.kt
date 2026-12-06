@@ -27,8 +27,6 @@ import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.proto.Agent
 
-private const val PANEL_COLLAPSED_MODELS = 5
-
 /** The CLI or the model trigger in the new task's box: no fill, 15 ink2, a small down arrow, 40 tall. */
 @Composable
 internal fun BoxTool(
@@ -177,14 +175,6 @@ private fun RowScope.AgentToolLabel(agent: Agent, title: String, compact: Boolea
 internal fun shouldPinModelControls(bodyHeight: Int, controlsHeight: Int, rowHeight: Int, padding: Int): Boolean =
     rowHeight > 0 && bodyHeight - controlsHeight >= rowHeight * 2 + padding
 
-internal fun panelVisibleModels(models: List<ModelOptionView>, all: Boolean): List<ModelOptionView> {
-    if (all || models.size <= PANEL_COLLAPSED_MODELS) return models
-    val selected = models.firstOrNull { it.checked }
-    val head = models.take(PANEL_COLLAPSED_MODELS)
-    return if (selected == null || selected in head) head
-    else listOf(selected) + models.filter { it.slug != selected.slug }.take(PANEL_COLLAPSED_MODELS - 1)
-}
-
 /**
  * Anchored model, effort, and context-window panel inside New Session, rendered from
  * Core's [NewSessionModelPanelView].
@@ -279,7 +269,7 @@ internal fun ColumnScope.NewTaskModelPanel(
                             }
                         }
                         Column(Modifier.testTag("new-model-list")) {
-                            val shown = panelVisibleModels(panel.modelsList, all)
+                            val shown = if (all) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                             fun pick(slug: String) {
                                 onSelectModel(slug, "", null)
                                 all = false

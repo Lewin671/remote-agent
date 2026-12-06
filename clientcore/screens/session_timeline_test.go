@@ -530,3 +530,97 @@ func TestUnconfirmedToolStatusLabel(t *testing.T) {
 		})
 	}
 }
+
+func TestToolCallDerivedFields(t *testing.T) {
+	t.Run("command_text", func(t *testing.T) {
+		cases := []struct {
+			name     string
+			kind     v1.ToolKind
+			title    string
+			rawInput string
+			want     string
+		}{
+			{"json_command", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `{"command":"cat <<'EOF'\n/work/file\nEOF\n"}`, "cat <<'EOF'\n/work/file\nEOF\n"},
+			{"json_CommandLine", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `{"CommandLine":"echo hi"}`, "echo hi"},
+			{"json_cmd", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `{"cmd":"ls -la"}`, "ls -la"},
+			{"empty_input", v1.ToolKind_TOOL_KIND_COMMAND, "exec", "", "exec"},
+			{"same_as_title", v1.ToolKind_TOOL_KIND_COMMAND, `"printf"`, `"printf"`, `"printf"`},
+			{"unknown_json_object", v1.ToolKind_TOOL_KIND_COMMAND, "original", `{}`, "original"},
+			{"json_string_scalar", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `"printf"`, `"printf"`},
+			{"json_bool_scalar", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `true`, "true"},
+			{"json_array", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `["a","b"]`, `["a","b"]`},
+			{"json_null", v1.ToolKind_TOOL_KIND_COMMAND, "preview", `null`, "null"},
+			{"plain_multiline", v1.ToolKind_TOOL_KIND_COMMAND, "preview", "echo /work/file\nnext", "echo /work/file\nnext"},
+			{"file_change_keeps_title", v1.ToolKind_TOOL_KIND_FILE_CHANGE, "/work/full/path", `{"command":"ignored"}`, "/work/full/path"},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				if got := extractToolCommandText(tc.kind, tc.title, tc.rawInput); got != tc.want {
+					t.Fatalf("extractToolCommandText() = %q, want %q", got, tc.want)
+				}
+			})
+		}
+	})
+
+	t.Run("running_preview", func(t *testing.T) {
+		cases := []struct {
+			name    string
+			rt      *projection.RunningTool
+			wantLit string
+			wantKey string
+		}{
+			{"multiline_command_takes_first_line", &projection.RunningTool{CallId: "1", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "exec", ItemType: "exec", Input: `{"command":"sleep 20\necho done"}`}, "sleep 20", ""},
+			{"commandline_key_supported", &projection.RunningTool{CallId: "2", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "run_command", ItemType: "run_command", Input: `{"CommandLine":"echo hello"}`}, "echo hello", ""},
+			{"summary_title_wins_over_raw_command", &projection.RunningTool{CallId: "5", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "List files", ItemType: "run_command", Input: `{"CommandLine":"ls -la /very/long/path"}`}, "List files", ""},
+			{"empty_command_fallback", &projection.RunningTool{CallId: "3", Kind: v1.ToolKind_TOOL_KIND_COMMAND}, "", text.KeyToolsCommand},
+			{"empty_tool_fallback", &projection.RunningTool{CallId: "4", Kind: v1.ToolKind_TOOL_KIND_OTHER}, "", text.KeyToolsTool},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				got := buildRunningToolView(&v1.Event{Seq: 1}, tc.rt, "", "", false, 0)
+				if got.GetRunningPreview().GetLiteral() != tc.wantLit || got.GetRunningPreview().GetKey() != tc.wantKey {
+					t.Fatalf("RunningPreview = %+v, want lit=%q key=%q", got.GetRunningPreview(), tc.wantLit, tc.wantKey)
+				}
+			})
+		}
+	})
+
+	t.Run("completed_meta_text", func(t *testing.T) {
+		ec1 := int32(1)
+		ec0 := int32(0)
+		cases := []struct {
+			name      string
+			tc        *v1.ToolCall
+			decision  *corev1.Text
+			wantLit   string
+			wantKey   string
+			wantParts int
+		}{
+			{"ok_with_elapsed", &v1.ToolCall{CallId: "1", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "go test", Status: "completed", DurationMs: 3500}, nil, "3s", "", 0},
+			{"ok_sub_second_empty", &v1.ToolCall{CallId: "2", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "ls", Status: "completed", DurationMs: 900}, nil, "", "", 0},
+			{"error_nonzero_exit", &v1.ToolCall{CallId: "3", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "false", Status: "failed", ExitCode: &ec1, DurationMs: 2000}, nil, "", text.KeyToolsExitCode, 0},
+			{"error_zero_exit_omitted", &v1.ToolCall{CallId: "4", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "cmd", Status: "failed", ExitCode: &ec0}, nil, "", "", 0},
+			{"error_exit_and_decision_joined", &v1.ToolCall{CallId: "5", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "rm", Status: "failed", ExitCode: &ec1}, text.Plain("已拒绝"), "", "", 2},
+			{"ok_decision_overrides_elapsed", &v1.ToolCall{CallId: "6", Kind: v1.ToolKind_TOOL_KIND_COMMAND, Title: "ls", Status: "completed", DurationMs: 4000}, text.Plain("已允许"), "已允许", "", 0},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				item := buildToolCallView(&v1.Event{Seq: 1}, tc.tc, "", "", false, false, nil)
+				if tc.decision != nil {
+					item.DecisionLabel = tc.decision
+					item.CompletedMetaText = buildCompletedToolMeta(item)
+				}
+				meta := item.GetCompletedMetaText()
+				if tc.wantParts > 0 {
+					if len(meta.GetJoin()) != tc.wantParts || meta.GetSeparatorLiteral() != " · " {
+						t.Fatalf("CompletedMetaText = %+v, want %d joined parts", meta, tc.wantParts)
+					}
+					return
+				}
+				if meta.GetLiteral() != tc.wantLit || meta.GetKey() != tc.wantKey {
+					t.Fatalf("CompletedMetaText = %+v, want lit=%q key=%q", meta, tc.wantLit, tc.wantKey)
+				}
+			})
+		}
+	})
+}

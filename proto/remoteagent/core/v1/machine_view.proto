@@ -410,9 +410,11 @@ message ScheduleMachinePollEffect {
 }
 
 message PrepareCleanupSessionEffect {
+  reserved 4;
+  reserved "prompt";
   string machine_id = 1;
   string project_key = 2;
   string cwd = 3;
-  string prompt = 4;
   bool needs_directory_picker = 5;
+  Text prompt_text = 6;
 }

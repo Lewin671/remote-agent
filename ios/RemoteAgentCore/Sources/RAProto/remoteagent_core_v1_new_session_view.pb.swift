@@ -486,6 +486,8 @@ public struct PBCoreModelOptionView: Sendable {
 
   public var supports1M: Bool = false
 
+  public var hiddenWhenFolded: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1313,7 +1315,7 @@ extension PBCoreAgentOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ModelOptionView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}fixed_effort_note\0\u{1}checked\0\u{3}supports_auto\0\u{3}supports_1m\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}slug\0\u{3}display_name\0\u{3}fixed_effort_note\0\u{1}checked\0\u{3}supports_auto\0\u{3}supports_1m\0\u{3}hidden_when_folded\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1327,6 +1329,7 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
       case 4: try { try decoder.decodeSingularBoolField(value: &self.checked) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.supportsAuto) }()
       case 6: try { try decoder.decodeSingularBoolField(value: &self.supports1M) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.hiddenWhenFolded) }()
       default: break
       }
     }
@@ -1355,6 +1358,9 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if self.supports1M != false {
       try visitor.visitSingularBoolField(value: self.supports1M, fieldNumber: 6)
     }
+    if self.hiddenWhenFolded != false {
+      try visitor.visitSingularBoolField(value: self.hiddenWhenFolded, fieldNumber: 7)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1365,6 +1371,7 @@ extension PBCoreModelOptionView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
     if lhs.checked != rhs.checked {return false}
     if lhs.supportsAuto != rhs.supportsAuto {return false}
     if lhs.supports1M != rhs.supports1M {return false}
+    if lhs.hiddenWhenFolded != rhs.hiddenWhenFolded {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

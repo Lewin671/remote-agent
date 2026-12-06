@@ -443,18 +443,13 @@ export function HomeView(p: {
   const [allLive, setAllLive] = useState(false);
   const scopeTitle = renderText(vm.scopeTitle) || t("home.all_projects");
   const isAllScope = !vm.scopeKey;
-  const filtering = Boolean(vm.filterQuery);
   const card = vm.topAttentionCard;
   const qCard = !card ? vm.topAttentionQuestion : undefined;
-  const showTopCard = Boolean(card && card.sessionId && !filtering);
-  const showTopQuestion = Boolean(qCard && qCard.sessionId && !filtering);
-  const excludedTopId = showTopCard ? card!.sessionId : showTopQuestion ? qCard!.sessionId : "";
-  const restAttention = excludedTopId ? vm.attention.filter((a) => a.sessionId !== excludedTopId) : vm.attention;
-  const shownAttention = allTodo || filtering ? restAttention : restAttention.slice(0, 3);
+  const showTopCard = Boolean(card && card.sessionId);
+  const restAttention = vm.attention.filter((a) => !a.promotedToTop);
+  const shownAttention = !allTodo && vm.attentionFoldLimit > 0 ? restAttention.slice(0, vm.attentionFoldLimit) : restAttention;
   const hiddenAttention = restAttention.length - shownAttention.length;
-  const selectedRunIndex = vm.running.findIndex((r) => r.selected);
-  const foldRunningAt = selectedRunIndex >= 5 ? selectedRunIndex + 1 : 5;
-  const shownRunning = allLive || filtering ? vm.running : vm.running.slice(0, foldRunningAt);
+  const shownRunning = !allLive && vm.runningFoldLimit > 0 ? vm.running.slice(0, vm.runningFoldLimit) : vm.running;
   const hiddenRunning = vm.running.length - shownRunning.length;
   const fresh = useFresh(shownRunning.map((r) => r.sessionId), vm.headline?.kind !== HeadlineKind.UNSPECIFIED);
 
@@ -480,7 +475,7 @@ export function HomeView(p: {
         {showTopCard && card && <TopApproval card={card} remote={remote} onOpen={() => p.onOpenSession(card.sessionId)} />}
         {!showTopCard && (
           <TopQuestionSlot
-            question={!filtering ? qCard : undefined}
+            question={qCard}
             remote={remote}
             onOpen={p.onOpenSession}
             onOpenTerminal={p.onOpenSessionTerminal ?? p.onOpenSession}

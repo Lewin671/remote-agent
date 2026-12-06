@@ -428,3 +428,13 @@ func TestBuildChartScrubFormattedParts(t *testing.T) {
 		})
 	}
 }
+
+func TestConnectionGroupDisabledStageHasGrayDot(t *testing.T) {
+	view := BuildConnectionGroup(true, false, &corev1.DirectRouteReport{Capable: true})
+	if view.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DISABLED {
+		t.Fatalf("Stage = %v, want DISABLED", view.Stage)
+	}
+	if view.RowDot != corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC {
+		t.Fatalf("RowDot = %v, want GRAY_STATIC", view.RowDot)
+	}
+}

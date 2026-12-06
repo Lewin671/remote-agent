@@ -333,6 +333,32 @@ public  final class AttentionRowView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
+  public static final int PROMOTED_TO_TOP_FIELD_NUMBER = 8;
+  private boolean promotedToTop_;
+  /**
+   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
+   * @return The promotedToTop.
+   */
+  @java.lang.Override
+  public boolean getPromotedToTop() {
+    return promotedToTop_;
+  }
+  /**
+   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
+   * @param value The promotedToTop to set.
+   */
+  private void setPromotedToTop(boolean value) {
+    
+    promotedToTop_ = value;
+  }
+  /**
+   * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
+   */
+  private void clearPromotedToTop() {
+
+    promotedToTop_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.AttentionRowView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -744,6 +770,34 @@ public  final class AttentionRowView extends
       return this;
     }
 
+    /**
+     * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
+     * @return The promotedToTop.
+     */
+    @java.lang.Override
+    public boolean getPromotedToTop() {
+      return instance.getPromotedToTop();
+    }
+    /**
+     * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
+     * @param value The promotedToTop to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromotedToTop(boolean value) {
+      copyOnWrite();
+      instance.setPromotedToTop(value);
+      return this;
+    }
+    /**
+     * <code>bool promoted_to_top = 8 [json_name = "promotedToTop"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPromotedToTop() {
+      copyOnWrite();
+      instance.clearPromotedToTop();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AttentionRowView)
   }
   @java.lang.Override
@@ -768,10 +822,11 @@ public  final class AttentionRowView extends
             "summary_",
             "outsideScope_",
             "detail_",
+            "promotedToTop_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003" +
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
+              "\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\b\u0007" +
               "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }

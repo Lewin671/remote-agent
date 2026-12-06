@@ -372,19 +372,7 @@ struct MachineScreenContent<Management: View>: View {
     }
 
     private func usageEntrySummary(_ vm: PBMachineSettingsViewModel) -> String {
-        if vm.usageTotalTokens > 0, vm.hasUsageTokensText {
-            let formatted = vm.usageTokensText.rendered()
-            if !formatted.isEmpty {
-                if vm.usageCachedOffline {
-                    return L10n.settingsUsageSummaryCached(value: formatted)
-                } else if vm.usageFallbackThirtyDays {
-                    return L10n.settingsUsageSummary30D(value: formatted)
-                } else {
-                    return L10n.settingsUsageSummary7D(value: formatted)
-                }
-            }
-        }
-        return vm.usageEmptyText.rendered().or(L10n.settingsUsageSummaryEmpty())
+        vm.usageSummaryText.rendered().or(vm.usageEmptyText.rendered()).or(L10n.settingsUsageSummaryEmpty())
     }
 
     @ViewBuilder private func codingCliModule(_ vm: PBMachineSettingsViewModel) -> some View {

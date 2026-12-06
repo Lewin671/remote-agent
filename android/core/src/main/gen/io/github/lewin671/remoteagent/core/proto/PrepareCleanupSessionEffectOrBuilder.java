@@ -47,20 +47,19 @@ public interface PrepareCleanupSessionEffectOrBuilder extends
       getCwdBytes();
 
   /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   * @return The prompt.
-   */
-  java.lang.String getPrompt();
-  /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   * @return The bytes for prompt.
-   */
-  com.google.protobuf.ByteString
-      getPromptBytes();
-
-  /**
    * <code>bool needs_directory_picker = 5 [json_name = "needsDirectoryPicker"];</code>
    * @return The needsDirectoryPicker.
    */
   boolean getNeedsDirectoryPicker();
+
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   * @return Whether the promptText field is set.
+   */
+  boolean hasPromptText();
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   * @return The promptText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPromptText();
 }

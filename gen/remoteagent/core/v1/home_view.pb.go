@@ -1353,6 +1353,7 @@ type AttentionRowView struct {
 	Summary       *Text                  `protobuf:"bytes,5,opt,name=summary,proto3" json:"summary,omitempty"`
 	OutsideScope  bool                   `protobuf:"varint,6,opt,name=outside_scope,json=outsideScope,proto3" json:"outside_scope,omitempty"`
 	Detail        *Text                  `protobuf:"bytes,7,opt,name=detail,proto3" json:"detail,omitempty"`
+	PromotedToTop bool                   `protobuf:"varint,8,opt,name=promoted_to_top,json=promotedToTop,proto3" json:"promoted_to_top,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1434,6 +1435,13 @@ func (x *AttentionRowView) GetDetail() *Text {
 		return x.Detail
 	}
 	return nil
+}
+
+func (x *AttentionRowView) GetPromotedToTop() bool {
+	if x != nil {
+		return x.PromotedToTop
+	}
+	return false
 }
 
 type SessionRowView struct {
@@ -2255,9 +2263,13 @@ type HomeViewModel struct {
 	PrefsBanner            *HomePrefsBannerView   `protobuf:"bytes,32,opt,name=prefs_banner,json=prefsBanner,proto3" json:"prefs_banner,omitempty"`
 	HasMoreSessions        bool                   `protobuf:"varint,33,opt,name=has_more_sessions,json=hasMoreSessions,proto3" json:"has_more_sessions,omitempty"`
 	// Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
-	EndedLimit    int32 `protobuf:"varint,34,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	EndedLimit int32 `protobuf:"varint,34,opt,name=ended_limit,json=endedLimit,proto3" json:"ended_limit,omitempty"`
+	// Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+	AttentionFoldLimit int32 `protobuf:"varint,35,opt,name=attention_fold_limit,json=attentionFoldLimit,proto3" json:"attention_fold_limit,omitempty"`
+	// Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+	RunningFoldLimit int32 `protobuf:"varint,36,opt,name=running_fold_limit,json=runningFoldLimit,proto3" json:"running_fold_limit,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *HomeViewModel) Reset() {
@@ -2517,6 +2529,20 @@ func (x *HomeViewModel) GetHasMoreSessions() bool {
 func (x *HomeViewModel) GetEndedLimit() int32 {
 	if x != nil {
 		return x.EndedLimit
+	}
+	return 0
+}
+
+func (x *HomeViewModel) GetAttentionFoldLimit() int32 {
+	if x != nil {
+		return x.AttentionFoldLimit
+	}
+	return 0
+}
+
+func (x *HomeViewModel) GetRunningFoldLimit() int32 {
+	if x != nil {
+		return x.RunningFoldLimit
 	}
 	return 0
 }
@@ -3149,7 +3175,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\x17deny_reason_placeholder\x18\x1a \x01(\v2\x19.remoteagent.core.v1.TextR\x15denyReasonPlaceholder\x12 \n" +
 	"\vdescription\x18\x1b \x01(\tR\vdescription\x12\x1f\n" +
 	"\vis_skeleton\x18\x1c \x01(\bR\n" +
-	"isSkeletonJ\x04\b\x16\x10\x17\"\xc6\x02\n" +
+	"isSkeletonJ\x04\b\x16\x10\x17\"\xee\x02\n" +
 	"\x10AttentionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -3159,7 +3185,8 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\tkind_text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\bkindText\x123\n" +
 	"\asummary\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\asummary\x12#\n" +
 	"\routside_scope\x18\x06 \x01(\bR\foutsideScope\x121\n" +
-	"\x06detail\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\x06detail\"\xa5\x05\n" +
+	"\x06detail\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\x06detail\x12&\n" +
+	"\x0fpromoted_to_top\x18\b \x01(\bR\rpromotedToTop\"\xa5\x05\n" +
 	"\x0eSessionRowView\x12\x1d\n" +
 	"\n" +
 	"session_id\x18\x01 \x01(\tR\tsessionId\x12\x1d\n" +
@@ -3250,7 +3277,7 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\n" +
 	"error_tone\x18\x03 \x01(\bR\terrorTone\x12-\n" +
 	"\x04text\x18\x04 \x01(\v2\x19.remoteagent.core.v1.TextR\x04text\x12\x1b\n" +
-	"\tcan_retry\x18\x05 \x01(\bR\bcanRetry\"\xa1\x0e\n" +
+	"\tcan_retry\x18\x05 \x01(\bR\bcanRetry\"\x81\x0f\n" +
 	"\rHomeViewModel\x12)\n" +
 	"\x10scope_selectable\x18\x02 \x01(\bR\x0fscopeSelectable\x12\x1b\n" +
 	"\tscope_key\x18\x03 \x01(\tR\bscopeKey\x12:\n" +
@@ -3295,7 +3322,9 @@ const file_remoteagent_core_v1_home_view_proto_rawDesc = "" +
 	"\fprefs_banner\x18  \x01(\v2(.remoteagent.core.v1.HomePrefsBannerViewR\vprefsBanner\x12*\n" +
 	"\x11has_more_sessions\x18! \x01(\bR\x0fhasMoreSessions\x12\x1f\n" +
 	"\vended_limit\x18\" \x01(\x05R\n" +
-	"endedLimit\"\x91\x01\n" +
+	"endedLimit\x120\n" +
+	"\x14attention_fold_limit\x18# \x01(\x05R\x12attentionFoldLimit\x12,\n" +
+	"\x12running_fold_limit\x18$ \x01(\x05R\x10runningFoldLimit\"\x91\x01\n" +
 	"\x16HomeQuestionOptionView\x12\x1d\n" +
 	"\n" +
 	"option_num\x18\x01 \x01(\x05R\toptionNum\x12\x14\n" +

@@ -2478,6 +2478,54 @@ public  final class MachineSettingsViewModel extends
     bitField0_ = (bitField0_ & ~0x00010000);
   }
 
+  public static final int USAGE_SUMMARY_TEXT_FIELD_NUMBER = 56;
+  private io.github.lewin671.remoteagent.core.proto.Text usageSummaryText_;
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasUsageSummaryText() {
+    return ((bitField0_ & 0x00020000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getUsageSummaryText() {
+    return usageSummaryText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : usageSummaryText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUsageSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    usageSummaryText_ = value;
+    bitField0_ |= 0x00020000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeUsageSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (usageSummaryText_ != null &&
+        usageSummaryText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      usageSummaryText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(usageSummaryText_).mergeFrom(value).buildPartial();
+    } else {
+      usageSummaryText_ = value;
+    }
+    bitField0_ |= 0x00020000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   */
+  private void clearUsageSummaryText() {
+    usageSummaryText_ = null;
+    bitField0_ = (bitField0_ & ~0x00020000);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -5090,6 +5138,53 @@ public  final class MachineSettingsViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasUsageSummaryText() {
+      return instance.hasUsageSummaryText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getUsageSummaryText() {
+      return instance.getUsageSummaryText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+     */
+    public Builder setUsageSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setUsageSummaryText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+     */
+    public Builder setUsageSummaryText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUsageSummaryText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+     */
+    public Builder mergeUsageSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeUsageSummaryText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+     */
+    public Builder clearUsageSummaryText() {  copyOnWrite();
+      instance.clearUsageSummaryText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineSettingsViewModel)
   }
   @java.lang.Override
@@ -5168,16 +5263,17 @@ public  final class MachineSettingsViewModel extends
             "isManager_",
             "usageTokensText_",
             "deviceAction_",
+            "usageSummaryText_",
           };
           java.lang.String info =
-              "\u00007\u0000\u0001\u000177\u0000\u0007\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u00008\u0000\u0001\u000188\u0000\u0007\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
               "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0004\b\u0007\t\u1009\u0000\n\u1009\u0001" +
               "\u000b\u0007\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0010\u0007\u0011\u0007" +
               "\u0012\u1009\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0016,\u0017\f\u0018" +
               "\u1009\u0005\u0019\u001b\u001a\u0004\u001b\u001b\u001c\u0004\u001d\u1009\u0006\u001e" +
               "\u001b\u001f\u1009\u0007 \u0007!\u0007\"\u0007#\u0007$\u1009\b%\u1009\t&\u1009\n" +
               "\'\f(\u1009\u000b)\f*\u1009\f+\u0007,\u0007-\u0003.\u0007/\u00070\u1009\r1\u0004" +
-              "2\u1009\u000e3\u02084\u00075\u00076\u1009\u000f7\u1009\u0010";
+              "2\u1009\u000e3\u02084\u00075\u00076\u1009\u000f7\u1009\u00108\u1009\u0011";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

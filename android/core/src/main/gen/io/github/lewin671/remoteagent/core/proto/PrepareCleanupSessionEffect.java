@@ -18,8 +18,8 @@ public  final class PrepareCleanupSessionEffect extends
     machineId_ = "";
     projectKey_ = "";
     cwd_ = "";
-    prompt_ = "";
   }
+  private int bitField0_;
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
   private java.lang.String machineId_;
   /**
@@ -164,54 +164,6 @@ public  final class PrepareCleanupSessionEffect extends
 
   }
 
-  public static final int PROMPT_FIELD_NUMBER = 4;
-  private java.lang.String prompt_;
-  /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   * @return The prompt.
-   */
-  @java.lang.Override
-  public java.lang.String getPrompt() {
-    return prompt_;
-  }
-  /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   * @return The bytes for prompt.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPromptBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(prompt_);
-  }
-  /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   * @param value The prompt to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPrompt(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    prompt_ = value;
-  }
-  /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   */
-  private void clearPrompt() {
-
-    prompt_ = getDefaultInstance().getPrompt();
-  }
-  /**
-   * <code>string prompt = 4 [json_name = "prompt"];</code>
-   * @param value The bytes for prompt to set.
-   */
-  private void setPromptBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    prompt_ = value.toStringUtf8();
-
-  }
-
   public static final int NEEDS_DIRECTORY_PICKER_FIELD_NUMBER = 5;
   private boolean needsDirectoryPicker_;
   /**
@@ -236,6 +188,54 @@ public  final class PrepareCleanupSessionEffect extends
   private void clearNeedsDirectoryPicker() {
 
     needsDirectoryPicker_ = false;
+  }
+
+  public static final int PROMPT_TEXT_FIELD_NUMBER = 6;
+  private io.github.lewin671.remoteagent.core.proto.Text promptText_;
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPromptText() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPromptText() {
+    return promptText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : promptText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPromptText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    promptText_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePromptText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (promptText_ != null &&
+        promptText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      promptText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(promptText_).mergeFrom(value).buildPartial();
+    } else {
+      promptText_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+   */
+  private void clearPromptText() {
+    promptText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.PrepareCleanupSessionEffect parseFrom(
@@ -483,55 +483,6 @@ public  final class PrepareCleanupSessionEffect extends
     }
 
     /**
-     * <code>string prompt = 4 [json_name = "prompt"];</code>
-     * @return The prompt.
-     */
-    @java.lang.Override
-    public java.lang.String getPrompt() {
-      return instance.getPrompt();
-    }
-    /**
-     * <code>string prompt = 4 [json_name = "prompt"];</code>
-     * @return The bytes for prompt.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getPromptBytes() {
-      return instance.getPromptBytes();
-    }
-    /**
-     * <code>string prompt = 4 [json_name = "prompt"];</code>
-     * @param value The prompt to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPrompt(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setPrompt(value);
-      return this;
-    }
-    /**
-     * <code>string prompt = 4 [json_name = "prompt"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPrompt() {
-      copyOnWrite();
-      instance.clearPrompt();
-      return this;
-    }
-    /**
-     * <code>string prompt = 4 [json_name = "prompt"];</code>
-     * @param value The bytes for prompt to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPromptBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setPromptBytes(value);
-      return this;
-    }
-
-    /**
      * <code>bool needs_directory_picker = 5 [json_name = "needsDirectoryPicker"];</code>
      * @return The needsDirectoryPicker.
      */
@@ -559,6 +510,53 @@ public  final class PrepareCleanupSessionEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPromptText() {
+      return instance.hasPromptText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPromptText() {
+      return instance.getPromptText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+     */
+    public Builder setPromptText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPromptText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+     */
+    public Builder setPromptText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPromptText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+     */
+    public Builder mergePromptText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePromptText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text prompt_text = 6 [json_name = "promptText"];</code>
+     */
+    public Builder clearPromptText() {  copyOnWrite();
+      instance.clearPromptText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.PrepareCleanupSessionEffect)
   }
   @java.lang.Override
@@ -575,15 +573,16 @@ public  final class PrepareCleanupSessionEffect extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "machineId_",
             "projectKey_",
             "cwd_",
-            "prompt_",
             "needsDirectoryPicker_",
+            "promptText_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\u0208\u0004\u0208\u0005\u0007";
+              "\u0000\u0005\u0000\u0001\u0001\u0006\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0208\u0005\u0007\u0006\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

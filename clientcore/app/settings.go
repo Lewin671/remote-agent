@@ -742,10 +742,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			meta = mac.Meta
 		}
 		cwd := machine.RecentProjectPath(meta)
-		prompt := machine.BuildCleanupPrompt("", "")
-		_ = prompt
-		// Lookup canonical cleanup prompt literal or prepare effect.
-		cleanupKey := text.KeyMachineStatusCleanupPrompt
+		cleanupPrompt := text.Msg(text.KeyMachineStatusCleanupPrompt)
 		if cwd != "" {
 			key := lists.ProjectKey(&lists.Session{MachineID: id, Info: &v1.Session{Cwd: cwd}})
 			d := c.m.ensureDraft(key)
@@ -759,7 +756,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 					MachineId:            id,
 					ProjectKey:           key,
 					Cwd:                  cwd,
-					Prompt:               cleanupKey,
+					PromptText:           cleanupPrompt,
 					NeedsDirectoryPicker: false,
 				},
 			}}),
@@ -769,7 +766,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_PrepareCleanupSession{
 				PrepareCleanupSession: &corev1.PrepareCleanupSessionEffect{
 					MachineId:            id,
-					Prompt:               cleanupKey,
+					PromptText:           cleanupPrompt,
 					NeedsDirectoryPicker: true,
 				},
 			}}),

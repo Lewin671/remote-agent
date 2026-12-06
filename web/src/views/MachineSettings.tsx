@@ -30,7 +30,6 @@ import type { Remote } from "../remote";
 import { RejoinButton } from "../Rejoin";
 import { DirectSettingsSheet } from "./ConnectionGroup";
 import { DeviceActions } from "./DeviceManagement";
-import { stageToMark } from "./direct-status";
 import {
   Check,
   ChevronRight,
@@ -693,6 +692,7 @@ export function MachineSettingsScreenView({
   const cg = vm.connection;
   const directUnsupported = cg?.stage === ConnectionGroupStage.UNSUPPORTED;
   const directSpinning = !!cg?.rowSpinning;
+  const directDot = !directUnsupported && cg && cg.rowDot !== MachineStatusDot.UNSPECIFIED ? cg.rowDot : undefined;
   const directValue = renderText(cg?.rowValueText) || renderText(cg?.statusText) || "—";
   const directSub = renderText(cg?.rowSubtitleText);
 
@@ -708,17 +708,9 @@ export function MachineSettingsScreenView({
     : "";
   const canOpenStorage = !!storage && vm.member && vm.protocolMismatch === 0;
 
-  let usageSummaryText = "";
-  if (vm.showUsageEntry) {
-    const val = renderText(vm.usageTokensText);
-    if (val) {
-      if (vm.usageCachedOffline) usageSummaryText = l10n.t("settings.usage_summary_cached", { value: val });
-      else if (vm.usageFallbackThirtyDays) usageSummaryText = l10n.t("settings.usage_summary_30d", { value: val });
-      else usageSummaryText = l10n.t("settings.usage_summary_7d", { value: val });
-    } else {
-      usageSummaryText = renderText(vm.usageEmptyText) || l10n.t("settings.usage_summary_empty");
-    }
-  }
+  const usageSummaryText = vm.showUsageEntry
+    ? renderText(vm.usageSummaryText) || renderText(vm.usageEmptyText) || l10n.t("settings.usage_summary_empty")
+    : "";
 
   const projectCountText =
     renderText(vm.projectCountText) ||
@@ -868,13 +860,8 @@ export function MachineSettingsScreenView({
                 {directSub && <small>{directSub}</small>}
               </span>
               <span className="v">
-                {directSpinning ? (
-                  <StateMark kind="run" />
-                ) : (
-                  !directUnsupported && cg && (
-                    cg.rowDot ? <StatusDotMark dot={cg.rowDot} /> : <StateMark kind={stageToMark(cg.stage)} />
-                  )
-                )}
+                {directSpinning && <StateMark kind="run" />}
+                {!directSpinning && directDot && <StatusDotMark dot={directDot} />}
                 <span className="vt">{directValue}</span>
               </span>
               <ChevronRight className="chev" />

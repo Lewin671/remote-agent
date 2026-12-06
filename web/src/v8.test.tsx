@@ -18,7 +18,7 @@ import { getCoreHost } from "./core/host";
 import { NewBox } from "./views/NewSession";
 import { patchSyncState, demoMachines } from "./test/remote-fixture";
 import { RowState } from "./views/RowState";
-import { ToolCallView, ToolGroupView, commandOf } from "./views/Tools";
+import { ToolCallView, ToolGroupView } from "./views/Tools";
 import { t } from "./i18n";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -108,6 +108,7 @@ it("renders tool one-liners and a folded run without output", async () => {
     status: SessionToolStatus.ERROR,
     hasExitCode: true,
     exitCode: 1,
+    completedMetaText: create(TextSchema, { key: "tools.exit_code", args: [{ name: "code", value: { case: "strValue", value: "1" } }] }),
   });
   const grp = create(SessionToolGroupItemSchema, {
     summary: create(TextSchema, { literal: "运行了 2 条命令" }),
@@ -250,7 +251,7 @@ it("expands original tool text, collapses it and copies the entire command", asy
     callId: "one",
     toolKind: ToolKind.COMMAND,
     title: "short preview",
-    rawInput: JSON.stringify({ CommandLine: text }),
+    commandText: text,
     status: SessionToolStatus.OK,
   });
   await mount(<ToolCallView item={tItem} />);
@@ -294,14 +295,15 @@ it("does not collapse while selecting, and expands full paths and running/backgr
     callId: "file",
     toolKind: ToolKind.FILE_CHANGE,
     title: "/work/long/path/file.txt",
-    rawInput: '{"file_path":"/work/long/path/file.txt"}',
+    commandText: "/work/long/path/file.txt",
     status: SessionToolStatus.OK,
   });
   const runningCall = create(SessionToolCallItemSchema, {
     callId: "run",
     toolKind: ToolKind.COMMAND,
     title: "exec",
-    rawInput: '{"command":"sleep 20\\necho done"}',
+    commandText: "sleep 20\necho done",
+    runningPreview: create(TextSchema, { literal: "sleep 20" }),
     status: SessionToolStatus.RUNNING,
     sinceMs: BigInt(Date.now()),
   });
@@ -323,13 +325,6 @@ it("does not collapse while selecting, and expands full paths and running/backgr
   act(() => rows[0]!.click());
   expect(rows[0]!.getAttribute("aria-expanded")).toBe("true");
   selection.mockRestore();
-});
-
-it("keeps raw shell quoting and falls back to the original title for unknown structured input", () => {
-  expect(commandOf({ toolKind: ToolKind.COMMAND, title: '\"printf\"', rawInput: '\"printf\"' })).toBe('\"printf\"');
-  expect(commandOf({ toolKind: ToolKind.COMMAND, title: "original", rawInput: "{}" })).toBe("original");
-  expect(commandOf({ toolKind: ToolKind.COMMAND, title: "preview", rawInput: '"printf"' })).toBe('"printf"');
-  expect(commandOf({ toolKind: ToolKind.COMMAND, title: "preview", rawInput: "true" })).toBe("true");
 });
 
 it("only renders the command being toggled within shared row state", async () => {

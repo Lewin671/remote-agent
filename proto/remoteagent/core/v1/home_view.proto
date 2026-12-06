@@ -199,6 +199,7 @@ message AttentionRowView {
   Text summary = 5;
   bool outside_scope = 6;
   Text detail = 7;
+  bool promoted_to_top = 8;
 }
 
 message SessionRowView {
@@ -322,6 +323,10 @@ message HomeViewModel {
   bool has_more_sessions = 33;
   // Effective ended-session display limit applied by Core (default lists.EndedPage = 30).
   int32 ended_limit = 34;
+  // Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+  int32 attention_fold_limit = 35;
+  // Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+  int32 running_fold_limit = 36;
 }
 
 message HomeQuestionOptionView {

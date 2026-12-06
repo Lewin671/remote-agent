@@ -333,4 +333,24 @@ public interface HomeViewModelOrBuilder extends
    * @return The endedLimit.
    */
   int getEndedLimit();
+
+  /**
+   * <pre>
+   * Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 attention_fold_limit = 35 [json_name = "attentionFoldLimit"];</code>
+   * @return The attentionFoldLimit.
+   */
+  int getAttentionFoldLimit();
+
+  /**
+   * <pre>
+   * Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+   * </pre>
+   *
+   * <code>int32 running_fold_limit = 36 [json_name = "runningFoldLimit"];</code>
+   * @return The runningFoldLimit.
+   */
+  int getRunningFoldLimit();
 }

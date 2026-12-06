@@ -604,6 +604,7 @@ func buildModelPanelView(
 			Supports_1M:     m.ContextWindow > lists.StandardContextWindow,
 		})
 	}
+	markFoldedModelOptions(modelList, modelViews)
 
 	var errText *corev1.Text
 	if hasReason(modelsErrText, modelsErr) {
@@ -707,4 +708,31 @@ func standaloneKey(st *State, projRes *lists.ProjectsViewResult) string {
 		return projRes.Listed[0].Key
 	}
 	return ""
+}
+
+// markFoldedModelOptions folds a long model list to the first few plus the
+// checked one; a default model the user has not picked is not pulled in.
+func markFoldedModelOptions(models []*v1.ModelInfo, opts []*corev1.ModelOptionView) {
+	var checked *v1.ModelInfo
+	for _, o := range opts {
+		if o != nil && o.Checked {
+			checked = lists.FindModel(models, o.Slug)
+			break
+		}
+	}
+	folded := lists.ShownModels(models, checked, false)
+	if len(folded) >= len(models) {
+		return
+	}
+	visible := make(map[string]bool, len(folded))
+	for _, m := range folded {
+		if m != nil {
+			visible[m.Slug] = true
+		}
+	}
+	for _, o := range opts {
+		if o != nil && !visible[o.Slug] {
+			o.HiddenWhenFolded = true
+		}
+	}
 }

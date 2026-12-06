@@ -2106,13 +2106,22 @@ public struct PBPrepareCleanupSessionEffect: Sendable {
 
   public var cwd: String = String()
 
-  public var prompt: String = String()
-
   public var needsDirectoryPicker: Bool = false
+
+  public var promptText: PBCoreText {
+    get {return _promptText ?? PBCoreText()}
+    set {_promptText = newValue}
+  }
+  /// Returns true if `promptText` has been explicitly set.
+  public var hasPromptText: Bool {return self._promptText != nil}
+  /// Clears the value of `promptText`. Subsequent reads from it will return its default value.
+  public mutating func clearPromptText() {self._promptText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _promptText: PBCoreText? = nil
 }
 
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
@@ -4806,7 +4815,7 @@ extension PBScheduleMachinePollEffect: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBPrepareCleanupSessionEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PrepareCleanupSessionEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}project_key\0\u{1}cwd\0\u{1}prompt\0\u{3}needs_directory_picker\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}project_key\0\u{1}cwd\0\u{4}\u{2}needs_directory_picker\0\u{3}prompt_text\0\u{b}prompt\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4817,14 +4826,18 @@ extension PBPrepareCleanupSessionEffect: SwiftProtobuf.Message, SwiftProtobuf._M
       case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
       case 2: try { try decoder.decodeSingularStringField(value: &self.projectKey) }()
       case 3: try { try decoder.decodeSingularStringField(value: &self.cwd) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.prompt) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.needsDirectoryPicker) }()
+      case 6: try { try decoder.decodeSingularMessageField(value: &self._promptText) }()
       default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
     }
@@ -4834,12 +4847,12 @@ extension PBPrepareCleanupSessionEffect: SwiftProtobuf.Message, SwiftProtobuf._M
     if !self.cwd.isEmpty {
       try visitor.visitSingularStringField(value: self.cwd, fieldNumber: 3)
     }
-    if !self.prompt.isEmpty {
-      try visitor.visitSingularStringField(value: self.prompt, fieldNumber: 4)
-    }
     if self.needsDirectoryPicker != false {
       try visitor.visitSingularBoolField(value: self.needsDirectoryPicker, fieldNumber: 5)
     }
+    try { if let v = self._promptText {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -4847,8 +4860,8 @@ extension PBPrepareCleanupSessionEffect: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.machineID != rhs.machineID {return false}
     if lhs.projectKey != rhs.projectKey {return false}
     if lhs.cwd != rhs.cwd {return false}
-    if lhs.prompt != rhs.prompt {return false}
     if lhs.needsDirectoryPicker != rhs.needsDirectoryPicker {return false}
+    if lhs._promptText != rhs._promptText {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

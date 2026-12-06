@@ -14,7 +14,7 @@ extension PBCoreSessionRowView { var listID: String { "run:\(sessionID)" } }
 extension PBCoreEndedRowView { var listID: String { "end:\(sessionID)" } }
 
 /// One session that has not ended: the status graphic, the title and time,
-/// then 「状态 · 预览」 with the status word in `ink2` like the rest, then
+/// then the core's second line (the preview; VoiceOver adds the status), then
 /// metadata and any scheduled task note.
 struct HomeSessionRow: View {
     let row: PBCoreSessionRowView
@@ -25,11 +25,13 @@ struct HomeSessionRow: View {
     var body: some View {
         let title = row.title.rendered()
         let time = row.time.rendered()
-        let status = row.statusText.rendered()
-        let preview = row.preview.rendered()
-        let second = preview.isEmpty ? status : "\(status) · \(preview)"
+        let second = row.secondLine.rendered().or(row.preview.rendered())
         let third = row.metaLine.rendered()
-        let spoken = [title, status, preview, third, time].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+        let status = row.statusText.rendered()
+        // VoiceOver still hears the status word the row no longer prints.
+        let spokenSecond = second.contains(status) ? second : [status, second].filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
+        let spoken = [title, spokenSecond, third, time]
+            .filter { !$0.isEmpty }.joined(separator: L10n.commonIosSpokenSeparator())
         Button {
             nav.open(.session(id: row.sessionID))
         } label: {

@@ -703,15 +703,16 @@ func (x *AgentOptionView) GetSelected() bool {
 }
 
 type ModelOptionView struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Slug            string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
-	DisplayName     string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	FixedEffortNote *Text                  `protobuf:"bytes,3,opt,name=fixed_effort_note,json=fixedEffortNote,proto3" json:"fixed_effort_note,omitempty"`
-	Checked         bool                   `protobuf:"varint,4,opt,name=checked,proto3" json:"checked,omitempty"`
-	SupportsAuto    bool                   `protobuf:"varint,5,opt,name=supports_auto,json=supportsAuto,proto3" json:"supports_auto,omitempty"`
-	Supports_1M     bool                   `protobuf:"varint,6,opt,name=supports_1m,json=supports1m,proto3" json:"supports_1m,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Slug             string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	DisplayName      string                 `protobuf:"bytes,2,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	FixedEffortNote  *Text                  `protobuf:"bytes,3,opt,name=fixed_effort_note,json=fixedEffortNote,proto3" json:"fixed_effort_note,omitempty"`
+	Checked          bool                   `protobuf:"varint,4,opt,name=checked,proto3" json:"checked,omitempty"`
+	SupportsAuto     bool                   `protobuf:"varint,5,opt,name=supports_auto,json=supportsAuto,proto3" json:"supports_auto,omitempty"`
+	Supports_1M      bool                   `protobuf:"varint,6,opt,name=supports_1m,json=supports1m,proto3" json:"supports_1m,omitempty"`
+	HiddenWhenFolded bool                   `protobuf:"varint,7,opt,name=hidden_when_folded,json=hiddenWhenFolded,proto3" json:"hidden_when_folded,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ModelOptionView) Reset() {
@@ -782,6 +783,13 @@ func (x *ModelOptionView) GetSupportsAuto() bool {
 func (x *ModelOptionView) GetSupports_1M() bool {
 	if x != nil {
 		return x.Supports_1M
+	}
+	return false
+}
+
+func (x *ModelOptionView) GetHiddenWhenFolded() bool {
+	if x != nil {
+		return x.HiddenWhenFolded
 	}
 	return false
 }
@@ -1456,7 +1464,7 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12\x1c\n" +
 	"\tinstalled\x18\x03 \x01(\bR\tinstalled\x12\x1a\n" +
-	"\bselected\x18\x04 \x01(\bR\bselected\"\xef\x01\n" +
+	"\bselected\x18\x04 \x01(\bR\bselected\"\x9d\x02\n" +
 	"\x0fModelOptionView\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12E\n" +
@@ -1464,7 +1472,8 @@ const file_remoteagent_core_v1_new_session_view_proto_rawDesc = "" +
 	"\achecked\x18\x04 \x01(\bR\achecked\x12#\n" +
 	"\rsupports_auto\x18\x05 \x01(\bR\fsupportsAuto\x12\x1f\n" +
 	"\vsupports_1m\x18\x06 \x01(\bR\n" +
-	"supports1m\"\xcf\x01\n" +
+	"supports1m\x12,\n" +
+	"\x12hidden_when_folded\x18\a \x01(\bR\x10hiddenWhenFolded\"\xcf\x01\n" +
 	"\x11MachineChoiceView\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x12\n" +

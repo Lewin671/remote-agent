@@ -216,9 +216,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(remote) {
                 launch {
                     remote.coreHost.prepareCleanupEvents.collect { eff ->
-                        val key = eff.prompt.takeIf { it.isNotEmpty() }?.let { io.github.lewin671.remoteagent.core.uiMessage(it) }
-                            ?: io.github.lewin671.remoteagent.core.UiMessages.machineStatusCleanupPrompt()
-                        val prompt = io.github.lewin671.remoteagent.ui.sessionText(key)
+                        val prompt = io.github.lewin671.remoteagent.ui.resolveCoreText(this@MainActivity, eff.promptText)
                         if (eff.needsDirectoryPicker) {
                             io.github.lewin671.remoteagent.ui.CleanupDraft.hold(eff.machineId, prompt)
                             actions.newProject()

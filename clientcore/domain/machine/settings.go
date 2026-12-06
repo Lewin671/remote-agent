@@ -466,15 +466,3 @@ func CollectMachineProjects(m *lists.Machine, sessions []*lists.Session) []Machi
 	})
 	return out
 }
-
-// BuildCleanupPrompt appends machine_status.cleanup_prompt to an existing draft if not already included.
-func BuildCleanupPrompt(existing, prompt string) string {
-	trimmed := strings.TrimSpace(existing)
-	if trimmed == "" {
-		return prompt
-	}
-	if strings.Contains(trimmed, prompt) {
-		return existing
-	}
-	return existing + "\n\n" + prompt
-}

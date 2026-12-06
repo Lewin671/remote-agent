@@ -30,9 +30,6 @@ import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.*
 import kotlinx.coroutines.delay
 
-private const val ATTENTION_MAX = 3
-private const val RUNNING_MAX = 5
-
 /**
  * Device-local Home scope persistence storing only an HMAC token ("all" or "project:<hmac>")
  * in SharedPreferences, never plaintext project paths.
@@ -76,27 +73,17 @@ fun HomeScreen() {
     var allAttention by remember(vm.scopeKey) { mutableStateOf(false) }
     var allRunning by remember(vm.scopeKey, vm.filterQuery) { mutableStateOf(false) }
 
-    val showCard = filterText.isEmpty() && vm.hasTopAttentionCard() && vm.topAttentionCard.approvalId.isNotEmpty()
-    val showQuestion = !showCard && filterText.isEmpty() && vm.hasTopAttentionQuestion() && vm.topAttentionQuestion.questionId.isNotEmpty()
-    val excludedTopId = when {
-        showCard -> vm.topAttentionCard.sessionId.ifEmpty { vm.topAttentionSessionId }
-        showQuestion -> vm.topAttentionQuestion.sessionId.ifEmpty { vm.topAttentionSessionId }
-        else -> ""
-    }
-    val attentionRows =
-        if (excludedTopId.isNotEmpty()) {
-            vm.attentionList.filter { it.sessionId != excludedTopId }
-        } else {
-            vm.attentionList
-        }
+    val showCard = vm.hasTopAttentionCard() && vm.topAttentionCard.approvalId.isNotEmpty()
+    val showQuestion = !showCard && vm.hasTopAttentionQuestion() && vm.topAttentionQuestion.questionId.isNotEmpty()
+    val attentionRows = vm.attentionList.filterNot { it.promotedToTop }
     val visibleAttention =
-        if (wide || allAttention || attentionRows.size <= ATTENTION_MAX) attentionRows
-        else attentionRows.take(ATTENTION_MAX)
+        if (wide || allAttention || vm.attentionFoldLimit <= 0 || attentionRows.size <= vm.attentionFoldLimit) attentionRows
+        else attentionRows.take(vm.attentionFoldLimit)
     val hiddenAttentionCount = attentionRows.size - visibleAttention.size
 
     val visibleRunning =
-        if (wide || allRunning || vm.runningList.size <= RUNNING_MAX) vm.runningList
-        else vm.runningList.take(RUNNING_MAX)
+        if (wide || allRunning || vm.runningFoldLimit <= 0 || vm.runningList.size <= vm.runningFoldLimit) vm.runningList
+        else vm.runningList.take(vm.runningFoldLimit)
     val hiddenRunningCount = vm.runningList.size - visibleRunning.size
 
     val hasRows = showCard || showQuestion || visibleAttention.isNotEmpty() || visibleRunning.isNotEmpty() || vm.endedGroupsCount > 0 || vm.hasEndedTail()
@@ -180,7 +167,14 @@ fun HomeScreen() {
                     if (showLoading) Skeleton()
                 }
             } else if (emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED && emptyKind != HomeEmptyKind.HOME_EMPTY_KIND_NONE) {
-                item(key = "empty") { EmptyHomeView(vm.empty, onPair = nav.pair, onRetry = { remote.coreHost.retryHomeLoad() }) }
+                item(key = "empty") {
+                    EmptyHomeView(
+                        vm.empty,
+                        onPair = nav.pair,
+                        onStartFirst = { if (vm.scopeKey.isNotEmpty()) nav.projectNew(vm.scopeKey) else pick = true },
+                        onRetry = { remote.coreHost.retryHomeLoad() },
+                    )
+                }
             }
 
             @Composable
@@ -208,7 +202,7 @@ fun HomeScreen() {
                 item(key = "top-question") {
                     animatedItem {
                         HomeQuestionSlot(
-                            question = if (showQuestion && filterText.isEmpty()) vm.topAttentionQuestion else null,
+                            question = if (showQuestion) vm.topAttentionQuestion else null,
                             onOpenSession = { sid -> nav.session(sid) },
                             onOpenTerminal = { sid -> nav.sessionTerminal(sid) },
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
@@ -343,19 +337,15 @@ private fun EmptyNote(text: String) {
 internal fun EmptyHomeView(
     empty: HomeEmptyView,
     onPair: () -> Unit,
+    onStartFirst: () -> Unit = {},
     onRetry: () -> Unit,
 ) {
     val msg = uiText(empty.message)
-    when (empty.kind) {
-        HomeEmptyKind.HOME_EMPTY_KIND_NO_MACHINES -> Column {
-            if (msg.isNotEmpty()) EmptyNote(msg)
-            if (empty.canAddDevice) PillButton(uiText(UiMessages.homeAddDevice()), onPair, Modifier.padding(start = 24.dp, top = 20.dp), ButtonKind.INK, icon = Lucide.Plus)
-        }
-        HomeEmptyKind.HOME_EMPTY_KIND_LIST_FAILED -> Column {
-            if (msg.isNotEmpty()) EmptyNote(msg)
-            if (empty.canRetry) PillButton(uiText(UiMessages.commonRetry()), onRetry, Modifier.padding(start = 24.dp, top = 20.dp), ButtonKind.INK)
-        }
-        else -> if (msg.isNotEmpty()) EmptyNote(msg)
+    Column {
+        if (msg.isNotEmpty()) EmptyNote(msg)
+        if (empty.canAddDevice) PillButton(uiText(UiMessages.homeAddDevice()), onPair, Modifier.padding(start = 24.dp, top = 20.dp), ButtonKind.INK, icon = Lucide.Plus)
+        if (empty.canStartFirst) PillButton(uiText(UiMessages.homeStartFirst()), onStartFirst, Modifier.padding(start = 24.dp, top = 20.dp), ButtonKind.INK, icon = Lucide.Plus)
+        if (empty.canRetry) PillButton(uiText(UiMessages.commonRetry()), onRetry, Modifier.padding(start = 24.dp, top = 20.dp), ButtonKind.INK)
     }
 }
 

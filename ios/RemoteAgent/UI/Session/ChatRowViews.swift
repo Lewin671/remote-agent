@@ -130,7 +130,7 @@ struct ChatRowView: View, Equatable {
         case .toolCall(let t):
             let callKey = t.callID.isEmpty ? tlItem.id : t.callID
             VStack(alignment: .leading, spacing: 0) {
-                ExpandableToolRow(key: callKey, text: commandOf(kind: t.toolKind, title: t.title, input: t.rawInput)) {
+                ExpandableToolRow(key: callKey, text: t.commandText.isEmpty ? t.title : t.commandText) {
                     TimelineToolRow(call: t, env: env)
                 }
                 if !t.imageViews.isEmpty {
@@ -513,21 +513,6 @@ extension ChatToolLine where Trailing == EmptyView {
     }
 }
 
-/// Resolve original command input identically to web and Android. File rows keep the full path.
-func commandOf(kind: PBToolKind, title: String, input: String) -> String {
-    if kind == .fileChange || input.isEmpty || input == title { return title }
-    if let data = input.data(using: .utf8),
-       let value = try? JSONSerialization.jsonObject(with: data, options: .fragmentsAllowed) {
-        if let object = value as? [String: Any] {
-            for key in ["command", "CommandLine", "cmd"] {
-                if let command = object[key] as? String { return command }
-            }
-            return title
-        }
-    }
-    return input
-}
-
 private struct ExpandableToolRow<Preview: View>: View {
     let key: String
     let text: String
@@ -625,19 +610,20 @@ private struct TimelineToolRow: View {
 
     var body: some View {
         let title = firstLine(call.title)
+        let runningTitle = call.runningPreview.rendered().or(title)
         switch call.status {
         case .running:
             if call.noResult {
-                ChatToolLine(.running, color: DS.faint, title: title, meta: L10n.toolsWaitingSync())
+                ChatToolLine(.running, color: DS.faint, title: runningTitle, meta: L10n.toolsWaitingSync())
             } else if call.unconfirmed {
-                ChatToolLine(.running, color: DS.ink, title: title, meta: L10n.toolsWaitingSync())
+                ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: L10n.toolsWaitingSync())
             } else {
                 let freeze = call.frozenAtMs > 0 ? call.frozenAtMs : env.frozenAt
                 if freeze > 0 {
-                    ChatToolLine(.running, color: DS.ink, title: title, meta: runningTimer(sinceMs: call.sinceMs, now: freeze, frozenAt: freeze))
+                    ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: runningTimer(sinceMs: call.sinceMs, now: freeze, frozenAt: freeze))
                 } else {
                     Ticking(every: 1) { now in
-                        ChatToolLine(.running, color: DS.ink, title: title, meta: runningTimer(sinceMs: call.sinceMs, now: now, frozenAt: 0))
+                        ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: runningTimer(sinceMs: call.sinceMs, now: now, frozenAt: 0))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .background(DS.gbg, in: RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous))
@@ -648,13 +634,10 @@ private struct TimelineToolRow: View {
             ChatToolLine(.running, color: DS.ink, title: title, meta: label.isEmpty ? L10n.toolsBackground() : label)
         case .unconfirmed:
             let meta = call.hasStatusLabel ? call.statusLabel.rendered() : ""
-            ChatToolLine(.running, color: DS.ink, title: title, meta: meta)
+            ChatToolLine(.running, color: DS.ink, title: runningTitle, meta: meta)
         default:
             let ok = call.status == .ok
-            let exitPart = !ok && call.hasExitCode_p ? L10n.toolsExitCode(code: String(call.exitCode)) : ""
-            let decisionPart = call.hasDecisionLabel ? call.decisionLabel.rendered() : ""
-            let parts = [exitPart, decisionPart].filter { !$0.isEmpty }
-            let meta = parts.isEmpty ? (call.elapsedMs >= 1000 ? "\(call.elapsedMs / 1000)s" : "") : parts.joined(separator: " · ")
+            let meta = call.completedMetaText.rendered()
             ChatToolLine(
                 ok ? .completed : .failed, color: ok ? DS.ink3 : DS.red,
                 title: title, meta: meta,
@@ -697,7 +680,7 @@ private struct ToolGroupRow: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(group.calls.enumerated()), id: \.offset) { i, call in
                         let callKey = call.callID.isEmpty ? "\(key)/\(i)" : "\(key)/\(call.callID)"
-                        ExpandableToolRow(key: callKey, text: commandOf(kind: call.toolKind, title: call.title, input: call.rawInput)) {
+                        ExpandableToolRow(key: callKey, text: call.commandText.isEmpty ? call.title : call.commandText) {
                             Text(firstLine(call.title))
                                 .font(.footnote.monospaced()).ink(DS.ink2).lineLimit(1)
                                 .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)

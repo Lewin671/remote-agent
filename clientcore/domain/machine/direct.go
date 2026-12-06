@@ -299,6 +299,7 @@ func populateConnectionRowSummary(view *corev1.ConnectionGroupView, report *core
 		view.RowDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 		view.RowValueText = text.Msg(text.KeySettingsOffline)
 	case corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_DISABLED:
+		view.RowDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
 		view.RowValueText = text.Msg(text.KeyTransportRowOff)
 		if report != nil && (report.DaemonDisabled || report.Reason == corev1.DirectRouteReason_DIRECT_ROUTE_REASON_DAEMON_DISABLED) {
 			view.RowSubtitleText = view.DetailText

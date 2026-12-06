@@ -445,7 +445,7 @@ private struct FirstLevel: View {
         let canCreate = nav.tab == .home ? home.canStart : schedules.canCreate
         Group {
             switch nav.tab {
-            case .home: HomeScreen()
+            case .home: HomeScreen(onStartFirst: { create(home) })
             case .schedules: SchedulesScreen()
             }
         }

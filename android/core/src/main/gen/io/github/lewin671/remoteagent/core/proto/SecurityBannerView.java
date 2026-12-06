@@ -175,6 +175,54 @@ public  final class SecurityBannerView extends
     action_ = 0;
   }
 
+  public static final int ACTION_LABEL_FIELD_NUMBER = 5;
+  private io.github.lewin671.remoteagent.core.proto.Text actionLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasActionLabel() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getActionLabel() {
+    return actionLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : actionLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    actionLabel_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (actionLabel_ != null &&
+        actionLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      actionLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(actionLabel_).mergeFrom(value).buildPartial();
+    } else {
+      actionLabel_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   */
+  private void clearActionLabel() {
+    actionLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SecurityBannerView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -439,6 +487,53 @@ public  final class SecurityBannerView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasActionLabel() {
+      return instance.hasActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getActionLabel() {
+      return instance.getActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+     */
+    public Builder setActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setActionLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+     */
+    public Builder setActionLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setActionLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+     */
+    public Builder mergeActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeActionLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+     */
+    public Builder clearActionLabel() {  copyOnWrite();
+      instance.clearActionLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SecurityBannerView)
   }
   @java.lang.Override
@@ -460,10 +555,11 @@ public  final class SecurityBannerView extends
             "tone_",
             "text_",
             "action_",
+            "actionLabel_",
           };
           java.lang.String info =
-              "\u0000\u0004\u0000\u0001\u0001\u0004\u0004\u0000\u0000\u0000\u0001\u0007\u0002\f" +
-              "\u0003\u1009\u0000\u0004\f";
+              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0007\u0002\f" +
+              "\u0003\u1009\u0000\u0004\f\u0005\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

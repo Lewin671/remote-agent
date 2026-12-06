@@ -1184,6 +1184,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	vm.ShowUsageEntry = true
 	if !vm.Member || vm.ProtocolMismatch != 0 || !usageCap {
 		vm.UsageEmptyText = text.Plain("—")
+		vm.UsageSummaryText = vm.UsageEmptyText
 	} else {
 		snap7, cached7, _, _ := lookupUsageSnapshot(st, machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0, vm.Online)
 		tot := sumEnabledUsageTokens(m.Meta, snap7)
@@ -1191,6 +1192,11 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			vm.UsageTotalTokens = tot
 			vm.UsageTokensText = usage.FormatTokensText(tot, st.UILocale)
 			vm.UsageCachedOffline = cached7
+			if cached7 {
+				vm.UsageSummaryText = text.Msg(text.KeySettingsUsageSummaryCached, text.ArgText("value", vm.UsageTokensText))
+			} else {
+				vm.UsageSummaryText = text.Msg(text.KeySettingsUsageSummary7D, text.ArgText("value", vm.UsageTokensText))
+			}
 		} else {
 			snap30, cached30, _, _ := lookupUsageSnapshot(st, machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS, 0, 0, vm.Online)
 			if tot30 := sumEnabledUsageTokens(m.Meta, snap30); tot30 > 0 {
@@ -1198,10 +1204,17 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 				vm.UsageTokensText = usage.FormatTokensText(tot30, st.UILocale)
 				vm.UsageFallbackThirtyDays = true
 				vm.UsageCachedOffline = cached30
+				if cached30 {
+					vm.UsageSummaryText = text.Msg(text.KeySettingsUsageSummaryCached, text.ArgText("value", vm.UsageTokensText))
+				} else {
+					vm.UsageSummaryText = text.Msg(text.KeySettingsUsageSummary30D, text.ArgText("value", vm.UsageTokensText))
+				}
 			} else if snap7 != nil || snap30 != nil {
 				vm.UsageEmptyText = text.Msg(text.KeySettingsUsageSummaryEmpty)
+				vm.UsageSummaryText = vm.UsageEmptyText
 			} else {
 				vm.UsageEmptyText = text.Plain("—")
+				vm.UsageSummaryText = vm.UsageEmptyText
 			}
 		}
 	}

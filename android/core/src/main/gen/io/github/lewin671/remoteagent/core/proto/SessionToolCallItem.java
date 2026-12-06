@@ -22,6 +22,7 @@ public  final class SessionToolCallItem extends
     detail_ = "";
     backgroundId_ = "";
     imageViews_ = emptyProtobufList();
+    commandText_ = "";
   }
   private int bitField0_;
   public static final int CALL_ID_FIELD_NUMBER = 1;
@@ -937,6 +938,150 @@ public  final class SessionToolCallItem extends
   private void clearStatusLabel() {
     statusLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int COMMAND_TEXT_FIELD_NUMBER = 25;
+  private java.lang.String commandText_;
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   * @return The commandText.
+   */
+  @java.lang.Override
+  public java.lang.String getCommandText() {
+    return commandText_;
+  }
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   * @return The bytes for commandText.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getCommandTextBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(commandText_);
+  }
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   * @param value The commandText to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCommandText(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    commandText_ = value;
+  }
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   */
+  private void clearCommandText() {
+
+    commandText_ = getDefaultInstance().getCommandText();
+  }
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   * @param value The bytes for commandText to set.
+   */
+  private void setCommandTextBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    commandText_ = value.toStringUtf8();
+
+  }
+
+  public static final int RUNNING_PREVIEW_FIELD_NUMBER = 26;
+  private io.github.lewin671.remoteagent.core.proto.Text runningPreview_;
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRunningPreview() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRunningPreview() {
+    return runningPreview_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : runningPreview_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRunningPreview(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    runningPreview_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRunningPreview(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (runningPreview_ != null &&
+        runningPreview_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      runningPreview_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(runningPreview_).mergeFrom(value).buildPartial();
+    } else {
+      runningPreview_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   */
+  private void clearRunningPreview() {
+    runningPreview_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int COMPLETED_META_TEXT_FIELD_NUMBER = 27;
+  private io.github.lewin671.remoteagent.core.proto.Text completedMetaText_;
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasCompletedMetaText() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getCompletedMetaText() {
+    return completedMetaText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : completedMetaText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCompletedMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    completedMetaText_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeCompletedMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (completedMetaText_ != null &&
+        completedMetaText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      completedMetaText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(completedMetaText_).mergeFrom(value).buildPartial();
+    } else {
+      completedMetaText_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   */
+  private void clearCompletedMetaText() {
+    completedMetaText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionToolCallItem parseFrom(
@@ -1991,6 +2136,149 @@ public  final class SessionToolCallItem extends
       return this;
     }
 
+    /**
+     * <code>string command_text = 25 [json_name = "commandText"];</code>
+     * @return The commandText.
+     */
+    @java.lang.Override
+    public java.lang.String getCommandText() {
+      return instance.getCommandText();
+    }
+    /**
+     * <code>string command_text = 25 [json_name = "commandText"];</code>
+     * @return The bytes for commandText.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getCommandTextBytes() {
+      return instance.getCommandTextBytes();
+    }
+    /**
+     * <code>string command_text = 25 [json_name = "commandText"];</code>
+     * @param value The commandText to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCommandText(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setCommandText(value);
+      return this;
+    }
+    /**
+     * <code>string command_text = 25 [json_name = "commandText"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCommandText() {
+      copyOnWrite();
+      instance.clearCommandText();
+      return this;
+    }
+    /**
+     * <code>string command_text = 25 [json_name = "commandText"];</code>
+     * @param value The bytes for commandText to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCommandTextBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setCommandTextBytes(value);
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRunningPreview() {
+      return instance.hasRunningPreview();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRunningPreview() {
+      return instance.getRunningPreview();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+     */
+    public Builder setRunningPreview(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRunningPreview(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+     */
+    public Builder setRunningPreview(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRunningPreview(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+     */
+    public Builder mergeRunningPreview(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRunningPreview(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+     */
+    public Builder clearRunningPreview() {  copyOnWrite();
+      instance.clearRunningPreview();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasCompletedMetaText() {
+      return instance.hasCompletedMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getCompletedMetaText() {
+      return instance.getCompletedMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+     */
+    public Builder setCompletedMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setCompletedMetaText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+     */
+    public Builder setCompletedMetaText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setCompletedMetaText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+     */
+    public Builder mergeCompletedMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeCompletedMetaText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+     */
+    public Builder clearCompletedMetaText() {  copyOnWrite();
+      instance.clearCompletedMetaText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionToolCallItem)
   }
   @java.lang.Override
@@ -2032,13 +2320,16 @@ public  final class SessionToolCallItem extends
             "imageViews_",
             io.github.lewin671.remoteagent.core.proto.SessionImageView.class,
             "statusLabel_",
+            "commandText_",
+            "runningPreview_",
+            "completedMetaText_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001\u0018\u0017\u0000\u0001\u0000\u0001\u0208\u0002\f" +
+              "\u0000\u001a\u0000\u0001\u0001\u001b\u001a\u0000\u0001\u0000\u0001\u0208\u0002\f" +
               "\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0208\u0007\f\b\u0004\t\u0007\n\u0002" +
               "\u000b\u0002\f\u0002\r\u0007\u000e\u1009\u0000\u000f\u0007\u0010\u0007\u0011\u1009" +
               "\u0001\u0012\u0007\u0014\f\u0015\u0208\u0016\u0003\u0017\u001b\u0018\u1009\u0002" +
-              "";
+              "\u0019\u0208\u001a\u1009\u0003\u001b\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

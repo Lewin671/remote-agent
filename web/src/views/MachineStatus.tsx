@@ -487,7 +487,7 @@ export function MachineStatusPage({ remote, id, go, onBack }: { remote: Remote; 
   }, [stale, visible, host]);
   useEffect(() => host.onCleanupPicker((eff) => {
     if (eff.machineId === id) {
-      setCleanupPrompt(t("machine_status.cleanup_prompt"));
+      setCleanupPrompt(renderText(eff.promptText));
       host.projectOpenDirPicker(false, id, "", MACHINE_STATUS_PICKER_KEY);
     }
   }), [host, id]);

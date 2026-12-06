@@ -1,6 +1,7 @@
 package screens
 
 import (
+	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
@@ -344,6 +345,7 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 			r.flush(rawItems)
 			item.DecisionLabel = approvalDecisionText(ra.Decision, ra.Message, ra.Origin, tcCtx.st, tcCtx.in.DeviceNames, tcCtx.in.ThisDeviceID, tcCtx.machineName)
 			item.DecisionAllowed = ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW || ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS
+			item.CompletedMetaText = buildCompletedToolMeta(item)
 			*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
 				Id:          eventItemID(e.Seq),
 				Seq:         e.Seq,
@@ -1286,11 +1288,16 @@ func buildToolCallView(
 		}
 	}
 	title := toolDisplayTitle(tc.Kind, tc.Title, tc.ItemType, cwd, home)
+	cmdText := extractToolCommandText(tc.Kind, title, tc.Input)
+	var runningPreview *corev1.Text
+	if status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED {
+		runningPreview = toolRunningPreview(tc.Kind, title, tc.ItemType, cmdText)
+	}
 	var bgLabel *corev1.Text
 	if wentBg {
 		bgLabel = backgroundToolText(bgKind, bg != nil && bg.Returned, title)
 	}
-	return &corev1.SessionToolCallItem{
+	item := &corev1.SessionToolCallItem{
 		CallId:          tc.CallId,
 		ToolKind:        tc.Kind,
 		ItemType:        tc.ItemType,
@@ -1310,7 +1317,11 @@ func buildToolCallView(
 		ImageViews:      images.BuildImageViews(tc.Images),
 		Seq:             e.Seq,
 		StatusLabel:     statusLabel,
+		CommandText:     cmdText,
+		RunningPreview:  runningPreview,
 	}
+	item.CompletedMetaText = buildCompletedToolMeta(item)
+	return item
 }
 
 func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home string, unfinished bool, endedAtMs int64) *corev1.SessionToolCallItem {
@@ -1335,19 +1346,96 @@ func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home str
 			frozenAtMs = endedAtMs
 		}
 	}
+	cmdText := extractToolCommandText(kind, title, input)
 	return &corev1.SessionToolCallItem{
-		CallId:      callID,
-		ToolKind:    kind,
-		ItemType:    itemType,
-		Title:       title,
-		RawInput:    input,
-		Status:      status,
-		SinceMs:     sinceMs,
-		FrozenAtMs:  frozenAtMs,
-		Unconfirmed: unfinished,
-		Seq:         e.Seq,
-		StatusLabel: statusLabel,
+		CallId:         callID,
+		ToolKind:       kind,
+		ItemType:       itemType,
+		Title:          title,
+		RawInput:       input,
+		Status:         status,
+		SinceMs:        sinceMs,
+		FrozenAtMs:     frozenAtMs,
+		Unconfirmed:    unfinished,
+		Seq:            e.Seq,
+		StatusLabel:    statusLabel,
+		CommandText:    cmdText,
+		RunningPreview: toolRunningPreview(kind, title, itemType, cmdText),
 	}
+}
+
+func firstLine(s string) string {
+	if i := strings.IndexAny(s, "\r\n"); i >= 0 {
+		return s[:i]
+	}
+	return s
+}
+
+func extractToolCommandText(kind v1.ToolKind, title, rawInput string) string {
+	if kind == v1.ToolKind_TOOL_KIND_FILE_CHANGE || rawInput == "" || rawInput == title {
+		return title
+	}
+	var obj map[string]json.RawMessage
+	if json.Unmarshal([]byte(rawInput), &obj) != nil || obj == nil {
+		return rawInput
+	}
+	for _, k := range []string{"command", "CommandLine", "cmd"} {
+		if raw, ok := obj[k]; ok {
+			if len(raw) > 0 && strings.HasPrefix(strings.TrimSpace(string(raw)), `"`) {
+				var s string
+				if json.Unmarshal(raw, &s) == nil {
+					return s
+				}
+			}
+		}
+	}
+	return title
+}
+
+func toolRunningPreview(kind v1.ToolKind, title, itemType, commandText string) *corev1.Text {
+	// The title is the friendly, path-shortened form the finished row also
+	// shows, so a row does not change wording when it completes. Only when
+	// the title is missing or just the tool's name does the command say more.
+	s := firstLine(title)
+	if s == "" || title == itemType {
+		if c := firstLine(commandText); c != "" {
+			s = c
+		}
+	}
+	if s != "" {
+		return text.Plain(s)
+	}
+	if kind == v1.ToolKind_TOOL_KIND_COMMAND {
+		return text.Msg(text.KeyToolsCommand)
+	}
+	return text.Msg(text.KeyToolsTool)
+}
+
+func buildCompletedToolMeta(item *corev1.SessionToolCallItem) *corev1.Text {
+	if item == nil {
+		return nil
+	}
+	switch item.Status {
+	case corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING,
+		corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND,
+		corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED:
+		return nil
+	}
+	ok := item.Status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
+	var parts []*corev1.Text
+	if !ok && item.HasExitCode && item.ExitCode != 0 {
+		parts = append(parts, text.Msg(text.KeyToolsExitCode, text.Str("code", strconv.Itoa(int(item.ExitCode)))))
+	}
+	if !text.IsEmpty(item.DecisionLabel) {
+		parts = append(parts, item.DecisionLabel)
+	}
+	if len(parts) > 0 {
+		return text.JoinLiteral(" · ", parts...)
+	}
+	if item.ElapsedMs >= 1000 {
+		return text.Plain(strconv.FormatInt(item.ElapsedMs/1000, 10) + "s")
+	}
+	return nil
 }
 
 func buildToolGroupItem(calls []*corev1.SessionToolCallItem) *corev1.SessionToolGroupItem {

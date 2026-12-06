@@ -4,6 +4,7 @@ import * as l10n from "../i18n";
 import { PEER_PROTOCOL_VERSION } from "../protocol";
 import type { DirectExecutor } from "../transport/direct-executor";
 import { routeForProject } from "./host-routes";
+import { renderText } from "./text";
 import type { CoreHost } from "./host";
 import {
   CommandOutcomeEventSchema,
@@ -466,7 +467,7 @@ export class HostTransportBridge {
         }
         const remote = this.host.remote;
         if (eff.projectKey && remote) {
-          const prompt = l10n.t("machine_status.cleanup_prompt");
+          const prompt = renderText(eff.promptText);
           this.host.appendNewSessionPrompt(eff.projectKey, prompt);
           if (eff.machineId) remote.draftMachines.set(eff.projectKey, eff.machineId);
           remote.focusProject = eff.projectKey;

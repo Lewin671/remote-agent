@@ -3334,8 +3334,8 @@ type PrepareCleanupSessionEffect struct {
 	MachineId            string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	ProjectKey           string                 `protobuf:"bytes,2,opt,name=project_key,json=projectKey,proto3" json:"project_key,omitempty"`
 	Cwd                  string                 `protobuf:"bytes,3,opt,name=cwd,proto3" json:"cwd,omitempty"`
-	Prompt               string                 `protobuf:"bytes,4,opt,name=prompt,proto3" json:"prompt,omitempty"`
 	NeedsDirectoryPicker bool                   `protobuf:"varint,5,opt,name=needs_directory_picker,json=needsDirectoryPicker,proto3" json:"needs_directory_picker,omitempty"`
+	PromptText           *Text                  `protobuf:"bytes,6,opt,name=prompt_text,json=promptText,proto3" json:"prompt_text,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -3391,18 +3391,18 @@ func (x *PrepareCleanupSessionEffect) GetCwd() string {
 	return ""
 }
 
-func (x *PrepareCleanupSessionEffect) GetPrompt() string {
-	if x != nil {
-		return x.Prompt
-	}
-	return ""
-}
-
 func (x *PrepareCleanupSessionEffect) GetNeedsDirectoryPicker() bool {
 	if x != nil {
 		return x.NeedsDirectoryPicker
 	}
 	return false
+}
+
+func (x *PrepareCleanupSessionEffect) GetPromptText() *Text {
+	if x != nil {
+		return x.PromptText
+	}
+	return nil
 }
 
 var File_remoteagent_core_v1_machine_view_proto protoreflect.FileDescriptor
@@ -3721,15 +3721,16 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\n" +
 	"generation\x18\x03 \x01(\x04R\n" +
 	"generation\x12\x16\n" +
-	"\x06cancel\x18\x04 \x01(\bR\x06cancel\"\xbd\x01\n" +
+	"\x06cancel\x18\x04 \x01(\bR\x06cancel\"\xef\x01\n" +
 	"\x1bPrepareCleanupSessionEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x1f\n" +
 	"\vproject_key\x18\x02 \x01(\tR\n" +
 	"projectKey\x12\x10\n" +
-	"\x03cwd\x18\x03 \x01(\tR\x03cwd\x12\x16\n" +
-	"\x06prompt\x18\x04 \x01(\tR\x06prompt\x124\n" +
-	"\x16needs_directory_picker\x18\x05 \x01(\bR\x14needsDirectoryPicker*\xb5\x01\n" +
+	"\x03cwd\x18\x03 \x01(\tR\x03cwd\x124\n" +
+	"\x16needs_directory_picker\x18\x05 \x01(\bR\x14needsDirectoryPicker\x12:\n" +
+	"\vprompt_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"promptTextJ\x04\b\x04\x10\x05R\x06prompt*\xb5\x01\n" +
 	"\x10MachinePollState\x12\"\n" +
 	"\x1eMACHINE_POLL_STATE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aMACHINE_POLL_STATE_LOADING\x10\x01\x12\x1b\n" +
@@ -3951,11 +3952,12 @@ var file_remoteagent_core_v1_machine_view_proto_depIdxs = []int32{
 	1,  // 95: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
 	5,  // 96: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
 	6,  // 97: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
-	98, // [98:98] is the sub-list for method output_type
-	98, // [98:98] is the sub-list for method input_type
-	98, // [98:98] is the sub-list for extension type_name
-	98, // [98:98] is the sub-list for extension extendee
-	0,  // [0:98] is the sub-list for field type_name
+	40, // 98: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
+	99, // [99:99] is the sub-list for method output_type
+	99, // [99:99] is the sub-list for method input_type
+	99, // [99:99] is the sub-list for extension type_name
+	99, // [99:99] is the sub-list for extension extendee
+	0,  // [0:99] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_machine_view_proto_init() }

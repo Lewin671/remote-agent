@@ -60,7 +60,7 @@ struct NewTaskModelPanel: View {
                 LoadingRow(L10n.modelsIosReadingMachine(name: vm.machineName), inset: 0)
                     .frame(height: 120, alignment: .top)
             } else {
-                let shown = shownList(panel)
+                let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
                 let more = !allModels && shown.count < panel.models.count
                 ScrollView {
                     VStack(spacing: 0) {
@@ -100,15 +100,6 @@ struct NewTaskModelPanel: View {
         .accessibilityIdentifier("new-model-popover")
         .accessibilityAction(.escape, onClose)
         .onAppear { announced = true }
-    }
-
-    private func shownList(_ panel: PBCoreNewSessionModelPanelView) -> [PBCoreModelOptionView] {
-        if allModels || panel.models.count <= 8 { return panel.models }
-        var out = Array(panel.models.prefix(8))
-        if let picked = panel.models.first(where: { $0.checked }), !out.contains(where: { $0.slug == picked.slug }) {
-            out[out.count - 1] = picked
-        }
-        return out
     }
 
     private func modelRows(_ panel: PBCoreNewSessionModelPanelView, shown: [PBCoreModelOptionView], more: Bool) -> some View {

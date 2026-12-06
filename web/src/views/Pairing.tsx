@@ -4,7 +4,6 @@ import { SetupReset } from "../SetupReset";
 import {
   JoinPairingStep,
   OnboardingMode,
-  SecurityBannerAction,
   SecurityBannerTone,
   useOnboardingView,
   type CoreHost,
@@ -48,14 +47,7 @@ export function Setup({
   }, [host]);
 
   const bannerView = vm?.banner?.visible ? vm.banner : undefined;
-  const bannerActionLabel =
-    bannerView?.action === SecurityBannerAction.RETRY
-      ? l10n.t("common.retry")
-      : bannerView?.action === SecurityBannerAction.REFILL
-        ? l10n.t("security.re_enter")
-        : bannerView?.action === SecurityBannerAction.RESTART
-          ? l10n.t("security.start_over")
-          : undefined;
+  const bannerActionLabel = renderText(bannerView?.actionLabel) || undefined;
   const banner = bannerView ? (
     <Banner
       kind={bannerView.tone === SecurityBannerTone.WARN ? "warn" : "err"}

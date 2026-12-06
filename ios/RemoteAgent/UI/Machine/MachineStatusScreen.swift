@@ -126,15 +126,6 @@ private struct SwapFade: ViewModifier, @preconcurrency Animatable {
 // MARK: Connected wrapper
 
 struct MachineStatusScreen: View {
-    /// `PrepareCleanupSessionEffect.prompt` carries the i18n key `machine_status.cleanup_prompt` from `clientcore`;
-    /// resolve it through `L10n` instead of pasting the raw key into the draft.
-    static func resolvedCleanupPrompt(_ raw: String) -> String {
-        if raw.isEmpty || raw == "machine_status.cleanup_prompt" {
-            return L10n.machineStatusCleanupPrompt()
-        }
-        return raw
-    }
-
     /// `mem.totalText` already incorporates swap (`machine_status.total_swap`) when swap > 0,
     /// so fall back to `swapText` only when `totalText` is empty (matching Web and Android).
     static func memoryTotalSummary(_ mem: PBMachineMemorySection, locale: String? = nil) -> String {
@@ -153,7 +144,7 @@ struct MachineStatusScreen: View {
     @State private var screenVisible = true
 
     private enum CleanupStep: Identifiable {
-        case pickFolder
+        case pickFolder(prompt: String)
         case task(key: String, machine: String, prompt: String)
         var id: Int {
             switch self {
@@ -240,9 +231,9 @@ struct MachineStatusScreen: View {
             guard let pending = context.core.pendingCleanup, pending.effect.machineID == id else { return }
             context.core.consumeCleanup(pending.id)
             let eff = pending.effect
-            let prompt = Self.resolvedCleanupPrompt(eff.prompt)
+            let prompt = eff.promptText.rendered()
             if eff.needsDirectoryPicker {
-                cleanup = .pickFolder
+                cleanup = .pickFolder(prompt: prompt)
             } else {
                 cleanup = .task(key: eff.projectKey, machine: eff.machineID, prompt: prompt)
             }
@@ -250,11 +241,11 @@ struct MachineStatusScreen: View {
         .sheet(item: $cleanup) { step in
             NavigationStack {
                 switch step {
-                case .pickFolder:
+                case .pickFolder(let prompt):
                     VStack(spacing: 0) {
                         SheetHead(L10n.projectsNewChooseDirectory(), action: L10n.commonCancel()) { cleanup = nil }
                         CoreDirPicker(pickerKey: "machine-status-\(id)", machine: id, forNewTask: true) { pickedMachine, path in
-                            cleanup = .task(key: path, machine: pickedMachine, prompt: L10n.machineStatusCleanupPrompt())
+                            cleanup = .task(key: path, machine: pickedMachine, prompt: prompt)
                         }
                     }
                 case .task(let key, let machine, let prompt):

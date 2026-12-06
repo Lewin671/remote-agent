@@ -43,16 +43,7 @@ import io.github.lewin671.remoteagent.core.proto.OnboardingMode
 import io.github.lewin671.remoteagent.core.proto.OnboardingViewModel
 import io.github.lewin671.remoteagent.core.proto.RemovedDeviceView
 import io.github.lewin671.remoteagent.core.proto.RetainedDeniedView
-import io.github.lewin671.remoteagent.core.proto.SecurityBannerAction
 import io.github.lewin671.remoteagent.core.proto.SecurityBannerTone
-
-private fun bannerActionLabel(action: SecurityBannerAction, copy: (io.github.lewin671.remoteagent.core.UiMessage) -> String): String =
-    when (action) {
-        SecurityBannerAction.SECURITY_BANNER_ACTION_RETRY -> copy(UiMessages.commonRetry())
-        SecurityBannerAction.SECURITY_BANNER_ACTION_REFILL -> copy(UiMessages.securityReEnter())
-        SecurityBannerAction.SECURITY_BANNER_ACTION_RESTART -> copy(UiMessages.securityStartOver())
-        else -> ""
-    }
 
 /** The server turned this device away: nothing of the account is shown until it joins again. */
 @Composable
@@ -532,10 +523,9 @@ private fun JoinBannerNotice(
     modifier: Modifier,
 ): Boolean {
     if (!j.banner.visible) return false
-    val copy = uiText()
     val text = uiText(j.banner.text)
     if (text.isEmpty()) return false
-    val actionLabel = bannerActionLabel(j.banner.action, copy)
+    val actionLabel = uiText(j.banner.actionLabel)
     Notice(
         text, modifier, tone = bannerTone(j.banner.tone),
         action = actionLabel.ifEmpty { null },

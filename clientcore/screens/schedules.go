@@ -1554,7 +1554,6 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 	if hasModels {
 		modelList = modelsResp.Models
 	}
-	pickedModel := lists.ProjectModel(cfg, modelsResp, daemonSettings)
 	efforts, selectedEffort := lists.EffortChoices(cfg, modelsResp, daemonSettings)
 
 	defaultSlug := lists.DefaultsFor(daemonSettings, cfg.Agent).Model
@@ -1594,7 +1593,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 			Checked:         cfg.Model != "" && mi.Slug == cfg.Model,
 		})
 	}
-	_ = pickedModel
+	markFoldedModelOptions(modelList, modelOpts)
 
 	panelEnabled := editable && (len(modelList) > 0 || !modelsLoading)
 	modelPanel := &corev1.ScheduleModelPanelView{

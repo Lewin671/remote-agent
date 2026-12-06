@@ -980,7 +980,7 @@ private fun ScheduleConfigSheet(
                         Text(copy(UiMessages.modelsEffort()), style = T.s12, color = pal.ink2)
                         ModelSegments(panel.effortChoicesList, panel.selectedEffort, panelEnabled) { selectModel(vm.model, it) }
                     }
-                    val shown = panelVisibleModels(panel.modelsList, showAllModels)
+                    val shown = if (showAllModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                     Column(Modifier.selectableGroup()) {
                         ModelPanelRow(uiText(panel.defaultModelLabel).ifEmpty { copy(UiMessages.modelsDefault()) }, panel.defaultModelChecked, panelEnabled) { selectModel("", "") }
                         shown.forEach { m -> ModelPanelRow(m.displayName.ifEmpty { m.slug }, m.checked, panelEnabled) { selectModel(m.slug, "") } }

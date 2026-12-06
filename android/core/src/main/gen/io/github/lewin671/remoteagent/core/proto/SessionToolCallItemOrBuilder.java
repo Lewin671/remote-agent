@@ -221,4 +221,38 @@ public interface SessionToolCallItemOrBuilder extends
    * @return The statusLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getStatusLabel();
+
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   * @return The commandText.
+   */
+  java.lang.String getCommandText();
+  /**
+   * <code>string command_text = 25 [json_name = "commandText"];</code>
+   * @return The bytes for commandText.
+   */
+  com.google.protobuf.ByteString
+      getCommandTextBytes();
+
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   * @return Whether the runningPreview field is set.
+   */
+  boolean hasRunningPreview();
+  /**
+   * <code>.remoteagent.core.v1.Text running_preview = 26 [json_name = "runningPreview"];</code>
+   * @return The runningPreview.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRunningPreview();
+
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   * @return Whether the completedMetaText field is set.
+   */
+  boolean hasCompletedMetaText();
+  /**
+   * <code>.remoteagent.core.v1.Text completed_meta_text = 27 [json_name = "completedMetaText"];</code>
+   * @return The completedMetaText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getCompletedMetaText();
 }

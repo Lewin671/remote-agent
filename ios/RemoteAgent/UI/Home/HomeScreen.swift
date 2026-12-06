@@ -4,10 +4,8 @@ import RACore
 import RAProto
 import SwiftUI
 
-private let attentionMax = 3
-private let runningMax = 5
-
 struct HomeScreen: View {
+    var onStartFirst: () -> Void = {}
     @Environment(Navigator.self) private var nav
     @Environment(AccountContext.self) private var context
     @State private var menu = ["scope", "browse"].contains(HomeLaunch.value("-homeSheet"))
@@ -31,6 +29,7 @@ struct HomeScreen: View {
             onRetryLoad: { context.dispatch { $0.navigation.homeRetryLoad = PBCoreHomeRetryLoadAction() } },
             onLoadMoreEnded: { context.dispatch { $0.navigation.homeLoadMoreEnded = PBCoreHomeLoadMoreEndedAction() } },
             onOpenAddDevice: { nav.open(.addDevice()) },
+            onStartFirst: onStartFirst,
             onOpenSecurity: { nav.open(.accountSecurity) }
         )
         .onChange(of: home.scopeKey) { _, _ in
@@ -63,23 +62,6 @@ struct HomeScreen: View {
     }
 }
 
-/// Pure helper: excludes whichever session is already promoted to Home's top focus card
-/// (approval or inline question) while not filtering.
-func homeFilteredAttentionRows(home: PBCoreHomeViewModel) -> [PBCoreAttentionRowView] {
-    let showCard = home.filterQuery.isEmpty && home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
-    let showQuestion = !showCard && home.filterQuery.isEmpty && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
-    let excludedTopID: String
-    if showCard {
-        excludedTopID = home.topAttentionCard.sessionID.isEmpty ? home.topAttentionSessionID : home.topAttentionCard.sessionID
-    } else if showQuestion {
-        excludedTopID = home.topAttentionQuestion.sessionID.isEmpty ? home.topAttentionSessionID : home.topAttentionQuestion.sessionID
-    } else {
-        excludedTopID = ""
-    }
-    guard !excludedTopID.isEmpty else { return home.attention }
-    return home.attention.filter { $0.sessionID != excludedTopID }
-}
-
 /// Pure presentation body for `HomeScreen`, driven solely by `PBCoreHomeViewModel`.
 struct HomeContent: View {
     let home: PBCoreHomeViewModel
@@ -92,6 +74,7 @@ struct HomeContent: View {
     var onRetryLoad: () -> Void = {}
     var onLoadMoreEnded: () -> Void = {}
     var onOpenAddDevice: () -> Void = {}
+    var onStartFirst: () -> Void = {}
     var onOpenSecurity: () -> Void = {}
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -142,15 +125,15 @@ struct HomeContent: View {
     }
 
     private var showTopCard: Bool {
-        home.filterQuery.isEmpty && home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
+        home.hasTopAttentionCard && !home.topAttentionCard.approvalID.isEmpty
     }
 
     private var showTopQuestion: Bool {
-        !showTopCard && home.filterQuery.isEmpty && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
+        !showTopCard && home.hasTopAttentionQuestion && !home.topAttentionQuestion.questionID.isEmpty
     }
 
     private var filteredAttentionRows: [PBCoreAttentionRowView] {
-        homeFilteredAttentionRows(home: home)
+        home.attention.filter { !$0.promotedToTop }
     }
 
     private var timelineAnimationIDs: [String] {
@@ -171,28 +154,28 @@ struct HomeContent: View {
 
     @ViewBuilder private var emptySection: some View {
         let empty = home.empty
-        switch empty.kind {
-        case .noMachines:
-            note(empty.message.rendered())
+        if empty.kind == .loading {
+            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
+        } else if empty.kind != .none && empty.kind != .unspecified {
+            let msg = empty.message.rendered()
+            if !msg.isEmpty { note(msg) }
+            let plusSymbol = "plus"
             if empty.canAddDevice {
-                InkButton(L10n.homeAddDevice(), symbol: "plus", action: onOpenAddDevice)
+                InkButton(L10n.homeAddDevice(), symbol: plusSymbol, action: onOpenAddDevice)
                     .padding(.horizontal, DS.Space.page)
                     .padding(.top, 4)
             }
-        case .noMachinesMember, .noOnline, .readyToStart, .scopedProject, .noNetwork:
-            note(empty.message.rendered())
-        case .listFailed:
-            note(empty.message.rendered())
+            if empty.canStartFirst {
+                InkButton(L10n.homeStartFirst(), symbol: plusSymbol, action: onStartFirst)
+                    .padding(.horizontal, DS.Space.page)
+                    .padding(.top, 4)
+            }
             if empty.canRetry {
                 let retrySymbol = "arrow.clockwise"
                 InkButton(L10n.commonRetry(), symbol: retrySymbol, action: onRetryLoad)
                     .padding(.horizontal, DS.Space.page)
                     .padding(.top, 4)
             }
-        case .loading:
-            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 48)
-        case .none, .unspecified, .UNRECOGNIZED:
-            EmptyView()
         }
     }
 
@@ -207,9 +190,10 @@ struct HomeContent: View {
                 .padding(.top, 20)
         }
         let attentionRows = filteredAttentionRows
-        let rows = allAttention || !home.filterQuery.isEmpty
+        let foldLimit = Int(home.attentionFoldLimit)
+        let rows = allAttention || foldLimit <= 0
             ? attentionRows
-            : Array(attentionRows.prefix(attentionMax))
+            : Array(attentionRows.prefix(foldLimit))
         let hidden = max(0, attentionRows.count - rows.count)
         ForEach(Array(rows.enumerated()), id: \.element.listID) { index, row in
             HomePendingRow(
@@ -230,9 +214,10 @@ struct HomeContent: View {
     @ViewBuilder private var runningSection: some View {
         if !home.running.isEmpty {
             SectionTitle(title: L10n.homeLive(), dated: false)
-            let rows = allRunning || !home.filterQuery.isEmpty
+            let foldLimit = Int(home.runningFoldLimit)
+            let rows = allRunning || foldLimit <= 0
                 ? home.running
-                : Array(home.running.prefix(runningMax))
+                : Array(home.running.prefix(foldLimit))
             ForEach(Array(rows.enumerated()), id: \.element.listID) { index, row in
                 HomeSessionRow(row: row, last: index == rows.count - 1)
             }

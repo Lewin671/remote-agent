@@ -127,11 +127,12 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		}
 	}
 
+	filtering := st.HomeFilterQuery != ""
 	var curGroup *corev1.EndedGroupView
 	for _, row := range homeData.Items {
 		switch row.Kind {
 		case lists.HomeRowAttention:
-			if vm.TopAttentionSessionId == "" && row.Item != nil {
+			if !filtering && vm.TopAttentionSessionId == "" && row.Item != nil {
 				vm.TopAttentionSessionId = row.Item.ID
 				switch row.Item.RawStatus {
 				case lists.StatusApproval:
@@ -144,7 +145,11 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 					}
 				}
 			}
-			vm.Attention = append(vm.Attention, buildAttentionRowView(row.Item, homeData.Meta))
+			attRow := buildAttentionRowView(row.Item, homeData.Meta)
+			if !filtering && attRow != nil && (vm.TopAttentionCard != nil || vm.TopAttentionQuestion != nil) && attRow.SessionId == vm.TopAttentionSessionId {
+				attRow.PromotedToTop = true
+			}
+			vm.Attention = append(vm.Attention, attRow)
 		case lists.HomeRowRunning:
 			vm.Running = append(vm.Running, buildSessionRow(row.Item, homeData.Meta, st.Cal, st.HomeSelectedSessionID == row.Item.ID))
 		case lists.HomeRowSectionLabel:
@@ -164,6 +169,16 @@ func BuildHome(st *State, endedLimit int) *corev1.HomeViewModel {
 		case lists.HomeRowTail:
 			vm.EndedTail = buildTailRow(row.Tail, sessionListErr)
 		}
+	}
+	if !filtering {
+		vm.AttentionFoldLimit = lists.AttentionMax
+		runLimit := lists.RunningMax
+		for i, r := range vm.Running {
+			if r.Selected && i >= runLimit {
+				runLimit = i + 1
+			}
+		}
+		vm.RunningFoldLimit = int32(runLimit)
 	}
 
 	vm.ScopeMenu = make([]*corev1.ScopeRowView, 0, len(projRes.ScopeRows))

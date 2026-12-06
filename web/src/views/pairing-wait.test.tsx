@@ -114,6 +114,7 @@ it("renders Core structured join banner and dispatches banner action", async () 
       tone: SecurityBannerTone.ERROR,
       text: create(TextSchema, { key: "security.the_pairing_code_is_wrong_or_has_already_been" }),
       action: SecurityBannerAction.REFILL,
+      actionLabel: create(TextSchema, { key: "security.re_enter" }),
     }),
   });
   container = document.createElement("div");

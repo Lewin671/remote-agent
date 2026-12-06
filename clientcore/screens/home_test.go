@@ -632,3 +632,73 @@ func TestBuildHomeNoMachinesCanAddDevice(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildHomeFoldAndTopAttentionDedup(t *testing.T) {
+	makeState := func(query, selectedID string) *State {
+		st := NewState(nil)
+		st.World.Connection = lists.ConnConnected
+		st.World.MachinesListed = true
+		st.World.SessionsListed = true
+		st.World.LiveLoaded = true
+		st.World.Machines = []*lists.Machine{{ID: "m1", Online: true, Meta: &v1.MachineMeta{Hostname: "Mac"}}}
+		st.HomeFilterQuery = query
+		st.HomeSelectedSessionID = selectedID
+		now := int64(1_700_000_000_000)
+		st.Cal = lists.Calendar{NowMs: now}
+		st.World.Sessions = []*lists.Session{
+			{
+				ID: "a1", MachineID: "m1", UpdatedMs: now - 1000,
+				Info:    &v1.Session{Id: "a1", Cwd: "/work/p", Title: "match approval", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+				Pending: lists.PendingAction{HasApproval: true, ApprovalID: "ap1", ApprovalCommand: "rm -rf /tmp/x"},
+			},
+			{
+				ID: "a2", MachineID: "m1", UpdatedMs: now - 2000,
+				Info:    &v1.Session{Id: "a2", Cwd: "/work/p", Title: "match plan", Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+				Pending: lists.PendingAction{HasPlan: true},
+			},
+		}
+		for i := 1; i <= 7; i++ {
+			id := "r" + string(rune('0'+i))
+			st.World.Sessions = append(st.World.Sessions, &lists.Session{
+				ID: id, MachineID: "m1", UpdatedMs: now - int64(i*3000),
+				Info: &v1.Session{Id: id, Cwd: "/work/p", Title: "match run " + id, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+			})
+		}
+		return st
+	}
+
+	t.Run("unfiltered folds and promotes top approval", func(t *testing.T) {
+		vm := BuildHome(makeState("", ""), 0)
+		if vm.AttentionFoldLimit != lists.AttentionMax || vm.RunningFoldLimit != lists.RunningMax {
+			t.Fatalf("fold limits = (%d, %d), want (%d, %d)", vm.AttentionFoldLimit, vm.RunningFoldLimit, lists.AttentionMax, lists.RunningMax)
+		}
+		if vm.TopAttentionCard == nil || vm.TopAttentionCard.SessionId != "a1" {
+			t.Fatalf("expected TopAttentionCard for a1, got %+v", vm.TopAttentionCard)
+		}
+		if len(vm.Attention) != 2 || !vm.Attention[0].PromotedToTop || vm.Attention[1].PromotedToTop {
+			t.Fatalf("unexpected PromotedToTop flags: %+v", vm.Attention)
+		}
+	})
+
+	t.Run("selected running row beyond limit extends running fold limit", func(t *testing.T) {
+		vm := BuildHome(makeState("", "r7"), 0)
+		if vm.RunningFoldLimit != 7 {
+			t.Fatalf("RunningFoldLimit = %d, want 7", vm.RunningFoldLimit)
+		}
+	})
+
+	t.Run("filtering expands both lists and suppresses top promotion", func(t *testing.T) {
+		vm := BuildHome(makeState("match", ""), 0)
+		if vm.AttentionFoldLimit != 0 || vm.RunningFoldLimit != 0 {
+			t.Fatalf("fold limits while filtering = (%d, %d), want (0, 0)", vm.AttentionFoldLimit, vm.RunningFoldLimit)
+		}
+		if vm.TopAttentionCard != nil || vm.TopAttentionQuestion != nil {
+			t.Fatalf("expected no top focus card while filtering, got card=%+v q=%+v", vm.TopAttentionCard, vm.TopAttentionQuestion)
+		}
+		for _, row := range vm.Attention {
+			if row.PromotedToTop {
+				t.Fatalf("expected PromotedToTop=false while filtering: %+v", row)
+			}
+		}
+	})
+}

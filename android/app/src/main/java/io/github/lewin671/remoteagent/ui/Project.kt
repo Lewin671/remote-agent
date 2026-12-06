@@ -458,7 +458,7 @@ fun CoreProjectSettingsSheet(
                         onAction = { remote.coreHost.retryNewSessionModels(projectKey) },
                     )
                     else -> {
-                        val shownModels = panelVisibleModels(panel.modelsList, allModels)
+                        val shownModels = if (allModels) panel.modelsList else panel.modelsList.filterNot { it.hiddenWhenFolded }
                         SheetList {
                             ListItem(
                                 uiText(panel.defaultModelLabel).ifEmpty { uiText(UiMessages.modelsDefault()) },

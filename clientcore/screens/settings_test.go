@@ -1352,3 +1352,107 @@ func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
 		}
 	})
 }
+
+func TestSmallDriftedViewModelFields(t *testing.T) {
+	t.Run("security_banner_action_label", func(t *testing.T) {
+		cases := []struct {
+			act     corev1.SecurityBannerAction
+			wantKey string
+		}{
+			{corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_NONE, ""},
+			{corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RETRY, text.KeyCommonRetry},
+			{corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_REFILL, text.KeySecurityReEnter},
+			{corev1.SecurityBannerAction_SECURITY_BANNER_ACTION_RESTART, text.KeySecurityStartOver},
+		}
+		for _, tc := range cases {
+			b := buildSecurityBanner(SecurityBannerState{Visible: true, Text: text.Plain("msg"), Action: tc.act})
+			if got := b.GetActionLabel().GetKey(); got != tc.wantKey {
+				t.Fatalf("act=%v ActionLabel.Key=%q, want %q", tc.act, got, tc.wantKey)
+			}
+		}
+	})
+
+	t.Run("usage_summary_text", func(t *testing.T) {
+		mkState := func(online, capUsage bool, tok7, tok30 uint64, hasSnap7, cached7, cached30 bool) *corev1.MachineSettingsViewModel {
+			st := NewState(nil)
+			st.UILocale = "en"
+			st.World.Connection = lists.ConnConnected
+			st.World.Machines = []*lists.Machine{{
+				ID: "m1", Online: online,
+				Meta: &v1.MachineMeta{
+					Hostname:     "Box",
+					Capabilities: &v1.MachineCapabilities{UsageStats: capUsage},
+					Agents:       []*v1.AgentInfo{{Agent: v1.Agent_AGENT_CODEX}},
+				},
+			}}
+			mkResp := func(tok uint64) *v1.UsageStatsResponse {
+				if tok == 0 {
+					return &v1.UsageStatsResponse{}
+				}
+				return &v1.UsageStatsResponse{
+					Series: []*v1.UsageSeries{{Agent: v1.Agent_AGENT_CODEX, Model: "m1", Current: &v1.UsagePeriodSummary{UsageRequestCount: 1, OutputTokens: tok}}},
+				}
+			}
+			if hasSnap7 {
+				entry := &UsageSnapshotEntry{}
+				if cached7 {
+					entry.Cached = mkResp(tok7)
+				} else {
+					entry.Live = mkResp(tok7)
+				}
+				st.UsageSnapshots[UsageCacheKey{MachineID: "m1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS}] = entry
+			}
+			if tok30 > 0 {
+				entry := &UsageSnapshotEntry{}
+				if cached30 {
+					entry.Cached = mkResp(tok30)
+				} else {
+					entry.Live = mkResp(tok30)
+				}
+				st.UsageSnapshots[UsageCacheKey{MachineID: "m1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS}] = entry
+			}
+			sv := &world.SyncState{Devices: []*world.SyncDevice{{DeviceID: "m1", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE, Trusted: true, Registered: true}}}
+			return BuildMachineSettings(st, sv, nil, "m1")
+		}
+		cases := []struct {
+			name    string
+			vm      *corev1.MachineSettingsViewModel
+			wantKey string
+			wantLit string
+		}{
+			{"no_cap", mkState(true, false, 0, 0, false, false, false), "", "—"},
+			{"missing_snaps", mkState(true, true, 0, 0, false, false, false), "", "—"},
+			{"empty_snap", mkState(true, true, 0, 0, true, false, false), text.KeySettingsUsageSummaryEmpty, ""},
+			{"live_7d", mkState(true, true, 12000, 0, true, false, false), text.KeySettingsUsageSummary7D, ""},
+			{"cached_7d", mkState(false, true, 12000, 0, true, true, false), text.KeySettingsUsageSummaryCached, ""},
+			{"fallback_30d", mkState(true, true, 0, 24000, true, false, false), text.KeySettingsUsageSummary30D, ""},
+			{"cached_30d", mkState(false, true, 0, 24000, false, false, true), text.KeySettingsUsageSummaryCached, ""},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				got := tc.vm.GetUsageSummaryText()
+				if got.GetKey() != tc.wantKey || got.GetLiteral() != tc.wantLit {
+					t.Fatalf("UsageSummaryText = %+v, want key=%q lit=%q", got, tc.wantKey, tc.wantLit)
+				}
+			})
+		}
+	})
+
+	t.Run("model_option_hidden_when_folded", func(t *testing.T) {
+		models := make([]*v1.ModelInfo, 6)
+		opts := make([]*corev1.ModelOptionView, 6)
+		for i := range models {
+			slug := "m" + string(rune('1'+i))
+			models[i] = &v1.ModelInfo{Slug: slug}
+			opts[i] = &corev1.ModelOptionView{Slug: slug}
+		}
+		opts[5].Checked = true
+		markFoldedModelOptions(models, opts)
+		wantHidden := []bool{false, false, false, true, true, false}
+		for i, w := range wantHidden {
+			if opts[i].HiddenWhenFolded != w {
+				t.Fatalf("opts[%d].HiddenWhenFolded = %v, want %v", i, opts[i].HiddenWhenFolded, w)
+			}
+		}
+	})
+}

@@ -48,4 +48,15 @@ public interface SecurityBannerViewOrBuilder extends
    * @return The action.
    */
   io.github.lewin671.remoteagent.core.proto.SecurityBannerAction getAction();
+
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   * @return Whether the actionLabel field is set.
+   */
+  boolean hasActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text action_label = 5 [json_name = "actionLabel"];</code>
+   * @return The actionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getActionLabel();
 }

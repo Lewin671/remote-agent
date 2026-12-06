@@ -105,6 +105,7 @@ message ModelOptionView {
   bool checked = 4;
   bool supports_auto = 5;
   bool supports_1m = 6;
+  bool hidden_when_folded = 7;
 }
 
 message MachineChoiceView {

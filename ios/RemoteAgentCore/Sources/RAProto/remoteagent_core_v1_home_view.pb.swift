@@ -1059,6 +1059,11 @@ public struct PBCoreAttentionRowView: @unchecked Sendable {
   /// Clears the value of `detail`. Subsequent reads from it will return its default value.
   public mutating func clearDetail() {_uniqueStorage()._detail = nil}
 
+  public var promotedToTop: Bool {
+    get {return _storage._promotedToTop}
+    set {_uniqueStorage()._promotedToTop = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1730,6 +1735,18 @@ public struct PBCoreHomeViewModel: @unchecked Sendable {
   public var endedLimit: Int32 {
     get {return _storage._endedLimit}
     set {_uniqueStorage()._endedLimit = newValue}
+  }
+
+  /// Max collapsed attention rows on mobile Home; 0 means show all (e.g. while filtering).
+  public var attentionFoldLimit: Int32 {
+    get {return _storage._attentionFoldLimit}
+    set {_uniqueStorage()._attentionFoldLimit = newValue}
+  }
+
+  /// Max collapsed running rows on mobile Home; 0 means show all (e.g. while filtering).
+  public var runningFoldLimit: Int32 {
+    get {return _storage._runningFoldLimit}
+    set {_uniqueStorage()._runningFoldLimit = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -2704,7 +2721,7 @@ extension PBCoreAttentionCardView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".AttentionRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}kind_text\0\u{1}summary\0\u{3}outside_scope\0\u{1}detail\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}machine_id\0\u{1}title\0\u{3}kind_text\0\u{1}summary\0\u{3}outside_scope\0\u{1}detail\0\u{3}promoted_to_top\0")
 
   fileprivate class _StorageClass {
     var _sessionID: String = String()
@@ -2714,6 +2731,7 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     var _summary: PBCoreText? = nil
     var _outsideScope: Bool = false
     var _detail: PBCoreText? = nil
+    var _promotedToTop: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2731,6 +2749,7 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       _summary = source._summary
       _outsideScope = source._outsideScope
       _detail = source._detail
+      _promotedToTop = source._promotedToTop
     }
   }
 
@@ -2756,6 +2775,7 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._summary) }()
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._outsideScope) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._detail) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._promotedToTop) }()
         default: break
         }
       }
@@ -2789,6 +2809,9 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       try { if let v = _storage._detail {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
+      if _storage._promotedToTop != false {
+        try visitor.visitSingularBoolField(value: _storage._promotedToTop, fieldNumber: 8)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2805,6 +2828,7 @@ extension PBCoreAttentionRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
         if _storage._summary != rhs_storage._summary {return false}
         if _storage._outsideScope != rhs_storage._outsideScope {return false}
         if _storage._detail != rhs_storage._detail {return false}
+        if _storage._promotedToTop != rhs_storage._promotedToTop {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -3628,7 +3652,7 @@ extension PBCoreHomePrefsBannerView: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}scope_selectable\0\u{3}scope_key\0\u{3}scope_title\0\u{3}scope_short_path\0\u{1}connection\0\u{1}headline\0\u{1}empty\0\u{3}can_filter\0\u{3}filter_query\0\u{3}filter_summary\0\u{3}no_matches\0\u{3}waiting_total\0\u{3}live_total\0\u{3}ended_total\0\u{3}timeline_total\0\u{3}top_attention_session_id\0\u{3}top_attention_actionable\0\u{3}top_attention_card\0\u{1}attention\0\u{1}running\0\u{3}ended_groups\0\u{3}ended_tail\0\u{3}scope_menu\0\u{3}sidebar_projects\0\u{3}can_start\0\u{3}selected_session_id\0\u{3}has_more_ended\0\u{3}top_attention_question\0\u{3}list_error_text\0\u{3}clock_skew_banner_text\0\u{3}prefs_banner\0\u{3}has_more_sessions\0\u{3}ended_limit\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{2}scope_selectable\0\u{3}scope_key\0\u{3}scope_title\0\u{3}scope_short_path\0\u{1}connection\0\u{1}headline\0\u{1}empty\0\u{3}can_filter\0\u{3}filter_query\0\u{3}filter_summary\0\u{3}no_matches\0\u{3}waiting_total\0\u{3}live_total\0\u{3}ended_total\0\u{3}timeline_total\0\u{3}top_attention_session_id\0\u{3}top_attention_actionable\0\u{3}top_attention_card\0\u{1}attention\0\u{1}running\0\u{3}ended_groups\0\u{3}ended_tail\0\u{3}scope_menu\0\u{3}sidebar_projects\0\u{3}can_start\0\u{3}selected_session_id\0\u{3}has_more_ended\0\u{3}top_attention_question\0\u{3}list_error_text\0\u{3}clock_skew_banner_text\0\u{3}prefs_banner\0\u{3}has_more_sessions\0\u{3}ended_limit\0\u{3}attention_fold_limit\0\u{3}running_fold_limit\0")
 
   fileprivate class _StorageClass {
     var _scopeSelectable: Bool = false
@@ -3664,6 +3688,8 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _prefsBanner: PBCoreHomePrefsBannerView? = nil
     var _hasMoreSessions_p: Bool = false
     var _endedLimit: Int32 = 0
+    var _attentionFoldLimit: Int32 = 0
+    var _runningFoldLimit: Int32 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3707,6 +3733,8 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _prefsBanner = source._prefsBanner
       _hasMoreSessions_p = source._hasMoreSessions_p
       _endedLimit = source._endedLimit
+      _attentionFoldLimit = source._attentionFoldLimit
+      _runningFoldLimit = source._runningFoldLimit
     }
   }
 
@@ -3758,6 +3786,8 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 32: try { try decoder.decodeSingularMessageField(value: &_storage._prefsBanner) }()
         case 33: try { try decoder.decodeSingularBoolField(value: &_storage._hasMoreSessions_p) }()
         case 34: try { try decoder.decodeSingularInt32Field(value: &_storage._endedLimit) }()
+        case 35: try { try decoder.decodeSingularInt32Field(value: &_storage._attentionFoldLimit) }()
+        case 36: try { try decoder.decodeSingularInt32Field(value: &_storage._runningFoldLimit) }()
         default: break
         }
       }
@@ -3869,6 +3899,12 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       if _storage._endedLimit != 0 {
         try visitor.visitSingularInt32Field(value: _storage._endedLimit, fieldNumber: 34)
       }
+      if _storage._attentionFoldLimit != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._attentionFoldLimit, fieldNumber: 35)
+      }
+      if _storage._runningFoldLimit != 0 {
+        try visitor.visitSingularInt32Field(value: _storage._runningFoldLimit, fieldNumber: 36)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -3911,6 +3947,8 @@ extension PBCoreHomeViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._prefsBanner != rhs_storage._prefsBanner {return false}
         if _storage._hasMoreSessions_p != rhs_storage._hasMoreSessions_p {return false}
         if _storage._endedLimit != rhs_storage._endedLimit {return false}
+        if _storage._attentionFoldLimit != rhs_storage._attentionFoldLimit {return false}
+        if _storage._runningFoldLimit != rhs_storage._runningFoldLimit {return false}
         return true
       }
       if !storagesAreEqual {return false}

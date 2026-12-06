@@ -36,22 +36,6 @@ import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.clock
 import io.github.lewin671.remoteagent.core.proto.SessionToolCallItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
-import io.github.lewin671.remoteagent.proto.ToolKind
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-
-/** Original input, never the shortened preview or just its first line. */
-fun commandOf(kind: ToolKind, title: String, input: String): String {
-    if (kind == ToolKind.TOOL_KIND_FILE_CHANGE || input.isEmpty() || input == title) return title
-    val value = runCatching { Json.parseToJsonElement(input) }.getOrElse { return input }
-    if (value !is JsonObject) return input
-    for (key in listOf("command", "CommandLine", "cmd")) {
-        val command = value[key] as? JsonPrimitive
-        if (command?.isString == true) return command.content
-    }
-    return title
-}
 
 /** Saveable with its chat row, including independent calls inside a group. */
 @Composable
@@ -112,10 +96,11 @@ internal fun ToolCallRow(
     val copy = uiText()
     val p = pal
     val ctx = LocalChat.current
-    val body = commandOf(tool.toolKind, tool.title, tool.rawInput).ifEmpty { tool.detail }
+    val body = tool.commandText.ifEmpty { tool.title }.ifEmpty { tool.detail }
     val decision = uiText(tool.decisionLabel)
     val bgLabel = uiText(tool.backgroundLabel)
     val statusLabel = uiText(tool.statusLabel)
+    val runningTitle = uiText(tool.runningPreview).ifEmpty { tool.title.lines().firstOrNull().orEmpty() }
     when (tool.status) {
         SessionToolStatus.SESSION_TOOL_STATUS_RUNNING -> {
             val t = now(1000)
@@ -131,13 +116,13 @@ internal fun ToolCallRow(
                     if (frozen) copy(UiMessages.toolsAndroidSyncSuffix()) else ""
             } else ""
             ExpandableTool(rowKey, body, modifier, textColor = p.ink, expanded = expanded, onToggle = onToggle) {
-                if (frozen) NowRow(tool.title.lines().firstOrNull().orEmpty(), timer.ifEmpty { copy(UiMessages.toolsWaitingSync()) }, spin = false)
-                else NowRow(tool.title.lines().firstOrNull().orEmpty(), timer.ifEmpty { copy(UiMessages.toolsAndroidProcessing()) }, spin = true)
+                if (frozen) NowRow(runningTitle, timer.ifEmpty { copy(UiMessages.toolsWaitingSync()) }, spin = false)
+                else NowRow(runningTitle, timer.ifEmpty { copy(UiMessages.toolsAndroidProcessing()) }, spin = true)
             }
         }
         SessionToolStatus.SESSION_TOOL_STATUS_UNCONFIRMED -> {
             ExpandableTool(rowKey, body, modifier, textColor = p.ink2, expanded = expanded, onToggle = onToggle) {
-                ToolLine(Lucide.LoaderCircle, p.ink3, tool.title.lines().firstOrNull().orEmpty(), meta = statusLabel)
+                ToolLine(Lucide.LoaderCircle, p.ink3, runningTitle, meta = statusLabel)
             }
         }
         SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND -> {
@@ -153,12 +138,7 @@ internal fun ToolCallRow(
         }
         else -> {
             val ok = tool.status == SessionToolStatus.SESSION_TOOL_STATUS_OK
-            val meta = listOfNotNull(
-                if (!ok && tool.hasExitCode) copy(UiMessages.toolsExitCode(code = tool.exitCode.toString())) else null,
-                decision.takeIf { it.isNotEmpty() },
-            ).joinToString(" · ").ifEmpty {
-                if (tool.elapsedMs >= 1000) "${tool.elapsedMs / 1000}s" else ""
-            }
+            val meta = uiText(tool.completedMetaText)
             Column(modifier) {
                 ExpandableTool(rowKey, body, Modifier, expanded = expanded, onToggle = onToggle) {
                     ToolLine(

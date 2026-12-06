@@ -528,4 +528,15 @@ public interface MachineSettingsViewModelOrBuilder extends
    * @return The deviceAction.
    */
   io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState getDeviceAction();
+
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   * @return Whether the usageSummaryText field is set.
+   */
+  boolean hasUsageSummaryText();
+  /**
+   * <code>.remoteagent.core.v1.Text usage_summary_text = 56 [json_name = "usageSummaryText"];</code>
+   * @return The usageSummaryText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getUsageSummaryText();
 }

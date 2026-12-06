@@ -3311,6 +3311,15 @@ public struct PBMachineSettingsViewModel: @unchecked Sendable {
   /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
   public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
 
+  public var usageSummaryText: PBCoreText {
+    get {return _storage._usageSummaryText ?? PBCoreText()}
+    set {_uniqueStorage()._usageSummaryText = newValue}
+  }
+  /// Returns true if `usageSummaryText` has been explicitly set.
+  public var hasUsageSummaryText: Bool {return _storage._usageSummaryText != nil}
+  /// Clears the value of `usageSummaryText`. Subsequent reads from it will return its default value.
+  public mutating func clearUsageSummaryText() {_uniqueStorage()._usageSummaryText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -7923,7 +7932,7 @@ extension PBMachineManagementActionsView: SwiftProtobuf.Message, SwiftProtobuf._
 
 extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{1}unlinked\0\u{3}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{3}has_unverified_cli\0\u{3}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{3}available_agents\0\u{3}selected_agent\0\u{3}agent_defaults\0\u{3}approval_timeout_choices\0\u{3}selected_approval_timeout_seconds\0\u{3}idle_close_choices\0\u{3}selected_idle_close_minutes\0\u{3}attachment_storage\0\u{1}projects\0\u{1}management\0\u{1}loading\0\u{3}show_cli_switches\0\u{3}cli_switches_editable\0\u{3}cli_switches_lease_expired\0\u{3}cli_switches_disabled_reason\0\u{3}cli_switches_conflict_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{3}usage_total_tokens\0\u{3}usage_fallback_thirty_days\0\u{3}usage_cached_offline\0\u{3}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0\u{3}device_action\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}name\0\u{1}found\0\u{1}member\0\u{1}online\0\u{1}unlinked\0\u{3}protocol_mismatch\0\u{1}editable\0\u{3}offline_or_mismatch_banner\0\u{3}removed_banner\0\u{3}show_status_entry\0\u{3}status_rings\0\u{3}quota_rows\0\u{1}connection\0\u{3}cli_versions\0\u{3}has_unverified_cli\0\u{3}settings_loading\0\u{3}settings_error\0\u{3}save_pending\0\u{3}save_unknown\0\u{3}save_error\0\u{3}available_agents\0\u{3}selected_agent\0\u{3}agent_defaults\0\u{3}approval_timeout_choices\0\u{3}selected_approval_timeout_seconds\0\u{3}idle_close_choices\0\u{3}selected_idle_close_minutes\0\u{3}attachment_storage\0\u{1}projects\0\u{1}management\0\u{1}loading\0\u{3}show_cli_switches\0\u{3}cli_switches_editable\0\u{3}cli_switches_lease_expired\0\u{3}cli_switches_disabled_reason\0\u{3}cli_switches_conflict_banner\0\u{3}cli_switches_footer\0\u{3}header_dot\0\u{3}header_subtitle\0\u{3}status_card_dot\0\u{3}status_card_badge\0\u{3}status_card_warn\0\u{3}show_usage_entry\0\u{3}usage_total_tokens\0\u{3}usage_fallback_thirty_days\0\u{3}usage_cached_offline\0\u{3}usage_empty_text\0\u{3}project_count\0\u{3}project_count_text\0\u{3}short_id\0\u{3}app_online\0\u{3}is_manager\0\u{3}usage_tokens_text\0\u{3}device_action\0\u{3}usage_summary_text\0")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -7981,6 +7990,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _isManager: Bool = false
     var _usageTokensText: PBCoreText? = nil
     var _deviceAction: PBDeviceManagementActionState? = nil
+    var _usageSummaryText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8046,6 +8056,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _isManager = source._isManager
       _usageTokensText = source._usageTokensText
       _deviceAction = source._deviceAction
+      _usageSummaryText = source._usageSummaryText
     }
   }
 
@@ -8119,6 +8130,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 53: try { try decoder.decodeSingularBoolField(value: &_storage._isManager) }()
         case 54: try { try decoder.decodeSingularMessageField(value: &_storage._usageTokensText) }()
         case 55: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
+        case 56: try { try decoder.decodeSingularMessageField(value: &_storage._usageSummaryText) }()
         default: break
         }
       }
@@ -8296,6 +8308,9 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
       try { if let v = _storage._deviceAction {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 55)
       } }()
+      try { if let v = _storage._usageSummaryText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 56)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8360,6 +8375,7 @@ extension PBMachineSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._isManager != rhs_storage._isManager {return false}
         if _storage._usageTokensText != rhs_storage._usageTokensText {return false}
         if _storage._deviceAction != rhs_storage._deviceAction {return false}
+        if _storage._usageSummaryText != rhs_storage._usageSummaryText {return false}
         return true
       }
       if !storagesAreEqual {return false}

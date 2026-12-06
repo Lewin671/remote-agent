@@ -585,6 +585,7 @@ message MachineSettingsViewModel {
   bool is_manager = 53;
   Text usage_tokens_text = 54;
   DeviceManagementActionState device_action = 55;
+  Text usage_summary_text = 56;
 }
 
 // ---- Devices & Client Detail Screens ----

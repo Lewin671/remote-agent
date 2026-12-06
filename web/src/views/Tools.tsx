@@ -5,7 +5,6 @@ import * as i18n from "../i18n";
 import { useRef, type ReactNode } from "react";
 import { renderText } from "../core/text";
 import { SessionToolStatus, type SessionToolCallItem, type SessionToolGroupItem } from "../gen/remoteagent/core/v1/session_view_pb";
-import { ToolKind } from "../gen/remoteagent/v1/event_pb";
 import { Check, LoaderCircle, X } from "../icons";
 import { CopyButton } from "../markdown";
 import { Exp, StateMark, useNow } from "../ui";
@@ -17,38 +16,6 @@ function formatClock(ms: number): string {
   const m = Math.floor(s / 60);
   const h = Math.floor(m / 60);
   return h > 0 ? `${h}:${String(m % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`;
-}
-
-/** The fullest original text available; display-only path shortening never enters here. */
-export function commandOf(t: { rawInput: string; title: string; toolKind: ToolKind }): string {
-  if (t.toolKind === ToolKind.FILE_CHANGE || t.rawInput === t.title) return t.title;
-  if (t.rawInput) {
-    try {
-      const v = JSON.parse(t.rawInput);
-      // Only an object is a structured tool payload; a shell command can
-      // itself be valid JSON (true, a quoted executable, etc.).
-      if (!v || typeof v !== "object" || Array.isArray(v)) return t.rawInput;
-      for (const key of ["command", "CommandLine", "cmd"]) {
-        if (v && typeof v[key] === "string") return v[key];
-      }
-    } catch {
-      return t.rawInput;
-    }
-    return t.title;
-  }
-  return t.title;
-}
-
-function runningPreview(t: SessionToolCallItem): string {
-  if (t.rawInput) {
-    try {
-      const v = JSON.parse(t.rawInput);
-      if (v && typeof v.command === "string") return v.command;
-    } catch {
-      return t.rawInput;
-    }
-  }
-  return t.title || (t.toolKind === ToolKind.COMMAND ? i18n.t("tools.command") : i18n.t("tools.tool"));
 }
 
 // Change geometry once so the virtual list measures only the final size.
@@ -115,7 +82,7 @@ export function ToolCallView({
   const frozenAt = Number(item.frozenAtMs);
   const isRunning = item.status === SessionToolStatus.RUNNING;
   const now = useNow(1000, isRunning && online && !frozenAt && since > 0);
-  const decision = renderText(item.decisionLabel);
+  const commandText = item.commandText || item.title;
 
   if (isRunning) {
     const end = frozenAt > 0 ? frozenAt : online ? now : (lostAt ?? now);
@@ -129,8 +96,8 @@ export function ToolCallView({
       <CommandRow
         name={item.callId}
         className="now"
-        title={runningPreview(item)}
-        text={commandOf(item)}
+        title={renderText(item.runningPreview) || item.title}
+        text={commandText}
         mark={<span className={online ? "sp" : "sp faint"} role="img" aria-label={online ? i18n.t("list_state.running") : i18n.t("tools.waiting_sync")}>{online ? <StateMark kind="run" /> : <LoaderCircle />}</span>}
         meta={<span className="muted">{status}</span>}
       />
@@ -146,8 +113,8 @@ export function ToolCallView({
       <>
         <CommandRow
           name={item.callId}
-          title={isUnconfirmed ? (item.title || runningPreview(item)) : item.title}
-          text={commandOf(item)}
+          title={isUnconfirmed ? (renderText(item.runningPreview) || item.title) : item.title}
+          text={commandText}
           mark={<span className="sp faint" role="img" aria-label={isUnconfirmed ? label : i18n.t("tools.background")}><LoaderCircle /></span>}
           meta={<span className="muted">{label}</span>}
         />
@@ -156,20 +123,16 @@ export function ToolCallView({
     );
   }
 
-  const ok = item.status !== SessionToolStatus.ERROR && item.status !== SessionToolStatus.DENIED && (!item.hasExitCode || item.exitCode === 0);
+  const ok = item.status === SessionToolStatus.OK;
+  const completedMeta = renderText(item.completedMetaText);
   return (
     <>
       <CommandRow
         name={item.callId}
         title={item.title}
-        text={commandOf(item)}
+        text={commandText}
         mark={<span className={ok ? "ok" : "x"}>{ok ? <Check /> : <X />}</span>}
-        meta={
-          <>
-            {!ok && item.hasExitCode && item.exitCode !== 0 && <span className="muted">{i18n.t("tools.exit_code", { code: String(item.exitCode) })}</span>}
-            {decision && <span className="muted">{decision}</span>}
-          </>
-        }
+        meta={completedMeta ? <span className="muted">{completedMeta}</span> : undefined}
       />
       <ImageStrip refs={item.imageViews} seq={imageSeq} className="under-tool" />
     </>
@@ -193,7 +156,7 @@ export function ToolGroupView({ group, itemSeq = 0n }: { group: SessionToolGroup
         {open && (
           <div className="grpbody">
             {group.calls.map((c, i) => (
-              <CommandRow key={c.callId || i} name={c.callId || String(i)} title={c.title} text={commandOf(c)} />
+              <CommandRow key={c.callId || i} name={c.callId || String(i)} title={c.title} text={c.commandText || c.title} />
             ))}
           </div>
         )}

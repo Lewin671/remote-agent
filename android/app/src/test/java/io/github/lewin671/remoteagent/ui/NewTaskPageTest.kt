@@ -319,8 +319,13 @@ class NewTaskPageTest {
             .setPanelEnabled(true)
             .setDefaultModelLabel(CoreText.newBuilder().setKey(UiMessages.modelsDefault().key))
             .addAllModels(
-                models.modelsList.map { m ->
-                    ModelOptionView.newBuilder().setSlug(m.slug).setDisplayName(m.displayName).setChecked(m.slug == "first").build()
+                models.modelsList.mapIndexed { idx, m ->
+                    ModelOptionView.newBuilder()
+                        .setSlug(m.slug)
+                        .setDisplayName(m.displayName)
+                        .setChecked(m.slug == "first")
+                        .setHiddenWhenFolded(idx >= 3)
+                        .build()
                 },
             )
             .addAllEffortChoices(listOf("low", "medium", "high"))

@@ -234,17 +234,9 @@ internal fun DeviceScreenContent(
                     }
                     if (vm.showUsageEntry) {
                         add {
-                            val usageEmpty = uiText(vm.usageEmptyText)
-                            val usageTok = uiText(vm.usageTokensText)
-                            val usageSummary = when {
-                                usageEmpty.isNotEmpty() -> usageEmpty
-                                usageTok.isNotEmpty() -> when {
-                                    vm.usageCachedOffline -> copy(UiMessages.settingsUsageSummaryCached(usageTok))
-                                    vm.usageFallbackThirtyDays -> copy(UiMessages.settingsUsageSummary30D(usageTok))
-                                    else -> copy(UiMessages.settingsUsageSummary7D(usageTok))
-                                }
-                                else -> copy(UiMessages.settingsUsageSummaryEmpty())
-                            }
+                            val usageSummary = uiText(vm.usageSummaryText)
+                                .ifEmpty { uiText(vm.usageEmptyText) }
+                                .ifEmpty { copy(UiMessages.settingsUsageSummaryEmpty()) }
                             AlignedNavRow(
                                 onClick = onOpenUsage,
                                 leading = { Ic(Lucide.Gauge, 20.dp, p.ink2) },

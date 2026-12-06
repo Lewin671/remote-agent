@@ -213,7 +213,7 @@ struct CoreProjectSettingsSheet: View {
                     modelRow(panel.defaultModelLabel.rendered(), checked: panel.defaultModelChecked) {
                         pickModel(slug: "", vm: vm, panel: panel)
                     }
-                    let shown = allModels || panel.models.count <= 8 ? panel.models : Array(panel.models.prefix(8))
+                    let shown = allModels ? panel.models : panel.models.filter { !$0.hiddenWhenFolded }
                     ForEach(shown, id: \.slug) { m in
                         modelRow(m.displayName.isEmpty ? m.slug : m.displayName, checked: m.checked) {
                             pickModel(slug: m.slug, vm: vm, panel: panel)
