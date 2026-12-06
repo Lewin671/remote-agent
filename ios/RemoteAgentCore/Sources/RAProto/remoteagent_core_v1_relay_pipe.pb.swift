@@ -717,6 +717,20 @@ public struct PBSessionImageLoadedEffect: @unchecked Sendable {
     set {_uniqueStorage()._retiredHistory = newValue}
   }
 
+  public var noteText: PBCoreText {
+    get {return _storage._noteText ?? PBCoreText()}
+    set {_uniqueStorage()._noteText = newValue}
+  }
+  /// Returns true if `noteText` has been explicitly set.
+  public var hasNoteText: Bool {return _storage._noteText != nil}
+  /// Clears the value of `noteText`. Subsequent reads from it will return its default value.
+  public mutating func clearNoteText() {_uniqueStorage()._noteText = nil}
+
+  public var canRetry: Bool {
+    get {return _storage._canRetry}
+    set {_uniqueStorage()._canRetry = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -1546,7 +1560,7 @@ extension PBSessionFetchImageAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
 
 extension PBSessionImageLoadedEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionImageLoadedEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{3}image_id\0\u{1}status\0\u{1}data\0\u{3}mime_type\0\u{1}width\0\u{1}height\0\u{1}format\0\u{3}cache_envelope_bytes\0\u{3}error_text\0\u{3}error_code\0\u{3}retired_history\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}op_id\0\u{3}session_id\0\u{3}image_id\0\u{1}status\0\u{1}data\0\u{3}mime_type\0\u{1}width\0\u{1}height\0\u{1}format\0\u{3}cache_envelope_bytes\0\u{3}error_text\0\u{3}error_code\0\u{3}retired_history\0\u{3}note_text\0\u{3}can_retry\0")
 
   fileprivate class _StorageClass {
     var _opID: UInt64 = 0
@@ -1562,6 +1576,8 @@ extension PBSessionImageLoadedEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
     var _errorText: PBCoreText? = nil
     var _errorCode: String = String()
     var _retiredHistory: Bool = false
+    var _noteText: PBCoreText? = nil
+    var _canRetry: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1585,6 +1601,8 @@ extension PBSessionImageLoadedEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
       _errorText = source._errorText
       _errorCode = source._errorCode
       _retiredHistory = source._retiredHistory
+      _noteText = source._noteText
+      _canRetry = source._canRetry
     }
   }
 
@@ -1616,6 +1634,8 @@ extension PBSessionImageLoadedEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
         case 12: try { try decoder.decodeSingularStringField(value: &_storage._errorCode) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._retiredHistory) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._noteText) }()
+        case 15: try { try decoder.decodeSingularBoolField(value: &_storage._canRetry) }()
         default: break
         }
       }
@@ -1667,6 +1687,12 @@ extension PBSessionImageLoadedEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
       if _storage._retiredHistory != false {
         try visitor.visitSingularBoolField(value: _storage._retiredHistory, fieldNumber: 13)
       }
+      try { if let v = _storage._noteText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      if _storage._canRetry != false {
+        try visitor.visitSingularBoolField(value: _storage._canRetry, fieldNumber: 15)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1689,6 +1715,8 @@ extension PBSessionImageLoadedEffect: SwiftProtobuf.Message, SwiftProtobuf._Mess
         if _storage._errorText != rhs_storage._errorText {return false}
         if _storage._errorCode != rhs_storage._errorCode {return false}
         if _storage._retiredHistory != rhs_storage._retiredHistory {return false}
+        if _storage._noteText != rhs_storage._noteText {return false}
+        if _storage._canRetry != rhs_storage._canRetry {return false}
         return true
       }
       if !storagesAreEqual {return false}

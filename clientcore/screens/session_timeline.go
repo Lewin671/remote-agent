@@ -388,7 +388,7 @@ func buildSessionTimeline(
 	caps lists.AgentCapabilities,
 	win *corev1.SessionWindowRequest,
 	ui *SessionUIState,
-) *corev1.SessionTimelineView {
+) (*corev1.SessionTimelineView, map[uint64][]*v1.ImageRef) {
 	out := &corev1.SessionTimelineView{
 		Loading:              in.Loading,
 		Loaded:               in.Loaded,
@@ -416,7 +416,7 @@ func buildSessionTimeline(
 
 	if !in.Found {
 		ui.ClearTimelineCache()
-		return out
+		return out, nil
 	}
 
 	events := in.Events
@@ -466,8 +466,12 @@ func buildSessionTimeline(
 				folded := foldQuietScheduledItemsWithSpans(ui.timeline.rawItems, ui.timeline.spans, st.Cal, win)
 				applyTimelineWindow(out, folded, win)
 				populateTimelineMarkdown(st, out.Items)
-				out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home)
-				return out
+				var headerTitle *corev1.Text
+				if header != nil && header.Found {
+					headerTitle = header.Title
+				}
+				out.ViewerImages = images.CollectViewerImages(folded, ui.timeline.refsBySeq, caps.Name, home, headerTitle)
+				return out, ui.timeline.refsBySeq
 			}
 		}
 	}
@@ -894,6 +898,7 @@ func buildSessionTimeline(
 				Kind: &corev1.SessionTimelineItem_GeneratedImages{
 					GeneratedImages: &corev1.SessionGeneratedImagesItem{
 						RevisedPrompt: k.ImageGenerated.RevisedPrompt,
+						SourceLabel:   images.SourceLabel(corev1.SessionImageSourceKind_SESSION_IMAGE_SOURCE_KIND_GENERATED, caps.Name),
 						ImageViews:    images.BuildImageViews(k.ImageGenerated.Images),
 					},
 				},
@@ -1096,8 +1101,12 @@ func buildSessionTimeline(
 	// Apply window pagination and anchor resolution; viewer_images always covers the full folded timeline.
 	applyTimelineWindow(out, folded, win)
 	populateTimelineMarkdown(st, out.Items)
-	out.ViewerImages = images.CollectViewerImages(folded, refsBySeq, caps.Name, home)
-	return out
+	var headerTitle *corev1.Text
+	if header != nil && header.Found {
+		headerTitle = header.Title
+	}
+	out.ViewerImages = images.CollectViewerImages(folded, refsBySeq, caps.Name, home, headerTitle)
+	return out, refsBySeq
 }
 
 // CollectSessionViewerAnchors computes the full chronological sequence of viewer image anchors

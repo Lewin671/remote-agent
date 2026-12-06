@@ -396,7 +396,7 @@ internal fun TimelineItemView(
         }
         SessionTimelineItem.KindCase.GENERATED_IMAGES -> {
             val g = item.generatedImages
-            GeneratedCard(item.id, g.imageViewsList, g.revisedPrompt) { i -> chat?.onImage?.invoke(item.seq, i) }
+            GeneratedCard(item.id, g.imageViewsList, g.revisedPrompt, uiText(g.sourceLabel)) { i -> chat?.onImage?.invoke(item.seq, i) }
         }
         SessionTimelineItem.KindCase.ASYNC_QUESTION -> SelectionContainer {
             Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp).clip(Radii.R18).background(p.gbg).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

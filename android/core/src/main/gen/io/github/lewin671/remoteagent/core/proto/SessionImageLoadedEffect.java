@@ -517,6 +517,80 @@ public  final class SessionImageLoadedEffect extends
     retiredHistory_ = false;
   }
 
+  public static final int NOTE_TEXT_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.Text noteText_;
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasNoteText() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getNoteText() {
+    return noteText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : noteText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    noteText_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (noteText_ != null &&
+        noteText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      noteText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(noteText_).mergeFrom(value).buildPartial();
+    } else {
+      noteText_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   */
+  private void clearNoteText() {
+    noteText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int CAN_RETRY_FIELD_NUMBER = 15;
+  private boolean canRetry_;
+  /**
+   * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+   * @return The canRetry.
+   */
+  @java.lang.Override
+  public boolean getCanRetry() {
+    return canRetry_;
+  }
+  /**
+   * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+   * @param value The canRetry to set.
+   */
+  private void setCanRetry(boolean value) {
+    
+    canRetry_ = value;
+  }
+  /**
+   * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+   */
+  private void clearCanRetry() {
+
+    canRetry_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionImageLoadedEffect parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1129,6 +1203,81 @@ public  final class SessionImageLoadedEffect extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasNoteText() {
+      return instance.hasNoteText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getNoteText() {
+      return instance.getNoteText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+     */
+    public Builder setNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setNoteText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+     */
+    public Builder setNoteText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setNoteText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+     */
+    public Builder mergeNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeNoteText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+     */
+    public Builder clearNoteText() {  copyOnWrite();
+      instance.clearNoteText();
+      return this;
+    }
+
+    /**
+     * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+     * @return The canRetry.
+     */
+    @java.lang.Override
+    public boolean getCanRetry() {
+      return instance.getCanRetry();
+    }
+    /**
+     * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+     * @param value The canRetry to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanRetry(boolean value) {
+      copyOnWrite();
+      instance.setCanRetry(value);
+      return this;
+    }
+    /**
+     * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanRetry() {
+      copyOnWrite();
+      instance.clearCanRetry();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionImageLoadedEffect)
   }
   @java.lang.Override
@@ -1159,11 +1308,13 @@ public  final class SessionImageLoadedEffect extends
             "errorText_",
             "errorCode_",
             "retiredHistory_",
+            "noteText_",
+            "canRetry_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0000\u0000\u0001\u0003\u0002\u0208\u0003\u0208" +
-              "\u0004\f\u0005\n\u0006\u0208\u0007\u000b\b\u000b\t\f\n\n\u000b\u1009\u0000\f\u0208" +
-              "\r\u0007";
+              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0000\u0000\u0001\u0003\u0002\u0208" +
+              "\u0003\u0208\u0004\f\u0005\n\u0006\u0208\u0007\u000b\b\u000b\t\f\n\n\u000b\u1009" +
+              "\u0000\f\u0208\r\u0007\u000e\u1009\u0001\u000f\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

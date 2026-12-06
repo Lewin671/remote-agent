@@ -103,7 +103,9 @@ export interface TermConn {
 const IMAGE_CACHE = 40;
 const SCOPE_HMAC_KEY_VALUE = "scope-hmac-key";
 
-export type ImageResult = { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat } | { kind: "expired" } | { kind: "missing" } | { kind: "bad"; why?: string };
+export type ImageResult =
+  | { kind: "ok"; blob: Blob; width: number; height: number; format: ImageFormat }
+  | { kind: "note"; text: string; canRetry: boolean };
 
 type CacheWritePayload =
   | { kind: "machine"; machineId: string; raw: Uint8Array }
@@ -878,33 +880,19 @@ export class Remote implements CoreExecutor {
     const hit = this.imageCache.get(key);
     if (hit) { this.imageCache.delete(key); this.imageCache.set(key, hit); return hit; }
     const res = await this.ensureHost().fetchSessionImage(sid, imageId, this.sessionMachineId(sid));
-    switch (res.status) {
-      case SessionImageLoadStatus.OK: {
-        const out: ImageResult = {
-          kind: "ok",
-          blob: new Blob([res.data as Uint8Array<ArrayBuffer>], { type: res.mimeType }),
-          width: res.width,
-          height: res.height,
-          format: res.format,
-        };
-        this.imageCache.set(key, out);
-        while (this.imageCache.size > IMAGE_CACHE) this.imageCache.delete(this.imageCache.keys().next().value!);
-        return out;
-      }
-      case SessionImageLoadStatus.MISSING:
-        return { kind: "missing" };
-      case SessionImageLoadStatus.EXPIRED:
-        return { kind: "expired" };
-      case SessionImageLoadStatus.BAD:
-        return {
-          kind: "bad",
-          ...(res.retiredHistory ? { why: renderText(res.errorText) || l10n.t("errors.this_history_uses_an_old_encryption_format_and_can") } : {}),
-        };
-      default: {
-        const msg = renderText(res.errorText) || res.errorCode || l10n.t("errors.command_failed");
-        throw new Error(msg);
-      }
+    if (res.status === SessionImageLoadStatus.OK) {
+      const out: ImageResult = {
+        kind: "ok",
+        blob: new Blob([res.data as Uint8Array<ArrayBuffer>], { type: res.mimeType }),
+        width: res.width,
+        height: res.height,
+        format: res.format,
+      };
+      this.imageCache.set(key, out);
+      while (this.imageCache.size > IMAGE_CACHE) this.imageCache.delete(this.imageCache.keys().next().value!);
+      return out;
     }
+    return { kind: "note", text: renderText(res.noteText), canRetry: res.canRetry };
   }
 
   cachedImage(sid: string, imageId: string): ImageResult | undefined { return this.imageCache.get(sid + "/" + imageId); }

@@ -426,7 +426,7 @@ public enum L10n {
     public static func imageConvertFailed(locale: String = MessageLocale.current) -> String { f("image_convert_failed", locale) }
     public static func imageCopyFailed(reason: String, locale: String = MessageLocale.current) -> String { f("image_copy_failed", locale, [reason]) }
     public static func imageCount(count: Int, locale: String = MessageLocale.current) -> String { f("image_count", locale, [Int64(count)]) }
-    public static func imageDownloadRetry(locale: String = MessageLocale.current) -> String { f("image_download_retry", locale) }
+    public static func imageDownloadFailedReason(reason: String, locale: String = MessageLocale.current) -> String { f("image_download_failed_reason", locale, [reason]) }
     public static func imageDraft(locale: String = MessageLocale.current) -> String { f("image_draft", locale) }
     public static func imageGenerated(locale: String = MessageLocale.current) -> String { f("image_generated", locale) }
     public static func imageGeneratedBy(agent: String, locale: String = MessageLocale.current) -> String { f("image_generated_by", locale, [agent]) }
@@ -445,17 +445,14 @@ public enum L10n {
     public static func imageIosClearing(locale: String = MessageLocale.current) -> String { f("image_ios_clearing", locale) }
     public static func imageIosCouldNotEncodeThisImage(locale: String = MessageLocale.current) -> String { f("image_ios_could_not_encode_this_image", locale) }
     public static func imageIosCouldNotFinishClearing(value: String, locale: String = MessageLocale.current) -> String { f("image_ios_could_not_finish_clearing", locale, [value]) }
-    public static func imageIosDownloadFailed(reason: String, locale: String = MessageLocale.current) -> String { f("image_ios_download_failed", locale, [reason]) }
     public static func imageIosDownloading(locale: String = MessageLocale.current) -> String { f("image_ios_downloading", locale) }
     public static func imageIosDraftsAreClearedAfter7IdleDaysUnconfirmedMessages(locale: String = MessageLocale.current) -> String { f("image_ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages", locale) }
     public static func imageIosFullSizeImagesViewedOnWillBeClearedAnd(value: String, locale: String = MessageLocale.current) -> String { f("image_ios_full_size_images_viewed_on_will_be_cleared_and", locale, [value]) }
-    public static func imageIosGeneratedSize(size: String, locale: String = MessageLocale.current) -> String { f("image_ios_generated_size", locale, [size]) }
     public static func imageIosGifContainsAnUnrecognizedBlock(locale: String = MessageLocale.current) -> String { f("image_ios_gif_contains_an_unrecognized_block", locale) }
     public static func imageIosGifIsTruncated(locale: String = MessageLocale.current) -> String { f("image_ios_gif_is_truncated", locale) }
     public static func imageIosImageExceedsMb(count: Int, locale: String = MessageLocale.current) -> String { f("image_ios_image_exceeds_mb", locale, [Int64(count)]) }
     public static func imageIosImageHasNoDimensions(locale: String = MessageLocale.current) -> String { f("image_ios_image_has_no_dimensions", locale) }
     public static func imageIosMoreImages(count: Int, locale: String = MessageLocale.current) -> String { f("image_ios_more_images", locale, [Int64(count)]) }
-    public static func imageIosNameOnly(locale: String = MessageLocale.current) -> String { f("image_ios_name_only", locale) }
     public static func imageIosNoPreview(locale: String = MessageLocale.current) -> String { f("image_ios_no_preview", locale) }
     public static func imageIosNotAReadableGif(locale: String = MessageLocale.current) -> String { f("image_ios_not_a_readable_gif", locale) }
     public static func imageIosNotAReadableJpeg(locale: String = MessageLocale.current) -> String { f("image_ios_not_a_readable_jpeg", locale) }
@@ -470,12 +467,12 @@ public enum L10n {
     public static func imageIosSaved(locale: String = MessageLocale.current) -> String { f("image_ios_saved", locale) }
     public static func imageIosSelectedCount(count: Int, limit: Int, locale: String = MessageLocale.current) -> String { f("image_ios_selected_count", locale, [Int64(count), Int64(limit)]) }
     public static func imageIosUnselected(locale: String = MessageLocale.current) -> String { f("image_ios_unselected", locale) }
-    public static func imageIosVerificationFailed(reason: String, locale: String = MessageLocale.current) -> String { f("image_ios_verification_failed", locale, [reason]) }
     public static func imageIosViewFull(locale: String = MessageLocale.current) -> String { f("image_ios_view_full", locale) }
     public static func imageIosViewingCache(locale: String = MessageLocale.current) -> String { f("image_ios_viewing_cache", locale) }
     public static func imageIosZoom(locale: String = MessageLocale.current) -> String { f("image_ios_zoom", locale) }
     public static func imageLoadConnected(locale: String = MessageLocale.current) -> String { f("image_load_connected", locale) }
     public static func imageMore(count: Int, locale: String = MessageLocale.current) -> String { f("image_more", locale, [Int64(count)]) }
+    public static func imageNameOnlyNote(locale: String = MessageLocale.current) -> String { f("image_name_only_note", locale) }
     public static func imageNamed(name: String, locale: String = MessageLocale.current) -> String { f("image_named", locale, [name]) }
     public static func imageNext(locale: String = MessageLocale.current) -> String { f("image_next", locale) }
     public static func imageNumbered(index: Int, locale: String = MessageLocale.current) -> String { f("image_numbered", locale, [Int64(index)]) }
@@ -507,7 +504,7 @@ public enum L10n {
     public static func imageUploaded(locale: String = MessageLocale.current) -> String { f("image_uploaded", locale) }
     public static func imageUploading(locale: String = MessageLocale.current) -> String { f("image_uploading", locale) }
     public static func imageUserSource(locale: String = MessageLocale.current) -> String { f("image_user_source", locale) }
-    public static func imageVerificationFailed(locale: String = MessageLocale.current) -> String { f("image_verification_failed", locale) }
+    public static func imageVerifyFailedReason(reason: String, locale: String = MessageLocale.current) -> String { f("image_verify_failed_reason", locale, [reason]) }
     public static func imageView(locale: String = MessageLocale.current) -> String { f("image_view", locale) }
     public static func imageViewerEmpty(locale: String = MessageLocale.current) -> String { f("image_viewer_empty", locale) }
     public static func listStateAgentAsking(agent: String, locale: String = MessageLocale.current) -> String { f("list_state_agent_asking", locale, [agent]) }
@@ -2511,7 +2508,7 @@ public enum L10nMessage {
     public static func imageConvertFailed() -> LocalizedMessage { .init(key: "image_convert_failed") }
     public static func imageCopyFailed(reason: String) -> LocalizedMessage { .init(key: "image_copy_failed", arguments: [.string(reason)]) }
     public static func imageCount(count: Int) -> LocalizedMessage { .init(key: "image_count", arguments: [.integer(Int64(count))]) }
-    public static func imageDownloadRetry() -> LocalizedMessage { .init(key: "image_download_retry") }
+    public static func imageDownloadFailedReason(reason: String) -> LocalizedMessage { .init(key: "image_download_failed_reason", arguments: [.string(reason)]) }
     public static func imageDraft() -> LocalizedMessage { .init(key: "image_draft") }
     public static func imageGenerated() -> LocalizedMessage { .init(key: "image_generated") }
     public static func imageGeneratedBy(agent: String) -> LocalizedMessage { .init(key: "image_generated_by", arguments: [.string(agent)]) }
@@ -2530,17 +2527,14 @@ public enum L10nMessage {
     public static func imageIosClearing() -> LocalizedMessage { .init(key: "image_ios_clearing") }
     public static func imageIosCouldNotEncodeThisImage() -> LocalizedMessage { .init(key: "image_ios_could_not_encode_this_image") }
     public static func imageIosCouldNotFinishClearing(value: String) -> LocalizedMessage { .init(key: "image_ios_could_not_finish_clearing", arguments: [.string(value)]) }
-    public static func imageIosDownloadFailed(reason: String) -> LocalizedMessage { .init(key: "image_ios_download_failed", arguments: [.string(reason)]) }
     public static func imageIosDownloading() -> LocalizedMessage { .init(key: "image_ios_downloading") }
     public static func imageIosDraftsAreClearedAfter7IdleDaysUnconfirmedMessages() -> LocalizedMessage { .init(key: "image_ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages") }
     public static func imageIosFullSizeImagesViewedOnWillBeClearedAnd(value: String) -> LocalizedMessage { .init(key: "image_ios_full_size_images_viewed_on_will_be_cleared_and", arguments: [.string(value)]) }
-    public static func imageIosGeneratedSize(size: String) -> LocalizedMessage { .init(key: "image_ios_generated_size", arguments: [.string(size)]) }
     public static func imageIosGifContainsAnUnrecognizedBlock() -> LocalizedMessage { .init(key: "image_ios_gif_contains_an_unrecognized_block") }
     public static func imageIosGifIsTruncated() -> LocalizedMessage { .init(key: "image_ios_gif_is_truncated") }
     public static func imageIosImageExceedsMb(count: Int) -> LocalizedMessage { .init(key: "image_ios_image_exceeds_mb", arguments: [.integer(Int64(count))]) }
     public static func imageIosImageHasNoDimensions() -> LocalizedMessage { .init(key: "image_ios_image_has_no_dimensions") }
     public static func imageIosMoreImages(count: Int) -> LocalizedMessage { .init(key: "image_ios_more_images", arguments: [.integer(Int64(count))]) }
-    public static func imageIosNameOnly() -> LocalizedMessage { .init(key: "image_ios_name_only") }
     public static func imageIosNoPreview() -> LocalizedMessage { .init(key: "image_ios_no_preview") }
     public static func imageIosNotAReadableGif() -> LocalizedMessage { .init(key: "image_ios_not_a_readable_gif") }
     public static func imageIosNotAReadableJpeg() -> LocalizedMessage { .init(key: "image_ios_not_a_readable_jpeg") }
@@ -2555,12 +2549,12 @@ public enum L10nMessage {
     public static func imageIosSaved() -> LocalizedMessage { .init(key: "image_ios_saved") }
     public static func imageIosSelectedCount(count: Int, limit: Int) -> LocalizedMessage { .init(key: "image_ios_selected_count", arguments: [.integer(Int64(count)), .integer(Int64(limit))]) }
     public static func imageIosUnselected() -> LocalizedMessage { .init(key: "image_ios_unselected") }
-    public static func imageIosVerificationFailed(reason: String) -> LocalizedMessage { .init(key: "image_ios_verification_failed", arguments: [.string(reason)]) }
     public static func imageIosViewFull() -> LocalizedMessage { .init(key: "image_ios_view_full") }
     public static func imageIosViewingCache() -> LocalizedMessage { .init(key: "image_ios_viewing_cache") }
     public static func imageIosZoom() -> LocalizedMessage { .init(key: "image_ios_zoom") }
     public static func imageLoadConnected() -> LocalizedMessage { .init(key: "image_load_connected") }
     public static func imageMore(count: Int) -> LocalizedMessage { .init(key: "image_more", arguments: [.integer(Int64(count))]) }
+    public static func imageNameOnlyNote() -> LocalizedMessage { .init(key: "image_name_only_note") }
     public static func imageNamed(name: String) -> LocalizedMessage { .init(key: "image_named", arguments: [.string(name)]) }
     public static func imageNext() -> LocalizedMessage { .init(key: "image_next") }
     public static func imageNumbered(index: Int) -> LocalizedMessage { .init(key: "image_numbered", arguments: [.integer(Int64(index))]) }
@@ -2592,7 +2586,7 @@ public enum L10nMessage {
     public static func imageUploaded() -> LocalizedMessage { .init(key: "image_uploaded") }
     public static func imageUploading() -> LocalizedMessage { .init(key: "image_uploading") }
     public static func imageUserSource() -> LocalizedMessage { .init(key: "image_user_source") }
-    public static func imageVerificationFailed() -> LocalizedMessage { .init(key: "image_verification_failed") }
+    public static func imageVerifyFailedReason(reason: String) -> LocalizedMessage { .init(key: "image_verify_failed_reason", arguments: [.string(reason)]) }
     public static func imageView() -> LocalizedMessage { .init(key: "image_view") }
     public static func imageViewerEmpty() -> LocalizedMessage { .init(key: "image_viewer_empty") }
     public static func listStateAgentAsking(agent: String) -> LocalizedMessage { .init(key: "list_state_agent_asking", arguments: [.string(agent)]) }
@@ -4417,23 +4411,22 @@ home.new_schedule,home.new_task,home.no_sessions,home.nothing_waiting,home.proje
 home.question_answer_in_terminal,home.question_answered_elsewhere,home.schedules_tab,home.sessions_or_schedules
 home.sessions_tab,home.sessions_unavailable,home.start_first,home.update_ready,image.add,image.back_message
 image.cannot_read_this_image,image.cannot_read_this_image_try_jpeg_or_png_instead,image.compressed_too_large
-image.convert_failed,image.download_retry,image.draft,image.generated,image.image_dimensions_are_too_large
+image.convert_failed,image.draft,image.generated,image.image_dimensions_are_too_large
 image.image_dimensions_are_too_large_resize_it_and_retry,image.image_dimensions_are_too_large_send_a_compressed_version
 image.image_exceeds_20_mb,image.image_exceeds_20_mb_turn_off_original_and_send,image.ios_actions_hint
 image.ios_cannot_decode_image,image.ios_cannot_decode_this_image,image.ios_cannot_read_this_video_select_it_again
 image.ios_clear_viewing_cache,image.ios_clear_viewing_cache_200,image.ios_clearing,image.ios_could_not_encode_this_image
 image.ios_downloading,image.ios_drafts_are_cleared_after_7_idle_days_unconfirmed_messages
 image.ios_gif_contains_an_unrecognized_block,image.ios_gif_is_truncated,image.ios_image_has_no_dimensions
-image.ios_name_only,image.ios_no_preview,image.ios_not_a_readable_gif,image.ios_not_a_readable_jpeg
-image.ios_not_a_readable_png,image.ios_not_a_readable_webp,image.ios_only_message,image.ios_open
-image.ios_pending_and_unconfirmed_attachments,image.ios_save_permission,image.ios_saved,image.ios_unselected
-image.ios_view_full,image.ios_viewing_cache,image.ios_zoom,image.load_connected,image.next,image.original
-image.original_expired,image.original_hint,image.original_missing,image.original_not_uploaded,image.original_on_computer
-image.preparing,image.preview_only,image.previous,image.prompt,image.share
-image.the_computer_s_attachment_storage_is_full_clear_space,image.the_image_could_not_reach_the_computer_retry_when
-image.this_image_could_not_be_processed,image.this_image_format_is_not_supported
-image.this_image_has_no_local_copy_remove_it_and,image.title,image.unsynced,image.uploaded,image.uploading
-image.user_source,image.verification_failed,image.view,image.viewer_empty,list_state.approval,list_state.ended
+image.ios_no_preview,image.ios_not_a_readable_gif,image.ios_not_a_readable_jpeg,image.ios_not_a_readable_png
+image.ios_not_a_readable_webp,image.ios_only_message,image.ios_open,image.ios_pending_and_unconfirmed_attachments
+image.ios_save_permission,image.ios_saved,image.ios_unselected,image.ios_view_full,image.ios_viewing_cache
+image.ios_zoom,image.load_connected,image.name_only_note,image.next,image.original,image.original_expired
+image.original_hint,image.original_missing,image.original_not_uploaded,image.original_on_computer,image.preparing
+image.preview_only,image.previous,image.prompt,image.share,image.the_computer_s_attachment_storage_is_full_clear_space
+image.the_image_could_not_reach_the_computer_retry_when,image.this_image_could_not_be_processed
+image.this_image_format_is_not_supported,image.this_image_has_no_local_copy_remove_it_and,image.title,image.unsynced
+image.uploaded,image.uploading,image.user_source,image.view,image.viewer_empty,list_state.approval,list_state.ended
 list_state.idle,list_state.new_session,list_state.no_message,list_state.offline,list_state.plan,list_state.popup
 list_state.question,list_state.request_command_plain,list_state.request_permission_plain,list_state.running
 list_state.starting,list_state.unlinked,machine_status.a11y_next_sample,machine_status.a11y_prev_sample
@@ -4936,18 +4929,16 @@ home.waiting_count=i:count
 image.attach_failed=i:count
 image.copy_failed=s:reason
 image.count=i:count
+image.download_failed_reason=s:reason
 image.generated_by=s:agent
 image.ios_attachment_storage=s:value
 image.ios_could_not_finish_clearing=s:value
-image.ios_download_failed=s:reason
 image.ios_full_size_images_viewed_on_will_be_cleared_and=s:value
-image.ios_generated_size=s:size
 image.ios_image_exceeds_mb=i:count
 image.ios_more_images=i:count
 image.ios_original_exceeds_mb=i:count
 image.ios_page=i:count,i:index
 image.ios_selected_count=i:count,i:limit
-image.ios_verification_failed=s:reason
 image.more=i:count
 image.named=s:name
 image.numbered=i:index
@@ -4958,6 +4949,7 @@ image.remove_index=i:index
 image.share_failed=s:reason
 image.tool_source=s:agent
 image.total_size=s:size
+image.verify_failed_reason=s:reason
 list_state.agent_asking=s:agent
 list_state.ios_command_label=s:command
 list_state.request_command=s:command

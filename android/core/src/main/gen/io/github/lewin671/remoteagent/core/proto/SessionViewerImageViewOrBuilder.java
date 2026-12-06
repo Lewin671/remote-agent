@@ -220,12 +220,6 @@ public interface SessionViewerImageViewOrBuilder extends
   int getHeight();
 
   /**
-   * <code>bytes preview = 24 [json_name = "preview"];</code>
-   * @return The preview.
-   */
-  com.google.protobuf.ByteString getPreview();
-
-  /**
    * <code>.remoteagent.v1.ImageFormat preview_format = 25 [json_name = "previewFormat"];</code>
    * @return The enum numeric value on the wire for previewFormat.
    */
@@ -235,4 +229,26 @@ public interface SessionViewerImageViewOrBuilder extends
    * @return The previewFormat.
    */
   io.github.lewin671.remoteagent.proto.ImageFormat getPreviewFormat();
+
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   * @return Whether the metaText field is set.
+   */
+  boolean hasMetaText();
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   * @return The metaText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getMetaText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   * @return Whether the unsyncedNote field is set.
+   */
+  boolean hasUnsyncedNote();
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   * @return The unsyncedNote.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getUnsyncedNote();
 }

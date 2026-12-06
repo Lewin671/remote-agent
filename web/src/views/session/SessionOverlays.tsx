@@ -9,7 +9,6 @@ import {
   type SessionActionsView,
   type SessionDockView,
   type SessionHeaderView,
-  type SessionImageView,
   type SessionImageViewerView,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { Agent, ApprovalMode } from "../../gen/remoteagent/v1/event_pb";
@@ -178,7 +177,6 @@ interface SessionOverlaysProps {
   sid: string;
   header?: SessionHeaderView;
   actions?: SessionActionsView;
-  title: string;
   wide: boolean;
   remote?: Remote;
   go?: Go;
@@ -190,7 +188,6 @@ interface SessionOverlaysProps {
   directOpen: boolean;
   directBtnRef: DirectBtnRef;
   imageViewer?: SessionImageViewerView;
-  currentViewerPreview?: SessionImageView;
   viewingShared?: SharedFilePreviewTarget;
   onCloseMenu: () => void;
   onSetSheet: (s: "" | "mode" | "model") => void;
@@ -213,7 +210,6 @@ export function SessionOverlays({
   sid,
   header,
   actions,
-  title,
   wide,
   remote,
   go,
@@ -231,7 +227,6 @@ export function SessionOverlays({
   onCloseDirect,
   directBtnRef,
   imageViewer,
-  currentViewerPreview,
   viewingShared,
   onCloseViewingShared,
   onSimpleCommand,
@@ -425,8 +420,6 @@ export function SessionOverlays({
           remote={remote}
           sid={sid}
           viewer={imageViewer}
-          previewRef={currentViewerPreview}
-          title={title}
           wide={wide}
           onNavigate={(delta) => onNavigateImageViewer?.(delta)}
           onClose={() => onCloseImageViewer?.()}

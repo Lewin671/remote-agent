@@ -15,7 +15,7 @@ it("preserves expanded tools, prompts and details when a row leaves the viewport
   const states = new Map<string, boolean>();
   const row = <RowState id="row" states={states}>
     <ToolGroupView group={create(SessionToolGroupItemSchema, { summary: create(TextSchema, { literal: "2 calls" }), calls: [create(SessionToolCallItemSchema, { title: "one" }), create(SessionToolCallItemSchema, { title: "two" })] })} />
-    <GenCard refs={[{ preview: new Uint8Array(), previewFormat: 0 } as any]} prompt="image prompt" />
+    <GenCard refs={[{ preview: new Uint8Array(), previewFormat: 0 } as any]} prompt="image prompt" sourceLabel={create(TextSchema, { literal: "Generated image" })} />
     <RememberDetails name="thought"><summary>thought</summary>reasoning text</RememberDetails>
   </RowState>;
   try {

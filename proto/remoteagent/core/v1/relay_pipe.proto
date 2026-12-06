@@ -170,6 +170,8 @@ message SessionImageLoadedEffect {
   Text error_text = 11;
   string error_code = 12;
   bool retired_history = 13;
+  Text note_text = 14;
+  bool can_retry = 15;
 }
 
 // ---- Core-Owned Terminal Stream Lifecycle & Crypto ----

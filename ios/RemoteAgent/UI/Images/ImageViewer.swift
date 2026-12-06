@@ -25,6 +25,13 @@ enum ViewerInk {
     static let chip = Color.black.opacity(0.8)
 }
 
+/// Where a display copy stands while the viewer shows an image.
+enum ViewerLoadState: Equatable {
+    case loading
+    case ready
+    case note(String, canRetry: Bool)
+}
+
 /// Fetches display copies for the viewer.
 @MainActor
 struct ViewerLoader {
@@ -40,35 +47,44 @@ struct ViewerLoader {
     func keep(_ imageID: String, _ image: ViewedImage) { center.keepViewed(key(imageID), image) }
 
     /// Where the image's display copy stands, fetching it if Core says there is one.
-    func load(_ image: PBSessionViewerImageView, previewImage: PBSessionImageView? = nil, online: Bool) async -> (state: BigImage, image: ViewedImage?) {
+    func load(_ image: PBSessionViewerImageView, previewData: Data = Data(), online: Bool) async -> (state: ViewerLoadState, image: ViewedImage?) {
         #if DEBUG
-            if let sample = await ImageDebug.viewerSample(image, previewImage: previewImage, center: center, online: online) {
+            if let sample = await ImageDebug.viewerSample(image, previewData: previewData, center: center, online: online) {
                 return sample
             }
         #endif
         let imageID = image.imageID
-        guard image.hasDisplayCopy_p, !imageID.isEmpty else { return (.notSynced, nil) }
+        guard image.hasDisplayCopy_p, !imageID.isEmpty else {
+            return (.note(image.unsyncedNote.rendered(), canRetry: false), nil)
+        }
         if let held = held(imageID) {
             return (.ready, held)
         }
-        let fetched: Result<PBSessionImageLoadedEffect, any Error>
+        let res: PBSessionImageLoadedEffect
         do {
-            fetched = .success(try await center.remote.image(session, imageId: imageID))
+            res = try await center.remote.image(session, imageId: imageID)
         } catch {
-            fetched = .failure(error)
+            if Task.isCancelled { return (.loading, nil) }
+            if !online { return (.note(L10n.imageLoadConnected(), canRetry: false), nil) }
+            return (.note(L10n.imageDownloadFailedReason(reason: errorText(error)), canRetry: true), nil)
         }
         if Task.isCancelled { return (.loading, nil) }
-        let (state, data, format) = viewerOutcome(fetched, online: online)
-        guard let data else { return (state, nil) }
+        guard res.status == .ok else {
+            return (.note(res.noteText.rendered(), canRetry: res.canRetry), nil)
+        }
+        let data = res.data
+        let format = res.format
         // Decoded off the main actor, and before it is shown rather than while it is drawn.
         let decoded = await Task.detached { () -> ViewedImage? in
             guard let image = UIImage(data: data) else { return nil }
             return ViewedImage(
                 image: image.preparingForDisplay() ?? image, bytes: data, format: format)
         }.value
-        guard let decoded else { return (.corrupt(why: L10n.imageIosCannotDecodeImage()), nil) }
+        guard let decoded else {
+            return (.note(L10n.imageVerifyFailedReason(reason: L10n.imageIosCannotDecodeImage()), canRetry: false), nil)
+        }
         keep(imageID, decoded)
-        return (state, decoded)
+        return (.ready, decoded)
     }
 }
 
@@ -76,8 +92,8 @@ struct ViewerLoader {
 struct ViewerPage: View {
     let loader: ViewerLoader
     let image: PBSessionViewerImageView
-    /// Optional timeline image view carrying 320px preview bytes (stripped from `viewer_images`).
-    var previewImage: PBSessionImageView? = nil
+    /// Embedded 320px preview bytes supplied by Core's `image_viewer.current_preview` for the active page.
+    var previewData: Data = Data()
     let online: Bool
     /// The page is the one on screen: only then does it follow `pokes`.
     let current: Bool
@@ -86,7 +102,7 @@ struct ViewerPage: View {
     let onDrag: (CGFloat) -> Void
     let onClose: () -> Void
 
-    @State private var big = BigImage.loading
+    @State private var big = ViewerLoadState.loading
     @State private var sharp: UIImage?
     @State private var attempt = 0
     @State private var zoomToggles = 0
@@ -99,10 +115,16 @@ struct ViewerPage: View {
     }
 
     var body: some View {
-        let previewData = previewImage?.preview.isEmpty == false ? previewImage!.preview : image.preview
-        let shown = sharp ?? loader.center.preview(imageID: image.imageID, displayName: image.displayName, data: previewData)
-        let note = viewerNote(big, sync: image.syncState)
-        let retry = viewerCanRetry(big)
+        let previewKey = image.imageID.isEmpty ? "\(image.seq):\(image.eventImageIndex)" : image.imageID
+        let shown = sharp ?? loader.center.preview(imageID: previewKey, displayName: image.displayName, data: previewData)
+        let note: String? = {
+            if case .note(let text, _) = big, !text.isEmpty { return text }
+            return nil
+        }()
+        let retry: Bool = {
+            if case .note(_, let canRetry) = big { return canRetry }
+            return false
+        }()
         let label = image.displayName.isEmpty ? L10n.imageTitle() : image.displayName
         ZStack {
             if let shown {
@@ -157,7 +179,7 @@ struct ViewerPage: View {
                 return
             }
             big = .loading
-            let got = await loader.load(image, previewImage: previewImage, online: online)
+            let got = await loader.load(image, previewData: previewData, online: online)
             if Task.isCancelled { return }
             sharp = got.image?.image
             big = got.state
@@ -204,15 +226,13 @@ struct PhotoAccessDenied: Error {}
 enum ImageLeaving {
     /// What would leave for an image now: the display copy if it was loaded, else the preview; nil without either.
     @MainActor
-    static func picture(_ image: PBSessionViewerImageView, previewImage: PBSessionImageView? = nil, loader: ViewerLoader) -> LeavingImage? {
+    static func picture(_ image: PBSessionViewerImageView, previewData: Data = Data(), loader: ViewerLoader) -> LeavingImage? {
         let name = image.downloadName
         if let held = loader.held(image.imageID) {
             return LeavingImage(bytes: held.bytes, format: held.format, name: name)
         }
-        let previewData = previewImage?.preview.isEmpty == false ? previewImage!.preview : image.preview
         if previewData.isEmpty { return nil }
-        let previewFormat = previewImage?.preview.isEmpty == false ? previewImage!.previewFormat : image.previewFormat
-        return LeavingImage(bytes: previewData, format: previewFormat, name: name)
+        return LeavingImage(bytes: previewData, format: image.previewFormat, name: name)
     }
 
     /// Adds the picture to the photo library, with the access that only adds: the app never reads the library.

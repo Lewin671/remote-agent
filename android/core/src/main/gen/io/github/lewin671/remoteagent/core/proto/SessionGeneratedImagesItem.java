@@ -18,6 +18,7 @@ public  final class SessionGeneratedImagesItem extends
     revisedPrompt_ = "";
     imageViews_ = emptyProtobufList();
   }
+  private int bitField0_;
   public static final int REVISED_PROMPT_FIELD_NUMBER = 1;
   private java.lang.String revisedPrompt_;
   /**
@@ -64,6 +65,54 @@ public  final class SessionGeneratedImagesItem extends
     checkByteStringIsUtf8(value);
     revisedPrompt_ = value.toStringUtf8();
 
+  }
+
+  public static final int SOURCE_LABEL_FIELD_NUMBER = 3;
+  private io.github.lewin671.remoteagent.core.proto.Text sourceLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSourceLabel() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSourceLabel() {
+    return sourceLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : sourceLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    sourceLabel_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (sourceLabel_ != null &&
+        sourceLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      sourceLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(sourceLabel_).mergeFrom(value).buildPartial();
+    } else {
+      sourceLabel_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   */
+  private void clearSourceLabel() {
+    sourceLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int IMAGE_VIEWS_FIELD_NUMBER = 20;
@@ -310,6 +359,53 @@ public  final class SessionGeneratedImagesItem extends
     }
 
     /**
+     * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSourceLabel() {
+      return instance.hasSourceLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSourceLabel() {
+      return instance.getSourceLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+     */
+    public Builder setSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSourceLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+     */
+    public Builder setSourceLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSourceLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+     */
+    public Builder mergeSourceLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSourceLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+     */
+    public Builder clearSourceLabel() {  copyOnWrite();
+      instance.clearSourceLabel();
+      return this;
+    }
+
+    /**
      * <code>repeated .remoteagent.core.v1.SessionImageView image_views = 20 [json_name = "imageViews"];</code>
      */
     @java.lang.Override
@@ -427,13 +523,15 @@ public  final class SessionGeneratedImagesItem extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
+            "bitField0_",
             "revisedPrompt_",
+            "sourceLabel_",
             "imageViews_",
             io.github.lewin671.remoteagent.core.proto.SessionImageView.class,
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0014\u0002\u0000\u0001\u0000\u0001\u0208\u0014\u001b" +
-              "";
+              "\u0000\u0003\u0000\u0001\u0001\u0014\u0003\u0000\u0001\u0000\u0001\u0208\u0003\u1009" +
+              "\u0000\u0014\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

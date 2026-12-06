@@ -208,7 +208,7 @@ export const TimelineRow = memo(function TimelineRow({
       return <SharedFileCards remote={remote} sessionId={sessionId} files={item.kind.value.files} />;
     }
     case "generatedImages": {
-      return <GenCard refs={item.kind.value.imageViews} seq={item.seq} prompt={item.kind.value.revisedPrompt} />;
+      return <GenCard refs={item.kind.value.imageViews} seq={item.seq} prompt={item.kind.value.revisedPrompt} sourceLabel={item.kind.value.sourceLabel} />;
     }
     case "asyncQuestion": {
       const aq = item.kind.value;

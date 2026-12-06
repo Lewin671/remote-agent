@@ -119,8 +119,8 @@ const todoList = (r: DemoRemote) => {
 };
 import { DaemonSettingsSchema } from "../gen/remoteagent/v1/local_pb";
 import { SessionPage } from "./Session";
-import { ImageStrip, LocalThumbs, ViewerImagesMeta, viewerImageKey } from "./Images";
-import { SessionImageSyncState, SessionImageViewSchema, SessionViewerImageViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
+import { ImageStrip, LocalThumbs } from "./Images";
+import { SessionImageSyncState, SessionImageViewSchema } from "../gen/remoteagent/core/v1/session_view_pb";
 import { ImageFormat } from "../gen/remoteagent/v1/event_pb";
 import { useRemote } from "../ui";
 
@@ -1606,7 +1606,7 @@ describe("pictures in a session (v2)", () => {
     };
     const note = () => host.querySelector(".viewer .vnote")?.textContent;
     await open("图片没有同步");
-    expect(note()).toBe(message("image.unsynced"));
+    expect(note()).toBe(message("image.name_only_note"));
     await click(button(message("image.back_message")));
     await open("图片 wide.png");
     expect(note()).toBe(message("image.original_on_computer"));
@@ -1615,9 +1615,10 @@ describe("pictures in a session (v2)", () => {
     await waitForDom(() => expect(note()).toBe(message("image.original_expired")));
     await click(button(message("image.back_message")));
     await open("图片 flaky.png");
-    await waitForDom(() => expect(note()).toBe(message("image.download_retry")));
+    const retryNote = message("image.download_failed_reason", { reason: message("errors.connection_timed_out") });
+    await waitForDom(() => expect(note()).toBe(retryNote));
     await click(host.querySelector<HTMLButtonElement>(".viewer .vnote")!);
-    await waitForDom(() => expect(note()).not.toBe(message("image.download_retry")));
+    await waitForDom(() => expect(note()).not.toBe(retryNote));
   });
 });
 
@@ -1732,24 +1733,7 @@ it("keeps the same proportions, height and four-picture fold before and after co
   expect(before).toHaveLength(4);
   expect(host.querySelector(".more")!.textContent).toBe("+2");
   const refs = sizes.map(size => create(SessionImageViewSchema, { ...size, syncState: SessionImageSyncState.SYNCED, previewFormat: ImageFormat.PNG, preview: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]), aspectRatio: size.width / size.height, clampedAspectRatio: size.width / size.height }));
-  const metaMap = new Map(
-    sizes.map((size, i) => [
-      viewerImageKey(0n, i),
-      create(SessionViewerImageViewSchema, {
-        seq: 0n,
-        eventImageIndex: i,
-        aspectRatio: size.width / size.height,
-        clampedAspectRatio: size.width / size.height,
-      }),
-    ]),
-  );
-  await act(async () =>
-    root!.render(
-      <ViewerImagesMeta.Provider value={metaMap}>
-        <ImageStrip refs={refs} />
-      </ViewerImagesMeta.Provider>,
-    ),
-  );
+  await act(async () => root!.render(<ImageStrip refs={refs} />));
   expect([...host.querySelectorAll<HTMLElement>(".pic")].map(p => [p.style.width, p.style.height])).toEqual(before);
   expect(host.querySelector(".more")!.textContent).toBe("+2");
 });

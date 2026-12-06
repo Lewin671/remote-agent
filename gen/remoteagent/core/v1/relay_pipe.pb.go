@@ -1128,6 +1128,8 @@ type SessionImageLoadedEffect struct {
 	ErrorText          *Text  `protobuf:"bytes,11,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
 	ErrorCode          string `protobuf:"bytes,12,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	RetiredHistory     bool   `protobuf:"varint,13,opt,name=retired_history,json=retiredHistory,proto3" json:"retired_history,omitempty"`
+	NoteText           *Text  `protobuf:"bytes,14,opt,name=note_text,json=noteText,proto3" json:"note_text,omitempty"`
+	CanRetry           bool   `protobuf:"varint,15,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -1249,6 +1251,20 @@ func (x *SessionImageLoadedEffect) GetErrorCode() string {
 func (x *SessionImageLoadedEffect) GetRetiredHistory() bool {
 	if x != nil {
 		return x.RetiredHistory
+	}
+	return false
+}
+
+func (x *SessionImageLoadedEffect) GetNoteText() *Text {
+	if x != nil {
+		return x.NoteText
+	}
+	return nil
+}
+
+func (x *SessionImageLoadedEffect) GetCanRetry() bool {
+	if x != nil {
+		return x.CanRetry
 	}
 	return false
 }
@@ -2410,7 +2426,7 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12'\n" +
 	"\x0fcached_envelope\x18\x04 \x01(\fR\x0ecachedEnvelope\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x05 \x01(\tR\tmachineId\"\xf6\x03\n" +
+	"machine_id\x18\x05 \x01(\tR\tmachineId\"\xcb\x04\n" +
 	"\x18SessionImageLoadedEffect\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
@@ -2428,7 +2444,9 @@ const file_remoteagent_core_v1_relay_pipe_proto_rawDesc = "" +
 	"error_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\f \x01(\tR\terrorCode\x12'\n" +
-	"\x0fretired_history\x18\r \x01(\bR\x0eretiredHistory\"\x88\x01\n" +
+	"\x0fretired_history\x18\r \x01(\bR\x0eretiredHistory\x126\n" +
+	"\tnote_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\bnoteText\x12\x1b\n" +
+	"\tcan_retry\x18\x0f \x01(\bR\bcanRetry\"\x88\x01\n" +
 	"\x12TerminalOpenAction\x12\x13\n" +
 	"\x05op_id\x18\x01 \x01(\x04R\x04opId\x12\x1d\n" +
 	"\n" +
@@ -2651,19 +2669,20 @@ var file_remoteagent_core_v1_relay_pipe_proto_depIdxs = []int32{
 	2,  // 3: remoteagent.core.v1.SessionImageLoadedEffect.status:type_name -> remoteagent.core.v1.SessionImageLoadStatus
 	31, // 4: remoteagent.core.v1.SessionImageLoadedEffect.format:type_name -> remoteagent.v1.ImageFormat
 	32, // 5: remoteagent.core.v1.SessionImageLoadedEffect.error_text:type_name -> remoteagent.core.v1.Text
-	19, // 6: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
-	20, // 7: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
-	26, // 8: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
-	27, // 9: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
-	3,  // 10: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
-	32, // 11: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
-	32, // 12: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
-	4,  // 13: remoteagent.core.v1.TerminalStateChangedEffect.reason:type_name -> remoteagent.core.v1.TerminalStateReason
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	32, // 6: remoteagent.core.v1.SessionImageLoadedEffect.note_text:type_name -> remoteagent.core.v1.Text
+	19, // 7: remoteagent.core.v1.TerminalInputAction.resize:type_name -> remoteagent.core.v1.TerminalResizeInput
+	20, // 8: remoteagent.core.v1.TerminalInputAction.history:type_name -> remoteagent.core.v1.TerminalHistoryInput
+	26, // 9: remoteagent.core.v1.TerminalDeliveredFrame.snapshot:type_name -> remoteagent.core.v1.TerminalSnapshotFrame
+	27, // 10: remoteagent.core.v1.TerminalDeliverOutputEffect.frames:type_name -> remoteagent.core.v1.TerminalDeliveredFrame
+	3,  // 11: remoteagent.core.v1.TerminalStateChangedEffect.state:type_name -> remoteagent.core.v1.TerminalLifecycleState
+	32, // 12: remoteagent.core.v1.TerminalStateChangedEffect.reason_text:type_name -> remoteagent.core.v1.Text
+	32, // 13: remoteagent.core.v1.TerminalStateChangedEffect.open_error:type_name -> remoteagent.core.v1.Text
+	4,  // 14: remoteagent.core.v1.TerminalStateChangedEffect.reason:type_name -> remoteagent.core.v1.TerminalStateReason
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_relay_pipe_proto_init() }

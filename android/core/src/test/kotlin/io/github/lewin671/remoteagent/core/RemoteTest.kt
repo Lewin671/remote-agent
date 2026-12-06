@@ -112,7 +112,9 @@ class RemoteTest {
         assertEquals(1, cache.events("s1").size)
         cache.putImage("s1/retired", old.toBuilder().setHeader(Header.newBuilder().setVersion(1)
             .setKind(PayloadKind.PAYLOAD_KIND_IMAGE).build().toByteString()).build().toByteArray())
-        assertEquals(Remote.ImageResult.Corrupt(RETIRED_HISTORY_ERROR), r.image("s1", "retired"))
+        val img = r.image("s1", "retired") as Remote.ImageResult.Unavailable
+        assertTrue(!img.canRetry)
+        assertEquals(RETIRED_HISTORY_ERROR, img.note)
     }
 
     private val Remote.conn: io.github.lewin671.remoteagent.core.proto.ConnectionViewModel

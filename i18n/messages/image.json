@@ -44,58 +44,6 @@
     }
   },
   {
-    "key": "image.android_download_retry",
-    "zh-CN": "没能下载：{reason} · 点按重试",
-    "en": "Could not download: {reason} · Tap to retry",
-    "notes": "Android 批次 B：Viewer.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.android_empty",
-    "zh-CN": "没有图片",
-    "en": "No images",
-    "notes": "Android 批次 B：Viewer.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.android_generated_size",
-    "zh-CN": "生成的图片{size}",
-    "en": "Generated image{size}",
-    "notes": "Android 批次 B：ChatImages.kt 的现有显示文案，保留原中文措辞与标点。参数：size 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "size": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "image.android_gif_contains_an_unrecognized_block",
     "zh-CN": "GIF 里有认不出的块",
     "en": "GIF contains an unrecognized block",
@@ -128,20 +76,6 @@
     "zh-CN": "图片没有尺寸",
     "en": "Image has no dimensions",
     "notes": "Android Images 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.android_name_only",
-    "zh-CN": "图片没有同步：只有文件名，原图在电脑上",
-    "en": "Image not synced: filename only; the original is on the computer",
-    "notes": "Android 批次 B：Viewer.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
     "params": {},
     "platforms": [
       "android"
@@ -306,25 +240,6 @@
     }
   },
   {
-    "key": "image.android_verify_failed",
-    "zh-CN": "图片校验失败：{reason}",
-    "en": "Image verification failed: {reason}",
-    "notes": "Android 批次 B：Viewer.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "en": {
       "forms": {
         "one": "{count} image could not be attached. Tap it for details.",
@@ -432,22 +347,6 @@
         "example": 2
       }
     },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.download_retry",
-    "zh-CN": "没能下载 · 点按重试",
-    "en": "Download failed · Tap to retry",
-    "notes": "图片附件/查看器的状态、提示或操作文字。可视短标签/状态提示。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
     "platforms": [
       "web",
       "android",
@@ -641,25 +540,6 @@
     }
   },
   {
-    "key": "image.ios_download_failed",
-    "zh-CN": "没能下载：{reason} · 点按重试",
-    "en": "Could not download: {reason} · Tap to retry",
-    "notes": "ImageViewing.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "image.ios_downloading",
     "zh-CN": "正在下载大图",
     "en": "Downloading full image",
@@ -694,25 +574,6 @@
     "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 thisDeviceWord；用户内容和系统/CLI 原文不翻译。",
     "params": {
       "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.ios_generated_size",
-    "zh-CN": "生成的图片{size}",
-    "en": "Generated image{size}",
-    "notes": "ChatImages.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：size 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "size": {
         "type": "string",
         "example": "Example"
       }
@@ -808,20 +669,6 @@
         "example": 2
       }
     },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.ios_name_only",
-    "zh-CN": "图片没有同步：只有文件名，原图在电脑上",
-    "en": "Image not synced: only the filename is available; the original is on the computer",
-    "notes": "ImageViewing.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
     "platforms": [
       "ios"
     ],
@@ -1063,25 +910,6 @@
     "en": "Not selected",
     "notes": "ImageStrip.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
     "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "image.ios_verification_failed",
-    "zh-CN": "图片校验失败：{reason}",
-    "en": "Image verification failed: {reason}",
-    "notes": "ImageViewing.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
     "platforms": [
       "ios"
     ],
@@ -1676,22 +1504,6 @@
     }
   },
   {
-    "key": "image.verification_failed",
-    "zh-CN": "图片校验失败，没有显示",
-    "en": "Image verification failed; not displayed",
-    "notes": "图片附件/查看器的状态、提示或操作文字。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "image.view",
     "zh-CN": "查看图片",
     "en": "View image",
@@ -1941,6 +1753,64 @@
     "zh-CN": "图片压缩后仍超过上限，缩小或转换格式后再试",
     "en": "Image is still too large after compression. Resize or convert it and retry.",
     "notes": "图片附件准备失败提示：压缩模式降至最低质量并缩至最小长边后仍超过 900 KiB 编码上限时显示。说明正文允许多行。无变量。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "image.download_failed_reason",
+    "zh-CN": "没能下载：{reason} · 点按重试",
+    "en": "Could not download: {reason} · Tap to retry",
+    "notes": "图片查看器下载大图失败时的状态提示，点击可重试。说明正文可多行。参数：reason 为失败原因，不翻译原文。",
+    "params": {
+      "reason": {
+        "type": "string",
+        "example": "timeout"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "image.verify_failed_reason",
+    "zh-CN": "图片校验失败：{reason}",
+    "en": "Image verification failed: {reason}",
+    "notes": "图片查看器校验或解码失败时的状态提示。说明正文可多行。参数：reason 为失败原因。",
+    "params": {
+      "reason": {
+        "type": "string",
+        "example": "format mismatch"
+      }
+    },
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "image.name_only_note",
+    "zh-CN": "图片没有同步：只有文件名，原图在电脑上",
+    "en": "Image not synced: filename only; the original is on the computer",
+    "notes": "图片查看器中仅同步文件名的图片状态说明。无变量。",
     "params": {},
     "platforms": [
       "web",

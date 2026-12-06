@@ -513,10 +513,56 @@ func TestSessionImageErrorMappedToI18nKey(t *testing.T) {
 				},
 			}}},
 		}
-		decorateSessionImageEffects([]*corev1.Effect{eff})
+		decorateSessionImageEffects([]*corev1.Effect{eff}, true)
 		got := eff.GetMedia().GetSessionImageLoaded().GetErrorText()
 		if got == nil || got.Key != tc.wantKey || got.Literal != "" {
 			t.Errorf("ErrorCode=%q: got ErrorText=%+v, want Key=%q with empty Literal", tc.code, got, tc.wantKey)
 		}
+		if note := eff.GetMedia().GetSessionImageLoaded().GetNoteText(); note.GetKey() != text.KeyImageDownloadFailedReason {
+			t.Errorf("ErrorCode=%q: got NoteText=%+v, want Key=%q", tc.code, note, text.KeyImageDownloadFailedReason)
+		}
+		if !eff.GetMedia().GetSessionImageLoaded().GetCanRetry() {
+			t.Errorf("ErrorCode=%q while connected: expected can_retry=true", tc.code)
+		}
+	}
+
+	// Table-driven note_text and can_retry across all non-OK statuses (including offline and retired history).
+	noteCases := []struct {
+		name         string
+		status       corev1.SessionImageLoadStatus
+		errorCode    string
+		retired      bool
+		connected    bool
+		wantNoteKey  string
+		wantCanRetry bool
+	}{
+		{"expired", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_EXPIRED, "", false, true, text.KeyImageOriginalExpired, false},
+		{"missing", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_MISSING, "", false, true, text.KeyImageOriginalNotUploaded, false},
+		{"bad_corrupt", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_BAD, "format_mismatch", false, true, text.KeyImageVerifyFailedReason, false},
+		{"bad_retired", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_BAD, "", true, true, text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan, false},
+		{"error_online", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR, "timeout", false, true, text.KeyImageDownloadFailedReason, true},
+		{"error_offline", corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR, "network", false, false, text.KeyImageLoadConnected, false},
+	}
+	for _, tc := range noteCases {
+		t.Run(tc.name, func(t *testing.T) {
+			eff := &corev1.Effect{
+				Domain: &corev1.Effect_Media{Media: &corev1.MediaEffect{Effect: &corev1.MediaEffect_SessionImageLoaded{
+					SessionImageLoaded: &corev1.SessionImageLoadedEffect{
+						OpId:           1,
+						Status:         tc.status,
+						ErrorCode:      tc.errorCode,
+						RetiredHistory: tc.retired,
+					},
+				}}},
+			}
+			decorateSessionImageEffects([]*corev1.Effect{eff}, tc.connected)
+			res := eff.GetMedia().GetSessionImageLoaded()
+			if res.GetNoteText().GetKey() != tc.wantNoteKey {
+				t.Fatalf("note_text key = %q, want %q (%+v)", res.GetNoteText().GetKey(), tc.wantNoteKey, res.GetNoteText())
+			}
+			if res.GetCanRetry() != tc.wantCanRetry {
+				t.Fatalf("can_retry = %v, want %v", res.GetCanRetry(), tc.wantCanRetry)
+			}
+		})
 	}
 }

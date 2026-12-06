@@ -165,12 +165,15 @@ func TestCollectViewerImagesIncludesCollapsedScheduledGroupAndToolGroupSeqs(t *t
 		6: {ref("g1", v1.ImageSource_IMAGE_SOURCE_GENERATED)},
 	}
 
-	got := CollectViewerImages(items, refsBySeq, "Codex", "/Users/alice")
+	got := CollectViewerImages(items, refsBySeq, "Codex", "/Users/alice", text.Plain("Session Title"))
 	if len(got) != 4 {
 		t.Fatalf("expected 4 viewer images (including collapsed scheduled group), got %d", len(got))
 	}
 	if got[0].Seq != 1 || got[0].ViewerIndex != 0 || got[0].InCollapsedGroup || got[0].DisplayPath != "~/shots/u1.png" || got[0].SizeText != "1200 × 800" {
 		t.Fatalf("unexpected viewer[0]: %+v", got[0])
+	}
+	if got[0].GetMetaText() == nil || got[0].GetUnsyncedNote() != nil {
+		t.Fatalf("expected meta_text and nil unsynced_note on synced viewer[0], got meta=%+v unsynced=%+v", got[0].GetMetaText(), got[0].GetUnsyncedNote())
 	}
 	if got[1].Seq != 2 || got[2].Seq != 4 || got[2].ToolTitle != "Read b.png" {
 		t.Fatalf("expected exact per-call seq in tool group, got seqs %d and %d", got[1].Seq, got[2].Seq)
@@ -248,11 +251,21 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 				PreviewWidth:  320,
 				PreviewHeight: 160,
 			},
+			{
+				Sync:          v1.ImageSync_IMAGE_SYNC_PREVIEW_ONLY,
+				Format:        v1.ImageFormat_IMAGE_FORMAT_PNG,
+				Preview:       []byte{0x89, 0x50, 0x4e, 0x47},
+				PreviewFormat: v1.ImageFormat_IMAGE_FORMAT_PNG,
+			},
+			{
+				Sync: v1.ImageSync_IMAGE_SYNC_NAME_ONLY,
+				Path: "/tmp/nameonly.png",
+			},
 		},
 	}
-	collected := CollectViewerImages(withPreview, previewRefs, "Codex", "/Users/me")
-	if len(collected) != 1 {
-		t.Fatalf("expected 1 viewer image, got %d", len(collected))
+	collected := CollectViewerImages(withPreview, previewRefs, "Codex", "/Users/me", text.Plain("Title"))
+	if len(collected) != 3 {
+		t.Fatalf("expected 3 viewer images, got %d", len(collected))
 	}
 	if collected[0].GetAspectRatio() != 2.0 {
 		t.Fatalf("expected AspectRatio 2.0 preserved from PreviewWidth/PreviewHeight, got %v", collected[0].GetAspectRatio())
@@ -266,8 +279,19 @@ func TestAspectSizeAndFormatHelpers(t *testing.T) {
 	if collected[0].GetImageId() != "img-prev" || collected[0].GetSyncState() != corev1.SessionImageSyncState_SESSION_IMAGE_SYNC_STATE_SYNCED {
 		t.Fatalf("expected flattened ImageId/SyncState on SessionViewerImageView, got id=%q sync=%v", collected[0].GetImageId(), collected[0].GetSyncState())
 	}
-	if len(collected[0].GetPreview()) != 0 {
-		t.Fatalf("expected flattened Preview bytes stripped on viewer image, got %d bytes", len(collected[0].GetPreview()))
+	if collected[1].GetUnsyncedNote().GetKey() != text.KeyImageOriginalOnComputer {
+		t.Fatalf("expected original_on_computer unsynced_note for preview_only, got %+v", collected[1].GetUnsyncedNote())
+	}
+	if collected[2].GetUnsyncedNote().GetKey() != text.KeyImageNameOnlyNote {
+		t.Fatalf("expected name_only_note unsynced_note for name_only, got %+v", collected[2].GetUnsyncedNote())
+	}
+	closedViewer := BuildViewerView(false, false, 0, 0, 1, collected, previewRefs, nil, true)
+	if len(closedViewer.GetCurrentPreview()) != 0 {
+		t.Fatalf("closed viewer must not populate current_preview, got %d bytes", len(closedViewer.GetCurrentPreview()))
+	}
+	openPreviewOnly := BuildViewerView(true, false, 0, 0, 1, collected, previewRefs, nil, true)
+	if string(openPreviewOnly.GetCurrentPreview()) != string([]byte{0x89, 0x50, 0x4e, 0x47}) {
+		t.Fatalf("open viewer must populate current_preview even without image_id, got %x", openPreviewOnly.GetCurrentPreview())
 	}
 
 	view := BuildImageView(&v1.ImageRef{

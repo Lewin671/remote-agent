@@ -130,4 +130,21 @@ public interface SessionImageLoadedEffectOrBuilder extends
    * @return The retiredHistory.
    */
   boolean getRetiredHistory();
+
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   * @return Whether the noteText field is set.
+   */
+  boolean hasNoteText();
+  /**
+   * <code>.remoteagent.core.v1.Text note_text = 14 [json_name = "noteText"];</code>
+   * @return The noteText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getNoteText();
+
+  /**
+   * <code>bool can_retry = 15 [json_name = "canRetry"];</code>
+   * @return The canRetry.
+   */
+  boolean getCanRetry();
 }

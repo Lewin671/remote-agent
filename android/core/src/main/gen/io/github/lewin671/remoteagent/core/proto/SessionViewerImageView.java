@@ -24,7 +24,6 @@ public  final class SessionViewerImageView extends
     mimeType_ = "";
     downloadName_ = "";
     imageId_ = "";
-    preview_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int VIEWER_INDEX_FIELD_NUMBER = 1;
@@ -871,33 +870,6 @@ public  final class SessionViewerImageView extends
     height_ = 0;
   }
 
-  public static final int PREVIEW_FIELD_NUMBER = 24;
-  private com.google.protobuf.ByteString preview_;
-  /**
-   * <code>bytes preview = 24 [json_name = "preview"];</code>
-   * @return The preview.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString getPreview() {
-    return preview_;
-  }
-  /**
-   * <code>bytes preview = 24 [json_name = "preview"];</code>
-   * @param value The preview to set.
-   */
-  private void setPreview(com.google.protobuf.ByteString value) {
-    java.lang.Class<?> valueClass = value.getClass();
-  
-    preview_ = value;
-  }
-  /**
-   * <code>bytes preview = 24 [json_name = "preview"];</code>
-   */
-  private void clearPreview() {
-
-    preview_ = getDefaultInstance().getPreview();
-  }
-
   public static final int PREVIEW_FORMAT_FIELD_NUMBER = 25;
   private int previewFormat_;
   /**
@@ -938,6 +910,102 @@ public  final class SessionViewerImageView extends
   private void clearPreviewFormat() {
 
     previewFormat_ = 0;
+  }
+
+  public static final int META_TEXT_FIELD_NUMBER = 26;
+  private io.github.lewin671.remoteagent.core.proto.Text metaText_;
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasMetaText() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getMetaText() {
+    return metaText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : metaText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    metaText_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (metaText_ != null &&
+        metaText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      metaText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(metaText_).mergeFrom(value).buildPartial();
+    } else {
+      metaText_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+   */
+  private void clearMetaText() {
+    metaText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int UNSYNCED_NOTE_FIELD_NUMBER = 27;
+  private io.github.lewin671.remoteagent.core.proto.Text unsyncedNote_;
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   */
+  @java.lang.Override
+  public boolean hasUnsyncedNote() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getUnsyncedNote() {
+    return unsyncedNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unsyncedNote_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setUnsyncedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    unsyncedNote_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeUnsyncedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (unsyncedNote_ != null &&
+        unsyncedNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      unsyncedNote_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(unsyncedNote_).mergeFrom(value).buildPartial();
+    } else {
+      unsyncedNote_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+   */
+  private void clearUnsyncedNote() {
+    unsyncedNote_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionViewerImageView parseFrom(
@@ -1918,34 +1986,6 @@ public  final class SessionViewerImageView extends
     }
 
     /**
-     * <code>bytes preview = 24 [json_name = "preview"];</code>
-     * @return The preview.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString getPreview() {
-      return instance.getPreview();
-    }
-    /**
-     * <code>bytes preview = 24 [json_name = "preview"];</code>
-     * @param value The preview to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPreview(com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setPreview(value);
-      return this;
-    }
-    /**
-     * <code>bytes preview = 24 [json_name = "preview"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPreview() {
-      copyOnWrite();
-      instance.clearPreview();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.v1.ImageFormat preview_format = 25 [json_name = "previewFormat"];</code>
      * @return The enum numeric value on the wire for previewFormat.
      */
@@ -1991,6 +2031,100 @@ public  final class SessionViewerImageView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasMetaText() {
+      return instance.hasMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getMetaText() {
+      return instance.getMetaText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+     */
+    public Builder setMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setMetaText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+     */
+    public Builder setMetaText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setMetaText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+     */
+    public Builder mergeMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeMetaText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text meta_text = 26 [json_name = "metaText"];</code>
+     */
+    public Builder clearMetaText() {  copyOnWrite();
+      instance.clearMetaText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+     */
+    @java.lang.Override
+    public boolean hasUnsyncedNote() {
+      return instance.hasUnsyncedNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getUnsyncedNote() {
+      return instance.getUnsyncedNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+     */
+    public Builder setUnsyncedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setUnsyncedNote(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+     */
+    public Builder setUnsyncedNote(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUnsyncedNote(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+     */
+    public Builder mergeUnsyncedNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeUnsyncedNote(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text unsynced_note = 27 [json_name = "unsyncedNote"];</code>
+     */
+    public Builder clearUnsyncedNote() {  copyOnWrite();
+      instance.clearUnsyncedNote();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionViewerImageView)
   }
   @java.lang.Override
@@ -2030,14 +2164,16 @@ public  final class SessionViewerImageView extends
             "syncState_",
             "width_",
             "height_",
-            "preview_",
             "previewFormat_",
+            "metaText_",
+            "unsyncedNote_",
           };
           java.lang.String info =
-              "\u0000\u0018\u0000\u0001\u0001\u0019\u0018\u0000\u0000\u0000\u0001\u0004\u0002\u0003" +
+              "\u0000\u0019\u0000\u0001\u0001\u001b\u0019\u0000\u0000\u0000\u0001\u0004\u0002\u0003" +
               "\u0003\u0004\u0004\u0002\u0005\f\u0007\u0208\b\u0208\t\u1009\u0000\n\u0208\u000b" +
               "\u0000\f\u0000\r\u0007\u000e\u0208\u000f\u0208\u0010\u0208\u0011\u0208\u0012\u0007" +
-              "\u0013\u0208\u0014\u0208\u0015\f\u0016\u0004\u0017\u0004\u0018\n\u0019\f";
+              "\u0013\u0208\u0014\u0208\u0015\f\u0016\u0004\u0017\u0004\u0019\f\u001a\u1009\u0001" +
+              "\u001b\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

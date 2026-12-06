@@ -327,6 +327,7 @@ func CollectViewerImages(
 	items []*corev1.SessionTimelineItem,
 	refsBySeq map[uint64][]*v1.ImageRef,
 	agentName, machineHome string,
+	headerTitle *corev1.Text,
 ) []*corev1.SessionViewerImageView {
 	var out []*corev1.SessionViewerImageView
 	appendRef := func(
@@ -348,6 +349,27 @@ func CollectViewerImages(
 		dispName := DisplayName(ref.Path)
 		ext := FormatExtension(ref.Format)
 		viewerIdx := int32(len(out))
+		sizeText := SizeText(ref)
+		syncState := ImageSyncState(ref.Sync)
+		hasDisplay := HasDisplayCopy(ref)
+		var metaParts []*corev1.Text
+		if sizeText != "" {
+			metaParts = append(metaParts, text.Plain(sizeText))
+		}
+		if headerTitle != nil {
+			metaParts = append(metaParts, headerTitle)
+		}
+		if ts > 0 {
+			metaParts = append(metaParts, text.Time(ts, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME))
+		}
+		var unsyncedNote *corev1.Text
+		if !hasDisplay || ref.ImageId == "" {
+			if syncState == corev1.SessionImageSyncState_SESSION_IMAGE_SYNC_STATE_NAME_ONLY {
+				unsyncedNote = text.Msg(text.KeyImageNameOnlyNote)
+			} else {
+				unsyncedNote = text.Msg(text.KeyImageOriginalOnComputer)
+			}
+		}
 		out = append(out, &corev1.SessionViewerImageView{
 			ViewerIndex:        viewerIdx,
 			Seq:                seq,
@@ -357,10 +379,10 @@ func CollectViewerImages(
 			ToolTitle:          toolTitle,
 			RevisedPrompt:      revisedPrompt,
 			SourceLabel:        SourceLabel(kind, agentName),
-			SizeText:           SizeText(ref),
+			SizeText:           sizeText,
 			AspectRatio:        AspectRatio(ref),
 			ClampedAspectRatio: ClampedAspectRatio(ref),
-			HasDisplayCopy:     HasDisplayCopy(ref),
+			HasDisplayCopy:     hasDisplay,
 			DisplayName:        dispName,
 			DisplayPath:        dispPath,
 			FileExtension:      ext,
@@ -368,10 +390,12 @@ func CollectViewerImages(
 			InCollapsedGroup:   inCollapsed,
 			DownloadName:       DownloadName(dispName, ext, viewerIdx),
 			ImageId:            ref.ImageId,
-			SyncState:          ImageSyncState(ref.Sync),
+			SyncState:          syncState,
 			Width:              ref.Width,
 			Height:             ref.Height,
 			PreviewFormat:      ref.PreviewFormat,
+			MetaText:           text.JoinLiteral(" · ", metaParts...),
+			UnsyncedNote:       unsyncedNote,
 		})
 	}
 
@@ -495,6 +519,7 @@ func BuildViewerView(
 	eventImageIndex int32,
 	viewerIndex int32,
 	all []*corev1.SessionViewerImageView,
+	refsBySeq map[uint64][]*v1.ImageRef,
 	header *corev1.SessionHeaderView,
 	timelineLoaded bool,
 ) *corev1.SessionImageViewerView {
@@ -528,6 +553,14 @@ func BuildViewerView(
 	out.HasPrev = cur > 0
 	out.HasNext = cur+1 < total
 	out.PositionText = text.Plain(strconv.Itoa(int(cur)+1) + " / " + strconv.Itoa(int(total)))
-	out.CurrentImage = all[cur]
+	curImg := all[cur]
+	out.CurrentImage = curImg
+	if open && curImg != nil {
+		if refs := refsBySeq[curImg.Seq]; int(curImg.EventImageIndex) >= 0 && int(curImg.EventImageIndex) < len(refs) {
+			if ref := refs[curImg.EventImageIndex]; ref != nil && len(ref.Preview) > 0 {
+				out.CurrentPreview = ref.Preview
+			}
+		}
+	}
 	return out
 }

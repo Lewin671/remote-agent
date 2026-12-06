@@ -31,10 +31,10 @@ import {
   type SessionImageViewerView,
   type SessionViewerImageView,
 } from "../gen/remoteagent/core/v1/session_view_pb";
+import type { Text } from "../gen/remoteagent/core/v1/text_pb";
 import { ImageFormat } from "../gen/remoteagent/v1/event_pb";
 import { ChevronLeft, ChevronRight, X } from "../icons";
 import { matchesFormat, mimeOf } from "../imageview";
-import { hhmm } from "../model";
 import { errorText, type ImageResult, type Remote } from "../remote";
 import { saveBlobAsDownload } from "../shared-files";
 import { Exp, GlassButton, useDialogFocus, useEscape } from "../ui";
@@ -45,18 +45,9 @@ export interface ImageAnchor {
   imageIndex: number;
 }
 
-export function viewerImageKey(seq: bigint, imageIndex: number): string {
-  return `${seq}:${imageIndex}`;
-}
-
 /** Opens the session image viewer anchored to an event image; provided by SessionScreenView. */
 export const OpenImage = createContext<(anchor: ImageAnchor) => void>(
   () => undefined,
-);
-
-/** Map of (seq, eventImageIndex) -> Core SessionViewerImageView for chat thumbnails and GenCard. */
-export const ViewerImagesMeta = createContext<ReadonlyMap<string, SessionViewerImageView>>(
-  new Map(),
 );
 
 /** A blob: URL for bytes, made while mounted and revoked after. Made in
@@ -238,26 +229,26 @@ export function GenCard({
   refs,
   seq = 0n,
   prompt,
+  sourceLabel,
 }: {
   refs: readonly SessionImageView[];
   seq?: bigint;
   prompt: string;
+  sourceLabel?: Text;
 }) {
   const open = useContext(OpenImage);
-  const metaMap = useContext(ViewerImagesMeta);
   const [shown, setShown] = useRowExpanded("image-prompt");
+  const heading = renderText(sourceLabel);
   return (
     <>
       {refs.map((r, i) => {
         const anchor = { seq, imageIndex: i };
-        const meta = metaMap.get(viewerImageKey(seq, i));
-        const label = renderText(meta?.sourceLabel) || i18n.t("image.generated");
         const size = r.sizeText;
         return (
           <div key={i} className="gen-card">
             <Pic image={r} className="lg" height={0} onOpen={() => open(anchor)} />
             <div className="meta">
-              <span>{label}{size && ` · ${size}`}</span>
+              <span>{heading}{size && ` · ${size}`}</span>
               {prompt && i === 0 && (
                 <button
                   className="link"
@@ -277,17 +268,12 @@ export function GenCard({
 }
 
 type Load =
-  | {
-      kind:
-        | "idle"
-        | "loading"
-        | "offline"
-        | "error"
-        | "preview-only"
-        | "name-only";
-      error?: string;
-    }
+  | { kind: "idle" | "loading" }
   | ImageResult;
+
+function noteState(caption: string, canRetry = false): Load {
+  return { kind: "note", text: caption, canRetry };
+}
 
 /** Fetches the display copy of the picture shown, once per picture. */
 const NOOP_SUB = () => () => {};
@@ -318,62 +304,37 @@ function useDisplay(
         format: ImageFormat.UNSPECIFIED,
       };
     }
-    return { kind: local.state === AttachmentItemState.FAILED ? "error" : "loading" };
+    return { kind: local.state === AttachmentItemState.FAILED ? "idle" : "loading" };
   }, [local, localBlob]);
   const imageId = img?.imageId ?? "";
-  const sync = img?.syncState ?? SessionImageSyncState.UNSPECIFIED;
   const hasDisplayCopy = !!img?.hasDisplayCopy;
+  const unsyncedCopy = renderText(img?.unsyncedNote);
   useEffect(() => {
     if (local) return;
     if (!img) return;
-    if (sync === SessionImageSyncState.NAME_ONLY) return setState({ kind: "name-only" });
-    if (!hasDisplayCopy || !imageId) return setState({ kind: "preview-only" });
+    if (!hasDisplayCopy || !imageId) return setState(noteState(unsyncedCopy));
     if (!remote) return setState({ kind: "idle" });
     const cached = remote.cachedImage(sid, imageId);
     if (cached) return setState(cached);
-    if (!isOnline) return setState({ kind: "offline" });
+    if (!isOnline) return setState(noteState(i18n.t("image.load_connected")));
     let alive = true;
     setState({ kind: "loading" });
     remote.getImage(sid, imageId).then(
       (res) => alive && setState(res),
       (e) =>
         alive &&
-        setState({
-          kind: host?.viewConnection().connected ? "error" : "offline",
-          error: errorText(e),
-        }),
+        setState(
+          host?.viewConnection().connected
+            ? noteState(i18n.t("image.download_failed_reason", { reason: errorText(e) }), true)
+            : noteState(i18n.t("image.load_connected")),
+        ),
     );
     return () => {
       alive = false;
     };
     // Offline, it waits for the connection and then fetches by itself.
-  }, [remote, host, sid, local ? undefined : imageId, sync, hasDisplayCopy, attempt, isOnline]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [remote, host, sid, local ? undefined : imageId, hasDisplayCopy, unsyncedCopy, attempt, isOnline]); // eslint-disable-line react-hooks/exhaustive-deps
   return localLoad ?? state;
-}
-
-/** What to say over the picture while its display copy is not shown. */
-function loadNote(l: Load): string {
-  switch (l.kind) {
-    case "loading":
-      return "";
-    case "offline":
-      return i18n.t("image.load_connected");
-    case "error":
-      return i18n.t("image.download_retry");
-    case "expired":
-      return i18n.t("image.original_expired");
-    case "missing":
-      return i18n.t("image.original_not_uploaded");
-    case "bad":
-      return l.why ?? i18n.t("image.verification_failed");
-    case "preview-only":
-      return i18n.t("image.original_on_computer");
-    case "name-only":
-      return i18n.t("image.unsynced");
-    case "ok":
-      return "";
-  }
-  return "";
 }
 
 /** The viewer: Core-driven session pictures (via SessionImageViewerView),
@@ -382,8 +343,6 @@ export function ImageViewer({
   remote,
   sid = "",
   viewer,
-  previewRef,
-  title = "",
   wide,
   onNavigate,
   onClose,
@@ -396,8 +355,6 @@ export function ImageViewer({
   remote?: Remote;
   sid?: string;
   viewer?: SessionImageViewerView;
-  previewRef?: SessionImageView;
-  title?: string;
   wide: boolean;
   onNavigate?: (delta: number) => void;
   onClose: () => void;
@@ -440,7 +397,14 @@ export function ImageViewer({
     ? { kind: "ok", blob: sharedFile.blob, width: 0, height: 0, format: ImageFormat.UNSPECIFIED }
     : fetched;
   const full = useObjectUrl(load.kind === "ok" ? load.blob : undefined);
-  const preview = usePreview(previewRef ?? img);
+  const unavailable = !local && load.kind === "note" ? load : undefined;
+  const status = unavailable?.text ?? "";
+  const retryable = !!unavailable?.canRetry;
+  const preview = usePreview(
+    viewer?.currentPreview.length && img
+      ? { preview: viewer.currentPreview, previewFormat: img.previewFormat }
+      : undefined,
+  );
 
   const step = (d: number) => {
     if (d < 0 && !hasPrev) return;
@@ -543,8 +507,6 @@ export function ImageViewer({
       setNote(i18n.t("image.copy_failed", { reason: errorText(e) }));
     }
   };
-  const status = local ? "" : loadNote(load);
-  const retryable = load.kind === "error";
   const draftActions = local && draftViewer && (
     <>
       {local.canRetry && onDraftRetry && (
@@ -606,8 +568,7 @@ export function ImageViewer({
       )}
     </div>
   );
-  const tsMs = img ? Number(img.timestampMs) : 0;
-  const metaTail = [img?.sizeText ?? "", title, tsMs ? hhmm(tsMs) : ""].filter(Boolean).join(" · ");
+  const metaTail = renderText(img?.metaText);
   const info = (() => {
     if (sharedFile) {
       return (
@@ -772,7 +733,6 @@ export function DraftImageViewer({
 }) {
   return (
     <ImageViewer
-      title={i18n.t("image.draft")}
       wide={matchMedia("(min-width: 900px)").matches}
       draftViewer={viewer}
       attachments={attachments}

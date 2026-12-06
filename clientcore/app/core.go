@@ -297,11 +297,11 @@ func (c *Core) decorateEffects(
 		return
 	}
 	screens.DecorateSecurityEffects(effects, workflowMeta, notifyOutcomes, bootErr, nowMs)
-	decorateSessionImageEffects(effects)
+	decorateSessionImageEffects(effects, c.m.state.World.Connection == lists.ConnConnected)
 	decorateTerminalStateEffects(effects)
 }
 
-func decorateSessionImageEffects(effects []*corev1.Effect) {
+func decorateSessionImageEffects(effects []*corev1.Effect, connected bool) {
 	for _, eff := range effects {
 		img := eff.GetMedia().GetSessionImageLoaded()
 		if img == nil {
@@ -313,35 +313,55 @@ func decorateSessionImageEffects(effects []*corev1.Effect) {
 			}
 			continue
 		}
-		if img.ErrorText != nil {
-			continue
-		}
 		switch img.Status {
+		case corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_EXPIRED:
+			img.NoteText = text.Msg(text.KeyImageOriginalExpired)
+			img.CanRetry = false
+		case corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_MISSING:
+			img.NoteText = text.Msg(text.KeyImageOriginalNotUploaded)
+			img.CanRetry = false
 		case corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_BAD:
-			switch {
-			case img.RetiredHistory || img.ErrorCode == "retired_history":
-				img.ErrorText = text.Msg(text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan)
-			case img.ErrorCode == "format_mismatch":
-				img.ErrorText = text.Msg(text.KeyErrorsImageContentDoesNotMatchItsFormat)
-			case img.ErrorCode == "lease":
-				img.ErrorText = text.Msg(text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew)
-			case img.ErrorCode == "unavailable":
-				img.ErrorText = text.Msg(text.KeyErrorsWaitingForTheOwningComputerToUpdateTheCurrentRemote)
-			default:
-				img.ErrorText = text.Msg(text.KeyErrorsInvalidCiphertextSignatureKeyOrContentVerificationFailed)
+			if img.ErrorText == nil {
+				switch {
+				case img.RetiredHistory || img.ErrorCode == "retired_history":
+					img.ErrorText = text.Msg(text.KeyErrorsThisHistoryUsesAnOldEncryptionFormatAndCan)
+				case img.ErrorCode == "format_mismatch":
+					img.ErrorText = text.Msg(text.KeyErrorsImageContentDoesNotMatchItsFormat)
+				case img.ErrorCode == "lease":
+					img.ErrorText = text.Msg(text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew)
+				case img.ErrorCode == "unavailable":
+					img.ErrorText = text.Msg(text.KeyErrorsWaitingForTheOwningComputerToUpdateTheCurrentRemote)
+				default:
+					img.ErrorText = text.Msg(text.KeyErrorsInvalidCiphertextSignatureKeyOrContentVerificationFailed)
+				}
 			}
-		case corev1.SessionImageLoadStatus_SESSION_IMAGE_LOAD_STATUS_ERROR:
-			switch img.ErrorCode {
-			case "not_found":
-				img.ErrorText = text.Msg(text.KeyCommonCannotFindThisSession)
-			case "deadline_exceeded", "timeout":
-				img.ErrorText = text.Msg(text.KeyErrorsConnectionTimedOut)
-			case "network", "unavailable", "unresolved_host":
-				img.ErrorText = text.Msg(text.KeyConnectionNoServer)
-			case "unauthenticated", "permission_denied":
-				img.ErrorText = text.Msg(text.KeyErrorsTheServerDoesNotRecognizeThisDeviceItMay)
-			default:
-				img.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
+			if img.RetiredHistory || img.ErrorCode == "retired_history" {
+				img.NoteText = img.ErrorText
+			} else {
+				img.NoteText = text.Msg(text.KeyImageVerifyFailedReason, text.ArgText("reason", img.ErrorText))
+			}
+			img.CanRetry = false
+		default:
+			if img.ErrorText == nil {
+				switch img.ErrorCode {
+				case "not_found":
+					img.ErrorText = text.Msg(text.KeyCommonCannotFindThisSession)
+				case "deadline_exceeded", "timeout":
+					img.ErrorText = text.Msg(text.KeyErrorsConnectionTimedOut)
+				case "network", "unavailable", "unresolved_host":
+					img.ErrorText = text.Msg(text.KeyConnectionNoServer)
+				case "unauthenticated", "permission_denied":
+					img.ErrorText = text.Msg(text.KeyErrorsTheServerDoesNotRecognizeThisDeviceItMay)
+				default:
+					img.ErrorText = text.Msg(text.KeyErrorsCommandFailed)
+				}
+			}
+			if !connected {
+				img.NoteText = text.Msg(text.KeyImageLoadConnected)
+				img.CanRetry = false
+			} else {
+				img.NoteText = text.Msg(text.KeyImageDownloadFailedReason, text.ArgText("reason", img.ErrorText))
+				img.CanRetry = true
 			}
 		}
 	}

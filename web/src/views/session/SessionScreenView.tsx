@@ -9,10 +9,7 @@ import {
   SessionDockKind,
   SessionSimpleCommandKind,
   SharedFileWebPreviewKind,
-  type SessionImageView,
   type SessionSharedFileItem,
-  type SessionTimelineItem,
-  type SessionViewerImageView,
   type SessionViewModel,
 } from "../../gen/remoteagent/core/v1/session_view_pb";
 import { ApprovalMode, SendMode } from "../../gen/remoteagent/v1/event_pb";
@@ -21,7 +18,7 @@ import { type Remote } from "../../remote";
 import { saveBlobAsDownload } from "../../shared-files";
 import { ConnBar } from "../../ui";
 import { getView, setView } from "../../view";
-import { OpenImage, ViewerImagesMeta, viewerImageKey, type ImageAnchor } from "../Images";
+import { OpenImage, type ImageAnchor } from "../Images";
 import { ScheduleStrip } from "../pages";
 import { SharedFileViewContext, type SharedFilePreviewTarget } from "../SharedFiles";
 import { SessionChatColumn } from "./SessionChatColumn";
@@ -278,45 +275,6 @@ export function SessionScreenView({
 
   const [viewingShared, setViewingShared] = useState<SharedFilePreviewTarget | undefined>(undefined);
   const items = timeline?.items ?? EMPTY_ITEMS;
-  const viewerImages = timeline?.viewerImages;
-  const viewerMetaByKey = useMemo(() => {
-    const map = new Map<string, SessionViewerImageView>();
-    for (const v of viewerImages ?? []) {
-      map.set(viewerImageKey(v.seq, v.eventImageIndex), v);
-    }
-    return map;
-  }, [viewerImages]);
-  const previewRefsByKey = useMemo(() => {
-    const map = new Map<string, SessionImageView>();
-    const visit = (list: readonly SessionTimelineItem[]) => {
-      for (const item of list) {
-        switch (item.kind.case) {
-          case "userMessage":
-            item.kind.value.imageViews.forEach((ref, i) => map.set(viewerImageKey(item.seq, i), ref));
-            break;
-          case "toolCall": {
-            const seq = item.kind.value.seq || item.seq;
-            item.kind.value.imageViews.forEach((ref, i) => map.set(viewerImageKey(seq, i), ref));
-            break;
-          }
-          case "toolGroup":
-            for (const call of item.kind.value.calls) {
-              const seq = call.seq || item.seq;
-              call.imageViews.forEach((ref, i) => map.set(viewerImageKey(seq, i), ref));
-            }
-            break;
-          case "generatedImages":
-            item.kind.value.imageViews.forEach((ref, i) => map.set(viewerImageKey(item.seq, i), ref));
-            break;
-          case "quietScheduledGroup":
-            visit(item.kind.value.items);
-            break;
-        }
-      }
-    };
-    visit(items);
-    return map;
-  }, [items]);
   const openImage = useCallback(
     (anchor: ImageAnchor) => {
       onOpenImageViewer?.(anchor);
@@ -324,9 +282,6 @@ export function SessionScreenView({
     [onOpenImageViewer],
   );
   const imageViewer = vm.imageViewer;
-  const currentViewerPreview = imageViewer?.currentImage
-    ? previewRefsByKey.get(viewerImageKey(imageViewer.currentImage.seq, imageViewer.currentImage.eventImageIndex))
-    : undefined;
 
   const openSharedFile = useCallback((file: SessionSharedFileItem, blob: Blob) => {
     if (
@@ -457,8 +412,7 @@ export function SessionScreenView({
 
   return (
     <SharedFileViewContext.Provider value={sharedFileCtx}>
-      <ViewerImagesMeta.Provider value={viewerMetaByKey}>
-        <OpenImage.Provider value={openImage}>
+      <OpenImage.Provider value={openImage}>
           <div className={"session" + (tab === "term" && !wide ? " termmode" : "")} ref={rootRef}>
             <SessionHeader
               header={header}
@@ -563,7 +517,6 @@ export function SessionScreenView({
               sid={sid}
               header={header}
               actions={actions}
-              title={title}
               wide={wide}
               remote={remote}
               go={go}
@@ -581,7 +534,6 @@ export function SessionScreenView({
               onCloseDirect={closeDirect}
               directBtnRef={directBtnRef}
               imageViewer={imageViewer}
-              currentViewerPreview={currentViewerPreview}
               viewingShared={viewingShared}
               onCloseViewingShared={() => setViewingShared(undefined)}
               onSimpleCommand={onSimpleCommand}
@@ -595,7 +547,6 @@ export function SessionScreenView({
             />
           </div>
         </OpenImage.Provider>
-      </ViewerImagesMeta.Provider>
     </SharedFileViewContext.Provider>
   );
 }

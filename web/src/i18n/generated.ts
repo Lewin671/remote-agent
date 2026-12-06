@@ -400,7 +400,7 @@ export interface MessageArgs {
   "image.convert_failed": { [name: string]: never };
   "image.copy_failed": { reason: string };
   "image.count": { count: number };
-  "image.download_retry": { [name: string]: never };
+  "image.download_failed_reason": { reason: string };
   "image.draft": { [name: string]: never };
   "image.generated": { [name: string]: never };
   "image.generated_by": { agent: string };
@@ -411,6 +411,7 @@ export interface MessageArgs {
   "image.image_exceeds_20_mb_turn_off_original_and_send": { [name: string]: never };
   "image.load_connected": { [name: string]: never };
   "image.more": { count: number };
+  "image.name_only_note": { [name: string]: never };
   "image.named": { name: string };
   "image.next": { [name: string]: never };
   "image.numbered": { index: number };
@@ -442,7 +443,7 @@ export interface MessageArgs {
   "image.uploaded": { [name: string]: never };
   "image.uploading": { [name: string]: never };
   "image.user_source": { [name: string]: never };
-  "image.verification_failed": { [name: string]: never };
+  "image.verify_failed_reason": { reason: string };
   "image.view": { [name: string]: never };
   "image.viewer_empty": { [name: string]: never };
   "list_state.agent_asking": { agent: string };
@@ -2389,7 +2390,7 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
-  "image.download_retry": "没能下载 · 点按重试",
+  "image.download_failed_reason": "没能下载：{reason} · 点按重试",
   "image.draft": "待发送的图片",
   "image.generated": "生成的图片",
   "image.generated_by": "{agent} 生成的图片",
@@ -2405,6 +2406,7 @@ export const defaultMessages = {
     },
     "plural": "count"
   },
+  "image.name_only_note": "图片没有同步：只有文件名，原图在电脑上",
   "image.named": "图片 {name}",
   "image.next": "下一张",
   "image.numbered": "图片 {index}",
@@ -2446,7 +2448,7 @@ export const defaultMessages = {
   "image.uploaded": "已传到电脑",
   "image.uploading": "正在传到电脑",
   "image.user_source": "用户发送或粘贴的图",
-  "image.verification_failed": "图片校验失败，没有显示",
+  "image.verify_failed_reason": "图片校验失败：{reason}",
   "image.view": "查看图片",
   "image.viewer_empty": "没有图片",
   "list_state.agent_asking": "{agent} 在问你",

@@ -832,6 +832,7 @@ message SessionGeneratedImagesItem {
   reserved 2;
   reserved "images";
   string revised_prompt = 1;
+  Text source_label = 3;
   repeated SessionImageView image_views = 20;
 }
 
@@ -843,8 +844,8 @@ enum SessionImageSourceKind {
 }
 
 message SessionViewerImageView {
-  reserved 6;
-  reserved "ref";
+  reserved 6, 24;
+  reserved "ref", "preview";
   int32 viewer_index = 1;
   uint64 seq = 2;
   int32 event_image_index = 3;
@@ -868,8 +869,9 @@ message SessionViewerImageView {
   SessionImageSyncState sync_state = 21;
   int32 width = 22;
   int32 height = 23;
-  bytes preview = 24;
   remoteagent.v1.ImageFormat preview_format = 25;
+  Text meta_text = 26;
+  Text unsynced_note = 27;
 }
 
 message SessionImageViewerView {
@@ -881,6 +883,8 @@ message SessionImageViewerView {
   Text position_text = 6;
   SessionViewerImageView current_image = 7;
   Text empty_text = 8;
+  // Embedded 320px preview bytes for current_image only, populated solely while open == true.
+  bytes current_preview = 9;
 }
 
 message SessionAsyncQuestionItem {

@@ -123,7 +123,13 @@ fun Thumb(image: SessionImageView, modifier: Modifier, more: Int = 0, onClick: (
 
 /** A generated image: its own card across the chat, with the prompt the CLI rewrote behind 提示词. */
 @Composable
-fun GeneratedCard(rowKey: String, images: List<SessionImageView>, prompt: String, onOpen: (Int) -> Unit) {
+fun GeneratedCard(
+    rowKey: String,
+    images: List<SessionImageView>,
+    prompt: String,
+    sourceLabel: String = "",
+    onOpen: (Int) -> Unit,
+) {
     val copy = uiText()
     val p = pal
     var open by rememberSaveable(rowKey) { mutableStateOf(false) }
@@ -138,8 +144,8 @@ fun GeneratedCard(rowKey: String, images: List<SessionImageView>, prompt: String
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val r = images.firstOrNull()
-                val size = r?.sizeText?.takeIf { it.isNotEmpty() }?.let { " · $it" }.orEmpty()
-                Text(copy(UiMessages.imageAndroidGeneratedSize(size = size)), Modifier.weight(1f), style = T.s13, color = p.ink2)
+                val caption = listOf(sourceLabel, r?.sizeText.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · ")
+                Text(caption, Modifier.weight(1f), style = T.s13, color = p.ink2)
                 if (prompt.isNotEmpty()) Box(Modifier.clickable { open = !open }.padding(6.dp)) { ArrowText(copy(UiMessages.imagePrompt()), p.blue, T.s13, down = !open, up = open) }
             }
             if (open) Text(prompt, style = T.s15, color = p.ink)

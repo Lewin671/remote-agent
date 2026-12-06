@@ -23,6 +23,17 @@ public interface SessionGeneratedImagesItemOrBuilder extends
       getRevisedPromptBytes();
 
   /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   * @return Whether the sourceLabel field is set.
+   */
+  boolean hasSourceLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text source_label = 3 [json_name = "sourceLabel"];</code>
+   * @return The sourceLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSourceLabel();
+
+  /**
    * <code>repeated .remoteagent.core.v1.SessionImageView image_views = 20 [json_name = "imageViews"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.SessionImageView> 

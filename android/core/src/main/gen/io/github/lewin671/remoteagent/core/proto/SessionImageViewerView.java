@@ -15,6 +15,7 @@ public  final class SessionImageViewerView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.SessionImageViewerView)
     SessionImageViewerViewOrBuilder {
   private SessionImageViewerView() {
+    currentPreview_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int OPEN_FIELD_NUMBER = 1;
@@ -289,6 +290,45 @@ public  final class SessionImageViewerView extends
   private void clearEmptyText() {
     emptyText_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int CURRENT_PREVIEW_FIELD_NUMBER = 9;
+  private com.google.protobuf.ByteString currentPreview_;
+  /**
+   * <pre>
+   * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+   * </pre>
+   *
+   * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+   * @return The currentPreview.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getCurrentPreview() {
+    return currentPreview_;
+  }
+  /**
+   * <pre>
+   * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+   * </pre>
+   *
+   * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+   * @param value The currentPreview to set.
+   */
+  private void setCurrentPreview(com.google.protobuf.ByteString value) {
+    java.lang.Class<?> valueClass = value.getClass();
+  
+    currentPreview_ = value;
+  }
+  /**
+   * <pre>
+   * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+   * </pre>
+   *
+   * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+   */
+  private void clearCurrentPreview() {
+
+    currentPreview_ = getDefaultInstance().getCurrentPreview();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionImageViewerView parseFrom(
@@ -669,6 +709,46 @@ public  final class SessionImageViewerView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+     * </pre>
+     *
+     * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+     * @return The currentPreview.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getCurrentPreview() {
+      return instance.getCurrentPreview();
+    }
+    /**
+     * <pre>
+     * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+     * </pre>
+     *
+     * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+     * @param value The currentPreview to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCurrentPreview(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setCurrentPreview(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+     * </pre>
+     *
+     * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCurrentPreview() {
+      copyOnWrite();
+      instance.clearCurrentPreview();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionImageViewerView)
   }
   @java.lang.Override
@@ -694,10 +774,11 @@ public  final class SessionImageViewerView extends
             "positionText_",
             "currentImage_",
             "emptyText_",
+            "currentPreview_",
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0000\u0000\u0001\u0007\u0002\u0004\u0003\u0004" +
-              "\u0004\u0007\u0005\u0007\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0007\u0002\u0004\u0003\u0004" +
+              "\u0004\u0007\u0005\u0007\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002\t\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

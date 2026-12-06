@@ -72,4 +72,14 @@ public interface SessionImageViewerViewOrBuilder extends
    * @return The emptyText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getEmptyText();
+
+  /**
+   * <pre>
+   * Embedded 320px preview bytes for current_image only, populated solely while open == true.
+   * </pre>
+   *
+   * <code>bytes current_preview = 9 [json_name = "currentPreview"];</code>
+   * @return The currentPreview.
+   */
+  com.google.protobuf.ByteString getCurrentPreview();
 }

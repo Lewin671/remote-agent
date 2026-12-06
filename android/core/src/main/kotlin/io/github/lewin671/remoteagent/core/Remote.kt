@@ -1226,9 +1226,7 @@ class Remote(
 
     sealed interface ImageResult {
         class Loaded(val payload: ImagePayload) : ImageResult
-        data object Expired : ImageResult
-        data object Missing : ImageResult
-        data class Corrupt(val why: MessageText) : ImageResult
+        data class Unavailable(val note: MessageText, val canRetry: Boolean) : ImageResult
     }
 
     suspend fun image(sid: String, imageId: String): ImageResult = withContext(dispatcher) {
@@ -1241,37 +1239,21 @@ class Remote(
             cachedEnvelope = cachedBytes,
             machineId = sessionMachineId(sid),
         )
-        when (res.status) {
-            SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK -> {
-                if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
-                    val envBytes = res.cacheEnvelopeBytes.toByteArray()
-                    enqueueCacheOp { runCatching { cache?.putImage(cacheKey, envBytes) } }
-                }
-                ImageResult.Loaded(
-                    ImagePayload.newBuilder()
-                        .setFormat(res.format)
-                        .setWidth(res.width)
-                        .setHeight(res.height)
-                        .setData(res.data)
-                        .build(),
-                )
+        if (res.status == SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_OK) {
+            if (!closed && !res.cacheEnvelopeBytes.isEmpty) {
+                val envBytes = res.cacheEnvelopeBytes.toByteArray()
+                enqueueCacheOp { runCatching { cache?.putImage(cacheKey, envBytes) } }
             }
-            SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_MISSING -> ImageResult.Missing
-            SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_EXPIRED -> ImageResult.Expired
-            SessionImageLoadStatus.SESSION_IMAGE_LOAD_STATUS_BAD -> {
-                val msg = when {
-                    res.retiredHistory -> RETIRED_HISTORY_ERROR
-                    res.hasErrorText() -> coreTextToMessageText(res.errorText)
-                    else -> UiMessages.errorsInvalidCiphertextSignatureKeyOrContentVerificationFailed().messageText()
-                }
-                ImageResult.Corrupt(msg)
-            }
-            else -> {
-                val code = res.errorCode.ifEmpty { "unavailable" }
-                val msg = if (res.hasErrorText()) coreTextToMessageText(res.errorText)
-                else code.messageText()
-                throw CommandException(code, msg)
-            }
+            ImageResult.Loaded(
+                ImagePayload.newBuilder()
+                    .setFormat(res.format)
+                    .setWidth(res.width)
+                    .setHeight(res.height)
+                    .setData(res.data)
+                    .build(),
+            )
+        } else {
+            ImageResult.Unavailable(coreTextToMessageText(res.noteText), res.canRetry)
         }
     }
 

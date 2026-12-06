@@ -51,13 +51,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.google.protobuf.ByteString
-import io.github.lewin671.remoteagent.core.RETIRED_HISTORY_ERROR
+import io.github.lewin671.remoteagent.core.MessageText
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.messageText
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
-import io.github.lewin671.remoteagent.core.proto.SessionImageSyncState
-import io.github.lewin671.remoteagent.core.proto.SessionImageView
-import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionViewerImageView
 import io.github.lewin671.remoteagent.proto.ImageFormat
@@ -78,17 +76,7 @@ sealed interface Big {
         val format: ImageFormat,
     ) : Big
 
-    /** The event says there is no display copy. */
-    data object NotSynced : Big
-
-    data object Expired : Big
-
-    /** Never fetched and no connection to fetch it. */
-    data object Offline : Big
-
-    data class Failed(val why: String) : Big
-
-    data class Corrupt(val why: io.github.lewin671.remoteagent.core.MessageText) : Big
+    data class Note(val text: MessageText, val canRetry: Boolean) : Big
 }
 
 /**
@@ -129,7 +117,6 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
     )
     val all = vm.timeline.viewerImagesList
     val viewer = vm.imageViewer
-    val previewsById = remember(vm.timeline.itemsList) { indexPreviewsById(vm.timeline.itemsList) }
 
     val start = remember(all.size, viewer.open, viewer.currentIndex, seq, index) {
         when {
@@ -142,12 +129,10 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
         }
     }
 
-    val emptyNote = when {
-        viewer.hasEmptyText() -> uiText(viewer.emptyText)
-        !vm.header.found && (vm.header.missing || (vm.header.sessionsListed && vm.header.hasMissingText())) ->
-            uiText(vm.header.missingText).ifEmpty { copy(UiMessages.commonCannotFindThisSession()) }
-        else -> copy(UiMessages.projectsReadingDirectory())
-    }
+    val emptyNote = if (viewer.hasEmptyText()) uiText(viewer.emptyText) else copy(UiMessages.commonLoading())
+
+    fun previewFor(page: Int): ByteString =
+        if (viewer.open && page == viewer.currentIndex) viewer.currentPreview else ByteString.EMPTY
 
     PagedImageViewer(
         count = all.size,
@@ -173,7 +158,7 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
                 remote = remote,
                 sid = sid,
                 img = cur,
-                previewBytes = previewsById[cur.imageId] ?: cur.preview,
+                previewBytes = previewFor(page),
                 online = vm.header.connState == CoreConnState.CONN_STATE_CONNECTED,
             )
         },
@@ -194,37 +179,13 @@ fun ImageViewer(sid: String, seq: Long, index: Int) {
                     overflow = TextOverflow.MiddleEllipsis,
                 )
             }
-            val title = uiText(vm.header.title)
-            val meta = listOfNotNull(cur.sizeText.ifEmpty { null }, title.ifEmpty { null }).joinToString(" · ")
+            val meta = if (cur.hasMetaText()) uiText(cur.metaText) else ""
             if (meta.isNotEmpty()) {
                 Text(meta, color = Color(0xFFB9BFC6), style = T.s13)
             }
-            ViewerActions(remote, sid, cur, previewsById[cur.imageId] ?: cur.preview)
+            ViewerActions(remote, sid, cur, previewFor(page))
         },
     )
-}
-
-private fun indexPreviewsById(items: List<SessionTimelineItem>): Map<String, ByteString> = buildMap {
-    fun record(images: List<SessionImageView>) {
-        for (img in images) {
-            if (img.imageId.isNotEmpty() && !img.preview.isEmpty) {
-                put(img.imageId, img.preview)
-            }
-        }
-    }
-    fun visit(list: List<SessionTimelineItem>) {
-        for (item in list) {
-            when (item.kindCase) {
-                SessionTimelineItem.KindCase.USER_MESSAGE -> record(item.userMessage.imageViewsList)
-                SessionTimelineItem.KindCase.TOOL_CALL -> record(item.toolCall.imageViewsList)
-                SessionTimelineItem.KindCase.TOOL_GROUP -> item.toolGroup.callsList.forEach { record(it.imageViewsList) }
-                SessionTimelineItem.KindCase.GENERATED_IMAGES -> record(item.generatedImages.imageViewsList)
-                SessionTimelineItem.KindCase.QUIET_SCHEDULED_GROUP -> visit(item.quietScheduledGroup.itemsList)
-                else -> Unit
-            }
-        }
-    }
-    visit(items)
 }
 
 /** The same full-screen paging/close controls for message and draft images. */
@@ -233,7 +194,7 @@ internal fun PagedImageViewer(
     count: Int,
     start: Int,
     onClose: () -> Unit,
-    empty: String = uiText(UiMessages.imageAndroidEmpty()),
+    empty: String = uiText(UiMessages.imageViewerEmpty()),
     syncedPage: Int? = null,
     onPageSettled: ((Int) -> Unit)? = null,
     positionLabel: (@Composable (Int) -> String)? = null,
@@ -312,11 +273,13 @@ private fun ViewerPage(
     online: Boolean,
 ) {
     val copy = uiText()
-    val preview = rememberPreviewBytes(img.imageId.ifEmpty { img.displayName }, previewBytes)
-    var big by remember(img.imageId, img.hasDisplayCopy) { mutableStateOf<Big>(Big.Loading) }
+    val previewKey = img.imageId.ifEmpty { img.seq.toString() + ":" + img.eventImageIndex }
+    val preview = rememberPreviewBytes(previewKey, previewBytes)
+    val unsyncedCopy = if (img.hasUnsyncedNote()) uiText(img.unsyncedNote) else ""
+    var big by remember(img.imageId, img.hasDisplayCopy, img.seq, img.eventImageIndex) { mutableStateOf<Big>(Big.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(img.imageId, img.hasDisplayCopy, attempt, online) {
-        big = load(remote, sid, img, online)
+    LaunchedEffect(img.imageId, img.hasDisplayCopy, unsyncedCopy, attempt, online) {
+        big = load(remote, sid, img, unsyncedCopy, online)
     }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val b = big
@@ -324,27 +287,17 @@ private fun ViewerPage(
         val label = img.displayName.ifEmpty { img.displayPath.ifEmpty { copy(UiMessages.imageTitle()) } }
         if (bmp != null) ViewerBitmap(bmp, label)
         else Text(label, color = Color.White)
-        val note = when (b) {
-            Big.Loading -> null
-            is Big.Ready -> null
-            Big.NotSynced ->
-                if (img.syncState == SessionImageSyncState.SESSION_IMAGE_SYNC_STATE_NAME_ONLY) copy(UiMessages.imageAndroidNameOnly())
-                else copy(UiMessages.imageOriginalOnComputer())
-            Big.Expired -> copy(UiMessages.imageOriginalExpired())
-            Big.Offline -> copy(UiMessages.imageLoadConnected())
-            is Big.Failed -> copy(UiMessages.imageAndroidDownloadRetry(reason = b.why))
-            is Big.Corrupt -> if (b.why === RETIRED_HISTORY_ERROR) uiText(b.why) else copy(UiMessages.imageAndroidVerifyFailed(reason = uiText(b.why)))
-        }
         if (b == Big.Loading) {
             Spinner(Color.White, Modifier.align(Alignment.Center), size = 32.dp, stroke = 3.dp)
         }
-        if (note != null) {
+        val renderedNote = if (b is Big.Note) uiText(b.text) else ""
+        if (b is Big.Note && renderedNote.isNotEmpty()) {
             Text(
-                note,
+                renderedNote,
                 Modifier.align(Alignment.TopCenter)
                     .padding(top = 72.dp)
                     .background(Color(0xCC000000), Radii.Pill)
-                    .clickable(enabled = b is Big.Failed || b == Big.Offline) { attempt++ }
+                    .clickable(enabled = b.canRetry) { attempt++ }
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 color = Color.White,
                 style = T.s15,
@@ -374,28 +327,39 @@ internal fun ViewerBitmap(bitmap: ImageBitmap, label: String) {
     )
 }
 
-private suspend fun load(remote: Remote, sid: String, img: SessionViewerImageView, online: Boolean): Big {
-    if (!img.hasDisplayCopy || img.imageId.isEmpty()) return Big.NotSynced
-    ViewerImages.get(remote, "$sid/${img.imageId}")?.let { return it }
+private suspend fun load(
+    remote: Remote,
+    sid: String,
+    img: SessionViewerImageView,
+    unsyncedCopy: String,
+    online: Boolean,
+): Big {
+    val cacheKey = "$sid/${img.imageId}"
+    if (!img.hasDisplayCopy || img.imageId.isEmpty()) return Big.Note(unsyncedCopy.messageText(), canRetry = false)
+    ViewerImages.get(remote, cacheKey)?.let { return it }
     return try {
         when (val r = remote.image(sid, img.imageId)) {
             is Remote.ImageResult.Loaded -> {
                 val bytes = r.payload.data.toByteArray()
                 val bmp = withContext(Dispatchers.Default) {
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                } ?: return Big.Corrupt(io.github.lewin671.remoteagent.core.MessageText.Message(UiMessages.imageAndroidCannotDecodeImage()))
+                } ?: return Big.Note(
+                    MessageText.Computed { resolve ->
+                        resolve(UiMessages.imageVerifyFailedReason(reason = resolve(UiMessages.imageAndroidCannotDecodeImage())))
+                    },
+                    canRetry = false,
+                )
                 Big.Ready(bmp.asImageBitmap(), bytes, r.payload.format).also {
-                    ViewerImages.put(remote, "$sid/${img.imageId}", it)
+                    ViewerImages.put(remote, cacheKey, it)
                 }
             }
-            Remote.ImageResult.Expired -> Big.Expired
-            Remote.ImageResult.Missing -> Big.NotSynced
-            is Remote.ImageResult.Corrupt -> Big.Corrupt(r.why)
+            is Remote.ImageResult.Unavailable -> Big.Note(r.note, r.canRetry)
         }
     } catch (e: kotlin.coroutines.cancellation.CancellationException) {
         throw e
     } catch (e: Exception) {
-        if (!online) Big.Offline else Big.Failed(displayError(e))
+        if (!online) Big.Note(UiMessages.imageLoadConnected().messageText(), canRetry = false)
+        else Big.Note(UiMessages.imageDownloadFailedReason(reason = displayError(e)).messageText(), canRetry = true)
     }
 }
 

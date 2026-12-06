@@ -2827,13 +2827,23 @@ export class DemoRemote extends Remote {
     if (cached) return cached;
     await this.pause(900);
     if (!getCoreHost(this).viewConnection().connected)
-      throw new CommandError("unavailable", "和服务器断线了");
-    if (imageId.startsWith("exp-")) return { kind: "expired" as const };
-    if (imageId.startsWith("bad-")) return { kind: "bad" as const };
+      return { kind: "note" as const, text: t("image.load_connected"), canRetry: false };
+    if (imageId.startsWith("exp-"))
+      return { kind: "note" as const, text: t("image.original_expired"), canRetry: false };
+    if (imageId.startsWith("bad-"))
+      return {
+        kind: "note" as const,
+        text: t("image.verify_failed_reason", { reason: t("errors.invalid_ciphertext_signature_key_or_content_verification_failed") }),
+        canRetry: false,
+      };
     const n = (this.attempts.get(imageId) ?? 0) + 1;
     this.attempts.set(imageId, n);
     if (imageId.startsWith("fail-") && n === 1)
-      throw new CommandError("unavailable", "连接超时");
+      return {
+        kind: "note" as const,
+        text: t("image.download_failed_reason", { reason: t("errors.connection_timed_out") }),
+        canRetry: true,
+      };
     const l = looks.get(imageId) ?? { look: "web" as Look, w: 1600, h: 1000 };
     const scale = Math.min(1, 2048 / Math.max(l.w, l.h));
     const bytes = await draw(
@@ -2841,7 +2851,8 @@ export class DemoRemote extends Remote {
       Math.round(l.w * scale),
       Math.round(l.h * scale),
     );
-    if (!bytes) return { kind: "missing" as const };
+    if (!bytes)
+      return { kind: "note" as const, text: t("image.original_not_uploaded"), canRetry: false };
     const out = {
       kind: "ok" as const,
       blob: new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "image/png" }),

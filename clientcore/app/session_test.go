@@ -2380,11 +2380,6 @@ func TestSessionImageViewerOutOfWindowAnchorAndNavigation(t *testing.T) {
 	if len(s1.GetTimeline().GetViewerImages()) != 3 {
 		t.Fatalf("expected all 3 session viewer_images despite Limit=2 window, got %d", len(s1.GetTimeline().GetViewerImages()))
 	}
-	for _, vi := range s1.GetTimeline().GetViewerImages() {
-		if len(vi.GetPreview()) != 0 {
-			t.Fatalf("viewer image %s still carries preview bytes", vi.GetImageId())
-		}
-	}
 	if iv := s1.GetImageViewer(); !iv.GetOpen() || iv.GetCurrentIndex() != 2 || iv.GetCurrentImage().GetImageId() != "img3" {
 		t.Fatalf("expected navigate from out-of-window seq=2 (+1) before View to land on index 2 (img3), got %+v", iv)
 	}

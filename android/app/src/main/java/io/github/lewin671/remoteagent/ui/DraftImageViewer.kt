@@ -58,7 +58,7 @@ internal fun DraftImageViewer(
                     else -> ""
                 }
             },
-            empty = if (viewer.hasEmptyText()) uiText(viewer.emptyText) else uiText(UiMessages.imageAndroidEmpty()),
+            empty = if (viewer.hasEmptyText()) uiText(viewer.emptyText) else uiText(UiMessages.imageViewerEmpty()),
             picture = { index -> key(images[index].itemId) { DraftViewerPage(images[index]) } },
             info = { index ->
                 val img = images[index]

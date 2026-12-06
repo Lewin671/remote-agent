@@ -426,13 +426,9 @@
     <string name="image_add" formatted="false">"添加图片"</string>
     <string name="image_android_cannot_decode_image" formatted="false">"解不出图片"</string>
     <string name="image_android_could_not_save_image_cache" formatted="false">"没能保存图片缓存"</string>
-    <string name="image_android_download_retry">"没能下载：%1$s · 点按重试"</string>
-    <string name="image_android_empty" formatted="false">"没有图片"</string>
-    <string name="image_android_generated_size">"生成的图片%1$s"</string>
     <string name="image_android_gif_contains_an_unrecognized_block" formatted="false">"GIF 里有认不出的块"</string>
     <string name="image_android_gif_is_truncated" formatted="false">"GIF 被截断"</string>
     <string name="image_android_image_has_no_dimensions" formatted="false">"图片没有尺寸"</string>
-    <string name="image_android_name_only" formatted="false">"图片没有同步：只有文件名，原图在电脑上"</string>
     <string name="image_android_no_preview" formatted="false">"没有预览"</string>
     <string name="image_android_original_meta" formatted="false">" 原图"</string>
     <string name="image_android_photo_library_is_not_writable" formatted="false">"相册不可写"</string>
@@ -444,7 +440,6 @@
     <string name="image_android_unreadable_jpeg" formatted="false">"不是能读的 JPEG"</string>
     <string name="image_android_unreadable_png" formatted="false">"不是能读的 PNG"</string>
     <string name="image_android_unreadable_webp" formatted="false">"不是能读的 WebP"</string>
-    <string name="image_android_verify_failed">"图片校验失败：%1$s"</string>
     <plurals name="image_attach_failed">
         <item quantity="other">"%1$d 张图没加上，点图片看原因"</item>
     </plurals>
@@ -457,7 +452,7 @@
     <plurals name="image_count">
         <item quantity="other">"%1$d 张图片"</item>
     </plurals>
-    <string name="image_download_retry" formatted="false">"没能下载 · 点按重试"</string>
+    <string name="image_download_failed_reason">"没能下载：%1$s · 点按重试"</string>
     <string name="image_draft" formatted="false">"待发送的图片"</string>
     <string name="image_generated" formatted="false">"生成的图片"</string>
     <string name="image_generated_by">"%1$s 生成的图片"</string>
@@ -470,6 +465,7 @@
     <plurals name="image_more">
         <item quantity="other">"还有 %1$d 张"</item>
     </plurals>
+    <string name="image_name_only_note" formatted="false">"图片没有同步：只有文件名，原图在电脑上"</string>
     <string name="image_named">"图片 %1$s"</string>
     <string name="image_next" formatted="false">"下一张"</string>
     <string name="image_numbered">"图片 %1$d"</string>
@@ -505,7 +501,7 @@
     <string name="image_uploaded" formatted="false">"已传到电脑"</string>
     <string name="image_uploading" formatted="false">"正在传到电脑"</string>
     <string name="image_user_source" formatted="false">"用户发送或粘贴的图"</string>
-    <string name="image_verification_failed" formatted="false">"图片校验失败，没有显示"</string>
+    <string name="image_verify_failed_reason">"图片校验失败：%1$s"</string>
     <string name="image_view" formatted="false">"查看图片"</string>
     <string name="image_viewer_empty" formatted="false">"没有图片"</string>
     <string name="list_state_agent_asking">"%1$s 在问你"</string>

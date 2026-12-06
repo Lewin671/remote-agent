@@ -177,8 +177,11 @@ struct GeneratedCard: View {
             }
             HStack(spacing: 8) {
                 let first = item.imageViews.first
-                let size = first.flatMap { $0.sizeText.isEmpty ? nil : " · \($0.sizeText)" } ?? ""
-                Text(L10n.imageIosGeneratedSize(size: size)).font(.footnote).ink(DS.ink2).frame(maxWidth: .infinity, alignment: .leading)
+                let parts = [
+                    item.hasSourceLabel ? item.sourceLabel.rendered() : "",
+                    first?.sizeText ?? "",
+                ].filter { !$0.isEmpty }
+                Text(parts.joined(separator: " · ")).font(.footnote).ink(DS.ink2).frame(maxWidth: .infinity, alignment: .leading)
                 if !item.revisedPrompt.isEmpty {
                     Button {
                         open.toggle(key)

@@ -59,8 +59,8 @@ import UIKit
         #expect(picture?.name == "shot-1.png")
     }
 
-    /// A preview-only image can still leave via its embedded timeline preview image when Core strips preview bytes from `viewer_images`.
-    @Test func strippedViewerImageFallsBackToTimelinePreviewImage() {
+    /// A preview-only image can still leave via Core's `current_preview` bytes when `viewer_images` carries no preview.
+    @Test func strippedViewerImageFallsBackToCurrentPreviewBytes() {
         let loader = ViewerLoader(center: center(), session: "s1")
         let previewBytes = png(.blue)
         let viewerImg = PBSessionViewerImageView.with {
@@ -68,16 +68,11 @@ import UIKit
             $0.syncState = .previewOnly
             $0.displayName = "clip.png"
             $0.fileExtension = "png"
+            $0.previewFormat = .png
             $0.hasDisplayCopy_p = false
         }
-        let previewImage = PBSessionImageView.with {
-            $0.imageID = "i2"
-            $0.syncState = .previewOnly
-            $0.preview = previewBytes
-            $0.previewFormat = .png
-        }
         #expect(ImageLeaving.picture(viewerImg, loader: loader) == nil)
-        let picture = ImageLeaving.picture(viewerImg, previewImage: previewImage, loader: loader)
+        let picture = ImageLeaving.picture(viewerImg, previewData: previewBytes, loader: loader)
         #expect(picture?.bytes == previewBytes && picture?.format == .png)
     }
 

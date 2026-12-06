@@ -73,20 +73,19 @@ enum ImageDebug {
         }
     }
 
-    static func viewerSample(_ image: PBSessionViewerImageView, previewImage: PBSessionImageView?, center: ImageCenter, online: Bool) async -> (state: BigImage, image: ViewedImage?)? {
+    static func viewerSample(_ image: PBSessionViewerImageView, previewData: Data, center: ImageCenter, online: Bool) async -> (state: ViewerLoadState, image: ViewedImage?)? {
         guard !center.live else { return nil }
         switch value("-viewerState") ?? (image.hasDisplayCopy_p ? "ready" : "notSynced") {
         case "loading":
             try? await Task.sleep(for: .seconds(3600))
             return (.loading, nil)
-        case "notSynced": return (.notSynced, nil)
-        case "expired": return (.expired, nil)
-        case "offline": return (.offline, nil)
-        case "failed": return (.failed(why: "服务器没有回应"), nil)
-        case "corrupt": return (.corrupt(why: "图片内容和格式对不上"), nil)
+        case "notSynced": return (.note(image.unsyncedNote.rendered(), canRetry: false), nil)
+        case "expired": return (.note(L10n.imageOriginalExpired(), canRetry: false), nil)
+        case "offline": return (.note(L10n.imageLoadConnected(), canRetry: false), nil)
+        case "failed": return (.note(L10n.imageDownloadFailedReason(reason: L10n.connectionNoServer()), canRetry: true), nil)
+        case "corrupt": return (.note(L10n.imageVerifyFailedReason(reason: L10n.errorsImageContentDoesNotMatchItsFormat()), canRetry: false), nil)
         default:
             try? await Task.sleep(for: .milliseconds(300))
-            let previewData = previewImage?.preview.isEmpty == false ? previewImage!.preview : image.preview
             return (.ready, sharp(previewData))
         }
     }

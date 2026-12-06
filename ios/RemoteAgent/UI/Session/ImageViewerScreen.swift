@@ -48,19 +48,14 @@ struct ImageViewerScreen: View {
         let tl = vm?.timeline
         let viewer = vm?.imageViewer
         let all = tl?.viewerImages ?? []
-        let previews = previewLookup(from: tl?.items ?? [])
         let loader = ViewerLoader(center: ImageCenter.of(context), session: session)
         let activeCount = openedInCore ? all.count : 0
         let shown: PBSessionViewerImageView? = all.indices.contains(localPage) ? all[localPage] : (viewer?.hasCurrentImage == true ? viewer?.currentImage : nil)
-        let emptyNote: String = {
-            if let viewer, viewer.hasEmptyText {
-                let text = viewer.emptyText.rendered()
-                if !text.isEmpty { return text }
-            }
-            if header?.missing == true { return header?.missingText.rendered() ?? L10n.sessionIosMissing() }
-            return L10n.commonLoading()
-        }()
+        let emptyNote = viewer?.hasEmptyText == true ? viewer!.emptyText.rendered() : L10n.commonLoading()
         let positionText = viewer?.positionText.rendered() ?? ""
+        let previewData: (Int) -> Data = { page in
+            (viewer?.open == true && viewer?.currentIndex == Int32(page)) ? (viewer?.currentPreview ?? Data()) : Data()
+        }
 
         PagedImageViewer(
             count: activeCount,
@@ -73,7 +68,7 @@ struct ImageViewerScreen: View {
                 return ViewerPage(
                     loader: loader,
                     image: img,
-                    previewImage: previews[ViewerPreviewKey(seq: img.seq, index: img.eventImageIndex)],
+                    previewData: previewData(i),
                     online: header?.connState == .connected || context.core.settings.online,
                     current: i == localPage,
                     pokes: pokes,
@@ -82,11 +77,9 @@ struct ImageViewerScreen: View {
                 )
             },
             info: { i in
-                let img = all[i]
-                return info(
-                    img,
-                    previewImage: previews[ViewerPreviewKey(seq: img.seq, index: img.eventImageIndex)],
-                    header: header,
+                info(
+                    all[i],
+                    previewData: previewData(i),
                     loader: loader
                 )
             }
@@ -131,14 +124,14 @@ struct ImageViewerScreen: View {
         }
         .onChange(of: pokes.save) {
             if let shown {
-                save(shown, previewImage: previews[ViewerPreviewKey(seq: shown.seq, index: shown.eventImageIndex)], loader)
+                save(shown, previewData: previewData(localPage), loader)
             }
         }
         .onChange(of: pokes.share) {
             if let shown {
                 sharing = ImageLeaving.picture(
                     shown,
-                    previewImage: previews[ViewerPreviewKey(seq: shown.seq, index: shown.eventImageIndex)],
+                    previewData: previewData(localPage),
                     loader: loader
                 )
             }
@@ -147,15 +140,12 @@ struct ImageViewerScreen: View {
 
     private func info(
         _ image: PBSessionViewerImageView,
-        previewImage: PBSessionImageView?,
-        header: PBSessionHeaderView?,
+        previewData: Data,
         loader: ViewerLoader
     ) -> some View {
-        let sessionTitle = header?.found == true ? header?.title.rendered() : nil
-        let sizeText = image.sizeText.isEmpty ? nil : image.sizeText
-        let details = [sizeText, sessionTitle].compactMap { $0 }.joined(separator: " · ")
+        let details = image.hasMetaText ? image.metaText.rendered() : ""
         let large = typeSize.isAccessibilitySize
-        let canLeave = ImageLeaving.picture(image, previewImage: previewImage, loader: loader) != nil
+        let canLeave = ImageLeaving.picture(image, previewData: previewData, loader: loader) != nil
         return VStack(alignment: .leading, spacing: 2) {
             Text(image.sourceLabel.rendered()).font(.subheadline.weight(.semibold)).ink(ViewerInk.text)
             if !image.displayPath.isEmpty {
@@ -163,9 +153,9 @@ struct ImageViewerScreen: View {
             }
             if !details.isEmpty { Text(details).font(.footnote).ink(ViewerInk.meta).lineLimit(large ? 3 : 1) }
             let actions = Group {
-                action(saving ? L10n.commonIosSaving() : L10n.commonSave(), enabled: !saving) { save(image, previewImage: previewImage, loader) }
+                action(saving ? L10n.commonIosSaving() : L10n.commonSave(), enabled: !saving) { save(image, previewData: previewData, loader) }
                 action(L10n.imageShare(), enabled: true) {
-                    if let picture = ImageLeaving.picture(image, previewImage: previewImage, loader: loader) { sharing = picture }
+                    if let picture = ImageLeaving.picture(image, previewData: previewData, loader: loader) { sharing = picture }
                 }
                 if !message.isEmpty { Text(message).font(.footnote).ink(ViewerInk.text).padding(.vertical, 4) }
             }
@@ -191,8 +181,8 @@ struct ImageViewerScreen: View {
         .disabled(!enabled)
     }
 
-    private func save(_ image: PBSessionViewerImageView, previewImage: PBSessionImageView?, _ loader: ViewerLoader) {
-        guard !saving, let picture = ImageLeaving.picture(image, previewImage: previewImage, loader: loader) else { return }
+    private func save(_ image: PBSessionViewerImageView, previewData: Data, _ loader: ViewerLoader) {
+        guard !saving, let picture = ImageLeaving.picture(image, previewData: previewData, loader: loader) else { return }
         saving = true
         message = ""
         Task {
@@ -208,44 +198,4 @@ struct ImageViewerScreen: View {
             saving = false
         }
     }
-}
-
-/// Key for matching embedded 320px preview bytes from visible timeline items onto Core's stripped `viewer_images`.
-private struct ViewerPreviewKey: Hashable {
-    let seq: UInt64
-    let index: Int32
-}
-
-private func previewLookup(from items: [PBSessionTimelineItem]) -> [ViewerPreviewKey: PBSessionImageView] {
-    var out: [ViewerPreviewKey: PBSessionImageView] = [:]
-    func visit(_ item: PBSessionTimelineItem) {
-        switch item.kind {
-        case .userMessage(let m)?:
-            for (i, img) in m.imageViews.enumerated() where !img.preview.isEmpty {
-                out[ViewerPreviewKey(seq: item.seq, index: Int32(i))] = img
-            }
-        case .toolCall(let t)?:
-            let s = t.seq > 0 ? t.seq : item.seq
-            for (i, img) in t.imageViews.enumerated() where !img.preview.isEmpty {
-                out[ViewerPreviewKey(seq: s, index: Int32(i))] = img
-            }
-        case .toolGroup(let g)?:
-            for c in g.calls {
-                let s = c.seq > 0 ? c.seq : item.seq
-                for (i, img) in c.imageViews.enumerated() where !img.preview.isEmpty {
-                    out[ViewerPreviewKey(seq: s, index: Int32(i))] = img
-                }
-            }
-        case .generatedImages(let g)?:
-            for (i, img) in g.imageViews.enumerated() where !img.preview.isEmpty {
-                out[ViewerPreviewKey(seq: item.seq, index: Int32(i))] = img
-            }
-        case .quietScheduledGroup(let g)?:
-            for child in g.items { visit(child) }
-        default:
-            break
-        }
-    }
-    for item in items { visit(item) }
-    return out
 }

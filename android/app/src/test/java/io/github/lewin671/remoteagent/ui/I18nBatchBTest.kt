@@ -328,6 +328,7 @@ class I18nBatchBTest(private val locale: String) {
                 "generated",
                 listOf(SessionImageView.newBuilder().setImageId("image").setWidth(640).setHeight(360).setSizeText("640 × 360").build()),
                 "Original image prompt",
+                uiText(UiMessages.imageGenerated()),
             ) {}
         } }; shot("attachments")
     }
@@ -354,10 +355,11 @@ class I18nBatchBTest(private val locale: String) {
             .setSyncState(SessionImageSyncState.SESSION_IMAGE_SYNC_STATE_NAME_ONLY)
             .setWidth(240)
             .setHeight(160)
-            .setPreview(com.google.protobuf.ByteString.copyFrom(bytes))
             .setPreviewFormat(ImageFormat.IMAGE_FORMAT_PNG)
             .setSourceLabel(Text.newBuilder().setKey(UiMessages.imageUserSource().key))
             .setSizeText("240 × 160")
+            .setMetaText(Text.newBuilder().setLiteral("240 × 160 · Example task"))
+            .setUnsyncedNote(Text.newBuilder().setKey(UiMessages.imageNameOnlyNote().key))
             .setHasDisplayCopy(false)
             .setDisplayName("example.png")
             .setDisplayPath("/example/demo/example.png")
@@ -375,7 +377,8 @@ class I18nBatchBTest(private val locale: String) {
                     .setCurrentIndex(0)
                     .setTotalCount(1)
                     .setPositionText(Text.newBuilder().setLiteral("1 / 1"))
-                    .setCurrentImage(viewerImg),
+                    .setCurrentImage(viewerImg)
+                    .setCurrentPreview(com.google.protobuf.ByteString.copyFrom(bytes)),
             )
             .build()
         remote.showForTest(state, sessions = mapOf("s" to vm))

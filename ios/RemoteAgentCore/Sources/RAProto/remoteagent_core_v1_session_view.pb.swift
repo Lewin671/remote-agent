@@ -4400,11 +4400,22 @@ public struct PBSessionGeneratedImagesItem: Sendable {
 
   public var revisedPrompt: String = String()
 
+  public var sourceLabel: PBCoreText {
+    get {return _sourceLabel ?? PBCoreText()}
+    set {_sourceLabel = newValue}
+  }
+  /// Returns true if `sourceLabel` has been explicitly set.
+  public var hasSourceLabel: Bool {return self._sourceLabel != nil}
+  /// Clears the value of `sourceLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearSourceLabel() {self._sourceLabel = nil}
+
   public var imageViews: [PBSessionImageView] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
+
+  fileprivate var _sourceLabel: PBCoreText? = nil
 }
 
 public struct PBSessionViewerImageView: @unchecked Sendable {
@@ -4527,15 +4538,28 @@ public struct PBSessionViewerImageView: @unchecked Sendable {
     set {_uniqueStorage()._height = newValue}
   }
 
-  public var preview: Data {
-    get {return _storage._preview}
-    set {_uniqueStorage()._preview = newValue}
-  }
-
   public var previewFormat: PBImageFormat {
     get {return _storage._previewFormat}
     set {_uniqueStorage()._previewFormat = newValue}
   }
+
+  public var metaText: PBCoreText {
+    get {return _storage._metaText ?? PBCoreText()}
+    set {_uniqueStorage()._metaText = newValue}
+  }
+  /// Returns true if `metaText` has been explicitly set.
+  public var hasMetaText: Bool {return _storage._metaText != nil}
+  /// Clears the value of `metaText`. Subsequent reads from it will return its default value.
+  public mutating func clearMetaText() {_uniqueStorage()._metaText = nil}
+
+  public var unsyncedNote: PBCoreText {
+    get {return _storage._unsyncedNote ?? PBCoreText()}
+    set {_uniqueStorage()._unsyncedNote = newValue}
+  }
+  /// Returns true if `unsyncedNote` has been explicitly set.
+  public var hasUnsyncedNote: Bool {return _storage._unsyncedNote != nil}
+  /// Clears the value of `unsyncedNote`. Subsequent reads from it will return its default value.
+  public mutating func clearUnsyncedNote() {_uniqueStorage()._unsyncedNote = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4600,6 +4624,12 @@ public struct PBSessionImageViewerView: @unchecked Sendable {
   public var hasEmptyText: Bool {return _storage._emptyText != nil}
   /// Clears the value of `emptyText`. Subsequent reads from it will return its default value.
   public mutating func clearEmptyText() {_uniqueStorage()._emptyText = nil}
+
+  /// Embedded 320px preview bytes for current_image only, populated solely while open == true.
+  public var currentPreview: Data {
+    get {return _storage._currentPreview}
+    set {_uniqueStorage()._currentPreview = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -10877,7 +10907,7 @@ extension PBSessionSharedFilesItem: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionGeneratedImagesItem: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionGeneratedImagesItem"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}revised_prompt\0\u{4}\u{13}image_views\0\u{b}images\0\u{c}\u{2}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}revised_prompt\0\u{4}\u{2}source_label\0\u{4}\u{11}image_views\0\u{b}images\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10886,6 +10916,7 @@ extension PBSessionGeneratedImagesItem: SwiftProtobuf.Message, SwiftProtobuf._Me
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.revisedPrompt) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._sourceLabel) }()
       case 20: try { try decoder.decodeRepeatedMessageField(value: &self.imageViews) }()
       default: break
       }
@@ -10893,9 +10924,16 @@ extension PBSessionGeneratedImagesItem: SwiftProtobuf.Message, SwiftProtobuf._Me
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
     if !self.revisedPrompt.isEmpty {
       try visitor.visitSingularStringField(value: self.revisedPrompt, fieldNumber: 1)
     }
+    try { if let v = self._sourceLabel {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     if !self.imageViews.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.imageViews, fieldNumber: 20)
     }
@@ -10904,6 +10942,7 @@ extension PBSessionGeneratedImagesItem: SwiftProtobuf.Message, SwiftProtobuf._Me
 
   public static func ==(lhs: PBSessionGeneratedImagesItem, rhs: PBSessionGeneratedImagesItem) -> Bool {
     if lhs.revisedPrompt != rhs.revisedPrompt {return false}
+    if lhs._sourceLabel != rhs._sourceLabel {return false}
     if lhs.imageViews != rhs.imageViews {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
@@ -10912,7 +10951,7 @@ extension PBSessionGeneratedImagesItem: SwiftProtobuf.Message, SwiftProtobuf._Me
 
 extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionViewerImageView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}viewer_index\0\u{1}seq\0\u{3}event_image_index\0\u{3}timestamp_ms\0\u{1}kind\0\u{4}\u{2}tool_title\0\u{3}revised_prompt\0\u{3}source_label\0\u{3}size_text\0\u{3}aspect_ratio\0\u{3}clamped_aspect_ratio\0\u{3}has_display_copy\0\u{3}display_name\0\u{3}display_path\0\u{3}file_extension\0\u{3}mime_type\0\u{3}in_collapsed_group\0\u{3}download_name\0\u{3}image_id\0\u{3}sync_state\0\u{1}width\0\u{1}height\0\u{1}preview\0\u{3}preview_format\0\u{b}ref\0\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}viewer_index\0\u{1}seq\0\u{3}event_image_index\0\u{3}timestamp_ms\0\u{1}kind\0\u{4}\u{2}tool_title\0\u{3}revised_prompt\0\u{3}source_label\0\u{3}size_text\0\u{3}aspect_ratio\0\u{3}clamped_aspect_ratio\0\u{3}has_display_copy\0\u{3}display_name\0\u{3}display_path\0\u{3}file_extension\0\u{3}mime_type\0\u{3}in_collapsed_group\0\u{3}download_name\0\u{3}image_id\0\u{3}sync_state\0\u{1}width\0\u{1}height\0\u{4}\u{2}preview_format\0\u{3}meta_text\0\u{3}unsynced_note\0\u{b}ref\0\u{b}preview\0\u{c}\u{6}\u{1}\u{c}\u{18}\u{1}")
 
   fileprivate class _StorageClass {
     var _viewerIndex: Int32 = 0
@@ -10937,8 +10976,9 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _syncState: PBSessionImageSyncState = .unspecified
     var _width: Int32 = 0
     var _height: Int32 = 0
-    var _preview: Data = Data()
     var _previewFormat: PBImageFormat = .unspecified
+    var _metaText: PBCoreText? = nil
+    var _unsyncedNote: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -10971,8 +11011,9 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _syncState = source._syncState
       _width = source._width
       _height = source._height
-      _preview = source._preview
       _previewFormat = source._previewFormat
+      _metaText = source._metaText
+      _unsyncedNote = source._unsyncedNote
     }
   }
 
@@ -11013,8 +11054,9 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 21: try { try decoder.decodeSingularEnumField(value: &_storage._syncState) }()
         case 22: try { try decoder.decodeSingularInt32Field(value: &_storage._width) }()
         case 23: try { try decoder.decodeSingularInt32Field(value: &_storage._height) }()
-        case 24: try { try decoder.decodeSingularBytesField(value: &_storage._preview) }()
         case 25: try { try decoder.decodeSingularEnumField(value: &_storage._previewFormat) }()
+        case 26: try { try decoder.decodeSingularMessageField(value: &_storage._metaText) }()
+        case 27: try { try decoder.decodeSingularMessageField(value: &_storage._unsyncedNote) }()
         default: break
         }
       }
@@ -11093,12 +11135,15 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       if _storage._height != 0 {
         try visitor.visitSingularInt32Field(value: _storage._height, fieldNumber: 23)
       }
-      if !_storage._preview.isEmpty {
-        try visitor.visitSingularBytesField(value: _storage._preview, fieldNumber: 24)
-      }
       if _storage._previewFormat != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._previewFormat, fieldNumber: 25)
       }
+      try { if let v = _storage._metaText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+      } }()
+      try { if let v = _storage._unsyncedNote {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -11130,8 +11175,9 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._syncState != rhs_storage._syncState {return false}
         if _storage._width != rhs_storage._width {return false}
         if _storage._height != rhs_storage._height {return false}
-        if _storage._preview != rhs_storage._preview {return false}
         if _storage._previewFormat != rhs_storage._previewFormat {return false}
+        if _storage._metaText != rhs_storage._metaText {return false}
+        if _storage._unsyncedNote != rhs_storage._unsyncedNote {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -11143,7 +11189,7 @@ extension PBSessionViewerImageView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionImageViewerView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{3}current_index\0\u{3}total_count\0\u{3}has_prev\0\u{3}has_next\0\u{3}position_text\0\u{3}current_image\0\u{3}empty_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}open\0\u{3}current_index\0\u{3}total_count\0\u{3}has_prev\0\u{3}has_next\0\u{3}position_text\0\u{3}current_image\0\u{3}empty_text\0\u{3}current_preview\0")
 
   fileprivate class _StorageClass {
     var _open: Bool = false
@@ -11154,6 +11200,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
     var _positionText: PBCoreText? = nil
     var _currentImage: PBSessionViewerImageView? = nil
     var _emptyText: PBCoreText? = nil
+    var _currentPreview: Data = Data()
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -11172,6 +11219,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       _positionText = source._positionText
       _currentImage = source._currentImage
       _emptyText = source._emptyText
+      _currentPreview = source._currentPreview
     }
   }
 
@@ -11198,6 +11246,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._positionText) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._currentImage) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._emptyText) }()
+        case 9: try { try decoder.decodeSingularBytesField(value: &_storage._currentPreview) }()
         default: break
         }
       }
@@ -11234,6 +11283,9 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       try { if let v = _storage._emptyText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
+      if !_storage._currentPreview.isEmpty {
+        try visitor.visitSingularBytesField(value: _storage._currentPreview, fieldNumber: 9)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -11251,6 +11303,7 @@ extension PBSessionImageViewerView: SwiftProtobuf.Message, SwiftProtobuf._Messag
         if _storage._positionText != rhs_storage._positionText {return false}
         if _storage._currentImage != rhs_storage._currentImage {return false}
         if _storage._emptyText != rhs_storage._emptyText {return false}
+        if _storage._currentPreview != rhs_storage._currentPreview {return false}
         return true
       }
       if !storagesAreEqual {return false}
