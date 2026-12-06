@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.MessageResolver
 import io.github.lewin671.remoteagent.core.UiMessages
+import io.github.lewin671.remoteagent.core.proto.UsageAxisTickView
 import io.github.lewin671.remoteagent.core.proto.UsageBannerKind
 import io.github.lewin671.remoteagent.core.proto.UsageBannerView
 import io.github.lewin671.remoteagent.core.proto.UsageBarBucketView
@@ -86,7 +87,6 @@ import io.github.lewin671.remoteagent.core.proto.UsageMetricStripView
 import io.github.lewin671.remoteagent.core.proto.UsageSortColumn
 import io.github.lewin671.remoteagent.core.proto.UsageViewModel
 import io.github.lewin671.remoteagent.proto.Agent
-import io.github.lewin671.remoteagent.proto.UsageBucketGranularity
 import io.github.lewin671.remoteagent.proto.UsageRangePreset
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -95,189 +95,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.math.max
-import kotlin.math.round
 import kotlin.math.roundToInt
 
-private const val DAY_MS = 86_400_000L
 private const val EN_DASH = "–"
-
-enum class UsageTickAlign { START, CENTER, END }
-
-data class UsageAxisTick(
-    val pct: Float,
-    val label: String,
-    val align: UsageTickAlign,
-)
-
-private fun effectiveGranularity(
-    granularity: UsageBucketGranularity,
-    preset: UsageRangePreset,
-): UsageBucketGranularity =
-    if (granularity != UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_UNSPECIFIED) granularity
-    else when (preset) {
-        UsageRangePreset.USAGE_RANGE_PRESET_TODAY -> UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_HOUR
-        UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS -> UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_SIX_HOURS
-        else -> UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_DAY
-    }
-
-private fun mdLabel(m: Int, d: Int): String = listOf(m, d).joinToString("/")
-
-fun buildUsageAxisTicks(
-    granularity: UsageBucketGranularity,
-    buckets: List<UsageBarBucketView>,
-    startMs: Long,
-    endMs: Long,
-    preset: UsageRangePreset,
-    axis24h: String,
-    zone: ZoneId = ZoneId.systemDefault(),
-    nowMs: Long = System.currentTimeMillis(),
-): List<UsageAxisTick> {
-    val gran = effectiveGranularity(granularity, preset)
-    if (gran == UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_HOUR) {
-        return listOf(
-            UsageAxisTick(0f, "0", UsageTickAlign.START),
-            UsageAxisTick(25f, "6", UsageTickAlign.CENTER),
-            UsageAxisTick(50f, "12", UsageTickAlign.CENTER),
-            UsageAxisTick(75f, "18", UsageTickAlign.CENTER),
-            UsageAxisTick(100f, axis24h, UsageTickAlign.END),
-        )
-    }
-
-    val todayStart = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-    val fallbackDays = if (preset == UsageRangePreset.USAGE_RANGE_PRESET_THIRTY_DAYS) 30 else 7
-    val effStartMs = when {
-        startMs > 0L -> startMs
-        buckets.isNotEmpty() && buckets[0].startMs > 0L -> buckets[0].startMs
-        else -> todayStart.minusDays((fallbackDays - 1).toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
-    }
-
-    if (gran == UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_SIX_HOURS) {
-        val n = if (buckets.isNotEmpty()) buckets.size else 28
-        val days = max(1, round(n / 4.0).toInt())
-        val out = ArrayList<UsageAxisTick>(days)
-        var prevMonth = -1
-        val startDate = Instant.ofEpochMilli(effStartMs).atZone(zone).toLocalDate()
-        for (d in 0 until days) {
-            val idx = d * 4
-            val dt = if (idx < buckets.size && buckets[idx].startMs > 0L) {
-                Instant.ofEpochMilli(buckets[idx].startMs).atZone(zone).toLocalDate()
-            } else {
-                startDate.plusDays(d.toLong())
-            }
-            val m = dt.monthValue
-            val day = dt.dayOfMonth
-            val lbl = if (d == 0 || m != prevMonth) mdLabel(m, day) else day.toString()
-            prevMonth = m
-            out.add(
-                UsageAxisTick(
-                    pct = ((d * 4 + 2).toFloat() / n.toFloat()) * 100f,
-                    label = lbl,
-                    align = UsageTickAlign.CENTER,
-                ),
-            )
-        }
-        return out
-    }
-
-    val derivedDays =
-        if (endMs > startMs && startMs > 0L) max(1, round((endMs - startMs).toDouble() / DAY_MS.toDouble()).toInt())
-        else fallbackDays
-    val n = if (buckets.isNotEmpty()) buckets.size else derivedDays
-    val startDate = Instant.ofEpochMilli(effStartMs).atZone(zone).toLocalDate()
-    if (n <= 1) {
-        return listOf(UsageAxisTick(50f, mdLabel(startDate.monthValue, startDate.dayOfMonth), UsageTickAlign.CENTER))
-    }
-
-    val lastDate = when {
-        buckets.isNotEmpty() && buckets.last().startMs > 0L ->
-            Instant.ofEpochMilli(buckets.last().startMs).atZone(zone).toLocalDate()
-        endMs > 0L -> Instant.ofEpochMilli(endMs - 1L).atZone(zone).toLocalDate()
-        else -> startDate.plusDays((n - 1).toLong())
-    }
-    val tickCount = when {
-        n <= 4 -> n
-        n <= 18 -> 4
-        else -> 5
-    }
-    val out = ArrayList<UsageAxisTick>(tickCount)
-    for (k in 0 until tickCount) {
-        val last = k == tickCount - 1
-        val posIdx = if (last) n else round(k.toDouble() * n / (tickCount - 1)).toInt()
-        val dt = when {
-            last -> lastDate
-            posIdx < buckets.size && buckets[posIdx].startMs > 0L ->
-                Instant.ofEpochMilli(buckets[posIdx].startMs).atZone(zone).toLocalDate()
-            else -> startDate.plusDays(posIdx.toLong())
-        }
-        val align = when (k) {
-            0 -> UsageTickAlign.START
-            tickCount - 1 -> UsageTickAlign.END
-            else -> UsageTickAlign.CENTER
-        }
-        out.add(
-            UsageAxisTick(
-                pct = (posIdx.toFloat() / n.toFloat()) * 100f,
-                label = mdLabel(dt.monthValue, dt.dayOfMonth),
-                align = align,
-            ),
-        )
-    }
-    return out
-}
-
-fun formatUsageBucketLabel(
-    startMs: Long,
-    endMs: Long,
-    granularity: UsageBucketGranularity,
-    copy: MessageResolver,
-    zone: ZoneId = ZoneId.systemDefault(),
-): String {
-    val s = Instant.ofEpochMilli(startMs).atZone(zone)
-    val e = Instant.ofEpochMilli(if (endMs > startMs) endMs else startMs + 3_600_000L).atZone(zone)
-    val startH = s.hour
-    var endH = e.hour
-    if (endH <= startH && endMs > startMs) endH = 24
-    return when (granularity) {
-        UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_HOUR ->
-            copy(UiMessages.usageScrubHourRange(end = endH, start = startH))
-        UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_SIX_HOURS ->
-            copy(UiMessages.usageScrubDayHourRange(day = s.dayOfMonth, end = endH, month = s.monthValue, start = startH))
-        else ->
-            copy(UiMessages.usageScrubDay(day = s.dayOfMonth, month = s.monthValue))
-    }
-}
-
-fun formatUsageCustomRange(
-    startMs: Long,
-    inclusiveEndMs: Long,
-    copy: MessageResolver,
-    zone: ZoneId = ZoneId.systemDefault(),
-): String {
-    val s = Instant.ofEpochMilli(startMs).atZone(zone).toLocalDate()
-    val e = Instant.ofEpochMilli(inclusiveEndMs).atZone(zone).toLocalDate()
-    return when {
-        s == e -> copy(UiMessages.usageCustomRangeSingleDay(day = s.dayOfMonth, month = s.monthValue, year = s.year))
-        s.year == e.year -> copy(
-            UiMessages.usageCustomRangeSameYear(
-                endDay = e.dayOfMonth,
-                endMonth = e.monthValue,
-                startDay = s.dayOfMonth,
-                startMonth = s.monthValue,
-                year = s.year,
-            ),
-        )
-        else -> copy(
-            UiMessages.usageCustomRangeCrossYear(
-                endDay = e.dayOfMonth,
-                endMonth = e.monthValue,
-                endYear = e.year,
-                startDay = s.dayOfMonth,
-                startMonth = s.monthValue,
-                startYear = s.year,
-            ),
-        )
-    }
-}
 
 @Composable
 fun UsageScreen(
@@ -361,17 +181,6 @@ fun UsageScreenContent(
         }
     }
 
-    val customRange = remember(vm.customStartMs, vm.customEndMs, vm.startMs, vm.endMs) {
-        val startMs = if (vm.customStartMs != 0L) vm.customStartMs else vm.startMs
-        val endMs = if (vm.customEndMs != 0L) {
-            vm.customEndMs
-        } else if (vm.endMs > vm.startMs && vm.endMs > 0L) {
-            vm.endMs - 1L
-        } else {
-            vm.endMs
-        }
-        startMs to endMs
-    }
     var customPickerOpen by remember { mutableStateOf(false) }
 
     val subtitle = uiText(vm.subtitle)
@@ -400,7 +209,7 @@ fun UsageScreenContent(
                     subtitle = subtitle,
                     onBack = onBack,
                     customDateText = if (preset == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) {
-                        formatUsageCustomRange(customRange.first, customRange.second, copy)
+                        uiText(vm.customRangeText)
                     } else null,
                     onOpenCustomDate = { customPickerOpen = true },
                     rangeLabels = ranges.map { it.second },
@@ -485,7 +294,7 @@ fun UsageScreenContent(
                                     Spacer(Modifier.height(8.dp))
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         UsageCustomRangeTrigger(
-                                            text = formatUsageCustomRange(customRange.first, customRange.second, copy),
+                                            text = uiText(vm.customRangeText),
                                             onClick = { customPickerOpen = true },
                                         )
                                     }
@@ -523,7 +332,7 @@ fun UsageScreenContent(
                                     )
                                 }
                                 UsageEmptyKind.USAGE_EMPTY_KIND_NO_RECORDS -> {
-                                    UsageEmptyRecordsView(vm = vm, preset = preset, copy = copy)
+                                    UsageEmptyRecordsView(vm = vm, copy = copy)
                                 }
                                 else -> {
                                     if (vm.hasAnyUsage) {
@@ -569,8 +378,8 @@ fun UsageScreenContent(
 
     if (customPickerOpen) {
         UsageCustomRangeDialog(
-            initialStartMs = customRange.first,
-            initialEndMs = customRange.second,
+            initialStartMs = vm.customStartMs,
+            initialEndMs = vm.customEndMs,
             minDayMs = vm.minDayMs,
             maxDayMs = vm.maxDayMs,
             copy = copy,
@@ -756,7 +565,7 @@ private fun UsageHeroBlock(
     ) {
         when {
             hero.scrubbing -> {
-                val bucketLabel = formatUsageBucketLabel(hero.scrubStartMs, hero.scrubEndMs, vm.granularity, copy)
+                val bucketLabel = uiText(hero.scopeText)
                 Text(
                     bucketLabel,
                     style = T.s12.copy(fontWeight = platformWeight(FontWeight.Medium)).digits(),
@@ -910,21 +719,11 @@ private fun UsageHeroBlock(
 @Composable
 private fun UsageEmptyRecordsView(
     vm: UsageViewModel,
-    preset: UsageRangePreset,
     copy: MessageResolver,
 ) {
     val p = pal
     val bigSize = 44.sp
-    val ticks = remember(vm.granularity, vm.startMs, vm.endMs, preset, copy) {
-        buildUsageAxisTicks(
-            granularity = vm.granularity,
-            buckets = emptyList(),
-            startMs = vm.startMs,
-            endMs = vm.endMs,
-            preset = preset,
-            axis24h = copy(UiMessages.usageAxis24H()),
-        )
-    }
+    val ticks = if (vm.hasBarChart()) vm.barChart.ticksList else emptyList()
     Spacer(Modifier.height(18.dp))
     Text(uiText(vm.hero.scopeText), style = T.s12, color = p.ink2, maxLines = 1)
     Spacer(Modifier.height(2.dp))
@@ -974,16 +773,7 @@ private fun UsageChartsStack(
     val scrubIdx = hero?.scrubBucketIndex ?: -1
     val hasSelected = hero?.hasSelectedModel == true
 
-    val ticks = remember(vm.granularity, buckets, vm.startMs, vm.endMs, vm.preset, copy) {
-        buildUsageAxisTicks(
-            granularity = vm.granularity,
-            buckets = buckets,
-            startMs = vm.startMs,
-            endMs = vm.endMs,
-            preset = vm.preset,
-            axis24h = copy(UiMessages.usageAxis24H()),
-        )
-    }
+    val ticks = barChart?.ticksList ?: emptyList()
 
     val chartsA11y = uiText(vm.chartsA11YLabel)
     val maxLabel = if (barChart != null) uiText(barChart.yMaxText) else ""
@@ -1298,12 +1088,12 @@ private fun UsageMetricStrip(
 }
 
 @Composable
-private fun UsageAxisRow(ticks: List<UsageAxisTick>) {
+private fun UsageAxisRow(ticks: List<UsageAxisTickView>) {
     val p = pal
     Box(Modifier.fillMaxWidth().height(20.dp)) {
         ticks.forEach { tick ->
             Text(
-                tick.label,
+                uiText(tick.label),
                 style = T.s12.copy(fontSize = 10.5.sp).digits(),
                 color = p.ink2,
                 maxLines = 1,
@@ -1311,11 +1101,11 @@ private fun UsageAxisRow(ticks: List<UsageAxisTick>) {
                 modifier = Modifier.layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints.copy(minWidth = 0))
                     val w = constraints.maxWidth
-                    val anchor = ((tick.pct / 100f) * w).roundToInt()
-                    val rawX = when (tick.align) {
-                        UsageTickAlign.START -> anchor
-                        UsageTickAlign.CENTER -> anchor - placeable.width / 2
-                        UsageTickAlign.END -> anchor - placeable.width
+                    val anchor = ((tick.pct.toFloat() / 100f) * w).roundToInt()
+                    val rawX = when {
+                        tick.align < 0 -> anchor
+                        tick.align > 0 -> anchor - placeable.width
+                        else -> anchor - placeable.width / 2
                     }
                     val x = rawX.coerceIn(0, max(0, w - placeable.width))
                     layout(placeable.width, placeable.height) {

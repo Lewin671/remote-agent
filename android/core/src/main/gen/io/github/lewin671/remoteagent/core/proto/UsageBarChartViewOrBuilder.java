@@ -57,4 +57,18 @@ public interface UsageBarChartViewOrBuilder extends
    * @return The yMidText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getYMidText();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> 
+      getTicksList();
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.UsageAxisTickView getTicks(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  int getTicksCount();
 }

@@ -23,19 +23,18 @@ const (
 // Nested enums inside wire RPC messages (e.g. GetRecoveryContextResponse.Phase)
 // are never allowed here.
 var allowedWireEnums = map[protoreflect.FullName]bool{
-	"remoteagent.v1.Agent":                  true,
-	"remoteagent.v1.ApprovalMode":           true,
-	"remoteagent.v1.SendMode":               true,
-	"remoteagent.v1.PlanChoice":             true,
-	"remoteagent.v1.ToolKind":               true,
-	"remoteagent.v1.ToolBackground":         true,
-	"remoteagent.v1.TurnOutcome":            true,
-	"remoteagent.v1.DeviceKind":             true,
-	"remoteagent.v1.UsageRangePreset":       true,
-	"remoteagent.v1.UsageBucketGranularity": true,
-	"remoteagent.v1.UsageSourceState":       true,
-	"remoteagent.v1.ImageFormat":            true,
-	"remoteagent.v1.NotifyKind":             true,
+	"remoteagent.v1.Agent":            true,
+	"remoteagent.v1.ApprovalMode":     true,
+	"remoteagent.v1.SendMode":         true,
+	"remoteagent.v1.PlanChoice":       true,
+	"remoteagent.v1.ToolKind":         true,
+	"remoteagent.v1.ToolBackground":   true,
+	"remoteagent.v1.TurnOutcome":      true,
+	"remoteagent.v1.DeviceKind":       true,
+	"remoteagent.v1.UsageRangePreset": true,
+	"remoteagent.v1.UsageSourceState": true,
+	"remoteagent.v1.ImageFormat":      true,
+	"remoteagent.v1.NotifyKind":       true,
 }
 
 func shortWireName(d protoreflect.Descriptor) string {

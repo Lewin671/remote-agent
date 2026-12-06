@@ -18,6 +18,8 @@ public  final class LocalCalendar extends
     months_ = emptyProtobufList();
     timezone_ = "";
     dayStartsMs_ = emptyLongList();
+    tzTransitionAtMs_ = emptyLongList();
+    tzTransitionOffsetMinutes_ = emptyIntList();
   }
   public static final int NOW_MS_FIELD_NUMBER = 1;
   private long nowMs_;
@@ -489,6 +491,190 @@ public  final class LocalCalendar extends
    */
   private void clearDayStartsMs() {
     dayStartsMs_ = emptyLongList();
+  }
+
+  public static final int TZ_TRANSITION_AT_MS_FIELD_NUMBER = 11;
+  private com.google.protobuf.Internal.LongList tzTransitionAtMs_;
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @return A list containing the tzTransitionAtMs.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Long>
+      getTzTransitionAtMsList() {
+    return tzTransitionAtMs_;
+  }
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @return The count of tzTransitionAtMs.
+   */
+  @java.lang.Override
+  public int getTzTransitionAtMsCount() {
+    return tzTransitionAtMs_.size();
+  }
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @param index The index of the element to return.
+   * @return The tzTransitionAtMs at the given index.
+   */
+  @java.lang.Override
+  public long getTzTransitionAtMs(int index) {
+    return tzTransitionAtMs_.getLong(index);
+  }
+  private int tzTransitionAtMsMemoizedSerializedSize = -1;
+  private void ensureTzTransitionAtMsIsMutable() {
+    com.google.protobuf.Internal.LongList tmp = tzTransitionAtMs_;
+    if (!tmp.isModifiable()) {
+      tzTransitionAtMs_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @param index The index to set the value at.
+   * @param value The tzTransitionAtMs to set.
+   */
+  private void setTzTransitionAtMs(
+      int index, long value) {
+    ensureTzTransitionAtMsIsMutable();
+    tzTransitionAtMs_.setLong(index, value);
+  }
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @param value The tzTransitionAtMs to add.
+   */
+  private void addTzTransitionAtMs(long value) {
+    ensureTzTransitionAtMsIsMutable();
+    tzTransitionAtMs_.addLong(value);
+  }
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @param values The tzTransitionAtMs to add.
+   */
+  private void addAllTzTransitionAtMs(
+      java.lang.Iterable<? extends java.lang.Long> values) {
+    ensureTzTransitionAtMsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, tzTransitionAtMs_);
+  }
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   */
+  private void clearTzTransitionAtMs() {
+    tzTransitionAtMs_ = emptyLongList();
+  }
+
+  public static final int TZ_TRANSITION_OFFSET_MINUTES_FIELD_NUMBER = 12;
+  private com.google.protobuf.Internal.IntList tzTransitionOffsetMinutes_;
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @return A list containing the tzTransitionOffsetMinutes.
+   */
+  @java.lang.Override
+  public java.util.List<java.lang.Integer>
+      getTzTransitionOffsetMinutesList() {
+    return tzTransitionOffsetMinutes_;
+  }
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @return The count of tzTransitionOffsetMinutes.
+   */
+  @java.lang.Override
+  public int getTzTransitionOffsetMinutesCount() {
+    return tzTransitionOffsetMinutes_.size();
+  }
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @param index The index of the element to return.
+   * @return The tzTransitionOffsetMinutes at the given index.
+   */
+  @java.lang.Override
+  public int getTzTransitionOffsetMinutes(int index) {
+    return tzTransitionOffsetMinutes_.getInt(index);
+  }
+  private int tzTransitionOffsetMinutesMemoizedSerializedSize = -1;
+  private void ensureTzTransitionOffsetMinutesIsMutable() {
+    com.google.protobuf.Internal.IntList tmp = tzTransitionOffsetMinutes_;
+    if (!tmp.isModifiable()) {
+      tzTransitionOffsetMinutes_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @param index The index to set the value at.
+   * @param value The tzTransitionOffsetMinutes to set.
+   */
+  private void setTzTransitionOffsetMinutes(
+      int index, int value) {
+    ensureTzTransitionOffsetMinutesIsMutable();
+    tzTransitionOffsetMinutes_.setInt(index, value);
+  }
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @param value The tzTransitionOffsetMinutes to add.
+   */
+  private void addTzTransitionOffsetMinutes(int value) {
+    ensureTzTransitionOffsetMinutesIsMutable();
+    tzTransitionOffsetMinutes_.addInt(value);
+  }
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @param values The tzTransitionOffsetMinutes to add.
+   */
+  private void addAllTzTransitionOffsetMinutes(
+      java.lang.Iterable<? extends java.lang.Integer> values) {
+    ensureTzTransitionOffsetMinutesIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, tzTransitionOffsetMinutes_);
+  }
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   */
+  private void clearTzTransitionOffsetMinutes() {
+    tzTransitionOffsetMinutes_ = emptyIntList();
   }
 
   public static io.github.lewin671.remoteagent.core.proto.LocalCalendar parseFrom(
@@ -1078,6 +1264,186 @@ public  final class LocalCalendar extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @return A list containing the tzTransitionAtMs.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.Long>
+        getTzTransitionAtMsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getTzTransitionAtMsList());
+    }
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @return The count of tzTransitionAtMs.
+     */
+    @java.lang.Override
+    public int getTzTransitionAtMsCount() {
+      return instance.getTzTransitionAtMsCount();
+    }
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @param index The index of the element to return.
+     * @return The tzTransitionAtMs at the given index.
+     */
+    @java.lang.Override
+    public long getTzTransitionAtMs(int index) {
+      return instance.getTzTransitionAtMs(index);
+    }
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @param value The tzTransitionAtMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTzTransitionAtMs(
+        int index, long value) {
+      copyOnWrite();
+      instance.setTzTransitionAtMs(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @param value The tzTransitionAtMs to add.
+     * @return This builder for chaining.
+     */
+    public Builder addTzTransitionAtMs(long value) {
+      copyOnWrite();
+      instance.addTzTransitionAtMs(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @param values The tzTransitionAtMs to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllTzTransitionAtMs(
+        java.lang.Iterable<? extends java.lang.Long> values) {
+      copyOnWrite();
+      instance.addAllTzTransitionAtMs(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+     * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+     * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+     * </pre>
+     *
+     * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTzTransitionAtMs() {
+      copyOnWrite();
+      instance.clearTzTransitionAtMs();
+      return this;
+    }
+
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @return A list containing the tzTransitionOffsetMinutes.
+     */
+    @java.lang.Override
+    public java.util.List<java.lang.Integer>
+        getTzTransitionOffsetMinutesList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getTzTransitionOffsetMinutesList());
+    }
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @return The count of tzTransitionOffsetMinutes.
+     */
+    @java.lang.Override
+    public int getTzTransitionOffsetMinutesCount() {
+      return instance.getTzTransitionOffsetMinutesCount();
+    }
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @param index The index of the element to return.
+     * @return The tzTransitionOffsetMinutes at the given index.
+     */
+    @java.lang.Override
+    public int getTzTransitionOffsetMinutes(int index) {
+      return instance.getTzTransitionOffsetMinutes(index);
+    }
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @param value The tzTransitionOffsetMinutes to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTzTransitionOffsetMinutes(
+        int index, int value) {
+      copyOnWrite();
+      instance.setTzTransitionOffsetMinutes(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @param value The tzTransitionOffsetMinutes to add.
+     * @return This builder for chaining.
+     */
+    public Builder addTzTransitionOffsetMinutes(int value) {
+      copyOnWrite();
+      instance.addTzTransitionOffsetMinutes(value);
+      return this;
+    }
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @param values The tzTransitionOffsetMinutes to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllTzTransitionOffsetMinutes(
+        java.lang.Iterable<? extends java.lang.Integer> values) {
+      copyOnWrite();
+      instance.addAllTzTransitionOffsetMinutes(values);
+      return this;
+    }
+    /**
+     * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTzTransitionOffsetMinutes() {
+      copyOnWrite();
+      instance.clearTzTransitionOffsetMinutes();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.LocalCalendar)
   }
   @java.lang.Override
@@ -1105,10 +1471,12 @@ public  final class LocalCalendar extends
             "tzOffsetMinutes_",
             "hasTzOffset_",
             "dayStartsMs_",
+            "tzTransitionAtMs_",
+            "tzTransitionOffsetMinutes_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0000\u0001\n\n\u0000\u0002\u0000\u0001\u0002\u0002\u0002\u0003\u0002" +
-              "\u0004\u0002\u0005\u0004\u0006\u001b\u0007\u0208\b\u0004\t\u0007\n%";
+              "\u0000\f\u0000\u0000\u0001\f\f\u0000\u0004\u0000\u0001\u0002\u0002\u0002\u0003\u0002" +
+              "\u0004\u0002\u0005\u0004\u0006\u001b\u0007\u0208\b\u0004\t\u0007\n%\u000b%\f\'";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

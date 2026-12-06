@@ -68,9 +68,31 @@ export function localCalendar(nowMs = Date.now(), monthHistory = 0, dayHistory =
     );
   }
   const dayStartsMs: bigint[] = [];
+  const tzTransitionAtMs: bigint[] = [];
+  const tzTransitionOffsetMinutes: number[] = [];
   if (dayHistory > 0) {
+    let prevMs = 0;
+    let prevOff = 0;
     for (let off = -(dayHistory - 1); off <= 1; off++) {
-      dayStartsMs.push(BigInt(new Date(y, m, day + off).getTime()));
+      const ms = new Date(y, m, day + off).getTime();
+      const tzOff = localTzOffsetMinutes(ms);
+      dayStartsMs.push(BigInt(ms));
+      if (tzTransitionAtMs.length === 0) {
+        tzTransitionAtMs.push(BigInt(ms));
+        tzTransitionOffsetMinutes.push(tzOff);
+      } else if (tzOff !== prevOff) {
+        let lo = Math.floor(prevMs / 60_000);
+        let hi = Math.floor(ms / 60_000);
+        while (lo < hi) {
+          const mid = Math.floor((lo + hi) / 2);
+          if (localTzOffsetMinutes(mid * 60_000) === prevOff) lo = mid + 1;
+          else hi = mid;
+        }
+        tzTransitionAtMs.push(BigInt(lo * 60_000));
+        tzTransitionOffsetMinutes.push(tzOff);
+      }
+      prevMs = ms;
+      prevOff = tzOff;
     }
   }
   return create(LocalCalendarSchema, {
@@ -84,6 +106,8 @@ export function localCalendar(nowMs = Date.now(), monthHistory = 0, dayHistory =
     tzOffsetMinutes: localTzOffsetMinutes(nowMs),
     hasTzOffset: true,
     dayStartsMs,
+    tzTransitionAtMs,
+    tzTransitionOffsetMinutes,
   });
 }
 

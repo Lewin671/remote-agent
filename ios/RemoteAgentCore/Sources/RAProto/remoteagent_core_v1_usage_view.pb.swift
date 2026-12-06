@@ -319,16 +319,6 @@ public struct PBCoreUsageHeroView: @unchecked Sendable {
     set {_uniqueStorage()._scrubBucketIndex = newValue}
   }
 
-  public var scrubStartMs: Int64 {
-    get {return _storage._scrubStartMs}
-    set {_uniqueStorage()._scrubStartMs = newValue}
-  }
-
-  public var scrubEndMs: Int64 {
-    get {return _storage._scrubEndMs}
-    set {_uniqueStorage()._scrubEndMs = newValue}
-  }
-
   public var hasSelectedModel_p: Bool {
     get {return _storage._hasSelectedModel_p}
     set {_uniqueStorage()._hasSelectedModel_p = newValue}
@@ -442,14 +432,36 @@ public struct PBCoreUsageHeroView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBCoreUsageBarBucketView: Sendable {
+public struct PBCoreUsageAxisTickView: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var startMs: Int64 = 0
+  public var pct: Double = 0
 
-  public var endMs: Int64 = 0
+  public var label: PBCoreText {
+    get {return _label ?? PBCoreText()}
+    set {_label = newValue}
+  }
+  /// Returns true if `label` has been explicitly set.
+  public var hasLabel: Bool {return self._label != nil}
+  /// Clears the value of `label`. Subsequent reads from it will return its default value.
+  public mutating func clearLabel() {self._label = nil}
+
+  /// Horizontal alignment at pct: negative = start, 0 = center, positive = end.
+  public var align: Int32 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _label: PBCoreText? = nil
+}
+
+public struct PBCoreUsageBarBucketView: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
 
   public var allTokens: UInt64 = 0
 
@@ -499,6 +511,11 @@ public struct PBCoreUsageBarChartView: @unchecked Sendable {
   public var hasYMidText: Bool {return _storage._yMidText != nil}
   /// Clears the value of `yMidText`. Subsequent reads from it will return its default value.
   public mutating func clearYMidText() {_uniqueStorage()._yMidText = nil}
+
+  public var ticks: [PBCoreUsageAxisTickView] {
+    get {return _storage._ticks}
+    set {_uniqueStorage()._ticks = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -855,21 +872,6 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
     set {_uniqueStorage()._preset = newValue}
   }
 
-  public var granularity: PBUsageBucketGranularity {
-    get {return _storage._granularity}
-    set {_uniqueStorage()._granularity = newValue}
-  }
-
-  public var startMs: Int64 {
-    get {return _storage._startMs}
-    set {_uniqueStorage()._startMs = newValue}
-  }
-
-  public var endMs: Int64 {
-    get {return _storage._endMs}
-    set {_uniqueStorage()._endMs = newValue}
-  }
-
   public var rangeDays: Int32 {
     get {return _storage._rangeDays}
     set {_uniqueStorage()._rangeDays = newValue}
@@ -1000,7 +1002,7 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
   /// Clears the value of `chartsA11YLabel`. Subsequent reads from it will return its default value.
   public mutating func clearChartsA11YLabel() {_uniqueStorage()._chartsA11YLabel = nil}
 
-  /// Core-clamped inclusive local midnight boundaries for custom range selection
+  /// Core-resolved inclusive local midnight boundaries for custom range selection
   /// and the allowed 90-day retention window [min_day_ms, max_day_ms].
   public var customStartMs: Int64 {
     get {return _storage._customStartMs}
@@ -1021,6 +1023,15 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
     get {return _storage._maxDayMs}
     set {_uniqueStorage()._maxDayMs = newValue}
   }
+
+  public var customRangeText: PBCoreText {
+    get {return _storage._customRangeText ?? PBCoreText()}
+    set {_uniqueStorage()._customRangeText = newValue}
+  }
+  /// Returns true if `customRangeText` has been explicitly set.
+  public var hasCustomRangeText: Bool {return _storage._customRangeText != nil}
+  /// Clears the value of `customRangeText`. Subsequent reads from it will return its default value.
+  public mutating func clearCustomRangeText() {_uniqueStorage()._customRangeText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1412,13 +1423,11 @@ extension PBCoreUsageCompositionView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageHeroView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scrubbing\0\u{3}scrub_bucket_index\0\u{3}scrub_start_ms\0\u{3}scrub_end_ms\0\u{3}has_selected_model\0\u{3}selected_agent\0\u{3}selected_agent_name\0\u{3}selected_model\0\u{3}selected_series_key\0\u{3}total_model_count\0\u{3}total_tokens\0\u{3}request_count\0\u{3}has_share_percent\0\u{3}share_ratio\0\u{3}has_tokens_delta\0\u{3}tokens_delta_percent\0\u{3}previous_backfilling\0\u{1}composition\0\u{3}period_composition_rows\0\u{3}total_tokens_text\0\u{3}scope_text\0\u{3}subline_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}scrubbing\0\u{3}scrub_bucket_index\0\u{4}\u{3}has_selected_model\0\u{3}selected_agent\0\u{3}selected_agent_name\0\u{3}selected_model\0\u{3}selected_series_key\0\u{3}total_model_count\0\u{3}total_tokens\0\u{3}request_count\0\u{3}has_share_percent\0\u{3}share_ratio\0\u{3}has_tokens_delta\0\u{3}tokens_delta_percent\0\u{3}previous_backfilling\0\u{1}composition\0\u{3}period_composition_rows\0\u{3}total_tokens_text\0\u{3}scope_text\0\u{3}subline_text\0\u{b}scrub_start_ms\0\u{b}scrub_end_ms\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _scrubbing: Bool = false
     var _scrubBucketIndex: Int32 = 0
-    var _scrubStartMs: Int64 = 0
-    var _scrubEndMs: Int64 = 0
     var _hasSelectedModel_p: Bool = false
     var _selectedAgent: PBAgent = .unspecified
     var _selectedAgentName: String = String()
@@ -1449,8 +1458,6 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     init(copying source: _StorageClass) {
       _scrubbing = source._scrubbing
       _scrubBucketIndex = source._scrubBucketIndex
-      _scrubStartMs = source._scrubStartMs
-      _scrubEndMs = source._scrubEndMs
       _hasSelectedModel_p = source._hasSelectedModel_p
       _selectedAgent = source._selectedAgent
       _selectedAgentName = source._selectedAgentName
@@ -1489,8 +1496,6 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularBoolField(value: &_storage._scrubbing) }()
         case 2: try { try decoder.decodeSingularInt32Field(value: &_storage._scrubBucketIndex) }()
-        case 3: try { try decoder.decodeSingularInt64Field(value: &_storage._scrubStartMs) }()
-        case 4: try { try decoder.decodeSingularInt64Field(value: &_storage._scrubEndMs) }()
         case 5: try { try decoder.decodeSingularBoolField(value: &_storage._hasSelectedModel_p) }()
         case 6: try { try decoder.decodeSingularEnumField(value: &_storage._selectedAgent) }()
         case 7: try { try decoder.decodeSingularStringField(value: &_storage._selectedAgentName) }()
@@ -1526,12 +1531,6 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       }
       if _storage._scrubBucketIndex != 0 {
         try visitor.visitSingularInt32Field(value: _storage._scrubBucketIndex, fieldNumber: 2)
-      }
-      if _storage._scrubStartMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._scrubStartMs, fieldNumber: 3)
-      }
-      if _storage._scrubEndMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._scrubEndMs, fieldNumber: 4)
       }
       if _storage._hasSelectedModel_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasSelectedModel_p, fieldNumber: 5)
@@ -1598,8 +1597,6 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         let rhs_storage = _args.1
         if _storage._scrubbing != rhs_storage._scrubbing {return false}
         if _storage._scrubBucketIndex != rhs_storage._scrubBucketIndex {return false}
-        if _storage._scrubStartMs != rhs_storage._scrubStartMs {return false}
-        if _storage._scrubEndMs != rhs_storage._scrubEndMs {return false}
         if _storage._hasSelectedModel_p != rhs_storage._hasSelectedModel_p {return false}
         if _storage._selectedAgent != rhs_storage._selectedAgent {return false}
         if _storage._selectedAgentName != rhs_storage._selectedAgentName {return false}
@@ -1627,9 +1624,9 @@ extension PBCoreUsageHeroView: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
   }
 }
 
-extension PBCoreUsageBarBucketView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".UsageBarBucketView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}start_ms\0\u{3}end_ms\0\u{3}all_tokens\0\u{3}selected_tokens\0\u{3}has_data\0")
+extension PBCoreUsageAxisTickView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".UsageAxisTickView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pct\0\u{1}label\0\u{1}align\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1637,8 +1634,50 @@ extension PBCoreUsageBarBucketView: SwiftProtobuf.Message, SwiftProtobuf._Messag
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularInt64Field(value: &self.startMs) }()
-      case 2: try { try decoder.decodeSingularInt64Field(value: &self.endMs) }()
+      case 1: try { try decoder.decodeSingularDoubleField(value: &self.pct) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._label) }()
+      case 3: try { try decoder.decodeSingularInt32Field(value: &self.align) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.pct.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.pct, fieldNumber: 1)
+    }
+    try { if let v = self._label {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    if self.align != 0 {
+      try visitor.visitSingularInt32Field(value: self.align, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreUsageAxisTickView, rhs: PBCoreUsageAxisTickView) -> Bool {
+    if lhs.pct != rhs.pct {return false}
+    if lhs._label != rhs._label {return false}
+    if lhs.align != rhs.align {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBCoreUsageBarBucketView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".UsageBarBucketView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{3}all_tokens\0\u{3}selected_tokens\0\u{3}has_data\0\u{b}start_ms\0\u{b}end_ms\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
       case 3: try { try decoder.decodeSingularUInt64Field(value: &self.allTokens) }()
       case 4: try { try decoder.decodeSingularUInt64Field(value: &self.selectedTokens) }()
       case 5: try { try decoder.decodeSingularBoolField(value: &self.hasData_p) }()
@@ -1648,12 +1687,6 @@ extension PBCoreUsageBarBucketView: SwiftProtobuf.Message, SwiftProtobuf._Messag
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.startMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.startMs, fieldNumber: 1)
-    }
-    if self.endMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.endMs, fieldNumber: 2)
-    }
     if self.allTokens != 0 {
       try visitor.visitSingularUInt64Field(value: self.allTokens, fieldNumber: 3)
     }
@@ -1667,8 +1700,6 @@ extension PBCoreUsageBarBucketView: SwiftProtobuf.Message, SwiftProtobuf._Messag
   }
 
   public static func ==(lhs: PBCoreUsageBarBucketView, rhs: PBCoreUsageBarBucketView) -> Bool {
-    if lhs.startMs != rhs.startMs {return false}
-    if lhs.endMs != rhs.endMs {return false}
     if lhs.allTokens != rhs.allTokens {return false}
     if lhs.selectedTokens != rhs.selectedTokens {return false}
     if lhs.hasData_p != rhs.hasData_p {return false}
@@ -1679,7 +1710,7 @@ extension PBCoreUsageBarBucketView: SwiftProtobuf.Message, SwiftProtobuf._Messag
 
 extension PBCoreUsageBarChartView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageBarChartView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}y_max\0\u{3}y_mid\0\u{1}buckets\0\u{3}y_max_text\0\u{3}y_mid_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}y_max\0\u{3}y_mid\0\u{1}buckets\0\u{3}y_max_text\0\u{3}y_mid_text\0\u{1}ticks\0")
 
   fileprivate class _StorageClass {
     var _yMax: UInt64 = 0
@@ -1687,6 +1718,7 @@ extension PBCoreUsageBarChartView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _buckets: [PBCoreUsageBarBucketView] = []
     var _yMaxText: PBCoreText? = nil
     var _yMidText: PBCoreText? = nil
+    var _ticks: [PBCoreUsageAxisTickView] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1702,6 +1734,7 @@ extension PBCoreUsageBarChartView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _buckets = source._buckets
       _yMaxText = source._yMaxText
       _yMidText = source._yMidText
+      _ticks = source._ticks
     }
   }
 
@@ -1725,6 +1758,7 @@ extension PBCoreUsageBarChartView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 3: try { try decoder.decodeRepeatedMessageField(value: &_storage._buckets) }()
         case 4: try { try decoder.decodeSingularMessageField(value: &_storage._yMaxText) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._yMidText) }()
+        case 6: try { try decoder.decodeRepeatedMessageField(value: &_storage._ticks) }()
         default: break
         }
       }
@@ -1752,6 +1786,9 @@ extension PBCoreUsageBarChartView: SwiftProtobuf.Message, SwiftProtobuf._Message
       try { if let v = _storage._yMidText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
+      if !_storage._ticks.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._ticks, fieldNumber: 6)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1766,6 +1803,7 @@ extension PBCoreUsageBarChartView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._buckets != rhs_storage._buckets {return false}
         if _storage._yMaxText != rhs_storage._yMaxText {return false}
         if _storage._yMidText != rhs_storage._yMidText {return false}
+        if _storage._ticks != rhs_storage._ticks {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2232,7 +2270,7 @@ extension PBCoreUsageAgentSourceView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{1}loading\0\u{3}error_text\0\u{3}cached_offline\0\u{3}cached_at_ms\0\u{1}backfilling\0\u{3}backfill_scanned_days\0\u{3}backfill_total_days\0\u{3}previous_period_backfilling\0\u{1}preset\0\u{1}granularity\0\u{3}start_ms\0\u{3}end_ms\0\u{3}range_days\0\u{3}sort_by\0\u{1}sources\0\u{3}has_any_usage\0\u{1}hero\0\u{3}bar_chart\0\u{3}cache_hit_strip\0\u{3}output_speed_strip\0\u{3}ttft_strip\0\u{1}rows\0\u{3}unsupported_footnote\0\u{1}subtitle\0\u{3}empty_kind\0\u{3}empty_title\0\u{3}empty_body\0\u{3}empty_can_retry\0\u{1}banners\0\u{3}charts_a11y_label\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{3}min_day_ms\0\u{3}max_day_ms\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{1}loading\0\u{3}error_text\0\u{3}cached_offline\0\u{3}cached_at_ms\0\u{1}backfilling\0\u{3}backfill_scanned_days\0\u{3}backfill_total_days\0\u{3}previous_period_backfilling\0\u{1}preset\0\u{4}\u{4}range_days\0\u{3}sort_by\0\u{1}sources\0\u{3}has_any_usage\0\u{1}hero\0\u{3}bar_chart\0\u{3}cache_hit_strip\0\u{3}output_speed_strip\0\u{3}ttft_strip\0\u{1}rows\0\u{3}unsupported_footnote\0\u{1}subtitle\0\u{3}empty_kind\0\u{3}empty_title\0\u{3}empty_body\0\u{3}empty_can_retry\0\u{1}banners\0\u{3}charts_a11y_label\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{3}min_day_ms\0\u{3}max_day_ms\0\u{3}custom_range_text\0\u{b}granularity\0\u{b}start_ms\0\u{b}end_ms\0\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -2249,9 +2287,6 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _backfillTotalDays: Int32 = 0
     var _previousPeriodBackfilling: Bool = false
     var _preset: PBUsageRangePreset = .unspecified
-    var _granularity: PBUsageBucketGranularity = .unspecified
-    var _startMs: Int64 = 0
-    var _endMs: Int64 = 0
     var _rangeDays: Int32 = 0
     var _sortBy: PBCoreUsageSortColumn = .unspecified
     var _sources: [PBCoreUsageAgentSourceView] = []
@@ -2274,6 +2309,7 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _customEndMs: Int64 = 0
     var _minDayMs: Int64 = 0
     var _maxDayMs: Int64 = 0
+    var _customRangeText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2298,9 +2334,6 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _backfillTotalDays = source._backfillTotalDays
       _previousPeriodBackfilling = source._previousPeriodBackfilling
       _preset = source._preset
-      _granularity = source._granularity
-      _startMs = source._startMs
-      _endMs = source._endMs
       _rangeDays = source._rangeDays
       _sortBy = source._sortBy
       _sources = source._sources
@@ -2323,6 +2356,7 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _customEndMs = source._customEndMs
       _minDayMs = source._minDayMs
       _maxDayMs = source._maxDayMs
+      _customRangeText = source._customRangeText
     }
   }
 
@@ -2355,9 +2389,6 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 12: try { try decoder.decodeSingularInt32Field(value: &_storage._backfillTotalDays) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._previousPeriodBackfilling) }()
         case 14: try { try decoder.decodeSingularEnumField(value: &_storage._preset) }()
-        case 15: try { try decoder.decodeSingularEnumField(value: &_storage._granularity) }()
-        case 16: try { try decoder.decodeSingularInt64Field(value: &_storage._startMs) }()
-        case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._endMs) }()
         case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._rangeDays) }()
         case 19: try { try decoder.decodeSingularEnumField(value: &_storage._sortBy) }()
         case 20: try { try decoder.decodeRepeatedMessageField(value: &_storage._sources) }()
@@ -2380,6 +2411,7 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 37: try { try decoder.decodeSingularInt64Field(value: &_storage._customEndMs) }()
         case 38: try { try decoder.decodeSingularInt64Field(value: &_storage._minDayMs) }()
         case 39: try { try decoder.decodeSingularInt64Field(value: &_storage._maxDayMs) }()
+        case 40: try { try decoder.decodeSingularMessageField(value: &_storage._customRangeText) }()
         default: break
         }
       }
@@ -2433,15 +2465,6 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       }
       if _storage._preset != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._preset, fieldNumber: 14)
-      }
-      if _storage._granularity != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._granularity, fieldNumber: 15)
-      }
-      if _storage._startMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._startMs, fieldNumber: 16)
-      }
-      if _storage._endMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._endMs, fieldNumber: 17)
       }
       if _storage._rangeDays != 0 {
         try visitor.visitSingularInt32Field(value: _storage._rangeDays, fieldNumber: 18)
@@ -2509,6 +2532,9 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if _storage._maxDayMs != 0 {
         try visitor.visitSingularInt64Field(value: _storage._maxDayMs, fieldNumber: 39)
       }
+      try { if let v = _storage._customRangeText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2532,9 +2558,6 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._backfillTotalDays != rhs_storage._backfillTotalDays {return false}
         if _storage._previousPeriodBackfilling != rhs_storage._previousPeriodBackfilling {return false}
         if _storage._preset != rhs_storage._preset {return false}
-        if _storage._granularity != rhs_storage._granularity {return false}
-        if _storage._startMs != rhs_storage._startMs {return false}
-        if _storage._endMs != rhs_storage._endMs {return false}
         if _storage._rangeDays != rhs_storage._rangeDays {return false}
         if _storage._sortBy != rhs_storage._sortBy {return false}
         if _storage._sources != rhs_storage._sources {return false}
@@ -2557,6 +2580,7 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._customEndMs != rhs_storage._customEndMs {return false}
         if _storage._minDayMs != rhs_storage._minDayMs {return false}
         if _storage._maxDayMs != rhs_storage._maxDayMs {return false}
+        if _storage._customRangeText != rhs_storage._customRangeText {return false}
         return true
       }
       if !storagesAreEqual {return false}

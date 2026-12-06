@@ -452,7 +452,6 @@ class UsageAndCliSwitchesTest {
             .setSupported(true)
             .setOnline(true)
             .setEmptyKind(io.github.lewin671.remoteagent.core.proto.UsageEmptyKind.USAGE_EMPTY_KIND_NONE)
-            .setGranularity(UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_HOUR)
             .setPreset(UsageRangePreset.USAGE_RANGE_PRESET_TODAY)
             .setRangeDays(1)
             .setSortBy(UsageSortColumn.USAGE_SORT_COLUMN_TOKENS)
@@ -490,15 +489,11 @@ class UsageAndCliSwitchesTest {
                     .setYMidText(coreLit("5,000万"))
                     .addBuckets(
                         UsageBarBucketView.newBuilder()
-                            .setStartMs(now - 7_200_000L)
-                            .setEndMs(now - 3_600_000L)
                             .setAllTokens(45_000_000L)
                             .setHasData(true),
                     )
                     .addBuckets(
                         UsageBarBucketView.newBuilder()
-                            .setStartMs(now - 3_600_000L)
-                            .setEndMs(now)
                             .setAllTokens(85_000_000L)
                             .setHasData(true),
                     ),
@@ -580,7 +575,6 @@ class UsageAndCliSwitchesTest {
             .setSupported(true)
             .setOnline(true)
             .setPreset(UsageRangePreset.USAGE_RANGE_PRESET_TODAY)
-            .setGranularity(UsageBucketGranularity.USAGE_BUCKET_GRANULARITY_HOUR)
             .setHasAnyUsage(false)
             .setEmptyKind(io.github.lewin671.remoteagent.core.proto.UsageEmptyKind.USAGE_EMPTY_KIND_NO_RECORDS)
             .setEmptyTitle(coreLit(messageTextForTest(UiMessages.usageEmptyNoRecords())))

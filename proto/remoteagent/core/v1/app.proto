@@ -126,6 +126,11 @@ message LocalCalendar {
   // [today - (calendar_day_history - 1), today + 1] as declared in
   // AppRootViewModel.shell_requirements.
   repeated int64 day_starts_ms = 10;
+  // Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+  // tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+  // (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+  repeated int64 tz_transition_at_ms = 11;
+  repeated int32 tz_transition_offset_minutes = 12;
 }
 
 message EntropyProvided {

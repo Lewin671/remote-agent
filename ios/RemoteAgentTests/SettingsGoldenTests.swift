@@ -245,7 +245,6 @@ import UIKit
             $0.supported = true
             $0.online = true
             $0.preset = .today
-            $0.granularity = .hour
             $0.rangeDays = 1
             $0.sortBy = .tokens
             $0.hasAnyUsage_p = true
@@ -281,14 +280,10 @@ import UIKit
                 $0.yMidText = .with { $0.literal = "5,000万" }
                 $0.buckets = [
                     .with {
-                        $0.startMs = now - 7_200_000
-                        $0.endMs = now - 3_600_000
                         $0.allTokens = 45_000_000
                         $0.hasData_p = true
                     },
                     .with {
-                        $0.startMs = now - 3_600_000
-                        $0.endMs = now
                         $0.allTokens = 85_000_000
                         $0.hasData_p = true
                     },
@@ -335,7 +330,6 @@ import UIKit
             $0.supported = true
             $0.online = true
             $0.preset = .today
-            $0.granularity = .hour
             $0.hasAnyUsage_p = false
             $0.emptyKind = .noRecords
         }))

@@ -924,6 +924,19 @@ func (e *Engine) advanceClocks(nowMs, monoMs int64, cal *corev1.LocalCalendar) {
 			dayStarts = slices.Clone(cal.DayStartsMs)
 			slices.Sort(dayStarts)
 		}
+		nTr := min(len(cal.TzTransitionAtMs), len(cal.TzTransitionOffsetMinutes))
+		var tzTransitions []lists.TZTransition
+		if nTr > 0 {
+			tzTransitions = make([]lists.TZTransition, nTr)
+			for i := range nTr {
+				tzTransitions[i] = lists.TZTransition{AtMs: cal.TzTransitionAtMs[i], OffsetMinutes: cal.TzTransitionOffsetMinutes[i]}
+			}
+			for i := 1; i < len(tzTransitions); i++ {
+				for j := i; j > 0 && tzTransitions[j].AtMs < tzTransitions[j-1].AtMs; j-- {
+					tzTransitions[j], tzTransitions[j-1] = tzTransitions[j-1], tzTransitions[j]
+				}
+			}
+		}
 		e.w.Cal = lists.Calendar{
 			NowMs:            e.nowMs,
 			TodayStartMs:     cal.TodayStartMs,
@@ -935,6 +948,7 @@ func (e *Engine) advanceClocks(nowMs, monoMs int64, cal *corev1.LocalCalendar) {
 			HasUTCOffset:     cal.HasTzOffset,
 			Months:           months,
 			DayStartsMs:      dayStarts,
+			TZTransitions:    tzTransitions,
 		}
 	}
 }

@@ -72,58 +72,6 @@ public  final class UsageHeroView extends
     scrubBucketIndex_ = 0;
   }
 
-  public static final int SCRUB_START_MS_FIELD_NUMBER = 3;
-  private long scrubStartMs_;
-  /**
-   * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-   * @return The scrubStartMs.
-   */
-  @java.lang.Override
-  public long getScrubStartMs() {
-    return scrubStartMs_;
-  }
-  /**
-   * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-   * @param value The scrubStartMs to set.
-   */
-  private void setScrubStartMs(long value) {
-    
-    scrubStartMs_ = value;
-  }
-  /**
-   * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-   */
-  private void clearScrubStartMs() {
-
-    scrubStartMs_ = 0L;
-  }
-
-  public static final int SCRUB_END_MS_FIELD_NUMBER = 4;
-  private long scrubEndMs_;
-  /**
-   * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-   * @return The scrubEndMs.
-   */
-  @java.lang.Override
-  public long getScrubEndMs() {
-    return scrubEndMs_;
-  }
-  /**
-   * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-   * @param value The scrubEndMs to set.
-   */
-  private void setScrubEndMs(long value) {
-    
-    scrubEndMs_ = value;
-  }
-  /**
-   * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-   */
-  private void clearScrubEndMs() {
-
-    scrubEndMs_ = 0L;
-  }
-
   public static final int HAS_SELECTED_MODEL_FIELD_NUMBER = 5;
   private boolean hasSelectedModel_;
   /**
@@ -916,62 +864,6 @@ public  final class UsageHeroView extends
     }
 
     /**
-     * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-     * @return The scrubStartMs.
-     */
-    @java.lang.Override
-    public long getScrubStartMs() {
-      return instance.getScrubStartMs();
-    }
-    /**
-     * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-     * @param value The scrubStartMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScrubStartMs(long value) {
-      copyOnWrite();
-      instance.setScrubStartMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearScrubStartMs() {
-      copyOnWrite();
-      instance.clearScrubStartMs();
-      return this;
-    }
-
-    /**
-     * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-     * @return The scrubEndMs.
-     */
-    @java.lang.Override
-    public long getScrubEndMs() {
-      return instance.getScrubEndMs();
-    }
-    /**
-     * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-     * @param value The scrubEndMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setScrubEndMs(long value) {
-      copyOnWrite();
-      instance.setScrubEndMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearScrubEndMs() {
-      copyOnWrite();
-      instance.clearScrubEndMs();
-      return this;
-    }
-
-    /**
      * <code>bool has_selected_model = 5 [json_name = "hasSelectedModel"];</code>
      * @return The hasSelectedModel.
      */
@@ -1651,8 +1543,6 @@ public  final class UsageHeroView extends
             "bitField0_",
             "scrubbing_",
             "scrubBucketIndex_",
-            "scrubStartMs_",
-            "scrubEndMs_",
             "hasSelectedModel_",
             "selectedAgent_",
             "selectedAgentName_",
@@ -1673,10 +1563,10 @@ public  final class UsageHeroView extends
             "sublineText_",
           };
           java.lang.String info =
-              "\u0000\u0016\u0000\u0001\u0001\u0016\u0016\u0000\u0000\u0000\u0001\u0007\u0002\u0004" +
-              "\u0003\u0002\u0004\u0002\u0005\u0007\u0006\f\u0007\u0208\b\u0208\t\u0208\n\u0004" +
-              "\u000b\u0003\f\u0003\r\u0007\u000e\u0000\u000f\u0007\u0010\u0000\u0011\u0007\u0012" +
-              "\u1009\u0000\u0013\u0004\u0014\u1009\u0001\u0015\u1009\u0002\u0016\u1009\u0003";
+              "\u0000\u0014\u0000\u0001\u0001\u0016\u0014\u0000\u0000\u0000\u0001\u0007\u0002\u0004" +
+              "\u0005\u0007\u0006\f\u0007\u0208\b\u0208\t\u0208\n\u0004\u000b\u0003\f\u0003\r\u0007" +
+              "\u000e\u0000\u000f\u0007\u0010\u0000\u0011\u0007\u0012\u1009\u0000\u0013\u0004\u0014" +
+              "\u1009\u0001\u0015\u1009\u0002\u0016\u1009\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

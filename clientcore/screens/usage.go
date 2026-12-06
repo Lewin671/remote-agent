@@ -64,13 +64,13 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 
 	m := findMachineByID(st, req.MachineId)
 	vm := &corev1.UsageViewModel{
-		MachineId: req.MachineId,
-		Preset:    preset,
-		RangeDays: computeRangeDays(preset, 0, 0, req.CustomStartMs, req.CustomEndMs),
-		SortBy:    sortBy,
-		Hero: &corev1.UsageHeroView{
-			Composition: &corev1.UsageCompositionView{},
-		},
+		MachineId:        req.MachineId,
+		Preset:           preset,
+		RangeDays:        computeRangeDays(preset, 0, 0, req.CustomStartMs, req.CustomEndMs),
+		SortBy:           sortBy,
+		CustomStartMs:    req.CustomStartMs,
+		CustomEndMs:      req.CustomEndMs,
+		Hero:             &corev1.UsageHeroView{Composition: &corev1.UsageCompositionView{}},
 		BarChart:         &corev1.UsageBarChartView{},
 		CacheHitStrip:    &corev1.UsageMetricStripView{LastValidIndex: -1},
 		OutputSpeedStrip: &corev1.UsageMetricStripView{LastValidIndex: -1},
@@ -134,10 +134,12 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 		}
 	}
 
+	snapGran := v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_UNSPECIFIED
+	var snapStartMs, snapEndMs int64
 	if snap != nil {
-		vm.Granularity = snap.Granularity
-		vm.StartMs = snap.StartMs
-		vm.EndMs = snap.EndMs
+		snapGran = snap.Granularity
+		snapStartMs = snap.StartMs
+		snapEndMs = snap.EndMs
 		vm.RangeDays = computeRangeDays(preset, snap.StartMs, snap.EndMs, req.CustomStartMs, req.CustomEndMs)
 		vm.Backfilling = snap.Backfilling
 		vm.BackfillScannedDays = snap.BackfillScannedDays
@@ -204,6 +206,7 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 			HasScrub:          hasScrub,
 			ScrubBucketIndex:  scrubIdx,
 			UILocale:          st.UILocale,
+			Calendar:          st.Cal,
 		})
 		vm.HasAnyUsage = proj.HasAnyUsage
 		vm.Hero = proj.Hero
@@ -223,11 +226,11 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 		}
 	}
 
-	populateUsageDecorations(vm, st.UILocale)
+	populateUsageDecorations(vm, st.UILocale, st.Cal, snapGran, snapStartMs, snapEndMs)
 	return vm
 }
 
-func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string) {
+func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal lists.Calendar, gran v1.UsageBucketGranularity, startMs, endMs int64) {
 	if vm == nil {
 		return
 	}
@@ -267,6 +270,9 @@ func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string) {
 				CanRetry: true,
 				Text:     text.JoinLiteral("：", text.Msg(text.KeyUsageLoadErrorTitle), vm.ErrorText),
 			})
+		}
+		if len(vm.BarChart.Ticks) == 0 {
+			vm.BarChart.Ticks = usage.BuildAxisTicks(gran, nil, startMs, endMs, vm.Preset, cal)
 		}
 	}
 

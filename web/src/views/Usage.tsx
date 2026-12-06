@@ -12,6 +12,7 @@ import { renderText } from "../core/text";
 import { t, useLocale, type Locale } from "../i18n";
 import {
   UsageEmptyKind,
+  type UsageAxisTickView,
   type UsageBarBucketView,
   type UsageMetricStripView,
   type UsageModelRowView,
@@ -20,12 +21,7 @@ import {
 import { Agent } from "../gen/remoteagent/v1/event_pb";
 import type { Remote } from "../remote";
 import { Banner, NavBar, Segmented } from "../ui";
-import {
-  buildStripPaths,
-  buildUsageAxisTicks,
-  formatUsageBucketLabel,
-  formatUsageCustomRange,
-} from "../usageChart";
+import { buildStripPaths } from "../usageChart";
 
 function middleEllipsis(name: string, max = 38): string {
   if (name.length <= max || max < 8) return name;
@@ -108,11 +104,11 @@ function HeroSection({
   if (!vm.hasAnyUsage || !hero) {
     scopeNode = renderText(hero?.scopeText, locale) || t("usage.scope_all_empty", undefined, locale);
   } else if (hero.scrubbing) {
-    const label = formatUsageBucketLabel(hero.scrubStartMs, hero.scrubEndMs, vm.granularity, locale);
+    const modelSuffix = hero.hasSelectedModel ? ` · ${middleEllipsis(hero.selectedModel, 22)}` : "";
     scopeNode = (
       <>
-        <span className="nm">{label}</span>
-        {hero.hasSelectedModel && <span>{` · ${middleEllipsis(hero.selectedModel, 22)}`}</span>}
+        <span className="nm">{renderText(hero.scopeText, locale)}</span>
+        {modelSuffix && <span>{modelSuffix}</span>}
       </>
     );
   } else if (hero.hasSelectedModel) {
@@ -301,10 +297,7 @@ function BarAndStripsSection({
   const scrubIdx = hero?.scrubBucketIndex ?? -1;
   const hasSelected = !!hero?.hasSelectedModel;
 
-  const axisTicks = useMemo(
-    () => buildUsageAxisTicks(vm.granularity, buckets, vm.startMs, vm.endMs, vm.preset, locale),
-    [vm.granularity, buckets, vm.startMs, vm.endMs, vm.preset, locale],
-  );
+  const axisTicks = barChart?.ticks ?? [];
 
   const bucketFromClientX = useCallback(
     (clientX: number): number | null => {
@@ -500,17 +493,7 @@ function BarAndStripsSection({
         noSampleA11y={noSampleA11y}
       />
 
-      <div className="u-axis">
-        {axisTicks.map((tk, idx) => (
-          <span
-            key={idx}
-            className={tk.align || undefined}
-            style={{ left: `${tk.pct.toFixed(2)}%` }}
-          >
-            {tk.label}
-          </span>
-        ))}
-      </div>
+      <UsageAxis ticks={axisTicks} locale={locale} />
 
       {scrubbing && n > 0 && (
         <div className="u-cursor" style={{ left: `${(((scrubIdx + 0.5) / n) * 100).toFixed(3)}%` }} aria-hidden="true" />
@@ -636,16 +619,28 @@ function RangeSegmented({
   );
 }
 
-function CustomRangeButton({
-  startMs,
-  endMs,
-  locale,
+function UsageAxis({ ticks, locale }: { ticks: readonly UsageAxisTickView[]; locale: Locale }) {
+  return (
+    <div className="u-axis">
+      {ticks.map((tk, idx) => (
+        <span
+          key={idx}
+          className={tk.align < 0 ? "s" : tk.align > 0 ? "e" : undefined}
+          style={{ left: `${tk.pct.toFixed(2)}%` }}
+        >
+          {renderText(tk.label, locale)}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function CustomRangeTrigger({
+  rangeText,
   expanded,
   onToggle,
 }: {
-  startMs: bigint;
-  endMs: bigint;
-  locale: Locale;
+  rangeText: string;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -656,7 +651,7 @@ function CustomRangeButton({
       aria-expanded={expanded}
       onClick={onToggle}
     >
-      <span>{formatUsageCustomRange(startMs, endMs, locale)}</span>
+      <span>{rangeText}</span>
       <ChevronDown />
     </button>
   );
@@ -768,13 +763,9 @@ export function UsageScreenView({
   }, [vm.loading]);
 
   const preset = !vm.preset ? UsageRangePreset.SEVEN_DAYS : vm.preset;
-  const clampedRange = useMemo(() => {
-    const startMs = vm.customStartMs !== 0n ? vm.customStartMs : vm.startMs;
-    const endMs = vm.customEndMs !== 0n ? vm.customEndMs : (vm.startMs < vm.endMs && 0n < vm.endMs ? vm.endMs - 1n : vm.endMs);
-    return { startMs, endMs };
-  }, [vm.customStartMs, vm.customEndMs, vm.startMs, vm.endMs]);
 
   const subtitle = renderText(vm.subtitle, locale) || vm.machineName || vm.machineId;
+  const customRangeLabel = renderText(vm.customRangeText, locale);
   const isEmptyCard =
     vm.emptyKind === UsageEmptyKind.NOT_FOUND ||
     vm.emptyKind === UsageEmptyKind.UNSUPPORTED ||
@@ -795,13 +786,6 @@ export function UsageScreenView({
     }
   };
 
-  const emptyAxisTicks = useMemo(
-    () => {
-      return buildUsageAxisTicks(vm.granularity, vm.barChart?.buckets ?? [], vm.startMs, vm.endMs, preset, locale);
-    },
-    [vm.granularity, vm.barChart?.buckets, vm.startMs, vm.endMs, preset, locale],
-  );
-
   return (
     <div
       ref={pageRef}
@@ -816,10 +800,8 @@ export function UsageScreenView({
           twoCol ? (
             <div className="u-nav-right">
               {preset === UsageRangePreset.CUSTOM && (
-                <CustomRangeButton
-                  startMs={clampedRange.startMs}
-                  endMs={clampedRange.endMs}
-                  locale={locale}
+                <CustomRangeTrigger
+                  rangeText={customRangeLabel}
                   expanded={editingRange}
                   onToggle={() => setEditingRange((v) => !v)}
                 />
@@ -848,10 +830,8 @@ export function UsageScreenView({
             />
             {preset === UsageRangePreset.CUSTOM && (
               <div className="u-range-wrap">
-                <CustomRangeButton
-                  startMs={clampedRange.startMs}
-                  endMs={clampedRange.endMs}
-                  locale={locale}
+                <CustomRangeTrigger
+                  rangeText={customRangeLabel}
                   expanded={editingRange}
                   onToggle={() => setEditingRange((v) => !v)}
                 />
@@ -863,8 +843,8 @@ export function UsageScreenView({
         {preset === UsageRangePreset.CUSTOM && editingRange && (
           <div className={twoCol ? undefined : "u-in"}>
             <CustomRangePicker
-              startMs={clampedRange.startMs}
-              endMs={clampedRange.endMs}
+              startMs={vm.customStartMs}
+              endMs={vm.customEndMs}
               minDateStr={minDateStr}
               todayDateStr={todayDateStr}
               locale={locale}
@@ -914,17 +894,7 @@ export function UsageScreenView({
               <HeroSection vm={vm} twoCol={twoCol} locale={locale} onClearSeries={() => onSelectSeries("", false)} />
               <div className="u-charts is-empty">
                 <div className="u-nodata">{renderText(vm.emptyTitle, locale) || t("usage.empty_no_records", undefined, locale)}</div>
-                <div className="u-axis">
-                  {emptyAxisTicks.map((tk, idx) => (
-                    <span
-                      key={idx}
-                      className={tk.align || undefined}
-                      style={{ left: `${tk.pct.toFixed(2)}%` }}
-                    >
-                      {tk.label}
-                    </span>
-                  ))}
-                </div>
+                <UsageAxis ticks={vm.barChart?.ticks ?? []} locale={locale} />
               </div>
             </div>
           </div>

@@ -23,18 +23,6 @@ public interface UsageHeroViewOrBuilder extends
   int getScrubBucketIndex();
 
   /**
-   * <code>int64 scrub_start_ms = 3 [json_name = "scrubStartMs"];</code>
-   * @return The scrubStartMs.
-   */
-  long getScrubStartMs();
-
-  /**
-   * <code>int64 scrub_end_ms = 4 [json_name = "scrubEndMs"];</code>
-   * @return The scrubEndMs.
-   */
-  long getScrubEndMs();
-
-  /**
    * <code>bool has_selected_model = 5 [json_name = "hasSelectedModel"];</code>
    * @return The hasSelectedModel.
    */

@@ -11,18 +11,6 @@ public interface UsageBarBucketViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-   * @return The startMs.
-   */
-  long getStartMs();
-
-  /**
-   * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-   * @return The endMs.
-   */
-  long getEndMs();
-
-  /**
    * <code>uint64 all_tokens = 3 [json_name = "allTokens"];</code>
    * @return The allTokens.
    */

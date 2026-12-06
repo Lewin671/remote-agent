@@ -16,6 +16,7 @@ public  final class UsageBarChartView extends
     UsageBarChartViewOrBuilder {
   private UsageBarChartView() {
     buckets_ = emptyProtobufList();
+    ticks_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int Y_MAX_FIELD_NUMBER = 1;
@@ -261,6 +262,103 @@ public  final class UsageBarChartView extends
   private void clearYMidText() {
     yMidText_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int TICKS_FIELD_NUMBER = 6;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> ticks_;
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> getTicksList() {
+    return ticks_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.UsageAxisTickViewOrBuilder> 
+      getTicksOrBuilderList() {
+    return ticks_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  @java.lang.Override
+  public int getTicksCount() {
+    return ticks_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.UsageAxisTickView getTicks(int index) {
+    return ticks_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.UsageAxisTickViewOrBuilder getTicksOrBuilder(
+      int index) {
+    return ticks_.get(index);
+  }
+  private void ensureTicksIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> tmp = ticks_;
+    if (!tmp.isModifiable()) {
+      ticks_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTicks(
+      int index, io.github.lewin671.remoteagent.core.proto.UsageAxisTickView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureTicksIsMutable();
+    ticks_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addTicks(io.github.lewin671.remoteagent.core.proto.UsageAxisTickView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureTicksIsMutable();
+    ticks_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addTicks(
+      int index, io.github.lewin671.remoteagent.core.proto.UsageAxisTickView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureTicksIsMutable();
+    ticks_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  private void addAllTicks(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> values) {
+    ensureTicksIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, ticks_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  private void clearTicks() {
+    ticks_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+   */
+  private void removeTicks(int index) {
+    ensureTicksIsMutable();
+    ticks_.remove(index);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.UsageBarChartView parseFrom(
@@ -612,6 +710,108 @@ public  final class UsageBarChartView extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> getTicksList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getTicksList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    @java.lang.Override
+    public int getTicksCount() {
+      return instance.getTicksCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.UsageAxisTickView getTicks(int index) {
+      return instance.getTicks(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder setTicks(
+        int index, io.github.lewin671.remoteagent.core.proto.UsageAxisTickView value) {
+      copyOnWrite();
+      instance.setTicks(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder setTicks(
+        int index, io.github.lewin671.remoteagent.core.proto.UsageAxisTickView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTicks(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder addTicks(io.github.lewin671.remoteagent.core.proto.UsageAxisTickView value) {
+      copyOnWrite();
+      instance.addTicks(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder addTicks(
+        int index, io.github.lewin671.remoteagent.core.proto.UsageAxisTickView value) {
+      copyOnWrite();
+      instance.addTicks(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder addTicks(
+        io.github.lewin671.remoteagent.core.proto.UsageAxisTickView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addTicks(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder addTicks(
+        int index, io.github.lewin671.remoteagent.core.proto.UsageAxisTickView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addTicks(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder addAllTicks(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.UsageAxisTickView> values) {
+      copyOnWrite();
+      instance.addAllTicks(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder clearTicks() {
+      copyOnWrite();
+      instance.clearTicks();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.UsageAxisTickView ticks = 6 [json_name = "ticks"];</code>
+     */
+    public Builder removeTicks(int index) {
+      copyOnWrite();
+      instance.removeTicks(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UsageBarChartView)
   }
   @java.lang.Override
@@ -635,10 +835,12 @@ public  final class UsageBarChartView extends
             io.github.lewin671.remoteagent.core.proto.UsageBarBucketView.class,
             "yMaxText_",
             "yMidText_",
+            "ticks_",
+            io.github.lewin671.remoteagent.core.proto.UsageAxisTickView.class,
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0001\u0000\u0001\u0003\u0002\u0003" +
-              "\u0003\u001b\u0004\u1009\u0000\u0005\u1009\u0001";
+              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0002\u0000\u0001\u0003\u0002\u0003" +
+              "\u0003\u001b\u0004\u1009\u0000\u0005\u1009\u0001\u0006\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

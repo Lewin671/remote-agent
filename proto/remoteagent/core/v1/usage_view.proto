@@ -65,10 +65,10 @@ message UsageCompositionView {
 }
 
 message UsageHeroView {
+  reserved 3, 4;
+  reserved "scrub_start_ms", "scrub_end_ms";
   bool scrubbing = 1;
   int32 scrub_bucket_index = 2;
-  int64 scrub_start_ms = 3;
-  int64 scrub_end_ms = 4;
   bool has_selected_model = 5;
   remoteagent.v1.Agent selected_agent = 6;
   string selected_agent_name = 7;
@@ -89,9 +89,16 @@ message UsageHeroView {
   Text subline_text = 22;
 }
 
+message UsageAxisTickView {
+  double pct = 1;
+  Text label = 2;
+  // Horizontal alignment at pct: negative = start, 0 = center, positive = end.
+  int32 align = 3;
+}
+
 message UsageBarBucketView {
-  int64 start_ms = 1;
-  int64 end_ms = 2;
+  reserved 1, 2;
+  reserved "start_ms", "end_ms";
   uint64 all_tokens = 3;
   uint64 selected_tokens = 4;
   bool has_data = 5;
@@ -103,6 +110,7 @@ message UsageBarChartView {
   repeated UsageBarBucketView buckets = 3;
   Text y_max_text = 4;
   Text y_mid_text = 5;
+  repeated UsageAxisTickView ticks = 6;
 }
 
 message UsageStripPointView {
@@ -159,6 +167,8 @@ message UsageAgentSourceView {
 }
 
 message UsageViewModel {
+  reserved 15, 16, 17;
+  reserved "granularity", "start_ms", "end_ms";
   string machine_id = 1;
   string machine_name = 2;
   bool found = 3;
@@ -173,9 +183,6 @@ message UsageViewModel {
   int32 backfill_total_days = 12;
   bool previous_period_backfilling = 13;
   remoteagent.v1.UsageRangePreset preset = 14;
-  remoteagent.v1.UsageBucketGranularity granularity = 15;
-  int64 start_ms = 16;
-  int64 end_ms = 17;
   int32 range_days = 18;
   UsageSortColumn sort_by = 19;
   repeated UsageAgentSourceView sources = 20;
@@ -194,12 +201,13 @@ message UsageViewModel {
   bool empty_can_retry = 33;
   repeated UsageBannerView banners = 34;
   Text charts_a11y_label = 35;
-  // Core-clamped inclusive local midnight boundaries for custom range selection
+  // Core-resolved inclusive local midnight boundaries for custom range selection
   // and the allowed 90-day retention window [min_day_ms, max_day_ms].
   int64 custom_start_ms = 36;
   int64 custom_end_ms = 37;
   int64 min_day_ms = 38;
   int64 max_day_ms = 39;
+  Text custom_range_text = 40;
 }
 
 // ---- Events & Effects (Usage & Speed) ----

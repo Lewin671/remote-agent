@@ -3,183 +3,6 @@ import RAProto
 import SwiftUI
 import UIKit
 
-enum UsageTickAlign {
-    case start, center, end
-}
-
-struct UsageAxisTick: Identifiable {
-    let id: Int
-    let pct: CGFloat
-    let label: String
-    let align: UsageTickAlign
-}
-
-enum UsageAxisHelper {
-    private static func effectiveGranularity(
-        _ granularity: PBUsageBucketGranularity,
-        preset: PBUsageRangePreset
-    ) -> PBUsageBucketGranularity {
-        if granularity != .unspecified { return granularity }
-        switch preset {
-        case .today: return .hour
-        case .sevenDays: return .sixHours
-        default: return .day
-        }
-    }
-
-    static func buildTicks(
-        granularity: PBUsageBucketGranularity,
-        buckets: [PBCoreUsageBarBucketView],
-        startMs: Int64,
-        endMs: Int64,
-        preset: PBUsageRangePreset
-    ) -> [UsageAxisTick] {
-        let gran = effectiveGranularity(granularity, preset: preset)
-        if gran == .hour {
-            return [
-                UsageAxisTick(id: 0, pct: 0, label: "0", align: .start),
-                UsageAxisTick(id: 1, pct: 25, label: "6", align: .center),
-                UsageAxisTick(id: 2, pct: 50, label: "12", align: .center),
-                UsageAxisTick(id: 3, pct: 75, label: "18", align: .center),
-                UsageAxisTick(id: 4, pct: 100, label: L10n.usageAxis24H(), align: .end),
-            ]
-        }
-
-        let cal = Calendar.current
-        let todayStart = cal.startOfDay(for: Date())
-        let fallbackDays = preset == .thirtyDays ? 30 : 7
-        let effStartMs: Int64 = {
-            if startMs > 0 { return startMs }
-            if let first = buckets.first, first.startMs > 0 { return first.startMs }
-            let d = cal.date(byAdding: .day, value: -(fallbackDays - 1), to: todayStart) ?? todayStart
-            return Int64(d.timeIntervalSince1970 * 1000)
-        }()
-        let startDate = Date(timeIntervalSince1970: Double(effStartMs) / 1000.0)
-
-        if gran == .sixHours {
-            let n = buckets.isEmpty ? 28 : buckets.count
-            let days = max(1, Int((Double(n) / 4.0).rounded()))
-            var out: [UsageAxisTick] = []
-            var prevMonth = -1
-            for d in 0..<days {
-                let idx = d * 4
-                let dt: Date = {
-                    if idx < buckets.count, buckets[idx].startMs > 0 {
-                        return Date(timeIntervalSince1970: Double(buckets[idx].startMs) / 1000.0)
-                    }
-                    return cal.date(byAdding: .day, value: d, to: startDate) ?? startDate
-                }()
-                let m = cal.component(.month, from: dt)
-                let day = cal.component(.day, from: dt)
-                let tickStr = (d == 0 || m != prevMonth) ? mdLabel(m, day) : String(day)
-                prevMonth = m
-                out.append(UsageAxisTick(
-                    id: d,
-                    pct: CGFloat(Double(d * 4 + 2) / Double(n)) * 100,
-                    label: tickStr,
-                    align: .center
-                ))
-            }
-            return out
-        }
-
-        let derivedDays: Int = {
-            if endMs > startMs, startMs > 0 {
-                return max(1, Int((Double(endMs - startMs) / 86_400_000.0).rounded()))
-            }
-            return fallbackDays
-        }()
-        let n = buckets.isEmpty ? derivedDays : buckets.count
-        if n <= 1 {
-            let m = cal.component(.month, from: startDate)
-            let day = cal.component(.day, from: startDate)
-            return [UsageAxisTick(id: 0, pct: 50, label: mdLabel(m, day), align: .center)]
-        }
-
-        let lastDate: Date = {
-            if let last = buckets.last, last.startMs > 0 {
-                return Date(timeIntervalSince1970: Double(last.startMs) / 1000.0)
-            }
-            if endMs > 0 {
-                return Date(timeIntervalSince1970: Double(endMs - 1) / 1000.0)
-            }
-            return cal.date(byAdding: .day, value: n - 1, to: startDate) ?? startDate
-        }()
-        let tickCount = n <= 4 ? n : (n <= 18 ? 4 : 5)
-        var out: [UsageAxisTick] = []
-        for k in 0..<tickCount {
-            let isLast = k == tickCount - 1
-            let posIdx = isLast ? n : Int((Double(k * n) / Double(tickCount - 1)).rounded())
-            let dt: Date = {
-                if isLast { return lastDate }
-                if posIdx < buckets.count, buckets[posIdx].startMs > 0 {
-                    return Date(timeIntervalSince1970: Double(buckets[posIdx].startMs) / 1000.0)
-                }
-                return cal.date(byAdding: .day, value: posIdx, to: startDate) ?? startDate
-            }()
-            let align: UsageTickAlign = k == 0 ? .start : (isLast ? .end : .center)
-            let m = cal.component(.month, from: dt)
-            let day = cal.component(.day, from: dt)
-            out.append(UsageAxisTick(
-                id: k,
-                pct: CGFloat(Double(posIdx) / Double(n)) * 100,
-                label: mdLabel(m, day),
-                align: align
-            ))
-        }
-        return out
-    }
-
-    private static func mdLabel(_ m: Int, _ d: Int) -> String {
-        [String(m), String(d)].joined(separator: "/")
-    }
-
-    static func formatBucketLabel(startMs: Int64, endMs: Int64, granularity: PBUsageBucketGranularity) -> String {
-        let cal = Calendar.current
-        let s = Date(timeIntervalSince1970: Double(startMs) / 1000.0)
-        let effEndMs = endMs > startMs ? endMs : startMs + 3_600_000
-        let e = Date(timeIntervalSince1970: Double(effEndMs) / 1000.0)
-        let startH = cal.component(.hour, from: s)
-        var endH = cal.component(.hour, from: e)
-        if endH <= startH && endMs > startMs { endH = 24 }
-        switch granularity {
-        case .hour:
-            return L10n.usageScrubHourRange(end: endH, start: startH)
-        case .sixHours:
-            return L10n.usageScrubDayHourRange(
-                day: cal.component(.day, from: s),
-                end: endH,
-                month: cal.component(.month, from: s),
-                start: startH
-            )
-        default:
-            return L10n.usageScrubDay(
-                day: cal.component(.day, from: s),
-                month: cal.component(.month, from: s)
-            )
-        }
-    }
-
-    static func formatCustomRange(startMs: Int64, inclusiveEndMs: Int64) -> String {
-        let cal = Calendar.current
-        let s = Date(timeIntervalSince1970: Double(startMs) / 1000.0)
-        let e = Date(timeIntervalSince1970: Double(inclusiveEndMs) / 1000.0)
-        let sy = cal.component(.year, from: s)
-        let sm = cal.component(.month, from: s)
-        let sd = cal.component(.day, from: s)
-        let ey = cal.component(.year, from: e)
-        let em = cal.component(.month, from: e)
-        let ed = cal.component(.day, from: e)
-        if sy == ey && sm == em && sd == ed {
-            return L10n.usageCustomRangeSingleDay(day: sd, month: sm, year: sy)
-        }
-        if sy == ey {
-            return L10n.usageCustomRangeSameYear(endDay: ed, endMonth: em, startDay: sd, startMonth: sm, year: sy)
-        }
-        return L10n.usageCustomRangeCrossYear(endDay: ed, endMonth: em, endYear: ey, startDay: sd, startMonth: sm, startYear: sy)
-    }
-}
-
 /// 用量与速度 screen driven by Core's `PBCoreUsageViewModel`.
 struct UsageScreen: View {
     let machineID: String
@@ -251,14 +74,6 @@ struct UsageScreenContent: View {
 
     private var preset: PBUsageRangePreset {
         vm.preset == .unspecified ? .sevenDays : vm.preset
-    }
-
-    private var clampedRange: (startMs: Int64, endMs: Int64) {
-        let startMs = vm.customStartMs != 0 ? vm.customStartMs : vm.startMs
-        let endMs = vm.customEndMs != 0
-            ? vm.customEndMs
-            : ((vm.endMs > vm.startMs && vm.endMs > 0) ? vm.endMs - 1 : vm.endMs)
-        return (startMs, endMs)
     }
 
     var body: some View {
@@ -428,7 +243,7 @@ struct UsageScreenContent: View {
             )
             .padding(.horizontal, 16)
         case .noRecords:
-            UsageEmptyRecordsBlock(vm: vm, preset: preset, isWide: isWide)
+            UsageEmptyRecordsBlock(vm: vm, isWide: isWide)
                 .padding(.horizontal, 16)
         case .none, .unspecified, .UNRECOGNIZED:
             if vm.hasAnyUsage_p {
@@ -513,7 +328,7 @@ struct UsageScreenContent: View {
             customSheetOpen = true
         } label: {
             HStack(spacing: 4) {
-                Text(UsageAxisHelper.formatCustomRange(startMs: clampedRange.startMs, inclusiveEndMs: clampedRange.endMs))
+                Text(vm.customRangeText.rendered())
                     .font(.system(size: 13, weight: .medium))
                     .monospacedDigit()
                 Image(systemName: "chevron.down")
@@ -617,9 +432,8 @@ struct UsageScreenContent: View {
 
     private func syncDraftCustomDates() {
         let bounds = customPickerDateBounds()
-        let range = clampedRange
-        let start = range.startMs != 0 ? Date(timeIntervalSince1970: Double(range.startMs) / 1000.0) : bounds.min
-        let end = range.endMs != 0 ? Date(timeIntervalSince1970: Double(range.endMs) / 1000.0) : bounds.max
+        let start = vm.customStartMs != 0 ? Date(timeIntervalSince1970: Double(vm.customStartMs) / 1000.0) : bounds.min
+        let end = vm.customEndMs != 0 ? Date(timeIntervalSince1970: Double(vm.customEndMs) / 1000.0) : bounds.max
         draftStartDate = min(max(start, bounds.min), bounds.max)
         draftEndDate = min(max(end, draftStartDate), bounds.max)
     }
@@ -685,11 +499,7 @@ private struct UsageHeroBlock: View {
     @ViewBuilder private var scopeLine: some View {
         HStack(spacing: 5) {
             if hero.scrubbing {
-                Text(UsageAxisHelper.formatBucketLabel(
-                    startMs: hero.scrubStartMs,
-                    endMs: hero.scrubEndMs,
-                    granularity: vm.granularity
-                ))
+                Text(hero.scopeText.rendered())
                 .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(DS.ink)
@@ -779,19 +589,12 @@ private struct UsageHeroBlock: View {
 
 private struct UsageEmptyRecordsBlock: View {
     let vm: PBCoreUsageViewModel
-    let preset: PBUsageRangePreset
     let isWide: Bool
 
     var body: some View {
         let barH: CGFloat = isWide ? 150 : 108
         let bigSize: CGFloat = isWide ? 52 : 44
-        let ticks = UsageAxisHelper.buildTicks(
-            granularity: vm.granularity,
-            buckets: [],
-            startMs: vm.startMs,
-            endMs: vm.endMs,
-            preset: preset
-        )
+        let ticks = vm.hasBarChart ? vm.barChart.ticks : []
 
         var zeroAttr = AttributedString("0")
         zeroAttr.font = .system(size: bigSize, weight: .bold, design: .rounded)
@@ -854,13 +657,7 @@ private struct UsageChartsStack: View {
         let scrubIdx = Int(hero.scrubBucketIndex)
         let hasSelected = hero.hasSelectedModel_p
 
-        let ticks = UsageAxisHelper.buildTicks(
-            granularity: vm.granularity,
-            buckets: buckets,
-            startMs: vm.startMs,
-            endMs: vm.endMs,
-            preset: vm.preset
-        )
+        let ticks = barChart.ticks
 
         VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .topLeading) {
@@ -1174,37 +971,23 @@ private struct UsageStripBlock: View {
 }
 
 private struct UsageAxisView: View {
-    let ticks: [UsageAxisTick]
+    let ticks: [PBCoreUsageAxisTickView]
 
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .topLeading) {
-                ForEach(ticks) { tick in
-                    let anchorX = tick.pct / 100 * w
-                    let alignment: Alignment = {
-                        switch tick.align {
-                        case .start: return .topLeading
-                        case .center: return .top
-                        case .end: return .topTrailing
-                        }
-                    }()
-                    Text(tick.label)
+                ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
+                    let anchorX = CGFloat(tick.pct) / 100 * w
+                    let alignment: Alignment = tick.align < 0 ? .topLeading : (tick.align > 0 ? .topTrailing : .top)
+                    let posX: CGFloat = tick.align < 0 ? 0 : (tick.align > 0 ? w : anchorX)
+                    Text(tick.label.rendered())
                         .font(.system(size: 10.5))
                         .monospacedDigit()
                         .foregroundStyle(DS.ink2)
                         .lineLimit(1)
                         .fixedSize()
-                        .position(
-                            x: {
-                                switch tick.align {
-                                case .start: return 0
-                                case .center: return anchorX
-                                case .end: return w
-                                }
-                            }(),
-                            y: 11
-                        )
+                        .position(x: posX, y: 11)
                         .frame(width: 0, alignment: alignment)
                 }
             }

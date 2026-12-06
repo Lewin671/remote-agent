@@ -124,4 +124,56 @@ public interface LocalCalendarOrBuilder extends
    * @return The dayStartsMs at the given index.
    */
   long getDayStartsMs(int index);
+
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @return A list containing the tzTransitionAtMs.
+   */
+  java.util.List<java.lang.Long> getTzTransitionAtMsList();
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @return The count of tzTransitionAtMs.
+   */
+  int getTzTransitionAtMsCount();
+  /**
+   * <pre>
+   * Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+   * tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+   * (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+   * </pre>
+   *
+   * <code>repeated int64 tz_transition_at_ms = 11 [json_name = "tzTransitionAtMs"];</code>
+   * @param index The index of the element to return.
+   * @return The tzTransitionAtMs at the given index.
+   */
+  long getTzTransitionAtMs(int index);
+
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @return A list containing the tzTransitionOffsetMinutes.
+   */
+  java.util.List<java.lang.Integer> getTzTransitionOffsetMinutesList();
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @return The count of tzTransitionOffsetMinutes.
+   */
+  int getTzTransitionOffsetMinutesCount();
+  /**
+   * <code>repeated int32 tz_transition_offset_minutes = 12 [json_name = "tzTransitionOffsetMinutes"];</code>
+   * @param index The index of the element to return.
+   * @return The tzTransitionOffsetMinutes at the given index.
+   */
+  int getTzTransitionOffsetMinutes(int index);
 }

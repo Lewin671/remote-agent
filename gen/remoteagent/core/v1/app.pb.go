@@ -1670,9 +1670,14 @@ type LocalCalendar struct {
 	// DST-exact local midnight timestamps (ms), sorted ascending, covering
 	// [today - (calendar_day_history - 1), today + 1] as declared in
 	// AppRootViewModel.shell_requirements.
-	DayStartsMs   []int64 `protobuf:"varint,10,rep,packed,name=day_starts_ms,json=dayStartsMs,proto3" json:"day_starts_ms,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DayStartsMs []int64 `protobuf:"varint,10,rep,packed,name=day_starts_ms,json=dayStartsMs,proto3" json:"day_starts_ms,omitempty"`
+	// Local UTC offset timeline covering day_starts_ms (parallel arrays, sorted ascending):
+	// tz_transition_at_ms[i] is the Unix ms when tz_transition_offset_minutes[i] takes effect
+	// (entry 0 holds the offset at day_starts_ms[0], followed by DST transitions inside the window).
+	TzTransitionAtMs          []int64 `protobuf:"varint,11,rep,packed,name=tz_transition_at_ms,json=tzTransitionAtMs,proto3" json:"tz_transition_at_ms,omitempty"`
+	TzTransitionOffsetMinutes []int32 `protobuf:"varint,12,rep,packed,name=tz_transition_offset_minutes,json=tzTransitionOffsetMinutes,proto3" json:"tz_transition_offset_minutes,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *LocalCalendar) Reset() {
@@ -1771,6 +1776,20 @@ func (x *LocalCalendar) GetHasTzOffset() bool {
 func (x *LocalCalendar) GetDayStartsMs() []int64 {
 	if x != nil {
 		return x.DayStartsMs
+	}
+	return nil
+}
+
+func (x *LocalCalendar) GetTzTransitionAtMs() []int64 {
+	if x != nil {
+		return x.TzTransitionAtMs
+	}
+	return nil
+}
+
+func (x *LocalCalendar) GetTzTransitionOffsetMinutes() []int32 {
+	if x != nil {
+		return x.TzTransitionOffsetMinutes
 	}
 	return nil
 }
@@ -11278,7 +11297,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"MonthStart\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x19\n" +
-	"\bstart_ms\x18\x03 \x01(\x03R\astartMs\"\x82\x03\n" +
+	"\bstart_ms\x18\x03 \x01(\x03R\astartMs\"\xf2\x03\n" +
 	"\rLocalCalendar\x12\x15\n" +
 	"\x06now_ms\x18\x01 \x01(\x03R\x05nowMs\x12$\n" +
 	"\x0etoday_start_ms\x18\x02 \x01(\x03R\ftodayStartMs\x12,\n" +
@@ -11290,7 +11309,9 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x11tz_offset_minutes\x18\b \x01(\x05R\x0ftzOffsetMinutes\x12\"\n" +
 	"\rhas_tz_offset\x18\t \x01(\bR\vhasTzOffset\x12\"\n" +
 	"\rday_starts_ms\x18\n" +
-	" \x03(\x03R\vdayStartsMs\"t\n" +
+	" \x03(\x03R\vdayStartsMs\x12-\n" +
+	"\x13tz_transition_at_ms\x18\v \x03(\x03R\x10tzTransitionAtMs\x12?\n" +
+	"\x1ctz_transition_offset_minutes\x18\f \x03(\x05R\x19tzTransitionOffsetMinutes\"t\n" +
 	"\x0fEntropyProvided\x12\x1d\n" +
 	"\n" +
 	"random_ids\x18\x01 \x03(\tR\trandomIds\x12\x1f\n" +

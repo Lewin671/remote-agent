@@ -172,6 +172,12 @@ type MonthStart struct {
 	StartMs int64
 }
 
+// TZTransition records a local UTC offset (minutes east of UTC) effective from AtMs onward.
+type TZTransition struct {
+	AtMs          int64
+	OffsetMinutes int32
+}
+
 // Calendar holds host-computed local calendar boundaries and current wall clock.
 type Calendar struct {
 	NowMs            int64
@@ -184,6 +190,7 @@ type Calendar struct {
 	HasUTCOffset     bool
 	Months           []MonthStart
 	DayStartsMs      []int64
+	TZTransitions    []TZTransition
 }
 
 // World holds the domain inputs used to derive home, project, and new-session state.

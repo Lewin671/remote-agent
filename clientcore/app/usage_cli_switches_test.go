@@ -1313,3 +1313,63 @@ func TestUsageDSTSpringAndFallBucketBoundaries(t *testing.T) {
 			winToday25.bucketBoundsMs[0], winToday25.bucketBoundsMs[25], dayStarts[8], dayStarts[9])
 	}
 }
+
+func TestUsageViewPopulatesTicksAndCustomRangeText(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedDualCLIMachine(t, c)
+
+	// Inject a UTC calendar ending on 2026-12-06 so 7-day window crosses 11/30 -> 12/1.
+	const dec6StartMs int64 = 1_796_515_200_000 // 2026-12-06T00:00:00Z
+	dayStarts := make([]int64, 15)
+	for i := range dayStarts {
+		dayStarts[i] = dec6StartMs + int64(i-13)*usageDayMs
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: dec6StartMs + 10*usageHourMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{
+				NowMs:        dec6StartMs + 10*usageHourMs,
+				TodayStartMs: dec6StartMs,
+				DayStartsMs:  dayStarts,
+			},
+		}}},
+	})
+
+	// Empty-records 7d view still produces cross-month ticks and custom range text.
+	vm7, err := c.View(&corev1.Screen{
+		Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{
+			MachineId: "m-1",
+			Preset:    v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("View(Usage 7d): %v", err)
+	}
+	u7 := vm7.GetUsage()
+	if got := len(u7.GetBarChart().GetTicks()); got != 7 {
+		t.Fatalf("expected 7 empty-state ticks, got %d", got)
+	}
+	if first, second := u7.GetBarChart().GetTicks()[0].GetLabel().GetLiteral(), u7.GetBarChart().GetTicks()[1].GetLabel().GetLiteral(); first != "11/30" || second != "12/1" {
+		t.Fatalf("expected cross-month ticks 11/30, 12/1; got %q, %q", first, second)
+	}
+	if u7.GetCustomRangeText().GetKey() != "usage.custom_range_same_year" {
+		t.Fatalf("expected same_year custom range key, got %+v", u7.GetCustomRangeText())
+	}
+
+	// Custom single-day view sets single_day CustomRangeText.
+	vmCustom, err := c.View(&corev1.Screen{
+		Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{
+			MachineId:     "m-1",
+			Preset:        v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM,
+			CustomStartMs: dec6StartMs,
+			CustomEndMs:   dec6StartMs,
+		}},
+	})
+	if err != nil {
+		t.Fatalf("View(Usage custom): %v", err)
+	}
+	if got := vmCustom.GetUsage().GetCustomRangeText().GetKey(); got != "usage.custom_range_single_day" {
+		t.Fatalf("expected single_day custom range key, got %q (%+v)", got, vmCustom.GetUsage().GetCustomRangeText())
+	}
+}

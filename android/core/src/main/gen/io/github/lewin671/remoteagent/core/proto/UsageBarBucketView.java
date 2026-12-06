@@ -16,58 +16,6 @@ public  final class UsageBarBucketView extends
     UsageBarBucketViewOrBuilder {
   private UsageBarBucketView() {
   }
-  public static final int START_MS_FIELD_NUMBER = 1;
-  private long startMs_;
-  /**
-   * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-   * @return The startMs.
-   */
-  @java.lang.Override
-  public long getStartMs() {
-    return startMs_;
-  }
-  /**
-   * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-   * @param value The startMs to set.
-   */
-  private void setStartMs(long value) {
-    
-    startMs_ = value;
-  }
-  /**
-   * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-   */
-  private void clearStartMs() {
-
-    startMs_ = 0L;
-  }
-
-  public static final int END_MS_FIELD_NUMBER = 2;
-  private long endMs_;
-  /**
-   * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-   * @return The endMs.
-   */
-  @java.lang.Override
-  public long getEndMs() {
-    return endMs_;
-  }
-  /**
-   * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-   * @param value The endMs to set.
-   */
-  private void setEndMs(long value) {
-    
-    endMs_ = value;
-  }
-  /**
-   * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-   */
-  private void clearEndMs() {
-
-    endMs_ = 0L;
-  }
-
   public static final int ALL_TOKENS_FIELD_NUMBER = 3;
   private long allTokens_;
   /**
@@ -244,62 +192,6 @@ public  final class UsageBarBucketView extends
 
 
     /**
-     * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-     * @return The startMs.
-     */
-    @java.lang.Override
-    public long getStartMs() {
-      return instance.getStartMs();
-    }
-    /**
-     * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-     * @param value The startMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStartMs(long value) {
-      copyOnWrite();
-      instance.setStartMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 start_ms = 1 [json_name = "startMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStartMs() {
-      copyOnWrite();
-      instance.clearStartMs();
-      return this;
-    }
-
-    /**
-     * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-     * @return The endMs.
-     */
-    @java.lang.Override
-    public long getEndMs() {
-      return instance.getEndMs();
-    }
-    /**
-     * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-     * @param value The endMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEndMs(long value) {
-      copyOnWrite();
-      instance.setEndMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 end_ms = 2 [json_name = "endMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEndMs() {
-      copyOnWrite();
-      instance.clearEndMs();
-      return this;
-    }
-
-    /**
      * <code>uint64 all_tokens = 3 [json_name = "allTokens"];</code>
      * @return The allTokens.
      */
@@ -399,15 +291,13 @@ public  final class UsageBarBucketView extends
       }
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
-            "startMs_",
-            "endMs_",
             "allTokens_",
             "selectedTokens_",
             "hasData_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0002\u0002\u0002" +
-              "\u0003\u0003\u0004\u0003\u0005\u0007";
+              "\u0000\u0003\u0000\u0000\u0003\u0005\u0003\u0000\u0000\u0000\u0003\u0003\u0004\u0003" +
+              "\u0005\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

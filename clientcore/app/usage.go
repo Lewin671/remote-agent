@@ -37,105 +37,15 @@ func hasUsageCalendar(cal lists.Calendar) bool {
 	return len(cal.DayStartsMs) > 0 || cal.TodayStartMs > 0 || cal.NowMs > 0
 }
 
-func effectiveTodayStartMs(cal lists.Calendar) int64 {
-	if cal.TodayStartMs > 0 {
-		return cal.TodayStartMs
-	}
-	if cal.NowMs > 0 {
-		return (cal.NowMs / usageDayMs) * usageDayMs
-	}
-	return 0
-}
-
-func calendarTodayIndex(cal lists.Calendar) int {
-	n := len(cal.DayStartsMs)
-	if n == 0 {
-		return -1
-	}
-	anchor := cal.TodayStartMs
-	if anchor <= 0 {
-		anchor = cal.NowMs
-	}
-	if anchor <= 0 {
-		if n >= 2 {
-			return n - 2
-		}
-		return 0
-	}
-	if anchor < cal.DayStartsMs[0] {
-		return 0
-	}
-	lo, hi := 0, n-1
-	for lo < hi {
-		mid := (lo + hi + 1) / 2
-		if cal.DayStartsMs[mid] <= anchor {
-			lo = mid
-		} else {
-			hi = mid - 1
-		}
-	}
-	return lo
-}
-
-func calendarDayStart(cal lists.Calendar, todayIdx int, offset int) int64 {
-	n := len(cal.DayStartsMs)
-	if todayIdx >= 0 && n > 0 {
-		idx := todayIdx + offset
-		if idx >= 0 && idx < n {
-			return cal.DayStartsMs[idx]
-		}
-		if idx < 0 {
-			return cal.DayStartsMs[0] + int64(idx)*usageDayMs
-		}
-		return cal.DayStartsMs[n-1] + int64(idx-(n-1))*usageDayMs
-	}
-	today := effectiveTodayStartMs(cal)
-	if today <= 0 {
-		return 0
-	}
-	return today + int64(offset)*usageDayMs
-}
-
-func floorDivDay(diff int64) int {
-	if diff >= 0 {
-		return int(diff / usageDayMs)
-	}
-	return int((diff - (usageDayMs - 1)) / usageDayMs)
-}
-
-func snapToLocalDayOffset(cal lists.Calendar, todayIdx int, tsMs int64) int {
-	n := len(cal.DayStartsMs)
-	if todayIdx >= 0 && n > 0 {
-		if tsMs < cal.DayStartsMs[0] {
-			return floorDivDay(tsMs-cal.DayStartsMs[0]) - todayIdx
-		}
-		if tsMs >= cal.DayStartsMs[n-1] {
-			return (n - 1 - todayIdx) + floorDivDay(tsMs-cal.DayStartsMs[n-1])
-		}
-		lo, hi := 0, n-1
-		for lo < hi {
-			mid := (lo + hi + 1) / 2
-			if cal.DayStartsMs[mid] <= tsMs {
-				lo = mid
-			} else {
-				hi = mid - 1
-			}
-		}
-		return lo - todayIdx
-	}
-	today := effectiveTodayStartMs(cal)
-	return floorDivDay(tsMs - today)
-}
-
 func clampUsageCustomOffsets(cal lists.Calendar, todayIdx int, rawStartMs, rawEndMs int64) (startOff, endOff int) {
 	minOff := -(usageRetentionDays - 1)
 	startOff = -6
 	if rawStartMs > 0 {
-		startOff = snapToLocalDayOffset(cal, todayIdx, rawStartMs)
+		startOff = usage.SnapLocalDayOffset(cal, todayIdx, rawStartMs)
 	}
 	endOff = 0
 	if rawEndMs > 0 {
-		endOff = snapToLocalDayOffset(cal, todayIdx, rawEndMs)
+		endOff = usage.SnapLocalDayOffset(cal, todayIdx, rawEndMs)
 	}
 	if endOff < startOff {
 		endOff = startOff
@@ -174,9 +84,9 @@ func resolveUsageWindow(cal lists.Calendar, preset v1.UsageRangePreset, rawCusto
 		return out
 	}
 
-	todayIdx := calendarTodayIndex(cal)
-	out.minDayMs = calendarDayStart(cal, todayIdx, -(usageRetentionDays - 1))
-	out.maxDayMs = calendarDayStart(cal, todayIdx, 0)
+	todayIdx := usage.CalendarTodayIndex(cal)
+	out.minDayMs = usage.CalendarDayStart(cal, todayIdx, -(usageRetentionDays - 1))
+	out.maxDayMs = usage.CalendarDayStart(cal, todayIdx, 0)
 
 	var startOff, endOff int
 	switch effectivePreset {
@@ -194,9 +104,9 @@ func resolveUsageWindow(cal lists.Calendar, preset v1.UsageRangePreset, rawCusto
 	if numDays < 1 {
 		numDays = 1
 	}
-	out.customStartMs = calendarDayStart(cal, todayIdx, startOff)
-	out.customEndMs = calendarDayStart(cal, todayIdx, endOff)
-	endExclMs := calendarDayStart(cal, todayIdx, endOff+1)
+	out.customStartMs = usage.CalendarDayStart(cal, todayIdx, startOff)
+	out.customEndMs = usage.CalendarDayStart(cal, todayIdx, endOff)
+	endExclMs := usage.CalendarDayStart(cal, todayIdx, endOff+1)
 
 	var bounds []int64
 	switch {
@@ -207,8 +117,8 @@ func resolveUsageWindow(cal lists.Calendar, preset v1.UsageRangePreset, rawCusto
 		bounds = append(bounds, endExclMs)
 	case numDays <= 7:
 		for d := startOff; d <= endOff; d++ {
-			dayMs := calendarDayStart(cal, todayIdx, d)
-			nextMs := calendarDayStart(cal, todayIdx, d+1)
+			dayMs := usage.CalendarDayStart(cal, todayIdx, d)
+			nextMs := usage.CalendarDayStart(cal, todayIdx, d+1)
 			span := nextMs - dayMs
 			for q := 0; q < 4; q++ {
 				bounds = append(bounds, dayMs+int64(math.Round(float64(span*int64(q))/4.0)))
@@ -217,12 +127,12 @@ func resolveUsageWindow(cal lists.Calendar, preset v1.UsageRangePreset, rawCusto
 		bounds = append(bounds, endExclMs)
 	default:
 		for d := startOff; d <= endOff; d++ {
-			bounds = append(bounds, calendarDayStart(cal, todayIdx, d))
+			bounds = append(bounds, usage.CalendarDayStart(cal, todayIdx, d))
 		}
 		bounds = append(bounds, endExclMs)
 	}
 	out.bucketBoundsMs = bounds
-	out.prevStartMs = calendarDayStart(cal, todayIdx, startOff-numDays)
+	out.prevStartMs = usage.CalendarDayStart(cal, todayIdx, startOff-numDays)
 	return out
 }
 
@@ -299,6 +209,7 @@ func (c *Core) viewUsage(req *corev1.UsageScreenRequest) (*corev1.ViewModel, err
 		vm.MaxDayMs = win.maxDayMs
 		vm.CustomStartMs = win.customStartMs
 		vm.CustomEndMs = win.customEndMs
+		vm.CustomRangeText = usage.FormatCustomRange(vm.CustomStartMs, vm.CustomEndMs, cal)
 	}
 	return &corev1.ViewModel{
 		View: &corev1.ViewModel_Usage{

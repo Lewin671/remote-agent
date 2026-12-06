@@ -468,100 +468,6 @@ public  final class UsageViewModel extends
     preset_ = 0;
   }
 
-  public static final int GRANULARITY_FIELD_NUMBER = 15;
-  private int granularity_;
-  /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   * @return The enum numeric value on the wire for granularity.
-   */
-  @java.lang.Override
-  public int getGranularityValue() {
-    return granularity_;
-  }
-  /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   * @return The granularity.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.UsageBucketGranularity getGranularity() {
-    io.github.lewin671.remoteagent.proto.UsageBucketGranularity result = io.github.lewin671.remoteagent.proto.UsageBucketGranularity.forNumber(granularity_);
-    return result == null ? io.github.lewin671.remoteagent.proto.UsageBucketGranularity.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   * @param value The enum numeric value on the wire for granularity to set.
-   */
-  private void setGranularityValue(int value) {
-      granularity_ = value;
-  }
-  /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   * @param value The granularity to set.
-   */
-  private void setGranularity(io.github.lewin671.remoteagent.proto.UsageBucketGranularity value) {
-    granularity_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   */
-  private void clearGranularity() {
-
-    granularity_ = 0;
-  }
-
-  public static final int START_MS_FIELD_NUMBER = 16;
-  private long startMs_;
-  /**
-   * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-   * @return The startMs.
-   */
-  @java.lang.Override
-  public long getStartMs() {
-    return startMs_;
-  }
-  /**
-   * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-   * @param value The startMs to set.
-   */
-  private void setStartMs(long value) {
-    
-    startMs_ = value;
-  }
-  /**
-   * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-   */
-  private void clearStartMs() {
-
-    startMs_ = 0L;
-  }
-
-  public static final int END_MS_FIELD_NUMBER = 17;
-  private long endMs_;
-  /**
-   * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-   * @return The endMs.
-   */
-  @java.lang.Override
-  public long getEndMs() {
-    return endMs_;
-  }
-  /**
-   * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-   * @param value The endMs to set.
-   */
-  private void setEndMs(long value) {
-    
-    endMs_ = value;
-  }
-  /**
-   * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-   */
-  private void clearEndMs() {
-
-    endMs_ = 0L;
-  }
-
   public static final int RANGE_DAYS_FIELD_NUMBER = 18;
   private int rangeDays_;
   /**
@@ -1499,7 +1405,7 @@ public  final class UsageViewModel extends
   private long customStartMs_;
   /**
    * <pre>
-   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * Core-resolved inclusive local midnight boundaries for custom range selection
    * and the allowed 90-day retention window [min_day_ms, max_day_ms].
    * </pre>
    *
@@ -1512,7 +1418,7 @@ public  final class UsageViewModel extends
   }
   /**
    * <pre>
-   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * Core-resolved inclusive local midnight boundaries for custom range selection
    * and the allowed 90-day retention window [min_day_ms, max_day_ms].
    * </pre>
    *
@@ -1525,7 +1431,7 @@ public  final class UsageViewModel extends
   }
   /**
    * <pre>
-   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * Core-resolved inclusive local midnight boundaries for custom range selection
    * and the allowed 90-day retention window [min_day_ms, max_day_ms].
    * </pre>
    *
@@ -1612,6 +1518,54 @@ public  final class UsageViewModel extends
   private void clearMaxDayMs() {
 
     maxDayMs_ = 0L;
+  }
+
+  public static final int CUSTOM_RANGE_TEXT_FIELD_NUMBER = 40;
+  private io.github.lewin671.remoteagent.core.proto.Text customRangeText_;
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasCustomRangeText() {
+    return ((bitField0_ & 0x00000800) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getCustomRangeText() {
+    return customRangeText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : customRangeText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCustomRangeText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    customRangeText_ = value;
+    bitField0_ |= 0x00000800;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeCustomRangeText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (customRangeText_ != null &&
+        customRangeText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      customRangeText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(customRangeText_).mergeFrom(value).buildPartial();
+    } else {
+      customRangeText_ = value;
+    }
+    bitField0_ |= 0x00000800;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   */
+  private void clearCustomRangeText() {
+    customRangeText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.UsageViewModel parseFrom(
@@ -2179,108 +2133,6 @@ public  final class UsageViewModel extends
     public Builder clearPreset() {
       copyOnWrite();
       instance.clearPreset();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-     * @return The enum numeric value on the wire for granularity.
-     */
-    @java.lang.Override
-    public int getGranularityValue() {
-      return instance.getGranularityValue();
-    }
-    /**
-     * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-     * @param value The granularity to set.
-     * @return This builder for chaining.
-     */
-    public Builder setGranularityValue(int value) {
-      copyOnWrite();
-      instance.setGranularityValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-     * @return The granularity.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.UsageBucketGranularity getGranularity() {
-      return instance.getGranularity();
-    }
-    /**
-     * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-     * @param value The enum numeric value on the wire for granularity to set.
-     * @return This builder for chaining.
-     */
-    public Builder setGranularity(io.github.lewin671.remoteagent.proto.UsageBucketGranularity value) {
-      copyOnWrite();
-      instance.setGranularity(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearGranularity() {
-      copyOnWrite();
-      instance.clearGranularity();
-      return this;
-    }
-
-    /**
-     * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-     * @return The startMs.
-     */
-    @java.lang.Override
-    public long getStartMs() {
-      return instance.getStartMs();
-    }
-    /**
-     * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-     * @param value The startMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStartMs(long value) {
-      copyOnWrite();
-      instance.setStartMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStartMs() {
-      copyOnWrite();
-      instance.clearStartMs();
-      return this;
-    }
-
-    /**
-     * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-     * @return The endMs.
-     */
-    @java.lang.Override
-    public long getEndMs() {
-      return instance.getEndMs();
-    }
-    /**
-     * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-     * @param value The endMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEndMs(long value) {
-      copyOnWrite();
-      instance.setEndMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEndMs() {
-      copyOnWrite();
-      instance.clearEndMs();
       return this;
     }
 
@@ -3238,7 +3090,7 @@ public  final class UsageViewModel extends
 
     /**
      * <pre>
-     * Core-clamped inclusive local midnight boundaries for custom range selection
+     * Core-resolved inclusive local midnight boundaries for custom range selection
      * and the allowed 90-day retention window [min_day_ms, max_day_ms].
      * </pre>
      *
@@ -3251,7 +3103,7 @@ public  final class UsageViewModel extends
     }
     /**
      * <pre>
-     * Core-clamped inclusive local midnight boundaries for custom range selection
+     * Core-resolved inclusive local midnight boundaries for custom range selection
      * and the allowed 90-day retention window [min_day_ms, max_day_ms].
      * </pre>
      *
@@ -3266,7 +3118,7 @@ public  final class UsageViewModel extends
     }
     /**
      * <pre>
-     * Core-clamped inclusive local midnight boundaries for custom range selection
+     * Core-resolved inclusive local midnight boundaries for custom range selection
      * and the allowed 90-day retention window [min_day_ms, max_day_ms].
      * </pre>
      *
@@ -3363,6 +3215,53 @@ public  final class UsageViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasCustomRangeText() {
+      return instance.hasCustomRangeText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getCustomRangeText() {
+      return instance.getCustomRangeText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+     */
+    public Builder setCustomRangeText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setCustomRangeText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+     */
+    public Builder setCustomRangeText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setCustomRangeText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+     */
+    public Builder mergeCustomRangeText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeCustomRangeText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+     */
+    public Builder clearCustomRangeText() {  copyOnWrite();
+      instance.clearCustomRangeText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UsageViewModel)
   }
   @java.lang.Override
@@ -3394,9 +3293,6 @@ public  final class UsageViewModel extends
             "backfillTotalDays_",
             "previousPeriodBackfilling_",
             "preset_",
-            "granularity_",
-            "startMs_",
-            "endMs_",
             "rangeDays_",
             "sortBy_",
             "sources_",
@@ -3422,15 +3318,15 @@ public  final class UsageViewModel extends
             "customEndMs_",
             "minDayMs_",
             "maxDayMs_",
+            "customRangeText_",
           };
           java.lang.String info =
-              "\u0000\'\u0000\u0001\u0001\'\'\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0000%\u0000\u0001\u0001(%\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
               "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u1009\u0000\b\u0007\t\u0002\n\u0007\u000b" +
-              "\u0004\f\u0004\r\u0007\u000e\f\u000f\f\u0010\u0002\u0011\u0002\u0012\u0004\u0013" +
-              "\f\u0014\u001b\u0015\u0007\u0016\u1009\u0001\u0017\u1009\u0002\u0018\u1009\u0003" +
-              "\u0019\u1009\u0004\u001a\u1009\u0005\u001b\u001b\u001c\u1009\u0006\u001d\u1009\u0007" +
-              "\u001e\f\u001f\u1009\b \u1009\t!\u0007\"\u001b#\u1009\n$\u0002%\u0002&\u0002\'\u0002" +
-              "";
+              "\u0004\f\u0004\r\u0007\u000e\f\u0012\u0004\u0013\f\u0014\u001b\u0015\u0007\u0016" +
+              "\u1009\u0001\u0017\u1009\u0002\u0018\u1009\u0003\u0019\u1009\u0004\u001a\u1009\u0005" +
+              "\u001b\u001b\u001c\u1009\u0006\u001d\u1009\u0007\u001e\f\u001f\u1009\b \u1009\t!" +
+              "\u0007\"\u001b#\u1009\n$\u0002%\u0002&\u0002\'\u0002(\u1009\u000b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

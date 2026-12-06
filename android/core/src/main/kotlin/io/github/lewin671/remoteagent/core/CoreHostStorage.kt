@@ -87,8 +87,25 @@ fun buildLocalCalendar(
         )
     }
     if (dayHistory > 0) {
+        var firstStartMs = 0L
+        var lastStartMs = 0L
         for (off in -(dayHistory - 1)..1) {
-            b.addDayStartsMs(today.plusDays(off.toLong()).atStartOfDay(zone).toInstant().toEpochMilli())
+            val ms = today.plusDays(off.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+            if (b.dayStartsMsCount == 0) firstStartMs = ms
+            lastStartMs = ms
+            b.addDayStartsMs(ms)
+        }
+        val start = Instant.ofEpochMilli(firstStartMs)
+        val end = Instant.ofEpochMilli(lastStartMs)
+        b.addTzTransitionAtMs(firstStartMs)
+        b.addTzTransitionOffsetMinutes(zone.rules.getOffset(start).totalSeconds / 60)
+        var cur = start
+        while (true) {
+            val tr = zone.rules.nextTransition(cur) ?: break
+            if (tr.instant.isAfter(end)) break
+            b.addTzTransitionAtMs(tr.instant.toEpochMilli())
+            b.addTzTransitionOffsetMinutes(tr.offsetAfter.totalSeconds / 60)
+            cur = tr.instant
         }
     }
     return b.build()

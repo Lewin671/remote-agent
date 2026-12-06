@@ -209,13 +209,14 @@ func NiceCeiling(peak uint64) uint64 {
 	return res
 }
 
-// ProjectionOptions controls sorting, single-model filtering, bucket scrubbing, and UI locale formatting.
+// ProjectionOptions controls sorting, single-model filtering, bucket scrubbing, calendar boundaries, and UI locale formatting.
 type ProjectionOptions struct {
 	SortBy            corev1.UsageSortColumn
 	SelectedSeriesKey string
 	HasScrub          bool
 	ScrubBucketIndex  int32
 	UILocale          string
+	Calendar          lists.Calendar
 }
 
 // UsageProjection holds all derived view models for the Usage & Speed page.
@@ -502,6 +503,8 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 	var scrubStartMs, scrubEndMs int64
 	var scrubTok, scrubReqs uint64
 	scrubComp := &corev1.UsageCompositionView{}
+	effGran := EffectiveGranularity(resp.GetGranularity(), resp.GetPreset())
+	bucketStartsMs := make([]int64, bucketCount)
 
 	for i := 0; i < bucketCount; i++ {
 		var startMs, endMs int64
@@ -570,9 +573,8 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 		if bAllTok > peakAllTok {
 			peakAllTok = bAllTok
 		}
+		bucketStartsMs[i] = startMs
 		barBuckets[i] = &corev1.UsageBarBucketView{
-			StartMs:        startMs,
-			EndMs:          endMs,
 			AllTokens:      bAllTok,
 			SelectedTokens: bSelTok,
 			HasData:        bAllTok > 0,
@@ -635,6 +637,7 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 		Buckets:  barBuckets,
 		YMaxText: FormatTokensText(yMax, opts.UILocale),
 		YMidText: FormatTokensText(yMid, opts.UILocale),
+		Ticks:    BuildAxisTicks(effGran, bucketStartsMs, resp.GetStartMs(), resp.GetEndMs(), resp.GetPreset(), opts.Calendar),
 	}
 
 	var periodCacheHas bool
@@ -689,8 +692,6 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 	hero := &corev1.UsageHeroView{
 		Scrubbing:             scrubbing,
 		ScrubBucketIndex:      opts.ScrubBucketIndex,
-		ScrubStartMs:          scrubStartMs,
-		ScrubEndMs:            scrubEndMs,
 		TotalModelCount:       int32(len(active)),
 		PreviousBackfilling:   prevBF,
 		PeriodCompositionRows: countCompositionRows(periodComp),
@@ -707,6 +708,7 @@ func BuildUsageProjection(resp *v1.UsageStatsResponse, opts ProjectionOptions) U
 		hero.TotalTokens = scrubTok
 		hero.RequestCount = scrubReqs
 		hero.Composition = scrubComp
+		hero.ScopeText = FormatBucketLabel(scrubStartMs, scrubEndMs, effGran, opts.Calendar)
 	} else {
 		hero.Composition = periodComp
 		if sel != nil {
@@ -949,4 +951,296 @@ func FormatDeltaTriangle(pct float64) *corev1.Text {
 		arrow = "▲"
 	}
 	return text.Plain(arrow + FormatCommaUint(rounded) + "%")
+}
+
+const (
+	axisDayMs             int64 = 86_400_000
+	axisHourMs            int64 = 3_600_000
+	sixHourBucketsPerDay        = 4  // 24h / 6h
+	defaultSixHourBuckets       = 28 // 7 days * 4 six-hour buckets
+	dayTickCompactMax           = 4  // <= 4 days: n ticks spread evenly across the range
+	dayTickMediumMax            = 18 // 5..18 days: 4 ticks
+	dayTickMediumCount          = 4
+	dayTickWideCount            = 5 // > 18 days: 5 ticks
+	granHour                    = v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_HOUR
+	granSixH                    = v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_SIX_HOURS
+	granDay                     = v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_DAY
+)
+
+type intArg struct {
+	name string
+	val  int
+}
+
+func intArgsMsg(key string, pairs ...intArg) *corev1.Text {
+	args := make([]*corev1.TextArg, len(pairs))
+	for i, p := range pairs {
+		args[i] = text.Int(p.name, int64(p.val))
+	}
+	return text.Msg(key, args...)
+}
+
+func floorDivDay(diff int64) int64 {
+	if diff < 0 {
+		return (diff - (axisDayMs - 1)) / axisDayMs
+	}
+	return diff / axisDayMs
+}
+
+func searchDayIdx(ds []int64, ts int64) int {
+	lo, hi := 0, len(ds)-1
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if ds[mid] <= ts {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	return lo
+}
+
+// CalendarTodayIndex returns today's index in cal.DayStartsMs, or -1 if empty.
+func CalendarTodayIndex(cal lists.Calendar) int {
+	n := len(cal.DayStartsMs)
+	if n == 0 {
+		return -1
+	}
+	if cal.TodayStartMs > 0 {
+		return searchDayIdx(cal.DayStartsMs, cal.TodayStartMs)
+	}
+	if cal.NowMs > 0 {
+		return searchDayIdx(cal.DayStartsMs, cal.NowMs)
+	}
+	return max(0, n-2)
+}
+
+// CalendarDayStart returns the local midnight ms for todayIdx+offset.
+func CalendarDayStart(cal lists.Calendar, todayIdx, offset int) int64 {
+	if n := len(cal.DayStartsMs); todayIdx >= 0 && n > 0 {
+		idx := todayIdx + offset
+		if idx < 0 {
+			return cal.DayStartsMs[0] + int64(idx)*axisDayMs
+		}
+		if idx >= n {
+			return cal.DayStartsMs[n-1] + int64(idx-(n-1))*axisDayMs
+		}
+		return cal.DayStartsMs[idx]
+	}
+	if cal.TodayStartMs > 0 {
+		return cal.TodayStartMs + int64(offset)*axisDayMs
+	}
+	if cal.NowMs > 0 {
+		return (cal.NowMs/axisDayMs + int64(offset)) * axisDayMs
+	}
+	return 0
+}
+
+// SnapLocalDayOffset returns tsMs's local day offset relative to todayIdx.
+func SnapLocalDayOffset(cal lists.Calendar, todayIdx int, tsMs int64) int {
+	if n := len(cal.DayStartsMs); todayIdx >= 0 && n > 0 {
+		if tsMs < cal.DayStartsMs[0] {
+			return int(floorDivDay(tsMs-cal.DayStartsMs[0])) - todayIdx
+		}
+		if tsMs >= cal.DayStartsMs[n-1] {
+			return (n - 1 - todayIdx) + int(floorDivDay(tsMs-cal.DayStartsMs[n-1]))
+		}
+		return searchDayIdx(cal.DayStartsMs, tsMs) - todayIdx
+	}
+	return int(floorDivDay(tsMs - CalendarDayStart(cal, -1, 0)))
+}
+
+// usageCal caches CalendarTodayIndex once per render/formatting pass.
+type usageCal struct {
+	cal      lists.Calendar
+	todayIdx int
+}
+
+func newUsageCal(cal lists.Calendar) usageCal {
+	return usageCal{cal: cal, todayIdx: CalendarTodayIndex(cal)}
+}
+
+func (u usageCal) offsetAt(tsMs int64) int32 {
+	trs := u.cal.TZTransitions
+	if len(trs) == 0 {
+		return u.cal.UTCOffsetMinutes
+	}
+	off := trs[0].OffsetMinutes
+	for _, tr := range trs[1:] {
+		if tsMs < tr.AtMs {
+			break
+		}
+		off = tr.OffsetMinutes
+	}
+	return off
+}
+
+func (u usageCal) dayNumber(tsMs int64) int64 {
+	if len(u.cal.TZTransitions) > 0 {
+		return floorDivDay(tsMs + int64(u.offsetAt(tsMs))*60_000)
+	}
+	offMs := int64(u.cal.UTCOffsetMinutes) * 60_000
+	if u.todayIdx < 0 {
+		return floorDivDay(tsMs + offMs)
+	}
+	off := SnapLocalDayOffset(u.cal, u.todayIdx, tsMs)
+	todayMid := u.cal.DayStartsMs[u.todayIdx] + axisDayMs/2 + offMs
+	return floorDivDay(todayMid) + int64(off)
+}
+
+func mdLabel(cd int64, prevMonth int) (*corev1.Text, int) {
+	_, m, d, _, _, _ := lists.CivilFromUnixMs(cd*axisDayMs, 0)
+	if prevMonth == m {
+		return text.Plain(strconv.Itoa(d)), m
+	}
+	return text.Plain(strconv.Itoa(m) + "/" + strconv.Itoa(d)), m
+}
+
+func bucketDay(startsMs []int64, idx int, fallback int64, u usageCal) int64 {
+	if idx >= 0 && idx < len(startsMs) && startsMs[idx] > 0 {
+		return u.dayNumber(startsMs[idx])
+	}
+	return fallback
+}
+
+// EffectiveGranularity resolves UNSPECIFIED granularity from the active preset.
+func EffectiveGranularity(gran v1.UsageBucketGranularity, preset v1.UsageRangePreset) v1.UsageBucketGranularity {
+	if gran != v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_UNSPECIFIED {
+		return gran
+	}
+	if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_TODAY {
+		return granHour
+	}
+	if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS {
+		return granSixH
+	}
+	return granDay
+}
+
+// BuildAxisTicks computes X-axis ticks (pct, label, align) for a usage bar chart.
+func BuildAxisTicks(granularity v1.UsageBucketGranularity, bucketStartsMs []int64, startMs, endMs int64, preset v1.UsageRangePreset, cal lists.Calendar) []*corev1.UsageAxisTickView {
+	gran := EffectiveGranularity(granularity, preset)
+	if gran == granHour {
+		return []*corev1.UsageAxisTickView{
+			{Pct: 0, Label: text.Plain("0"), Align: -1},
+			{Pct: 25, Label: text.Plain("6")},
+			{Pct: 50, Label: text.Plain("12")},
+			{Pct: 75, Label: text.Plain("18")},
+			{Pct: 100, Label: text.Msg(text.KeyUsageAxis24H), Align: 1},
+		}
+	}
+	u := newUsageCal(cal)
+	fallbackDays := 7
+	if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS {
+		fallbackDays = 30
+	}
+	startDays := bucketDay(bucketStartsMs, 0, -1, u)
+	if startMs > 0 {
+		startDays = u.dayNumber(startMs)
+	} else if startDays < 0 {
+		anchor := CalendarDayStart(cal, u.todayIdx, 0)
+		if anchor <= 0 {
+			return nil
+		}
+		startDays = u.dayNumber(anchor+axisDayMs/2) - int64(fallbackDays-1)
+	}
+	n := len(bucketStartsMs)
+	if gran == granSixH {
+		if n == 0 {
+			n = defaultSixHourBuckets
+		}
+		days := max(1, int(math.Round(float64(n)/float64(sixHourBucketsPerDay))))
+		prevMonth := -1
+		ticks := make([]*corev1.UsageAxisTickView, days)
+		for d := range days {
+			cd := bucketDay(bucketStartsMs, d*sixHourBucketsPerDay, startDays+int64(d), u)
+			var lbl *corev1.Text
+			lbl, prevMonth = mdLabel(cd, prevMonth)
+			// Center each day's label across its 4 six-hour buckets: d*4 + 2.
+			centerSlot := float64(d*sixHourBucketsPerDay + sixHourBucketsPerDay/2)
+			ticks[d] = &corev1.UsageAxisTickView{Pct: centerSlot / float64(n) * 100.0, Label: lbl}
+		}
+		return ticks
+	}
+	if n == 0 {
+		n = fallbackDays
+		if endMs > startMs && startMs > 0 {
+			n = max(1, int(math.Round(float64(endMs-startMs)/float64(axisDayMs))))
+		}
+	}
+	if n <= 1 {
+		lbl, _ := mdLabel(startDays, -1)
+		return []*corev1.UsageAxisTickView{{Pct: 50, Label: lbl}}
+	}
+	lastDays := startDays + int64(n-1)
+	if endMs > 0 {
+		lastDays = u.dayNumber(endMs - 1)
+	}
+	lastDays = bucketDay(bucketStartsMs, len(bucketStartsMs)-1, lastDays, u)
+	tickCount := dayTickWideCount
+	if n <= dayTickCompactMax {
+		tickCount = n
+	} else if n <= dayTickMediumMax {
+		tickCount = dayTickMediumCount
+	}
+	ticks := make([]*corev1.UsageAxisTickView, tickCount)
+	for k := range tickCount {
+		posIdx := n
+		align := int32(1)
+		cd := lastDays
+		if k < tickCount-1 {
+			posIdx = int(math.Round(float64(k*n) / float64(tickCount-1)))
+			align = 0
+			if k == 0 {
+				align = -1
+			}
+			cd = bucketDay(bucketStartsMs, posIdx, startDays+int64(posIdx), u)
+		}
+		lbl, _ := mdLabel(cd, -1)
+		ticks[k] = &corev1.UsageAxisTickView{Pct: float64(posIdx) / float64(n) * 100.0, Label: lbl, Align: align}
+	}
+	return ticks
+}
+
+// FormatBucketLabel formats the scrub/hover label for one usage chart bucket using local wall-clock hours.
+func FormatBucketLabel(startMs, endMs int64, granularity v1.UsageBucketGranularity, cal lists.Calendar) *corev1.Text {
+	if startMs <= 0 {
+		return nil
+	}
+	effEndMs := endMs
+	if effEndMs <= startMs {
+		effEndMs = startMs + axisHourMs
+	}
+	u := newUsageCal(cal)
+	_, month, day, _, startH, _ := lists.CivilFromUnixMs(startMs, u.offsetAt(startMs))
+	if granularity != granHour && granularity != granSixH {
+		return intArgsMsg(text.KeyUsageScrubDay, intArg{"month", month}, intArg{"day", day})
+	}
+	// Evaluate end hour using the offset active at the end of [startMs, effEndMs):
+	// handles both spring-forward (1–2, then 3–4) and fall-back (1–2 twice, never 1–24).
+	_, _, _, _, endH, _ := lists.CivilFromUnixMs(effEndMs, u.offsetAt(effEndMs-1))
+	if endH <= startH && endMs > startMs {
+		endH = 24
+	}
+	if granularity == granHour {
+		return intArgsMsg(text.KeyUsageScrubHourRange, intArg{"start", startH}, intArg{"end", endH})
+	}
+	return intArgsMsg(text.KeyUsageScrubDayHourRange, intArg{"month", month}, intArg{"day", day}, intArg{"start", startH}, intArg{"end", endH})
+}
+
+// FormatCustomRange formats an inclusive local-day range [startMs, inclusiveEndMs].
+func FormatCustomRange(startMs, inclusiveEndMs int64, cal lists.Calendar) *corev1.Text {
+	if startMs <= 0 || inclusiveEndMs <= 0 {
+		return nil
+	}
+	u := newUsageCal(cal)
+	sy, sm, sd, _, _, _ := lists.CivilFromUnixMs(u.dayNumber(startMs)*axisDayMs, 0)
+	ey, em, ed, _, _, _ := lists.CivilFromUnixMs(u.dayNumber(inclusiveEndMs)*axisDayMs, 0)
+	if sy == ey && sm == em && sd == ed {
+		return intArgsMsg(text.KeyUsageCustomRangeSingleDay, intArg{"year", sy}, intArg{"month", sm}, intArg{"day", sd})
+	}
+	if sy == ey {
+		return intArgsMsg(text.KeyUsageCustomRangeSameYear, intArg{"year", sy}, intArg{"startMonth", sm}, intArg{"startDay", sd}, intArg{"endMonth", em}, intArg{"endDay", ed})
+	}
+	return intArgsMsg(text.KeyUsageCustomRangeCrossYear, intArg{"startYear", sy}, intArg{"startMonth", sm}, intArg{"startDay", sd}, intArg{"endYear", ey}, intArg{"endMonth", em}, intArg{"endDay", ed})
 }

@@ -1987,21 +1987,28 @@ func (c *Core) executeInPlaceExitReset(ctx *sync.StepContext, intent corev1.Exit
 		for _, m := range cal.Months {
 			months = append(months, &corev1.MonthStart{Year: m.Year, Month: m.Month, StartMs: m.StartMs})
 		}
+		tzAtMs := make([]int64, len(cal.TZTransitions))
+		tzOffsets := make([]int32, len(cal.TZTransitions))
+		for i, tr := range cal.TZTransitions {
+			tzAtMs[i], tzOffsets[i] = tr.AtMs, tr.OffsetMinutes
+		}
 		c.m.sync.HandleEvent(&corev1.Event{
 			NowMs:  nowMs,
 			MonoMs: monoMs,
 			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
 				ClockUpdated: &corev1.LocalCalendar{
-					NowMs:            nowMs,
-					TodayStartMs:     cal.TodayStartMs,
-					YesterdayStartMs: cal.YesterdayStartMs,
-					WeekStartMs:      cal.WeekStartMs,
-					NowYear:          int32(cal.NowYear),
-					Months:           months,
-					Timezone:         cal.Timezone,
-					TzOffsetMinutes:  cal.UTCOffsetMinutes,
-					HasTzOffset:      cal.HasUTCOffset,
-					DayStartsMs:      slices.Clone(cal.DayStartsMs),
+					NowMs:                     nowMs,
+					TodayStartMs:              cal.TodayStartMs,
+					YesterdayStartMs:          cal.YesterdayStartMs,
+					WeekStartMs:               cal.WeekStartMs,
+					NowYear:                   int32(cal.NowYear),
+					Months:                    months,
+					Timezone:                  cal.Timezone,
+					TzOffsetMinutes:           cal.UTCOffsetMinutes,
+					HasTzOffset:               cal.HasUTCOffset,
+					DayStartsMs:               slices.Clone(cal.DayStartsMs),
+					TzTransitionAtMs:          tzAtMs,
+					TzTransitionOffsetMinutes: tzOffsets,
 				},
 			}}},
 		})

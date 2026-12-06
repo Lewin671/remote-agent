@@ -117,29 +117,6 @@ public interface UsageViewModelOrBuilder extends
   io.github.lewin671.remoteagent.proto.UsageRangePreset getPreset();
 
   /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   * @return The enum numeric value on the wire for granularity.
-   */
-  int getGranularityValue();
-  /**
-   * <code>.remoteagent.v1.UsageBucketGranularity granularity = 15 [json_name = "granularity"];</code>
-   * @return The granularity.
-   */
-  io.github.lewin671.remoteagent.proto.UsageBucketGranularity getGranularity();
-
-  /**
-   * <code>int64 start_ms = 16 [json_name = "startMs"];</code>
-   * @return The startMs.
-   */
-  long getStartMs();
-
-  /**
-   * <code>int64 end_ms = 17 [json_name = "endMs"];</code>
-   * @return The endMs.
-   */
-  long getEndMs();
-
-  /**
    * <code>int32 range_days = 18 [json_name = "rangeDays"];</code>
    * @return The rangeDays.
    */
@@ -333,7 +310,7 @@ public interface UsageViewModelOrBuilder extends
 
   /**
    * <pre>
-   * Core-clamped inclusive local midnight boundaries for custom range selection
+   * Core-resolved inclusive local midnight boundaries for custom range selection
    * and the allowed 90-day retention window [min_day_ms, max_day_ms].
    * </pre>
    *
@@ -359,4 +336,15 @@ public interface UsageViewModelOrBuilder extends
    * @return The maxDayMs.
    */
   long getMaxDayMs();
+
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   * @return Whether the customRangeText field is set.
+   */
+  boolean hasCustomRangeText();
+  /**
+   * <code>.remoteagent.core.v1.Text custom_range_text = 40 [json_name = "customRangeText"];</code>
+   * @return The customRangeText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getCustomRangeText();
 }

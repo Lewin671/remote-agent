@@ -251,11 +251,25 @@ extension CoreHost {
         }
 
         var dayStartsMs: [Int64] = []
+        var tzTransitionAtMs: [Int64] = []
+        var tzTransitionOffsets: [Int32] = []
         if dayHistory > 0 {
             dayStartsMs.reserveCapacity(dayHistory + 1)
             for off in -(dayHistory - 1)...1 {
                 if let dayDate = cal.date(byAdding: .day, value: off, to: today) {
                     dayStartsMs.append(Int64(dayDate.timeIntervalSince1970 * 1000))
+                }
+            }
+            if let firstMs = dayStartsMs.first, let lastMs = dayStartsMs.last {
+                let startDate = Date(timeIntervalSince1970: Double(firstMs) / 1000)
+                let endDate = Date(timeIntervalSince1970: Double(lastMs) / 1000)
+                tzTransitionAtMs.append(firstMs)
+                tzTransitionOffsets.append(Int32(timeZone.secondsFromGMT(for: startDate) / 60))
+                var cur = startDate
+                while let next = timeZone.nextDaylightSavingTimeTransition(after: cur), next > cur, next <= endDate {
+                    tzTransitionAtMs.append(Int64(next.timeIntervalSince1970 * 1000))
+                    tzTransitionOffsets.append(Int32(timeZone.secondsFromGMT(for: next) / 60))
+                    cur = next
                 }
             }
         }
@@ -271,6 +285,8 @@ extension CoreHost {
             $0.tzOffsetMinutes = Int32(timeZone.secondsFromGMT(for: now) / 60)
             $0.hasTzOffset_p = true
             $0.dayStartsMs = dayStartsMs
+            $0.tzTransitionAtMs = tzTransitionAtMs
+            $0.tzTransitionOffsetMinutes = tzTransitionOffsets
         }
     }
 
