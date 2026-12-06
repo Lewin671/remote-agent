@@ -23,7 +23,6 @@ import io.github.lewin671.remoteagent.proto.UploadEventsRequest
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -157,7 +156,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
         java.util.concurrent.ConcurrentHashMap<String, CopyOnWriteArrayList<Event>>()
     private val sessionRevs = HashMap<String, Long>()
     private val lastSeq = HashMap<String, Long>()
-    val commands = LinkedBlockingQueue<Pair<Header, Command>>()
 
     suspend fun login() {
         token = loginWithStore(TestApi(account.server, http), account.deviceId, store).token
@@ -274,7 +272,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
                         val call = f.forwardCall
                         val (h, pt, purpose) = openWithMeta(call.command)
                         val cmd = Command.parseFrom(pt)
-                        if (!cmd.hasGetLiveSnapshot()) commands += h to cmd
                         val result =
                             if (cmd.hasGetLiveSnapshot()) {
                                 val sid = cmd.getLiveSnapshot.sessionId

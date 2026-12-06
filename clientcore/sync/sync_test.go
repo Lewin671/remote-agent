@@ -3275,3 +3275,211 @@ func TestSubmitCommandEnvelopeSessionIDScope(t *testing.T) {
 		t.Fatalf("expected dispatch SessionIds [\"s1\", \"\"], got %q", got)
 	}
 }
+
+// Regression guard (#4): prevents sending incompatible wire commands to older/newer daemons
+// or swapping DaemonOutOfDate vs ClientOutOfDate directions during command preflight.
+func TestCommandProtocolMismatchPreSendGuard(t *testing.T) {
+	now := int64(1_791_078_100_000)
+	cases := []struct {
+		name           string
+		protocol       uint32
+		wantDispatched bool
+		wantDaemonOld  bool
+		wantClientOld  bool
+		wantReason     world.Reason
+	}{
+		{
+			name:           "daemon_older_blocks_before_wire",
+			protocol:       PeerVersion - 1,
+			wantDispatched: false,
+			wantDaemonOld:  true,
+			wantReason:     world.Reason{Kind: world.ReasonDaemonOutOfDate, Param: "fake-mac"},
+		},
+		{
+			name:           "daemon_newer_blocks_before_wire",
+			protocol:       PeerVersion + 1,
+			wantDispatched: false,
+			wantClientOld:  true,
+			wantReason:     world.Reason{Kind: world.ReasonClientOutOfDate},
+		},
+		{
+			name:           "matching_protocol_dispatches",
+			protocol:       PeerVersion,
+			wantDispatched: true,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := NewEngine()
+			fx, _, ops := startAndConnect(t, e, now)
+			mWire := fx.MachineWire(fx.M1, true, now+40, &v1.MachineMeta{
+				Hostname:        "fake-mac.local",
+				Os:              "darwin",
+				Home:            "/Users/me",
+				ProtocolVersion: tc.protocol,
+			})
+			sWire := fx.SessionWire("s1", fx.M1, 1, now+40, 0, &v1.Session{
+				Id:     "s1",
+				Cwd:    "/Users/me/Code/foo",
+				Title:  "initial",
+				Status: v1.SessionStatus_SESSION_STATUS_IDLE,
+			}, nil)
+			res := deliverRefreshRelay(e, now+50, ops, []*v1.Machine{mWire}, []*v1.RemoteSession{sWire}, nil, nil)
+			fx.Pump(dispatchEngine(e), now+55, res.Effects)
+
+			var gotM *lists.Machine
+			for _, m := range e.World().World.Machines {
+				if m.ID == fx.M1 {
+					gotM = m
+				}
+			}
+			if gotM == nil {
+				t.Fatalf("machine %s missing from world state", fx.M1)
+			}
+			if gotM.DaemonOutOfDate != tc.wantDaemonOld || gotM.ClientOutOfDate != tc.wantClientOld {
+				t.Fatalf("protocol=%d flags mismatch: got daemonOld=%v clientOld=%v, want %v/%v",
+					tc.protocol, gotM.DaemonOutOfDate, gotM.ClientOutOfDate, tc.wantDaemonOld, tc.wantClientOld)
+			}
+
+			prev, ctx := e.BeginStep()
+			_, dispatched := e.SubmitCommand(ctx, SubmitCommandParams{
+				SlotKey:   "rename:s1",
+				MachineID: fx.M1,
+				SessionID: "s1",
+				Command: &v1.Command{Kind: &v1.Command_RenameSession{
+					RenameSession: &v1.RenameSessionRequest{SessionId: "s1", Title: "Updated Title"},
+				}},
+			})
+			step := e.EndStep(prev, ctx)
+			pumped := fx.Pump(dispatchEngine(e), now+60, step.Effects)
+			allEffs := append(slices.Clone(step.Effects), pumped...)
+
+			if dispatched != tc.wantDispatched {
+				t.Fatalf("dispatched=%v, want %v (settled=%+v)", dispatched, tc.wantDispatched, step.Settled)
+			}
+			fwdRPC := testrelay.FindRelayRpc(allEffs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD)
+			if !tc.wantDispatched {
+				if fwdRPC != nil {
+					t.Fatalf("protocol mismatch must send zero Forward RPCs, got %+v", fwdRPC)
+				}
+				for _, ef := range allEffs {
+					if ef.GetTransport().GetDispatchCommand() != nil || ef.GetTransport().GetDirectDcSendMessage() != nil {
+						t.Fatalf("protocol mismatch must emit zero command transport effects, got %+v", ef)
+					}
+				}
+				if len(step.Settled) != 1 {
+					t.Fatalf("expected 1 settled command, got %+v", step.Settled)
+				}
+				got := step.Settled[0]
+				if got.Category != outcome.NotSent || got.ErrorCode != errCodeFailedPrecond || got.ErrorReason != tc.wantReason || got.Frozen {
+					t.Fatalf("unexpected settled mismatch outcome: %+v (want NotSent/%s/%+v)", got, errCodeFailedPrecond, tc.wantReason)
+				}
+				return
+			}
+			if fwdRPC == nil {
+				t.Fatalf("matching protocol expected Forward RPC, got effects=%+v", allEffs)
+			}
+			if len(step.Settled) != 0 {
+				t.Fatalf("matching protocol must not settle synchronously, got %+v", step.Settled)
+			}
+		})
+	}
+
+	for _, drift := range []struct {
+		name     string
+		protocol uint32
+	}{
+		{name: "prior_unknown_then_daemon_older", protocol: PeerVersion - 1},
+		{name: "prior_unknown_then_daemon_newer", protocol: PeerVersion + 1},
+	} {
+		t.Run(drift.name, func(t *testing.T) {
+			e := NewEngine()
+			fx, legID, ops := startAndConnect(t, e, now)
+			mWire := fx.MachineWire(fx.M1, true, now+40, &v1.MachineMeta{
+				Hostname:        "fake-mac.local",
+				ProtocolVersion: PeerVersion,
+			})
+			res := deliverRefreshRelay(e, now+50, ops, []*v1.Machine{mWire}, nil, nil, nil)
+			fx.Pump(dispatchEngine(e), now+55, res.Effects)
+
+			// Seed a frozen unknown attempt on slot "rename:s1" by letting an in-flight forward fail without proof.
+			prev1, ctx1 := e.BeginStep()
+			reqID, ok := e.SubmitCommand(ctx1, SubmitCommandParams{
+				SlotKey:   "rename:s1",
+				MachineID: fx.M1,
+				SessionID: "s1",
+				Command: &v1.Command{Kind: &v1.Command_RenameSession{
+					RenameSession: &v1.RenameSessionRequest{SessionId: "s1", Title: "Updated Title"},
+				}},
+			})
+			step1 := e.EndStep(prev1, ctx1)
+			if !ok || reqID == "" {
+				t.Fatalf("expected initial matching command to dispatch")
+			}
+			pumped1 := fx.Pump(dispatchEngine(e), now+60, step1.Effects)
+			fwd := testrelay.FindRelayRpc(pumped1, corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD)
+			if fwd == nil {
+				t.Fatalf("expected Forward RPC for initial send")
+			}
+			_, failRes := e.HandleEvent(&corev1.Event{
+				NowMs: now + 70,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{
+						OpId:               fwd.OpId,
+						TransportErrorKind: corev1.RelayTransportErrorKind_RELAY_TRANSPORT_ERROR_KIND_NETWORK,
+						DiagnosticMessage:  "transport drop",
+					},
+				}}},
+			})
+			if len(failRes.Settled) != 1 || failRes.Settled[0].Category != outcome.Unknown || !failRes.Settled[0].Frozen {
+				t.Fatalf("expected initial transport drop to freeze as Unknown, got %+v", failRes.Settled)
+			}
+
+			// Machine reports drifted protocol version over stream update.
+			driftedWire := fx.MachineWire(fx.M1, true, now+80, &v1.MachineMeta{
+				Hostname:        "fake-mac.local",
+				ProtocolVersion: drift.protocol,
+			})
+			_, updRes := e.HandleEvent(&corev1.Event{
+				NowMs: now + 80,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamRawFrame{
+					StreamRawFrame: &corev1.StreamRawFrameEvent{
+						LegId: legID,
+						RawServerFrame: testrelay.MarshalStd(&v1.ServerFrame{
+							Kind: &v1.ServerFrame_MachineUpdated{MachineUpdated: &v1.MachineUpdated{Machine: driftedWire}},
+						}),
+					},
+				}}},
+			})
+			fx.Pump(dispatchEngine(e), now+85, updRes.Effects)
+
+			prev2, ctx2 := e.BeginStep()
+			retryID, dispatched2 := e.SubmitCommand(ctx2, SubmitCommandParams{
+				SlotKey:   "rename:s1",
+				MachineID: fx.M1,
+				SessionID: "s1",
+				Command: &v1.Command{Kind: &v1.Command_RenameSession{
+					RenameSession: &v1.RenameSessionRequest{SessionId: "s1", Title: "Updated Title"},
+				}},
+			})
+			step2 := e.EndStep(prev2, ctx2)
+			pumped2 := fx.Pump(dispatchEngine(e), now+90, step2.Effects)
+			allEffs2 := append(slices.Clone(step2.Effects), pumped2...)
+
+			if dispatched2 || retryID != reqID {
+				t.Fatalf("expected frozen retry blocked on same reqID %q, got dispatched=%v id=%q", reqID, dispatched2, retryID)
+			}
+			if testrelay.FindRelayRpc(allEffs2, corev1.RelayRpcMethod_RELAY_RPC_METHOD_FORWARD) != nil {
+				t.Fatalf("drifted protocol retry must not emit Forward")
+			}
+			if len(step2.Settled) != 1 ||
+				step2.Settled[0].Category != outcome.Unknown ||
+				step2.Settled[0].ErrorCode != errCodeUnknown ||
+				step2.Settled[0].ErrorReason.Kind != world.ReasonPreviousOutcomeUnknown ||
+				!step2.Settled[0].Frozen {
+				t.Fatalf("expected Unknown/ReasonPreviousOutcomeUnknown/Frozen on drifted retry, got %+v", step2.Settled)
+			}
+		})
+	}
+}

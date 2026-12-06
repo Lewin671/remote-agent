@@ -280,46 +280,6 @@ class RemoteTest {
             }
         }
 
-    private suspend fun refused(protocol: Int): CommandException {
-        val r = client()
-        r.start()
-        val vmFlow = r.watchSession("s1")
-        vmFlow.first { r.conn.isOnline && it.header.found && it.header.computerOnline }
-        daemon.putMachine("fake-mac.local", protocol)
-        val wantMismatch = protocol.compareTo(PEER_PROTOCOL_VERSION)
-        r.coreHost.settingsView.first { vm ->
-            vm.machinesList.firstOrNull { it.machineId == daemon.id }?.protocolMismatch == wantMismatch
-        }
-        r.coreHost.renameSession("s1", "Updated Title")
-        val failed = vmFlow.first {
-            it.actions.rename.status == io.github.lewin671.remoteagent.core.proto.SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED
-        }
-        // Nothing was sent.
-        r.coreHost.flushMailboxForTest()
-        assertTrue(daemon.commands.isEmpty())
-        return CommandException(
-            failed.actions.rename.errorCode,
-            coreTextToMessageText(failed.actions.rename.errorText),
-            fromDaemon = false,
-        )
-    }
-
-    @Test
-    fun sendsNothingToAMachineOfAnOlderProtocol() =
-        runBlocking<Unit> {
-            val e = refused(PEER_PROTOCOL_VERSION - 1)
-            assertEquals("failed_precondition", e.code)
-            assertEquals("fake-mac 上的 remote-agent 版本较旧，请在电脑上更新后再试", errorText(e).testText())
-        }
-
-    @Test
-    fun sendsNothingToAMachineOfANewerProtocol() =
-        runBlocking<Unit> {
-            val e = refused(PEER_PROTOCOL_VERSION + 1)
-            assertEquals("failed_precondition", e.code)
-            assertEquals(messageTextForTest(UiMessages.errorsClientOutOfDate()), errorText(e).testText())
-        }
-
     @Test
     fun preferencesThatCouldNotBeReadAreReadAgainWhileTheConnectionHolds() =
         runBlocking<Unit> {
