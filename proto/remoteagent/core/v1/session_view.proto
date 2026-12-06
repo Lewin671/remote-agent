@@ -47,6 +47,8 @@ message SessionViewModel {
 }
 
 message SessionCapabilitiesView {
+  reserved 10, 11;
+  reserved "supports_model_switch", "supports_mode_switch";
   bool can_send = 1;
   bool supports_images = 2;
   bool supports_files = 3;
@@ -56,8 +58,6 @@ message SessionCapabilitiesView {
   bool supports_steer = 7;
   bool supports_compact = 8;
   bool supports_fork = 9;
-  bool supports_model_switch = 10;
-  bool supports_mode_switch = 11;
   bool supports_schedule = 12;
   bool terminal_available = 13;
   Text terminal_hint = 14;
@@ -84,6 +84,8 @@ enum ComputerReachability {
 }
 
 message SessionHeaderView {
+  reserved 16, 18;
+  reserved "approval_mode_raw", "terminal_mode_override";
   bool found = 1;
   bool sessions_listed = 2;
   bool live_loaded = 3;
@@ -103,9 +105,7 @@ message SessionHeaderView {
   Text live_summary = 14;
 
   remoteagent.v1.ApprovalMode approval_mode = 15;
-  string approval_mode_raw = 16;
   Text approval_mode_label = 17;
-  bool terminal_mode_override = 18;
 
   string model = 19;
   string model_label = 20;
@@ -174,15 +174,12 @@ message SessionDirectChipView {
 }
 
 message SessionModelChoiceView {
+  reserved 3, 4, 5, 6, 8, 9;
+  reserved "fixed_effort_note", "efforts", "default_effort", "is_auto", "supports_standard_context", "max_effort_hint";
   string slug = 1;
   string display_name = 2;
-  Text fixed_effort_note = 3;
-  repeated string efforts = 4;
-  string default_effort = 5;
-  bool is_auto = 6;
   bool selected = 7;
-  bool supports_standard_context = 8;
-  Text max_effort_hint = 9;
+  Text note = 10;
 }
 
 message SessionEffortChoiceView {
@@ -192,13 +189,23 @@ message SessionEffortChoiceView {
 }
 
 message SessionModeChoiceView {
+  reserved 4, 5, 7;
+  reserved "available", "unavailable_reason", "switch_after_turn";
   remoteagent.v1.ApprovalMode mode = 1;
   Text label = 2;
   Text note = 3;
-  bool available = 4;
-  Text unavailable_reason = 5;
   bool selected = 6;
-  bool switch_after_turn = 7;
+  bool enabled = 8;
+  bool danger = 9;
+  bool confirm_required = 10;
+}
+
+enum SessionModelSheetState {
+  SESSION_MODEL_SHEET_STATE_UNSPECIFIED = 0;
+  SESSION_MODEL_SHEET_STATE_LOCKED = 1;
+  SESSION_MODEL_SHEET_STATE_LOADING = 2;
+  SESSION_MODEL_SHEET_STATE_ERROR = 3;
+  SESSION_MODEL_SHEET_STATE_READY = 4;
 }
 
 message SessionUsageEntryView {
@@ -263,6 +270,8 @@ message SessionMenuItemView {
 }
 
 message SessionActionsView {
+  reserved 15, 18, 20, 21, 25, 26, 31;
+  reserved "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "mode_locked";
   bool can_interrupt = 1;
   SessionCommandState interrupt = 2;
 
@@ -282,29 +291,34 @@ message SessionActionsView {
   SessionCommandState fork = 13;
 
   bool can_compact = 14;
-  Text compact_blocked_reason = 15;
   SessionCommandState compact = 16;
 
   bool can_switch_model = 17;
-  Text model_switch_blocked_reason = 18;
   SessionCommandState set_model = 19;
-  bool models_loading = 20;
-  bool models_loaded = 21;
   Text models_error = 22;
   repeated SessionModelChoiceView model_choices = 23;
   repeated SessionEffortChoiceView effort_choices = 24;
 
-  bool can_switch_mode = 25;
-  Text mode_switch_blocked_reason = 26;
   SessionCommandState set_mode = 27;
   repeated SessionModeChoiceView mode_choices = 28;
   SessionUsageEntryView usage_entry = 29;
   SessionForkActionView fork_action = 30;
-  bool mode_locked = 31;
   Text mode_permission_notice = 32;
   repeated SessionMenuItemView menu_items = 33;
   repeated SessionModelChoiceView folded_model_choices = 34;
   bool has_more_models = 35;
+
+  Text mode_terminal_notice = 36;
+  Text mode_footer_text = 37;
+  Text mode_error_text = 38;
+  SessionModelSheetState model_sheet_state = 39;
+  Text locked_model_label = 40;
+  Text locked_effort_label = 41;
+  Text effort_note = 42;
+  Text model_footer_text = 43;
+  Text model_switching_text = 44;
+  Text model_error_text = 45;
+  Text compact_error_text = 46;
 }
 
 message SessionResolutionNoticeView {

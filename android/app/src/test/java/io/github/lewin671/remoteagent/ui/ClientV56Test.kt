@@ -37,16 +37,14 @@ class ClientV56Test {
             .setLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey(key))
             .setNote(lockNote)
             .setSelected(sel)
-            .setAvailable(false)
+            .setEnabled(false)
             .build()
         val vm = io.github.lewin671.remoteagent.core.proto.SessionViewModel.newBuilder()
             .setSessionId("s1")
             .setHeader(io.github.lewin671.remoteagent.core.proto.SessionHeaderView.newBuilder().setFound(true).setMachineId("m1").setAgent(Agent.AGENT_CODEX))
             .setActions(
                 io.github.lewin671.remoteagent.core.proto.SessionActionsView.newBuilder()
-                    .setCanSwitchMode(false)
-                    .setModeLocked(true)
-                    .setModeSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("以完全放行启动后本次会话内无法退回需审批的模式；要恢复审批请新建会话。"))
+                    .setModeFooterText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("以完全放行启动后本次会话内无法退回需审批的模式；要恢复审批请新建会话。"))
                     .addModeChoices(choice(ApprovalMode.APPROVAL_MODE_ASK, "modes.ask"))
                     .addModeChoices(choice(ApprovalMode.APPROVAL_MODE_AUTO, "modes.auto"))
                     .addModeChoices(choice(ApprovalMode.APPROVAL_MODE_PLAN, "modes.plan"))
@@ -78,20 +76,19 @@ class ClientV56Test {
             .setHeader(io.github.lewin671.remoteagent.core.proto.SessionHeaderView.newBuilder().setFound(true).setMachineId("m1").setAgent(Agent.AGENT_ANTIGRAVITY))
             .setActions(
                 io.github.lewin671.remoteagent.core.proto.SessionActionsView.newBuilder()
-                    .setCanSwitchMode(true)
                     .addModeChoices(
                         io.github.lewin671.remoteagent.core.proto.SessionModeChoiceView.newBuilder()
                             .setMode(ApprovalMode.APPROVAL_MODE_ASK)
                             .setLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("modes.ask"))
                             .setSelected(true)
-                            .setAvailable(true),
+                            .setEnabled(true),
                     )
                     .addModeChoices(
                         io.github.lewin671.remoteagent.core.proto.SessionModeChoiceView.newBuilder()
                             .setMode(ApprovalMode.APPROVAL_MODE_AUTO)
                             .setLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("modes.auto"))
-                            .setUnavailableReason(unavailable)
-                            .setAvailable(false),
+                            .setNote(unavailable)
+                            .setEnabled(false),
                     ),
             )
             .build()
@@ -124,7 +121,9 @@ class ClientV56Test {
             .setActions(
                 io.github.lewin671.remoteagent.core.proto.SessionActionsView.newBuilder()
                     .setCanSwitchModel(false)
-                    .setModelSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("session.model_locked")),
+                    .setModelSheetState(io.github.lewin671.remoteagent.core.proto.SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOCKED)
+                    .setLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("gemini-2.5-pro"))
+                    .setLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("high")),
             )
             .build()
         remote.showForTest(RemoteState())

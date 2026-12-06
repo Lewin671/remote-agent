@@ -18,7 +18,6 @@ public  final class SessionHeaderView extends
     projectKey_ = "";
     cwd_ = "";
     agentName_ = "";
-    approvalModeRaw_ = "";
     model_ = "";
     modelLabel_ = "";
     effort_ = "";
@@ -637,54 +636,6 @@ public  final class SessionHeaderView extends
     approvalMode_ = 0;
   }
 
-  public static final int APPROVAL_MODE_RAW_FIELD_NUMBER = 16;
-  private java.lang.String approvalModeRaw_;
-  /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   * @return The approvalModeRaw.
-   */
-  @java.lang.Override
-  public java.lang.String getApprovalModeRaw() {
-    return approvalModeRaw_;
-  }
-  /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   * @return The bytes for approvalModeRaw.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getApprovalModeRawBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(approvalModeRaw_);
-  }
-  /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   * @param value The approvalModeRaw to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setApprovalModeRaw(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    approvalModeRaw_ = value;
-  }
-  /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   */
-  private void clearApprovalModeRaw() {
-
-    approvalModeRaw_ = getDefaultInstance().getApprovalModeRaw();
-  }
-  /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   * @param value The bytes for approvalModeRaw to set.
-   */
-  private void setApprovalModeRawBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    approvalModeRaw_ = value.toStringUtf8();
-
-  }
-
   public static final int APPROVAL_MODE_LABEL_FIELD_NUMBER = 17;
   private io.github.lewin671.remoteagent.core.proto.Text approvalModeLabel_;
   /**
@@ -731,32 +682,6 @@ public  final class SessionHeaderView extends
   private void clearApprovalModeLabel() {
     approvalModeLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int TERMINAL_MODE_OVERRIDE_FIELD_NUMBER = 18;
-  private boolean terminalModeOverride_;
-  /**
-   * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-   * @return The terminalModeOverride.
-   */
-  @java.lang.Override
-  public boolean getTerminalModeOverride() {
-    return terminalModeOverride_;
-  }
-  /**
-   * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-   * @param value The terminalModeOverride to set.
-   */
-  private void setTerminalModeOverride(boolean value) {
-    
-    terminalModeOverride_ = value;
-  }
-  /**
-   * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-   */
-  private void clearTerminalModeOverride() {
-
-    terminalModeOverride_ = false;
   }
 
   public static final int MODEL_FIELD_NUMBER = 19;
@@ -3108,55 +3033,6 @@ public  final class SessionHeaderView extends
     }
 
     /**
-     * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-     * @return The approvalModeRaw.
-     */
-    @java.lang.Override
-    public java.lang.String getApprovalModeRaw() {
-      return instance.getApprovalModeRaw();
-    }
-    /**
-     * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-     * @return The bytes for approvalModeRaw.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getApprovalModeRawBytes() {
-      return instance.getApprovalModeRawBytes();
-    }
-    /**
-     * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-     * @param value The approvalModeRaw to set.
-     * @return This builder for chaining.
-     */
-    public Builder setApprovalModeRaw(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setApprovalModeRaw(value);
-      return this;
-    }
-    /**
-     * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearApprovalModeRaw() {
-      copyOnWrite();
-      instance.clearApprovalModeRaw();
-      return this;
-    }
-    /**
-     * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-     * @param value The bytes for approvalModeRaw to set.
-     * @return This builder for chaining.
-     */
-    public Builder setApprovalModeRawBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setApprovalModeRawBytes(value);
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text approval_mode_label = 17 [json_name = "approvalModeLabel"];</code>
      */
     @java.lang.Override
@@ -3200,34 +3076,6 @@ public  final class SessionHeaderView extends
      */
     public Builder clearApprovalModeLabel() {  copyOnWrite();
       instance.clearApprovalModeLabel();
-      return this;
-    }
-
-    /**
-     * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-     * @return The terminalModeOverride.
-     */
-    @java.lang.Override
-    public boolean getTerminalModeOverride() {
-      return instance.getTerminalModeOverride();
-    }
-    /**
-     * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-     * @param value The terminalModeOverride to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTerminalModeOverride(boolean value) {
-      copyOnWrite();
-      instance.setTerminalModeOverride(value);
-      return this;
-    }
-    /**
-     * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTerminalModeOverride() {
-      copyOnWrite();
-      instance.clearTerminalModeOverride();
       return this;
     }
 
@@ -4936,9 +4784,7 @@ public  final class SessionHeaderView extends
             "statusText_",
             "liveSummary_",
             "approvalMode_",
-            "approvalModeRaw_",
             "approvalModeLabel_",
-            "terminalModeOverride_",
             "model_",
             "modelLabel_",
             "effort_",
@@ -4986,15 +4832,14 @@ public  final class SessionHeaderView extends
             "frozenAtMs_",
           };
           java.lang.String info =
-              "\u0000?\u0000\u0001\u0001??\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0000=\u0000\u0001\u0001?=\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
               "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u0208\b\u0208\t\f\n\u0208" +
-              "\u000b\f\f\f\r\u1009\u0002\u000e\u1009\u0003\u000f\f\u0010\u0208\u0011\u1009\u0004" +
-              "\u0012\u0007\u0013\u0208\u0014\u0208\u0015\u0208\u0016\u1009\u0005\u0017\u0007\u0018" +
-              "\u0007\u0019\u0007\u001a\u0004\u001b\u0002\u001c\u0002\u001d\u1009\u0006\u001e\u0007" +
-              "\u001f\u0208 \u1009\u0007!\u0007\"\u0007#\u0002$\u1009\b%\f&\u0007\'\u000b(\u000b" +
-              ")\u1009\t*\u0007+\u0002,\u1009\n-\u0007.\u0208/\u1009\u000b0\u00071\u02082\u0208" +
-              "3\u00074\u1009\f5\u1009\r6\f7\u1009\u000e8\u00079\u0007:\u1009\u000f;\u0007<\u0208" +
-              "=\u0007>\u0007?\u0002";
+              "\u000b\f\f\f\r\u1009\u0002\u000e\u1009\u0003\u000f\f\u0011\u1009\u0004\u0013\u0208" +
+              "\u0014\u0208\u0015\u0208\u0016\u1009\u0005\u0017\u0007\u0018\u0007\u0019\u0007\u001a" +
+              "\u0004\u001b\u0002\u001c\u0002\u001d\u1009\u0006\u001e\u0007\u001f\u0208 \u1009\u0007" +
+              "!\u0007\"\u0007#\u0002$\u1009\b%\f&\u0007\'\u000b(\u000b)\u1009\t*\u0007+\u0002," +
+              "\u1009\n-\u0007.\u0208/\u1009\u000b0\u00071\u02082\u02083\u00074\u1009\f5\u1009\r" +
+              "6\f7\u1009\u000e8\u00079\u0007:\u1009\u000f;\u0007<\u0208=\u0007>\u0007?\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

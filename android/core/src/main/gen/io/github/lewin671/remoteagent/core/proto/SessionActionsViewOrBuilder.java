@@ -135,17 +135,6 @@ public interface SessionActionsViewOrBuilder extends
   boolean getCanCompact();
 
   /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   * @return Whether the compactBlockedReason field is set.
-   */
-  boolean hasCompactBlockedReason();
-  /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   * @return The compactBlockedReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getCompactBlockedReason();
-
-  /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
    * @return Whether the compact field is set.
    */
@@ -163,17 +152,6 @@ public interface SessionActionsViewOrBuilder extends
   boolean getCanSwitchModel();
 
   /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   * @return Whether the modelSwitchBlockedReason field is set.
-   */
-  boolean hasModelSwitchBlockedReason();
-  /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   * @return The modelSwitchBlockedReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getModelSwitchBlockedReason();
-
-  /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
    * @return Whether the setModel field is set.
    */
@@ -183,18 +161,6 @@ public interface SessionActionsViewOrBuilder extends
    * @return The setModel.
    */
   io.github.lewin671.remoteagent.core.proto.SessionCommandState getSetModel();
-
-  /**
-   * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-   * @return The modelsLoading.
-   */
-  boolean getModelsLoading();
-
-  /**
-   * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-   * @return The modelsLoaded.
-   */
-  boolean getModelsLoaded();
 
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
@@ -234,23 +200,6 @@ public interface SessionActionsViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.SessionEffortChoiceView effort_choices = 24 [json_name = "effortChoices"];</code>
    */
   int getEffortChoicesCount();
-
-  /**
-   * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-   * @return The canSwitchMode.
-   */
-  boolean getCanSwitchMode();
-
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   * @return Whether the modeSwitchBlockedReason field is set.
-   */
-  boolean hasModeSwitchBlockedReason();
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   * @return The modeSwitchBlockedReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getModeSwitchBlockedReason();
 
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
@@ -300,12 +249,6 @@ public interface SessionActionsViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionForkActionView getForkAction();
 
   /**
-   * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-   * @return The modeLocked.
-   */
-  boolean getModeLocked();
-
-  /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
    * @return Whether the modePermissionNotice field is set.
    */
@@ -349,4 +292,125 @@ public interface SessionActionsViewOrBuilder extends
    * @return The hasMoreModels.
    */
   boolean getHasMoreModels();
+
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   * @return Whether the modeTerminalNotice field is set.
+   */
+  boolean hasModeTerminalNotice();
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   * @return The modeTerminalNotice.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModeTerminalNotice();
+
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   * @return Whether the modeFooterText field is set.
+   */
+  boolean hasModeFooterText();
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   * @return The modeFooterText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModeFooterText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   * @return Whether the modeErrorText field is set.
+   */
+  boolean hasModeErrorText();
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   * @return The modeErrorText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModeErrorText();
+
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   * @return The enum numeric value on the wire for modelSheetState.
+   */
+  int getModelSheetStateValue();
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   * @return The modelSheetState.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionModelSheetState getModelSheetState();
+
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   * @return Whether the lockedModelLabel field is set.
+   */
+  boolean hasLockedModelLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   * @return The lockedModelLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLockedModelLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   * @return Whether the lockedEffortLabel field is set.
+   */
+  boolean hasLockedEffortLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   * @return The lockedEffortLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLockedEffortLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   * @return Whether the effortNote field is set.
+   */
+  boolean hasEffortNote();
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   * @return The effortNote.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEffortNote();
+
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   * @return Whether the modelFooterText field is set.
+   */
+  boolean hasModelFooterText();
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   * @return The modelFooterText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModelFooterText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   * @return Whether the modelSwitchingText field is set.
+   */
+  boolean hasModelSwitchingText();
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   * @return The modelSwitchingText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModelSwitchingText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   * @return Whether the modelErrorText field is set.
+   */
+  boolean hasModelErrorText();
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   * @return The modelErrorText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getModelErrorText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   * @return Whether the compactErrorText field is set.
+   */
+  boolean hasCompactErrorText();
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   * @return The compactErrorText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getCompactErrorText();
 }

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { renderText } from "./core/text";
 import { commandErrorText } from "./views/session/SessionHeader";
 import {
+  SessionModelSheetState,
   type SessionActionsView,
   type SessionHeaderView,
 } from "./gen/remoteagent/core/v1/session_view_pb";
@@ -124,12 +125,7 @@ export function ModeSheet({
 }) {
   const [confirmFull, setConfirmFull] = useState(false);
   const initialSeq = useRef(actions?.setMode?.succeededSeq ?? 0n);
-
-  const cmd = actions?.setMode;
-  const busy = !!cmd?.busy;
-  const error = commandErrorText(cmd);
-  const cur = header?.approvalMode || undefined;
-  const succeededSeq = cmd?.succeededSeq ?? 0n;
+  const succeededSeq = actions?.setMode?.succeededSeq ?? 0n;
 
   useEffect(() => {
     if (succeededSeq > initialSeq.current) onClose();
@@ -148,48 +144,42 @@ export function ModeSheet({
   }
 
   const choices = actions?.modeChoices ?? [];
-  const anyLocked = !!actions?.modeLocked;
+  const terminalNotice = renderText(actions?.modeTerminalNotice);
   const permissionNotice = renderText(actions?.modePermissionNotice);
+  const errorText = renderText(actions?.modeErrorText);
+  const footerText = renderText(actions?.modeFooterText);
 
   return (
     <Sheet onClose={onClose}>
       <SheetHead name={i18n.t("modes.title")} header={header} />
-      {!cur && header?.approvalModeLabel && (
-        <div className="hint top">{i18n.t("modes.current_terminal", { mode: renderText(header.approvalModeLabel) })}</div>
-      )}
+      {terminalNotice && <div className="hint top">{terminalNotice}</div>}
       <div className="list">
-        {choices.map((m) => {
-          const why = renderText(m.unavailableReason);
-          const disabled = busy || !m.available || !!why;
-          return (
-            <button
-              key={m.mode}
-              className={"mi" + (m.mode === ApprovalMode.FULL_ACCESS ? " danger" : "") + (why ? " dis" : "")}
-              disabled={disabled}
-              onClick={() => (m.selected ? onClose() : m.mode === ApprovalMode.FULL_ACCESS ? setConfirmFull(true) : onSetMode(m.mode))}
-            >
-              <div className="mt">
-                <b>{renderText(m.label)}</b>
-                <div className="md">{why || renderText(m.note)}</div>
-              </div>
-              {m.selected && (
-                <span className="ck">
-                  <Check />
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {choices.map((m) => (
+          <button
+            key={m.mode}
+            className={"mi" + (m.danger ? " danger" : "") + (!m.enabled ? " dis" : "")}
+            disabled={!m.enabled}
+            onClick={() => (m.selected ? onClose() : m.confirmRequired ? setConfirmFull(true) : onSetMode(m.mode))}
+          >
+            <div className="mt">
+              <b>{renderText(m.label)}</b>
+              <div className="md">{renderText(m.note)}</div>
+            </div>
+            {m.selected && (
+              <span className="ck">
+                <Check />
+              </span>
+            )}
+          </button>
+        ))}
       </div>
       {permissionNotice && <div className="hint">{permissionNotice}</div>}
-      {error && (
+      {errorText && (
         <Banner kind="err" action={i18n.t("session.go_terminal")} onAction={onClose}>
-          {i18n.t("modes.switch_failed", { reason: error })}
+          {errorText}
         </Banner>
       )}
-      <div className="hint">
-        {busy ? i18n.t("modes.switching") : anyLocked ? i18n.t("modes.locked_note") : i18n.t("session.only_current")}
-      </div>
+      {footerText && <div className="hint">{footerText}</div>}
     </Sheet>
   );
 }
@@ -267,13 +257,8 @@ export function SessionSheet({
   const [all, setAll] = useState(false);
   const initialCompactSeq = useRef(actions?.compact?.succeededSeq ?? 0n);
 
-  const modelCmd = actions?.setModel;
-  const modelBusy = !!modelCmd?.busy;
-  const modelErr = commandErrorText(modelCmd);
-
   const compactCmd = actions?.compact;
   const compactBusy = !!compactCmd?.busy;
-  const compactErr = commandErrorText(compactCmd);
   const compactSucceededSeq = compactCmd?.succeededSeq ?? 0n;
 
   useEffect(() => {
@@ -283,24 +268,21 @@ export function SessionSheet({
   const choices = actions?.modelChoices ?? [];
   const folded = actions?.foldedModelChoices ?? [];
   const effortChoices = actions?.effortChoices ?? [];
-  const cur = choices.find((c) => c.selected);
   const shown = all || folded.length === 0 ? choices : folded;
-  const canSwitch = header?.capabilities?.supportsModelSwitch ?? false;
-  const locked = modelBusy || !actions?.canSwitchModel;
+  const state = actions?.modelSheetState ?? SessionModelSheetState.READY;
+  const canSwitch = !!actions?.canSwitchModel;
   const modelsError = renderText(actions?.modelsError);
+  const effortNote = renderText(actions?.effortNote);
+  const switchingText = renderText(actions?.modelSwitchingText);
+  const footerText = renderText(actions?.modelFooterText);
+  const modelErr = renderText(actions?.modelErrorText);
+  const compactErr = renderText(actions?.compactErrorText);
+  const bannerError = modelErr || compactErr;
+  const errorSlot = modelErr ? actions?.setModel?.slotKey : compactErr ? compactCmd?.slotKey : undefined;
   const pct = header?.hasContext ? header.contextPercent : undefined;
   const contextText = renderText(header?.contextText);
-  const activeEffort = effortChoices.find((e) => e.selected)?.id ?? header?.effort ?? "";
-  const switchingName = renderText(modelCmd?.submittedSummary) || header?.modelLabel || "";
-
-  const noEffort = !!cur && cur.efforts.length === 0;
-  const bannerError =
-    modelErr
-      ? i18n.t("session.model_switch_failed", { model: switchingName, reason: modelErr })
-      : compactErr
-        ? i18n.t("session.compact_failed", { reason: compactErr })
-        : "";
-  const errorSlot = modelErr ? modelCmd?.slotKey : compactErr ? compactCmd?.slotKey : undefined;
+  const activeEffort = effortChoices.find((e) => { return e.selected; })?.id ?? "";
+  const showEffort = state === SessionModelSheetState.READY && (effortChoices.length !== 0 || !!effortNote);
 
   return (
     <Sheet onClose={onClose}>
@@ -322,78 +304,18 @@ export function SessionSheet({
               <i style={{ width: `${Math.min(100, pct)}%` }} />
             </div>
           </div>
-          <button className="btn sm" disabled={compactBusy || !actions?.canCompact} onClick={onCompact}>
+          <button className="btn sm" disabled={!actions?.canCompact} onClick={onCompact}>
             {i18n.t("session.compact")}
           </button>
         </div>
       )}
-      {canSwitch ? (
-        <>
-          <div className="fl">{i18n.t("models.title")}</div>
-          {modelsError && (
-            <Banner kind="err" action={i18n.t("common.retry")} onAction={onRefreshModels}>
-              {i18n.t("session.models_failed")}
-            </Banner>
-          )}
-          {actions?.modelsLoading && !choices.length && !modelsError && <div className="hint">{i18n.t("session.reading_models")}</div>}
-          <div className="list">
-            {shown.map((m) => (
-              <button
-                key={m.slug}
-                className={"mi" + (locked ? " dis" : "")}
-                disabled={locked}
-                onClick={() => !m.selected && onSetModel(m.slug, "")}
-              >
-                <div className="mt">
-                  {m.displayName || m.slug}
-                  {m.efforts.length === 0 && (
-                    <small>{i18n.t("session.no_effort")}</small>
-                  )}
-                  {m.efforts.length !== 0 && m.maxEffortHint && (
-                    <small>{renderText(m.maxEffortHint)}</small>
-                  )}
-                </div>
-                {m.selected && (
-                  <span className="ck">
-                    <Check />
-                  </span>
-                )}
-              </button>
-            ))}
-            {actions?.modelsLoaded && !all && !!actions?.hasMoreModels && (
-              <button className="mi link-row" onClick={() => setAll(true)}>
-                {i18n.t("models.all")}
-                <ChevronRight />
-              </button>
-            )}
-          </div>
-          <div className="fl">{i18n.t("models.effort")}</div>
-          {noEffort ? (
-            <div className="hint">
-              {renderText(cur?.fixedEffortNote) || i18n.t("session.no_effort_adjustment", { model: cur?.displayName || cur?.slug || "" })}
-            </div>
-          ) : (
-            <Segmented
-              className="full wrap efforts"
-              label={i18n.t("models.effort")}
-              value={activeEffort}
-              onChange={(e) => cur && onSetModel(cur.slug, e)}
-              options={effortChoices.map((e) => ({
-                value: e.id,
-                label: renderText(e.label) || e.id,
-                disabled: locked || !cur,
-              }))}
-            />
-          )}
-          {modelBusy && <Banner>{i18n.t("session.switching_model", { model: switchingName })}</Banner>}
-        </>
-      ) : (
+      {state === SessionModelSheetState.LOCKED ? (
         <>
           <div className="fl">{i18n.t("models.title")}</div>
           <div className="list">
             <div className="mi dis" aria-disabled="true">
               <div className="mt">
-                <b>{cur?.displayName || header?.modelLabel || i18n.t("new_session.default_model")}</b>
+                <b>{renderText(actions?.lockedModelLabel)}</b>
                 <div className="md">{i18n.t("session.model_locked")}</div>
               </div>
             </div>
@@ -402,11 +324,73 @@ export function SessionSheet({
           <div className="list">
             <div className="mi dis" aria-disabled="true">
               <div className="mt">
-                <b>{activeEffort || cur?.defaultEffort || i18n.t("models.default")}</b>
+                <b>{renderText(actions?.lockedEffortLabel)}</b>
                 <div className="md">{i18n.t("session.effort_locked")}</div>
               </div>
             </div>
           </div>
+        </>
+      ) : (
+        <>
+          <div className="fl">{i18n.t("models.title")}</div>
+          {modelsError && (
+            <Banner kind="err" action={i18n.t("common.retry")} onAction={onRefreshModels}>
+              {modelsError}
+            </Banner>
+          )}
+          {state === SessionModelSheetState.LOADING && <div className="hint">{i18n.t("session.reading_models")}</div>}
+          {state === SessionModelSheetState.READY && shown.length > 0 && (
+            <div className="list">
+              {shown.map((m) => {
+                const sub = renderText(m.note);
+                return (
+                  <button
+                    key={m.slug}
+                    className={"mi" + (!canSwitch ? " dis" : "")}
+                    disabled={!canSwitch}
+                    onClick={() => !m.selected && onSetModel(m.slug, "")}
+                  >
+                    <div className="mt">
+                      {m.displayName}
+                      {sub && <small>{sub}</small>}
+                    </div>
+                    {m.selected && (
+                      <span className="ck">
+                        <Check />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              {!all && !!actions?.hasMoreModels && (
+                <button className="mi link-row" onClick={() => setAll(true)}>
+                  {i18n.t("models.all")}
+                  <ChevronRight />
+                </button>
+              )}
+            </div>
+          )}
+          {showEffort && (
+            <>
+              <div className="fl">{i18n.t("models.effort")}</div>
+              {effortChoices.length !== 0 ? (
+                <Segmented
+                  className="full wrap efforts"
+                  label={i18n.t("models.effort")}
+                  value={activeEffort}
+                  onChange={(e) => onSetModel("", e)}
+                  options={effortChoices.map((e) => ({
+                    value: e.id,
+                    label: renderText(e.label),
+                    disabled: !canSwitch,
+                  }))}
+                />
+              ) : (
+                <div className="hint">{effortNote}</div>
+              )}
+            </>
+          )}
+          {switchingText && <Banner>{switchingText}</Banner>}
         </>
       )}
       {bannerError && (
@@ -414,9 +398,7 @@ export function SessionSheet({
           {bannerError}
         </Banner>
       )}
-      {canSwitch && (
-        <div className="hint">{renderText(actions?.modelSwitchBlockedReason) || i18n.t("session.switch_idle")}</div>
-      )}
+      {footerText && <div className="hint">{footerText}</div>}
       {actions?.usageEntry?.visible && (
         <SessionUsageEntryRow ue={actions.usageEntry} onClose={onClose} onOpenUsage={onOpenUsage} />
       )}

@@ -676,7 +676,7 @@ func (c *Core) handleSessionSetApprovalMode(ctx *sync.StepContext, store *sessio
 }
 
 func (c *Core) handleSessionSetModel(ctx *sync.StepContext, store *sessionStore, act *corev1.SessionSetModelAction) []*corev1.Effect {
-	if act == nil || act.SessionId == "" || act.Model == "" {
+	if act == nil || act.SessionId == "" || (act.Model == "" && act.Effort == "") {
 		return nil
 	}
 	machineID, snap, ui, ok := c.resolveSessionActionTarget(store, act.SessionId)
@@ -688,15 +688,27 @@ func (c *Core) handleSessionSetModel(ctx *sync.StepContext, store *sessionStore,
 		return nil
 	}
 	agent := lists.SessionAgent(snap.Session)
-	var curEffort string
+	var curModel, curEffort string
 	if snap.Session != nil && snap.Session.Info != nil {
+		curModel = snap.Session.Info.Model
 		curEffort = snap.Session.Info.Effort
 	}
 	var modelSlice []*v1.ModelInfo
 	if entry := c.m.state.MachineModels[screens.MachineAgentKey{MachineID: machineID, Agent: agent}]; entry != nil && entry.Response != nil {
 		modelSlice = entry.Response.Models
 	}
-	target := lists.FindModel(modelSlice, act.Model)
+	modelSlug := act.Model
+	if modelSlug == "" {
+		if picked := lists.FindModel(modelSlice, curModel); picked != nil {
+			modelSlug = picked.Slug
+		} else {
+			modelSlug = curModel
+		}
+	}
+	if modelSlug == "" {
+		return nil
+	}
+	target := lists.FindModel(modelSlice, modelSlug)
 	effort := act.Effort
 	if effort == "" && target != nil {
 		switch {
@@ -713,7 +725,7 @@ func (c *Core) handleSessionSetModel(ctx *sync.StepContext, store *sessionStore,
 		Kind: &v1.Command_SetModel{
 			SetModel: &v1.SetModelRequest{
 				SessionId: act.SessionId,
-				Model:     act.Model,
+				Model:     modelSlug,
 				Effort:    effort,
 			},
 		},
@@ -723,7 +735,7 @@ func (c *Core) handleSessionSetModel(ctx *sync.StepContext, store *sessionStore,
 	}
 	c.submitSessionCommandDirect(ctx, store, ui, act.SessionId, machineID, slotKey, slotKindGeneric, "", 0, "", cmd)
 	if rec := ui.Commands[slotKey]; rec != nil {
-		label := act.Model
+		label := modelSlug
 		if target != nil && target.DisplayName != "" {
 			label = target.DisplayName
 		}

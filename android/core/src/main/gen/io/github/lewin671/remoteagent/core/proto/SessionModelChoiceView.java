@@ -17,8 +17,6 @@ public  final class SessionModelChoiceView extends
   private SessionModelChoiceView() {
     slug_ = "";
     displayName_ = "";
-    efforts_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
-    defaultEffort_ = "";
   }
   private int bitField0_;
   public static final int SLUG_FIELD_NUMBER = 1;
@@ -117,223 +115,6 @@ public  final class SessionModelChoiceView extends
 
   }
 
-  public static final int FIXED_EFFORT_NOTE_FIELD_NUMBER = 3;
-  private io.github.lewin671.remoteagent.core.proto.Text fixedEffortNote_;
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFixedEffortNote() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFixedEffortNote() {
-    return fixedEffortNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : fixedEffortNote_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    fixedEffortNote_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (fixedEffortNote_ != null &&
-        fixedEffortNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      fixedEffortNote_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(fixedEffortNote_).mergeFrom(value).buildPartial();
-    } else {
-      fixedEffortNote_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   */
-  private void clearFixedEffortNote() {
-    fixedEffortNote_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int EFFORTS_FIELD_NUMBER = 4;
-  private com.google.protobuf.Internal.ProtobufList<java.lang.String> efforts_;
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @return A list containing the efforts.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.String> getEffortsList() {
-    return efforts_;
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @return The count of efforts.
-   */
-  @java.lang.Override
-  public int getEffortsCount() {
-    return efforts_.size();
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param index The index of the element to return.
-   * @return The efforts at the given index.
-   */
-  @java.lang.Override
-  public java.lang.String getEfforts(int index) {
-    return efforts_.get(index);
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the efforts at the given index.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getEffortsBytes(int index) {
-    return com.google.protobuf.ByteString.copyFromUtf8(
-        efforts_.get(index));
-  }
-  private void ensureEffortsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<java.lang.String> tmp =
-        efforts_;  if (!tmp.isModifiable()) {
-      efforts_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param index The index to set the value at.
-   * @param value The efforts to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEfforts(
-      int index, java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-    ensureEffortsIsMutable();
-    efforts_.set(index, value);
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param value The efforts to add.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addEfforts(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-    ensureEffortsIsMutable();
-    efforts_.add(value);
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param values The efforts to add.
-   */
-  private void addAllEfforts(
-      java.lang.Iterable<java.lang.String> values) {
-    ensureEffortsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, efforts_);
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   */
-  private void clearEfforts() {
-    efforts_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
-  }
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param value The bytes of the efforts to add.
-   */
-  private void addEffortsBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    ensureEffortsIsMutable();
-    efforts_.add(value.toStringUtf8());
-  }
-
-  public static final int DEFAULT_EFFORT_FIELD_NUMBER = 5;
-  private java.lang.String defaultEffort_;
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   * @return The defaultEffort.
-   */
-  @java.lang.Override
-  public java.lang.String getDefaultEffort() {
-    return defaultEffort_;
-  }
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   * @return The bytes for defaultEffort.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getDefaultEffortBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(defaultEffort_);
-  }
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   * @param value The defaultEffort to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDefaultEffort(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    defaultEffort_ = value;
-  }
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   */
-  private void clearDefaultEffort() {
-
-    defaultEffort_ = getDefaultInstance().getDefaultEffort();
-  }
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   * @param value The bytes for defaultEffort to set.
-   */
-  private void setDefaultEffortBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    defaultEffort_ = value.toStringUtf8();
-
-  }
-
-  public static final int IS_AUTO_FIELD_NUMBER = 6;
-  private boolean isAuto_;
-  /**
-   * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-   * @return The isAuto.
-   */
-  @java.lang.Override
-  public boolean getIsAuto() {
-    return isAuto_;
-  }
-  /**
-   * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-   * @param value The isAuto to set.
-   */
-  private void setIsAuto(boolean value) {
-    
-    isAuto_ = value;
-  }
-  /**
-   * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-   */
-  private void clearIsAuto() {
-
-    isAuto_ = false;
-  }
-
   public static final int SELECTED_FIELD_NUMBER = 7;
   private boolean selected_;
   /**
@@ -360,78 +141,52 @@ public  final class SessionModelChoiceView extends
     selected_ = false;
   }
 
-  public static final int SUPPORTS_STANDARD_CONTEXT_FIELD_NUMBER = 8;
-  private boolean supportsStandardContext_;
+  public static final int NOTE_FIELD_NUMBER = 10;
+  private io.github.lewin671.remoteagent.core.proto.Text note_;
   /**
-   * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-   * @return The supportsStandardContext.
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
    */
   @java.lang.Override
-  public boolean getSupportsStandardContext() {
-    return supportsStandardContext_;
+  public boolean hasNote() {
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-   * @param value The supportsStandardContext to set.
-   */
-  private void setSupportsStandardContext(boolean value) {
-    
-    supportsStandardContext_ = value;
-  }
-  /**
-   * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-   */
-  private void clearSupportsStandardContext() {
-
-    supportsStandardContext_ = false;
-  }
-
-  public static final int MAX_EFFORT_HINT_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text maxEffortHint_;
-  /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
    */
   @java.lang.Override
-  public boolean hasMaxEffortHint() {
-    return ((bitField0_ & 0x00000002) != 0);
+  public io.github.lewin671.remoteagent.core.proto.Text getNote() {
+    return note_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : note_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getMaxEffortHint() {
-    return maxEffortHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : maxEffortHint_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setMaxEffortHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setNote(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    maxEffortHint_ = value;
-    bitField0_ |= 0x00000002;
+    note_ = value;
+    bitField0_ |= 0x00000001;
   }
   /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeMaxEffortHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeNote(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (maxEffortHint_ != null &&
-        maxEffortHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      maxEffortHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(maxEffortHint_).mergeFrom(value).buildPartial();
+    if (note_ != null &&
+        note_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      note_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(note_).mergeFrom(value).buildPartial();
     } else {
-      maxEffortHint_ = value;
+      note_ = value;
     }
-    bitField0_ |= 0x00000002;
+    bitField0_ |= 0x00000001;
   }
   /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
    */
-  private void clearMaxEffortHint() {
-    maxEffortHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
+  private void clearNote() {
+    note_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionModelChoiceView parseFrom(
@@ -630,222 +385,6 @@ public  final class SessionModelChoiceView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFixedEffortNote() {
-      return instance.hasFixedEffortNote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFixedEffortNote() {
-      return instance.getFixedEffortNote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder setFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFixedEffortNote(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder setFixedEffortNote(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFixedEffortNote(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder mergeFixedEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFixedEffortNote(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-     */
-    public Builder clearFixedEffortNote() {  copyOnWrite();
-      instance.clearFixedEffortNote();
-      return this;
-    }
-
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @return A list containing the efforts.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.String>
-        getEffortsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getEffortsList());
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @return The count of efforts.
-     */
-    @java.lang.Override
-    public int getEffortsCount() {
-      return instance.getEffortsCount();
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @param index The index of the element to return.
-     * @return The efforts at the given index.
-     */
-    @java.lang.Override
-    public java.lang.String getEfforts(int index) {
-      return instance.getEfforts(index);
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the efforts at the given index.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getEffortsBytes(int index) {
-      return instance.getEffortsBytes(index);
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @param index The index to set the value at.
-     * @param value The efforts to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEfforts(
-        int index, java.lang.String value) {
-      copyOnWrite();
-      instance.setEfforts(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @param value The efforts to add.
-     * @return This builder for chaining.
-     */
-    public Builder addEfforts(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.addEfforts(value);
-      return this;
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @param values The efforts to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllEfforts(
-        java.lang.Iterable<java.lang.String> values) {
-      copyOnWrite();
-      instance.addAllEfforts(values);
-      return this;
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEfforts() {
-      copyOnWrite();
-      instance.clearEfforts();
-      return this;
-    }
-    /**
-     * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-     * @param value The bytes of the efforts to add.
-     * @return This builder for chaining.
-     */
-    public Builder addEffortsBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.addEffortsBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-     * @return The defaultEffort.
-     */
-    @java.lang.Override
-    public java.lang.String getDefaultEffort() {
-      return instance.getDefaultEffort();
-    }
-    /**
-     * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-     * @return The bytes for defaultEffort.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getDefaultEffortBytes() {
-      return instance.getDefaultEffortBytes();
-    }
-    /**
-     * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-     * @param value The defaultEffort to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDefaultEffort(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setDefaultEffort(value);
-      return this;
-    }
-    /**
-     * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDefaultEffort() {
-      copyOnWrite();
-      instance.clearDefaultEffort();
-      return this;
-    }
-    /**
-     * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-     * @param value The bytes for defaultEffort to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDefaultEffortBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setDefaultEffortBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-     * @return The isAuto.
-     */
-    @java.lang.Override
-    public boolean getIsAuto() {
-      return instance.getIsAuto();
-    }
-    /**
-     * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-     * @param value The isAuto to set.
-     * @return This builder for chaining.
-     */
-    public Builder setIsAuto(boolean value) {
-      copyOnWrite();
-      instance.setIsAuto(value);
-      return this;
-    }
-    /**
-     * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearIsAuto() {
-      copyOnWrite();
-      instance.clearIsAuto();
-      return this;
-    }
-
-    /**
      * <code>bool selected = 7 [json_name = "selected"];</code>
      * @return The selected.
      */
@@ -874,77 +413,49 @@ public  final class SessionModelChoiceView extends
     }
 
     /**
-     * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-     * @return The supportsStandardContext.
+     * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
      */
     @java.lang.Override
-    public boolean getSupportsStandardContext() {
-      return instance.getSupportsStandardContext();
+    public boolean hasNote() {
+      return instance.hasNote();
     }
     /**
-     * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-     * @param value The supportsStandardContext to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsStandardContext(boolean value) {
-      copyOnWrite();
-      instance.setSupportsStandardContext(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsStandardContext() {
-      copyOnWrite();
-      instance.clearSupportsStandardContext();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+     * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
      */
     @java.lang.Override
-    public boolean hasMaxEffortHint() {
-      return instance.hasMaxEffortHint();
+    public io.github.lewin671.remoteagent.core.proto.Text getNote() {
+      return instance.getNote();
     }
     /**
-     * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+     * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
      */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getMaxEffortHint() {
-      return instance.getMaxEffortHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
-     */
-    public Builder setMaxEffortHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setNote(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setMaxEffortHint(value);
+      instance.setNote(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+     * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
      */
-    public Builder setMaxEffortHint(
+    public Builder setNote(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setMaxEffortHint(builderForValue.build());
+      instance.setNote(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+     * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
      */
-    public Builder mergeMaxEffortHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeNote(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeMaxEffortHint(value);
+      instance.mergeNote(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
+     * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
      */
-    public Builder clearMaxEffortHint() {  copyOnWrite();
-      instance.clearMaxEffortHint();
+    public Builder clearNote() {  copyOnWrite();
+      instance.clearNote();
       return this;
     }
 
@@ -967,17 +478,12 @@ public  final class SessionModelChoiceView extends
             "bitField0_",
             "slug_",
             "displayName_",
-            "fixedEffortNote_",
-            "efforts_",
-            "defaultEffort_",
-            "isAuto_",
             "selected_",
-            "supportsStandardContext_",
-            "maxEffortHint_",
+            "note_",
           };
           java.lang.String info =
-              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u1009" +
-              "\u0000\u0004\u021a\u0005\u0208\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0001";
+              "\u0000\u0004\u0000\u0001\u0001\n\u0004\u0000\u0000\u0000\u0001\u0208\u0002\u0208" +
+              "\u0007\u0007\n\u1009\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

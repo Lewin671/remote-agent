@@ -1699,7 +1699,7 @@ export const messages = {
   "session.model_changed_by": "{origin} switched model to {value}",
   "session.model_locked": "Model cannot be changed while running. Choose it when starting a new session.",
   "session.model_switch_failed": "Could not switch to {model}: {reason}",
-  "session.models_failed": "Could not load model list",
+  "session.models_failed": "Could not load model list: {reason}",
   "session.more_context": "More, context {percent}%",
   "session.new_messages": {
     "forms": {

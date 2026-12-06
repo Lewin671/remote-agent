@@ -159,18 +159,6 @@ public interface SessionHeaderViewOrBuilder extends
   io.github.lewin671.remoteagent.proto.ApprovalMode getApprovalMode();
 
   /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   * @return The approvalModeRaw.
-   */
-  java.lang.String getApprovalModeRaw();
-  /**
-   * <code>string approval_mode_raw = 16 [json_name = "approvalModeRaw"];</code>
-   * @return The bytes for approvalModeRaw.
-   */
-  com.google.protobuf.ByteString
-      getApprovalModeRawBytes();
-
-  /**
    * <code>.remoteagent.core.v1.Text approval_mode_label = 17 [json_name = "approvalModeLabel"];</code>
    * @return Whether the approvalModeLabel field is set.
    */
@@ -180,12 +168,6 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The approvalModeLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getApprovalModeLabel();
-
-  /**
-   * <code>bool terminal_mode_override = 18 [json_name = "terminalModeOverride"];</code>
-   * @return The terminalModeOverride.
-   */
-  boolean getTerminalModeOverride();
 
   /**
    * <code>string model = 19 [json_name = "model"];</code>

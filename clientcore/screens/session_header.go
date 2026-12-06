@@ -128,11 +128,7 @@ func buildSessionHeader(
 
 	mode, rawMode := lists.SessionMode(ls)
 	out.ApprovalMode = mode
-	out.ApprovalModeRaw = rawMode
 	out.ApprovalModeLabel = knownSessionModeText(mode, rawMode)
-	if in.Projection != nil && len(in.Projection.TerminalChanges) > 0 {
-		out.TerminalModeOverride = rawMode != ""
-	}
 
 	var model, effort string
 	var stdCtx bool
@@ -284,8 +280,6 @@ func buildSessionHeader(
 		SupportsSteer:            caps.SteersDuringTurn,
 		SupportsCompact:          caps.Agent != v1.Agent_AGENT_ANTIGRAVITY,
 		SupportsFork:             caps.Forks,
-		SupportsModelSwitch:      caps.SwitchesModelInSession,
-		SupportsModeSwitch:       true,
 		SupportsSchedule:         mc != nil && mc.ScheduledTasks,
 		TerminalAvailable:        meta != nil && meta.Status != v1.SessionStatus_SESSION_STATUS_EXITED,
 		MaxImages:                attCaps.MaxImages,

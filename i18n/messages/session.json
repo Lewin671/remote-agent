@@ -60,20 +60,6 @@
     "zh-CN": "上下文已压缩 · {before}% → {after}%"
   },
   {
-    "en": "Context usage",
-    "key": "session.android_context_usage",
-    "notes": "Android 批次 B：Sheets.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "上下文占用"
-  },
-  {
     "en": "Available after connecting to the server",
     "key": "session.android_fork_connected",
     "notes": "Android 会话与聊天显示边界使用；保留当前中文标点。无变量。英文初稿待审。",
@@ -163,25 +149,6 @@
     "zh-CN": "已中断（{origin}）"
   },
   {
-    "en": "Could not load the model list: {reason}",
-    "key": "session.android_models_failed",
-    "notes": "Android 批次 B：Sheets.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "没能读取模型列表：{reason}"
-  },
-  {
     "en": "Could not resume: {reason}",
     "key": "session.android_resume_failed",
     "notes": "Android 批次 B：Session.kt 的现有显示文案，保留原中文措辞与标点。参数：reason 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
@@ -199,34 +166,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "恢复失败：{reason}"
-  },
-  {
-    "en": "Can only switch when idle; choose after this turn ends",
-    "key": "session.android_switch_after_turn",
-    "notes": "Android 批次 B：Sheets.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "只在空闲时能切换；这一轮结束后再选"
-  },
-  {
-    "en": "Only levels supported by the current model are shown. Choose while idle to submit; the value updates after the computer confirms.",
-    "key": "session.android_switch_note",
-    "notes": "Android 批次 B：Sheets.kt 的现有显示文案，保留原中文措辞与标点。无变量。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "仅显示当前模型支持的档位；空闲时点选提交，等电脑确认后更新实际值。"
   },
   {
     "en": "Thought process",
@@ -947,34 +886,6 @@
     "zh-CN": "连上服务器后读取这个会话"
   },
   {
-    "en": "Context usage",
-    "key": "session.ios_context_occupancy",
-    "notes": "SessionSheets.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "上下文占用"
-  },
-  {
-    "en": "Only levels supported by the current model are shown. Select while idle to submit; the actual value updates when the computer confirms.",
-    "key": "session.ios_effort_note",
-    "notes": "SessionSheets.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "仅显示当前模型支持的档位；空闲时点选提交，等电脑确认后更新实际值。"
-  },
-  {
     "en": "Expand",
     "key": "session.ios_expand",
     "notes": "ChatRowViews.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 无变量。",
@@ -1082,25 +993,6 @@
       "zh-CN": "source"
     },
     "zh-CN": "找不到这个会话"
-  },
-  {
-    "en": "Could not read the model list: {reason}",
-    "key": "session.ios_models_failed",
-    "notes": "SessionSheets.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：reason 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "reason": {
-        "example": "Example",
-        "type": "string"
-      }
-    },
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "没能读取模型列表：{reason}"
   },
   {
     "en": "Reasoning",
@@ -1477,10 +1369,15 @@
     "zh-CN": "没能切到 {model}：{reason}"
   },
   {
-    "en": "Could not load model list",
+    "en": "Could not load model list: {reason}",
     "key": "session.models_failed",
-    "notes": "会话页的可视状态、历史提示或操作标签。说明/反馈正文，允许多行。 空间：顶栏/菜单/按钮保持紧凑，沿用现有省略与换行；说明正文允许多行。 无变量。",
-    "params": {},
+    "notes": "会话设置里读取模型列表失败时的错误提示。说明正文，允许多行。参数：reason 为原始失败详情，不翻译。",
+    "params": {
+      "reason": {
+        "type": "string",
+        "example": "timeout"
+      }
+    },
     "platforms": [
       "web",
       "android",
@@ -1490,7 +1387,7 @@
       "en": "draft",
       "zh-CN": "source"
     },
-    "zh-CN": "没能读取模型列表"
+    "zh-CN": "没能读取模型列表：{reason}"
   },
   {
     "en": "More, context {percent}%",

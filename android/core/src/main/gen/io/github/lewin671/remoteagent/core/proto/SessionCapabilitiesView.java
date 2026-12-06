@@ -253,58 +253,6 @@ public  final class SessionCapabilitiesView extends
     supportsFork_ = false;
   }
 
-  public static final int SUPPORTS_MODEL_SWITCH_FIELD_NUMBER = 10;
-  private boolean supportsModelSwitch_;
-  /**
-   * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-   * @return The supportsModelSwitch.
-   */
-  @java.lang.Override
-  public boolean getSupportsModelSwitch() {
-    return supportsModelSwitch_;
-  }
-  /**
-   * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-   * @param value The supportsModelSwitch to set.
-   */
-  private void setSupportsModelSwitch(boolean value) {
-    
-    supportsModelSwitch_ = value;
-  }
-  /**
-   * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-   */
-  private void clearSupportsModelSwitch() {
-
-    supportsModelSwitch_ = false;
-  }
-
-  public static final int SUPPORTS_MODE_SWITCH_FIELD_NUMBER = 11;
-  private boolean supportsModeSwitch_;
-  /**
-   * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-   * @return The supportsModeSwitch.
-   */
-  @java.lang.Override
-  public boolean getSupportsModeSwitch() {
-    return supportsModeSwitch_;
-  }
-  /**
-   * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-   * @param value The supportsModeSwitch to set.
-   */
-  private void setSupportsModeSwitch(boolean value) {
-    
-    supportsModeSwitch_ = value;
-  }
-  /**
-   * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-   */
-  private void clearSupportsModeSwitch() {
-
-    supportsModeSwitch_ = false;
-  }
-
   public static final int SUPPORTS_SCHEDULE_FIELD_NUMBER = 12;
   private boolean supportsSchedule_;
   /**
@@ -1225,62 +1173,6 @@ public  final class SessionCapabilitiesView extends
     }
 
     /**
-     * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-     * @return The supportsModelSwitch.
-     */
-    @java.lang.Override
-    public boolean getSupportsModelSwitch() {
-      return instance.getSupportsModelSwitch();
-    }
-    /**
-     * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-     * @param value The supportsModelSwitch to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsModelSwitch(boolean value) {
-      copyOnWrite();
-      instance.setSupportsModelSwitch(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsModelSwitch() {
-      copyOnWrite();
-      instance.clearSupportsModelSwitch();
-      return this;
-    }
-
-    /**
-     * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-     * @return The supportsModeSwitch.
-     */
-    @java.lang.Override
-    public boolean getSupportsModeSwitch() {
-      return instance.getSupportsModeSwitch();
-    }
-    /**
-     * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-     * @param value The supportsModeSwitch to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSupportsModeSwitch(boolean value) {
-      copyOnWrite();
-      instance.setSupportsModeSwitch(value);
-      return this;
-    }
-    /**
-     * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSupportsModeSwitch() {
-      copyOnWrite();
-      instance.clearSupportsModeSwitch();
-      return this;
-    }
-
-    /**
      * <code>bool supports_schedule = 12 [json_name = "supportsSchedule"];</code>
      * @return The supportsSchedule.
      */
@@ -1891,8 +1783,6 @@ public  final class SessionCapabilitiesView extends
             "supportsSteer_",
             "supportsCompact_",
             "supportsFork_",
-            "supportsModelSwitch_",
-            "supportsModeSwitch_",
             "supportsSchedule_",
             "terminalAvailable_",
             "terminalHint_",
@@ -1911,11 +1801,11 @@ public  final class SessionCapabilitiesView extends
             "fileMetadataNotice_",
           };
           java.lang.String info =
-              "\u0000\u001b\u0000\u0001\u0001\u001b\u001b\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0007\n\u0007" +
-              "\u000b\u0007\f\u0007\r\u0007\u000e\u1009\u0000\u000f\u0004\u0010\u0004\u0011\u0002" +
-              "\u0012\u0007\u0013\u1009\u0001\u0014\u1009\u0002\u0015\u0007\u0016\u0208\u0017\u0004" +
-              "\u0018\u0208\u0019\u0002\u001a\u1009\u0003\u001b\u1009\u0004";
+              "\u0000\u0019\u0000\u0001\u0001\u001b\u0019\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
+              "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0007\f\u0007" +
+              "\r\u0007\u000e\u1009\u0000\u000f\u0004\u0010\u0004\u0011\u0002\u0012\u0007\u0013" +
+              "\u1009\u0001\u0014\u1009\u0002\u0015\u0007\u0016\u0208\u0017\u0004\u0018\u0208\u0019" +
+              "\u0002\u001a\u1009\u0003\u001b\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

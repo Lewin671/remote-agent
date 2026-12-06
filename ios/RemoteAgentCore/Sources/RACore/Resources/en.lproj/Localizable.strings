@@ -560,7 +560,6 @@
 "modes_full_current_note" = "Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to this session.";
 "modes_full_new_note" = "Operations will no longer ask for confirmation, and no approvals will appear on your phone. Applies only to the new session.";
 "modes_full_title" = "Switch to Full access?";
-"modes_ios_outside_note" = "Shows the terminal’s actual mode; no button is offered to switch to %1$@.";
 "modes_locked_note" = "A session started with Full access cannot return to a mode requiring approval. Start a new session to restore approvals.";
 "modes_model_no_auto" = "This model does not support Auto mode. Choose another approval mode before starting.";
 "modes_permission_notice" = "Shows the mode reported by the terminal; switching to accept edits is not offered.";
@@ -1246,8 +1245,6 @@
 "session_ios_collapse_title" = "Collapse %1$@";
 "session_ios_collapsed" = "Collapsed";
 "session_ios_connect_read" = "Connect to the server to read this session";
-"session_ios_context_occupancy" = "Context usage";
-"session_ios_effort_note" = "Only levels supported by the current model are shown. Select while idle to submit; the actual value updates when the computer confirms.";
 "session_ios_expand" = "Expand";
 "session_ios_history_failed" = "Could not read later records: %1$@";
 "session_ios_history_partial" = "History has not been fully read.";
@@ -1255,7 +1252,6 @@
 "session_ios_latest" = "Go to latest message";
 "session_ios_message_text" = "Message text";
 "session_ios_missing" = "Session not found";
-"session_ios_models_failed" = "Could not read the model list: %1$@";
 "session_ios_reasoning" = "Reasoning";
 "session_ios_reply_arrived" = "%1$@ replied";
 "session_ios_resume_failed" = "Could not resume: %1$@";
@@ -1273,7 +1269,7 @@
 "session_model_changed_by" = "%1$@ switched model to %2$@";
 "session_model_locked" = "Model cannot be changed while running. Choose it when starting a new session.";
 "session_model_switch_failed" = "Could not switch to %1$@: %2$@";
-"session_models_failed" = "Could not load model list";
+"session_models_failed" = "Could not load model list: %1$@";
 "session_more_context" = "More, context %1$lld%%";
 "session_no_effort" = "No reasoning effort";
 "session_no_effort_adjustment" = "%1$@ has no adjustable reasoning effort";

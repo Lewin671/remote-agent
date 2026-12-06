@@ -2594,14 +2594,14 @@ func TestSessionModelChoiceMaxEffortHint(t *testing.T) {
 	if len(choices) != 3 {
 		t.Fatalf("expected 3 choices, got %d", len(choices))
 	}
-	if choices[0].GetMaxEffortHint().GetKey() != text.KeySessionMaxEffort {
-		t.Fatalf("expected max_effort_hint on high-capped Codex model, got %+v", choices[0].GetMaxEffortHint())
+	if choices[0].GetNote().GetKey() != text.KeySessionMaxEffort {
+		t.Fatalf("expected max_effort note on high-capped Codex model, got %+v", choices[0].GetNote())
 	}
-	if choices[1].GetMaxEffortHint() != nil {
-		t.Fatalf("expected no max_effort_hint when max effort is available, got %+v", choices[1].GetMaxEffortHint())
+	if choices[1].GetNote() != nil {
+		t.Fatalf("expected no note when max effort is available, got %+v", choices[1].GetNote())
 	}
-	if choices[2].GetMaxEffortHint() != nil {
-		t.Fatalf("expected no max_effort_hint when model has no efforts, got %+v", choices[2].GetMaxEffortHint())
+	if choices[2].GetNote().GetKey() != text.KeySessionNoEffort {
+		t.Fatalf("expected no_effort note when model has no efforts, got %+v", choices[2].GetNote())
 	}
 }
 

@@ -15,11 +15,9 @@ struct SessionModeSheet: View {
     @State private var initialSucceededSeq: UInt64?
 
     private var vm: PBSessionViewModel? { context.core.sessions[sessionID] }
-    private var header: PBSessionHeaderView { vm?.header ?? PBSessionHeaderView() }
     private var actions: PBSessionActionsView { vm?.actions ?? PBSessionActionsView() }
 
-    private func set(_ mode: PBApprovalMode, choice: PBSessionModeChoiceView?) {
-        if let choice, !choice.available { return }
+    private func set(_ mode: PBApprovalMode) {
         if initialSucceededSeq == nil { initialSucceededSeq = actions.setMode.succeededSeq }
         Task {
             await context.coreHost.setApprovalMode(sessionID: sessionID, mode: mode)
@@ -28,53 +26,46 @@ struct SessionModeSheet: View {
 
     var body: some View {
         let choices = actions.modeChoices
-        let current = header.approvalMode
         let cmd = actions.setMode
-        let running = cmd.isRunning
-        let errorText = cmd.renderedErrorText
-        let outside: String? = header.terminalModeOverride ? header.approvalModeLabel.rendered() : nil
         Group {
             SheetHead(L10n.modesTitle())
-            if let outside, !outside.isEmpty {
-                Text(L10n.modesCurrentTerminal(mode: outside)).font(.footnote).ink(DS.ink2).padding(.bottom, 4)
+            if actions.hasModeTerminalNotice {
+                Text(actions.modeTerminalNotice.rendered()).font(.footnote).ink(DS.ink2).padding(.bottom, 4)
             }
             ForEach(Array(choices.enumerated()), id: \.offset) { i, choice in
-                let off = actions.modeLocked || !choice.available
-                let reason = choice.hasUnavailableReason ? choice.unavailableReason.rendered() : ""
-                let note = choice.hasNote ? choice.note.rendered() : ""
-                let help = off && !reason.isEmpty ? reason : note
                 ListItem(
                     choice.label.rendered(),
-                    desc: help,
+                    desc: choice.note.rendered(),
                     checked: choice.selected,
-                    enabled: !off,
-                    danger: choice.mode == .fullAccess && !off,
+                    enabled: choice.enabled,
+                    danger: choice.danger,
                     last: i == choices.count - 1,
-                    onTap: running || off
-                        ? nil
-                        : {
-                            if choice.mode == .fullAccess && current != .fullAccess {
+                    onTap: choice.enabled
+                        ? {
+                            if choice.confirmRequired {
                                 confirmFull = true
                             } else {
-                                set(choice.mode, choice: choice)
+                                set(choice.mode)
                             }
                         }
+                        : nil
                 )
             }
             if actions.hasModePermissionNotice {
-                let notice = actions.modePermissionNotice.rendered()
-                if !notice.isEmpty { Hint(notice) }
+                Hint(actions.modePermissionNotice.rendered())
             }
-            Hint(outside.map { L10n.modesIosOutsideNote(mode: $0) } ?? L10n.sessionOnlyCurrent())
-            if running { Hint(L10n.modesSwitching()) }
-            if !running && !errorText.isEmpty { Hint(L10n.modesSwitchFailed(reason: errorText), color: DS.red) }
+            if actions.hasModeFooterText {
+                Hint(actions.modeFooterText.rendered())
+            }
+            if actions.hasModeErrorText {
+                Hint(actions.modeErrorText.rendered(), color: DS.red)
+            }
         }
         .confirm(
             isPresented: $confirmFull, title: L10n.modesFullTitle(), text: L10n.modesFullCurrentNote(),
             confirm: L10n.modesSwitch(), danger: true
         ) {
-            let fullChoice = choices.first { $0.mode == .fullAccess }
-            set(.fullAccess, choice: fullChoice)
+            set(.fullAccess)
         }
         .onAppear {
             if initialSucceededSeq == nil { initialSucceededSeq = cmd.succeededSeq }
@@ -86,15 +77,16 @@ struct SessionModeSheet: View {
             }
         }
         .task {
-            let fullChoice = choices.first { $0.mode == .fullAccess }
-            if startConfirm && fullChoice?.available == true { confirmFull = true }
+            if startConfirm && choices.first(where: { $0.mode == .fullAccess })?.enabled == true {
+                confirmFull = true
+            }
         }
         .debugSignal("session.mode.pick") {
             let named: [String: PBApprovalMode] = [
                 "ask": .ask, "auto": .auto, "plan": .plan, "full": .fullAccess,
             ]
-            if let m = named[SessionDebug.text] {
-                set(m, choice: choices.first { $0.mode == m })
+            if let m = named[SessionDebug.text], choices.first(where: { $0.mode == m })?.enabled == true {
+                set(m)
             }
         }
     }
@@ -124,57 +116,51 @@ struct SessionModelSheet: View {
 
     var body: some View {
         let modelCmd = actions.setModel
-        let modelRunning = modelCmd.isRunning
-        let modelError = modelCmd.renderedErrorText
         let compactCmd = actions.compact
-        let compactRunning = compactCmd.isRunning
-        let compactError = compactCmd.renderedErrorText
         Group {
             SheetHead(L10n.sessionSettings())
             if header.hasContext_p {
-                let ctxDetail = header.hasContextText ? header.contextText.rendered() : L10n.sessionIosContextOccupancy()
                 ContextBox(
                     percent: Int(header.contextPercent),
                     warn: header.highContextWarning,
-                    detail: ctxDetail,
-                    action: compactRunning ? L10n.sessionCompacting() : L10n.sessionCompact(),
-                    enabled: actions.canCompact && !compactRunning
+                    detail: header.contextText.rendered(),
+                    action: compactCmd.isRunning ? L10n.sessionCompacting() : L10n.sessionCompact(),
+                    enabled: actions.canCompact
                 ) {
                     if initialCompactSeq == nil { initialCompactSeq = compactCmd.succeededSeq }
                     Task {
                         await context.coreHost.sessionSimpleCommand(sessionID: sessionID, kind: .compact)
                     }
                 }
-                if !compactRunning && !compactError.isEmpty {
-                    Hint(L10n.sessionCompactFailed(reason: compactError), color: DS.red)
+                if actions.hasCompactErrorText {
+                    Hint(actions.compactErrorText.rendered(), color: DS.red)
                 }
             }
-            if !header.capabilities.supportsModelSwitch {
-                let modelTitle = header.modelLabel.isEmpty
-                    ? (header.model.isEmpty ? L10n.newSessionDefaultModel() : header.model)
-                    : header.modelLabel
-                let effortTitle = header.hasEffortLabel
-                    ? header.effortLabel.rendered()
-                    : (header.effort.isEmpty ? L10n.modelsDefault() : header.effort)
-                FieldLabel(L10n.modelsTitle())
-                ListItem(modelTitle, desc: L10n.sessionModelLocked(), enabled: false, last: true)
+            FieldLabel(L10n.modelsTitle())
+            if actions.modelSheetState == .locked {
+                ListItem(actions.lockedModelLabel.rendered(), desc: L10n.sessionModelLocked(), enabled: false, last: true)
                 FieldLabel(L10n.modelsEffort())
-                ListItem(effortTitle, desc: L10n.sessionEffortLocked(), enabled: false, last: true)
+                ListItem(actions.lockedEffortLabel.rendered(), desc: L10n.sessionEffortLocked(), enabled: false, last: true)
             } else {
-                FieldLabel(L10n.modelsTitle())
-                if actions.hasModelsError && actions.modelChoices.isEmpty {
-                    Banner(L10n.sessionIosModelsFailed(reason: actions.modelsError.rendered()), tone: .error, action: L10n.commonRetry()) {
+                if actions.hasModelsError {
+                    Banner(actions.modelsError.rendered(), tone: .error, action: L10n.commonRetry()) {
                         Task { await context.coreHost.openSession(sessionID, refreshModels: true) }
                     }
-                } else if !actions.modelsLoaded && actions.modelsLoading {
-                    LoadingRow(inset: 0)
-                } else {
-                    list(modelRunning: modelRunning)
                 }
-                let blockedNote = actions.hasModelSwitchBlockedReason ? actions.modelSwitchBlockedReason.rendered() : ""
-                Hint(!blockedNote.isEmpty ? blockedNote : L10n.sessionIosEffortNote())
-                if modelRunning { Hint(L10n.modesSwitching()) }
-                if !modelRunning && !modelError.isEmpty { Hint(L10n.modesSwitchFailed(reason: modelError), color: DS.red) }
+                if actions.modelSheetState == .loading {
+                    LoadingRow(L10n.sessionReadingModels(), inset: 0)
+                } else if actions.modelSheetState != .error {
+                    list()
+                }
+            }
+            if actions.hasModelFooterText {
+                Hint(actions.modelFooterText.rendered())
+            }
+            if actions.hasModelSwitchingText {
+                Hint(actions.modelSwitchingText.rendered())
+            }
+            if actions.hasModelErrorText {
+                Hint(actions.modelErrorText.rendered(), color: DS.red)
             }
             if actions.hasUsageEntry && actions.usageEntry.visible {
                 usageEntrySection(actions.usageEntry)
@@ -223,20 +209,19 @@ struct SessionModelSheet: View {
         }
     }
 
-    @ViewBuilder private func list(modelRunning: Bool) -> some View {
-        let disabled = !actions.canSwitchModel || modelRunning
+    @ViewBuilder private func list() -> some View {
+        let enabled = actions.canSwitchModel
         let offered = actions.modelChoices
         let folded = actions.foldedModelChoices
         let shown = (all || folded.isEmpty) ? offered : folded
         let hasMore = !all && actions.hasMoreModels_p
-        let current = offered.first(where: \.selected)
         ForEach(Array(shown.enumerated()), id: \.element.slug) { i, m in
-            let effortHint = m.hasMaxEffortHint ? m.maxEffortHint.rendered() : ""
+            let note = m.hasNote ? m.note.rendered() : ""
             ListItem(
-                m.displayName.isEmpty ? m.slug : m.displayName,
+                m.displayName,
                 checked: m.selected,
-                enabled: !disabled,
-                small: effortHint.isEmpty ? nil : effortHint,
+                enabled: enabled,
+                small: note.isEmpty ? nil : note,
                 last: i == shown.count - 1 && !hasMore
             ) {
                 if !m.selected {
@@ -246,26 +231,18 @@ struct SessionModelSheet: View {
         }
         if hasMore { TextAction(L10n.modelsAll(), style: .body, arrow: true) { all = true } }
         let efforts = actions.effortChoices
-        if !efforts.isEmpty, let chosen = current {
+        if !efforts.isEmpty {
             FieldLabel(L10n.modelsEffort())
+            let labels = Dictionary(uniqueKeysWithValues: efforts.map { ($0.id, $0.label.rendered()) })
             ChoiceGrid(
                 efforts.map(\.id),
                 selected: efforts.first(where: \.selected)?.id,
-                enabled: !disabled,
-                label: { id in
-                    if let hit = efforts.first(where: { $0.id == id }), hit.hasLabel {
-                        let s = hit.label.rendered()
-                        if !s.isEmpty { return s }
-                    }
-                    return id
-                }
-            ) { setModel(chosen.slug, $0) }
-        } else if let chosen = current, chosen.hasFixedEffortNote {
-            let note = chosen.fixedEffortNote.rendered()
-            if !note.isEmpty {
-                FieldLabel(L10n.modelsEffort())
-                Hint(note)
-            }
+                enabled: enabled,
+                label: { labels[$0] ?? $0 }
+            ) { setModel("", $0) }
+        } else if actions.hasEffortNote {
+            FieldLabel(L10n.modelsEffort())
+            Hint(actions.effortNote.rendered())
         }
     }
 }

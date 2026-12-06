@@ -334,8 +334,6 @@ internal fun sessionFixtureVm(
                         .setSupportsSendModes(true)
                         .setSupportsCompact(true)
                         .setSupportsFork(!exited)
-                        .setSupportsModeSwitch(!exited && !info?.modeLocked!!)
-                        .setSupportsModelSwitch(!exited && !running)
                         .setSupportsSchedule(machine?.meta?.capabilities?.scheduledTasks ?: false)
                         .setTerminalAvailable(!exited && (machine?.online ?: online))
                         .setMaxImages(6),
@@ -346,12 +344,11 @@ internal fun sessionFixtureVm(
                 .setCanRename(true)
                 .setCanFork(!exited)
                 .setCanEnd(!exited)
-                .setCanSwitchMode(!exited)
                 .setCanSwitchModel(!exited && !running)
-                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_ASK).setLabel(Text.newBuilder().setKey(UiMessages.modesAsk().key)).setNote(Text.newBuilder().setKey(UiMessages.modesAskDesc().key)).setAvailable(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_ASK))
-                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_AUTO).setLabel(Text.newBuilder().setKey(UiMessages.modesAuto().key)).setNote(Text.newBuilder().setKey(UiMessages.modesAutoDesc(agent = "").key).addArgs(TextArg.newBuilder().setName("agent").setStrValue("CLI"))).setAvailable(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_AUTO))
-                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_PLAN).setLabel(Text.newBuilder().setKey(UiMessages.modesPlan().key)).setAvailable(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_PLAN))
-                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_FULL_ACCESS).setLabel(Text.newBuilder().setKey(UiMessages.modesFullAccess().key)).setAvailable(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS)),
+                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_ASK).setLabel(Text.newBuilder().setKey(UiMessages.modesAsk().key)).setNote(Text.newBuilder().setKey(UiMessages.modesAskDesc().key)).setEnabled(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_ASK))
+                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_AUTO).setLabel(Text.newBuilder().setKey(UiMessages.modesAuto().key)).setNote(Text.newBuilder().setKey(UiMessages.modesAutoDesc(agent = "").key).addArgs(TextArg.newBuilder().setName("agent").setStrValue("CLI"))).setEnabled(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_AUTO))
+                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_PLAN).setLabel(Text.newBuilder().setKey(UiMessages.modesPlan().key)).setEnabled(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_PLAN))
+                .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_FULL_ACCESS).setLabel(Text.newBuilder().setKey(UiMessages.modesFullAccess().key)).setEnabled(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS)),
         )
         .setDock(dockBuilder)
         .setComposer(

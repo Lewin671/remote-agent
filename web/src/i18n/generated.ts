@@ -1220,7 +1220,7 @@ export interface MessageArgs {
   "session.model_changed_by": { origin: string; value: string };
   "session.model_locked": { [name: string]: never };
   "session.model_switch_failed": { model: string; reason: string };
-  "session.models_failed": { [name: string]: never };
+  "session.models_failed": { reason: string };
   "session.more_context": { percent: number };
   "session.new_messages": { count: number };
   "session.no_effort": { [name: string]: never };
@@ -3499,7 +3499,7 @@ export const defaultMessages = {
   "session.model_changed_by": "{origin} 将模型切到 {value}",
   "session.model_locked": "运行中不能换模型，新建会话时可选",
   "session.model_switch_failed": "没能切到 {model}：{reason}",
-  "session.models_failed": "没能读取模型列表",
+  "session.models_failed": "没能读取模型列表：{reason}",
   "session.more_context": "更多，上下文占用 {percent}%",
   "session.new_messages": {
     "forms": {

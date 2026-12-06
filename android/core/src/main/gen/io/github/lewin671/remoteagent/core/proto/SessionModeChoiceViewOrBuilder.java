@@ -44,31 +44,26 @@ public interface SessionModeChoiceViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getNote();
 
   /**
-   * <code>bool available = 4 [json_name = "available"];</code>
-   * @return The available.
-   */
-  boolean getAvailable();
-
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   * @return Whether the unavailableReason field is set.
-   */
-  boolean hasUnavailableReason();
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   * @return The unavailableReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getUnavailableReason();
-
-  /**
    * <code>bool selected = 6 [json_name = "selected"];</code>
    * @return The selected.
    */
   boolean getSelected();
 
   /**
-   * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
-   * @return The switchAfterTurn.
+   * <code>bool enabled = 8 [json_name = "enabled"];</code>
+   * @return The enabled.
    */
-  boolean getSwitchAfterTurn();
+  boolean getEnabled();
+
+  /**
+   * <code>bool danger = 9 [json_name = "danger"];</code>
+   * @return The danger.
+   */
+  boolean getDanger();
+
+  /**
+   * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+   * @return The confirmRequired.
+   */
+  boolean getConfirmRequired();
 }

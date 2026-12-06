@@ -50,6 +50,7 @@ import androidx.compose.ui.window.DialogProperties
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
+import io.github.lewin671.remoteagent.core.proto.SessionModelSheetState
 import io.github.lewin671.remoteagent.core.proto.SessionSimpleCommandKind
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.proto.ApprovalMode
@@ -61,54 +62,44 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
     val p = pal
     val remote = LocalRemote.current
     var confirmFull by remember { mutableStateOf(false) }
-    val slot = vm.actions.setMode
-    val initialSeq = remember(sid) { slot.succeededSeq }
-    val busy = slot.busy || slot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
-    LaunchedEffect(slot.succeededSeq) {
-        if (slot.succeededSeq > initialSeq) onClose()
+    val actions = vm.actions
+    val initialSeq = remember(sid) { actions.setMode.succeededSeq }
+    LaunchedEffect(actions.setMode.succeededSeq) {
+        if (actions.setMode.succeededSeq > initialSeq) onClose()
     }
     fun set(mode: ApprovalMode) {
         remote.setApprovalMode(sid, mode)
     }
-    val rawLabel = vm.header.approvalModeRaw.let { if (it == "acceptEdits") "accept edits" else it }
     Sheet(onClose) {
         SheetHead(copy(UiMessages.modesTitle()))
-        if (vm.header.terminalModeOverride && rawLabel.isNotEmpty()) {
+        if (actions.hasModeTerminalNotice()) {
             Text(
-                copy(UiMessages.modesCurrentTerminal(mode = rawLabel)),
+                uiText(actions.modeTerminalNotice),
                 style = T.s12,
                 color = p.ink2,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
         }
-        val choices = vm.actions.modeChoicesList
+        val choices = actions.modeChoicesList
         SheetList {
             choices.forEachIndexed { i, c ->
-                val reason = if (!c.available) uiText(c.unavailableReason).ifEmpty { null } else null
                 ListItem(
                     uiText(c.label),
-                    reason ?: uiText(c.note),
+                    uiText(c.note),
                     checked = c.selected,
-                    enabled = c.available && !busy && !vm.actions.modeLocked,
-                    danger = c.mode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS && c.available,
+                    enabled = c.enabled,
+                    danger = c.danger,
                     last = i == choices.size - 1,
                     onClick = {
-                        if (c.mode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS && !c.selected) confirmFull = true
+                        if (c.confirmRequired) confirmFull = true
                         else set(c.mode)
                     },
                 )
             }
         }
-        val notice = when {
-            vm.actions.hasModeSwitchBlockedReason() -> uiText(vm.actions.modeSwitchBlockedReason)
-            vm.header.terminalModeOverride && rawLabel.isNotEmpty() ->
-                copy(UiMessages.modesAndroidPermissionNotice(mode = rawLabel))
-            vm.actions.hasModePermissionNotice() -> uiText(vm.actions.modePermissionNotice)
-            else -> copy(UiMessages.sessionOnlyCurrent())
-        }
-        Hint(notice)
-        if (busy) Hint(copy(UiMessages.modesSwitching()))
-        if (slot.hasErrorText()) Hint(copy(UiMessages.modesSwitchFailed(reason = uiText(slot.errorText))), color = p.red)
+        if (actions.hasModePermissionNotice()) Hint(uiText(actions.modePermissionNotice))
+        if (actions.hasModeFooterText()) Hint(uiText(actions.modeFooterText))
+        if (actions.hasModeErrorText()) Hint(uiText(actions.modeErrorText), color = p.red)
     }
     if (confirmFull) {
         Alert(
@@ -239,7 +230,13 @@ fun ContextBox(
 }
 
 @Composable
-fun ChoiceGrid(items: List<String>, selected: String?, enabled: Boolean, onPick: (String) -> Unit) {
+fun ChoiceGrid(
+    items: List<String>,
+    selected: String?,
+    enabled: Boolean,
+    label: (String) -> String = { it },
+    onPick: (String) -> Unit,
+) {
     val p = pal
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         for (row in items.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -252,7 +249,7 @@ fun ChoiceGrid(items: List<String>, selected: String?, enabled: Boolean, onPick:
                         .clickable(enabled = enabled) { onPick(e) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(e, style = T.s13, color = if (on) p.blue else if (enabled) p.ink else p.ink2)
+                    Text(label(e), style = T.s13, color = if (on) p.blue else if (enabled) p.ink else p.ink2)
                 }
             }
             repeat(3 - row.size) { Box(Modifier.weight(1f)) }
@@ -273,9 +270,7 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
     val compactSlot = actions.compact
     val initialModelSeq = remember(sid) { modelSlot.succeededSeq }
     val initialCompactSeq = remember(sid) { compactSlot.succeededSeq }
-    val modelBusy = modelSlot.busy || modelSlot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
     val compactBusy = compactSlot.busy || compactSlot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
-    val turnRunning = vm.composer.hasActiveTurn
 
     LaunchedEffect(modelSlot.succeededSeq) {
         if (modelSlot.succeededSeq > initialModelSeq) onClose()
@@ -293,93 +288,79 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
         if (header.hasContext) {
             ContextBox(
                 header.contextPercent,
-                uiText(header.contextText).ifEmpty { copy(UiMessages.sessionAndroidContextUsage()) },
-                if (actions.canCompact) (if (compactBusy) copy(UiMessages.sessionCompacting()) else copy(UiMessages.sessionCompact())) else null,
-                enabled = actions.canCompact && !compactBusy,
+                uiText(header.contextText),
+                if (compactBusy) copy(UiMessages.sessionCompacting()) else copy(UiMessages.sessionCompact()),
+                enabled = actions.canCompact,
                 highContextWarning = header.highContextWarning,
                 onAction = {
                     remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_COMPACT)
                 },
             )
-            if (compactSlot.hasErrorText()) {
-                Hint(copy(UiMessages.sessionCompactFailed(reason = uiText(compactSlot.errorText))), color = p.red)
-            } else if (actions.hasCompactBlockedReason()) {
-                Hint(uiText(actions.compactBlockedReason))
+            if (actions.hasCompactErrorText()) {
+                Hint(uiText(actions.compactErrorText), color = p.red)
             }
         }
         FieldLabel(copy(UiMessages.modelsTitle()), Modifier.padding(top = 2.dp))
-        val offered = actions.modelChoicesList
-        when {
-            !actions.canSwitchModel -> {
-                val modelDisplay = header.modelLabel.ifEmpty { header.model }.ifEmpty { copy(UiMessages.newSessionDefaultModel()) }
+        when (actions.modelSheetState) {
+            SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOCKED -> {
                 SheetList {
-                    ListItem(
-                        modelDisplay,
-                        small = if (actions.hasModelSwitchBlockedReason()) uiText(actions.modelSwitchBlockedReason) else copy(UiMessages.sessionModelLocked()),
-                        enabled = false,
-                        last = true,
-                        onClick = null,
-                    )
+                    ListItem(uiText(actions.lockedModelLabel), small = copy(UiMessages.sessionModelLocked()), enabled = false, last = true, onClick = null)
                 }
                 FieldLabel(copy(UiMessages.modelsEffort()))
-                val effortDisplay = if (header.hasEffortLabel()) uiText(header.effortLabel)
-                else header.effort.ifEmpty { copy(UiMessages.modelsDefault()) }
                 SheetList {
-                    ListItem(effortDisplay, small = copy(UiMessages.sessionEffortLocked()), enabled = false, last = true, onClick = null)
+                    ListItem(uiText(actions.lockedEffortLabel), small = copy(UiMessages.sessionEffortLocked()), enabled = false, last = true, onClick = null)
                 }
             }
-            actions.hasModelsError() && offered.isEmpty() -> Notice(
-                copy(UiMessages.sessionAndroidModelsFailed(reason = uiText(actions.modelsError))),
-                tone = NoticeTone.ERROR,
-                action = uiText(UiMessages.commonRetry()),
-                onAction = { remote.openSession(sid, refreshModels = true) },
-            )
-            actions.modelsLoading && offered.isEmpty() -> Text(
-                copy(UiMessages.projectsReadingDirectory()),
-                style = T.s13,
-                color = p.ink2,
-                modifier = Modifier.padding(vertical = 12.dp),
-            )
             else -> {
-                val current = offered.firstOrNull { it.selected } ?: offered.firstOrNull { it.slug == header.model }
-                val folded = actions.foldedModelChoicesList
-                val list = if (all || folded.isEmpty()) offered else folded
-                SheetList {
-                    list.forEachIndexed { i, m ->
-                        val note = when {
-                            m.effortsCount == 0 -> copy(UiMessages.sessionNoEffort())
-                            m.maxEffortHint.isCoreTextNotEmpty() -> uiText(m.maxEffortHint)
-                            else -> null
+                if (actions.hasModelsError()) {
+                    Notice(
+                        uiText(actions.modelsError),
+                        tone = NoticeTone.ERROR,
+                        action = uiText(UiMessages.commonRetry()),
+                        onAction = { remote.openSession(sid, refreshModels = true) },
+                    )
+                }
+                if (actions.modelSheetState == SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOADING) {
+                    Text(copy(UiMessages.sessionReadingModels()), style = T.s13, color = p.ink2, modifier = Modifier.padding(vertical = 12.dp))
+                } else if (actions.modelSheetState != SessionModelSheetState.SESSION_MODEL_SHEET_STATE_ERROR) {
+                    val offered = actions.modelChoicesList
+                    val folded = actions.foldedModelChoicesList
+                    val list = if (all || folded.isEmpty()) offered else folded
+                    if (list.isNotEmpty()) {
+                        SheetList {
+                            list.forEachIndexed { i, m ->
+                                ListItem(
+                                    m.displayName,
+                                    small = uiText(m.note).ifEmpty { null },
+                                    checked = m.selected,
+                                    enabled = actions.canSwitchModel,
+                                    last = i == list.size - 1,
+                                    onClick = { if (!m.selected) setModel(m.slug, "") },
+                                )
+                            }
                         }
-                        ListItem(
-                            m.displayName.ifEmpty { m.slug },
-                            small = note,
-                            checked = m.selected || m.slug == current?.slug,
-                            enabled = actions.canSwitchModel && !modelBusy,
-                            last = i == list.size - 1,
-                            onClick = {
-                                if (!m.selected && m.slug != current?.slug) setModel(m.slug, "")
-                            },
-                        )
+                    }
+                    if (!all && actions.hasMoreModels) AllModels { all = true }
+                    val efforts = actions.effortChoicesList
+                    if (efforts.isNotEmpty()) {
+                        FieldLabel(copy(UiMessages.modelsEffort()))
+                        val labels = efforts.associate { it.id to uiText(it.label) }
+                        ChoiceGrid(
+                            efforts.map { it.id },
+                            efforts.firstOrNull { it.selected }?.id,
+                            actions.canSwitchModel,
+                            label = { id -> labels[id] ?: id },
+                        ) { setModel("", it) }
+                    } else if (actions.hasEffortNote()) {
+                        FieldLabel(copy(UiMessages.modelsEffort()))
+                        Hint(uiText(actions.effortNote))
                     }
                 }
-                if (!all && actions.hasMoreModels) AllModels { all = true }
-                if (current != null && current.effortsCount > 0) {
-                    FieldLabel(copy(UiMessages.modelsEffort()))
-                    val activeEffort = actions.effortChoicesList.firstOrNull { it.selected }?.id ?: header.effort
-                    ChoiceGrid(
-                        current.effortsList,
-                        activeEffort,
-                        actions.canSwitchModel && !modelBusy,
-                    ) { setModel(current.slug, it) }
-                }
             }
         }
-        if (actions.canSwitchModel) {
-            Hint(if (turnRunning) copy(UiMessages.sessionAndroidSwitchAfterTurn()) else copy(UiMessages.sessionAndroidSwitchNote()))
-        }
-        if (modelBusy) Hint(copy(UiMessages.modesSwitching()))
-        if (modelSlot.hasErrorText()) Hint(copy(UiMessages.modesSwitchFailed(reason = uiText(modelSlot.errorText))), color = p.red)
+        if (actions.hasModelFooterText()) Hint(uiText(actions.modelFooterText))
+        if (actions.hasModelSwitchingText()) Hint(uiText(actions.modelSwitchingText))
+        if (actions.hasModelErrorText()) Hint(uiText(actions.modelErrorText), color = p.red)
         if (actions.hasUsageEntry() && actions.usageEntry.visible) {
             val ue = actions.usageEntry
             val titleText = copy(UiMessages.sessionUsageEntryTitle())

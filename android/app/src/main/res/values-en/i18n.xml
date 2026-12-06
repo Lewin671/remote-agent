@@ -680,7 +680,6 @@
     <string name="modes_agent_own">"%1$s’s own mode"</string>
     <string name="modes_agy_ask_desc" formatted="false">"You confirm approval requests; automatically deny on timeout"</string>
     <string name="modes_agy_plan_desc" formatted="false">"Explore read-only and write a plan; after approval, return to the default mode to execute"</string>
-    <string name="modes_android_permission_notice">"Shows the actual terminal mode; no button is offered to switch to %1$s."</string>
     <string name="modes_ask" formatted="false">"Ask"</string>
     <string name="modes_ask_desc" formatted="false">"You confirm approval requests; deny on timeout"</string>
     <string name="modes_ask_generic_desc" formatted="false">"You confirm approval requests"</string>
@@ -1544,16 +1543,12 @@
     <string name="session_abandon_fork" formatted="false">"Abandon previous fork"</string>
     <string name="session_android_collapse_title">"Collapse %1$s"</string>
     <string name="session_android_compacted_usage">"Context compacted · %2$s%% → %1$s%%"</string>
-    <string name="session_android_context_usage" formatted="false">"Context usage"</string>
     <string name="session_android_fork_connected" formatted="false">"Available after connecting to the server"</string>
     <string name="session_android_history_partial" formatted="false">"History has not loaded completely."</string>
     <string name="session_android_history_tail_failed">"Could not load later records: %1$s"</string>
     <string name="session_android_interrupt_failed">"Could not interrupt: %1$s"</string>
     <string name="session_android_interrupted_by">"Interrupted (%1$s)"</string>
-    <string name="session_android_models_failed">"Could not load the model list: %1$s"</string>
     <string name="session_android_resume_failed">"Could not resume: %1$s"</string>
-    <string name="session_android_switch_after_turn" formatted="false">"Can only switch when idle; choose after this turn ends"</string>
-    <string name="session_android_switch_note" formatted="false">"Only levels supported by the current model are shown. Choose while idle to submit; the value updates after the computer confirms."</string>
     <string name="session_android_thinking" formatted="false">"Thought process"</string>
     <string name="session_android_unknown" formatted="false">"Unknown session"</string>
     <string name="session_approval_resolved" formatted="false">"This approval has already been handled."</string>
@@ -1612,7 +1607,7 @@
     <string name="session_model_changed_by">"%1$s switched model to %2$s"</string>
     <string name="session_model_locked" formatted="false">"Model cannot be changed while running. Choose it when starting a new session."</string>
     <string name="session_model_switch_failed">"Could not switch to %1$s: %2$s"</string>
-    <string name="session_models_failed" formatted="false">"Could not load model list"</string>
+    <string name="session_models_failed">"Could not load model list: %1$s"</string>
     <string name="session_more_context">"More, context %1$d%%"</string>
     <plurals name="session_new_messages">
         <item quantity="one">"%1$d new message"</item>

@@ -641,7 +641,6 @@
     <string name="modes_agent_own">"%1$s 自己的模式"</string>
     <string name="modes_agy_ask_desc" formatted="false">"需要审批时由你确认，超时自动拒绝"</string>
     <string name="modes_agy_plan_desc" formatted="false">"先只读探索并写方案，批准后回到默认模式执行"</string>
-    <string name="modes_android_permission_notice">"照实显示终端中的模式；不提供切到 %1$s 的按钮。"</string>
     <string name="modes_ask" formatted="false">"询问"</string>
     <string name="modes_ask_desc" formatted="false">"需要审批时由你确认，超时拒绝"</string>
     <string name="modes_ask_generic_desc" formatted="false">"需要审批时由你确认"</string>
@@ -1460,16 +1459,12 @@
     <string name="session_abandon_fork" formatted="false">"放弃上次的分叉"</string>
     <string name="session_android_collapse_title">"收起%1$s"</string>
     <string name="session_android_compacted_usage">"上下文已压缩 · %2$s%% → %1$s%%"</string>
-    <string name="session_android_context_usage" formatted="false">"上下文占用"</string>
     <string name="session_android_fork_connected" formatted="false">"连上服务器后可用"</string>
     <string name="session_android_history_partial" formatted="false">"历史记录尚未读全。"</string>
     <string name="session_android_history_tail_failed">"后面的记录没读到：%1$s"</string>
     <string name="session_android_interrupt_failed">"没能中断：%1$s"</string>
     <string name="session_android_interrupted_by">"已中断（%1$s）"</string>
-    <string name="session_android_models_failed">"没能读取模型列表：%1$s"</string>
     <string name="session_android_resume_failed">"恢复失败：%1$s"</string>
-    <string name="session_android_switch_after_turn" formatted="false">"只在空闲时能切换；这一轮结束后再选"</string>
-    <string name="session_android_switch_note" formatted="false">"仅显示当前模型支持的档位；空闲时点选提交，等电脑确认后更新实际值。"</string>
     <string name="session_android_thinking" formatted="false">"思考过程"</string>
     <string name="session_android_unknown" formatted="false">"未知会话"</string>
     <string name="session_approval_resolved" formatted="false">"这条审批已经处理了。"</string>
@@ -1525,7 +1520,7 @@
     <string name="session_model_changed_by">"%1$s 将模型切到 %2$s"</string>
     <string name="session_model_locked" formatted="false">"运行中不能换模型，新建会话时可选"</string>
     <string name="session_model_switch_failed">"没能切到 %1$s：%2$s"</string>
-    <string name="session_models_failed" formatted="false">"没能读取模型列表"</string>
+    <string name="session_models_failed">"没能读取模型列表：%1$s"</string>
     <string name="session_more_context">"更多，上下文占用 %1$d%%"</string>
     <plurals name="session_new_messages">
         <item quantity="other">"%1$d 条新消息"</item>

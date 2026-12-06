@@ -648,7 +648,6 @@ public enum L10n {
     public static func modesFullCurrentNote(locale: String = MessageLocale.current) -> String { f("modes_full_current_note", locale) }
     public static func modesFullNewNote(locale: String = MessageLocale.current) -> String { f("modes_full_new_note", locale) }
     public static func modesFullTitle(locale: String = MessageLocale.current) -> String { f("modes_full_title", locale) }
-    public static func modesIosOutsideNote(mode: String, locale: String = MessageLocale.current) -> String { f("modes_ios_outside_note", locale, [mode]) }
     public static func modesLockedNote(locale: String = MessageLocale.current) -> String { f("modes_locked_note", locale) }
     public static func modesModelNoAuto(locale: String = MessageLocale.current) -> String { f("modes_model_no_auto", locale) }
     public static func modesPermissionNotice(locale: String = MessageLocale.current) -> String { f("modes_permission_notice", locale) }
@@ -1382,8 +1381,6 @@ public enum L10n {
     public static func sessionIosCollapseTitle(title: String, locale: String = MessageLocale.current) -> String { f("session_ios_collapse_title", locale, [title]) }
     public static func sessionIosCollapsed(locale: String = MessageLocale.current) -> String { f("session_ios_collapsed", locale) }
     public static func sessionIosConnectRead(locale: String = MessageLocale.current) -> String { f("session_ios_connect_read", locale) }
-    public static func sessionIosContextOccupancy(locale: String = MessageLocale.current) -> String { f("session_ios_context_occupancy", locale) }
-    public static func sessionIosEffortNote(locale: String = MessageLocale.current) -> String { f("session_ios_effort_note", locale) }
     public static func sessionIosExpand(locale: String = MessageLocale.current) -> String { f("session_ios_expand", locale) }
     public static func sessionIosHistoryFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_history_failed", locale, [reason]) }
     public static func sessionIosHistoryPartial(locale: String = MessageLocale.current) -> String { f("session_ios_history_partial", locale) }
@@ -1391,7 +1388,6 @@ public enum L10n {
     public static func sessionIosLatest(locale: String = MessageLocale.current) -> String { f("session_ios_latest", locale) }
     public static func sessionIosMessageText(locale: String = MessageLocale.current) -> String { f("session_ios_message_text", locale) }
     public static func sessionIosMissing(locale: String = MessageLocale.current) -> String { f("session_ios_missing", locale) }
-    public static func sessionIosModelsFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_models_failed", locale, [reason]) }
     public static func sessionIosReasoning(locale: String = MessageLocale.current) -> String { f("session_ios_reasoning", locale) }
     public static func sessionIosReplyArrived(agent: String, locale: String = MessageLocale.current) -> String { f("session_ios_reply_arrived", locale, [agent]) }
     public static func sessionIosResumeFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_ios_resume_failed", locale, [reason]) }
@@ -1411,7 +1407,7 @@ public enum L10n {
     public static func sessionModelChangedBy(origin: String, value: String, locale: String = MessageLocale.current) -> String { f("session_model_changed_by", locale, [origin, value]) }
     public static func sessionModelLocked(locale: String = MessageLocale.current) -> String { f("session_model_locked", locale) }
     public static func sessionModelSwitchFailed(model: String, reason: String, locale: String = MessageLocale.current) -> String { f("session_model_switch_failed", locale, [model, reason]) }
-    public static func sessionModelsFailed(locale: String = MessageLocale.current) -> String { f("session_models_failed", locale) }
+    public static func sessionModelsFailed(reason: String, locale: String = MessageLocale.current) -> String { f("session_models_failed", locale, [reason]) }
     public static func sessionMoreContext(percent: Int, locale: String = MessageLocale.current) -> String { f("session_more_context", locale, [Int64(percent)]) }
     public static func sessionNewMessages(count: Int, locale: String = MessageLocale.current) -> String { f("session_new_messages", locale, [Int64(count)]) }
     public static func sessionNoEffort(locale: String = MessageLocale.current) -> String { f("session_no_effort", locale) }
@@ -2737,7 +2733,6 @@ public enum L10nMessage {
     public static func modesFullCurrentNote() -> LocalizedMessage { .init(key: "modes_full_current_note") }
     public static func modesFullNewNote() -> LocalizedMessage { .init(key: "modes_full_new_note") }
     public static func modesFullTitle() -> LocalizedMessage { .init(key: "modes_full_title") }
-    public static func modesIosOutsideNote(mode: String) -> LocalizedMessage { .init(key: "modes_ios_outside_note", arguments: [.string(mode)]) }
     public static func modesLockedNote() -> LocalizedMessage { .init(key: "modes_locked_note") }
     public static func modesModelNoAuto() -> LocalizedMessage { .init(key: "modes_model_no_auto") }
     public static func modesPermissionNotice() -> LocalizedMessage { .init(key: "modes_permission_notice") }
@@ -3471,8 +3466,6 @@ public enum L10nMessage {
     public static func sessionIosCollapseTitle(title: String) -> LocalizedMessage { .init(key: "session_ios_collapse_title", arguments: [.string(title)]) }
     public static func sessionIosCollapsed() -> LocalizedMessage { .init(key: "session_ios_collapsed") }
     public static func sessionIosConnectRead() -> LocalizedMessage { .init(key: "session_ios_connect_read") }
-    public static func sessionIosContextOccupancy() -> LocalizedMessage { .init(key: "session_ios_context_occupancy") }
-    public static func sessionIosEffortNote() -> LocalizedMessage { .init(key: "session_ios_effort_note") }
     public static func sessionIosExpand() -> LocalizedMessage { .init(key: "session_ios_expand") }
     public static func sessionIosHistoryFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_history_failed", arguments: [.string(reason)]) }
     public static func sessionIosHistoryPartial() -> LocalizedMessage { .init(key: "session_ios_history_partial") }
@@ -3480,7 +3473,6 @@ public enum L10nMessage {
     public static func sessionIosLatest() -> LocalizedMessage { .init(key: "session_ios_latest") }
     public static func sessionIosMessageText() -> LocalizedMessage { .init(key: "session_ios_message_text") }
     public static func sessionIosMissing() -> LocalizedMessage { .init(key: "session_ios_missing") }
-    public static func sessionIosModelsFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_models_failed", arguments: [.string(reason)]) }
     public static func sessionIosReasoning() -> LocalizedMessage { .init(key: "session_ios_reasoning") }
     public static func sessionIosReplyArrived(agent: String) -> LocalizedMessage { .init(key: "session_ios_reply_arrived", arguments: [.string(agent)]) }
     public static func sessionIosResumeFailed(reason: String) -> LocalizedMessage { .init(key: "session_ios_resume_failed", arguments: [.string(reason)]) }
@@ -3500,7 +3492,7 @@ public enum L10nMessage {
     public static func sessionModelChangedBy(origin: String, value: String) -> LocalizedMessage { .init(key: "session_model_changed_by", arguments: [.string(origin), .string(value)]) }
     public static func sessionModelLocked() -> LocalizedMessage { .init(key: "session_model_locked") }
     public static func sessionModelSwitchFailed(model: String, reason: String) -> LocalizedMessage { .init(key: "session_model_switch_failed", arguments: [.string(model), .string(reason)]) }
-    public static func sessionModelsFailed() -> LocalizedMessage { .init(key: "session_models_failed") }
+    public static func sessionModelsFailed(reason: String) -> LocalizedMessage { .init(key: "session_models_failed", arguments: [.string(reason)]) }
     public static func sessionMoreContext(percent: Int) -> LocalizedMessage { .init(key: "session_more_context", arguments: [.integer(Int64(percent))]) }
     public static func sessionNewMessages(count: Int) -> LocalizedMessage { .init(key: "session_new_messages", arguments: [.integer(Int64(count))]) }
     public static func sessionNoEffort() -> LocalizedMessage { .init(key: "session_no_effort") }
@@ -4678,19 +4670,18 @@ session.chat,session.compact,session.compacted,session.compacting,session.connec
 session.effort_locked,session.end,session.end_action,session.end_title,session.ended,session.ended_message_failed
 session.ended_send_failed,session.fork,session.fork_after_pending,session.fork_after_turn,session.fork_expired
 session.fork_unknown,session.forking,session.go_terminal,session.history_unreadable,session.interrupt
-session.interrupt_turn,session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_context_occupancy
-session.ios_effort_note,session.ios_expand,session.ios_history_partial,session.ios_latest,session.ios_message_text
-session.ios_missing,session.ios_reasoning,session.ios_select_text,session.ios_select_text_hint,session.ios_title_field
-session.ios_your_message,session.latest,session.load_earlier_messages,session.loading_earlier,session.model_locked
-session.models_failed,session.no_effort,session.not_running,session.notify_receipt,session.notify_receipt_expand
-session.only_current,session.origin_elsewhere,session.origin_other,session.other_session,session.reading_models
-session.rename,session.rename_title,session.reply_moves,session.resume,session.resume_failed,session.resuming
-session.schedule_send,session.settings,session.skeleton,session.split,session.switch_after_turn,session.switch_connected
-session.switch_idle,session.terminal,session.thinking,session.title,session.title_label,session.try_again
-session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data,session.usage_entry_offline_none
-session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about,settings.account_quota
-settings.account_security_title,settings.add_device_item,settings.add_first_computer,settings.added,settings.appearance
-settings.approval_timeout,settings.attachment_storage
+session.interrupt_turn,session.interrupted,session.ios_collapsed,session.ios_connect_read,session.ios_expand
+session.ios_history_partial,session.ios_latest,session.ios_message_text,session.ios_missing,session.ios_reasoning
+session.ios_select_text,session.ios_select_text_hint,session.ios_title_field,session.ios_your_message,session.latest
+session.load_earlier_messages,session.loading_earlier,session.model_locked,session.no_effort,session.not_running
+session.notify_receipt,session.notify_receipt_expand,session.only_current,session.origin_elsewhere,session.origin_other
+session.other_session,session.reading_models,session.rename,session.rename_title,session.reply_moves,session.resume
+session.resume_failed,session.resuming,session.schedule_send,session.settings,session.skeleton,session.split
+session.switch_after_turn,session.switch_connected,session.switch_idle,session.terminal,session.thinking,session.title
+session.title_label,session.try_again,session.update_computer,session.usage_entry_empty_hint,session.usage_entry_no_data
+session.usage_entry_offline_none,session.usage_entry_read_failed,session.usage_entry_title,session.view,settings.about
+settings.account_quota,settings.account_security_title,settings.add_device_item,settings.add_first_computer
+settings.added,settings.appearance,settings.approval_timeout,settings.attachment_storage
 settings.attachments_are_stored_on_this_computer_session_files_remain,settings.automatically_end_idle_sessions
 settings.cannot_receive,settings.cannot_sign_in_to_the_relay_right_now,settings.check_for_updates,settings.checking
 settings.clear_reclaimable_attachments_and_cache,settings.clear_settings
@@ -5016,7 +5007,6 @@ modes.current_terminal=s:mode
 modes.default_agent=s:agent
 modes.default_named=s:mode
 modes.default_varies=s:mode
-modes.ios_outside_note=s:mode
 modes.switch_failed=s:reason
 new_session.account_no_auto=s:name
 new_session.attachments_moved=s:name
@@ -5177,7 +5167,6 @@ session.ios_agent_reply=s:agent
 session.ios_collapse_title=s:title
 session.ios_history_failed=s:reason
 session.ios_interrupt_failed=s:reason
-session.ios_models_failed=s:reason
 session.ios_reply_arrived=s:agent
 session.ios_resume_failed=s:reason
 session.ios_turn_k_tokens=i:count
@@ -5188,6 +5177,7 @@ session.mode_changed_by=s:origin,s:value
 session.model_changed=s:value
 session.model_changed_by=s:origin,s:value
 session.model_switch_failed=s:model,s:reason
+session.models_failed=s:reason
 session.more_context=i:percent
 session.new_messages=i:count
 session.no_effort_adjustment=s:model

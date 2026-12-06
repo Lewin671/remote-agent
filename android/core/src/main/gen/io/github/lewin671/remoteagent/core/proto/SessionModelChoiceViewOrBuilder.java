@@ -35,79 +35,19 @@ public interface SessionModelChoiceViewOrBuilder extends
       getDisplayNameBytes();
 
   /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   * @return Whether the fixedEffortNote field is set.
-   */
-  boolean hasFixedEffortNote();
-  /**
-   * <code>.remoteagent.core.v1.Text fixed_effort_note = 3 [json_name = "fixedEffortNote"];</code>
-   * @return The fixedEffortNote.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFixedEffortNote();
-
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @return A list containing the efforts.
-   */
-  java.util.List<java.lang.String>
-      getEffortsList();
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @return The count of efforts.
-   */
-  int getEffortsCount();
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param index The index of the element to return.
-   * @return The efforts at the given index.
-   */
-  java.lang.String getEfforts(int index);
-  /**
-   * <code>repeated string efforts = 4 [json_name = "efforts"];</code>
-   * @param index The index of the element to return.
-   * @return The efforts at the given index.
-   */
-  com.google.protobuf.ByteString
-      getEffortsBytes(int index);
-
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   * @return The defaultEffort.
-   */
-  java.lang.String getDefaultEffort();
-  /**
-   * <code>string default_effort = 5 [json_name = "defaultEffort"];</code>
-   * @return The bytes for defaultEffort.
-   */
-  com.google.protobuf.ByteString
-      getDefaultEffortBytes();
-
-  /**
-   * <code>bool is_auto = 6 [json_name = "isAuto"];</code>
-   * @return The isAuto.
-   */
-  boolean getIsAuto();
-
-  /**
    * <code>bool selected = 7 [json_name = "selected"];</code>
    * @return The selected.
    */
   boolean getSelected();
 
   /**
-   * <code>bool supports_standard_context = 8 [json_name = "supportsStandardContext"];</code>
-   * @return The supportsStandardContext.
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
+   * @return Whether the note field is set.
    */
-  boolean getSupportsStandardContext();
-
+  boolean hasNote();
   /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
-   * @return Whether the maxEffortHint field is set.
+   * <code>.remoteagent.core.v1.Text note = 10 [json_name = "note"];</code>
+   * @return The note.
    */
-  boolean hasMaxEffortHint();
-  /**
-   * <code>.remoteagent.core.v1.Text max_effort_hint = 9 [json_name = "maxEffortHint"];</code>
-   * @return The maxEffortHint.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getMaxEffortHint();
+  io.github.lewin671.remoteagent.core.proto.Text getNote();
 }

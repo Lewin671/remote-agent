@@ -27,25 +27,21 @@ func buildSessionActions(
 		sid = ls.ID
 	}
 	out := &corev1.SessionActionsView{
-		Interrupt:     commandSlotState(ui, "interrupt:"+sid, nil, nil),
-		End:           commandSlotState(ui, "stop:"+sid, nil, nil),
-		Resume:        commandSlotState(ui, "resume:"+sid, nil, nil),
-		Rename:        commandSlotState(ui, "rename:"+sid, nil, nil),
-		Fork:          commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
-		Compact:       commandSlotState(ui, "compact:"+sid, nil, nil),
-		SetModel:      commandSlotState(ui, "set_model:"+sid, nil, nil),
-		SetMode:       commandSlotState(ui, "set_mode:"+sid, nil, nil),
-		ModelsLoading: modelsLoading,
-		ModelsLoaded:  hasModels,
+		Interrupt: commandSlotState(ui, "interrupt:"+sid, nil, nil),
+		End:       commandSlotState(ui, "stop:"+sid, nil, nil),
+		Resume:    commandSlotState(ui, "resume:"+sid, nil, nil),
+		Rename:    commandSlotState(ui, "rename:"+sid, nil, nil),
+		Fork:      commandSlotState(ui, "fork:"+sid, text.Msg(text.KeySessionForkExpired), text.Msg(text.KeySessionForkUnknown)),
+		Compact:   commandSlotState(ui, "compact:"+sid, nil, nil),
+		SetModel:  commandSlotState(ui, "set_model:"+sid, nil, nil),
+		SetMode:   commandSlotState(ui, "set_mode:"+sid, nil, nil),
 	}
 	if !in.Found {
 		return out
 	}
 
 	if hasReason(modelsErrText, modelsErr) {
-		out.ModelsError = text.Msg(text.KeyModelsLoadFailedReason, text.Str("agent", caps.Name), reasonArg("reason", modelsErrText, modelsErr))
-	} else if modelsLoading && lm != nil {
-		out.ModelsError = text.Msg(text.KeyModelsReadingMachine, text.Str("name", lists.MachineName(lm, lm.ID)))
+		out.ModelsError = text.Msg(text.KeySessionModelsFailed, reasonArg("reason", modelsErrText, modelsErr))
 	}
 
 	onlineReady := machineOnlineReady(in.Conn, st.DisplayGrace, header.ComputerOnline, header.ComputerUnlinked, header.ProtocolMismatch, in.AccountControlLost, in.Removed)
@@ -94,95 +90,176 @@ func buildSessionActions(
 	}
 	out.ForkAction = buildSessionForkAction(caps.Forks, header.ComputerOnline, header.ComputerUnlinked, out.CanFork, out.ForkBlockedReason, out.Fork)
 
-	out.CanCompact = header.Capabilities.SupportsCompact && onlineReady && !exited && !runningTurn && !slotBlocked(out.Compact)
-	if header.Capabilities.SupportsCompact && slotBlocked(out.Compact) {
-		out.CompactBlockedReason = slotBlockedReason(out.Compact)
-	}
-	out.CanSwitchModel = caps.SwitchesModelInSession && onlineReady && !exited && !runningTurn && !slotBlocked(out.SetModel)
-	if caps.SwitchesModelInSession {
-		switch {
-		case !onlineReady:
-			out.ModelSwitchBlockedReason = text.Msg(text.KeySessionSwitchConnected)
-		case runningTurn:
-			out.ModelSwitchBlockedReason = text.Msg(text.KeySessionSwitchAfterTurn)
-		case slotBlocked(out.SetModel):
-			out.ModelSwitchBlockedReason = slotBlockedReason(out.SetModel)
+	compactBusy := isCommandBusy(out.Compact)
+	out.CanCompact = header.Capabilities.SupportsCompact && onlineReady && !exited && !runningTurn && !slotBlocked(out.Compact) && !compactBusy
+	if reason := commandFailedReason(out.Compact); reason != nil {
+		out.CompactErrorText = text.Msg(text.KeySessionCompactFailed, text.ArgText("reason", reason))
+	} else if header.Capabilities.SupportsCompact && slotBlocked(out.Compact) {
+		if reason := slotBlockedReason(out.Compact); reason != nil {
+			out.CompactErrorText = text.Msg(text.KeySessionCompactFailed, text.ArgText("reason", reason))
 		}
 	}
 
-	out.CanSwitchMode = onlineReady && !exited && !slotBlocked(out.SetMode)
+	modelBusy := isCommandBusy(out.SetModel)
+	out.CanSwitchModel = caps.SwitchesModelInSession && onlineReady && !exited && !runningTurn && !slotBlocked(out.SetModel) && !modelBusy
 
-	// Model & effort choices.
 	var modelSlice []*v1.ModelInfo
 	if modelsResp != nil {
 		modelSlice = modelsResp.Models
 	}
 	picked := lists.FindModel(modelSlice, header.Model)
-	shown := lists.ShownModels(modelSlice, picked, true)
-	out.ModelChoices = make([]*corev1.SessionModelChoiceView, 0, len(shown))
-	choiceBySlug := make(map[string]*corev1.SessionModelChoiceView, len(shown))
-	for _, m := range shown {
-		if m == nil {
-			continue
-		}
-		var fixedNote *corev1.Text
-		if len(m.Efforts) == 1 {
-			fixedNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", m.Efforts[0]))
-		}
-		var maxEffortHint *corev1.Text
-		if caps.ShowMaxEffort && len(m.Efforts) > 0 {
-			if last := m.Efforts[len(m.Efforts)-1]; last != "max" && last != "ultra" {
-				maxEffortHint = text.Msg(text.KeySessionMaxEffort, text.Str("effort", last))
-			}
-		}
-		mc := &corev1.SessionModelChoiceView{
-			Slug:                    m.Slug,
-			DisplayName:             m.DisplayName,
-			FixedEffortNote:         fixedNote,
-			Efforts:                 append([]string(nil), m.Efforts...),
-			DefaultEffort:           m.DefaultEffort,
-			IsAuto:                  lists.ModelIs(m.Slug, "auto"),
-			Selected:                lists.ModelIs(header.Model, m.Slug),
-			SupportsStandardContext: caps.StandardContextOption && (m.ContextWindow == 0 || m.ContextWindow > lists.StandardContextWindow),
-			MaxEffortHint:           maxEffortHint,
-		}
-		out.ModelChoices = append(out.ModelChoices, mc)
-		choiceBySlug[m.Slug] = mc
-	}
-	folded := lists.ShownModels(modelSlice, picked, false)
-	out.FoldedModelChoices = make([]*corev1.SessionModelChoiceView, 0, len(folded))
-	for _, m := range folded {
-		if m == nil {
-			continue
-		}
-		if mc := choiceBySlug[m.Slug]; mc != nil {
-			out.FoldedModelChoices = append(out.FoldedModelChoices, mc)
-		}
-	}
-	out.HasMoreModels = len(out.FoldedModelChoices) < len(out.ModelChoices)
 	efforts, activeEffort := lists.EffortChoices(lists.StartConfig{
 		Agent:  caps.Agent,
 		Model:  header.Model,
 		Effort: header.Effort,
 	}, modelsResp, nil)
-	for _, eff := range efforts {
-		out.EffortChoices = append(out.EffortChoices, &corev1.SessionEffortChoiceView{
-			Id:       eff,
-			Label:    effortLabelText(eff),
-			Selected: eff == activeEffort,
-		})
+
+	if !caps.SwitchesModelInSession {
+		out.ModelSheetState = corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOCKED
+		switch {
+		case picked != nil && picked.DisplayName != "":
+			out.LockedModelLabel = text.Plain(picked.DisplayName)
+		case header.ModelLabel != "":
+			out.LockedModelLabel = text.Plain(header.ModelLabel)
+		case header.Model != "":
+			out.LockedModelLabel = text.Plain(header.Model)
+		default:
+			out.LockedModelLabel = text.Msg(text.KeyNewSessionDefaultModel)
+		}
+		switch {
+		case activeEffort != "":
+			out.LockedEffortLabel = effortLabelText(activeEffort)
+		case header.EffortLabel != nil:
+			out.LockedEffortLabel = header.EffortLabel
+		case header.Effort != "":
+			out.LockedEffortLabel = effortLabelText(header.Effort)
+		case picked != nil && picked.DefaultEffort != "":
+			out.LockedEffortLabel = effortLabelText(picked.DefaultEffort)
+		default:
+			out.LockedEffortLabel = text.Msg(text.KeyModelsDefault)
+		}
+	} else {
+		shown := lists.ShownModels(modelSlice, picked, true)
+		out.ModelChoices = make([]*corev1.SessionModelChoiceView, 0, len(shown))
+		choiceBySlug := make(map[string]*corev1.SessionModelChoiceView, len(shown))
+		for _, m := range shown {
+			if m == nil {
+				continue
+			}
+			displayName := m.DisplayName
+			if displayName == "" {
+				displayName = m.Slug
+			}
+			var note *corev1.Text
+			if len(m.Efforts) == 0 {
+				note = text.Msg(text.KeySessionNoEffort)
+			} else if caps.ShowMaxEffort {
+				if last := m.Efforts[len(m.Efforts)-1]; last != "max" && last != "ultra" {
+					note = text.Msg(text.KeySessionMaxEffort, text.Str("effort", last))
+				}
+			}
+			mc := &corev1.SessionModelChoiceView{
+				Slug:        m.Slug,
+				DisplayName: displayName,
+				Selected:    lists.ModelIs(header.Model, m.Slug),
+				Note:        note,
+			}
+			out.ModelChoices = append(out.ModelChoices, mc)
+			choiceBySlug[m.Slug] = mc
+		}
+		folded := lists.ShownModels(modelSlice, picked, false)
+		out.FoldedModelChoices = make([]*corev1.SessionModelChoiceView, 0, len(folded))
+		for _, m := range folded {
+			if m == nil {
+				continue
+			}
+			if mc := choiceBySlug[m.Slug]; mc != nil {
+				out.FoldedModelChoices = append(out.FoldedModelChoices, mc)
+			}
+		}
+		out.HasMoreModels = len(out.FoldedModelChoices) < len(out.ModelChoices)
+		if len(efforts) > 1 {
+			for _, eff := range efforts {
+				out.EffortChoices = append(out.EffortChoices, &corev1.SessionEffortChoiceView{
+					Id:       eff,
+					Label:    effortLabelText(eff),
+					Selected: eff == activeEffort,
+				})
+			}
+		} else if picked != nil {
+			if len(efforts) == 1 {
+				out.EffortNote = text.Msg(text.KeyModelsFixedEffort, text.Str("effort", efforts[0]))
+			} else {
+				name := picked.DisplayName
+				if name == "" {
+					name = picked.Slug
+				}
+				out.EffortNote = text.Msg(text.KeySessionNoEffortAdjustment, text.Str("model", name))
+			}
+		}
+		switch {
+		case out.ModelsError != nil && len(out.ModelChoices) == 0:
+			out.ModelSheetState = corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_ERROR
+		case modelsLoading && len(out.ModelChoices) == 0:
+			out.ModelSheetState = corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOADING
+		default:
+			out.ModelSheetState = corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_READY
+		}
+		switch {
+		case !onlineReady:
+			out.ModelFooterText = text.Msg(text.KeySessionSwitchConnected)
+		case runningTurn:
+			out.ModelFooterText = text.Msg(text.KeySessionSwitchAfterTurn)
+		case slotBlocked(out.SetModel):
+			out.ModelFooterText = slotBlockedReason(out.SetModel)
+		default:
+			out.ModelFooterText = text.Msg(text.KeySessionSwitchIdle)
+		}
+		targetName := out.SetModel.GetSubmittedSummary()
+		if targetName == nil && header.ModelLabel != "" {
+			targetName = text.Plain(header.ModelLabel)
+		}
+		if modelBusy {
+			if targetName != nil {
+				out.ModelSwitchingText = text.Msg(text.KeySessionSwitchingModel, text.ArgText("model", targetName))
+			} else {
+				out.ModelSwitchingText = text.Msg(text.KeyModesSwitching)
+			}
+		}
+		if reason := commandFailedReason(out.SetModel); reason != nil {
+			if targetName != nil {
+				out.ModelErrorText = text.Msg(text.KeySessionModelSwitchFailed, text.ArgText("model", targetName), text.ArgText("reason", reason))
+			} else {
+				out.ModelErrorText = text.Msg(text.KeyModesSwitchFailed, text.ArgText("reason", reason))
+			}
+		}
 	}
 
 	// Approval mode choices.
+	modeBusy := isCommandBusy(out.SetMode)
+	canSwitchMode := onlineReady && !exited && !slotBlocked(out.SetMode)
 	modeLocked := false
 	fullAccessUnavailable := false
 	if ls != nil && ls.Info != nil {
 		modeLocked = ls.Info.ModeLocked
 		fullAccessUnavailable = ls.Info.FullAccessUnavailable
 	}
-	out.ModeLocked = modeLocked
+	if _, rawMode := lists.SessionMode(ls); header.ApprovalMode == v1.ApprovalMode_APPROVAL_MODE_UNSPECIFIED && rawMode != "" {
+		out.ModeTerminalNotice = text.Msg(text.KeyModesCurrentTerminal, text.Str("mode", rawMode))
+	}
 	if caps.Agent == v1.Agent_AGENT_CLAUDE {
 		out.ModePermissionNotice = text.Msg(text.KeyModesPermissionNotice)
+	}
+	switch {
+	case modeBusy:
+		out.ModeFooterText = text.Msg(text.KeyModesSwitching)
+	case modeLocked:
+		out.ModeFooterText = text.Msg(text.KeyModesLockedNote)
+	default:
+		out.ModeFooterText = text.Msg(text.KeySessionOnlyCurrent)
+	}
+	if reason := commandFailedReason(out.SetMode); reason != nil {
+		out.ModeErrorText = text.Msg(text.KeyModesSwitchFailed, text.ArgText("reason", reason))
 	}
 	for _, m := range []v1.ApprovalMode{
 		v1.ApprovalMode_APPROVAL_MODE_ASK,
@@ -191,21 +268,50 @@ func buildSessionActions(
 		v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS,
 	} {
 		reason := lists.SessionModeUnavailableReason(m, modeLocked, fullAccessUnavailable, header.Model, modelSlice, hasModels)
-		available := reason == lists.ModeAvailable && out.CanSwitchMode
+		enabled := reason == lists.ModeAvailable && canSwitchMode && !modeBusy
+		selected := header.ApprovalMode == m
+		note := modeUnavailableText(reason, caps.Name)
+		if note == nil {
+			note = modeNoteText(caps, m)
+		}
 		out.ModeChoices = append(out.ModeChoices, &corev1.SessionModeChoiceView{
-			Mode:              m,
-			Label:             modeNameText(m),
-			Note:              modeNoteText(caps, m),
-			Available:         available,
-			UnavailableReason: modeUnavailableText(reason, caps.Name),
-			Selected:          header.ApprovalMode == m,
-			SwitchAfterTurn:   runningTurn,
+			Mode:            m,
+			Label:           modeNameText(m),
+			Note:            note,
+			Selected:        selected,
+			Enabled:         enabled,
+			Danger:          m == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && enabled,
+			ConfirmRequired: m == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && !selected,
 		})
 	}
 
 	out.UsageEntry = buildSessionUsageEntry(st, lm, caps, header.Model)
-	out.MenuItems = buildSessionMenuItems(in.Found, header, out)
+	out.MenuItems = buildSessionMenuItems(in.Found, header, out, canSwitchMode)
 	return out
+}
+
+func isCommandBusy(cmd *corev1.SessionCommandState) bool {
+	return cmd != nil && (cmd.Busy || cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_PENDING)
+}
+
+func commandFailedReason(cmd *corev1.SessionCommandState) *corev1.Text {
+	if cmd == nil || isCommandBusy(cmd) {
+		return nil
+	}
+	if cmd.Status != corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED &&
+		cmd.Status != corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN {
+		return nil
+	}
+	if cmd.ErrorText != nil {
+		return cmd.ErrorText
+	}
+	if cmd.StatusText != nil {
+		return cmd.StatusText
+	}
+	if cmd.ErrorCode != "" {
+		return text.Plain(cmd.ErrorCode)
+	}
+	return nil
 }
 
 // SessionSimpleCommandAllowed reports whether a semantic simple session command
@@ -244,7 +350,7 @@ func SessionSimpleCommandAllowed(
 	}
 }
 
-func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions *corev1.SessionActionsView) []*corev1.SessionMenuItemView {
+func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions *corev1.SessionActionsView, canSwitchMode bool) []*corev1.SessionMenuItemView {
 	if header == nil || actions == nil {
 		return nil
 	}
@@ -256,13 +362,13 @@ func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions
 	items := make([]*corev1.SessionMenuItemView, 0, 10)
 
 	// Group 0: Mode, Model/Settings, Context.
-	if !exited && (len(actions.ModeChoices) > 0 || actions.CanSwitchMode) {
+	if !exited && (len(actions.ModeChoices) > 0 || canSwitchMode) {
 		items = append(items, &corev1.SessionMenuItemView{
 			Kind:      corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_MODE,
 			Group:     0,
 			Label:     text.Msg(text.KeyModesTitle),
 			ValueText: header.ApprovalModeLabel,
-			Enabled:   !forking && actions.CanSwitchMode,
+			Enabled:   !forking && canSwitchMode,
 			Danger:    header.ApprovalMode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS,
 		})
 	}

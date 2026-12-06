@@ -562,54 +562,6 @@ public  final class SessionActionsView extends
     canCompact_ = false;
   }
 
-  public static final int COMPACT_BLOCKED_REASON_FIELD_NUMBER = 15;
-  private io.github.lewin671.remoteagent.core.proto.Text compactBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasCompactBlockedReason() {
-    return ((bitField0_ & 0x00000100) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getCompactBlockedReason() {
-    return compactBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : compactBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setCompactBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    compactBlockedReason_ = value;
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeCompactBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (compactBlockedReason_ != null &&
-        compactBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      compactBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(compactBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      compactBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000100;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-   */
-  private void clearCompactBlockedReason() {
-    compactBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
-  }
-
   public static final int COMPACT_FIELD_NUMBER = 16;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState compact_;
   /**
@@ -617,7 +569,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasCompact() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
@@ -633,7 +585,7 @@ public  final class SessionActionsView extends
   private void setCompact(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     compact_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
@@ -648,14 +600,14 @@ public  final class SessionActionsView extends
     } else {
       compact_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
    */
   private void clearCompact() {
     compact_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int CAN_SWITCH_MODEL_FIELD_NUMBER = 17;
@@ -684,54 +636,6 @@ public  final class SessionActionsView extends
     canSwitchModel_ = false;
   }
 
-  public static final int MODEL_SWITCH_BLOCKED_REASON_FIELD_NUMBER = 18;
-  private io.github.lewin671.remoteagent.core.proto.Text modelSwitchBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasModelSwitchBlockedReason() {
-    return ((bitField0_ & 0x00000400) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getModelSwitchBlockedReason() {
-    return modelSwitchBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modelSwitchBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setModelSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    modelSwitchBlockedReason_ = value;
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeModelSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (modelSwitchBlockedReason_ != null &&
-        modelSwitchBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      modelSwitchBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modelSwitchBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      modelSwitchBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000400;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-   */
-  private void clearModelSwitchBlockedReason() {
-    modelSwitchBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
-  }
-
   public static final int SET_MODEL_FIELD_NUMBER = 19;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState setModel_;
   /**
@@ -739,7 +643,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasSetModel() {
-    return ((bitField0_ & 0x00000800) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
@@ -755,7 +659,7 @@ public  final class SessionActionsView extends
   private void setSetModel(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     setModel_ = value;
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
@@ -770,66 +674,14 @@ public  final class SessionActionsView extends
     } else {
       setModel_ = value;
     }
-    bitField0_ |= 0x00000800;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
    */
   private void clearSetModel() {
     setModel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
-  }
-
-  public static final int MODELS_LOADING_FIELD_NUMBER = 20;
-  private boolean modelsLoading_;
-  /**
-   * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-   * @return The modelsLoading.
-   */
-  @java.lang.Override
-  public boolean getModelsLoading() {
-    return modelsLoading_;
-  }
-  /**
-   * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-   * @param value The modelsLoading to set.
-   */
-  private void setModelsLoading(boolean value) {
-    
-    modelsLoading_ = value;
-  }
-  /**
-   * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-   */
-  private void clearModelsLoading() {
-
-    modelsLoading_ = false;
-  }
-
-  public static final int MODELS_LOADED_FIELD_NUMBER = 21;
-  private boolean modelsLoaded_;
-  /**
-   * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-   * @return The modelsLoaded.
-   */
-  @java.lang.Override
-  public boolean getModelsLoaded() {
-    return modelsLoaded_;
-  }
-  /**
-   * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-   * @param value The modelsLoaded to set.
-   */
-  private void setModelsLoaded(boolean value) {
-    
-    modelsLoaded_ = value;
-  }
-  /**
-   * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-   */
-  private void clearModelsLoaded() {
-
-    modelsLoaded_ = false;
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int MODELS_ERROR_FIELD_NUMBER = 22;
@@ -839,7 +691,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModelsError() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
@@ -855,7 +707,7 @@ public  final class SessionActionsView extends
   private void setModelsError(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelsError_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
@@ -870,14 +722,14 @@ public  final class SessionActionsView extends
     } else {
       modelsError_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
    */
   private void clearModelsError() {
     modelsError_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int MODEL_CHOICES_FIELD_NUMBER = 23;
@@ -1074,80 +926,6 @@ public  final class SessionActionsView extends
     effortChoices_.remove(index);
   }
 
-  public static final int CAN_SWITCH_MODE_FIELD_NUMBER = 25;
-  private boolean canSwitchMode_;
-  /**
-   * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-   * @return The canSwitchMode.
-   */
-  @java.lang.Override
-  public boolean getCanSwitchMode() {
-    return canSwitchMode_;
-  }
-  /**
-   * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-   * @param value The canSwitchMode to set.
-   */
-  private void setCanSwitchMode(boolean value) {
-    
-    canSwitchMode_ = value;
-  }
-  /**
-   * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-   */
-  private void clearCanSwitchMode() {
-
-    canSwitchMode_ = false;
-  }
-
-  public static final int MODE_SWITCH_BLOCKED_REASON_FIELD_NUMBER = 26;
-  private io.github.lewin671.remoteagent.core.proto.Text modeSwitchBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasModeSwitchBlockedReason() {
-    return ((bitField0_ & 0x00002000) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getModeSwitchBlockedReason() {
-    return modeSwitchBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modeSwitchBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setModeSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    modeSwitchBlockedReason_ = value;
-    bitField0_ |= 0x00002000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeModeSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (modeSwitchBlockedReason_ != null &&
-        modeSwitchBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      modeSwitchBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modeSwitchBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      modeSwitchBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00002000;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-   */
-  private void clearModeSwitchBlockedReason() {
-    modeSwitchBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
-  }
-
   public static final int SET_MODE_FIELD_NUMBER = 27;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState setMode_;
   /**
@@ -1155,7 +933,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasSetMode() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
@@ -1171,7 +949,7 @@ public  final class SessionActionsView extends
   private void setSetMode(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     setMode_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
@@ -1186,14 +964,14 @@ public  final class SessionActionsView extends
     } else {
       setMode_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
    */
   private void clearSetMode() {
     setMode_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int MODE_CHOICES_FIELD_NUMBER = 28;
@@ -1300,7 +1078,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasUsageEntry() {
-    return ((bitField0_ & 0x00008000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionUsageEntryView usage_entry = 29 [json_name = "usageEntry"];</code>
@@ -1316,7 +1094,7 @@ public  final class SessionActionsView extends
   private void setUsageEntry(io.github.lewin671.remoteagent.core.proto.SessionUsageEntryView value) {
     value.getClass();  // minimal bytecode null check
     usageEntry_ = value;
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.SessionUsageEntryView usage_entry = 29 [json_name = "usageEntry"];</code>
@@ -1331,14 +1109,14 @@ public  final class SessionActionsView extends
     } else {
       usageEntry_ = value;
     }
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.SessionUsageEntryView usage_entry = 29 [json_name = "usageEntry"];</code>
    */
   private void clearUsageEntry() {
     usageEntry_ = null;
-    bitField0_ = (bitField0_ & ~0x00008000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static final int FORK_ACTION_FIELD_NUMBER = 30;
@@ -1348,7 +1126,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasForkAction() {
-    return ((bitField0_ & 0x00010000) != 0);
+    return ((bitField0_ & 0x00002000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
@@ -1364,7 +1142,7 @@ public  final class SessionActionsView extends
   private void setForkAction(io.github.lewin671.remoteagent.core.proto.SessionForkActionView value) {
     value.getClass();  // minimal bytecode null check
     forkAction_ = value;
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
@@ -1379,40 +1157,14 @@ public  final class SessionActionsView extends
     } else {
       forkAction_ = value;
     }
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
    */
   private void clearForkAction() {
     forkAction_ = null;
-    bitField0_ = (bitField0_ & ~0x00010000);
-  }
-
-  public static final int MODE_LOCKED_FIELD_NUMBER = 31;
-  private boolean modeLocked_;
-  /**
-   * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-   * @return The modeLocked.
-   */
-  @java.lang.Override
-  public boolean getModeLocked() {
-    return modeLocked_;
-  }
-  /**
-   * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-   * @param value The modeLocked to set.
-   */
-  private void setModeLocked(boolean value) {
-    
-    modeLocked_ = value;
-  }
-  /**
-   * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-   */
-  private void clearModeLocked() {
-
-    modeLocked_ = false;
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static final int MODE_PERMISSION_NOTICE_FIELD_NUMBER = 32;
@@ -1422,7 +1174,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModePermissionNotice() {
-    return ((bitField0_ & 0x00020000) != 0);
+    return ((bitField0_ & 0x00004000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
@@ -1438,7 +1190,7 @@ public  final class SessionActionsView extends
   private void setModePermissionNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modePermissionNotice_ = value;
-    bitField0_ |= 0x00020000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
@@ -1453,14 +1205,14 @@ public  final class SessionActionsView extends
     } else {
       modePermissionNotice_ = value;
     }
-    bitField0_ |= 0x00020000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
    */
   private void clearModePermissionNotice() {
     modePermissionNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00020000);
+    bitField0_ = (bitField0_ & ~0x00004000);
   }
 
   public static final int MENU_ITEMS_FIELD_NUMBER = 33;
@@ -1681,6 +1433,528 @@ public  final class SessionActionsView extends
   private void clearHasMoreModels() {
 
     hasMoreModels_ = false;
+  }
+
+  public static final int MODE_TERMINAL_NOTICE_FIELD_NUMBER = 36;
+  private io.github.lewin671.remoteagent.core.proto.Text modeTerminalNotice_;
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModeTerminalNotice() {
+    return ((bitField0_ & 0x00008000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModeTerminalNotice() {
+    return modeTerminalNotice_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modeTerminalNotice_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModeTerminalNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modeTerminalNotice_ = value;
+    bitField0_ |= 0x00008000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModeTerminalNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modeTerminalNotice_ != null &&
+        modeTerminalNotice_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modeTerminalNotice_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modeTerminalNotice_).mergeFrom(value).buildPartial();
+    } else {
+      modeTerminalNotice_ = value;
+    }
+    bitField0_ |= 0x00008000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+   */
+  private void clearModeTerminalNotice() {
+    modeTerminalNotice_ = null;
+    bitField0_ = (bitField0_ & ~0x00008000);
+  }
+
+  public static final int MODE_FOOTER_TEXT_FIELD_NUMBER = 37;
+  private io.github.lewin671.remoteagent.core.proto.Text modeFooterText_;
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModeFooterText() {
+    return ((bitField0_ & 0x00010000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModeFooterText() {
+    return modeFooterText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modeFooterText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modeFooterText_ = value;
+    bitField0_ |= 0x00010000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modeFooterText_ != null &&
+        modeFooterText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modeFooterText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modeFooterText_).mergeFrom(value).buildPartial();
+    } else {
+      modeFooterText_ = value;
+    }
+    bitField0_ |= 0x00010000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+   */
+  private void clearModeFooterText() {
+    modeFooterText_ = null;
+    bitField0_ = (bitField0_ & ~0x00010000);
+  }
+
+  public static final int MODE_ERROR_TEXT_FIELD_NUMBER = 38;
+  private io.github.lewin671.remoteagent.core.proto.Text modeErrorText_;
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModeErrorText() {
+    return ((bitField0_ & 0x00020000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModeErrorText() {
+    return modeErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modeErrorText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modeErrorText_ = value;
+    bitField0_ |= 0x00020000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modeErrorText_ != null &&
+        modeErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modeErrorText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modeErrorText_).mergeFrom(value).buildPartial();
+    } else {
+      modeErrorText_ = value;
+    }
+    bitField0_ |= 0x00020000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+   */
+  private void clearModeErrorText() {
+    modeErrorText_ = null;
+    bitField0_ = (bitField0_ & ~0x00020000);
+  }
+
+  public static final int MODEL_SHEET_STATE_FIELD_NUMBER = 39;
+  private int modelSheetState_;
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   * @return The enum numeric value on the wire for modelSheetState.
+   */
+  @java.lang.Override
+  public int getModelSheetStateValue() {
+    return modelSheetState_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   * @return The modelSheetState.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionModelSheetState getModelSheetState() {
+    io.github.lewin671.remoteagent.core.proto.SessionModelSheetState result = io.github.lewin671.remoteagent.core.proto.SessionModelSheetState.forNumber(modelSheetState_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionModelSheetState.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   * @param value The enum numeric value on the wire for modelSheetState to set.
+   */
+  private void setModelSheetStateValue(int value) {
+      modelSheetState_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   * @param value The modelSheetState to set.
+   */
+  private void setModelSheetState(io.github.lewin671.remoteagent.core.proto.SessionModelSheetState value) {
+    modelSheetState_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+   */
+  private void clearModelSheetState() {
+
+    modelSheetState_ = 0;
+  }
+
+  public static final int LOCKED_MODEL_LABEL_FIELD_NUMBER = 40;
+  private io.github.lewin671.remoteagent.core.proto.Text lockedModelLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLockedModelLabel() {
+    return ((bitField0_ & 0x00040000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLockedModelLabel() {
+    return lockedModelLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lockedModelLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    lockedModelLabel_ = value;
+    bitField0_ |= 0x00040000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (lockedModelLabel_ != null &&
+        lockedModelLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      lockedModelLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lockedModelLabel_).mergeFrom(value).buildPartial();
+    } else {
+      lockedModelLabel_ = value;
+    }
+    bitField0_ |= 0x00040000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+   */
+  private void clearLockedModelLabel() {
+    lockedModelLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00040000);
+  }
+
+  public static final int LOCKED_EFFORT_LABEL_FIELD_NUMBER = 41;
+  private io.github.lewin671.remoteagent.core.proto.Text lockedEffortLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLockedEffortLabel() {
+    return ((bitField0_ & 0x00080000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLockedEffortLabel() {
+    return lockedEffortLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : lockedEffortLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    lockedEffortLabel_ = value;
+    bitField0_ |= 0x00080000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (lockedEffortLabel_ != null &&
+        lockedEffortLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      lockedEffortLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(lockedEffortLabel_).mergeFrom(value).buildPartial();
+    } else {
+      lockedEffortLabel_ = value;
+    }
+    bitField0_ |= 0x00080000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+   */
+  private void clearLockedEffortLabel() {
+    lockedEffortLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00080000);
+  }
+
+  public static final int EFFORT_NOTE_FIELD_NUMBER = 42;
+  private io.github.lewin671.remoteagent.core.proto.Text effortNote_;
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   */
+  @java.lang.Override
+  public boolean hasEffortNote() {
+    return ((bitField0_ & 0x00100000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEffortNote() {
+    return effortNote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : effortNote_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    effortNote_ = value;
+    bitField0_ |= 0x00100000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (effortNote_ != null &&
+        effortNote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      effortNote_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(effortNote_).mergeFrom(value).buildPartial();
+    } else {
+      effortNote_ = value;
+    }
+    bitField0_ |= 0x00100000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+   */
+  private void clearEffortNote() {
+    effortNote_ = null;
+    bitField0_ = (bitField0_ & ~0x00100000);
+  }
+
+  public static final int MODEL_FOOTER_TEXT_FIELD_NUMBER = 43;
+  private io.github.lewin671.remoteagent.core.proto.Text modelFooterText_;
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModelFooterText() {
+    return ((bitField0_ & 0x00200000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModelFooterText() {
+    return modelFooterText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modelFooterText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModelFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modelFooterText_ = value;
+    bitField0_ |= 0x00200000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModelFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modelFooterText_ != null &&
+        modelFooterText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modelFooterText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modelFooterText_).mergeFrom(value).buildPartial();
+    } else {
+      modelFooterText_ = value;
+    }
+    bitField0_ |= 0x00200000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+   */
+  private void clearModelFooterText() {
+    modelFooterText_ = null;
+    bitField0_ = (bitField0_ & ~0x00200000);
+  }
+
+  public static final int MODEL_SWITCHING_TEXT_FIELD_NUMBER = 44;
+  private io.github.lewin671.remoteagent.core.proto.Text modelSwitchingText_;
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModelSwitchingText() {
+    return ((bitField0_ & 0x00400000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModelSwitchingText() {
+    return modelSwitchingText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modelSwitchingText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModelSwitchingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modelSwitchingText_ = value;
+    bitField0_ |= 0x00400000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModelSwitchingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modelSwitchingText_ != null &&
+        modelSwitchingText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modelSwitchingText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modelSwitchingText_).mergeFrom(value).buildPartial();
+    } else {
+      modelSwitchingText_ = value;
+    }
+    bitField0_ |= 0x00400000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+   */
+  private void clearModelSwitchingText() {
+    modelSwitchingText_ = null;
+    bitField0_ = (bitField0_ & ~0x00400000);
+  }
+
+  public static final int MODEL_ERROR_TEXT_FIELD_NUMBER = 45;
+  private io.github.lewin671.remoteagent.core.proto.Text modelErrorText_;
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasModelErrorText() {
+    return ((bitField0_ & 0x00800000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getModelErrorText() {
+    return modelErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : modelErrorText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setModelErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    modelErrorText_ = value;
+    bitField0_ |= 0x00800000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeModelErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (modelErrorText_ != null &&
+        modelErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      modelErrorText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(modelErrorText_).mergeFrom(value).buildPartial();
+    } else {
+      modelErrorText_ = value;
+    }
+    bitField0_ |= 0x00800000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+   */
+  private void clearModelErrorText() {
+    modelErrorText_ = null;
+    bitField0_ = (bitField0_ & ~0x00800000);
+  }
+
+  public static final int COMPACT_ERROR_TEXT_FIELD_NUMBER = 46;
+  private io.github.lewin671.remoteagent.core.proto.Text compactErrorText_;
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasCompactErrorText() {
+    return ((bitField0_ & 0x01000000) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getCompactErrorText() {
+    return compactErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : compactErrorText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setCompactErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    compactErrorText_ = value;
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeCompactErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (compactErrorText_ != null &&
+        compactErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      compactErrorText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(compactErrorText_).mergeFrom(value).buildPartial();
+    } else {
+      compactErrorText_ = value;
+    }
+    bitField0_ |= 0x01000000;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+   */
+  private void clearCompactErrorText() {
+    compactErrorText_ = null;
+    bitField0_ = (bitField0_ & ~0x01000000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionActionsView parseFrom(
@@ -2325,53 +2599,6 @@ public  final class SessionActionsView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasCompactBlockedReason() {
-      return instance.hasCompactBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getCompactBlockedReason() {
-      return instance.getCompactBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-     */
-    public Builder setCompactBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setCompactBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-     */
-    public Builder setCompactBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setCompactBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-     */
-    public Builder mergeCompactBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeCompactBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text compact_blocked_reason = 15 [json_name = "compactBlockedReason"];</code>
-     */
-    public Builder clearCompactBlockedReason() {  copyOnWrite();
-      instance.clearCompactBlockedReason();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
      */
     @java.lang.Override
@@ -2447,53 +2674,6 @@ public  final class SessionActionsView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasModelSwitchBlockedReason() {
-      return instance.hasModelSwitchBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getModelSwitchBlockedReason() {
-      return instance.getModelSwitchBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-     */
-    public Builder setModelSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setModelSwitchBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-     */
-    public Builder setModelSwitchBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setModelSwitchBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-     */
-    public Builder mergeModelSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeModelSwitchBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text model_switch_blocked_reason = 18 [json_name = "modelSwitchBlockedReason"];</code>
-     */
-    public Builder clearModelSwitchBlockedReason() {  copyOnWrite();
-      instance.clearModelSwitchBlockedReason();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
      */
     @java.lang.Override
@@ -2537,62 +2717,6 @@ public  final class SessionActionsView extends
      */
     public Builder clearSetModel() {  copyOnWrite();
       instance.clearSetModel();
-      return this;
-    }
-
-    /**
-     * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-     * @return The modelsLoading.
-     */
-    @java.lang.Override
-    public boolean getModelsLoading() {
-      return instance.getModelsLoading();
-    }
-    /**
-     * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-     * @param value The modelsLoading to set.
-     * @return This builder for chaining.
-     */
-    public Builder setModelsLoading(boolean value) {
-      copyOnWrite();
-      instance.setModelsLoading(value);
-      return this;
-    }
-    /**
-     * <code>bool models_loading = 20 [json_name = "modelsLoading"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearModelsLoading() {
-      copyOnWrite();
-      instance.clearModelsLoading();
-      return this;
-    }
-
-    /**
-     * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-     * @return The modelsLoaded.
-     */
-    @java.lang.Override
-    public boolean getModelsLoaded() {
-      return instance.getModelsLoaded();
-    }
-    /**
-     * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-     * @param value The modelsLoaded to set.
-     * @return This builder for chaining.
-     */
-    public Builder setModelsLoaded(boolean value) {
-      copyOnWrite();
-      instance.setModelsLoaded(value);
-      return this;
-    }
-    /**
-     * <code>bool models_loaded = 21 [json_name = "modelsLoaded"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearModelsLoaded() {
-      copyOnWrite();
-      instance.clearModelsLoaded();
       return this;
     }
 
@@ -2848,81 +2972,6 @@ public  final class SessionActionsView extends
     }
 
     /**
-     * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-     * @return The canSwitchMode.
-     */
-    @java.lang.Override
-    public boolean getCanSwitchMode() {
-      return instance.getCanSwitchMode();
-    }
-    /**
-     * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-     * @param value The canSwitchMode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanSwitchMode(boolean value) {
-      copyOnWrite();
-      instance.setCanSwitchMode(value);
-      return this;
-    }
-    /**
-     * <code>bool can_switch_mode = 25 [json_name = "canSwitchMode"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanSwitchMode() {
-      copyOnWrite();
-      instance.clearCanSwitchMode();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasModeSwitchBlockedReason() {
-      return instance.hasModeSwitchBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getModeSwitchBlockedReason() {
-      return instance.getModeSwitchBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-     */
-    public Builder setModeSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setModeSwitchBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-     */
-    public Builder setModeSwitchBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setModeSwitchBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-     */
-    public Builder mergeModeSwitchBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeModeSwitchBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text mode_switch_blocked_reason = 26 [json_name = "modeSwitchBlockedReason"];</code>
-     */
-    public Builder clearModeSwitchBlockedReason() {  copyOnWrite();
-      instance.clearModeSwitchBlockedReason();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
      */
     @java.lang.Override
@@ -3162,34 +3211,6 @@ public  final class SessionActionsView extends
      */
     public Builder clearForkAction() {  copyOnWrite();
       instance.clearForkAction();
-      return this;
-    }
-
-    /**
-     * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-     * @return The modeLocked.
-     */
-    @java.lang.Override
-    public boolean getModeLocked() {
-      return instance.getModeLocked();
-    }
-    /**
-     * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-     * @param value The modeLocked to set.
-     * @return This builder for chaining.
-     */
-    public Builder setModeLocked(boolean value) {
-      copyOnWrite();
-      instance.setModeLocked(value);
-      return this;
-    }
-    /**
-     * <code>bool mode_locked = 31 [json_name = "modeLocked"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearModeLocked() {
-      copyOnWrite();
-      instance.clearModeLocked();
       return this;
     }
 
@@ -3472,6 +3493,522 @@ public  final class SessionActionsView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModeTerminalNotice() {
+      return instance.hasModeTerminalNotice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModeTerminalNotice() {
+      return instance.getModeTerminalNotice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+     */
+    public Builder setModeTerminalNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModeTerminalNotice(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+     */
+    public Builder setModeTerminalNotice(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModeTerminalNotice(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+     */
+    public Builder mergeModeTerminalNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModeTerminalNotice(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
+     */
+    public Builder clearModeTerminalNotice() {  copyOnWrite();
+      instance.clearModeTerminalNotice();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModeFooterText() {
+      return instance.hasModeFooterText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModeFooterText() {
+      return instance.getModeFooterText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+     */
+    public Builder setModeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModeFooterText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+     */
+    public Builder setModeFooterText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModeFooterText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+     */
+    public Builder mergeModeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModeFooterText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
+     */
+    public Builder clearModeFooterText() {  copyOnWrite();
+      instance.clearModeFooterText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModeErrorText() {
+      return instance.hasModeErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModeErrorText() {
+      return instance.getModeErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+     */
+    public Builder setModeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModeErrorText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+     */
+    public Builder setModeErrorText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModeErrorText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+     */
+    public Builder mergeModeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModeErrorText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
+     */
+    public Builder clearModeErrorText() {  copyOnWrite();
+      instance.clearModeErrorText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+     * @return The enum numeric value on the wire for modelSheetState.
+     */
+    @java.lang.Override
+    public int getModelSheetStateValue() {
+      return instance.getModelSheetStateValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+     * @param value The modelSheetState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setModelSheetStateValue(int value) {
+      copyOnWrite();
+      instance.setModelSheetStateValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+     * @return The modelSheetState.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionModelSheetState getModelSheetState() {
+      return instance.getModelSheetState();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+     * @param value The enum numeric value on the wire for modelSheetState to set.
+     * @return This builder for chaining.
+     */
+    public Builder setModelSheetState(io.github.lewin671.remoteagent.core.proto.SessionModelSheetState value) {
+      copyOnWrite();
+      instance.setModelSheetState(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionModelSheetState model_sheet_state = 39 [json_name = "modelSheetState"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearModelSheetState() {
+      copyOnWrite();
+      instance.clearModelSheetState();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLockedModelLabel() {
+      return instance.hasLockedModelLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLockedModelLabel() {
+      return instance.getLockedModelLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+     */
+    public Builder setLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLockedModelLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+     */
+    public Builder setLockedModelLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLockedModelLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+     */
+    public Builder mergeLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLockedModelLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
+     */
+    public Builder clearLockedModelLabel() {  copyOnWrite();
+      instance.clearLockedModelLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLockedEffortLabel() {
+      return instance.hasLockedEffortLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLockedEffortLabel() {
+      return instance.getLockedEffortLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+     */
+    public Builder setLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLockedEffortLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+     */
+    public Builder setLockedEffortLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLockedEffortLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+     */
+    public Builder mergeLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLockedEffortLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
+     */
+    public Builder clearLockedEffortLabel() {  copyOnWrite();
+      instance.clearLockedEffortLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+     */
+    @java.lang.Override
+    public boolean hasEffortNote() {
+      return instance.hasEffortNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEffortNote() {
+      return instance.getEffortNote();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+     */
+    public Builder setEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setEffortNote(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+     */
+    public Builder setEffortNote(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEffortNote(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+     */
+    public Builder mergeEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEffortNote(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
+     */
+    public Builder clearEffortNote() {  copyOnWrite();
+      instance.clearEffortNote();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModelFooterText() {
+      return instance.hasModelFooterText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModelFooterText() {
+      return instance.getModelFooterText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+     */
+    public Builder setModelFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModelFooterText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+     */
+    public Builder setModelFooterText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModelFooterText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+     */
+    public Builder mergeModelFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModelFooterText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
+     */
+    public Builder clearModelFooterText() {  copyOnWrite();
+      instance.clearModelFooterText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModelSwitchingText() {
+      return instance.hasModelSwitchingText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModelSwitchingText() {
+      return instance.getModelSwitchingText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+     */
+    public Builder setModelSwitchingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModelSwitchingText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+     */
+    public Builder setModelSwitchingText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModelSwitchingText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+     */
+    public Builder mergeModelSwitchingText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModelSwitchingText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
+     */
+    public Builder clearModelSwitchingText() {  copyOnWrite();
+      instance.clearModelSwitchingText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasModelErrorText() {
+      return instance.hasModelErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getModelErrorText() {
+      return instance.getModelErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+     */
+    public Builder setModelErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setModelErrorText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+     */
+    public Builder setModelErrorText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setModelErrorText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+     */
+    public Builder mergeModelErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeModelErrorText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
+     */
+    public Builder clearModelErrorText() {  copyOnWrite();
+      instance.clearModelErrorText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasCompactErrorText() {
+      return instance.hasCompactErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getCompactErrorText() {
+      return instance.getCompactErrorText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+     */
+    public Builder setCompactErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setCompactErrorText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+     */
+    public Builder setCompactErrorText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setCompactErrorText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+     */
+    public Builder mergeCompactErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeCompactErrorText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
+     */
+    public Builder clearCompactErrorText() {  copyOnWrite();
+      instance.clearCompactErrorText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionActionsView)
   }
   @java.lang.Override
@@ -3503,41 +4040,45 @@ public  final class SessionActionsView extends
             "forkBlockedReason_",
             "fork_",
             "canCompact_",
-            "compactBlockedReason_",
             "compact_",
             "canSwitchModel_",
-            "modelSwitchBlockedReason_",
             "setModel_",
-            "modelsLoading_",
-            "modelsLoaded_",
             "modelsError_",
             "modelChoices_",
             io.github.lewin671.remoteagent.core.proto.SessionModelChoiceView.class,
             "effortChoices_",
             io.github.lewin671.remoteagent.core.proto.SessionEffortChoiceView.class,
-            "canSwitchMode_",
-            "modeSwitchBlockedReason_",
             "setMode_",
             "modeChoices_",
             io.github.lewin671.remoteagent.core.proto.SessionModeChoiceView.class,
             "usageEntry_",
             "forkAction_",
-            "modeLocked_",
             "modePermissionNotice_",
             "menuItems_",
             io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
             "foldedModelChoices_",
             io.github.lewin671.remoteagent.core.proto.SessionModelChoiceView.class,
             "hasMoreModels_",
+            "modeTerminalNotice_",
+            "modeFooterText_",
+            "modeErrorText_",
+            "modelSheetState_",
+            "lockedModelLabel_",
+            "lockedEffortLabel_",
+            "effortNote_",
+            "modelFooterText_",
+            "modelSwitchingText_",
+            "modelErrorText_",
+            "compactErrorText_",
           };
           java.lang.String info =
-              "\u0000#\u0000\u0001\u0001##\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
+              "\u0000\'\u0000\u0001\u0001.\'\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
               "\u0007\u0004\u1009\u0001\u0005\u1009\u0002\u0006\u0007\u0007\u1009\u0003\b\u1009" +
               "\u0004\t\u0007\n\u1009\u0005\u000b\u0007\f\u1009\u0006\r\u1009\u0007\u000e\u0007" +
-              "\u000f\u1009\b\u0010\u1009\t\u0011\u0007\u0012\u1009\n\u0013\u1009\u000b\u0014\u0007" +
-              "\u0015\u0007\u0016\u1009\f\u0017\u001b\u0018\u001b\u0019\u0007\u001a\u1009\r\u001b" +
-              "\u1009\u000e\u001c\u001b\u001d\u1009\u000f\u001e\u1009\u0010\u001f\u0007 \u1009\u0011" +
-              "!\u001b\"\u001b#\u0007";
+              "\u0010\u1009\b\u0011\u0007\u0013\u1009\t\u0016\u1009\n\u0017\u001b\u0018\u001b\u001b" +
+              "\u1009\u000b\u001c\u001b\u001d\u1009\f\u001e\u1009\r \u1009\u000e!\u001b\"\u001b" +
+              "#\u0007$\u1009\u000f%\u1009\u0010&\u1009\u0011\'\f(\u1009\u0012)\u1009\u0013*\u1009" +
+              "\u0014+\u1009\u0015,\u1009\u0016-\u1009\u0017.\u1009\u0018";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

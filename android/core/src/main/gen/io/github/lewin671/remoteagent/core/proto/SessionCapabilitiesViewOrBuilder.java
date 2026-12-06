@@ -65,18 +65,6 @@ public interface SessionCapabilitiesViewOrBuilder extends
   boolean getSupportsFork();
 
   /**
-   * <code>bool supports_model_switch = 10 [json_name = "supportsModelSwitch"];</code>
-   * @return The supportsModelSwitch.
-   */
-  boolean getSupportsModelSwitch();
-
-  /**
-   * <code>bool supports_mode_switch = 11 [json_name = "supportsModeSwitch"];</code>
-   * @return The supportsModeSwitch.
-   */
-  boolean getSupportsModeSwitch();
-
-  /**
    * <code>bool supports_schedule = 12 [json_name = "supportsSchedule"];</code>
    * @return The supportsSchedule.
    */

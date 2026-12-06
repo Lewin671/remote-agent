@@ -982,9 +982,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 	})
 	vmExp, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-frz"}}})
 	actExp := vmExp.GetSession().GetActions()
-	if actExp.CanSwitchModel || actExp.GetModelSwitchBlockedReason() == nil {
-		t.Fatalf("expired frozen set_model slot must set CanSwitchModel=false with blocked reason, got can=%v reason=%+v",
-			actExp.CanSwitchModel, actExp.GetModelSwitchBlockedReason())
+	if actExp.CanSwitchModel || actExp.GetModelFooterText() == nil || actExp.GetModelFooterText().GetKey() == text.KeySessionSwitchIdle {
+		t.Fatalf("expired frozen set_model slot must set CanSwitchModel=false with blocked footer text, got can=%v footer=%+v",
+			actExp.CanSwitchModel, actExp.GetModelFooterText())
 	}
 	bModAfterExp := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_500_100,
@@ -1055,9 +1055,9 @@ func TestSessionFrozenSlotPayloadChangesAndExpiry(t *testing.T) {
 		}}},
 	})
 	vmCmpExp, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-frz"}}})
-	if vmCmpExp.GetSession().GetActions().CanCompact || vmCmpExp.GetSession().GetActions().GetCompactBlockedReason() == nil {
-		t.Fatalf("expired frozen compact slot must set CanCompact=false with CompactBlockedReason, got can=%v reason=%+v",
-			vmCmpExp.GetSession().GetActions().CanCompact, vmCmpExp.GetSession().GetActions().GetCompactBlockedReason())
+	if vmCmpExp.GetSession().GetActions().CanCompact || vmCmpExp.GetSession().GetActions().GetCompactErrorText() == nil {
+		t.Fatalf("expired frozen compact slot must set CanCompact=false with CompactErrorText, got can=%v err=%+v",
+			vmCmpExp.GetSession().GetActions().CanCompact, vmCmpExp.GetSession().GetActions().GetCompactErrorText())
 	}
 	bCmpAfter := c.Dispatch(&corev1.Event{
 		NowMs: 1_791_078_900_100,
@@ -1922,4 +1922,218 @@ func TestApprovalDeadlineSingleShotTimerLocksSessionAndHome(t *testing.T) {
 			t.Fatalf("expected home top attention card locked & deny_submit_disabled after home timer, got %+v", card)
 		}
 	})
+}
+func TestSessionModeSheetProjection(t *testing.T) {
+	t.Run("terminal_override_locked_busy_and_error", func(t *testing.T) {
+		// 1) Claude session in terminal-only acceptEdits with fullAccessUnavailable.
+		s1 := testrelay.DemoSession("s-ae", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+			Id:                    "s-ae",
+			Cwd:                   "/work/app",
+			Agent:                 v1.Agent_AGENT_CLAUDE,
+			PermissionMode:        "acceptEdits",
+			FullAccessUnavailable: true,
+		}, nil)
+		c := makeSemanticTestCore(t, s1, nil)
+		vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ae"}}})
+		acts := vm.GetSession().GetActions()
+		if acts.GetModeTerminalNotice().GetKey() != text.KeyModesCurrentTerminal {
+			t.Fatalf("expected mode_terminal_notice, got %+v", acts.GetModeTerminalNotice())
+		}
+		if acts.GetModePermissionNotice().GetKey() != text.KeyModesPermissionNotice {
+			t.Fatalf("expected mode_permission_notice for Claude, got %+v", acts.GetModePermissionNotice())
+		}
+		if acts.GetModeFooterText().GetKey() != text.KeySessionOnlyCurrent {
+			t.Fatalf("expected session.only_current footer, got %+v", acts.GetModeFooterText())
+		}
+		var fullChoice *corev1.SessionModeChoiceView
+		for _, ch := range acts.GetModeChoices() {
+			if ch.Selected {
+				t.Fatalf("no choice should be selected for acceptEdits, got %+v", ch)
+			}
+			if ch.Mode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS {
+				fullChoice = ch
+			}
+		}
+		if fullChoice == nil || fullChoice.Enabled || fullChoice.Danger || fullChoice.GetNote().GetKey() != text.KeyModesAgentOwn {
+			t.Fatalf("unexpected unavailable full_access choice: %+v", fullChoice)
+		}
+
+		// 2) Switching mode disables all choices and switches footer to modes.switching; failing populates mode_error_text.
+		b := c.Dispatch(&corev1.Event{
+			NowMs: 1_791_078_061_000,
+			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetApprovalMode{
+				SessionSetApprovalMode: &corev1.SessionSetApprovalModeAction{SessionId: "s-ae", Mode: v1.ApprovalMode_APPROVAL_MODE_ASK},
+			}}},
+		})
+		effs, _ := decodeDispatchedCommands(t, b)
+		vmBusy, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ae"}}})
+		if vmBusy.GetSession().GetActions().GetModeFooterText().GetKey() != text.KeyModesSwitching {
+			t.Fatalf("expected modes.switching footer while busy, got %+v", vmBusy.GetSession().GetActions().GetModeFooterText())
+		}
+		for _, ch := range vmBusy.GetSession().GetActions().GetModeChoices() {
+			if ch.Enabled {
+				t.Fatalf("expected all choices disabled while busy, got %+v", ch)
+			}
+		}
+		settleCommandFailed(c, 1_791_078_061_100, effs[0], "rejected")
+		vmErr, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ae"}}})
+		if vmErr.GetSession().GetActions().GetModeErrorText().GetKey() != text.KeyModesSwitchFailed {
+			t.Fatalf("expected modes.switch_failed error, got %+v", vmErr.GetSession().GetActions().GetModeErrorText())
+		}
+
+		// 3) Mode-locked Full Access session disables all choices and shows modes.locked_note.
+		sLocked := testrelay.DemoSession("s-lk", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+			Id:         "s-lk",
+			Cwd:        "/work/app",
+			Agent:      v1.Agent_AGENT_CODEX,
+			Mode:       v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS,
+			ModeLocked: true,
+		}, nil)
+		cLocked := makeSemanticTestCore(t, sLocked, nil)
+		vmLocked, _ := cLocked.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-lk"}}})
+		actsLocked := vmLocked.GetSession().GetActions()
+		if actsLocked.GetModeFooterText().GetKey() != text.KeyModesLockedNote {
+			t.Fatalf("expected modes.locked_note footer, got %+v", actsLocked.GetModeFooterText())
+		}
+		if actsLocked.GetModePermissionNotice() != nil {
+			t.Fatalf("expected no permission notice for Codex, got %+v", actsLocked.GetModePermissionNotice())
+		}
+		for _, ch := range actsLocked.GetModeChoices() {
+			if ch.Enabled || ch.Danger {
+				t.Fatalf("locked mode choice must be disabled and non-danger: %+v", ch)
+			}
+			if ch.Mode == v1.ApprovalMode_APPROVAL_MODE_FULL_ACCESS && (!ch.Selected || ch.ConfirmRequired) {
+				t.Fatalf("selected full_access must not require confirmation: %+v", ch)
+			}
+		}
+	})
+}
+
+func TestSessionModelSheetProjection(t *testing.T) {
+	models := []*v1.ModelInfo{
+		{Slug: "m-multi", DisplayName: "Multi", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
+		{Slug: "m-fixed", DisplayName: "Fixed", Efforts: []string{"medium"}, DefaultEffort: "medium"},
+		{Slug: "m-none", DisplayName: "", Efforts: nil},
+	}
+
+	// 1) Loading state must NOT set models_error (regression: loading previously polluted models_error).
+	sLoad := testrelay.DemoSession("s-ld", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+		Id: "s-ld", Cwd: "/work/app", Agent: v1.Agent_AGENT_CLAUDE, Model: "m-multi",
+	}, nil)
+	cLoad := makeSemanticTestCore(t, sLoad, nil)
+	openBatch := cLoad.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_060_100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionOpen{
+			SessionOpen: &corev1.SessionOpenAction{SessionId: "s-ld", RefreshModels: true},
+		}}},
+	})
+	loadEffs, loadCmds := decodeDispatchedCommands(t, openBatch)
+	vmLoading, _ := cLoad.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ld"}}})
+	if vmLoading.GetSession().GetActions().GetModelSheetState() != corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOADING {
+		t.Fatalf("expected LOADING state, got %v", vmLoading.GetSession().GetActions().GetModelSheetState())
+	}
+	if vmLoading.GetSession().GetActions().GetModelsError() != nil {
+		t.Fatalf("models_error must be nil while loading, got %+v", vmLoading.GetSession().GetActions().GetModelsError())
+	}
+	for i, cmd := range loadCmds {
+		if cmd.GetListModels() != nil {
+			settleCommandFailed(cLoad, 1_791_078_060_200, loadEffs[i], "offline")
+		}
+	}
+	vmErr, _ := cLoad.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-ld"}}})
+	if vmErr.GetSession().GetActions().GetModelSheetState() != corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_ERROR {
+		t.Fatalf("expected ERROR state, got %v", vmErr.GetSession().GetActions().GetModelSheetState())
+	}
+	if vmErr.GetSession().GetActions().GetModelsError().GetKey() != text.KeySessionModelsFailed {
+		t.Fatalf("expected session.models_failed, got %+v", vmErr.GetSession().GetActions().GetModelsError())
+	}
+
+	// 2) Running turn keeps model list visible (READY) with can_switch_model=false and switch_after_turn footer.
+	sRun := testrelay.DemoSession("s-run", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+		Id: "s-run", Cwd: "/work/app", Agent: v1.Agent_AGENT_CLAUDE, Model: "m-multi", Effort: "high",
+	}, &v1.LiveSnapshot{Running: true})
+	cRun := makeSemanticTestCore(t, sRun, models)
+	vmRun, _ := cRun.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-run"}}})
+	actsRun := vmRun.GetSession().GetActions()
+	if actsRun.GetModelSheetState() != corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_READY || len(actsRun.GetModelChoices()) != 3 {
+		t.Fatalf("running turn must still expose model list in READY state, got state=%v count=%d", actsRun.GetModelSheetState(), len(actsRun.GetModelChoices()))
+	}
+	if actsRun.CanSwitchModel || actsRun.GetModelFooterText().GetKey() != text.KeySessionSwitchAfterTurn {
+		t.Fatalf("running turn must disable switching with switch_after_turn footer, got can=%v footer=%+v", actsRun.CanSwitchModel, actsRun.GetModelFooterText())
+	}
+	if actsRun.GetModelChoices()[2].DisplayName != "m-none" || actsRun.GetModelChoices()[2].GetNote().GetKey() != text.KeySessionNoEffort {
+		t.Fatalf("expected slug fallback display_name and no_effort note, got %+v", actsRun.GetModelChoices()[2])
+	}
+
+	// 3) Single-effort model shows fixed_effort note; zero-effort model shows no_effort_adjustment note.
+	for _, tc := range []struct {
+		name        string
+		model       string
+		wantChoices int
+		wantNoteKey string
+	}{
+		{name: "multi_effort", model: "m-multi", wantChoices: 2, wantNoteKey: ""},
+		{name: "fixed_effort", model: "m-fixed", wantChoices: 0, wantNoteKey: text.KeyModelsFixedEffort},
+		{name: "no_effort", model: "m-none", wantChoices: 0, wantNoteKey: text.KeySessionNoEffortAdjustment},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := testrelay.DemoSession("s-e", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+				Id: "s-e", Cwd: "/work/app", Agent: v1.Agent_AGENT_CLAUDE, Model: tc.model,
+			}, nil)
+			c := makeSemanticTestCore(t, s, models)
+			vm, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-e"}}})
+			acts := vm.GetSession().GetActions()
+			if len(acts.GetEffortChoices()) != tc.wantChoices {
+				t.Fatalf("effort_choices len = %d, want %d", len(acts.GetEffortChoices()), tc.wantChoices)
+			}
+			if got := acts.GetEffortNote().GetKey(); got != tc.wantNoteKey {
+				t.Fatalf("effort_note key = %q, want %q", got, tc.wantNoteKey)
+			}
+		})
+	}
+
+	// 4) Effort-only SessionSetModelAction (empty model) resolves current session model slug, and busy/error texts populate.
+	sIdle := testrelay.DemoSession("s-idle", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+		Id: "s-idle", Cwd: "/work/app", Agent: v1.Agent_AGENT_CLAUDE, Model: "m-multi", Effort: "high",
+	}, nil)
+	cIdle := makeSemanticTestCore(t, sIdle, models)
+	bEff := cIdle.Dispatch(&corev1.Event{
+		NowMs: 1_791_078_061_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetModel{
+			SessionSetModel: &corev1.SessionSetModelAction{SessionId: "s-idle", Effort: "low"},
+		}}},
+	})
+	effsM, cmdsM := decodeDispatchedCommands(t, bEff)
+	if len(cmdsM) != 1 || cmdsM[0].GetSetModel().GetModel() != "m-multi" || cmdsM[0].GetSetModel().GetEffort() != "low" {
+		t.Fatalf("expected effort-only switch to target m-multi/low, got %+v", cmdsM)
+	}
+	vmBusyM, _ := cIdle.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-idle"}}})
+	if vmBusyM.GetSession().GetActions().CanSwitchModel || vmBusyM.GetSession().GetActions().GetModelSwitchingText().GetKey() != text.KeySessionSwitchingModel {
+		t.Fatalf("expected CanSwitchModel=false and switching_model text while busy, got can=%v text=%+v",
+			vmBusyM.GetSession().GetActions().CanSwitchModel, vmBusyM.GetSession().GetActions().GetModelSwitchingText())
+	}
+	settleCommandFailed(cIdle, 1_791_078_061_100, effsM[0], "rejected")
+	vmErrM, _ := cIdle.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-idle"}}})
+	if vmErrM.GetSession().GetActions().GetModelErrorText().GetKey() != text.KeySessionModelSwitchFailed {
+		t.Fatalf("expected session.model_switch_failed, got %+v", vmErrM.GetSession().GetActions().GetModelErrorText())
+	}
+
+	// 5) Antigravity produces LOCKED state with locked model/effort labels and no footer hint.
+	sAgy := testrelay.DemoSession("s-agy", "m-on", 0, 1_791_078_060_000, 0, &v1.Session{
+		Id: "s-agy", Cwd: "/work/app", Agent: v1.Agent_AGENT_ANTIGRAVITY, Model: "gemini-3.1-pro", Effort: "high",
+	}, nil)
+	cAgy := makeSemanticTestCore(t, sAgy, []*v1.ModelInfo{
+		{Slug: "gemini-3.1-pro", DisplayName: "Gemini 3.1 Pro", Efforts: []string{"low", "high"}, DefaultEffort: "high"},
+	})
+	vmAgy, _ := cAgy.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-agy"}}})
+	actsAgy := vmAgy.GetSession().GetActions()
+	if actsAgy.GetModelSheetState() != corev1.SessionModelSheetState_SESSION_MODEL_SHEET_STATE_LOCKED {
+		t.Fatalf("expected LOCKED for Antigravity, got %v", actsAgy.GetModelSheetState())
+	}
+	if actsAgy.GetLockedModelLabel().GetLiteral() != "Gemini 3.1 Pro" || actsAgy.GetLockedEffortLabel().GetLiteral() != "high" {
+		t.Fatalf("unexpected locked labels: model=%+v effort=%+v", actsAgy.GetLockedModelLabel(), actsAgy.GetLockedEffortLabel())
+	}
+	if actsAgy.GetModelFooterText() != nil {
+		t.Fatalf("expected nil model_footer_text for LOCKED state, got %+v", actsAgy.GetModelFooterText())
+	}
 }

@@ -155,80 +155,6 @@ public  final class SessionModeChoiceView extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int AVAILABLE_FIELD_NUMBER = 4;
-  private boolean available_;
-  /**
-   * <code>bool available = 4 [json_name = "available"];</code>
-   * @return The available.
-   */
-  @java.lang.Override
-  public boolean getAvailable() {
-    return available_;
-  }
-  /**
-   * <code>bool available = 4 [json_name = "available"];</code>
-   * @param value The available to set.
-   */
-  private void setAvailable(boolean value) {
-    
-    available_ = value;
-  }
-  /**
-   * <code>bool available = 4 [json_name = "available"];</code>
-   */
-  private void clearAvailable() {
-
-    available_ = false;
-  }
-
-  public static final int UNAVAILABLE_REASON_FIELD_NUMBER = 5;
-  private io.github.lewin671.remoteagent.core.proto.Text unavailableReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasUnavailableReason() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getUnavailableReason() {
-    return unavailableReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : unavailableReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUnavailableReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    unavailableReason_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeUnavailableReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (unavailableReason_ != null &&
-        unavailableReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      unavailableReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(unavailableReason_).mergeFrom(value).buildPartial();
-    } else {
-      unavailableReason_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-   */
-  private void clearUnavailableReason() {
-    unavailableReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
   public static final int SELECTED_FIELD_NUMBER = 6;
   private boolean selected_;
   /**
@@ -255,30 +181,82 @@ public  final class SessionModeChoiceView extends
     selected_ = false;
   }
 
-  public static final int SWITCH_AFTER_TURN_FIELD_NUMBER = 7;
-  private boolean switchAfterTurn_;
+  public static final int ENABLED_FIELD_NUMBER = 8;
+  private boolean enabled_;
   /**
-   * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
-   * @return The switchAfterTurn.
+   * <code>bool enabled = 8 [json_name = "enabled"];</code>
+   * @return The enabled.
    */
   @java.lang.Override
-  public boolean getSwitchAfterTurn() {
-    return switchAfterTurn_;
+  public boolean getEnabled() {
+    return enabled_;
   }
   /**
-   * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
-   * @param value The switchAfterTurn to set.
+   * <code>bool enabled = 8 [json_name = "enabled"];</code>
+   * @param value The enabled to set.
    */
-  private void setSwitchAfterTurn(boolean value) {
+  private void setEnabled(boolean value) {
     
-    switchAfterTurn_ = value;
+    enabled_ = value;
   }
   /**
-   * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
+   * <code>bool enabled = 8 [json_name = "enabled"];</code>
    */
-  private void clearSwitchAfterTurn() {
+  private void clearEnabled() {
 
-    switchAfterTurn_ = false;
+    enabled_ = false;
+  }
+
+  public static final int DANGER_FIELD_NUMBER = 9;
+  private boolean danger_;
+  /**
+   * <code>bool danger = 9 [json_name = "danger"];</code>
+   * @return The danger.
+   */
+  @java.lang.Override
+  public boolean getDanger() {
+    return danger_;
+  }
+  /**
+   * <code>bool danger = 9 [json_name = "danger"];</code>
+   * @param value The danger to set.
+   */
+  private void setDanger(boolean value) {
+    
+    danger_ = value;
+  }
+  /**
+   * <code>bool danger = 9 [json_name = "danger"];</code>
+   */
+  private void clearDanger() {
+
+    danger_ = false;
+  }
+
+  public static final int CONFIRM_REQUIRED_FIELD_NUMBER = 10;
+  private boolean confirmRequired_;
+  /**
+   * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+   * @return The confirmRequired.
+   */
+  @java.lang.Override
+  public boolean getConfirmRequired() {
+    return confirmRequired_;
+  }
+  /**
+   * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+   * @param value The confirmRequired to set.
+   */
+  private void setConfirmRequired(boolean value) {
+    
+    confirmRequired_ = value;
+  }
+  /**
+   * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+   */
+  private void clearConfirmRequired() {
+
+    confirmRequired_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionModeChoiceView parseFrom(
@@ -519,81 +497,6 @@ public  final class SessionModeChoiceView extends
     }
 
     /**
-     * <code>bool available = 4 [json_name = "available"];</code>
-     * @return The available.
-     */
-    @java.lang.Override
-    public boolean getAvailable() {
-      return instance.getAvailable();
-    }
-    /**
-     * <code>bool available = 4 [json_name = "available"];</code>
-     * @param value The available to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAvailable(boolean value) {
-      copyOnWrite();
-      instance.setAvailable(value);
-      return this;
-    }
-    /**
-     * <code>bool available = 4 [json_name = "available"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAvailable() {
-      copyOnWrite();
-      instance.clearAvailable();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasUnavailableReason() {
-      return instance.hasUnavailableReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getUnavailableReason() {
-      return instance.getUnavailableReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-     */
-    public Builder setUnavailableReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setUnavailableReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-     */
-    public Builder setUnavailableReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setUnavailableReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-     */
-    public Builder mergeUnavailableReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeUnavailableReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text unavailable_reason = 5 [json_name = "unavailableReason"];</code>
-     */
-    public Builder clearUnavailableReason() {  copyOnWrite();
-      instance.clearUnavailableReason();
-      return this;
-    }
-
-    /**
      * <code>bool selected = 6 [json_name = "selected"];</code>
      * @return The selected.
      */
@@ -622,30 +525,86 @@ public  final class SessionModeChoiceView extends
     }
 
     /**
-     * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
-     * @return The switchAfterTurn.
+     * <code>bool enabled = 8 [json_name = "enabled"];</code>
+     * @return The enabled.
      */
     @java.lang.Override
-    public boolean getSwitchAfterTurn() {
-      return instance.getSwitchAfterTurn();
+    public boolean getEnabled() {
+      return instance.getEnabled();
     }
     /**
-     * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
-     * @param value The switchAfterTurn to set.
+     * <code>bool enabled = 8 [json_name = "enabled"];</code>
+     * @param value The enabled to set.
      * @return This builder for chaining.
      */
-    public Builder setSwitchAfterTurn(boolean value) {
+    public Builder setEnabled(boolean value) {
       copyOnWrite();
-      instance.setSwitchAfterTurn(value);
+      instance.setEnabled(value);
       return this;
     }
     /**
-     * <code>bool switch_after_turn = 7 [json_name = "switchAfterTurn"];</code>
+     * <code>bool enabled = 8 [json_name = "enabled"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearSwitchAfterTurn() {
+    public Builder clearEnabled() {
       copyOnWrite();
-      instance.clearSwitchAfterTurn();
+      instance.clearEnabled();
+      return this;
+    }
+
+    /**
+     * <code>bool danger = 9 [json_name = "danger"];</code>
+     * @return The danger.
+     */
+    @java.lang.Override
+    public boolean getDanger() {
+      return instance.getDanger();
+    }
+    /**
+     * <code>bool danger = 9 [json_name = "danger"];</code>
+     * @param value The danger to set.
+     * @return This builder for chaining.
+     */
+    public Builder setDanger(boolean value) {
+      copyOnWrite();
+      instance.setDanger(value);
+      return this;
+    }
+    /**
+     * <code>bool danger = 9 [json_name = "danger"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearDanger() {
+      copyOnWrite();
+      instance.clearDanger();
+      return this;
+    }
+
+    /**
+     * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+     * @return The confirmRequired.
+     */
+    @java.lang.Override
+    public boolean getConfirmRequired() {
+      return instance.getConfirmRequired();
+    }
+    /**
+     * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+     * @param value The confirmRequired to set.
+     * @return This builder for chaining.
+     */
+    public Builder setConfirmRequired(boolean value) {
+      copyOnWrite();
+      instance.setConfirmRequired(value);
+      return this;
+    }
+    /**
+     * <code>bool confirm_required = 10 [json_name = "confirmRequired"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearConfirmRequired() {
+      copyOnWrite();
+      instance.clearConfirmRequired();
       return this;
     }
 
@@ -669,14 +628,14 @@ public  final class SessionModeChoiceView extends
             "mode_",
             "label_",
             "note_",
-            "available_",
-            "unavailableReason_",
             "selected_",
-            "switchAfterTurn_",
+            "enabled_",
+            "danger_",
+            "confirmRequired_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0000\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u1009\u0002\u0006\u0007\u0007\u0007";
+              "\u0000\u0007\u0000\u0001\u0001\n\u0007\u0000\u0000\u0000\u0001\f\u0002\u1009\u0000" +
+              "\u0003\u1009\u0001\u0006\u0007\b\u0007\t\u0007\n\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

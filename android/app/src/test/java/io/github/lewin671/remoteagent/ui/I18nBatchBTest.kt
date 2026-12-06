@@ -97,8 +97,6 @@ class I18nBatchBTest(private val locale: String) {
                         .setSupportsSendModes(true)
                         .setSupportsCompact(true)
                         .setSupportsFork(true)
-                        .setSupportsModeSwitch(true)
-                        .setSupportsModelSwitch(true)
                         .setTerminalAvailable(!exited),
                 ),
         )
@@ -107,16 +105,18 @@ class I18nBatchBTest(private val locale: String) {
                 .setCanRename(true)
                 .setCanFork(true)
                 .setCanEnd(!exited)
-                .setCanSwitchMode(!exited)
                 .setCanSwitchModel(canSwitchModel)
-                .setModelsLoading(modelsLoading)
+                .setModelSheetState(
+                    if (modelsLoading) SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOADING
+                    else SessionModelSheetState.SESSION_MODEL_SHEET_STATE_READY,
+                )
                 .addAllModelChoices(modelChoices)
                 .addModeChoices(
                     SessionModeChoiceView.newBuilder()
                         .setMode(ApprovalMode.APPROVAL_MODE_ASK)
                         .setLabel(Text.newBuilder().setKey(UiMessages.modesAsk().key))
                         .setSelected(true)
-                        .setAvailable(true),
+                        .setEnabled(true),
                 ),
         )
         .setDock(dock)
@@ -309,7 +309,7 @@ class I18nBatchBTest(private val locale: String) {
         shot("plan-page")
     }
     @Test fun modelAndModeSheets() {
-        val choices = listOf(SessionModelChoiceView.newBuilder().setSlug("example-model").setDisplayName("Example model").addEfforts("high").setSelected(true).build())
+        val choices = listOf(SessionModelChoiceView.newBuilder().setSlug("example-model").setDisplayName("Example model").setSelected(true).build())
         remote.showForTest(state, sessions = mapOf("s" to sessionVm(modelsLoading = true)))
         show { val current by remote.watchSession("s").collectAsState(initial = defaultSessionVm); ModelSheet("s", current) {} }
         ui.runOnIdle { remote.showForTest(state, sessions = mapOf("s" to sessionVm(modelChoices = choices))) }

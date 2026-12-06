@@ -64,25 +64,6 @@
     }
   },
   {
-    "key": "modes.android_permission_notice",
-    "zh-CN": "照实显示终端中的模式；不提供切到 {mode} 的按钮。",
-    "en": "Shows the actual terminal mode; no button is offered to switch to {mode}.",
-    "notes": "Android 批次 B：Sheets.kt 的现有显示文案，保留原中文措辞与标点。参数：mode 为显示值/原始内容，不翻译用户或 CLI 内容。短标签保持紧凑；说明正文可多行。英文初稿待审。",
-    "params": {
-      "mode": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "modes.ask",
     "zh-CN": "询问",
     "en": "Ask",
@@ -308,25 +289,6 @@
     "platforms": [
       "web",
       "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "modes.ios_outside_note",
-    "zh-CN": "照实显示终端中的模式；不提供切到 {mode} 的按钮。",
-    "en": "Shows the terminal’s actual mode; no button is offered to switch to {mode}.",
-    "notes": "SessionSheets.swift。 iOS 会话批次 B，保留原中文。界面或 VoiceOver 文案；沿用现有组件空间和换行，按钮保持紧凑。 参数：mode 为调用处的显示值；用户、CLI 内容和错误详情保持原文。",
-    "params": {
-      "mode": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
       "ios"
     ],
     "status": {
