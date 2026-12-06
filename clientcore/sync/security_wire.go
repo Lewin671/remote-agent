@@ -357,6 +357,7 @@ func (e *Engine) handleSecurityConfig(ctx *StepContext, ev *corev1.SecurityConfi
 	if ev == nil {
 		return
 	}
+	prevSelf := e.security.SelfDeviceID
 	e.clearDemoState()
 	e.secEngine.Configure(ev)
 	if ev.DeviceId != "" {
@@ -367,6 +368,9 @@ func (e *Engine) handleSecurityConfig(ctx *StepContext, ev *corev1.SecurityConfi
 	}
 	if ev.DeviceDescription != "" {
 		e.selfDescription = ev.DeviceDescription
+	}
+	if e.security.SelfDeviceID != prevSelf {
+		ctx.Dirty.MarkSecurity()
 	}
 	e.maybeDescribeSelf(ctx)
 	e.maybeRequestEntropy(ctx)

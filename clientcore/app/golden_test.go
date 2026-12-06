@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -85,6 +86,23 @@ func TestScreenGoldens(t *testing.T) {
 			c := New()
 			defer c.Close()
 
+			var extraProbes []renderProbe
+			for _, step := range in.Steps {
+				for _, probe := range step.Views {
+					sc := unmarshalGoldenJSON[corev1.Screen](t, probe.Screen)
+					target := screenTargetForRequest(sc)
+					if target == corev1.ScreenTarget_SCREEN_TARGET_UNSPECIFIED {
+						continue
+					}
+					extraProbes = append(extraProbes, renderProbe{
+						target: target,
+						label:  "view:" + probe.Name,
+						screen: sc,
+					})
+				}
+			}
+			guard := newRenderCompletenessGuard(c, extraProbes...)
+
 			actualPB := &corev1.ScreenGoldenFile{
 				Steps: make([]*corev1.ScreenGoldenStep, 0, len(in.Steps)),
 			}
@@ -92,7 +110,7 @@ func TestScreenGoldens(t *testing.T) {
 
 			for i, step := range in.Steps {
 				ev := unmarshalGoldenJSON[corev1.Event](t, step.Event)
-				effects := c.Dispatch(ev)
+				effects := guard.Dispatch(t, fmt.Sprintf("%s#step%d", name, i), ev)
 				stepPB := &corev1.ScreenGoldenStep{
 					Effects: effects,
 				}

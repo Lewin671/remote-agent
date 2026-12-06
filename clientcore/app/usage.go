@@ -466,10 +466,7 @@ func (c *Core) dispatchUsageUI(ctx *sync.StepContext, ev *corev1.SettingsEvent) 
 		entry := c.m.ensureUsageEntry(key)
 		entry.Cached = proto.CloneOf(snap)
 		entry.CachedAtMs = snap.GeneratedAtMs
-		c.m.usageDirty = true
-		c.m.settingsDirty.MachineStatus = true
-		c.m.settingsDirty.MachineSettings = true
-		c.m.ensureSessionStore().pendingDirty = true
+		c.m.stateDirty |= domUsageSnapshots
 
 	case *corev1.SettingsEvent_UsageCacheWritten:
 		if k.UsageCacheWritten == nil || k.UsageCacheWritten.MachineId == "" {
@@ -516,10 +513,15 @@ func (c *Core) forgetUsageMachine(machineID string) {
 		return
 	}
 	delete(c.m.usageCacheRequested, machineID)
+	removed := false
 	for k := range c.m.state.UsageSnapshots {
 		if k.MachineID == machineID {
 			delete(c.m.state.UsageSnapshots, k)
+			removed = true
 		}
+	}
+	if removed {
+		c.m.stateDirty |= domUsageSnapshots
 	}
 	for k := range c.m.lastUsageFetchedMs {
 		if k.MachineID == machineID {
@@ -589,7 +591,10 @@ func (c *Core) fetchUsage(ctx *sync.StepContext, machineID string, preset v1.Usa
 		},
 	})
 	if !ok {
-		entry.Loading = false
+		if entry.Loading {
+			entry.Loading = false
+			c.m.stateDirty |= domUsageSnapshots
+		}
 		entry.ActiveReqID = ""
 		return
 	}
@@ -597,6 +602,7 @@ func (c *Core) fetchUsage(ctx *sync.StepContext, machineID string, preset v1.Usa
 	entry.ActiveReqID = reqID
 	entry.Error = ""
 	entry.ErrorText = nil
+	c.m.stateDirty |= domUsageSnapshots
 	if reqID != "" {
 		c.m.pendingCmdMeta[reqID] = cmdMeta{
 			kind:      cmdKindGetUsageStats,
@@ -656,10 +662,6 @@ func (c *Core) onUsageStatsSettled(sc sync.SettledCommand, meta cmdMeta, dirty *
 		}
 	}
 
-	c.m.usageDirty = true
-	c.m.settingsDirty.MachineStatus = true
-	c.m.settingsDirty.MachineSettings = true
-	c.m.ensureSessionStore().pendingDirty = true
-	dirty.MarkSessionData()
+	c.m.stateDirty |= domUsageSnapshots
 	return out
 }

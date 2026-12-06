@@ -92,6 +92,7 @@ type Model struct {
 	sec                       *secControllerState
 	visibleSessionStack       []visibleSessionEntry
 	visibleSessionID          string
+	stateDirty                dirtyDomainMask
 }
 
 func newModel() *Model {
@@ -239,6 +240,8 @@ func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string,
 		}
 		if !ok {
 			me.Loading = false
+		} else {
+			m.stateDirty |= domMachineModels
 		}
 	}
 
@@ -265,6 +268,8 @@ func (m *Model) maybeFetchMachineConfig(ctx *sync.StepContext, machineID string,
 		}
 		if !ok {
 			se.Loading = false
+		} else {
+			m.stateDirty |= domMachineSettings
 		}
 	}
 }

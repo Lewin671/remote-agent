@@ -1062,6 +1062,7 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 			}
 			if k.SessionOpen.RefreshModels {
 				delete(c.m.state.MachineModels, screens.MachineAgentKey{MachineID: sess.MachineID, Agent: agent})
+				c.m.stateDirty |= domMachineModels
 			}
 			c.maybeHydrateUsageCache(sess.MachineID, &effects)
 			c.m.maybeFetchMachineConfig(ctx, sess.MachineID, agent)

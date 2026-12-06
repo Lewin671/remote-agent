@@ -192,6 +192,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		return &corev1.EffectBatch{}
 	}
 
+	prevDemo := c.m.sync.IsDemoMode()
 	consumed, stepRes := c.m.sync.HandleEvent(ev)
 	c.m.adoptHomeScopeToken()
 
@@ -233,6 +234,9 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 			effects = append(effects, syncRes.Effects...)
 			stepRes.Dirty.Merge(syncRes.Dirty)
 		}
+	}
+	if prevDemo != c.m.sync.IsDemoMode() {
+		c.m.stateDirty |= domAppRootDemo
 	}
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	if c.m.sync.IsExitingAccount() {
@@ -501,9 +505,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 					me.Error = "failed"
 				}
 			}
-			dirty.Add(false, false, true)
-			c.m.settingsDirty.MachineSettings = true
-			c.m.ensureSessionStore().pendingDirty = true
+			c.m.stateDirty |= domMachineModels
 
 		case cmdKindGetSettings:
 			se := c.m.state.MachineSettings[meta.machineID]
@@ -531,9 +533,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 				}
 			}
 			effects = append(effects, c.onGetSettingsSettled(sc, meta)...)
-			dirty.Add(false, false, true)
-			c.m.settingsDirty.MachineSettings = true
-			c.m.ensureSessionStore().pendingDirty = true
+			c.m.stateDirty |= domMachineSettings
 
 		case cmdKindToggleMachineAgent:
 			effects = append(effects, c.onToggleMachineAgentSettled(sc, meta, &dirty)...)
@@ -576,7 +576,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 					dp.Error = "failed"
 				}
 			}
-			dirty.Add(false, true, true)
+			dirty.Add(false, true, false)
 
 		case cmdKindCreateSession:
 			d := c.m.ensureDraft(meta.projectKey)
@@ -790,10 +790,7 @@ func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEv
 		if next == prev {
 			return nil
 		}
-		c.m.usageDirty = true
-		c.m.settingsDirty.MachineStatus = true
-		c.m.settingsDirty.MachineSettings = true
-		c.m.ensureSessionStore().pendingDirty = true
+		c.m.stateDirty |= domLocale
 		if c.m.sec != nil {
 			c.m.sec.dirty.markAll()
 		}
@@ -939,8 +936,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 	case *corev1.NavigationEvent_ProjectSetSearch:
 		if k.ProjectSetSearch != nil {
 			st.ProjectSearch = k.ProjectSetSearch.Query
-			// Home's scope sheet and the new-session picker filter by the same query.
-			ctx.Dirty.Add(true, true, true)
+			c.m.stateDirty |= domProjectSearch
 		}
 
 	case *corev1.NavigationEvent_ProjectTogglePin:
@@ -1062,7 +1058,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				dp.Loading = false
 				dp.ActiveRequestID = ""
 			}
-			ctx.Dirty.Add(false, true, true)
+			ctx.Dirty.Add(false, true, false)
 		}
 
 	case *corev1.NavigationEvent_ProjectDirNavigate:
@@ -1079,7 +1075,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			dp.ErrorText = nil
 			dp.Loading = true
 			c.submitListDirs(ctx, pickerKey, machID, k.ProjectDirNavigate.Path)
-			ctx.Dirty.Add(false, true, true)
+			ctx.Dirty.Add(false, true, false)
 		}
 
 	case *corev1.NavigationEvent_ProjectCloseDirPicker:
@@ -1087,7 +1083,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			if st.DirPickers != nil {
 				delete(st.DirPickers, k.ProjectCloseDirPicker.PickerKey)
 			}
-			ctx.Dirty.Add(false, true, true)
+			ctx.Dirty.Add(false, true, false)
 		}
 
 	case *corev1.NavigationEvent_NewSessionOpen:
@@ -1225,8 +1221,8 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 				Agent:     lists.EffectiveAgent(d.Config.Agent),
 			})
 			delete(st.MachineSettings, d.Config.MachineID)
+			c.m.stateDirty |= domMachineModels | domMachineSettings
 			c.m.maybeFetchMachineConfig(ctx, d.Config.MachineID, d.Config.Agent)
-			ctx.Dirty.Add(false, false, true)
 		}
 
 	case *corev1.NavigationEvent_NewSessionRetrySaveConfig:

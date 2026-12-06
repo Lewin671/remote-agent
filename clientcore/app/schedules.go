@@ -1581,8 +1581,8 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 						Agent:     lists.EffectiveAgent(f.Config.Agent),
 					})
 					delete(st.MachineSettings, effMachine)
+					c.m.stateDirty |= domMachineModels | domMachineSettings
 					c.m.maybeFetchMachineConfig(ctx, effMachine, f.Config.Agent)
-					c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 				}
 			}
 		}

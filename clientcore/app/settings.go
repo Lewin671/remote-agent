@@ -247,6 +247,7 @@ func (c *Core) onOtherSettingsCmdSettled(sc sync.SettledCommand, meta cmdMeta) [
 				se.Loaded = true
 				se.Error = ""
 				se.ErrorText = nil
+				c.m.stateDirty |= domMachineSettings
 				me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
 			}
 		case outcome.Unknown:
@@ -386,6 +387,7 @@ func (c *Core) submitGetSettings(ctx *sync.StepContext, machineID string) {
 		se.Loading = false
 		return
 	}
+	c.m.stateDirty |= domMachineSettings
 	if reqID != "" {
 		c.m.pendingCmdMeta[reqID] = cmdMeta{
 			kind:      cmdKindGetSettings,
@@ -747,6 +749,7 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			if d != nil {
 				d.Config.MachineID = id
 				d.Config.Cwd = cwd
+				c.m.stateDirty |= domNewSession
 			}
 			effects = append(effects, transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_PrepareCleanupSession{
 				PrepareCleanupSession: &corev1.PrepareCleanupSessionEffect{
@@ -1515,6 +1518,7 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 			se.Loaded = true
 			se.Error = ""
 			se.ErrorText = nil
+			c.m.stateDirty |= domMachineSettings
 			me.ImageStorage = proto.CloneOf(resp.GetImageStorage())
 			c.m.sync.ApplyMachineSettingsSnapshot(meta.machineID, st)
 		}

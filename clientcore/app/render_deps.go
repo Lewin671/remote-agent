@@ -7,13 +7,15 @@ import (
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 )
 
-// dirtyDomainMask is a bitmask over sync.DirtyFlags shared data domains that
-// screen ViewModel builders read. Every non-UNSPECIFIED corev1.ScreenTarget has
-// exactly one entry in screenRenderDeps so cross-screen render invalidation is
-// declared in a single auditable table.
+// dirtyDomainMask is a bitmask over shared data domains (both sync.DirtyFlags
+// world domains and multi-screen screens.State domains) that screen ViewModel
+// builders read. Every non-UNSPECIFIED corev1.ScreenTarget has exactly one
+// entry in screenRenderDeps so cross-screen render invalidation is declared in
+// a single auditable table.
 type dirtyDomainMask uint16
 
 const (
+	// World domains (sourced from sync.DirtyFlags).
 	domConnection dirtyDomainMask = 1 << iota
 	domMachines
 	domSessions
@@ -24,6 +26,14 @@ const (
 	domCalendar
 	domSessionData
 	domNewSession
+
+	// Shared screens.State domains (declared via Model.stateDirty).
+	domProjectSearch
+	domMachineModels
+	domMachineSettings
+	domUsageSnapshots
+	domLocale
+	domAppRootDemo
 )
 
 func dirtyMaskFromSync(d sync.DirtyFlags) dirtyDomainMask {
@@ -83,17 +93,17 @@ func hasOpenScheduleForm(c *Core) bool {
 var screenRenderDeps = []screenRenderDep{
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_HOME,
-		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domProjectSearch,
 		explicit: func(_ *Core, d sync.DirtyFlags) bool { return d.Home },
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_PROJECT,
-		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domProjectSearch,
 		explicit: func(_ *Core, d sync.DirtyFlags) bool { return d.Project },
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_NEW_SESSION,
-		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domNewSession | domProjectSearch | domMachineModels | domMachineSettings,
 		explicit: func(_ *Core, d sync.DirtyFlags) bool { return d.NewSession },
 	},
 	{
@@ -103,7 +113,7 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:  corev1.ScreenTarget_SCREEN_TARGET_SESSION,
-		domains: domConnection | domMachines | domSessions | domSecurity | domDirect | domSessionData | domCalendar,
+		domains: domConnection | domMachines | domSessions | domSecurity | domDirect | domSessionData | domCalendar | domMachineModels | domUsageSnapshots | domLocale,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool {
 			return c.m.sessions != nil && c.m.sessions.pendingDirty
 		},
@@ -115,12 +125,12 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_MACHINE_STATUS,
-		domains:  domConnection | domMachines | domSessions | domSecurity | domCalendar,
+		domains:  domConnection | domMachines | domSessions | domSecurity | domCalendar | domUsageSnapshots | domLocale,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.settingsDirty.MachineStatus },
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
-		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domDevices | domDirect,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domDevices | domDirect | domMachineModels | domMachineSettings | domUsageSnapshots | domLocale,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.settingsDirty.MachineSettings },
 	},
 	{
@@ -140,7 +150,7 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_USAGE,
-		domains:  domConnection | domMachines | domSecurity | domCalendar,
+		domains:  domConnection | domMachines | domSecurity | domCalendar | domUsageSnapshots | domLocale,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.usageDirty },
 	},
 	{
@@ -162,7 +172,7 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_DETAIL,
-		domains:  domConnection | domMachines | domSessions | domSecurity | domCalendar,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.schedDirty.detail },
 		extra: func(c *Core, d sync.DirtyFlags) bool {
 			return d.SessionData && c.m.state.Schedules != nil && c.m.state.Schedules.Detail != nil
@@ -170,7 +180,7 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM,
-		domains:  domNewSession | domConnection | domMachines | domSecurity | domCalendar,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domMachineModels | domMachineSettings,
 		guard:    hasOpenScheduleForm,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.schedDirty.form },
 	},
@@ -187,7 +197,10 @@ var screenRenderDeps = []screenRenderDep{
 		extra: func(c *Core, d sync.DirtyFlags) bool {
 			// Demo mode renders AppRoot directly from sync state even before ClientInit.
 			initialized := c.m.sec != nil && c.m.sec.ui.Initialized
-			return !initialized && c.m.sync.IsDemoMode() && (d.Security || d.Connection)
+			if initialized {
+				return false
+			}
+			return c.m.stateDirty&domAppRootDemo != 0 || (c.m.sync.IsDemoMode() && (d.Security || d.Connection))
 		},
 	},
 	{
@@ -229,6 +242,7 @@ var screenRenderDeps = []screenRenderDep{
 }
 
 func (c *Core) clearModuleDirtyFlags() {
+	c.m.stateDirty = 0
 	c.m.settingsDirty = settingsDirtyFlags{}
 	c.m.usageDirty = false
 	if c.m.sessions != nil {
@@ -244,7 +258,7 @@ func (c *Core) clearModuleDirtyFlags() {
 }
 
 func (c *Core) appendRenderEffect(effects []*corev1.Effect, syncDirty sync.DirtyFlags) []*corev1.Effect {
-	mask := dirtyMaskFromSync(syncDirty)
+	mask := dirtyMaskFromSync(syncDirty) | c.m.stateDirty
 	var targets []corev1.ScreenTarget
 	for _, dep := range screenRenderDeps {
 		hit := dep.explicit != nil && dep.explicit(c, syncDirty)
