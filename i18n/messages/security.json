@@ -341,20 +341,6 @@
     }
   },
   {
-    "key": "security.android_not_read_yet",
-    "zh-CN": "尚未读取",
-    "en": "Not read yet",
-    "notes": "Android SecurityTime 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_only_this_client_can_change_its_name_notification_settings_must",
     "zh-CN": "名称只能由该客户端自己修改。通知开关也要在该设备上设置。",
     "en": "Only this client can change its name. Notification settings must also be changed on that device.",
@@ -467,42 +453,9 @@
     }
   },
   {
-    "key": "security.android_recovery_eligible_at",
-    "zh-CN": "可生效时间：{time}",
-    "en": "Eligible at: {time}",
-    "notes": "Android 原有完整句；参数保留原始详情或已经本地化的字段，英文初稿待审。",
-    "params": {
-      "time": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions",
     "zh-CN": "移除会断开它的登录并清除推送订阅，不结束电脑上的会话，不删除会话历史。再次加入要在管理端上批准。",
     "en": "Removal disconnects its login and clears push subscriptions. Computer sessions and history are kept. Rejoining requires approval on the managing client.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_remove_this_client",
-    "zh-CN": "移除这个客户端",
-    "en": "Remove this client",
     "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -752,34 +705,6 @@
     }
   },
   {
-    "key": "security.android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions",
-    "zh-CN": "这会断开它的登录并清除推送订阅，不结束电脑上的会话，也不删除会话历史。再次加入要在管理端上重新批准。",
-    "en": "This disconnects its login and clears push subscriptions. Computer sessions and history are kept. Rejoining requires fresh approval on the managing client.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and",
-    "zh-CN": "这会立即断开连接并撤销权限，保留中继上的会话和图片；它需要重新加入账户才能连接。",
-    "en": "This immediately disconnects it and revokes access, keeping sessions and images on the relay. It must rejoin the account to connect again.",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_this_is_not_a_remote_agent_pairing_qr_code",
     "zh-CN": "这不是 remote-agent 的配对二维码",
     "en": "This is not a remote-agent pairing QR code",
@@ -875,20 +800,6 @@
     "zh-CN": "核实原安全操作",
     "en": "Verify original security operation",
     "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_view",
-    "zh-CN": "查看",
-    "en": "View",
-    "notes": "Android Devices 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -2512,22 +2423,6 @@
     }
   },
   {
-    "key": "security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management",
-    "zh-CN": "管理端不能直接移除，请先交接管理权。",
-    "en": "The managing client cannot be removed directly. Transfer management first.",
-    "notes": "DeviceManagement 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.remove_unfinished_pairing",
     "zh-CN": "移除未完成的配对…",
     "en": "Remove unfinished pairing…",
@@ -3839,27 +3734,6 @@
     }
   },
   {
-    "key": "security.eligible_at",
-    "zh-CN": " · 可生效时间：{value}",
-    "en": " · Eligible at: {value}",
-    "notes": "authority-notice 页面或对应功能的状态、操作标签或错误说明。中文原句保持；按钮与列表行空间紧凑，说明可多行。变量来源：value = futureTime(remote.recoveryReadyMs)；名称、日期和诊断原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.add_on_authority",
     "zh-CN": "要添加电脑或客户端，在管理端（{name}）上打开「设置 › 添加设备」。",
     "en": "To add a computer or client, open Settings › Add device on the managing client ({name}).",
@@ -3965,20 +3839,6 @@
     }
   },
   {
-    "key": "security.ios_after_removal_this_device_can_no_longer_operate_the",
-    "zh-CN": "移除后，这台设备不能再操作账户。电脑本地文件保留，中继上的档案可另行删除。",
-    "en": "After removal, this device can no longer operate the account. Local computer files remain. Records on the relay can be deleted separately.",
-    "notes": "iOS DeviceManagementActions.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_all_devices_will_disconnect_data_on_the_relay_cannot",
     "zh-CN": "所有设备将断开，中继上的数据无法恢复。",
     "en": "All devices will disconnect. Data on the relay cannot be recovered.",
@@ -4054,25 +3914,6 @@
     "en": "Camera preview, looking for a pairing QR code",
     "notes": "iOS QRScanner.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_can_take_effect_at",
-    "zh-CN": "可生效时间：{value}",
-    "en": "Can take effect at: {value}",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 securityTime(recovery.readyMs)；用户内容和系统/CLI 原文不翻译。",
-    "params": {
-      "value": {
-        "type": "string",
-        "example": "Example"
-      }
-    },
     "platforms": [
       "ios"
     ],
@@ -4296,20 +4137,6 @@
     }
   },
   {
-    "key": "security.ios_delete_this_computer_s_records",
-    "zh-CN": "删除这台电脑的记录？",
-    "en": "Delete this computer’s records?",
-    "notes": "iOS DeviceManagementActions.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_deleting",
     "zh-CN": "正在删除…",
     "en": "Deleting…",
@@ -4454,20 +4281,6 @@
     "zh-CN": "如果请求发出后网络中断，账户可能已经删除。本机密钥暂时保留；重新连接核对状态，确认后可退出并清除本机密钥。",
     "en": "If the network drops after the request is sent, the account may already be deleted. Local keys are retained for now. Reconnect to verify, then exit and clear local keys after confirming.",
     "notes": "iOS AccountDeletionScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_not_read_yet",
-    "zh-CN": "尚未读取",
-    "en": "Not read yet",
-    "notes": "iOS SecurityTime.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"

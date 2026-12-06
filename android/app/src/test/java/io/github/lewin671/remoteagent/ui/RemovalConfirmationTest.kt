@@ -31,21 +31,6 @@ class RemovalConfirmationTest {
     @get:Rule val ui = createComposeRule()
 
     @Test
-    fun aClientRemovalNamesTheDeviceAndTheOneConfirmation() {
-        val (title, text) = removalDialog("我的 iPad", machine = false)
-        assertTrue(title.contains("我的 iPad"))
-        assertTrue(text.contains("断开它的登录"))
-        assertTrue(text.contains("不结束电脑上的会话"))
-    }
-
-    @Test
-    fun aComputerRemovalSaysItsArchiveIsRetained() {
-        val (title, text) = removalDialog("工作站", machine = true)
-        assertTrue(title.contains("工作站"))
-        assertTrue(text.contains("保留中继上的会话和图片"))
-    }
-
-    @Test
     fun clientRenameAndRemoveRenderCoreViewModelStates() {
         var removed = 0
         var onRemovedCount = 0
@@ -59,6 +44,9 @@ class RemovalConfirmationTest {
             .setCustomName("我的 iPad")
             .setCanRename(true)
             .setCanRemove(true)
+            .setRemoveLabel(CoreText.newBuilder().setKey("security.remove_device"))
+            .setRemoveConfirmTitle(CoreText.newBuilder().setLiteral("移除 我的 iPad？"))
+            .setRemoveConfirmText(CoreText.newBuilder().setKey("security.removal_immediately_stops_remote_access_from_this_device_the"))
             .build()
         val vmState = mutableStateOf(baseVm)
         val globalActionState = mutableStateOf(DeviceManagementActionState.getDefaultInstance())
@@ -122,7 +110,7 @@ class RemovalConfirmationTest {
                 .build()
         }
         ui.waitForIdle()
-        ui.onNodeWithText("移除这个客户端").performClick()
+        ui.onNodeWithText("移除设备…").performClick()
         ui.onNodeWithText("移除 我的 iPad？").assertDoesNotExist()
 
         ui.runOnUiThread {
@@ -131,7 +119,7 @@ class RemovalConfirmationTest {
         ui.waitForIdle()
 
         // Remove confirmation dispatches onRemove; device_action drives busy, failed, and succeeded.
-        ui.onNodeWithText("移除这个客户端").performClick()
+        ui.onNodeWithText("移除设备…").performClick()
         ui.onNodeWithText("移除 我的 iPad？").assertExists()
         ui.onNodeWithText("移除").performClick()
         assertEquals(1, removed)
@@ -147,7 +135,7 @@ class RemovalConfirmationTest {
             ).build()
         }
         ui.waitForIdle()
-        ui.onNodeWithText("移除这个客户端").performClick()
+        ui.onNodeWithText("移除设备…").performClick()
         ui.onNodeWithText("移除 我的 iPad？").assertDoesNotExist()
 
         ui.runOnUiThread {

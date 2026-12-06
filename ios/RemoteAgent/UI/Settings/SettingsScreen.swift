@@ -53,16 +53,14 @@ struct SettingsScreen: View {
         if !clockMsg.isEmpty {
             GroupBanner(clockMsg, tone: .warn)
         }
-        if vm.recoveryPending {
-            let recMsg = vm.recoveryBannerText.rendered().or(L10n.settingsRecoveryWaitingBanner())
-            if !recMsg.isEmpty {
-                if vm.isManager {
-                    GroupBanner(recMsg, tone: .warn, action: L10n.dockHandle()) {
-                        nav.open(.accountSecurity)
-                    }
-                } else {
-                    GroupBanner(recMsg, tone: .warn)
+        let recMsg = vm.recoveryBannerText.rendered()
+        if !recMsg.isEmpty {
+            if vm.recoveryPending && vm.isManager {
+                GroupBanner(recMsg, tone: .warn, action: L10n.dockHandle()) {
+                    nav.open(.accountSecurity)
                 }
+            } else {
+                GroupBanner(recMsg, tone: .warn)
             }
         }
         if vm.unlinked {

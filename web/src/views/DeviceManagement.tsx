@@ -9,8 +9,10 @@ import {
   DeviceManagementActionStatus,
   SecurityBannerTone,
   useAddDeviceView,
+  useClientDetailView,
   useCoreHost,
   useDevicesView,
+  useMachineSettingsView,
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
 import { errorText, type Remote } from "../remote";
@@ -22,21 +24,22 @@ export function DeviceActions({
   machine,
   go,
   onRemoved,
-  incomplete = false,
 }: {
   remote: Remote;
   id: string;
   machine?: boolean;
   go?: (r: string) => void;
   onRemoved?: () => void;
-  incomplete?: boolean;
 }) {
   const host = useCoreHost(remote);
-  const vm = useDevicesView(host);
+  const devicesVm = useDevicesView(host);
+  const machineVm = useMachineSettingsView(host, machine ? id : "");
+  const clientVm = useClientDetailView(host, machine ? "" : id);
   const [confirm, setConfirm] = useState<"remove" | "delete" | undefined>();
-  const actionState = vm.deviceAction;
+  const actionState = (machine ? machineVm.deviceAction : clientVm.deviceAction) ?? devicesVm.deviceAction;
   const matchesThis = actionState?.deviceId === id;
-  const busy = actionState?.status === DeviceManagementActionStatus.BUSY;
+  const busy = devicesVm.deviceAction?.status === DeviceManagementActionStatus.BUSY
+    || actionState?.status === DeviceManagementActionStatus.BUSY;
   const error = matchesThis && actionState.status === DeviceManagementActionStatus.FAILED
     ? fmt(actionState.errorText)
     : "";
@@ -54,68 +57,67 @@ export function DeviceActions({
     }
   }, [matchesThis, actionState?.status, actionState?.seq, onRemoved]);
   useEffect(() => () => host.clearDeviceAction(id), [host, id]);
-  const active = machine
-    ? (vm.computers.find((m) => m.machineId === id)?.inDeviceDirectory ?? false)
-    : vm.clients.some((c) => c.deviceId === id);
-  const managerName = vm.authorityName || l10n.t("security.client");
-  if (!vm.isManager) {
-    return (
-      <p className="gf">
-        {machine
-          ? l10n.t("settings.remove_non_authority_footer", { name: managerName })
-          : l10n.t("security.manage_on_authority", { name: managerName })}
-      </p>
-    );
+
+  const mgmt = machine ? machineVm.management : undefined;
+  const canRemove = machine ? !!mgmt?.canRemove : clientVm.canRemove;
+  const canRejoin = machine ? !!mgmt?.canRejoin : false;
+  const canDeleteRecords = machine ? !!mgmt?.canDeleteRecords : false;
+  const explanation = machine ? fmt(mgmt?.explanationText) : "";
+  const removeLabel = machine
+    ? l10n.t("settings.remove_computer_ellipsis")
+    : (fmt(clientVm.removeLabel) || l10n.t("security.remove_device"));
+  const removeTitle = machine
+    ? (fmt(mgmt?.removeConfirmTitle) || l10n.t("security.remove_device_device_management"))
+    : (fmt(clientVm.removeConfirmTitle) || l10n.t("security.remove_device_device_management"));
+  const removeText = machine ? fmt(mgmt?.removeConfirmText) : fmt(clientVm.removeConfirmText);
+  const deleteTitle = fmt(mgmt?.deleteRecordsConfirmTitle) || l10n.t("security.delete_this_computer_s_records_device_management");
+  const deleteText = fmt(mgmt?.deleteRecordsConfirmText) || l10n.t("security.this_permanently_deletes_sessions_events_and_images_on_the");
+
+  const hasActions = canRemove || canRejoin || canDeleteRecords;
+  if (!hasActions && !error) {
+    return explanation ? <p className="gf">{explanation}</p> : null;
   }
-  if (id === vm.authorityDeviceId) {
-    return (
-      <p className="gf">{l10n.t("security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management")}</p>
-    );
-  }
+  const isRemoveConfirm = confirm === "remove";
   return (
     <>
-      <div className="grp">
-        {active || incomplete ? (
-          <button
-            className="row danger"
-            disabled={busy}
-            onClick={() => setConfirm("remove")}
-          >
-            {incomplete
-              ? l10n.t("security.remove_unfinished_pairing")
-              : machine
-                ? l10n.t("settings.remove_computer_ellipsis")
-                : l10n.t("security.remove_device")}
-          </button>
-        ) : (
-          machine && (
-            <>
-              <button
-                className="row act"
-                disabled={busy}
-                onClick={() => go?.("settings/add-device/" + id)}
-              >
-                {l10n.t("security.rejoin_and_resume_sessions")}</button>
-              <button
-                className="row danger"
-                disabled={busy}
-                onClick={() => setConfirm("delete")}
-              >
-                {l10n.t("settings.delete_computer_records_ellipsis")}</button>
-            </>
-          )
-        )}
-      </div>
+      {hasActions && (
+        <div className="grp">
+          {canRemove && (
+            <button
+              className="row danger"
+              disabled={busy}
+              onClick={() => setConfirm("remove")}
+            >
+              {removeLabel}
+            </button>
+          )}
+          {canRejoin && (
+            <button
+              className="row act"
+              disabled={busy}
+              onClick={() => go?.("settings/add-device/" + id)}
+            >
+              {l10n.t("security.rejoin_and_resume_sessions")}
+            </button>
+          )}
+          {canDeleteRecords && (
+            <button
+              className="row danger"
+              disabled={busy}
+              onClick={() => setConfirm("delete")}
+            >
+              {l10n.t("settings.delete_computer_records_ellipsis")}
+            </button>
+          )}
+        </div>
+      )}
+      {!hasActions && explanation && <p className="gf">{explanation}</p>}
       {error && <div className="set-banners"><Banner kind="err">{error}</Banner></div>}
       {confirm && (
         <Alert
-          title={confirm === "remove" ? l10n.t("security.remove_device_device_management") : l10n.t("security.delete_this_computer_s_records_device_management")}
-          text={
-            confirm === "remove"
-              ? incomplete ? l10n.t("security.after_removing_this_unfinished_pairing_generate_a_new_code") : l10n.t("security.removal_immediately_stops_remote_access_from_this_device_the")
-              : l10n.t("security.this_permanently_deletes_sessions_events_and_images_on_the")
-          }
-          ok={confirm === "remove" ? t("common.remove") : l10n.t("security.delete_records")}
+          title={isRemoveConfirm ? removeTitle : deleteTitle}
+          text={isRemoveConfirm ? removeText : deleteText}
+          ok={isRemoveConfirm ? t("common.remove") : l10n.t("security.delete_records")}
           danger
           onCancel={() => setConfirm(undefined)}
           onOk={() => {

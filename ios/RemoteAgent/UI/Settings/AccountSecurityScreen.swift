@@ -122,7 +122,7 @@ struct AccountSecurityScreen: View {
                 }
             }
         } else if vm.recoveryStatusStale && isManager {
-            GroupBanner(L10n.errorsIosRecoveryRequestStateMayBeOutOfDateConnect(), tone: .warn)
+            GroupBanner(L10n.securitySecurityStateMayBeOutOfDateConnectAnd(), tone: .warn)
         }
         if vm.needsRotationBanner {
             GroupBanner(
@@ -148,9 +148,7 @@ struct AccountSecurityScreen: View {
         let mgrText = app.isDemo
             ? (context.core.settings.security.isManager ? L10n.securityThisDevice() : context.core.settings.security.authorityName)
             : vm.managerDisplay.rendered().or(L10n.securityClient())
-        let leaseText = app.isDemo
-            ? securityTime(UInt64(max(0, context.core.settings.security.leaseEndMs)))
-            : vm.leaseExpiryText.rendered()
+        let leaseText = vm.leaseExpiryText.rendered()
         GroupCard {
             GRow(L10n.securityCurrentManagingClient(), value: mgrText)
             GRow(L10n.securityRemoteControlExpiry(), value: leaseText)
@@ -239,7 +237,7 @@ struct RecoveryCodeContent: View {
                 let banner = vm.recoveryTakeoverBanner.rendered()
                 if !banner.isEmpty { GroupBanner(banner, tone: .warn) }
             } else if vm.recoveryStatusStale {
-                GroupBanner(L10n.errorsIosRecoveryRequestStateMayBeOutOfDateConnect(), tone: .warn)
+                GroupBanner(L10n.securitySecurityStateMayBeOutOfDateConnectAnd(), tone: .warn)
             }
             GroupLabel(L10n.securityRecoveryCode())
             GroupNote(L10n.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode())

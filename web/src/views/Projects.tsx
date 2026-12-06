@@ -2,7 +2,7 @@ import { t } from "../i18n";
 // Everything that lists or manages projects (client-v34): one row and one
 // list for the scope menu, the project picker and 项目管理.
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCoreHost, useProjectView, type Go } from "../core/host";
 import { renderText } from "../core/text";
 import type { HomePrefsBannerView, ProjectListingView, ProjectRowView } from "../gen/remoteagent/core/v1/home_view_pb";
@@ -46,6 +46,13 @@ export function ProjectItem({ p, onClick, end, onMore, label }: { p: ProjectRowV
 
 /** The projects list rendered from Core's ProjectListingView. */
 export function ProjectList({ listing, onSearch, item, onNew }: { listing: ProjectListingView; onSearch: (query: string) => void; item: (p: ProjectRowView) => ReactNode; onNew: () => void }) {
+  const searchQueryRef = useRef(listing.searchQuery);
+  const onSearchRef = useRef(onSearch);
+  searchQueryRef.current = listing.searchQuery;
+  onSearchRef.current = onSearch;
+  useEffect(() => () => {
+    if (searchQueryRef.current) onSearchRef.current("");
+  }, []);
   return (
     <>
       {(listing.canSearch || listing.searching) && (

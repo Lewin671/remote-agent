@@ -43,14 +43,15 @@ fun DevicesScreen() {
     val initialVm = remember(remote) { remote.coreHost.snapshotDevicesView() }
     val rawVm by remote.devicesView.collectAsState()
     val vm = if (rawVm != DevicesViewModel.getDefaultInstance()) rawVm else initialVm
-    val t = now()
+    val settingsView by remote.settingsView.collectAsState()
     LaunchedEffect(Unit) {
         remote.coreHost.openDevices()
         if (vm.online) remote.refreshDevices()
     }
     DevicesScreenContent(
         vm = vm,
-        nowMs = t,
+        clockSkewBannerText = uiText(settingsView.clockSkewBannerText),
+        recoveryBannerText = if (settingsView.isManager) uiText(settingsView.recoveryBannerText) else "",
         onRecovery = { nav.recovery() },
         onClientClick = { nav.client(it) },
         onPair = { nav.pair() },
@@ -62,8 +63,8 @@ internal fun DevicesScreenContent(
     vm: DevicesViewModel,
     clockWarning: Boolean = vm.clockSkewed,
     recoveryPending: Boolean = vm.isManager && vm.recoveryPending,
-    leaseEndMs: Long = vm.leaseEndMs,
-    nowMs: Long = System.currentTimeMillis(),
+    clockSkewBannerText: String = "",
+    recoveryBannerText: String = "",
     onRecovery: () -> Unit = {},
     onClientClick: (String) -> Unit = {},
     onPair: () -> Unit = {},
@@ -78,18 +79,18 @@ internal fun DevicesScreenContent(
         ) {
             if (clockWarning) {
                 Notice(
-                    copy(UiMessages.settingsAndroidThePhoneClockIsAheadOfTheServerRemoteControl()),
+                    clockSkewBannerText.ifEmpty { copy(UiMessages.settingsAndroidThePhoneClockIsAheadOfTheServerRemoteControl()) },
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     NoticeTone.WARN,
                 )
             }
-            if (recoveryPending) {
+            if (recoveryPending || recoveryBannerText.isNotEmpty()) {
                 Notice(
-                    copy(UiMessages.securityAndroidSomeoneIsRequestingManagementTakeoverWithARecoveryCodeVeto()),
+                    recoveryBannerText.ifEmpty { copy(UiMessages.securityAndroidSomeoneIsRequestingManagementTakeoverWithARecoveryCodeVeto()) },
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    NoticeTone.ERROR,
-                    action = copy(UiMessages.securityAndroidView()),
-                    onAction = onRecovery,
+                    NoticeTone.WARN,
+                    action = if (recoveryPending) copy(UiMessages.dockHandle()) else null,
+                    onAction = if (recoveryPending) onRecovery else null,
                 )
             }
             val err = uiText(vm.errorText)
@@ -140,9 +141,10 @@ internal fun DevicesScreenContent(
             }
 
             if (vm.isManager) {
+                val leaseEnd = uiText(vm.leaseEndText)
                 Hint(
-                    if (leaseEndMs > 0) {
-                        copy(UiMessages.securityAndroidControlValidityAdvice(io.github.lewin671.remoteagent.core.securityTime(leaseEndMs, nowMs, copy = copy)))
+                    if (leaseEnd.isNotEmpty()) {
+                        copy(UiMessages.securityAndroidControlValidityAdvice(leaseEnd))
                     } else {
                         copy(UiMessages.securityAndroidReadingMembershipState())
                     },
@@ -366,17 +368,24 @@ internal fun ClientScreenContent(
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     Text(
-                        copy(UiMessages.securityAndroidRemoveThisClient()),
+                        uiText(vm.removeLabel).ifEmpty { copy(UiMessages.securityRemoveDevice()) },
                         style = T.s15,
                         color = p.red.copy(alpha = if (canRemoveNow) 1f else 0.4f),
                     )
                 }
-                Text(
-                    copy(UiMessages.securityAndroidRemovalDisconnectsItsLoginAndClearsPushSubscriptionsComputerSessions()),
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
+                val removeDesc = if (vm.pairingIncomplete) {
+                    uiText(vm.removeConfirmText)
+                } else {
+                    copy(UiMessages.securityAndroidRemovalDisconnectsItsLoginAndClearsPushSubscriptionsComputerSessions())
+                }
+                if (removeDesc.isNotEmpty()) {
+                    Text(
+                        removeDesc,
+                        style = T.s13,
+                        color = p.ink2,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
                 if (removeError.isNotEmpty())
                     Notice(removeError, Modifier.padding(16.dp), NoticeTone.ERROR)
             } else if (mgmtHint.isNotEmpty()) {
@@ -387,11 +396,10 @@ internal fun ClientScreenContent(
             }
         }
     }
-    if (confirmRemove && vm.found) {
-        val (title, text) = removalDialog(vm.displayName, machine = false, copy = copy)
+    if (confirmRemove && vm.canRemove) {
         Alert(
-            title,
-            text,
+            uiText(vm.removeConfirmTitle).ifEmpty { copy(UiMessages.securityRemoveDeviceDeviceManagement()) },
+            uiText(vm.removeConfirmText),
             copy(UiMessages.commonRemove()),
             danger = true,
             onDismiss = { confirmRemove = false },
@@ -454,9 +462,3 @@ internal fun rememberDeviceActionState(
     }
     return busy to error
 }
-
-/** The one confirmation before removal: names the device and says what happens to it. */
-internal fun removalDialog(name: String, machine: Boolean, copy: io.github.lewin671.remoteagent.core.MessageResolver = ::sessionText): Pair<String, String> =
-    copy(UiMessages.projectsRemoveTitle((name).toString())) to
-        if (machine) copy(UiMessages.securityAndroidThisImmediatelyDisconnectsItAndRevokesAccessKeepingSessionsAnd())
-        else copy(UiMessages.securityAndroidThisDisconnectsItsLoginAndClearsPushSubscriptionsComputerSessions())

@@ -341,10 +341,14 @@ func buildHomeEmptyView(e *lists.HomeEmptyInfo, st *State) *corev1.HomeEmptyView
 		v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_LOADING
 		v.Message = text.Msg(text.KeyCommonLoading)
 	case lists.HomeEmptyNoMachines:
-		mgrName := ManagerNameText(st.State)
-		if !st.World.IsManager && hasReason(mgrName, st.World.ManagerName) {
+		if !st.World.IsManager {
 			v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER
-			v.Message = text.Msg(text.KeyHomeAddViaManager, reasonArg("name", mgrName, st.World.ManagerName))
+			mgrName := ManagerNameText(st.State)
+			if hasReason(mgrName, st.World.ManagerName) {
+				v.Message = text.Msg(text.KeyHomeAddViaManager, reasonArg("name", mgrName, st.World.ManagerName))
+			} else {
+				v.Message = text.Msg(text.KeyHomeAddViaManager, text.ArgText("name", text.Msg(text.KeySecurityClient)))
+			}
 		} else {
 			v.Kind = corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES
 			v.Command = "remote-agent account join"

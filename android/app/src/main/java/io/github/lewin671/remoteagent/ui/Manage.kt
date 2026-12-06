@@ -74,8 +74,18 @@ fun CoreProjectList(
 ) {
     val p = pal
     var search by remember { mutableStateOf(listing.searchQuery) }
+    val currentSearch by rememberUpdatedState(search)
+    val currentQuery by rememberUpdatedState(listing.searchQuery)
+    val currentOnSearch by rememberUpdatedState(onSearch)
     LaunchedEffect(listing.searchQuery) {
         if (listing.searchQuery.isEmpty() && search.isNotEmpty()) search = ""
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (currentSearch.isNotEmpty() || currentQuery.isNotEmpty()) {
+                currentOnSearch("")
+            }
+        }
     }
     @Composable
     fun Card(rows: List<@Composable () -> Unit>) = Column(

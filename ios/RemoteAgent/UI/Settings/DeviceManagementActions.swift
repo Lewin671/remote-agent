@@ -11,25 +11,32 @@ struct DeviceManagementActions: View {
     @State private var deleting = false
 
     var body: some View {
-        let settings = context.core.settings
-        let isManager = settings.security.isManager
-        let incomplete = !machine && context.core.devices.unfinishedPairings.contains(where: { $0.deviceID == id })
-        let present: Bool = if machine {
-            settings.machines.first(where: { $0.machineID == id })?.inDeviceDirectory ?? false
-        } else {
-            incomplete
-                || (context.core.clientDetail.deviceID == id
-                    ? context.core.clientDetail.found
-                    : context.core.devices.clients.contains(where: { $0.deviceID == id }))
-        }
+        let machineVM = machine && context.core.machineSettings.machineID == id ? context.core.machineSettings : nil
+        let mgmt = machineVM?.hasManagement == true ? machineVM?.management : nil
+        let clientVM = !machine && context.core.clientDetail.deviceID == id ? context.core.clientDetail : nil
+
+        let canRemove = machine ? (mgmt?.canRemove ?? false) : (clientVM?.canRemove ?? false)
+        let canRejoin = machine ? (mgmt?.canRejoin ?? false) : false
+        let canDeleteRecords = machine ? (mgmt?.canDeleteRecords ?? false) : false
+        let explanation = machine ? (mgmt?.explanationText.rendered() ?? "") : ""
+        let removeLabel = machine
+            ? L10n.settingsRemoveComputerEllipsis()
+            : (clientVM?.removeLabel.rendered().or(L10n.securityRemoveDevice()) ?? L10n.securityRemoveDevice())
+        let removeConfirmTitle = machine
+            ? (mgmt?.removeConfirmTitle.rendered().or(L10n.securityRemoveDeviceDeviceManagement()) ?? L10n.securityRemoveDeviceDeviceManagement())
+            : (clientVM?.removeConfirmTitle.rendered().or(L10n.securityRemoveDeviceDeviceManagement()) ?? L10n.securityRemoveDeviceDeviceManagement())
+        let removeConfirmText = machine
+            ? (mgmt?.removeConfirmText.rendered() ?? "")
+            : (clientVM?.removeConfirmText.rendered() ?? "")
+        let deleteConfirmTitle = mgmt?.deleteRecordsConfirmTitle.rendered().or(L10n.securityDeleteThisComputerSRecordsDeviceManagement())
+            ?? L10n.securityDeleteThisComputerSRecordsDeviceManagement()
+        let deleteConfirmText = mgmt?.deleteRecordsConfirmText.rendered().or(L10n.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe())
+            ?? L10n.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe()
+
         let detailAction: PBDeviceManagementActionState? = if machine {
-            (context.core.machineSettings.machineID == id && context.core.machineSettings.hasDeviceAction)
-                ? context.core.machineSettings.deviceAction
-                : nil
+            machineVM?.hasDeviceAction == true ? machineVM?.deviceAction : nil
         } else {
-            (context.core.clientDetail.deviceID == id && context.core.clientDetail.hasDeviceAction)
-                ? context.core.clientDetail.deviceAction
-                : nil
+            clientVM?.hasDeviceAction == true ? clientVM?.deviceAction : nil
         }
         let globalAction: PBDeviceManagementActionState? = context.core.devices.hasDeviceAction
             ? context.core.devices.deviceAction
@@ -47,40 +54,37 @@ struct DeviceManagementActions: View {
         } else {
             ""
         }
-        let addHint = settings.addDeviceHint.rendered().or(L10n.securityAddOnAuthority(name: settings.security.authorityName))
-        if isManager && id != context.me {
+        let hasActions = canRemove || canRejoin || canDeleteRecords
+        if hasActions {
             GroupCard {
-                if present {
-                    GRow(
-                        incomplete
-                            ? L10n.securityRemoveUnfinishedPairing()
-                            : (machine ? L10n.settingsRemoveComputerEllipsis() : L10n.securityRemoveDevice()),
-                        danger: true,
-                        enabled: !busy
-                    ) { removing = true }
-                } else if machine {
+                if canRemove {
+                    GRow(removeLabel, danger: true, enabled: !busy) { removing = true }
+                }
+                if canRejoin {
                     GRow(L10n.securityIosRejoinFromOriginalRecords(), chevron: true, enabled: !busy) {
                         nav.open(.addDevice(replacing: id))
                     }
+                }
+                if canDeleteRecords {
                     GRow(L10n.settingsDeleteComputerRecordsEllipsis(), danger: true, enabled: !busy) { deleting = true }
                 }
             }
-            if !errorText.isEmpty { GroupBanner(errorText, tone: .error) }
-            if !doneText.isEmpty { GroupBanner(doneText) }
-        } else if !isManager { GroupNote(addHint) }
+        } else if !explanation.isEmpty {
+            GroupNote(explanation)
+        }
+        if !errorText.isEmpty { GroupBanner(errorText, tone: .error) }
+        if !doneText.isEmpty { GroupBanner(doneText) }
         Color.clear.frame(height: 0)
             .task { await context.coreHost.openDevices() }
-            .confirm(isPresented: $removing, title: L10n.securityRemoveDeviceDeviceManagement(),
-                text: incomplete
-                    ? L10n.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()
-                    : L10n.securityIosAfterRemovalThisDeviceCanNoLongerOperateThe(),
+            .confirm(isPresented: $removing, title: removeConfirmTitle,
+                text: removeConfirmText,
                 confirm: L10n.commonRemove(), danger: true) {
                     let host = context.coreHost
                     let targetID = id
                     Task { await host.removeDevice(deviceID: targetID) }
                 }
-            .confirm(isPresented: $deleting, title: L10n.securityIosDeleteThisComputerSRecords(),
-                text: L10n.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe(),
+            .confirm(isPresented: $deleting, title: deleteConfirmTitle,
+                text: deleteConfirmText,
                 confirm: L10n.securityDeleteRecords(), danger: true) {
                     let host = context.coreHost
                     let targetID = id

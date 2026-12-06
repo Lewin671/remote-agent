@@ -65,6 +65,7 @@ fun HomeScreen() {
     val remote = LocalRemote.current
     val nav = LocalNav.current
     val vm by remote.homeView.collectAsState()
+    val settingsView by remote.settingsView.collectAsState()
     val connView by remote.coreHost.connectionView.collectAsState()
 
     var filterText by remember(vm.scopeKey) { mutableStateOf(vm.filterQuery) }
@@ -137,9 +138,27 @@ fun HomeScreen() {
             contentPadding = shellPadding(),
         ) {
             item(key = "headline") {
+                val clockWarning = uiText(vm.clockSkewBannerText)
+                val recoveryNotice = if (settingsView.isManager) uiText(settingsView.recoveryBannerText) else ""
                 Column {
                     if (hasHeadline) Headline(vm.headline) { details = true }
                     UpdateNotice(Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp)) { updating = true }
+                    if (clockWarning.isNotEmpty()) {
+                        Notice(
+                            clockWarning,
+                            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                            NoticeTone.WARN,
+                        )
+                    }
+                    if (recoveryNotice.isNotEmpty()) {
+                        Notice(
+                            recoveryNotice,
+                            Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp),
+                            NoticeTone.WARN,
+                            action = if (settingsView.recoveryPending) uiText(UiMessages.dockHandle()) else null,
+                            onAction = if (settingsView.recoveryPending) nav.recovery else null,
+                        )
+                    }
                     if (vm.canFilter) FilterField(
                         filterText,
                         { filterText = it; remote.coreHost.setHomeFilter(it) },
@@ -148,7 +167,6 @@ fun HomeScreen() {
                 }
             }
             item(key = "disk-reminders") {
-                val settingsView by LocalRemote.current.settingsView.collectAsState()
                 DiskReminderCards(settingsView.diskRemindersList)
             }
             val emptyKind = if (vm.hasEmpty()) vm.empty.kind else HomeEmptyKind.HOME_EMPTY_KIND_UNSPECIFIED

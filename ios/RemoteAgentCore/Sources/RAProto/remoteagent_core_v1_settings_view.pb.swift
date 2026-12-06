@@ -1232,6 +1232,38 @@ public struct PBClientRowView: @unchecked Sendable {
     set {_uniqueStorage()._iconKind = newValue}
   }
 
+  public var canRemove: Bool {
+    get {return _storage._canRemove}
+    set {_uniqueStorage()._canRemove = newValue}
+  }
+
+  public var removeLabel: PBCoreText {
+    get {return _storage._removeLabel ?? PBCoreText()}
+    set {_uniqueStorage()._removeLabel = newValue}
+  }
+  /// Returns true if `removeLabel` has been explicitly set.
+  public var hasRemoveLabel: Bool {return _storage._removeLabel != nil}
+  /// Clears the value of `removeLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveLabel() {_uniqueStorage()._removeLabel = nil}
+
+  public var removeConfirmTitle: PBCoreText {
+    get {return _storage._removeConfirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmTitle = newValue}
+  }
+  /// Returns true if `removeConfirmTitle` has been explicitly set.
+  public var hasRemoveConfirmTitle: Bool {return _storage._removeConfirmTitle != nil}
+  /// Clears the value of `removeConfirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmTitle() {_uniqueStorage()._removeConfirmTitle = nil}
+
+  public var removeConfirmText: PBCoreText {
+    get {return _storage._removeConfirmText ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmText = newValue}
+  }
+  /// Returns true if `removeConfirmText` has been explicitly set.
+  public var hasRemoveConfirmText: Bool {return _storage._removeConfirmText != nil}
+  /// Clears the value of `removeConfirmText`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmText() {_uniqueStorage()._removeConfirmText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2792,33 +2824,81 @@ public struct PBMachineProjectView: Sendable {
   fileprivate var _lastActiveText: PBCoreText? = nil
 }
 
-public struct PBMachineManagementActionsView: Sendable {
+public struct PBMachineManagementActionsView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var canRejoin: Bool = false
+  public var canRejoin: Bool {
+    get {return _storage._canRejoin}
+    set {_uniqueStorage()._canRejoin = newValue}
+  }
 
-  public var canDeleteRecords: Bool = false
+  public var canDeleteRecords: Bool {
+    get {return _storage._canDeleteRecords}
+    set {_uniqueStorage()._canDeleteRecords = newValue}
+  }
 
-  public var canRemove: Bool = false
+  public var canRemove: Bool {
+    get {return _storage._canRemove}
+    set {_uniqueStorage()._canRemove = newValue}
+  }
 
-  public var isAuthorityDevice: Bool = false
+  public var isAuthorityDevice: Bool {
+    get {return _storage._isAuthorityDevice}
+    set {_uniqueStorage()._isAuthorityDevice = newValue}
+  }
 
   public var explanationText: PBCoreText {
-    get {return _explanationText ?? PBCoreText()}
-    set {_explanationText = newValue}
+    get {return _storage._explanationText ?? PBCoreText()}
+    set {_uniqueStorage()._explanationText = newValue}
   }
   /// Returns true if `explanationText` has been explicitly set.
-  public var hasExplanationText: Bool {return self._explanationText != nil}
+  public var hasExplanationText: Bool {return _storage._explanationText != nil}
   /// Clears the value of `explanationText`. Subsequent reads from it will return its default value.
-  public mutating func clearExplanationText() {self._explanationText = nil}
+  public mutating func clearExplanationText() {_uniqueStorage()._explanationText = nil}
+
+  public var removeConfirmTitle: PBCoreText {
+    get {return _storage._removeConfirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmTitle = newValue}
+  }
+  /// Returns true if `removeConfirmTitle` has been explicitly set.
+  public var hasRemoveConfirmTitle: Bool {return _storage._removeConfirmTitle != nil}
+  /// Clears the value of `removeConfirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmTitle() {_uniqueStorage()._removeConfirmTitle = nil}
+
+  public var removeConfirmText: PBCoreText {
+    get {return _storage._removeConfirmText ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmText = newValue}
+  }
+  /// Returns true if `removeConfirmText` has been explicitly set.
+  public var hasRemoveConfirmText: Bool {return _storage._removeConfirmText != nil}
+  /// Clears the value of `removeConfirmText`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmText() {_uniqueStorage()._removeConfirmText = nil}
+
+  public var deleteRecordsConfirmTitle: PBCoreText {
+    get {return _storage._deleteRecordsConfirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._deleteRecordsConfirmTitle = newValue}
+  }
+  /// Returns true if `deleteRecordsConfirmTitle` has been explicitly set.
+  public var hasDeleteRecordsConfirmTitle: Bool {return _storage._deleteRecordsConfirmTitle != nil}
+  /// Clears the value of `deleteRecordsConfirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearDeleteRecordsConfirmTitle() {_uniqueStorage()._deleteRecordsConfirmTitle = nil}
+
+  public var deleteRecordsConfirmText: PBCoreText {
+    get {return _storage._deleteRecordsConfirmText ?? PBCoreText()}
+    set {_uniqueStorage()._deleteRecordsConfirmText = newValue}
+  }
+  /// Returns true if `deleteRecordsConfirmText` has been explicitly set.
+  public var hasDeleteRecordsConfirmText: Bool {return _storage._deleteRecordsConfirmText != nil}
+  /// Clears the value of `deleteRecordsConfirmText`. Subsequent reads from it will return its default value.
+  public mutating func clearDeleteRecordsConfirmText() {_uniqueStorage()._deleteRecordsConfirmText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _explanationText: PBCoreText? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 public struct PBMachineSettingsViewModel: @unchecked Sendable {
@@ -3335,6 +3415,15 @@ public struct PBDevicesViewModel: @unchecked Sendable {
   /// Clears the value of `deviceAction`. Subsequent reads from it will return its default value.
   public mutating func clearDeviceAction() {_uniqueStorage()._deviceAction = nil}
 
+  public var leaseEndText: PBCoreText {
+    get {return _storage._leaseEndText ?? PBCoreText()}
+    set {_uniqueStorage()._leaseEndText = newValue}
+  }
+  /// Returns true if `leaseEndText` has been explicitly set.
+  public var hasLeaseEndText: Bool {return _storage._leaseEndText != nil}
+  /// Clears the value of `leaseEndText`. Subsequent reads from it will return its default value.
+  public mutating func clearLeaseEndText() {_uniqueStorage()._leaseEndText = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3716,6 +3805,38 @@ public struct PBClientDetailViewModel: @unchecked Sendable {
     get {return _storage._renameSuccessSeq}
     set {_uniqueStorage()._renameSuccessSeq = newValue}
   }
+
+  public var pairingIncomplete: Bool {
+    get {return _storage._pairingIncomplete}
+    set {_uniqueStorage()._pairingIncomplete = newValue}
+  }
+
+  public var removeLabel: PBCoreText {
+    get {return _storage._removeLabel ?? PBCoreText()}
+    set {_uniqueStorage()._removeLabel = newValue}
+  }
+  /// Returns true if `removeLabel` has been explicitly set.
+  public var hasRemoveLabel: Bool {return _storage._removeLabel != nil}
+  /// Clears the value of `removeLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveLabel() {_uniqueStorage()._removeLabel = nil}
+
+  public var removeConfirmTitle: PBCoreText {
+    get {return _storage._removeConfirmTitle ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmTitle = newValue}
+  }
+  /// Returns true if `removeConfirmTitle` has been explicitly set.
+  public var hasRemoveConfirmTitle: Bool {return _storage._removeConfirmTitle != nil}
+  /// Clears the value of `removeConfirmTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmTitle() {_uniqueStorage()._removeConfirmTitle = nil}
+
+  public var removeConfirmText: PBCoreText {
+    get {return _storage._removeConfirmText ?? PBCoreText()}
+    set {_uniqueStorage()._removeConfirmText = newValue}
+  }
+  /// Returns true if `removeConfirmText` has been explicitly set.
+  public var hasRemoveConfirmText: Bool {return _storage._removeConfirmText != nil}
+  /// Clears the value of `removeConfirmText`. Subsequent reads from it will return its default value.
+  public mutating func clearRemoveConfirmText() {_uniqueStorage()._removeConfirmText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4845,7 +4966,7 @@ extension PBMachineListCardView: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}description\0\u{3}short_id\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}pairing_incomplete\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{1}kind\0\u{3}icon_kind\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{3}display_name\0\u{1}description\0\u{3}short_id\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}pairing_incomplete\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{1}kind\0\u{3}icon_kind\0\u{3}can_remove\0\u{3}remove_label\0\u{3}remove_confirm_title\0\u{3}remove_confirm_text\0")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
@@ -4861,6 +4982,10 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
     var _addedText: PBCoreText? = nil
     var _kind: PBDeviceKind = .unspecified
     var _iconKind: PBClientIconKind = .unspecified
+    var _canRemove: Bool = false
+    var _removeLabel: PBCoreText? = nil
+    var _removeConfirmTitle: PBCoreText? = nil
+    var _removeConfirmText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4884,6 +5009,10 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       _addedText = source._addedText
       _kind = source._kind
       _iconKind = source._iconKind
+      _canRemove = source._canRemove
+      _removeLabel = source._removeLabel
+      _removeConfirmTitle = source._removeConfirmTitle
+      _removeConfirmText = source._removeConfirmText
     }
   }
 
@@ -4915,6 +5044,10 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._addedText) }()
         case 12: try { try decoder.decodeSingularEnumField(value: &_storage._kind) }()
         case 13: try { try decoder.decodeSingularEnumField(value: &_storage._iconKind) }()
+        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._removeLabel) }()
+        case 16: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmTitle) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmText) }()
         default: break
         }
       }
@@ -4966,6 +5099,18 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
       if _storage._iconKind != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._iconKind, fieldNumber: 13)
       }
+      if _storage._canRemove != false {
+        try visitor.visitSingularBoolField(value: _storage._canRemove, fieldNumber: 14)
+      }
+      try { if let v = _storage._removeLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      } }()
+      try { if let v = _storage._removeConfirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 16)
+      } }()
+      try { if let v = _storage._removeConfirmText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4988,6 +5133,10 @@ extension PBClientRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
         if _storage._addedText != rhs_storage._addedText {return false}
         if _storage._kind != rhs_storage._kind {return false}
         if _storage._iconKind != rhs_storage._iconKind {return false}
+        if _storage._canRemove != rhs_storage._canRemove {return false}
+        if _storage._removeLabel != rhs_storage._removeLabel {return false}
+        if _storage._removeConfirmTitle != rhs_storage._removeConfirmTitle {return false}
+        if _storage._removeConfirmText != rhs_storage._removeConfirmText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -7493,53 +7642,125 @@ extension PBMachineProjectView: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
 
 extension PBMachineManagementActionsView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineManagementActionsView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_rejoin\0\u{3}can_delete_records\0\u{3}can_remove\0\u{3}is_authority_device\0\u{3}explanation_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}can_rejoin\0\u{3}can_delete_records\0\u{3}can_remove\0\u{3}is_authority_device\0\u{3}explanation_text\0\u{3}remove_confirm_title\0\u{3}remove_confirm_text\0\u{3}delete_records_confirm_title\0\u{3}delete_records_confirm_text\0")
+
+  fileprivate class _StorageClass {
+    var _canRejoin: Bool = false
+    var _canDeleteRecords: Bool = false
+    var _canRemove: Bool = false
+    var _isAuthorityDevice: Bool = false
+    var _explanationText: PBCoreText? = nil
+    var _removeConfirmTitle: PBCoreText? = nil
+    var _removeConfirmText: PBCoreText? = nil
+    var _deleteRecordsConfirmTitle: PBCoreText? = nil
+    var _deleteRecordsConfirmText: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _canRejoin = source._canRejoin
+      _canDeleteRecords = source._canDeleteRecords
+      _canRemove = source._canRemove
+      _isAuthorityDevice = source._isAuthorityDevice
+      _explanationText = source._explanationText
+      _removeConfirmTitle = source._removeConfirmTitle
+      _removeConfirmText = source._removeConfirmText
+      _deleteRecordsConfirmTitle = source._deleteRecordsConfirmTitle
+      _deleteRecordsConfirmText = source._deleteRecordsConfirmText
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularBoolField(value: &self.canRejoin) }()
-      case 2: try { try decoder.decodeSingularBoolField(value: &self.canDeleteRecords) }()
-      case 3: try { try decoder.decodeSingularBoolField(value: &self.canRemove) }()
-      case 4: try { try decoder.decodeSingularBoolField(value: &self.isAuthorityDevice) }()
-      case 5: try { try decoder.decodeSingularMessageField(value: &self._explanationText) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._canRejoin) }()
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._canDeleteRecords) }()
+        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._canRemove) }()
+        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._isAuthorityDevice) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._explanationText) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmTitle) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmText) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._deleteRecordsConfirmTitle) }()
+        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._deleteRecordsConfirmText) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if self.canRejoin != false {
-      try visitor.visitSingularBoolField(value: self.canRejoin, fieldNumber: 1)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._canRejoin != false {
+        try visitor.visitSingularBoolField(value: _storage._canRejoin, fieldNumber: 1)
+      }
+      if _storage._canDeleteRecords != false {
+        try visitor.visitSingularBoolField(value: _storage._canDeleteRecords, fieldNumber: 2)
+      }
+      if _storage._canRemove != false {
+        try visitor.visitSingularBoolField(value: _storage._canRemove, fieldNumber: 3)
+      }
+      if _storage._isAuthorityDevice != false {
+        try visitor.visitSingularBoolField(value: _storage._isAuthorityDevice, fieldNumber: 4)
+      }
+      try { if let v = _storage._explanationText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._removeConfirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      try { if let v = _storage._removeConfirmText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      try { if let v = _storage._deleteRecordsConfirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
+      try { if let v = _storage._deleteRecordsConfirmText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
     }
-    if self.canDeleteRecords != false {
-      try visitor.visitSingularBoolField(value: self.canDeleteRecords, fieldNumber: 2)
-    }
-    if self.canRemove != false {
-      try visitor.visitSingularBoolField(value: self.canRemove, fieldNumber: 3)
-    }
-    if self.isAuthorityDevice != false {
-      try visitor.visitSingularBoolField(value: self.isAuthorityDevice, fieldNumber: 4)
-    }
-    try { if let v = self._explanationText {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
-    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBMachineManagementActionsView, rhs: PBMachineManagementActionsView) -> Bool {
-    if lhs.canRejoin != rhs.canRejoin {return false}
-    if lhs.canDeleteRecords != rhs.canDeleteRecords {return false}
-    if lhs.canRemove != rhs.canRemove {return false}
-    if lhs.isAuthorityDevice != rhs.isAuthorityDevice {return false}
-    if lhs._explanationText != rhs._explanationText {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._canRejoin != rhs_storage._canRejoin {return false}
+        if _storage._canDeleteRecords != rhs_storage._canDeleteRecords {return false}
+        if _storage._canRemove != rhs_storage._canRemove {return false}
+        if _storage._isAuthorityDevice != rhs_storage._isAuthorityDevice {return false}
+        if _storage._explanationText != rhs_storage._explanationText {return false}
+        if _storage._removeConfirmTitle != rhs_storage._removeConfirmTitle {return false}
+        if _storage._removeConfirmText != rhs_storage._removeConfirmText {return false}
+        if _storage._deleteRecordsConfirmTitle != rhs_storage._deleteRecordsConfirmTitle {return false}
+        if _storage._deleteRecordsConfirmText != rhs_storage._deleteRecordsConfirmText {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -8068,7 +8289,7 @@ extension PBDevicesScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DevicesViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{3}device_action\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}is_manager\0\u{1}online\0\u{1}unlinked\0\u{3}authority_device_id\0\u{3}authority_name\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{1}computers\0\u{1}clients\0\u{3}unfinished_pairings\0\u{3}error_text\0\u{3}machines_loading\0\u{3}empty_computers_text\0\u{3}client_count_text\0\u{3}clock_skewed\0\u{3}recovery_pending\0\u{3}lease_end_ms\0\u{3}load_failed\0\u{3}device_action\0\u{3}lease_end_text\0")
 
   fileprivate class _StorageClass {
     var _isManager: Bool = false
@@ -8090,6 +8311,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     var _leaseEndMs: Int64 = 0
     var _loadFailed: Bool = false
     var _deviceAction: PBDeviceManagementActionState? = nil
+    var _leaseEndText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8119,6 +8341,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       _leaseEndMs = source._leaseEndMs
       _loadFailed = source._loadFailed
       _deviceAction = source._deviceAction
+      _leaseEndText = source._leaseEndText
     }
   }
 
@@ -8156,6 +8379,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         case 17: try { try decoder.decodeSingularInt64Field(value: &_storage._leaseEndMs) }()
         case 18: try { try decoder.decodeSingularBoolField(value: &_storage._loadFailed) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
+        case 20: try { try decoder.decodeSingularMessageField(value: &_storage._leaseEndText) }()
         default: break
         }
       }
@@ -8225,6 +8449,9 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
       try { if let v = _storage._deviceAction {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       } }()
+      try { if let v = _storage._leaseEndText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 20)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8253,6 +8480,7 @@ extension PBDevicesViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if _storage._leaseEndMs != rhs_storage._leaseEndMs {return false}
         if _storage._loadFailed != rhs_storage._loadFailed {return false}
         if _storage._deviceAction != rhs_storage._deviceAction {return false}
+        if _storage._leaseEndText != rhs_storage._leaseEndText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -8661,7 +8889,7 @@ extension PBClientDetailScreenRequest: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ClientDetailViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{3}can_remove\0\u{3}management_hint\0\u{3}device_action\0\u{3}rename_success_seq\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}device_id\0\u{1}found\0\u{3}is_self\0\u{3}is_authority\0\u{1}member\0\u{3}display_name\0\u{3}custom_name\0\u{3}default_name\0\u{1}description\0\u{3}short_id\0\u{3}role_label\0\u{3}last_used_text\0\u{3}added_text\0\u{3}can_rename\0\u{3}max_name_length\0\u{3}can_restore_default\0\u{3}rename_saving\0\u{3}rename_error\0\u{3}show_exit_action\0\u{3}can_remove\0\u{3}management_hint\0\u{3}device_action\0\u{3}rename_success_seq\0\u{3}pairing_incomplete\0\u{3}remove_label\0\u{3}remove_confirm_title\0\u{3}remove_confirm_text\0")
 
   fileprivate class _StorageClass {
     var _deviceID: String = String()
@@ -8687,6 +8915,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _managementHint: PBCoreText? = nil
     var _deviceAction: PBDeviceManagementActionState? = nil
     var _renameSuccessSeq: UInt64 = 0
+    var _pairingIncomplete: Bool = false
+    var _removeLabel: PBCoreText? = nil
+    var _removeConfirmTitle: PBCoreText? = nil
+    var _removeConfirmText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8720,6 +8952,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       _managementHint = source._managementHint
       _deviceAction = source._deviceAction
       _renameSuccessSeq = source._renameSuccessSeq
+      _pairingIncomplete = source._pairingIncomplete
+      _removeLabel = source._removeLabel
+      _removeConfirmTitle = source._removeConfirmTitle
+      _removeConfirmText = source._removeConfirmText
     }
   }
 
@@ -8761,6 +8997,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._managementHint) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._deviceAction) }()
         case 23: try { try decoder.decodeSingularUInt64Field(value: &_storage._renameSuccessSeq) }()
+        case 24: try { try decoder.decodeSingularBoolField(value: &_storage._pairingIncomplete) }()
+        case 25: try { try decoder.decodeSingularMessageField(value: &_storage._removeLabel) }()
+        case 26: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmTitle) }()
+        case 27: try { try decoder.decodeSingularMessageField(value: &_storage._removeConfirmText) }()
         default: break
         }
       }
@@ -8842,6 +9082,18 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._renameSuccessSeq != 0 {
         try visitor.visitSingularUInt64Field(value: _storage._renameSuccessSeq, fieldNumber: 23)
       }
+      if _storage._pairingIncomplete != false {
+        try visitor.visitSingularBoolField(value: _storage._pairingIncomplete, fieldNumber: 24)
+      }
+      try { if let v = _storage._removeLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
+      } }()
+      try { if let v = _storage._removeConfirmTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 26)
+      } }()
+      try { if let v = _storage._removeConfirmText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8874,6 +9126,10 @@ extension PBClientDetailViewModel: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._managementHint != rhs_storage._managementHint {return false}
         if _storage._deviceAction != rhs_storage._deviceAction {return false}
         if _storage._renameSuccessSeq != rhs_storage._renameSuccessSeq {return false}
+        if _storage._pairingIncomplete != rhs_storage._pairingIncomplete {return false}
+        if _storage._removeLabel != rhs_storage._removeLabel {return false}
+        if _storage._removeConfirmTitle != rhs_storage._removeConfirmTitle {return false}
+        if _storage._removeConfirmText != rhs_storage._removeConfirmText {return false}
         return true
       }
       if !storagesAreEqual {return false}

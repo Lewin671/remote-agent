@@ -44,4 +44,48 @@ public interface MachineManagementActionsViewOrBuilder extends
    * @return The explanationText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getExplanationText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   * @return Whether the removeConfirmTitle field is set.
+   */
+  boolean hasRemoveConfirmTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   * @return The removeConfirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   * @return Whether the removeConfirmText field is set.
+   */
+  boolean hasRemoveConfirmText();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   * @return The removeConfirmText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   * @return Whether the deleteRecordsConfirmTitle field is set.
+   */
+  boolean hasDeleteRecordsConfirmTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   * @return The deleteRecordsConfirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   * @return Whether the deleteRecordsConfirmText field is set.
+   */
+  boolean hasDeleteRecordsConfirmText();
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   * @return The deleteRecordsConfirmText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmText();
 }

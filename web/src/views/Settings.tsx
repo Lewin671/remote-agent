@@ -44,7 +44,6 @@ import type { Remote } from "../remote";
 import { DeviceActions } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
 import { LeaveAlert } from "./Security";
-import { RecoveryNotice } from "./authority-notice";
 import { applyUpdate, useUpdate } from "../update";
 import {
   Banner,
@@ -230,7 +229,6 @@ export function SettingsScreenView({
   onOpenConnCheck,
   onOpenLeave,
   syncEffectsSlot,
-  recoverySlot,
   overlaysSlot,
 }: {
   vm: SettingsViewModel;
@@ -247,7 +245,6 @@ export function SettingsScreenView({
   onOpenConnCheck?: () => void;
   onOpenLeave?: () => void;
   syncEffectsSlot?: ReactNode;
-  recoverySlot?: ReactNode;
   overlaysSlot?: ReactNode;
 }) {
   const notifSummary = renderText(vm.notifications?.summaryText);
@@ -256,6 +253,9 @@ export function SettingsScreenView({
   const secSummary = renderText(vm.security?.summaryText);
   const machineCount = renderText(vm.machineCountText);
   const addHint = renderText(vm.addDeviceHint);
+  const recoveryBanner = renderText(vm.recoveryBannerText);
+  const clockSkewBanner = vm.clockSkewed ? renderText(vm.clockSkewBannerText) : "";
+  const unlinkedBanner = vm.unlinked ? renderText(vm.unlinkedBannerText) : "";
 
   const hasUpdate = vm.update?.hasUpdate || updateState === "ready";
   const checking = vm.update?.checking || updateState === "checking";
@@ -278,14 +278,22 @@ export function SettingsScreenView({
       )}
       <div className="large"><h3>{l10n.t("common.settings")}</h3></div>
 
-      {(recoverySlot || (vm.clockSkewed && renderText(vm.clockSkewBannerText)) || (vm.unlinked && renderText(vm.unlinkedBannerText))) && (
+      {(recoveryBanner || clockSkewBanner || unlinkedBanner) && (
         <div className="set-banners">
-          {recoverySlot}
-          {vm.clockSkewed && renderText(vm.clockSkewBannerText) && (
-            <Banner kind="warn">{renderText(vm.clockSkewBannerText)}</Banner>
+          {recoveryBanner && (
+            <Banner
+              kind="warn"
+              action={vm.recoveryPending && vm.isManager ? l10n.t("dock.handle") : undefined}
+              onAction={vm.recoveryPending && vm.isManager ? () => go("settings/security") : undefined}
+            >
+              {recoveryBanner}
+            </Banner>
           )}
-          {vm.unlinked && renderText(vm.unlinkedBannerText) && (
-            <Banner kind="warn">{renderText(vm.unlinkedBannerText)}</Banner>
+          {clockSkewBanner && (
+            <Banner kind="warn">{clockSkewBanner}</Banner>
+          )}
+          {unlinkedBanner && (
+            <Banner kind="warn">{unlinkedBanner}</Banner>
           )}
         </div>
       )}
@@ -455,7 +463,6 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       onOpenConnCheck={() => setChecking(true)}
       onOpenLeave={() => setLeaving(true)}
       syncEffectsSlot={<SyncClientEffects remote={remote} />}
-      recoverySlot={<RecoveryNotice remote={remote} go={go} />}
       overlaysSlot={
         <>
           {leaving && <LeaveAlert remote={remote} onCancel={() => setLeaving(false)} />}
@@ -783,7 +790,7 @@ export function ClientsPage({
                 <span className="v warn-txt">{l10n.t("settings.clients_pairing_incomplete_badge")}</span>
               </div>
             </div>
-            <DeviceActions remote={remote} id={d.deviceId} incomplete />
+            {d.canRemove && <DeviceActions remote={remote} id={d.deviceId} />}
           </div>
         );
       })}

@@ -22,7 +22,6 @@ struct ClientScreen: View {
     var body: some View {
         let vm = context.core.clientDetail
         let online = context.core.settings.online
-        let incomplete = context.core.devices.unfinishedPairings.contains(where: { $0.deviceID == id })
         let renameMatches = vm.deviceID == id
         let renameSaving = renameMatches && vm.renameSaving
         let renameErr = (renameMatches && !renameSaving) ? vm.renameError.rendered() : ""
@@ -37,7 +36,7 @@ struct ClientScreen: View {
         }
         .navBar(
             vm.displayName,
-            subtitle: !vm.found ? nil : (vm.isSelf ? L10n.settingsIosCurrentClient() : (incomplete ? L10n.settingsUnfinishedPairing() : L10n.settingsPairedClient()))
+            subtitle: !vm.found ? nil : vm.roleLabel.rendered()
         )
         .task(id: id) {
             await context.coreHost.openClientDetail(deviceID: id)

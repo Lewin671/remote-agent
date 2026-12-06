@@ -870,6 +870,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		st.RememberedScope = &target
 		// A new scope starts from the first page of ended sessions.
 		c.m.homeEndedLimit = 0
+		c.clearProjectSearch(ctx)
 		tok := lists.EncodeScope(target, c.m.sync.ScopeHMACKey())
 		if tok != "" {
 			st.RememberedScopeToken = tok
@@ -934,7 +935,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		c.handleHomeAbandonAttention(ctx, k.HomeAbandonAttention)
 
 	case *corev1.NavigationEvent_ProjectSetSearch:
-		if k.ProjectSetSearch != nil {
+		if k.ProjectSetSearch != nil && st.ProjectSearch != k.ProjectSetSearch.Query {
 			st.ProjectSearch = k.ProjectSetSearch.Query
 			c.m.stateDirty |= domProjectSearch
 		}
@@ -980,6 +981,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 			if lists.IsHidden(st.World.Prefs, k.ProjectAdd.Path) {
 				c.m.sync.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{Kind: lists.PrefsOpUnhide, Path: k.ProjectAdd.Path}, false, "")
 			}
+			c.clearProjectSearch(ctx)
 			if op := lists.PlanAddProject(&st.World, machID, k.ProjectAdd.Path); op != nil && op.Kind != lists.PrefsOpUnhide {
 				c.m.sync.EnqueuePrefsOp(ctx, op, false, "")
 			}
@@ -1088,6 +1090,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 
 	case *corev1.NavigationEvent_NewSessionOpen:
 		if k.NewSessionOpen != nil {
+			c.clearProjectSearch(ctx)
 			if k.NewSessionOpen.ProjectKey != "" {
 				st.StandaloneProjectKey = k.NewSessionOpen.ProjectKey
 			}
@@ -1114,6 +1117,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 		}
 
 	case *corev1.NavigationEvent_NewSessionClose:
+		c.clearProjectSearch(ctx)
 		if k.NewSessionClose != nil && k.NewSessionClose.ProjectKey != "" &&
 			k.NewSessionClose.ProjectKey == c.m.activeNewSessionPagingKey {
 			c.m.activeNewSessionPagingKey = ""
@@ -1121,6 +1125,7 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 
 	case *corev1.NavigationEvent_NewSessionSelectProject:
 		if k.NewSessionSelectProject != nil && k.NewSessionSelectProject.ProjectKey != "" {
+			c.clearProjectSearch(ctx)
 			st.StandaloneProjectKey = k.NewSessionSelectProject.ProjectKey
 			d := c.m.ensureDraft(st.StandaloneProjectKey)
 			psr := c.m.resolveDraftConfig(st.StandaloneProjectKey, d)
@@ -1323,6 +1328,13 @@ func (c *Core) dispatchNavigationUI(ctx *sync.StepContext, ev *corev1.Navigation
 	}
 
 	return effects
+}
+
+func (c *Core) clearProjectSearch(ctx *sync.StepContext) {
+	if c.m.state.ProjectSearch != "" {
+		c.m.state.ProjectSearch = ""
+		c.m.stateDirty |= domProjectSearch
+	}
 }
 
 func (c *Core) submitListDirs(ctx *sync.StepContext, pickerKey, machineID, dirPath string) {

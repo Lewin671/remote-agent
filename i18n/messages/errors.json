@@ -974,20 +974,6 @@
     "zh-CN": "server 地址无效"
   },
   {
-    "en": "Recovery request state may be out of date. Connect to the server and verify again.",
-    "key": "errors.ios_recovery_request_state_may_be_out_of_date_connect",
-    "notes": "iOS HomeScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "恢复申请状态可能过期，请连接服务器后重新核实。"
-  },
-  {
     "en": "Secure connection failed: {value}",
     "key": "errors.ios_secure_connection_failed",
     "notes": "iOS Api.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 why；用户内容和系统/CLI 原文不翻译。",

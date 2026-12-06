@@ -310,8 +310,6 @@ struct EmergencyRecoveryScreen: View {
             let hint = rec.statusHintText.rendered()
             if !hint.isEmpty {
                 GroupNote(hint)
-            } else if rec.readyMs > 0 {
-                GroupNote(L10n.securityIosCanTakeEffectAt(value: String(describing: securityTime(UInt64(max(0, rec.readyMs))))))
             }
             GroupNote(L10n.securityIosWaitingForThe48HourRecoveryWindowTheCurrent())
             if rec.canSubmitOrRefresh {

@@ -792,6 +792,7 @@ fun NewScheduleScreen(session: String) {
         ScheduleEditorContent(
             vm, home.sidebarProjects, dirPicker, { ConnBanner(connView) }, ::close,
             { remote.coreHost.openDirPicker(SCHEDULE_FORM_PICKER_KEY, forNewTask = false) }, { remote.coreHost.closeDirPicker(SCHEDULE_FORM_PICKER_KEY) }, remote.coreHost::sendSchedules,
+            onSearchProjects = { remote.coreHost.setProjectSearch(it) },
         )
     }
     if (session.isEmpty()) content() else Sheet(::close, scroll = false) { Box(Modifier.fillMaxHeight(.9f)) { content() } }
@@ -807,6 +808,7 @@ internal fun ScheduleEditorContent(
     onOpenDirPicker: () -> Unit = {},
     onCloseDirPicker: () -> Unit = {},
     onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit = {},
+    onSearchProjects: (String) -> Unit = {},
 ) {
     val copy = uiText()
     val current = vm.mode == ScheduleFormMode.SCHEDULE_FORM_MODE_CREATE_FOR_SESSION
@@ -879,8 +881,8 @@ internal fun ScheduleEditorContent(
         close = { onEvent { setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(vm.formKey).setResetDraft(true)) }; timeOpen = false })
     if (pickProject) Sheet({ pickProject = false }) {
         SheetHead(copy(UiMessages.projectsChoose()), copy(UiMessages.commonCancel()), { pickProject = false })
-        if (sidebarProjects.pinnedCount + sidebarProjects.othersCount > 0 || vm.projectChoicesCount == 0) {
-            CoreProjectList(sidebarProjects, onSearch = {}, onNew = { onOpenDirPicker(); pickProject = false; pickDirectory = true }) { pr ->
+        if (sidebarProjects.searching || sidebarProjects.pinnedCount + sidebarProjects.othersCount > 0 || vm.projectChoicesCount == 0) {
+            CoreProjectList(sidebarProjects, onSearch = onSearchProjects, onNew = { onOpenDirPicker(); pickProject = false; pickDirectory = true }) { pr ->
                 CoreProjectRow(pr, retryEnabled = false, onClick = {
                     onEvent { setScheduleFormSelectProject(ScheduleFormSelectProjectAction.newBuilder().setFormKey(vm.formKey).setProjectKey(pr.key)) }
                     pickProject = false

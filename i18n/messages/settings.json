@@ -1266,20 +1266,6 @@
     }
   },
   {
-    "key": "settings.ios_current_client",
-    "zh-CN": "当前客户端",
-    "en": "Current client",
-    "notes": "iOS ClientScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.ios_default_model_for_new_sessions",
     "zh-CN": "{value} · 新会话默认模型",
     "en": "{value} · Default model for new sessions",

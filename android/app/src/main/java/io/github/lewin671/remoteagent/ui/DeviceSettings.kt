@@ -458,7 +458,7 @@ internal fun DeviceScreenContent(
                         GRow(
                             copy(UiMessages.settingsAndroidRejoinThisComputerAndResumeSessions()),
                             onClick = onRejoin,
-                            enabled = !actionBusy && vm.appOnline,
+                            enabled = !actionBusy,
                         )
                     },
                 )
@@ -483,7 +483,7 @@ internal fun DeviceScreenContent(
                             copy(UiMessages.settingsRemoveComputerEllipsis()),
                             onClick = { confirmRemove = true },
                             danger = true,
-                            enabled = !actionBusy && vm.appOnline,
+                            enabled = !actionBusy,
                         )
                     },
                 )
@@ -499,11 +499,10 @@ internal fun DeviceScreenContent(
         }
     }
 
-    if (confirmRemove && vm.member) {
-        val (titleText, text) = removalDialog(title, machine = true, copy = copy)
+    if (confirmRemove && vm.management.canRemove) {
         Alert(
-            titleText,
-            text,
+            uiText(vm.management.removeConfirmTitle).ifEmpty { copy(UiMessages.securityRemoveDeviceDeviceManagement()) },
+            uiText(vm.management.removeConfirmText),
             uiText(UiMessages.commonRemove()),
             danger = true,
             onDismiss = { confirmRemove = false },
@@ -514,8 +513,8 @@ internal fun DeviceScreenContent(
     }
     if (confirmDeleteRecords && vm.management.canDeleteRecords) {
         Alert(
-            copy(UiMessages.securityDeleteThisComputerSRecordsDeviceManagement()),
-            copy(UiMessages.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe()),
+            uiText(vm.management.deleteRecordsConfirmTitle).ifEmpty { copy(UiMessages.securityDeleteThisComputerSRecordsDeviceManagement()) },
+            uiText(vm.management.deleteRecordsConfirmText).ifEmpty { copy(UiMessages.securityThisPermanentlyDeletesSessionsEventsAndImagesOnThe()) },
             copy(UiMessages.securityDeleteRecords()),
             danger = true,
             onDismiss = { confirmDeleteRecords = false },

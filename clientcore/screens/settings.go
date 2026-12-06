@@ -457,12 +457,32 @@ func ClassifyClientIcon(kind v1.DeviceKind, platform, description string) corev1
 	return corev1.ClientIconKind_CLIENT_ICON_KIND_PHONE
 }
 
+func removeConfirmTitle(name string) *corev1.Text {
+	if strings.TrimSpace(name) != "" {
+		return text.Msg(text.KeyProjectsRemoveTitle, text.Str("name", name))
+	}
+	return text.Msg(text.KeySecurityRemoveDeviceDeviceManagement)
+}
+
+func clientRemoveTexts(name string, incomplete bool) (label, confirmTitle, confirmText *corev1.Text) {
+	if incomplete {
+		return text.Msg(text.KeySecurityRemoveUnfinishedPairing),
+			text.Msg(text.KeySecurityRemoveDeviceDeviceManagement),
+			text.Msg(text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode)
+	}
+	return text.Msg(text.KeySecurityRemoveDevice),
+		removeConfirmTitle(name),
+		text.Msg(text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe)
+}
+
 func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.ClientRowView, unfinished []*corev1.ClientRowView) {
 	if syncView == nil {
 		syncView = &world.SyncState{}
 	}
 	selfID := syncView.SelfDeviceID
 	authID := syncView.AuthorityDeviceID
+	isMgr := syncView.IsManager || st.World.IsManager
+	online := st.World.Connection == lists.ConnConnected
 	sorted := machine.SortClients(syncView.Devices, selfID)
 
 	for _, d := range sorted {
@@ -481,6 +501,8 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 			role = text.Msg(text.KeySettingsCurrent)
 		case isAuth:
 			role = text.Msg(text.KeySettingsManagingClient)
+		case incomplete:
+			role = text.Msg(text.KeySettingsUnfinishedPairing)
 		default:
 			role = text.Msg(text.KeySettingsPairedClient)
 		}
@@ -500,20 +522,29 @@ func buildClientRows(st *State, syncView *world.SyncState) (rows []*corev1.Clien
 		if d.Meta != nil {
 			plat = d.Meta.Platform
 		}
+		canRemove := isMgr && !isSelf && !isAuth && online && (member || incomplete)
+		var remLabel, remTitle, remText *corev1.Text
+		if canRemove {
+			remLabel, remTitle, remText = clientRemoveTexts(name, incomplete)
+		}
 		row := &corev1.ClientRowView{
-			DeviceId:          d.DeviceID,
-			DisplayName:       name,
-			Description:       desc,
-			ShortId:           machine.ShortID(d.DeviceID),
-			IsSelf:            isSelf,
-			IsAuthority:       isAuth,
-			Member:            member,
-			PairingIncomplete: incomplete,
-			RoleLabel:         role,
-			LastUsedText:      lastUsed,
-			AddedText:         formatCalendarDay(d.CreatedMs, st.Cal),
-			Kind:              d.Kind,
-			IconKind:          ClassifyClientIcon(d.Kind, plat, desc),
+			DeviceId:           d.DeviceID,
+			DisplayName:        name,
+			Description:        desc,
+			ShortId:            machine.ShortID(d.DeviceID),
+			IsSelf:             isSelf,
+			IsAuthority:        isAuth,
+			Member:             member,
+			PairingIncomplete:  incomplete,
+			RoleLabel:          role,
+			LastUsedText:       lastUsed,
+			AddedText:          formatCalendarDay(d.CreatedMs, st.Cal),
+			Kind:               d.Kind,
+			IconKind:           ClassifyClientIcon(d.Kind, plat, desc),
+			CanRemove:          canRemove,
+			RemoveLabel:        remLabel,
+			RemoveConfirmTitle: remTitle,
+			RemoveConfirmText:  remText,
 		}
 		if incomplete {
 			unfinished = append(unfinished, row)
@@ -821,7 +852,9 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		vm.UnlinkedBannerText = text.Msg(text.KeySettingsThisDeviceWasRemovedFromTheAccount)
 	}
 	if vm.RecoveryPending {
-		vm.RecoveryBannerText = buildRecoveryBannerText(isMgr, 0)
+		vm.RecoveryBannerText = buildRecoveryBannerText(isMgr, syncView.RecoveryReadyMs)
+	} else if isMgr && syncView.RecoveryStatusStale {
+		vm.RecoveryBannerText = text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd)
 	}
 	if len(vm.Machines) > 2 {
 		vm.MachineCountText = text.Msg(text.KeySettingsMachineCount, text.Int("count", int64(len(vm.Machines))))
@@ -1258,14 +1291,27 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	vm.Management = &corev1.MachineManagementActionsView{
 		IsAuthorityDevice: isAuth,
 		CanRejoin:         !vm.Member && isMgr && onlineWorld,
-		CanDeleteRecords:  !vm.Member && isMgr && !inDeviceDir,
+		CanDeleteRecords:  !vm.Member && isMgr && !inDeviceDir && onlineWorld,
 		CanRemove:         vm.Member && isMgr && !isAuth && onlineWorld,
+	}
+	if vm.Management.CanRemove {
+		vm.Management.RemoveConfirmTitle = removeConfirmTitle(vm.Name)
+		vm.Management.RemoveConfirmText = text.Msg(text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe)
+	}
+	if vm.Management.CanDeleteRecords {
+		vm.Management.DeleteRecordsConfirmTitle = text.Msg(text.KeySecurityDeleteThisComputerSRecordsDeviceManagement)
+		vm.Management.DeleteRecordsConfirmText = text.Msg(text.KeySecurityThisPermanentlyDeletesSessionsEventsAndImagesOnThe)
 	}
 	if isAuth {
 		vm.Management.ExplanationText = text.Msg(text.KeySecurityThisDeviceManagesTheAccount)
+	} else if isMgr && !onlineWorld {
+		// The remove/rejoin/delete actions are hidden while offline; say why.
+		vm.Management.ExplanationText = text.Msg(text.KeyProjectsConnectToEdit)
 	} else if !isMgr {
 		if authName := machine.AuthorityName(syncView, st.World.Machines); authName != "" {
 			vm.Management.ExplanationText = text.Msg(text.KeySettingsRemoveNonAuthorityFooter, text.Str("name", authName))
+		} else {
+			vm.Management.ExplanationText = text.Msg(text.KeySettingsRemoveNonAuthorityFooter, text.ArgText("name", text.Msg(text.KeySecurityClient)))
 		}
 	}
 	return vm
@@ -1562,6 +1608,9 @@ func BuildDevices(st *State, syncView *world.SyncState, extra *SettingsExtra) *c
 		LeaseEndMs:         syncView.LeaseEndMs,
 		LoadFailed:         syncView.DevicesLoadFailed,
 	}
+	if syncView.LeaseEndMs > 0 {
+		vm.LeaseEndText = text.Time(syncView.LeaseEndMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME)
+	}
 	if len(clients) > 0 {
 		vm.ClientCountText = text.Msg(text.KeySettingsClientsCount, text.Int("count", int64(len(clients))))
 	}
@@ -1627,6 +1676,8 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 
 	vm.Found = true
 	vm.Member = dev.Trusted || vm.IsSelf || vm.IsAuthority
+	incomplete := ((vm.Member && !dev.Registered) || (syncView.SecurityLoaded && !dev.Trusted)) && !vm.IsSelf && !vm.IsAuthority
+	vm.PairingIncomplete = incomplete
 	vm.DefaultName = machine.DefaultClientName(dev)
 	if dev.Meta != nil {
 		vm.CustomName = dev.Meta.Name
@@ -1646,6 +1697,8 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 	} else {
 		if vm.IsAuthority {
 			vm.RoleLabel = text.Msg(text.KeySettingsManagingClient)
+		} else if incomplete {
+			vm.RoleLabel = text.Msg(text.KeySettingsUnfinishedPairing)
 		} else {
 			vm.RoleLabel = text.Msg(text.KeySettingsPairedClient)
 		}
@@ -1654,12 +1707,25 @@ func BuildClientDetail(st *State, syncView *world.SyncState, extra *SettingsExtr
 		} else {
 			vm.LastUsedText = formatRelativeTime(dev.LastSeenMs, st.Cal)
 		}
-		vm.ManagementHint = text.Msg(text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice)
+		if !isMgr {
+			if authName := machine.AuthorityName(syncView, st.World.Machines); authName != "" {
+				vm.ManagementHint = text.Msg(text.KeySecurityManageOnAuthority, text.Str("name", authName))
+			} else {
+				vm.ManagementHint = text.Msg(text.KeySecurityManageOnAuthority, text.ArgText("name", text.Msg(text.KeySecurityClient)))
+			}
+		} else if vm.IsAuthority {
+			vm.ManagementHint = text.Msg(text.KeySecurityTheManagingClientCannotBeRemovedDirectlyTransferManagement)
+		} else {
+			vm.ManagementHint = text.Msg(text.KeySettingsSetTheNameAndNotificationPreferencesOnThatDevice)
+		}
 	}
 
 	vm.AddedText = formatCalendarDay(dev.CreatedMs, st.Cal)
 	vm.CanRename = vm.IsSelf && online && vm.Member
 	vm.CanRestoreDefault = vm.CanRename && strings.TrimSpace(vm.CustomName) != ""
-	vm.CanRemove = isMgr && !vm.IsSelf && !vm.IsAuthority && online && vm.Member
+	vm.CanRemove = isMgr && !vm.IsSelf && !vm.IsAuthority && online && (vm.Member || incomplete)
+	if vm.CanRemove {
+		vm.RemoveLabel, vm.RemoveConfirmTitle, vm.RemoveConfirmText = clientRemoveTexts(vm.DisplayName, incomplete)
+	}
 	return vm
 }

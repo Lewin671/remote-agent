@@ -1013,7 +1013,6 @@ export interface MessageArgs {
   "security.device_information_changed_the_original_transfer_request_was_not": { [name: string]: never };
   "security.device_joined": { [name: string]: never };
   "security.duration_48_hours": { [name: string]: never };
-  "security.eligible_at": { value: string };
   "security.entry_e2ee_note": { [name: string]: never };
   "security.exit": { [name: string]: never };
   "security.exit_and_delete_local_keys": { [name: string]: never };
@@ -1116,7 +1115,6 @@ export interface MessageArgs {
   "security.the_computer_s_archive_was_deleted_join_as_a": { [name: string]: never };
   "security.the_local_account_unfinished_registration_and_security_operations_will": { [name: string]: never };
   "security.the_managing_client_cannot_be_removed_directly_transfer_management": { [name: string]: never };
-  "security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management": { [name: string]: never };
   "security.the_new_recovery_code_backup_is_unconfirmed_replace_the": { [name: string]: never };
   "security.the_original_creation_draft_is_preserved_continue_with_the": { [name: string]: never };
   "security.the_original_device_identity_keys_and_history_are_preserved": { [name: string]: never };
@@ -3243,7 +3241,6 @@ export const defaultMessages = {
   "security.device_information_changed_the_original_transfer_request_was_not": "设备信息已变化，原交接申请未应用；可明确放弃后重新准备",
   "security.device_joined": "设备已加入",
   "security.duration_48_hours": "48 小时",
-  "security.eligible_at": " · 可生效时间：{value}",
   "security.entry_e2ee_note": "中继服务器只转发密文，密钥留在你的设备里。",
   "security.exit": "退出",
   "security.exit_and_delete_local_keys": "退出并删除本机密钥？",
@@ -3351,7 +3348,6 @@ export const defaultMessages = {
   "security.the_computer_s_archive_was_deleted_join_as_a": "电脑档案已删除，请按新设备加入",
   "security.the_local_account_unfinished_registration_and_security_operations_will": "本机账户、未完成的注册和安全操作会被清除，需要重新配对或创建。服务器上的会话和档案不会被删除；结果未明的操作可能已经成功，请在管理端核实。",
   "security.the_managing_client_cannot_be_removed_directly_transfer_management": "管理端不能被普通删除，请先交接",
-  "security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management": "管理端不能直接移除，请先交接管理权。",
   "security.the_new_recovery_code_backup_is_unconfirmed_replace_the": "新恢复码尚未确认备份，请立即换码并离线保存。",
   "security.the_original_creation_draft_is_preserved_continue_with_the": "原创建草稿已保留，继续同一个账户。恢复码不会再次显示；没有备份时，进入账户后立即换码。",
   "security.the_original_device_identity_keys_and_history_are_preserved": "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里，再核对 4 个图案完成加入。",

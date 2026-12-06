@@ -1308,7 +1308,6 @@
     <string name="security_android_if_48_hours_have_not_passed_or_the_original_managing" formatted="false">"If 48 hours have not passed or the original managing client vetoed the request, completion fails with a reason."</string>
     <string name="security_android_name_changes_sync_to_other_clients_set_notifications_on_this" formatted="false">"Name changes sync to other clients. Set notifications on this phone; they cannot be changed remotely here."</string>
     <string name="security_android_new_recovery_code_confirmed_saved_offline" formatted="false">"New recovery code confirmed saved offline"</string>
-    <string name="security_android_not_read_yet" formatted="false">"Not read yet"</string>
     <string name="security_android_only_this_client_can_change_its_name_notification_settings_must" formatted="false">"Only this client can change its name. Notification settings must also be changed on that device."</string>
     <string name="security_android_open_settings_add_device_on_the_managing_client_scan_its" formatted="false">"Open Settings › Add device on the managing client. Scan its QR code or enter the 8-digit pairing code here."</string>
     <string name="security_android_optional" formatted="false">"Optional"</string>
@@ -1317,9 +1316,7 @@
     <string name="security_android_recovery_can_now_be_completed" formatted="false">"Recovery can now be completed."</string>
     <string name="security_android_recovery_code_backup_status" formatted="false">"Recovery code backup status"</string>
     <string name="security_android_recovery_code_shown_only_once" formatted="false">"Recovery code · Shown only once"</string>
-    <string name="security_android_recovery_eligible_at">"Eligible at: %1$s"</string>
     <string name="security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" formatted="false">"Removal disconnects its login and clears push subscriptions. Computer sessions and history are kept. Rejoining requires approval on the managing client."</string>
-    <string name="security_android_remove_this_client" formatted="false">"Remove this client"</string>
     <string name="security_android_removed" formatted="false">"Removed"</string>
     <string name="security_android_renew_on_authority" formatted="false">"Renew on the current managing client"</string>
     <string name="security_android_renews_automatically_when_you_return_to_the_managing_client_after" formatted="false">"Renews automatically when you return to the managing client. After expiry, remote control pauses, while chat and history remain viewable."</string>
@@ -1337,8 +1334,6 @@
     <string name="security_android_the_original_managing_client_vetoed_this_recovery" formatted="false">"The original managing client vetoed this recovery."</string>
     <string name="security_android_the_server_rejected_this_device_s_login" formatted="false">"The server rejected this device\'s login"</string>
     <string name="security_android_this_client_is_no_longer_in_the_current_member_list" formatted="false">"This client is no longer in the current member list"</string>
-    <string name="security_android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" formatted="false">"This disconnects its login and clears push subscriptions. Computer sessions and history are kept. Rejoining requires fresh approval on the managing client."</string>
-    <string name="security_android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and" formatted="false">"This immediately disconnects it and revokes access, keeping sessions and images on the relay. It must rejoin the account to connect again."</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"This is not a remote-agent pairing QR code"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"This phone will become the managing client. The account root key and device identity are stored only on the phone. The recovery code appears once; prepare paper or a camera."</string>
     <string name="security_android_this_recovery_was_submitted_if_you_have_not_saved_the" formatted="false">"This recovery was submitted. If you have not saved the new recovery code, replace it in Settings immediately after completion."</string>
@@ -1346,7 +1341,6 @@
     <string name="security_android_transfer_to">"Transfer to %1$s"</string>
     <string name="security_android_use_this_to_recover_management_if_the_managing_client_is" formatted="false">"Use this to recover management if the managing client is lost. It only signs recovery statements and cannot decrypt content. If both the management key and recovery code are lost, the account must be recreated."</string>
     <string name="security_android_verify_original_security_operation" formatted="false">"Verify original security operation"</string>
-    <string name="security_android_view" formatted="false">"View"</string>
     <string name="security_android_view_status" formatted="false">"View status"</string>
     <string name="security_android_wait" formatted="false">"Wait"</string>
     <string name="security_android_waiting_for_managing_client_approval_and_completing_join" formatted="false">"Waiting for managing client approval and completing join…"</string>
@@ -1385,7 +1379,6 @@
     <string name="security_device_information_changed_the_original_transfer_request_was_not" formatted="false">"Device information changed. The original transfer request was not applied; explicitly abandon it before preparing another."</string>
     <string name="security_device_joined" formatted="false">"Device joined"</string>
     <string name="security_duration_48_hours" formatted="false">"48 hours"</string>
-    <string name="security_eligible_at">" · Eligible at: %1$s"</string>
     <string name="security_entry_e2ee_note" formatted="false">"The relay server forwards ciphertext only; keys stay on your device."</string>
     <string name="security_exit" formatted="false">"Exit"</string>
     <string name="security_exit_and_delete_local_keys" formatted="false">"Exit and delete local keys?"</string>
@@ -1491,7 +1484,6 @@
     <string name="security_the_computer_s_archive_was_deleted_join_as_a" formatted="false">"The computer’s archive was deleted. Join as a new device."</string>
     <string name="security_the_local_account_unfinished_registration_and_security_operations_will" formatted="false">"The local account, unfinished registration, and security operations will be cleared. You will need to pair again or create an account. Sessions and archives on the server will remain. Operations with an unknown outcome may have succeeded; verify them on the managing client."</string>
     <string name="security_the_managing_client_cannot_be_removed_directly_transfer_management" formatted="false">"The managing client cannot be removed directly. Transfer management first."</string>
-    <string name="security_the_managing_client_cannot_be_removed_directly_transfer_management_device_management" formatted="false">"The managing client cannot be removed directly. Transfer management first."</string>
     <string name="security_the_new_recovery_code_backup_is_unconfirmed_replace_the" formatted="false">"The new recovery code backup is unconfirmed. Replace the code and save it offline immediately."</string>
     <string name="security_the_original_creation_draft_is_preserved_continue_with_the" formatted="false">"The original creation draft is preserved. Continue with the same account. The recovery code will not be shown again; if you have no backup, replace it immediately after entering the account."</string>
     <string name="security_the_original_device_identity_keys_and_history_are_preserved" formatted="false">"The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, enter its 8-digit code here, then compare four patterns to finish binding."</string>
@@ -2049,7 +2041,6 @@
     </plurals>
     <string name="terminal_up" formatted="false">"Up"</string>
     <string name="terminal_view_details" formatted="false">"View details"</string>
-    <string name="time_android_day_clock">"%2$s %1$s"</string>
     <string name="time_calendar_date_year">"%3$d/%2$d/%1$d"</string>
     <string name="time_day_clock">"%2$s %1$s"</string>
     <string name="time_duration_hours_minutes">"%1$d hr %2$d min"</string>

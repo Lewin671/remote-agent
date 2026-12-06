@@ -210,6 +210,10 @@ message ClientRowView {
   Text added_text = 11;
   remoteagent.v1.DeviceKind kind = 12;
   ClientIconKind icon_kind = 13;
+  bool can_remove = 14;
+  Text remove_label = 15;
+  Text remove_confirm_title = 16;
+  Text remove_confirm_text = 17;
 }
 
 message HandoffCandidateView {
@@ -506,6 +510,10 @@ message MachineManagementActionsView {
   bool can_remove = 3;
   bool is_authority_device = 4;
   Text explanation_text = 5;
+  Text remove_confirm_title = 6;
+  Text remove_confirm_text = 7;
+  Text delete_records_confirm_title = 8;
+  Text delete_records_confirm_text = 9;
 }
 
 message MachineSettingsViewModel {
@@ -611,6 +619,7 @@ message DevicesViewModel {
   int64 lease_end_ms = 17;
   bool load_failed = 18;
   DeviceManagementActionState device_action = 19;
+  Text lease_end_text = 20;
 }
 
 enum DiagCheckMark {
@@ -689,6 +698,10 @@ message ClientDetailViewModel {
   // Monotonic counter incremented by clientcore on each successful rename for this device,
   // allowing shells to close rename dialogs deterministically even on instant/demo completion.
   uint64 rename_success_seq = 23;
+  bool pairing_incomplete = 24;
+  Text remove_label = 25;
+  Text remove_confirm_title = 26;
+  Text remove_confirm_text = 27;
 }
 
 // ---- Events & Effects (Settings & Devices) ----

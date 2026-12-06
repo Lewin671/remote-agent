@@ -238,7 +238,6 @@
 "errors_invalid_command" = "指令参数无效";
 "errors_ios_cannot_find_the_server_check_your_network" = "找不到服务器，检查一下网络";
 "errors_ios_invalid_server_address" = "server 地址无效";
-"errors_ios_recovery_request_state_may_be_out_of_date_connect" = "恢复申请状态可能过期，请连接服务器后重新核实。";
 "errors_ios_secure_connection_failed" = "安全连接失败：%1$@";
 "errors_ios_terminal_closed" = "终端连接已关闭";
 "errors_ios_this_deletes_the_account_keys_and_cache_on_this" = "这会删除这台手机上的账户密钥和缓存，电脑上的会话不受影响。";
@@ -972,7 +971,6 @@
 "security_device_information_changed_the_original_transfer_request_was_not" = "设备信息已变化，原交接申请未应用；可明确放弃后重新准备";
 "security_device_joined" = "设备已加入";
 "security_duration_48_hours" = "48 小时";
-"security_eligible_at" = " · 可生效时间：%1$@";
 "security_entry_e2ee_note" = "中继服务器只转发密文，密钥留在你的设备里。";
 "security_exit" = "退出";
 "security_exit_and_delete_local_keys" = "退出并删除本机密钥？";
@@ -995,14 +993,12 @@
 "security_ios_a_security_operation_is_unfinished_retry_or_verify_its" = "还有未完成的安全操作。请先重试或在管理端核实结果；退出后，这台手机将无法继续原操作。";
 "security_ios_abandon_this_security_operation" = "放弃此安全操作？";
 "security_ios_add_another_device" = "添加另一台设备";
-"security_ios_after_removal_this_device_can_no_longer_operate_the" = "移除后，这台设备不能再操作账户。电脑本地文件保留，中继上的档案可另行删除。";
 "security_ios_all_devices_will_disconnect_data_on_the_relay_cannot" = "所有设备将断开，中继上的数据无法恢复。";
 "security_ios_allow_camera_access" = "允许使用相机";
 "security_ios_approved_verifying_delivery_to_the_device_continue_the_original" = "已批准，正在核实设备是否收到。请继续原操作。";
 "security_ios_automatically_renews_when_you_return_to_the_managing_client" = "回到管理端时自动续期；过期后远程控制暂停，聊天和历史仍可查看。";
 "security_ios_camera_access_is_required_to_scan_you_can_also" = "需要相机权限才能扫码；也可以返回手动输入配对码。";
 "security_ios_camera_preview_looking_for_a_pairing_qr_code" = "相机画面，正在找配对二维码";
-"security_ios_can_take_effect_at" = "可生效时间：%1$@";
 "security_ios_cannot_account_keys_while_the_device_is_locked_unlock" = "设备锁定时不能%1$@账户密钥，解锁后再试";
 "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account" = "钥匙串里的账户密钥读不出来，需要重新加入账户";
 "security_ios_compare_the_managing_client_s_4_patterns_if_they" = "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。";
@@ -1017,7 +1013,6 @@
 "security_ios_current_recovery_code" = "当前恢复码";
 "security_ios_delete_account" = "删除账户";
 "security_ios_delete_from_the_current_account_s_managing_client_if" = "请在当前账户的管理端执行删除。若管理端已丢失，请先在首次使用页面通过恢复码找回管理权。";
-"security_ios_delete_this_computer_s_records" = "删除这台电脑的记录？";
 "security_ios_deleting" = "正在删除…";
 "security_ios_demo_data_will_not_send_a_deletion_request" = "示例数据不会发出删除请求。";
 "security_ios_device_joined" = "设备已加入";
@@ -1029,7 +1024,6 @@
 "security_ios_i_understand_there_is_no_backup_replace_the_code" = "我知道尚未备份，完成后立即换码";
 "security_ios_if_successor_preparation_reports_a_missing_account_public_key" = "如果接任准备提示缺少账户公钥，请重新配对一次；也可输入当前恢复码，只补齐公钥资料，不发起恢复申请。";
 "security_ios_if_the_network_drops_after_the_request_is_sent" = "如果请求发出后网络中断，账户可能已经删除。本机密钥暂时保留；重新连接核对状态，确认后可退出并清除本机密钥。";
-"security_ios_not_read_yet" = "尚未读取";
 "security_ios_on_the_managing_client_open_settings_add_device_scan" = "在管理端打开「设置 › 添加设备」，扫它显示的二维码，或把 8 位配对码填在这里。";
 "security_ios_original_cli_sessions_and_project_files_on_computers_and" = "电脑上的原始 CLI 会话和项目文件，以及其他设备已下载的本地副本，不会被远程删除。为防止旧设备身份重新注册，中继仍保留最小的设备撤销标记。";
 "security_ios_pair_again_and_preserve_identity" = "重新配对并保留身份";
@@ -1161,7 +1155,6 @@
 "security_the_computer_s_archive_was_deleted_join_as_a" = "电脑档案已删除，请按新设备加入";
 "security_the_local_account_unfinished_registration_and_security_operations_will" = "本机账户、未完成的注册和安全操作会被清除，需要重新配对或创建。服务器上的会话和档案不会被删除；结果未明的操作可能已经成功，请在管理端核实。";
 "security_the_managing_client_cannot_be_removed_directly_transfer_management" = "管理端不能被普通删除，请先交接";
-"security_the_managing_client_cannot_be_removed_directly_transfer_management_device_management" = "管理端不能直接移除，请先交接管理权。";
 "security_the_new_recovery_code_backup_is_unconfirmed_replace_the" = "新恢复码尚未确认备份，请立即换码并离线保存。";
 "security_the_original_creation_draft_is_preserved_continue_with_the" = "原创建草稿已保留，继续同一个账户。恢复码不会再次显示；没有备份时，进入账户后立即换码。";
 "security_the_original_device_identity_keys_and_history_are_preserved" = "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，把它显示的 8 位配对码填在这里，再核对 4 个图案完成加入。";
@@ -1399,7 +1392,6 @@
 "settings_ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals" = "电脑上的会话不依赖提醒：没人处理的审批到时间按拒绝算，之后仍可以在会话里继续。";
 "settings_ios_connect_to_the_server_to_read_and_edit_new" = "连上服务器后才能读取和修改新会话默认设置";
 "settings_ios_copy_device_id" = "复制设备 ID";
-"settings_ios_current_client" = "当前客户端";
 "settings_ios_default_model_for_new_sessions" = "%1$@ · 新会话默认模型";
 "settings_ios_delete_entire_account" = "删除整个账户…";
 "settings_ios_event_projection_core" = "会话事件归约";

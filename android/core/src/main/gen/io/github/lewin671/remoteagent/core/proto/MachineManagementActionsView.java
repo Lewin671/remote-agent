@@ -169,6 +169,198 @@ public  final class MachineManagementActionsView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
+  public static final int REMOVE_CONFIRM_TITLE_FIELD_NUMBER = 6;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmTitle() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle() {
+    return removeConfirmTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmTitle_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmTitle_ != null &&
+        removeConfirmTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmTitle_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmTitle_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+   */
+  private void clearRemoveConfirmTitle() {
+    removeConfirmTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int REMOVE_CONFIRM_TEXT_FIELD_NUMBER = 7;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmText_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText() {
+    return removeConfirmText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmText_ != null &&
+        removeConfirmText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmText_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+   */
+  private void clearRemoveConfirmText() {
+    removeConfirmText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int DELETE_RECORDS_CONFIRM_TITLE_FIELD_NUMBER = 8;
+  private io.github.lewin671.remoteagent.core.proto.Text deleteRecordsConfirmTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteRecordsConfirmTitle() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmTitle() {
+    return deleteRecordsConfirmTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deleteRecordsConfirmTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteRecordsConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    deleteRecordsConfirmTitle_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeleteRecordsConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (deleteRecordsConfirmTitle_ != null &&
+        deleteRecordsConfirmTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      deleteRecordsConfirmTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deleteRecordsConfirmTitle_).mergeFrom(value).buildPartial();
+    } else {
+      deleteRecordsConfirmTitle_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+   */
+  private void clearDeleteRecordsConfirmTitle() {
+    deleteRecordsConfirmTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int DELETE_RECORDS_CONFIRM_TEXT_FIELD_NUMBER = 9;
+  private io.github.lewin671.remoteagent.core.proto.Text deleteRecordsConfirmText_;
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDeleteRecordsConfirmText() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmText() {
+    return deleteRecordsConfirmText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : deleteRecordsConfirmText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDeleteRecordsConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    deleteRecordsConfirmText_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDeleteRecordsConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (deleteRecordsConfirmText_ != null &&
+        deleteRecordsConfirmText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      deleteRecordsConfirmText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(deleteRecordsConfirmText_).mergeFrom(value).buildPartial();
+    } else {
+      deleteRecordsConfirmText_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+   */
+  private void clearDeleteRecordsConfirmText() {
+    deleteRecordsConfirmText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -425,6 +617,194 @@ public  final class MachineManagementActionsView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmTitle() {
+      return instance.hasRemoveConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle() {
+      return instance.getRemoveConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder setRemoveConfirmTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder mergeRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 6 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder clearRemoveConfirmTitle() {  copyOnWrite();
+      instance.clearRemoveConfirmTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmText() {
+      return instance.hasRemoveConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText() {
+      return instance.getRemoveConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder setRemoveConfirmText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder mergeRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 7 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder clearRemoveConfirmText() {  copyOnWrite();
+      instance.clearRemoveConfirmText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteRecordsConfirmTitle() {
+      return instance.hasDeleteRecordsConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmTitle() {
+      return instance.getDeleteRecordsConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+     */
+    public Builder setDeleteRecordsConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDeleteRecordsConfirmTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+     */
+    public Builder setDeleteRecordsConfirmTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteRecordsConfirmTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+     */
+    public Builder mergeDeleteRecordsConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDeleteRecordsConfirmTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_title = 8 [json_name = "deleteRecordsConfirmTitle"];</code>
+     */
+    public Builder clearDeleteRecordsConfirmTitle() {  copyOnWrite();
+      instance.clearDeleteRecordsConfirmTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDeleteRecordsConfirmText() {
+      return instance.hasDeleteRecordsConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDeleteRecordsConfirmText() {
+      return instance.getDeleteRecordsConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+     */
+    public Builder setDeleteRecordsConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDeleteRecordsConfirmText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+     */
+    public Builder setDeleteRecordsConfirmText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDeleteRecordsConfirmText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+     */
+    public Builder mergeDeleteRecordsConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDeleteRecordsConfirmText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text delete_records_confirm_text = 9 [json_name = "deleteRecordsConfirmText"];</code>
+     */
+    public Builder clearDeleteRecordsConfirmText() {  copyOnWrite();
+      instance.clearDeleteRecordsConfirmText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineManagementActionsView)
   }
   @java.lang.Override
@@ -447,10 +827,15 @@ public  final class MachineManagementActionsView extends
             "canRemove_",
             "isAuthorityDevice_",
             "explanationText_",
+            "removeConfirmTitle_",
+            "removeConfirmText_",
+            "deleteRecordsConfirmTitle_",
+            "deleteRecordsConfirmText_",
           };
           java.lang.String info =
-              "\u0000\u0005\u0000\u0001\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0007\u0002\u0007" +
-              "\u0003\u0007\u0004\u0007\u0005\u1009\u0000";
+              "\u0000\t\u0000\u0001\u0001\t\t\u0000\u0000\u0000\u0001\u0007\u0002\u0007\u0003\u0007" +
+              "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u1009\u0003" +
+              "\t\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

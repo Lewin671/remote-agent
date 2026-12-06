@@ -136,4 +136,43 @@ public interface ClientRowViewOrBuilder extends
    * @return The iconKind.
    */
   io.github.lewin671.remoteagent.core.proto.ClientIconKind getIconKind();
+
+  /**
+   * <code>bool can_remove = 14 [json_name = "canRemove"];</code>
+   * @return The canRemove.
+   */
+  boolean getCanRemove();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
+   * @return Whether the removeLabel field is set.
+   */
+  boolean hasRemoveLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 15 [json_name = "removeLabel"];</code>
+   * @return The removeLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
+   * @return Whether the removeConfirmTitle field is set.
+   */
+  boolean hasRemoveConfirmTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 16 [json_name = "removeConfirmTitle"];</code>
+   * @return The removeConfirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 17 [json_name = "removeConfirmText"];</code>
+   * @return Whether the removeConfirmText field is set.
+   */
+  boolean hasRemoveConfirmText();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 17 [json_name = "removeConfirmText"];</code>
+   * @return The removeConfirmText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText();
 }

@@ -1704,7 +1704,9 @@ export class DemoRemote extends Remote {
       removed,
       selfDeviceId: ME,
       authorityDeviceId: this.authorityDeviceId || ANDROID,
-      trustedMachineIds: [...this.demoMachines.keys()].filter((id) => !this.archivedDemoMachines.has(id)),
+      trustedMachineIds: [...this.demoMachines.keys()].filter(
+        (id) => !this.archivedDemoMachines.has(id) && !this.removedDemoDevices.has(id),
+      ),
       trustedClientIds: [...new Set([ME, ANDROID, BROWSER, ...incompleteClients])].filter((id) => !this.removedDemoDevices.has(id)),
       archiveMachineIds: [...this.demoMachines.keys()],
       headEpoch: 1n,

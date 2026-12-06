@@ -602,3 +602,33 @@ func TestConnectionSidebarBadgeText(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildHomeNoMachinesCanAddDevice(t *testing.T) {
+	cases := []struct {
+		name       string
+		isMgr      bool
+		mgrName    string
+		wantKind   corev1.HomeEmptyKind
+		wantCanAdd bool
+		wantMsgKey string
+	}{
+		{"manager", true, "", corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES, true, "home.no_machines_setup"},
+		{"member_named", false, "Pixel 9", corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER, false, "home.add_via_manager"},
+		{"member_unnamed", false, "", corev1.HomeEmptyKind_HOME_EMPTY_KIND_NO_MACHINES_MEMBER, false, "home.add_via_manager"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			st.World.Connection = lists.ConnConnected
+			st.World.MachinesListed = true
+			st.World.SessionsListed = true
+			st.World.LiveLoaded = true
+			st.World.IsManager = tc.isMgr
+			st.World.ManagerName = tc.mgrName
+			vm := BuildHome(st, 0)
+			if vm.GetEmpty().GetKind() != tc.wantKind || vm.GetEmpty().GetCanAddDevice() != tc.wantCanAdd || vm.GetEmpty().GetMessage().GetKey() != tc.wantMsgKey {
+				t.Fatalf("empty=%+v, want kind=%v canAdd=%v key=%q", vm.GetEmpty(), tc.wantKind, tc.wantCanAdd, tc.wantMsgKey)
+			}
+		})
+	}
+}

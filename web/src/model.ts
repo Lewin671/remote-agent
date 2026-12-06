@@ -1,23 +1,6 @@
-import * as l10n from "./i18n";
-
 export type Tone = "run" | "wait" | "idle" | "off";
 
 export function hhmm(ms: number): string {
   const d = new Date(ms);
   return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/** A future local time, independent of the browser's locale.
- * Compare calendar dates so midnight, month/year changes and DST stay correct. */
-export function futureTime(ms: number | bigint, now = Date.now()): string {
-  const time = Number(ms);
-  const clockStr = hhmm(time).padStart(5, "0");
-  const date = new Date(time);
-  const today = new Date(now);
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const label = date.toDateString() === today.toDateString() ? l10n.t("time.today")
-    : date.toDateString() === tomorrow.toDateString() ? l10n.t("time.tomorrow")
-    : l10n.t("time.month_day", { month: date.getMonth() + 1, day: date.getDate() });
-  return `${label} ${clockStr}`;
 }

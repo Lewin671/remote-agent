@@ -121,11 +121,21 @@ struct CoreProjectList<First: View, Row: View>: View {
         let pinned = listing.pinned
         let others = listing.others
         let emptyMatch = listing.emptyMatch.rendered()
-        if listing.canSearch {
+        if listing.canSearch || listing.searching {
             FilterBox(text: $search, placeholder: L10n.projectsSearch(), inset: 0)
                 .padding(.bottom, 4)
                 .onChange(of: search) { _, q in
                     onSearch?(q)
+                }
+                .onChange(of: listing.searchQuery) { _, q in
+                    if q.isEmpty && !search.isEmpty { search = "" }
+                }
+                // A fresh list must not inherit another list's query. Clearing on
+                // disappear would fire when a List scrolls the field off screen.
+                .onAppear {
+                    if search.isEmpty && !listing.searchQuery.isEmpty {
+                        onSearch?("")
+                    }
                 }
         }
         if query.isEmpty { first }

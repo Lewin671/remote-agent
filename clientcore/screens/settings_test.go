@@ -1184,3 +1184,171 @@ func TestMachineCardPlanBStatesAndConnCheckFooter(t *testing.T) {
 		}
 	})
 }
+
+func TestRecoveryBannerAndLeaseEndText(t *testing.T) {
+	const readyMs int64 = 1_700_172_800_000
+	cases := []struct {
+		name        string
+		isMgr       bool
+		pending     bool
+		readyMs     int64
+		stale       bool
+		wantKey     string
+		wantTsMs    int64
+		wantTextKey string
+	}{
+		{"mgr_pending_ready", true, true, readyMs, false, text.KeySecuritySomeoneIsRequestingManagementTakeoverWithARecoveryCode, readyMs, ""},
+		{"mgr_pending_zero", true, true, 0, false, text.KeySecuritySomeoneIsRequestingManagementTakeoverWithARecoveryCode, 0, text.KeySecurityDuration48Hours},
+		{"member_pending", false, true, readyMs, false, text.KeySettingsRecoveryWaitingBanner, 0, ""},
+		{"mgr_stale", true, false, 0, true, text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd, 0, ""},
+		{"member_stale", false, false, 0, true, "", 0, ""},
+		{"none", true, false, 0, false, "", 0, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := NewState(nil)
+			sv := &world.SyncState{IsManager: tc.isMgr, RecoveryPending: tc.pending, RecoveryReadyMs: tc.readyMs, RecoveryStatusStale: tc.stale, LeaseEndMs: tc.readyMs}
+			vm := BuildSettings(st, sv, nil)
+			if got := vm.GetRecoveryBannerText().GetKey(); got != tc.wantKey {
+				t.Fatalf("RecoveryBannerText.key=%q, want %q", got, tc.wantKey)
+			}
+			if tc.wantTsMs > 0 {
+				ts := vm.GetRecoveryBannerText().GetArgs()[0].GetTimestampValue()
+				if ts == nil || ts.UnixMs != tc.wantTsMs || ts.Style != corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME {
+					t.Fatalf("expected DATE_TIME timestamp %d, got %+v", tc.wantTsMs, ts)
+				}
+			}
+			if tc.wantTextKey != "" && vm.GetRecoveryBannerText().GetArgs()[0].GetTextValue().GetKey() != tc.wantTextKey {
+				t.Fatalf("expected fallback arg key %q, got %+v", tc.wantTextKey, vm.GetRecoveryBannerText())
+			}
+			dvm := BuildDevices(st, sv, nil)
+			if (tc.readyMs > 0) != (dvm.GetLeaseEndText().GetTimestamp().GetUnixMs() == tc.readyMs && tc.readyMs > 0) {
+				t.Fatalf("LeaseEndText=%+v for LeaseEndMs=%d", dvm.GetLeaseEndText(), tc.readyMs)
+			}
+		})
+	}
+}
+
+func TestDeviceRemovalGatingAndConfirmTexts(t *testing.T) {
+	t.Run("client_detail_and_rows", func(t *testing.T) {
+		cases := []struct {
+			name           string
+			isMgr          bool
+			online         bool
+			targetID       string
+			trusted        bool
+			registered     bool
+			wantCanRemove  bool
+			wantIncomplete bool
+			wantLabelKey   string
+			wantConfirmKey string
+		}{
+			{"member_online", true, true, "c2", true, true, true, false, text.KeySecurityRemoveDevice, text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe},
+			{"member_offline", true, false, "c2", true, true, false, false, "", ""},
+			{"non_mgr", false, true, "c2", true, true, false, false, "", ""},
+			{"self", true, true, "c1", true, true, false, false, "", ""},
+			{"unfinished_trusted_online", true, true, "u1", true, false, true, true, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
+			{"unfinished_untrusted_online", true, true, "u2", false, true, true, true, text.KeySecurityRemoveUnfinishedPairing, text.KeySecurityAfterRemovingThisUnfinishedPairingGenerateANewCode},
+			{"unfinished_untrusted_offline", true, false, "u2", false, true, false, true, "", ""},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				st := NewState(nil)
+				if tc.online {
+					st.World.Connection = lists.ConnConnected
+				} else {
+					st.World.Connection = lists.ConnOffline
+				}
+				authID := "c1"
+				if !tc.isMgr {
+					authID = "auth"
+				}
+				sv := &world.SyncState{
+					SelfDeviceID:      "c1",
+					AuthorityDeviceID: authID,
+					IsManager:         tc.isMgr,
+					SecurityLoaded:    true,
+					Devices: []*world.SyncDevice{
+						{DeviceID: "c1", Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: true, Registered: true},
+						{DeviceID: tc.targetID, Kind: v1.DeviceKind_DEVICE_KIND_CLIENT, Trusted: tc.trusted, Registered: tc.registered, Meta: &v1.DeviceMeta{Name: "Peer"}},
+					},
+				}
+				if tc.targetID == "c1" {
+					sv.Devices = sv.Devices[:1]
+				}
+				det := BuildClientDetail(st, sv, nil, tc.targetID)
+				if det.CanRemove != tc.wantCanRemove || det.PairingIncomplete != tc.wantIncomplete {
+					t.Fatalf("detail CanRemove=%v PairingIncomplete=%v, want %v/%v", det.CanRemove, det.PairingIncomplete, tc.wantCanRemove, tc.wantIncomplete)
+				}
+				if got := det.GetRemoveLabel().GetKey(); got != tc.wantLabelKey {
+					t.Fatalf("detail RemoveLabel=%q, want %q", got, tc.wantLabelKey)
+				}
+				if got := det.GetRemoveConfirmText().GetKey(); got != tc.wantConfirmKey {
+					t.Fatalf("detail RemoveConfirmText=%q, want %q", got, tc.wantConfirmKey)
+				}
+				dvm := BuildDevices(st, sv, nil)
+				var row *corev1.ClientRowView
+				for _, r := range append(dvm.Clients, dvm.UnfinishedPairings...) {
+					if r.DeviceId == tc.targetID {
+						row = r
+						break
+					}
+				}
+				if row == nil || row.CanRemove != tc.wantCanRemove || row.GetRemoveLabel().GetKey() != tc.wantLabelKey {
+					t.Fatalf("row=%+v, want CanRemove=%v label=%q", row, tc.wantCanRemove, tc.wantLabelKey)
+				}
+			})
+		}
+	})
+
+	t.Run("machine_management", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			isMgr       bool
+			appOnline   bool
+			machOnline  bool
+			archived    bool
+			inDir       bool
+			wantRemove  bool
+			wantRejoin  bool
+			wantDelete  bool
+			wantExpKey  string
+		}{
+			{"member_online_app_online", true, true, true, false, true, true, false, false, ""},
+			{"member_offline_app_online", true, true, false, false, true, true, false, false, ""},
+			{"member_online_app_offline", true, false, true, false, true, false, false, false, text.KeyProjectsConnectToEdit},
+			{"non_mgr", false, true, true, false, true, false, false, false, text.KeySettingsRemoveNonAuthorityFooter},
+			{"archived_app_online", true, true, false, true, false, false, true, true, ""},
+			{"archived_app_offline", true, false, false, true, false, false, false, false, text.KeyProjectsConnectToEdit},
+		}
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				st := NewState(nil)
+				if tc.appOnline {
+					st.World.Connection = lists.ConnConnected
+				} else {
+					st.World.Connection = lists.ConnOffline
+				}
+				st.World.Machines = []*lists.Machine{{ID: "m1", Online: tc.machOnline, Archived: tc.archived, Meta: &v1.MachineMeta{Hostname: "Box"}}}
+				sv := &world.SyncState{SelfDeviceID: "c1", AuthorityDeviceID: "auth", IsManager: tc.isMgr}
+				if tc.inDir {
+					sv.Devices = []*world.SyncDevice{{DeviceID: "m1", Kind: v1.DeviceKind_DEVICE_KIND_MACHINE, Trusted: true, Registered: true}}
+				}
+				vm := BuildMachineSettings(st, sv, nil, "m1")
+				m := vm.GetManagement()
+				if m.CanRemove != tc.wantRemove || m.CanRejoin != tc.wantRejoin || m.CanDeleteRecords != tc.wantDelete {
+					t.Fatalf("mgmt remove/rejoin/delete=%v/%v/%v, want %v/%v/%v", m.CanRemove, m.CanRejoin, m.CanDeleteRecords, tc.wantRemove, tc.wantRejoin, tc.wantDelete)
+				}
+				if got := m.GetExplanationText().GetKey(); got != tc.wantExpKey {
+					t.Fatalf("ExplanationText=%q, want %q", got, tc.wantExpKey)
+				}
+				if tc.wantRemove && (m.GetRemoveConfirmTitle().GetKey() != text.KeyProjectsRemoveTitle || m.GetRemoveConfirmText().GetKey() != text.KeySecurityRemovalImmediatelyStopsRemoteAccessFromThisDeviceThe) {
+					t.Fatalf("unexpected remove confirm texts: %+v", m)
+				}
+				if tc.wantDelete && (m.GetDeleteRecordsConfirmTitle().GetKey() != text.KeySecurityDeleteThisComputerSRecordsDeviceManagement || m.GetDeleteRecordsConfirmText().GetKey() != text.KeySecurityThisPermanentlyDeletesSessionsEventsAndImagesOnThe) {
+					t.Fatalf("unexpected delete confirm texts: %+v", m)
+				}
+			})
+		}
+	})
+}

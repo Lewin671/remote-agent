@@ -218,4 +218,43 @@ public interface ClientDetailViewModelOrBuilder extends
    * @return The renameSuccessSeq.
    */
   long getRenameSuccessSeq();
+
+  /**
+   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+   * @return The pairingIncomplete.
+   */
+  boolean getPairingIncomplete();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   * @return Whether the removeLabel field is set.
+   */
+  boolean hasRemoveLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   * @return The removeLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   * @return Whether the removeConfirmTitle field is set.
+   */
+  boolean hasRemoveConfirmTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   * @return The removeConfirmTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   * @return Whether the removeConfirmText field is set.
+   */
+  boolean hasRemoveConfirmText();
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   * @return The removeConfirmText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText();
 }

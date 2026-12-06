@@ -883,6 +883,54 @@ public  final class DevicesViewModel extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
+  public static final int LEASE_END_TEXT_FIELD_NUMBER = 20;
+  private io.github.lewin671.remoteagent.core.proto.Text leaseEndText_;
+  /**
+   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLeaseEndText() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText() {
+    return leaseEndText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : leaseEndText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    leaseEndText_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (leaseEndText_ != null &&
+        leaseEndText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      leaseEndText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(leaseEndText_).mergeFrom(value).buildPartial();
+    } else {
+      leaseEndText_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+   */
+  private void clearLeaseEndText() {
+    leaseEndText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DevicesViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1871,6 +1919,53 @@ public  final class DevicesViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLeaseEndText() {
+      return instance.hasLeaseEndText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLeaseEndText() {
+      return instance.getLeaseEndText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+     */
+    public Builder setLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLeaseEndText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+     */
+    public Builder setLeaseEndText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLeaseEndText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+     */
+    public Builder mergeLeaseEndText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLeaseEndText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text lease_end_text = 20 [json_name = "leaseEndText"];</code>
+     */
+    public Builder clearLeaseEndText() {  copyOnWrite();
+      instance.clearLeaseEndText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DevicesViewModel)
   }
   @java.lang.Override
@@ -1910,12 +2005,13 @@ public  final class DevicesViewModel extends
             "leaseEndMs_",
             "loadFailed_",
             "deviceAction_",
+            "leaseEndText_",
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0001\u0001\u0013\u0013\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
+              "\u0000\u0014\u0000\u0001\u0001\u0014\u0014\u0000\u0003\u0000\u0001\u0007\u0002\u0007" +
               "\u0003\u0007\u0004\u0208\u0005\u0208\u0006\u0007\u0007\u1009\u0000\b\u001b\t\u001b" +
               "\n\u001b\u000b\u1009\u0001\f\u0007\r\u1009\u0002\u000e\u1009\u0003\u000f\u0007\u0010" +
-              "\u0007\u0011\u0002\u0012\u0007\u0013\u1009\u0004";
+              "\u0007\u0011\u0002\u0012\u0007\u0013\u1009\u0004\u0014\u1009\u0005";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

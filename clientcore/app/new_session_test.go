@@ -501,3 +501,34 @@ func TestProjectAddUnhidesHiddenProjectWithoutPriorSettings(t *testing.T) {
 		t.Fatalf("expected ProjectAdd to also save settings for m-1, got %+v", saved)
 	}
 }
+
+func TestProjectSearchClearsOnNavigationAndScheduleEvents(t *testing.T) {
+	cases := []struct {
+		name string
+		ev   *corev1.Event
+	}{
+		{"HomeSetScope", &corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeSetScope{HomeSetScope: &corev1.HomeSetScopeAction{ScopeKey: ""}}}}}},
+		{"ProjectAdd", &corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectAdd{ProjectAdd: &corev1.ProjectAddAction{Path: "/repo"}}}}}},
+		{"NewSessionOpen", &corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: "/repo"}}}}}},
+		{"NewSessionClose", &corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionClose{NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: "/repo"}}}}}},
+		{"NewSessionSelectProject", &corev1.Event{Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectProject{NewSessionSelectProject: &corev1.NewSessionSelectProjectAction{ProjectKey: "/repo"}}}}}},
+		{"ScheduleFormOpen", &corev1.Event{Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{ScheduleFormOpen: &corev1.ScheduleFormOpenAction{Mode: corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_CREATE_NEW}}}}}},
+		{"ScheduleFormClose", &corev1.Event{Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormClose{ScheduleFormClose: &corev1.ScheduleFormBoolAction{FormKey: "f1", Value: true}}}}}},
+		{"ScheduleFormSelectProject", &corev1.Event{Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormSelectProject{ScheduleFormSelectProject: &corev1.ScheduleFormSelectProjectAction{FormKey: "f1", ProjectKey: "/repo"}}}}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c := New()
+			c.Dispatch(&corev1.Event{
+				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_ProjectSetSearch{ProjectSetSearch: &corev1.ProjectSetSearchAction{Query: "needle"}}}},
+			})
+			if c.m.state.ProjectSearch != "needle" {
+				t.Fatalf("precondition failed: ProjectSearch=%q", c.m.state.ProjectSearch)
+			}
+			c.Dispatch(tc.ev)
+			if c.m.state.ProjectSearch != "" {
+				t.Fatalf("after %s: ProjectSearch=%q, want empty", tc.name, c.m.state.ProjectSearch)
+			}
+		})
+	}
+}

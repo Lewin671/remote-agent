@@ -900,6 +900,176 @@ public  final class ClientDetailViewModel extends
     renameSuccessSeq_ = 0L;
   }
 
+  public static final int PAIRING_INCOMPLETE_FIELD_NUMBER = 24;
+  private boolean pairingIncomplete_;
+  /**
+   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+   * @return The pairingIncomplete.
+   */
+  @java.lang.Override
+  public boolean getPairingIncomplete() {
+    return pairingIncomplete_;
+  }
+  /**
+   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+   * @param value The pairingIncomplete to set.
+   */
+  private void setPairingIncomplete(boolean value) {
+    
+    pairingIncomplete_ = value;
+  }
+  /**
+   * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+   */
+  private void clearPairingIncomplete() {
+
+    pairingIncomplete_ = false;
+  }
+
+  public static final int REMOVE_LABEL_FIELD_NUMBER = 25;
+  private io.github.lewin671.remoteagent.core.proto.Text removeLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveLabel() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel() {
+    return removeLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeLabel_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeLabel_ != null &&
+        removeLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeLabel_).mergeFrom(value).buildPartial();
+    } else {
+      removeLabel_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+   */
+  private void clearRemoveLabel() {
+    removeLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int REMOVE_CONFIRM_TITLE_FIELD_NUMBER = 26;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmTitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmTitle() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle() {
+    return removeConfirmTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmTitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmTitle_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmTitle_ != null &&
+        removeConfirmTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmTitle_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmTitle_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+   */
+  private void clearRemoveConfirmTitle() {
+    removeConfirmTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int REMOVE_CONFIRM_TEXT_FIELD_NUMBER = 27;
+  private io.github.lewin671.remoteagent.core.proto.Text removeConfirmText_;
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRemoveConfirmText() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText() {
+    return removeConfirmText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : removeConfirmText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    removeConfirmText_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (removeConfirmText_ != null &&
+        removeConfirmText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      removeConfirmText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(removeConfirmText_).mergeFrom(value).buildPartial();
+    } else {
+      removeConfirmText_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+   */
+  private void clearRemoveConfirmText() {
+    removeConfirmText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1896,6 +2066,175 @@ public  final class ClientDetailViewModel extends
       return this;
     }
 
+    /**
+     * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+     * @return The pairingIncomplete.
+     */
+    @java.lang.Override
+    public boolean getPairingIncomplete() {
+      return instance.getPairingIncomplete();
+    }
+    /**
+     * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+     * @param value The pairingIncomplete to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPairingIncomplete(boolean value) {
+      copyOnWrite();
+      instance.setPairingIncomplete(value);
+      return this;
+    }
+    /**
+     * <code>bool pairing_incomplete = 24 [json_name = "pairingIncomplete"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPairingIncomplete() {
+      copyOnWrite();
+      instance.clearPairingIncomplete();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveLabel() {
+      return instance.hasRemoveLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveLabel() {
+      return instance.getRemoveLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+     */
+    public Builder setRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+     */
+    public Builder setRemoveLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+     */
+    public Builder mergeRemoveLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_label = 25 [json_name = "removeLabel"];</code>
+     */
+    public Builder clearRemoveLabel() {  copyOnWrite();
+      instance.clearRemoveLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmTitle() {
+      return instance.hasRemoveConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmTitle() {
+      return instance.getRemoveConfirmTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder setRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder setRemoveConfirmTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder mergeRemoveConfirmTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_title = 26 [json_name = "removeConfirmTitle"];</code>
+     */
+    public Builder clearRemoveConfirmTitle() {  copyOnWrite();
+      instance.clearRemoveConfirmTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRemoveConfirmText() {
+      return instance.hasRemoveConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRemoveConfirmText() {
+      return instance.getRemoveConfirmText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder setRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRemoveConfirmText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder setRemoveConfirmText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRemoveConfirmText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder mergeRemoveConfirmText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRemoveConfirmText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text remove_confirm_text = 27 [json_name = "removeConfirmText"];</code>
+     */
+    public Builder clearRemoveConfirmText() {  copyOnWrite();
+      instance.clearRemoveConfirmText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ClientDetailViewModel)
   }
   @java.lang.Override
@@ -1936,13 +2275,18 @@ public  final class ClientDetailViewModel extends
             "managementHint_",
             "deviceAction_",
             "renameSuccessSeq_",
+            "pairingIncomplete_",
+            "removeLabel_",
+            "removeConfirmTitle_",
+            "removeConfirmText_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001\u0017\u0017\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0000\u001b\u0000\u0001\u0001\u001b\u001b\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0208\u0007\u0208\b\u0208\t\u0208\n\u0208" +
               "\u000b\u1009\u0000\f\u1009\u0001\r\u1009\u0002\u000e\u0007\u000f\u0004\u0010\u0007" +
               "\u0011\u0007\u0012\u1009\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0016\u1009" +
-              "\u0005\u0017\u0003";
+              "\u0005\u0017\u0003\u0018\u0007\u0019\u1009\u0006\u001a\u1009\u0007\u001b\u1009\b" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

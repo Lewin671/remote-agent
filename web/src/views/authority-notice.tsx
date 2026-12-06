@@ -1,6 +1,6 @@
 import * as l10n from "../i18n";
 import { useCoreHost, useSettingsView } from "../core/host";
-import { futureTime } from "../model";
+import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { Banner } from "../ui";
 
@@ -15,16 +15,18 @@ export function RecoveryNotice({
   go: (r: string) => void;
 }) {
   const vm = useSettingsView(useCoreHost(remote));
-  if (!vm.isManager || !vm.recoveryPending) return null;
+  const msg = renderText(vm.recoveryBannerText);
+  if (!vm.isManager || !msg) return null;
+  function openSecurity() {
+    go("settings/security");
+  }
   return (
     <Banner
       kind="warn"
-      action={l10n.t("dock.handle")}
-      onAction={() => go("settings/security")}
+      action={vm.recoveryPending ? l10n.t("dock.handle") : undefined}
+      onAction={vm.recoveryPending ? openSecurity : undefined}
     >
-      {l10n.t("security.recovery_request_pending")}{vm.recoveryReadyMs > 0n
-        ? l10n.t("security.eligible_at", { value: String(futureTime(vm.recoveryReadyMs)) })
-        : ""}
+      {msg}
     </Banner>
   );
 }

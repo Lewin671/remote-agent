@@ -20,13 +20,10 @@ struct HomeScreen: View {
     var body: some View {
         let home = context.core.home
         let settings = context.core.settings
-        let authorityHint = settings.authorityName.isEmpty ? "" : L10n.homeAddViaManager(name: settings.authorityName)
         HomeContent(
             home: home,
             settings: settings,
             connection: context.core.connection,
-            isAuthority: settings.isManager,
-            authorityHint: authorityHint,
             allAttention: $allAttention,
             allRunning: $allRunning,
             filterText: $filterText,
@@ -50,7 +47,6 @@ struct HomeScreen: View {
         }
         .kitSheet(isPresented: $menu, size: browsing || home.sidebarProjects.canSearch ? .large : .fit, onDismiss: {
             browsing = false
-            context.dispatch { $0.navigation.projectSetSearch.query = "" }
         }) {
             HomeScopeSheet(
                 home: home,
@@ -89,8 +85,6 @@ struct HomeContent: View {
     let home: PBCoreHomeViewModel
     var settings: PBSettingsViewModel = PBSettingsViewModel()
     var connection: PBConnectionViewModel = PBConnectionViewModel()
-    var isAuthority: Bool = true
-    var authorityHint: String = ""
     @Binding var allAttention: Bool
     @Binding var allRunning: Bool
     @Binding var filterText: String
@@ -179,13 +173,11 @@ struct HomeContent: View {
         let empty = home.empty
         switch empty.kind {
         case .noMachines:
-            if isAuthority {
-                note(empty.message.rendered())
+            note(empty.message.rendered())
+            if empty.canAddDevice {
                 InkButton(L10n.homeAddDevice(), symbol: "plus", action: onOpenAddDevice)
                     .padding(.horizontal, DS.Space.page)
                     .padding(.top, 4)
-            } else {
-                note(authorityHint.isEmpty ? empty.message.rendered() : authorityHint)
             }
         case .noMachinesMember, .noOnline, .readyToStart, .scopedProject, .noNetwork:
             note(empty.message.rendered())
@@ -408,21 +400,18 @@ private struct HomeNotices: View {
 
     var body: some View {
         let clockWarning = home.hasClockSkewBannerText ? home.clockSkewBannerText.rendered() : ""
+        let recoveryNotice = settings.isManager ? settings.recoveryBannerText.rendered() : ""
         VStack(spacing: 8) {
             if !clockWarning.isEmpty {
                 Notice(clockWarning, tone: .attention, symbol: "clock")
             }
-            if settings.isManager && settings.recoveryPending {
+            if !recoveryNotice.isEmpty {
                 Notice(
-                    L10n.securitySomeoneIsRequestingManagementTakeoverWithARecoveryCode(
-                        value: String(describing: securityTime(UInt64(max(0, settings.recoveryReadyMs))))
-                    ),
+                    recoveryNotice,
                     tone: .attention,
-                    action: L10n.dockHandle(),
-                    onAction: onOpenSecurity
+                    action: settings.recoveryPending ? L10n.dockHandle() : nil,
+                    onAction: settings.recoveryPending ? onOpenSecurity : nil
                 )
-            } else if settings.isManager && settings.security.recoveryStatusStale {
-                Notice(L10n.errorsIosRecoveryRequestStateMayBeOutOfDateConnect(), tone: .attention)
             }
         }
     }

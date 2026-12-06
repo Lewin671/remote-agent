@@ -95,10 +95,8 @@ struct DevicesScreen: View {
         }
         .confirm(
             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-            title: L10n.securityRemoveDeviceDeviceManagement(),
-            text: removing?.pairingIncomplete == true
-                ? L10n.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()
-                : L10n.securityIosAfterRemovalThisDeviceCanNoLongerOperateThe(),
+            title: removing?.removeConfirmTitle.rendered().or(L10n.securityRemoveDeviceDeviceManagement()) ?? L10n.securityRemoveDeviceDeviceManagement(),
+            text: removing?.removeConfirmText.rendered() ?? "",
             confirm: L10n.commonRemove(),
             danger: true
         ) {
@@ -139,7 +137,7 @@ struct DevicesScreen: View {
                 ForEach(vm.unfinishedPairings, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
-                        onRemove: vm.isManager && !actionBusy ? { removing = c } : nil
+                        onRemove: c.canRemove && !actionBusy ? { removing = c } : nil
                     )
                 }
             }
@@ -163,7 +161,7 @@ struct DevicesScreen: View {
                 ForEach(pairedClients, id: \.deviceID) { c in
                     ClientRow(
                         client: c,
-                        onRemove: vm.isManager && !c.isSelf && !actionBusy ? { removing = c } : nil
+                        onRemove: c.canRemove && !actionBusy ? { removing = c } : nil
                     )
                 }
                 if vm.canAddDevice {

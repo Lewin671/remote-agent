@@ -1491,12 +1491,14 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 
 	case *corev1.ScheduleEvent_ScheduleFormOpen:
 		c.m.schedActive = true
+		c.clearProjectSearch(ctx)
 		if k.ScheduleFormOpen != nil {
 			c.handleScheduleFormOpen(ctx, k.ScheduleFormOpen, &effects)
 		}
 		return effects, true
 
 	case *corev1.ScheduleEvent_ScheduleFormClose:
+		c.clearProjectSearch(ctx)
 		if k.ScheduleFormClose != nil {
 			c.handleScheduleFormClose(k.ScheduleFormClose)
 		}
@@ -1533,6 +1535,7 @@ func (c *Core) dispatchSchedulesUI(ctx *sync.StepContext, ev *corev1.ScheduleEve
 		return nil, true
 
 	case *corev1.ScheduleEvent_ScheduleFormSelectProject:
+		c.clearProjectSearch(ctx)
 		if k.ScheduleFormSelectProject != nil {
 			c.handleScheduleFormSelectProject(ctx, k.ScheduleFormSelectProject)
 		}

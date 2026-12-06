@@ -146,17 +146,15 @@ internal fun SettingsScreenContent(
             BackRow(onBack)
             LargeTitle(copy(UiMessages.commonSettings()))
             ConnBanner(connView)
-            if (vm.recoveryPending) {
-                val recMsg = uiText(vm.recoveryBannerText)
-                if (recMsg.isNotEmpty()) {
-                    Notice(
-                        recMsg,
-                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        NoticeTone.WARN,
-                        action = if (vm.isManager) copy(UiMessages.dockHandle()) else null,
-                        onAction = if (vm.isManager) onRecovery else null,
-                    )
-                }
+            val recMsg = uiText(vm.recoveryBannerText)
+            if (recMsg.isNotEmpty()) {
+                Notice(
+                    recMsg,
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    NoticeTone.WARN,
+                    action = if (vm.recoveryPending && vm.isManager) copy(UiMessages.dockHandle()) else null,
+                    onAction = if (vm.recoveryPending && vm.isManager) onRecovery else null,
+                )
             }
             if (vm.clockSkewed) {
                 val skewMsg = uiText(vm.clockSkewBannerText)

@@ -204,11 +204,13 @@ it("shows pending recovery on home and settings, with the actual ready time", as
   const r = demo("role=authority&recovery=pending");
   const go = vi.fn();
   await mount(<Home remote={r} go={go} />);
-  expect(hostEl.textContent).toContain(message("security.recovery_request_pending"));
+  expect(hostEl.textContent).toContain("有人正在用恢复码申请接管管理权");
+  expect(hostEl.textContent).not.toContain(message("security.duration_48_hours"));
   await click(message("dock.handle"));
   expect(go).toHaveBeenCalledWith("settings/security");
   await act(async () => root.render(<Settings remote={r} go={go} />));
-  expect(hostEl.textContent).toContain("可生效时间");
+  expect(hostEl.textContent).toContain("有人正在用恢复码申请接管管理权");
+  expect(hostEl.textContent).not.toContain(message("security.duration_48_hours"));
 });
 
 it("renders PairCodePage from AddDeviceViewModel and dispatches SAS confirm + approve", async () => {

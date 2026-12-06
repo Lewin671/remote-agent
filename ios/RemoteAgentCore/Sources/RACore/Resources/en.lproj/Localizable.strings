@@ -238,7 +238,6 @@
 "errors_invalid_command" = "Invalid command arguments";
 "errors_ios_cannot_find_the_server_check_your_network" = "Cannot find the server. Check your network.";
 "errors_ios_invalid_server_address" = "Invalid server address";
-"errors_ios_recovery_request_state_may_be_out_of_date_connect" = "Recovery request state may be out of date. Connect to the server and verify again.";
 "errors_ios_secure_connection_failed" = "Secure connection failed: %1$@";
 "errors_ios_terminal_closed" = "Terminal closed";
 "errors_ios_this_deletes_the_account_keys_and_cache_on_this" = "This deletes the account keys and cache on this phone. Sessions on your computers are unaffected.";
@@ -972,7 +971,6 @@
 "security_device_information_changed_the_original_transfer_request_was_not" = "Device information changed. The original transfer request was not applied; explicitly abandon it before preparing another.";
 "security_device_joined" = "Device joined";
 "security_duration_48_hours" = "48 hours";
-"security_eligible_at" = " · Eligible at: %1$@";
 "security_entry_e2ee_note" = "The relay server forwards ciphertext only; keys stay on your device.";
 "security_exit" = "Exit";
 "security_exit_and_delete_local_keys" = "Exit and delete local keys?";
@@ -995,14 +993,12 @@
 "security_ios_a_security_operation_is_unfinished_retry_or_verify_its" = "A security operation is unfinished. Retry or verify its result on the managing client first. After exiting, this phone cannot continue the original operation.";
 "security_ios_abandon_this_security_operation" = "Abandon this security operation?";
 "security_ios_add_another_device" = "Add another device";
-"security_ios_after_removal_this_device_can_no_longer_operate_the" = "After removal, this device can no longer operate the account. Local computer files remain. Records on the relay can be deleted separately.";
 "security_ios_all_devices_will_disconnect_data_on_the_relay_cannot" = "All devices will disconnect. Data on the relay cannot be recovered.";
 "security_ios_allow_camera_access" = "Allow camera access";
 "security_ios_approved_verifying_delivery_to_the_device_continue_the_original" = "Approved. Verifying delivery to the device. Continue the original operation.";
 "security_ios_automatically_renews_when_you_return_to_the_managing_client" = "Automatically renews when you return to the managing client. Remote control pauses after expiry; chat and history remain available.";
 "security_ios_camera_access_is_required_to_scan_you_can_also" = "Camera access is required to scan. You can also go back and enter the pairing code manually.";
 "security_ios_camera_preview_looking_for_a_pairing_qr_code" = "Camera preview, looking for a pairing QR code";
-"security_ios_can_take_effect_at" = "Can take effect at: %1$@";
 "security_ios_cannot_account_keys_while_the_device_is_locked_unlock" = "Cannot %1$@ account keys while the device is locked. Unlock it and retry.";
 "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account" = "Cannot read account keys from Keychain. Rejoin the account.";
 "security_ios_compare_the_managing_client_s_4_patterns_if_they" = "Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client.";
@@ -1017,7 +1013,6 @@
 "security_ios_current_recovery_code" = "Current recovery code";
 "security_ios_delete_account" = "Delete account";
 "security_ios_delete_from_the_current_account_s_managing_client_if" = "Delete from the current account’s managing client. If it is lost, recover management with your recovery code on the first-use screen first.";
-"security_ios_delete_this_computer_s_records" = "Delete this computer’s records?";
 "security_ios_deleting" = "Deleting…";
 "security_ios_demo_data_will_not_send_a_deletion_request" = "Demo data will not send a deletion request.";
 "security_ios_device_joined" = "Device joined.";
@@ -1029,7 +1024,6 @@
 "security_ios_i_understand_there_is_no_backup_replace_the_code" = "I understand there is no backup; replace the code immediately afterward";
 "security_ios_if_successor_preparation_reports_a_missing_account_public_key" = "If successor preparation reports a missing account public key, pair again. Alternatively, enter the current recovery code to restore only public key information without requesting recovery.";
 "security_ios_if_the_network_drops_after_the_request_is_sent" = "If the network drops after the request is sent, the account may already be deleted. Local keys are retained for now. Reconnect to verify, then exit and clear local keys after confirming.";
-"security_ios_not_read_yet" = "Not read yet";
 "security_ios_on_the_managing_client_open_settings_add_device_scan" = "On the managing client, open Settings › Add device. Scan its QR code or enter its 8-digit pairing code here.";
 "security_ios_original_cli_sessions_and_project_files_on_computers_and" = "Original CLI sessions and project files on computers, and local copies downloaded on other devices, will not be remotely deleted. The relay retains minimal device revocation markers to prevent old device identities from registering again.";
 "security_ios_pair_again_and_preserve_identity" = "Pair again and preserve identity";
@@ -1161,7 +1155,6 @@
 "security_the_computer_s_archive_was_deleted_join_as_a" = "The computer’s archive was deleted. Join as a new device.";
 "security_the_local_account_unfinished_registration_and_security_operations_will" = "The local account, unfinished registration, and security operations will be cleared. You will need to pair again or create an account. Sessions and archives on the server will remain. Operations with an unknown outcome may have succeeded; verify them on the managing client.";
 "security_the_managing_client_cannot_be_removed_directly_transfer_management" = "The managing client cannot be removed directly. Transfer management first.";
-"security_the_managing_client_cannot_be_removed_directly_transfer_management_device_management" = "The managing client cannot be removed directly. Transfer management first.";
 "security_the_new_recovery_code_backup_is_unconfirmed_replace_the" = "The new recovery code backup is unconfirmed. Replace the code and save it offline immediately.";
 "security_the_original_creation_draft_is_preserved_continue_with_the" = "The original creation draft is preserved. Continue with the same account. The recovery code will not be shown again; if you have no backup, replace it immediately after entering the account.";
 "security_the_original_device_identity_keys_and_history_are_preserved" = "The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, enter its 8-digit code here, then compare four patterns to finish binding.";
@@ -1399,7 +1392,6 @@
 "settings_ios_computer_sessions_do_not_depend_on_alerts_unanswered_approvals" = "Computer sessions do not depend on alerts. Unanswered approvals are denied when they expire; you can continue later in the session.";
 "settings_ios_connect_to_the_server_to_read_and_edit_new" = "Connect to the server to read and edit new-session defaults";
 "settings_ios_copy_device_id" = "Copy device ID";
-"settings_ios_current_client" = "Current client";
 "settings_ios_default_model_for_new_sessions" = "%1$@ · Default model for new sessions";
 "settings_ios_delete_entire_account" = "Delete entire account…";
 "settings_ios_event_projection_core" = "Session event projection";

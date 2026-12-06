@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2134).apply {
+    HashMap<String, Int>(2126).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -95,7 +95,7 @@ private val plainUiMessages: HashMap<String, Int> by lazy {
 }
 
 private val formattedUiMessages: HashMap<String, UiMessageSpec> by lazy {
-    HashMap<String, UiMessageSpec>(665).apply {
+    HashMap<String, UiMessageSpec>(661).apply {
         registerFormattedUiMessages0(this)
         registerFormattedUiMessages1(this)
         registerFormattedUiMessages2(this)
@@ -895,7 +895,6 @@ private fun registerPlainUiMessages5(m: HashMap<String, Int>) {
     m["security.android_if_48_hours_have_not_passed_or_the_original_managing"] = R.string.security_android_if_48_hours_have_not_passed_or_the_original_managing
     m["security.android_name_changes_sync_to_other_clients_set_notifications_on_this"] = R.string.security_android_name_changes_sync_to_other_clients_set_notifications_on_this
     m["security.android_new_recovery_code_confirmed_saved_offline"] = R.string.security_android_new_recovery_code_confirmed_saved_offline
-    m["security.android_not_read_yet"] = R.string.security_android_not_read_yet
     m["security.android_only_this_client_can_change_its_name_notification_settings_must"] = R.string.security_android_only_this_client_can_change_its_name_notification_settings_must
     m["security.android_open_settings_add_device_on_the_managing_client_scan_its"] = R.string.security_android_open_settings_add_device_on_the_managing_client_scan_its
     m["security.android_optional"] = R.string.security_android_optional
@@ -905,7 +904,6 @@ private fun registerPlainUiMessages5(m: HashMap<String, Int>) {
     m["security.android_recovery_code_backup_status"] = R.string.security_android_recovery_code_backup_status
     m["security.android_recovery_code_shown_only_once"] = R.string.security_android_recovery_code_shown_only_once
     m["security.android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions"] = R.string.security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions
-    m["security.android_remove_this_client"] = R.string.security_android_remove_this_client
     m["security.android_removed"] = R.string.security_android_removed
     m["security.android_renew_on_authority"] = R.string.security_android_renew_on_authority
     m["security.android_renews_automatically_when_you_return_to_the_managing_client_after"] = R.string.security_android_renews_automatically_when_you_return_to_the_managing_client_after
@@ -923,15 +921,12 @@ private fun registerPlainUiMessages5(m: HashMap<String, Int>) {
     m["security.android_the_original_managing_client_vetoed_this_recovery"] = R.string.security_android_the_original_managing_client_vetoed_this_recovery
     m["security.android_the_server_rejected_this_device_s_login"] = R.string.security_android_the_server_rejected_this_device_s_login
     m["security.android_this_client_is_no_longer_in_the_current_member_list"] = R.string.security_android_this_client_is_no_longer_in_the_current_member_list
-    m["security.android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions"] = R.string.security_android_this_disconnects_its_login_and_clears_push_subscriptions_computer_sessions
-    m["security.android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and"] = R.string.security_android_this_immediately_disconnects_it_and_revokes_access_keeping_sessions_and
     m["security.android_this_is_not_a_remote_agent_pairing_qr_code"] = R.string.security_android_this_is_not_a_remote_agent_pairing_qr_code
     m["security.android_this_phone_will_become_the_managing_client_the_account_root"] = R.string.security_android_this_phone_will_become_the_managing_client_the_account_root
     m["security.android_this_recovery_was_submitted_if_you_have_not_saved_the"] = R.string.security_android_this_recovery_was_submitted_if_you_have_not_saved_the
     m["security.android_this_recovery_was_vetoed_the_new_recovery_code_generated_for"] = R.string.security_android_this_recovery_was_vetoed_the_new_recovery_code_generated_for
     m["security.android_use_this_to_recover_management_if_the_managing_client_is"] = R.string.security_android_use_this_to_recover_management_if_the_managing_client_is
     m["security.android_verify_original_security_operation"] = R.string.security_android_verify_original_security_operation
-    m["security.android_view"] = R.string.security_android_view
     m["security.android_view_status"] = R.string.security_android_view_status
     m["security.android_wait"] = R.string.security_android_wait
     m["security.android_waiting_for_managing_client_approval_and_completing_join"] = R.string.security_android_waiting_for_managing_client_approval_and_completing_join
@@ -1019,14 +1014,14 @@ private fun registerPlainUiMessages5(m: HashMap<String, Int>) {
     m["security.qr_code_for_adding_a_device"] = R.string.security_qr_code_for_adding_a_device
     m["security.re_enter"] = R.string.security_re_enter
     m["security.reading"] = R.string.security_reading
-}
-
-private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["security.recover_management_with_a_recovery_code"] = R.string.security_recover_management_with_a_recovery_code
     m["security.recovery_code"] = R.string.security_recovery_code
     m["security.recovery_code_for_restoring_public_information"] = R.string.security_recovery_code_for_restoring_public_information
     m["security.recovery_code_saved_and_confirmed_waiting_for_the_current"] = R.string.security_recovery_code_saved_and_confirmed_waiting_for_the_current
     m["security.recovery_code_updated_the_previous_code_and_pending_recovery"] = R.string.security_recovery_code_updated_the_previous_code_and_pending_recovery
+}
+
+private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["security.recovery_request_pending"] = R.string.security_recovery_request_pending
     m["security.recovery_was_rejected_you_can_apply_again"] = R.string.security_recovery_was_rejected_you_can_apply_again
     m["security.refresh_successor_devices"] = R.string.security_refresh_successor_devices
@@ -1068,7 +1063,6 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["security.the_computer_s_archive_was_deleted_join_as_a"] = R.string.security_the_computer_s_archive_was_deleted_join_as_a
     m["security.the_local_account_unfinished_registration_and_security_operations_will"] = R.string.security_the_local_account_unfinished_registration_and_security_operations_will
     m["security.the_managing_client_cannot_be_removed_directly_transfer_management"] = R.string.security_the_managing_client_cannot_be_removed_directly_transfer_management
-    m["security.the_managing_client_cannot_be_removed_directly_transfer_management_device_management"] = R.string.security_the_managing_client_cannot_be_removed_directly_transfer_management_device_management
     m["security.the_new_recovery_code_backup_is_unconfirmed_replace_the"] = R.string.security_the_new_recovery_code_backup_is_unconfirmed_replace_the
     m["security.the_original_creation_draft_is_preserved_continue_with_the"] = R.string.security_the_original_creation_draft_is_preserved_continue_with_the
     m["security.the_original_device_identity_keys_and_history_are_preserved"] = R.string.security_the_original_device_identity_keys_and_history_are_preserved
@@ -1172,15 +1166,15 @@ private fun registerPlainUiMessages6(m: HashMap<String, Int>) {
     m["session.update_computer"] = R.string.session_update_computer
     m["session.usage_entry_empty_hint"] = R.string.session_usage_entry_empty_hint
     m["session.usage_entry_no_data"] = R.string.session_usage_entry_no_data
-}
-
-private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["session.usage_entry_offline_none"] = R.string.session_usage_entry_offline_none
     m["session.usage_entry_read_failed"] = R.string.session_usage_entry_read_failed
     m["session.usage_entry_title"] = R.string.session_usage_entry_title
     m["session.view"] = R.string.session_view
     m["settings.about"] = R.string.settings_about
     m["settings.account_quota"] = R.string.settings_account_quota
+}
+
+private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.account_security_title"] = R.string.settings_account_security_title
     m["settings.add_device_item"] = R.string.settings_add_device_item
     m["settings.add_first_computer"] = R.string.settings_add_first_computer
@@ -1325,15 +1319,15 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.no_record"] = R.string.settings_no_record
     m["settings.nothing_to_clear"] = R.string.settings_nothing_to_clear
     m["settings.notification_permission_help"] = R.string.settings_notification_permission_help
-}
-
-private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["settings.notifications_group_alerts"] = R.string.settings_notifications_group_alerts
     m["settings.notifications_group_privacy"] = R.string.settings_notifications_group_privacy
     m["settings.notifications_on_this_client"] = R.string.settings_notifications_on_this_client
     m["settings.notifications_scheduled_results_desc"] = R.string.settings_notifications_scheduled_results_desc
     m["settings.notifications_security_footer"] = R.string.settings_notifications_security_footer
     m["settings.notifications_show_content_desc"] = R.string.settings_notifications_show_content_desc
+}
+
+private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["settings.notifications_show_content_title"] = R.string.settings_notifications_show_content_title
     m["settings.notifications_subtitle"] = R.string.settings_notifications_subtitle
     m["settings.notifications_summary_off"] = R.string.settings_notifications_summary_off
@@ -1478,15 +1472,15 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.fresh"] = R.string.terminal_fresh
     m["terminal.fresh_live"] = R.string.terminal_fresh_live
     m["terminal.history"] = R.string.terminal_history
-}
-
-private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["terminal.history_closed"] = R.string.terminal_history_closed
     m["terminal.history_expired"] = R.string.terminal_history_expired
     m["terminal.history_start"] = R.string.terminal_history_start
     m["terminal.keyboard"] = R.string.terminal_keyboard
     m["terminal.left"] = R.string.terminal_left
     m["terminal.live"] = R.string.terminal_live
+}
+
+private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["terminal.read_failed"] = R.string.terminal_read_failed
     m["terminal.reading"] = R.string.terminal_reading
     m["terminal.readonly"] = R.string.terminal_readonly
@@ -1631,15 +1625,15 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_type_prflx"] = R.string.transport_diag_type_prflx
     m["transport.diag_type_relay"] = R.string.transport_diag_type_relay
     m["transport.diag_type_srflx"] = R.string.transport_diag_type_srflx
-}
-
-private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.diag_use_file"] = R.string.transport_diag_use_file
     m["transport.diag_use_read"] = R.string.transport_diag_use_read
     m["transport.diag_verdict_all_failed"] = R.string.transport_diag_verdict_all_failed
     m["transport.diag_verdict_budget"] = R.string.transport_diag_verdict_budget
     m["transport.diag_verdict_cancelled"] = R.string.transport_diag_verdict_cancelled
     m["transport.diag_verdict_channel"] = R.string.transport_diag_verdict_channel
+}
+
+private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.diag_verdict_confirm"] = R.string.transport_diag_verdict_confirm
     m["transport.diag_verdict_connected"] = R.string.transport_diag_verdict_connected
     m["transport.diag_verdict_create_failed"] = R.string.transport_diag_verdict_create_failed
@@ -2028,10 +2022,8 @@ private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
     m["schedule.zone_time"] = UiMessageSpec(R.string.schedule_zone_time, arrayOf("city"))
     m["security.add_on_authority"] = UiMessageSpec(R.string.security_add_on_authority, arrayOf("name"))
     m["security.android_control_validity_advice"] = UiMessageSpec(R.string.security_android_control_validity_advice, arrayOf("time"))
-    m["security.android_recovery_eligible_at"] = UiMessageSpec(R.string.security_android_recovery_eligible_at, arrayOf("time"))
     m["security.android_transfer_to"] = UiMessageSpec(R.string.security_android_transfer_to, arrayOf("name"))
     m["security.confirm_that_the_successor_device_saved_the_new_recovery"] = UiMessageSpec(R.string.security_confirm_that_the_successor_device_saved_the_new_recovery, arrayOf("value"))
-    m["security.eligible_at"] = UiMessageSpec(R.string.security_eligible_at, arrayOf("value"))
     m["security.manage_on_authority"] = UiMessageSpec(R.string.security_manage_on_authority, arrayOf("name"))
     m["security.old_devices_removal_incomplete"] = UiMessageSpec(R.plurals.security_old_devices_removal_incomplete, arrayOf("count"), pluralParam = "count")
     m["security.open_to_renew"] = UiMessageSpec(R.string.security_open_to_renew, arrayOf("value"))
@@ -2040,11 +2032,11 @@ private fun registerFormattedUiMessages1(m: HashMap<String, UiMessageSpec>) {
     m["security.someone_is_requesting_management_takeover_with_a_recovery_code"] = UiMessageSpec(R.string.security_someone_is_requesting_management_takeover_with_a_recovery_code, arrayOf("value"))
     m["session.android_collapse_title"] = UiMessageSpec(R.string.session_android_collapse_title, arrayOf("title"))
     m["session.android_compacted_usage"] = UiMessageSpec(R.string.session_android_compacted_usage, arrayOf("after", "before"))
+    m["session.android_history_tail_failed"] = UiMessageSpec(R.string.session_android_history_tail_failed, arrayOf("reason"))
+    m["session.android_interrupt_failed"] = UiMessageSpec(R.string.session_android_interrupt_failed, arrayOf("reason"))
 }
 
 private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
-    m["session.android_history_tail_failed"] = UiMessageSpec(R.string.session_android_history_tail_failed, arrayOf("reason"))
-    m["session.android_interrupt_failed"] = UiMessageSpec(R.string.session_android_interrupt_failed, arrayOf("reason"))
     m["session.android_interrupted_by"] = UiMessageSpec(R.string.session_android_interrupted_by, arrayOf("origin"))
     m["session.android_models_failed"] = UiMessageSpec(R.string.session_android_models_failed, arrayOf("reason"))
     m["session.android_resume_failed"] = UiMessageSpec(R.string.session_android_resume_failed, arrayOf("reason"))
@@ -2151,7 +2143,6 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["terminal.fitted_size"] = UiMessageSpec(R.string.terminal_fitted_size, arrayOf("cols", "rows"))
     m["terminal.remote_dimensions"] = UiMessageSpec(R.string.terminal_remote_dimensions, arrayOf("cols", "rows"))
     m["terminal.unsent_input_notice"] = UiMessageSpec(R.plurals.terminal_unsent_input_notice, arrayOf("count"), pluralParam = "count")
-    m["time.android_day_clock"] = UiMessageSpec(R.string.time_android_day_clock, arrayOf("clock", "day"))
     m["time.calendar_date_year"] = UiMessageSpec(R.string.time_calendar_date_year, arrayOf("day", "month", "year"))
     m["time.day_clock"] = UiMessageSpec(R.string.time_day_clock, arrayOf("clock", "day"))
     m["time.duration_hours_minutes"] = UiMessageSpec(R.string.time_duration_hours_minutes, arrayOf("hours", "minutes"))
@@ -2193,12 +2184,12 @@ private fun registerFormattedUiMessages2(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_probe_ontime_max"] = UiMessageSpec(R.string.transport_diag_probe_ontime_max, arrayOf("count", "max"))
     m["transport.diag_probe_sent"] = UiMessageSpec(R.string.transport_diag_probe_sent, arrayOf("count"))
     m["transport.diag_probe_unmatched"] = UiMessageSpec(R.string.transport_diag_probe_unmatched, arrayOf("count"))
-}
-
-private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_rej_value"] = UiMessageSpec(R.string.transport_diag_rej_value, arrayOf("count", "kind", "reason"))
     m["transport.diag_report_browser"] = UiMessageSpec(R.string.transport_diag_report_browser, arrayOf("value"))
     m["transport.diag_report_round"] = UiMessageSpec(R.string.transport_diag_report_round, arrayOf("age", "n"))
+}
+
+private fun registerFormattedUiMessages3(m: HashMap<String, UiMessageSpec>) {
     m["transport.diag_report_verdict"] = UiMessageSpec(R.string.transport_diag_report_verdict, arrayOf("verdict"))
     m["transport.diag_round"] = UiMessageSpec(R.string.transport_diag_round, arrayOf("result", "seconds"))
     m["transport.diag_rtt"] = UiMessageSpec(R.string.transport_diag_rtt, arrayOf("ms"))

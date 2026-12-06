@@ -203,6 +203,12 @@ internal fun AccountSecurityContent(
                         onAction = if (vm.canVetoRecovery) onRecovery else null,
                     )
                 }
+            } else if (vm.recoveryStatusStale && vm.isManager) {
+                Notice(
+                    copy(UiMessages.securitySecurityStateMayBeOutOfDateConnectAnd()),
+                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    NoticeTone.WARN,
+                )
             }
             if (vm.needsRotationBanner) {
                 Notice(
@@ -266,7 +272,6 @@ fun RecoverScreen(
     val settledEditSeq by coreHost.settledOnboardingEditSeq.collectAsState()
     var serverWaitSeq by remember { mutableStateOf(0L) }
     val bannerErr = if (rec.banner.visible) uiText(rec.banner.text) else ""
-    val t = now()
 
     PageScaffold(copy(UiMessages.securityRecoverManagementWithARecoveryCode()), onBack = onBack, wrapTitle = true) {
         LegacyRepairBanner(ob.showLegacyRepairBanner, coreHost::appRootDismissUpgradeNotice)
@@ -368,8 +373,7 @@ fun RecoverScreen(
                 )
                 GLabel(copy(UiMessages.securityAndroidWait()))
                 Hint(
-                    if (rec.readyMs > 0L) copy(UiMessages.securityAndroidRecoveryEligibleAt(io.github.lewin671.remoteagent.core.securityTime(rec.readyMs, t, copy = copy)))
-                    else copy(UiMessages.securityAndroidCompletionRequires48Hours()),
+                    uiText(rec.statusHintText).ifEmpty { copy(UiMessages.securityAndroidCompletionRequires48Hours()) },
                     Modifier,
                 )
                 RecoveryStatus(
