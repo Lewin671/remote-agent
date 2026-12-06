@@ -41,7 +41,6 @@ data class RtcIceCandidate(
     val candidate: String,
     val sdpMid: String,
     val sdpMLineIndex: Int,
-    val isSrflx: Boolean,
 )
 
 interface RtcDataChannel {

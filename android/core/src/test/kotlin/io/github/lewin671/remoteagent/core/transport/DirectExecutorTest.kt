@@ -95,7 +95,7 @@ class DirectExecutorTest {
         init {
             if (emitSyncOnCreate) {
                 listener.onConnectionStateChange(RtcPeerState.CONNECTING)
-                listener.onIceCandidate(RtcIceCandidate("candidate:0 1 udp 1 192.0.2.1 9999 typ host", "0", 0, false))
+                listener.onIceCandidate(RtcIceCandidate("candidate:0 1 udp 1 192.0.2.1 9999 typ host", "0", 0))
             }
         }
 
@@ -294,7 +294,7 @@ class DirectExecutorTest {
             val beforeLate = events.size
 
             // Fire late callbacks on replaced pc1 -> zero events should be emitted.
-            listener1.onIceCandidate(RtcIceCandidate("candidate:9 1 udp 1 192.0.2.9 9999 typ host", "0", 0, false))
+            listener1.onIceCandidate(RtcIceCandidate("candidate:9 1 udp 1 192.0.2.9 9999 typ host", "0", 0))
             listener1.onConnectionStateChange(RtcPeerState.FAILED)
             pc1.channels.getValue(0).close()
             pc1.channels.getValue(0).open()

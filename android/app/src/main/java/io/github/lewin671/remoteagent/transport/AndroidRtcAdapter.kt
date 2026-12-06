@@ -257,14 +257,11 @@ internal class AndroidRtcPeerConnection internal constructor(
 
             override fun onIceCandidate(candidate: IceCandidate) {
                 if (closed) return
-                val tokens = candidate.sdp.trim().split(' ')
-                val isSrflx = (1 until tokens.size).any { tokens[it - 1] == "typ" && tokens[it] == "srflx" }
                 listener.onIceCandidate(
                     RtcIceCandidate(
                         candidate = candidate.sdp,
                         sdpMid = candidate.sdpMid ?: "0",
                         sdpMLineIndex = candidate.sdpMLineIndex,
-                        isSrflx = isSrflx,
                     ),
                 )
             }
@@ -304,27 +301,20 @@ internal class AndroidRtcPeerConnection internal constructor(
         pc = createPeer(observer)
     }
 
-    private inline fun <T> withNativeRead(default: T, block: () -> T): T {
-        if (closed || !nativeLock.readLock().tryLock()) return default
+    private inline fun <T> withNativeRead(onClosed: () -> T, block: () -> T): T {
+        if (closed || !nativeLock.readLock().tryLock()) return onClosed()
         try {
-            if (closed) return default
-            return block()
+            return if (closed) onClosed() else block()
         } finally {
             nativeLock.readLock().unlock()
         }
     }
 
-    private inline fun <T> withNativeReadOrThrow(block: () -> T): T {
-        if (closed || !nativeLock.readLock().tryLock()) {
-            throw IllegalStateException("peer_connection_closed")
-        }
-        try {
-            if (closed) throw IllegalStateException("peer_connection_closed")
-            return block()
-        } finally {
-            nativeLock.readLock().unlock()
-        }
-    }
+    private inline fun <T> withNativeRead(default: T, block: () -> T): T =
+        withNativeRead({ default }, block)
+
+    private inline fun <T> withNativeReadOrThrow(block: () -> T): T =
+        withNativeRead({ throw IllegalStateException("peer_connection_closed") }, block)
 
     private suspend inline fun <T> awaitNativeCallback(
         crossinline start: (
@@ -432,64 +422,42 @@ internal class AndroidRtcPeerConnection internal constructor(
         }
     }
 
+    private fun sdpObserver(
+        onCreate: (SessionDescription) -> Unit = {},
+        onSet: () -> Unit = {},
+        reject: (Throwable) -> Unit,
+    ): SdpObserver = object : SdpObserver {
+        override fun onCreateSuccess(sdp: SessionDescription) = onCreate(sdp)
+        override fun onSetSuccess() = onSet()
+        override fun onCreateFailure(error: String) = reject(IllegalStateException(error))
+        override fun onSetFailure(error: String) = reject(IllegalStateException(error))
+    }
+
     override suspend fun createOffer(iceRestart: Boolean): String {
         val constraints = MediaConstraints().apply {
             if (iceRestart) mandatory.add(MediaConstraints.KeyValuePair("IceRestart", "true"))
         }
         return awaitNativeCallback { resolve, reject ->
-            pc.createOffer(
-                object : SdpObserver {
-                    override fun onCreateSuccess(sdp: SessionDescription) = resolve(sdp.description)
-                    override fun onSetSuccess() {}
-                    override fun onCreateFailure(error: String) = reject(IllegalStateException(error))
-                    override fun onSetFailure(error: String) = reject(IllegalStateException(error))
-                },
-                constraints,
-            )
+            pc.createOffer(sdpObserver(onCreate = { resolve(it.description) }, reject = reject), constraints)
         }
     }
 
     override suspend fun createAnswer(): String = awaitNativeCallback { resolve, reject ->
-        pc.createAnswer(
-            object : SdpObserver {
-                override fun onCreateSuccess(sdp: SessionDescription) = resolve(sdp.description)
-                override fun onSetSuccess() {}
-                override fun onCreateFailure(error: String) = reject(IllegalStateException(error))
-                override fun onSetFailure(error: String) = reject(IllegalStateException(error))
-            },
-            MediaConstraints(),
-        )
+        pc.createAnswer(sdpObserver(onCreate = { resolve(it.description) }, reject = reject), MediaConstraints())
     }
 
-    override suspend fun setLocalDescription(offer: Boolean, sdp: String) {
-        val type = if (offer) SessionDescription.Type.OFFER else SessionDescription.Type.ANSWER
+    private suspend fun setDescription(offer: Boolean, sdp: String, apply: (SdpObserver, SessionDescription) -> Unit) {
+        val desc = SessionDescription(if (offer) SessionDescription.Type.OFFER else SessionDescription.Type.ANSWER, sdp)
         awaitNativeCallback<Unit> { resolve, reject ->
-            pc.setLocalDescription(
-                object : SdpObserver {
-                    override fun onCreateSuccess(sdp: SessionDescription) {}
-                    override fun onSetSuccess() = resolve(Unit)
-                    override fun onCreateFailure(error: String) = reject(IllegalStateException(error))
-                    override fun onSetFailure(error: String) = reject(IllegalStateException(error))
-                },
-                SessionDescription(type, sdp),
-            )
+            apply(sdpObserver(onSet = { resolve(Unit) }, reject = reject), desc)
         }
     }
 
-    override suspend fun setRemoteDescription(offer: Boolean, sdp: String) {
-        val type = if (offer) SessionDescription.Type.OFFER else SessionDescription.Type.ANSWER
-        awaitNativeCallback<Unit> { resolve, reject ->
-            pc.setRemoteDescription(
-                object : SdpObserver {
-                    override fun onCreateSuccess(sdp: SessionDescription) {}
-                    override fun onSetSuccess() = resolve(Unit)
-                    override fun onCreateFailure(error: String) = reject(IllegalStateException(error))
-                    override fun onSetFailure(error: String) = reject(IllegalStateException(error))
-                },
-                SessionDescription(type, sdp),
-            )
-        }
-    }
+    override suspend fun setLocalDescription(offer: Boolean, sdp: String) =
+        setDescription(offer, sdp, pc::setLocalDescription)
+
+    override suspend fun setRemoteDescription(offer: Boolean, sdp: String) =
+        setDescription(offer, sdp, pc::setRemoteDescription)
 
     override suspend fun addIceCandidate(
         candidate: String,

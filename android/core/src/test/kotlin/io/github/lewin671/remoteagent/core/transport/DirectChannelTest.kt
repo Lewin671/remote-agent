@@ -155,10 +155,10 @@ class DirectChannelTest {
             channel.addCandidate("candidate:1 1 udp 1 192.0.2.1 9999 typ host", "0", 0, "u")
             assertEquals(listOf("candidate:1 1 udp 1 192.0.2.1 9999 typ host"), fakePc!!.addedCandidates)
 
-            fakePc!!.emitCandidate(RtcIceCandidate("candidate:2 1 udp 1 198.51.100.2 5000 typ srflx", "0", 0, true))
+            fakePc!!.emitCandidate(RtcIceCandidate("candidate:2 1 udp 1 198.51.100.2 5000 typ srflx", "0", 0))
             fakePc!!.emitGatheringComplete()
             assertEquals(2, candidates.size)
-            assertEquals(true, candidates[0]?.isSrflx)
+            assertEquals("candidate:2 1 udp 1 198.51.100.2 5000 typ srflx", candidates[0]?.candidate)
             assertEquals(null, candidates[1])
         } finally {
             channel.close()
