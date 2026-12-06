@@ -6,14 +6,13 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { create } from "@bufbuild/protobuf";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DemoRemote } from "../dev/demo";
 import { ApprovalMode, Agent } from "../gen/remoteagent/v1/event_pb";
-import { DeviceKind } from "../gen/remoteagent/v1/relay_pb";
 import {
   MachineStatusDot,
   QuotaCliSectionSchema,
   QuotaSectionState,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
+import { ManageProjectsViewSchema } from "../gen/remoteagent/core/v1/project_view_pb";
 import {
   AttachmentStorageViewSchema,
   ClientRowViewSchema,
@@ -22,37 +21,40 @@ import {
   ConnectionGroupViewSchema,
   DevicesViewModelSchema,
   EffortChoiceViewSchema,
+  MachineAlertKind,
   MachineAgentDefaultsViewSchema,
+  MachineCardAlertSchema,
+  MachineCardAppearance,
+  MachineCardMetaIcon,
+  MachineCardMetaSegmentSchema,
+  MachineCardQuotaItemSchema,
+  MachineListCardViewSchema,
   MachineSettingsViewModelSchema,
   ModeChoiceViewSchema,
+  NotificationsViewSchema,
   QuotaSizeChoiceViewSchema,
+  SettingsViewModelSchema,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { localeStore, t as message } from "../i18n";
-import { patchSyncState, demoDevices } from "../test/remote-fixture";
-import { ManagePage } from "./Projects";
+import { ManageProjectsScreen } from "./Projects";
 import {
   AttachmentStorageScreenView,
-  ClientsPage,
   ClientsScreenView,
   LicensesPage,
-  MachinePage,
   MachineSettingsScreenView,
-  NotificationsPage,
   NotificationsScreenView,
-  Settings,
+  SettingsScreenView,
 } from "./Settings";
 import {
   NotificationPermissionState,
   PushRegistrationState,
 } from "../core/host";
-import { NotificationsViewSchema } from "../gen/remoteagent/core/v1/settings_view_pb";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | undefined;
 let host: HTMLDivElement;
-const remotes: DemoRemote[] = [];
 
 beforeEach(() => {
   localStorage.clear();
@@ -64,21 +66,28 @@ afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
   root = undefined;
-  for (const r of remotes.splice(0)) r.dispose();
   localeStore.overrideForTesting(undefined);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   localStorage.clear();
 });
 
-function createDemo(q = ""): DemoRemote {
-  const r = DemoRemote.create(new URLSearchParams(q), async () => undefined);
-  remotes.push(r);
-  r.start();
-  return r;
-}
+const lit = (literal: string) => create(TextSchema, { literal });
+const settingsProps = (vm: ReturnType<typeof create<typeof SettingsViewModelSchema>>, go = vi.fn(), onOpenConnCheck = vi.fn()) => (
+  <SettingsScreenView
+    vm={vm}
+    go={go}
+    serverHost="relay.example.com"
+    connTone="online"
+    connText="在线"
+    onCheckForUpdates={vi.fn()}
+    onSetTheme={vi.fn()}
+    onOpenConnCheck={onOpenConnCheck}
+    onOpenLeave={vi.fn()}
+  />
+);
 
-async function flushUi(rounds = 8) {
+async function flushUi(rounds = 4) {
   for (let i = 0; i < rounds; i++) {
     await act(async () => {
       await Promise.resolve();
@@ -99,11 +108,43 @@ async function mountAsync(node: React.ReactElement) {
 
 describe("Settings home redesign (4 groups + separated danger card)", () => {
   it("renders the 4 redesigned groups, removes push troubleshooting block, and navigates sub-pages cleanly", async () => {
-    const r = createDemo("role=authority");
     const go = vi.fn();
-    await mountAsync(<Settings remote={r} go={go} />);
+    const onOpenConnCheck = vi.fn();
+    await mountAsync(
+      settingsProps(
+        create(SettingsViewModelSchema, {
+          online: true,
+          hasAccount: true,
+          isManager: true,
+          canAddDevice: true,
+          canExitAccount: true,
+          machineCountText: lit(message("settings.machine_count", { count: 4 })),
+          machines: [
+            create(MachineListCardViewSchema, {
+              machineId: "mac",
+              name: "MacBook",
+              online: true,
+              member: true,
+              statusDot: MachineStatusDot.GREEN_LIVE,
+              appearance: MachineCardAppearance.NORMAL,
+              quotaItems: [create(MachineCardQuotaItemSchema, { agent: Agent.CODEX, agentName: "Codex", remainingPercent: 80, valueText: lit("80%") })],
+            }),
+            create(MachineListCardViewSchema, {
+              machineId: "mini",
+              name: "Mac mini",
+              online: false,
+              member: true,
+              dimmed: true,
+              statusDot: MachineStatusDot.GRAY_STATIC,
+              appearance: MachineCardAppearance.OFFLINE,
+            }),
+          ],
+        }),
+        go,
+        onOpenConnCheck,
+      ),
+    );
 
-    // Exact 4 section headers in order
     const labels = [...host.querySelectorAll(".label > span:first-child")].map((s) => s.textContent);
     expect(labels).toEqual([
       message("settings.section_computers"),
@@ -111,142 +152,114 @@ describe("Settings home redesign (4 groups + separated danger card)", () => {
       message("settings.section_account_and_devices"),
       message("settings.about"),
     ]);
-
-    // Crowded machine count shown right-aligned when >2 computers
-    expect(host.querySelector(".label .lbl-meta")?.textContent).toBe(
-      message("settings.machine_count", { count: 4 }),
-    );
-
-    // No dual 全部设备/全部客户端 rows or push banner copy on Settings home
+    expect(host.querySelector(".label .lbl-meta")?.textContent).toBe(message("settings.machine_count", { count: 4 }));
     expect(host.textContent).not.toContain("全部设备");
     expect(host.textContent).not.toContain("全部客户端");
     expect(host.textContent).not.toContain(message("settings.session_alerts_are_off_you_will_not_be_notified"));
 
-    // Last danger group separated cleanly with red exit action
     const groups = [...host.querySelectorAll(".grp")];
-    const lastDanger = groups[groups.length - 1]!.querySelector("button.row.danger")!;
-    expect(lastDanger.textContent).toContain(message("settings.exit_and_delete_local_keys"));
+    expect(groups[groups.length - 1]!.querySelector("button.row.danger")!.textContent).toContain(message("settings.exit_and_delete_local_keys"));
 
-    // Group 1 Plan B standalone cards (.mc-grid.multi > button.mc) with CLI quota bars
     const grid = host.querySelector(".mc-grid.multi")!;
-    expect(grid).toBeTruthy();
-    const macCard = [...grid.querySelectorAll<HTMLButtonElement>("button.mc")].find(
-      (b) => b.querySelector(".mc-name")?.textContent === "MacBook",
-    )!;
-    expect(macCard).toBeTruthy();
-    expect(macCard.querySelectorAll(".mc-qt").length).toBeGreaterThan(0);
+    const macCard = [...grid.querySelectorAll<HTMLButtonElement>("button.mc")].find((b) => b.querySelector(".mc-name")?.textContent === "MacBook")!;
+    expect(macCard.querySelectorAll(".mc-qt")).toHaveLength(1);
     expect(macCard.querySelector(".mc-bar i")).toBeTruthy();
-    // Offline machine card gets .is-off
-    const miniCard = [...grid.querySelectorAll<HTMLButtonElement>("button.mc")].find(
-      (b) => b.querySelector(".mc-name")?.textContent === "Mac mini",
-    )!;
+    const miniCard = [...grid.querySelectorAll<HTMLButtonElement>("button.mc")].find((b) => b.querySelector(".mc-name")?.textContent === "Mac mini")!;
     expect(miniCard.classList.contains("is-off")).toBe(true);
-    // Standalone blue ＋ 添加设备 button below the card grid for authority
-    const addDeviceBtn = host.querySelector<HTMLButtonElement>("button.addrow")!;
-    expect(addDeviceBtn.textContent).toContain(message("settings.add_device_item"));
+    expect(host.querySelector<HTMLButtonElement>("button.addrow")?.textContent).toContain(message("settings.add_device_item"));
 
-    // Navigate to Notifications, Clients, Security, Licenses, and Server & Connection sheet
     const findRow = (txt: string) =>
-      [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) =>
-        b.querySelector(".row-name")?.textContent?.startsWith(txt),
-      )!;
-
+      [...host.querySelectorAll<HTMLButtonElement>("button.row")].find((b) => b.querySelector(".row-name")?.textContent?.startsWith(txt))!;
     await act(async () => findRow(message("settings.notifications_title")).click());
     expect(go).toHaveBeenCalledWith("settings/notifications");
-
     await act(async () => findRow(message("settings.clients_title")).click());
     expect(go).toHaveBeenCalledWith("settings/clients");
-
     await act(async () => findRow(message("security.account_security")).click());
     expect(go).toHaveBeenCalledWith("settings/security");
-
     await act(async () => findRow(message("settings.open_source_licenses")).click());
     expect(go).toHaveBeenCalledWith("settings/licenses");
-
     await act(async () => findRow(message("settings.server_and_connection")).click());
-    await flushUi();
-    expect(document.querySelector(".sheet .sheet-head b")?.textContent).toBe(
-      message("settings.server_and_connection"),
-    );
+    expect(onOpenConnCheck).toHaveBeenCalledTimes(1);
 
-    // Inline 3-segment appearance control works
     const radios = [...host.querySelectorAll<HTMLButtonElement>('[role="radiogroup"] [role="radio"]')];
-    expect(radios.map((x) => x.textContent)).toEqual([
-      message("settings.theme_auto"),
-      message("settings.light"),
-      message("settings.dark"),
-    ]);
+    expect(radios.map((x) => x.textContent)).toEqual([message("settings.theme_auto"), message("settings.light"), message("settings.dark")]);
   });
 
   it("renders empty computer state card with authority CTA vs member guidance", async () => {
-    const rAuth = createDemo("role=authority&empty=none");
     const go = vi.fn();
-    await mountAsync(<Settings remote={rAuth} go={go} />);
+    await mountAsync(
+      settingsProps(
+        create(SettingsViewModelSchema, {
+          canAddDevice: true,
+          emptyMachinesText: lit(message("settings.empty_computers_title")),
+          emptyMachinesBody: lit(message("settings.empty_computers_authority_body")),
+        }),
+        go,
+      ),
+    );
     const card = host.querySelector(".set-empty-card")!;
-    expect(card).toBeTruthy();
     expect(card.textContent).toContain(message("settings.empty_computers_title"));
-    expect(card.textContent).toContain(message("settings.empty_computers_authority_body"));
     const cta = card.querySelector<HTMLButtonElement>(".pri-btn")!;
     expect(cta.textContent).toBe(message("settings.add_first_computer"));
     await act(async () => cta.click());
     expect(go).toHaveBeenCalledWith("settings/add-device");
 
-    const rMem = createDemo("role=member&empty=none");
-    await mountAsync(<Settings remote={rMem} go={go} />);
-    const memCard = host.querySelector(".set-empty-card")!;
-    expect(memCard.querySelector(".pri-btn")).toBeNull();
-    expect(memCard.textContent).toContain(
-      message("settings.empty_computers_member_body", { name: "Android 16 · Pixel 9" }),
-    );
+    const memberBody = message("settings.empty_computers_member_body", { name: "Android 16 · Pixel 9" });
+    await mountAsync(settingsProps(create(SettingsViewModelSchema, { canAddDevice: false, emptyMachinesBody: lit(memberBody) }), go));
+    expect(host.querySelector(".set-empty-card .pri-btn")).toBeNull();
+    expect(host.querySelector(".set-empty-card")!.textContent).toContain(memberBody);
   });
 
-  it("renders Plan B machine cards with disambiguators, alerts, quota bars, direct badge, and calm status words", async () => {
-    const r = createDemo("role=authority&planb=main&direct=direct");
-    const go = vi.fn();
-    await mountAsync(<Settings remote={r} go={go} />);
+  it("renders Plan B machine cards with valid HTML5, disambiguators, alerts, quota bars, direct badge, and grid classes", async () => {
+    const renderCards = (machines: ReturnType<typeof create<typeof MachineListCardViewSchema>>[]) =>
+      mountAsync(settingsProps(create(SettingsViewModelSchema, { machines })));
+
+    await renderCards([
+      create(MachineListCardViewSchema, {
+        machineId: "ws", name: "Workstation-M1", disambiguator: "74c7", online: true, member: true,
+        statusDot: MachineStatusDot.GREEN_LIVE, appearance: MachineCardAppearance.NORMAL, metaSeparator: " · ",
+        metaSegments: [
+          create(MachineCardMetaSegmentSchema, { text: lit("在线") }),
+          create(MachineCardMetaSegmentSchema, { icon: MachineCardMetaIcon.DIRECT, text: lit(message("transport.direct")) }),
+        ],
+        quotaItems: [
+          create(MachineCardQuotaItemSchema, { agent: Agent.CODEX, agentName: "Codex", remainingPercent: 75, valueText: lit("75%") }),
+          create(MachineCardQuotaItemSchema, { agent: Agent.CLAUDE, agentName: "Claude Code", remainingPercent: 10, warn: true, valueText: lit("10%") }),
+        ],
+      }),
+      create(MachineListCardViewSchema, {
+        machineId: "studio", name: "MacBook Studio", disambiguator: "a91e", online: true, member: true,
+        statusDot: MachineStatusDot.ORANGE_STATIC, appearance: MachineCardAppearance.NORMAL,
+        alerts: [create(MachineCardAlertSchema, { kind: MachineAlertKind.DISK_LOW, text: lit("磁盘仅剩 4.2 GB"), warn: true })],
+        quotaItems: [create(MachineCardQuotaItemSchema, { agent: Agent.CODEX, agentName: "Codex", remainingPercent: 0, warn: true, exhausted: true, valueText: lit(message("quota.exhausted_quota")) })],
+      }),
+      create(MachineListCardViewSchema, { machineId: "imac", name: "iMac", online: false, member: true, dimmed: true, statusDot: MachineStatusDot.GRAY_STATIC, appearance: MachineCardAppearance.OFFLINE }),
+      create(MachineListCardViewSchema, {
+        machineId: "old", name: "Old-iMac", online: false, member: false, statusDot: MachineStatusDot.UNSPECIFIED, appearance: MachineCardAppearance.REMOVED,
+        metaSeparator: " · ", metaSegments: [create(MachineCardMetaSegmentSchema, { text: lit(message("settings.status_removed")) }), create(MachineCardMetaSegmentSchema, { text: lit(message("settings.machine_sub_removed")) })],
+      }),
+    ]);
 
     expect(host.querySelector(".mc-grid.multi")).toBeTruthy();
     const cards = [...host.querySelectorAll<HTMLButtonElement>(".mc-grid button.mc")];
-    expect(cards.length).toBe(3);
-    // Valid HTML5: no <div> nested inside <button>
+    expect(cards).toHaveLength(4);
     for (const c of cards) {
       expect(c.querySelector("div")).toBeNull();
       const nameEl = c.querySelector(".mc-name")!;
       expect(nameEl.getAttribute("title")).toBe(nameEl.textContent);
     }
-    // Online direct machine
-    const wsCard = cards.find((c) => c.querySelector(".mc-name")?.textContent === "Workstation-M1")!;
-    expect(wsCard.querySelector(".mc-direct")?.textContent).toContain(message("transport.direct"));
-    expect(wsCard.querySelectorAll(".mc-qt").length).toBe(2);
-    // Disk alert + warn/exhausted quotas
-    const studioCard = cards.find((c) => c.querySelector(".mc-name")?.textContent === "MacBook Studio")!;
-    expect(studioCard.querySelector(".mc-alert")?.textContent).toContain("4.2");
-    expect(studioCard.querySelectorAll(".mc-qt .val.warn").length).toBe(2);
-    expect(studioCard.querySelector(".mc-qt .mc-bar.warn")).toBeTruthy();
-    expect(studioCard.textContent).toContain(message("quota.exhausted_quota"));
-    // Offline machine dimmed
-    const imacCard = cards.find((c) => c.querySelector(".mc-name")?.textContent === "iMac")!;
-    expect(imacCard.classList.contains("is-off")).toBe(true);
-    expect(imacCard.querySelector(".mc-quotas")).toBeNull();
+    expect(cards[0].querySelector(".mc-tag")?.textContent).toBe("74c7");
+    expect(cards[0].querySelector(".mc-direct")?.textContent).toContain(message("transport.direct"));
+    expect(cards[0].querySelectorAll(".mc-qt")).toHaveLength(2);
+    expect(cards[1].querySelector(".mc-alert")?.textContent).toContain("4.2");
+    expect(cards[1].querySelector(".mc-qt .mc-bar.warn")).toBeTruthy();
+    expect(cards[1].textContent).toContain(message("quota.exhausted_quota"));
+    expect(cards[2].classList.contains("is-off")).toBe(true);
+    expect(cards[2].querySelector(".mc-quotas")).toBeNull();
+    expect(cards[3].classList.contains("is-rem")).toBe(true);
+    expect(cards[3].querySelector(".mc-meta .mark")).toBeNull();
 
-    // Edge cases: duplicate names get 4-char tag, mismatch keeps calm ink2 status word + orange-soft alert, removed shows secondary note
-    const rEdges = createDemo("role=member&planb=edges");
-    await mountAsync(<Settings remote={rEdges} go={go} />);
-    const edgeCards = [...host.querySelectorAll<HTMLButtonElement>(".mc-grid button.mc")];
-    const tags = edgeCards.map((c) => c.querySelector(".mc-tag")?.textContent).filter(Boolean);
-    expect(tags.sort()).toEqual(["74c7", "a91e"]);
-    const miniCard = edgeCards.find((c) => c.querySelector(".mc-name")?.textContent === "Mac mini")!;
-    expect(miniCard.querySelector(".mc-meta .warn-txt")).toBeNull();
-    expect(miniCard.querySelector(".mc-alert")?.textContent).toBe(message("settings.machine_sub_version_mismatch"));
-    const remCard = edgeCards.find((c) => c.querySelector(".mc-name")?.textContent === "Old-iMac")!;
-    expect(remCard.classList.contains("is-rem")).toBe(true);
-    expect(remCard.querySelector(".mc-meta .mark")).toBeNull();
-    expect(remCard.querySelector(".mc-meta")?.textContent).toContain(message("settings.status_removed"));
-    expect(remCard.querySelector(".mc-meta")?.textContent).toContain(message("settings.machine_sub_removed"));
-
-    // Single machine does not enable multi-column grid
-    const rOne = createDemo("role=authority&planb=one");
-    await mountAsync(<Settings remote={rOne} go={go} />);
+    await renderCards([create(MachineListCardViewSchema, { machineId: "only", name: "MacBook", online: true, member: true })]);
     expect(host.querySelector(".mc-grid")).toBeTruthy();
     expect(host.querySelector(".mc-grid.multi")).toBeNull();
   });
@@ -286,29 +299,23 @@ describe("Notifications secondary page (settings/notifications)", () => {
     expect(onSetPref).toHaveBeenCalledWith({ notifyAttention: true });
     await act(async () => switches[2].click());
     expect(onSetPref).toHaveBeenCalledWith({ notifyScheduled: true });
-
-    const r = createDemo();
-    await mountAsync(<NotificationsPage remote={r} onBack={() => undefined} />);
-    expect(host.querySelectorAll('[role="switch"]')).toHaveLength(3);
   });
 });
 
 describe("Pure Clients page (settings/clients)", () => {
   it("lists paired clients, current client, unfinished pairings, and omits computers completely", async () => {
-    const r = createDemo("role=authority");
-    const nextDevices = new Map(demoDevices(r));
-    nextDevices.set("cand-1", {
-      id: "cand-1",
-      kind: DeviceKind.CLIENT,
-      createdMs: 0n,
-      lastSeenMs: 0n,
-      metaRev: 0n,
-      pairingIncomplete: true,
-    });
-    patchSyncState(r, { devices: nextDevices });
     const go = vi.fn();
-
-    await mountAsync(<ClientsPage remote={r} go={go} onBack={() => undefined} />);
+    const vm = create(DevicesViewModelSchema, {
+      isManager: true,
+      canAddDevice: true,
+      clients: [
+        create(ClientRowViewSchema, { deviceId: "c-self", displayName: "My iPhone", description: "iPhone 16 Pro", shortId: "…11112222", isSelf: true, member: true, roleLabel: lit("本机") }),
+      ],
+      unfinishedPairings: [
+        create(ClientRowViewSchema, { deviceId: "cand-1", displayName: "未命名设备", shortId: "…cand0001", pairingIncomplete: true }),
+      ],
+    });
+    await mountAsync(<ClientsScreenView vm={vm} go={go} onBack={() => undefined} onRetry={() => undefined} />);
     expect(host.querySelector(".navbar .title b")?.textContent).toBe(message("settings.clients_title"));
     expect(host.textContent).toContain(message("settings.clients_pairing_incomplete_badge"));
     expect(host.textContent).toContain(message("settings.clients_pairing_incomplete_desc"));
@@ -370,15 +377,7 @@ describe("Open-source Licenses page (settings/licenses)", () => {
 });
 
 describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered Projects", () => {
-  it("renders removed computer archive directly on MachinePage and MachineSettingsScreenView (!vm.member bug fix)", async () => {
-    const r = createDemo("role=authority&archive=1");
-    await mountAsync(<MachinePage remote={r} id="mini" go={() => undefined} onBack={() => undefined} />);
-    expect(host.textContent).toContain("Mac mini");
-    expect(host.textContent).toContain(message("security.rejoin_and_resume_sessions"));
-    expect(host.textContent).toContain(message("settings.delete_computer_records_ellipsis"));
-    expect(host.textContent).not.toContain(message("settings.this_device_was_removed_from_the_account"));
-
-    // Verify !vm.member renders inline archive view cleanly
+  it("renders removed computer archive directly on MachineSettingsScreenView (!vm.member bug fix)", async () => {
     const removedVm = create(MachineSettingsViewModelSchema, {
       found: true,
       machineId: "mini",
@@ -386,11 +385,11 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
       member: false,
       online: false,
       headerDot: MachineStatusDot.GRAY_STATIC,
-      headerSubtitle: create(TextSchema, { literal: "离线 · 已从账户移除" }),
-      removedBanner: create(TextSchema, { literal: "这台电脑已从账户成员名单移除，权限已吊销。" }),
+      headerSubtitle: lit("离线 · 已从账户移除"),
+      removedBanner: lit("这台电脑已从账户成员名单移除，权限已吊销。"),
       showStatusEntry: true,
       statusCardDot: MachineStatusDot.GRAY_STATIC,
-      statusCardBadge: create(TextSchema, { literal: "已移除" }),
+      statusCardBadge: lit("已移除"),
       shortId: "…8840cc19",
     });
     await mountAsync(
@@ -406,6 +405,7 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
     );
     expect(host.textContent).toContain("已移除");
     expect(host.textContent).toContain("这台电脑已从账户成员名单移除");
+    expect(host.textContent).not.toContain(message("settings.this_device_was_removed_from_the_account"));
   });
 
   it("renders 4 modules with selective quota warn tint, formatted 7d/30d/cached usage, FULL_ACCESS red nowrap, and CLI sheet pickers", async () => {
@@ -575,9 +575,35 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
   });
 
   it("uses radio picker (not <select>) on Attachment Storage secondary page and updates quota limit", async () => {
-    const r = createDemo("ms-full");
-    const cmdSpy = vi.spyOn(r, "machineCommand");
-    await mountAsync(<MachinePage remote={r} id="mac" section="storage" go={() => undefined} onBack={() => undefined} />);
+    const onUpdate = vi.fn();
+    const vm = create(MachineSettingsViewModelSchema, {
+      found: true,
+      machineId: "mac",
+      name: "MacBook",
+      online: true,
+      member: true,
+      editable: true,
+      attachmentStorage: create(AttachmentStorageViewSchema, {
+        loaded: true,
+        uploadedText: lit("800 MB"),
+        previewCacheText: lit("200 MB"),
+        selectedQuotaBytes: 2_000_000_000n,
+        showEmergencyReserve: true,
+        emergencyReserveText: lit("256 MB"),
+        quotaChoices: [
+          create(QuotaSizeChoiceViewSchema, { bytes: 2_000_000_000n, label: lit("2 GB"), selected: true }),
+          create(QuotaSizeChoiceViewSchema, { bytes: 5_000_000_000n, label: lit("5 GB"), selected: false }),
+        ],
+      }),
+    });
+    await mountAsync(
+      <AttachmentStorageScreenView
+        id="mac"
+        vm={vm}
+        onBack={() => undefined}
+        onUpdateDaemonSettings={onUpdate}
+      />,
+    );
 
     expect(host.querySelector("select")).toBeNull();
     expect(host.querySelector(".stor-bar")).toBeTruthy();
@@ -593,29 +619,52 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
     expect(choices.length).toBeGreaterThan(1);
     const fiveGb = choices.find((c) => c.textContent?.includes("5 GB"))!;
     await act(async () => fiveGb.click());
-    await flushUi();
-    expect(cmdSpy).toHaveBeenCalledWith(
-      "mac",
-      expect.objectContaining({
-        case: "updateSettings",
-      }),
-      expect.anything(),
-    );
+    expect(onUpdate).toHaveBeenCalledWith({ imageUploadQuotaBytes: 5_000_000_000n });
   });
 
-  it("renders machine-filtered ManagePage with filter pill and reset action, plus CLI deep-link m/<id>/cli/<agent>", async () => {
-    const r = createDemo();
+  it("renders machine-filtered ManageProjectsScreen with filter pill and reset action, plus CLI deep-link m/<id>/cli/<agent>", async () => {
+    const onResetFilter = vi.fn();
     const go = vi.fn();
-    await mountAsync(<ManagePage remote={r} machineId="mac" go={go} onBack={() => undefined} />);
+    await mountAsync(
+      <ManageProjectsScreen
+        vm={create(ManageProjectsViewSchema, {
+          filterMachineId: "mac",
+          filterMachineName: "MacBook",
+        })}
+        onSearch={vi.fn()}
+        onTogglePin={vi.fn()}
+        onToggleHide={vi.fn()}
+        onOpenDirPicker={vi.fn()}
+        onDirNavigate={vi.fn()}
+        onCloseDirPicker={vi.fn()}
+        onAddProject={vi.fn()}
+        onSelectProject={vi.fn()}
+        onResetFilter={onResetFilter}
+        onBack={vi.fn()}
+      />,
+    );
     expect(host.querySelector(".proj-filter-bar")?.textContent).toContain("MacBook");
     const resetBtn = host.querySelector<HTMLButtonElement>(".proj-filter-bar button.link")!;
     expect(resetBtn.textContent).toBe(message("projects.filter_show_all"));
     await act(async () => resetBtn.click());
-    expect(go).toHaveBeenCalledWith("projects", true);
+    expect(onResetFilter).toHaveBeenCalledTimes(1);
 
-    // Deep link m/mac/cli/2 opens Claude Code CLI sheet automatically
+    // Deep link section="cli" subParam="2" opens Claude Code CLI sheet automatically
     await mountAsync(
-      <MachinePage remote={r} id="mac" section="cli" subParam="2" go={go} onBack={() => undefined} />,
+      <MachineSettingsScreenView
+        id="mac"
+        section="cli"
+        subParam="2"
+        vm={create(MachineSettingsViewModelSchema, {
+          found: true, machineId: "mac", name: "MacBook", online: true, member: true, editable: true,
+          cliVersions: [create(CliVersionViewSchema, { agent: Agent.CLAUDE, name: "Claude Code", enabled: true, defaults: create(MachineAgentDefaultsViewSchema, { agent: Agent.CLAUDE, agentName: "Claude Code" }) })],
+        })}
+        go={go}
+        onBack={vi.fn()}
+        onRetrySettings={vi.fn()}
+        onUpdateAgentDefaults={vi.fn()}
+        onUpdateDaemonSettings={vi.fn()}
+      />,
     );
     expect(document.querySelector(".sheet .cli-sh-ttl")?.textContent).toContain("Claude Code");
   });

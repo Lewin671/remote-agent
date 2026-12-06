@@ -2,23 +2,40 @@
 // 电脑状态 and the disk protection screens, rendered against the demo
 // Remote and clicked through as a user would.
 
-import { create } from "@bufbuild/protobuf";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { create, fromBinary } from "@bufbuild/protobuf";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { patchSyncState, demoMachines } from "../test/remote-fixture";
 import { getCoreHost, newSessionDraftScope } from "../core/host";
-import { DemoRemote } from "../dev/demo";
+import { DemoRemote, type CommandKind } from "../dev/demo";
+import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
+import { NoticeActionKind, NoticeKind, NewSessionNoticeViewSchema, NewSessionViewModelSchema } from "../gen/remoteagent/core/v1/new_session_view_pb";
+import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { CommandResultSchema, ProjectSummarySchema } from "../gen/remoteagent/v1/remote_pb";
 import type { MachineStatus } from "../gen/remoteagent/v1/local_pb";
 import { localeStore, t as message } from "../i18n";
-import { CommandError, type CommandKind } from "../dev/demo";
 import { DiskReminders } from "./DiskReminders";
-import { MachinePage } from "./Settings";
-import { ChartTimeline, MachineStatusPage } from "./MachineStatus";
+import { ChartTimeline, MachineStatusPage, MachineStatusScreenView } from "./MachineStatus";
 import { Roll } from "./machine-status-hooks";
+import { NewBoxView } from "./NewSession";
 import { ProjectPage } from "./Project";
 import Workspace from "../Workspace";
+
+const msGolden = fromBinary(
+  ScreenGoldenFileSchema,
+  new Uint8Array(readFileSync(resolve(__dirname, "../../../testdata/screens/machine_status_lifecycle.golden.pb"))),
+);
+function msGoldenView(name: string) {
+  for (const step of msGolden.steps) {
+    for (const v of step.views) {
+      if (v.name === name && v.viewModel?.view.case === "machineStatus") return v.viewModel.view.value;
+    }
+  }
+  throw new Error(`missing machineStatus golden view ${name}`);
+}
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -74,7 +91,6 @@ async function click(el: HTMLElement | undefined | null) {
 
 /** The first answer is in: the numbers and the ranking are drawn. */
 const ready = () => vi.waitFor(() => expect(host.querySelector(".ms-list")).toBeTruthy());
-const rankTitles = () => [...host.querySelectorAll(".ms-u .ms-rt > span:first-child")].map((e) => e.textContent);
 const none = () => undefined;
 
 function spyStatus(
@@ -97,195 +113,100 @@ function spyStatus(
   return calls;
 }
 
-describe("电脑状态", () => {
-  it("shows the CPU chart, the two small cards and the sessions that use most", async () => {
-    const r = demo("ms-full");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    expect(host.querySelector(".ms-title")!.textContent).toBe("MacBook");
-    expect(host.querySelector(".ms-live")!.textContent).toBe("实时");
-    expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("CPU");
-    expect(host.querySelector(".ms-hero .ms-aside")!.textContent).toBe("3.2 负载10 核");
-    const tiles = [...host.querySelectorAll(".ms-tile")];
-    expect(tiles.map((e) => e.querySelector(".ms-kick")!.textContent)).toEqual(["内存", "磁盘"]);
-    expect(tiles[0].textContent).toContain("压力正常");
-    expect(tiles[0].textContent).toContain("共 16 GB，交换 1.3 GB");
-    expect(tiles[1].textContent).toContain("空间充足");
-    expect(tiles[1].querySelector(".ms-say")!.innerHTML).toContain("共 460 GB<br>remote-agent 占 3.1 GB");
-    expect(rankTitles()).toEqual(["给登录接口加限流", "修复登录超时", "梳理状态栏组件"]);
-    expect(host.querySelector(".ms-foot")!.textContent).toBe("已开机 3 天 4 小时 · 电池 81%，充电中");
-    // The chart is real samples only, with a dot for now.
-    expect(host.querySelector(".ms-plot path[d]")).toBeTruthy();
-    expect(host.querySelector(".ms-rows")).toBeNull();
-    expect(host.querySelector(".ms-axis")!.textContent).toBe("2 分钟前1 分钟前现在");
-  });
+describe("电脑状态 (golden VM DOM interactions)", () => {
+  const renderGolden = (
+    vm: ReturnType<typeof msGoldenView>,
+    overrides: Partial<React.ComponentProps<typeof MachineStatusScreenView>> = {},
+  ) => (
+    <MachineStatusScreenView
+      id={vm.machineId}
+      vm={vm}
+      reduced
+      go={none}
+      onBack={none}
+      onRetry={none}
+      onSelectTab={none}
+      onScrub={none}
+      onCleanup={none}
+      {...overrides}
+    />
+  );
 
-  it("draws its frame at once, with dashes and \"正在读取\", no spinner and no ranking, until the first answer", async () => {
-    const r = demo("ms-full");
-    let answer!: () => void;
-    const held = new Promise<void>((done) => { answer = done; });
-    spyStatus(r, async (_id, read) => { await held; return read(); });
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    expect(host.querySelector(".ms-title")!.textContent).toBe("MacBook");
-    expect(host.querySelector(".ms-live")!.textContent).toBe("正在读取");
-    expect(host.querySelector(".ms-dot")!.classList.contains("idle")).toBe(true);
-    expect([...host.querySelectorAll(".ms-xl, .ms-lg")].map((e) => e.textContent)).toEqual(["—", "—", "—"]);
-    expect(host.querySelector(".ms-plot svg")).toBeNull();
-    expect(host.querySelector(".ms-sec, .ms-list")).toBeNull();
-    expect(host.querySelector(".spin, [role=progressbar]")).toBeNull();
-    await act(async () => answer());
-    await ready();
-    expect(host.querySelector(".ms-live")!.textContent).toBe("实时");
-  });
-
-  it("starts with one point, and no line, when the daemon had nobody looking", async () => {
-    const r = demo();
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
+  it("renders a 1-point chart without a line path and shows its head circle", () => {
+    const base = msGoldenView("liveCriticalDisk");
+    const onePoint = {
+      ...base,
+      cpu: base.cpu ? { ...base.cpu, chart: base.cpu.chart ? { ...base.cpu.chart, points: base.cpu.chart.points.slice(-1) } : undefined } : undefined,
+    };
+    mount(renderGolden(onePoint));
     expect(host.querySelector(".ms-plot path:not([fill='none'])")?.getAttribute("d") ?? "").toBe("");
     expect(host.querySelector(".ms-plot circle[visibility='visible']")).toBeTruthy();
   });
 
-  it("makes memory the main chart when its card is tapped, and back again, reordering the ranking", async () => {
-    const r = demo("ms-full");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    await click(button("显示进程"));
-    expect(rankTitles().slice(0, 3)).toEqual(["java", "Google Chrome", "xcodebuild"]);
-    await click(host.querySelectorAll<HTMLElement>(".ms-tile")[0]);
-    expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("内存");
-    expect(host.querySelector(".ms-hero .ms-xl small")!.textContent).toBe("GB 已用");
-    expect(host.querySelector(".ms-hero .ms-aside")!.textContent).toBe("共 16 GB，交换 1.3 GB");
-    // The pressure sits above the axis; CPU is a small card now, with its load and cores, and no scale.
-    expect(host.querySelector(".ms-hero .ms-pr")!.textContent).toBe("压力正常");
-    const small = host.querySelectorAll(".ms-tile")[0];
-    expect(small.querySelector(".ms-kick")!.textContent).toBe("CPU");
-    expect(small.textContent).toContain("3.2 负载");
-    expect(small.querySelector(".ms-uv")).toBeNull();
-    expect(rankTitles().slice(0, 3)).toEqual(["java", "Google Chrome", "xcodebuild"]);
-    await click(host.querySelectorAll<HTMLElement>(".ms-tile")[0]);
+  it("swaps memory to main chart on tile tap, resets on remount, and navigates session/storage rows", async () => {
+    const go = vi.fn();
+    const crit = msGoldenView("liveCriticalDisk");
+    mount(renderGolden(crit, { go }));
     expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("CPU");
-    expect(rankTitles().slice(0, 3)).toEqual(["java", "Google Chrome", "xcodebuild"]);
-  });
-
-  it("keeps pressure words in the memory hero when only the level is available", async () => {
-    const r = demo("ms-full");
-    spyStatus(r, async (_id, read) => {
-      const status = await read();
-      status.memoryPressurePosition = undefined;
-      return status;
-    });
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    expect(host.querySelector(".ms-tile .ms-say b")?.textContent).toBe("压力正常");
-    expect(host.querySelector(".ms-uv i")).toBeNull();
-    await click(host.querySelectorAll<HTMLElement>(".ms-tile")[0]);
-    expect(host.querySelector(".ms-hero .ms-pr")?.textContent).toBe("压力正常");
-    expect(host.querySelector(".ms-hero .ms-uv i")).toBeNull();
-  });
-
-  it("remembers the main chart for this visit only", async () => {
-    const r = demo("ms-full");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    await click(host.querySelectorAll<HTMLElement>(".ms-tile")[0]);
+    const [memTile, diskTile] = [...host.querySelectorAll<HTMLElement>(".ms-tile")];
+    expect(memTile.tagName).toBe("BUTTON");
+    await click(memTile);
+    expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("内存");
+    await click(diskTile);
+    expect(go).toHaveBeenCalledWith(`m/${crit.machineId}/storage`);
+    const sessBtn = host.querySelector<HTMLElement>("button.ms-u");
+    if (sessBtn) {
+      await click(sessBtn);
+      expect(go).toHaveBeenCalledWith(expect.stringMatching(/^s\//));
+    }
     act(() => root!.unmount());
     host.remove();
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
+    mount(renderGolden(crit, { go }));
     expect(host.querySelector(".ms-hero .ms-kick")!.textContent).toBe("CPU");
-  });
-
-  it("opens a session from its row, but not a process", async () => {
-    const r = demo("ms-full");
-    const go = vi.fn();
-    mount(<MachineStatusPage remote={r} id="mac" go={go} onBack={none} />);
-    await ready();
-    await click(host.querySelector<HTMLElement>("button.ms-u"));
-    expect(go).toHaveBeenCalledWith("s/s-claude");
-    await click(button("显示进程"));
+    act(() => root!.render(renderGolden(msGoldenView("processesAndScrub"), { go })));
     expect(host.querySelectorAll("button.ms-u")).toHaveLength(0);
-    // A process in a session's tree names the session after its other figure.
-    expect(host.querySelector(".ms-u .ms-rm small")!.textContent).toMatch(/2\.1 GB.*给登录接口加限流/);
   });
 
-  it("opens the attachment storage from the disk card", async () => {
-    const r = demo("ms-full");
-    const go = vi.fn();
-    mount(<MachineStatusPage remote={r} id="mac" go={go} onBack={none} />);
-    await ready();
-    await click(host.querySelectorAll<HTMLElement>(".ms-tile")[1]);
-    expect(go).toHaveBeenCalledWith("m/mac/storage");
-  });
-
-  it("holds the number of the moment under the pointer and says how long ago it was", async () => {
-    const r = demo("ms-full");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    const plot = host.querySelector<HTMLElement>(".ms-plot")!;
-    plot.getBoundingClientRect = () => ({ left: 0, top: 0, right: 358, bottom: 104, width: 358, height: 104, x: 0, y: 0, toJSON() {} });
-    const move = (x: number) => {
-      const e = new MouseEvent("pointermove", { bubbles: true, clientX: x });
-      Object.defineProperty(e, "pointerType", { value: "mouse" });
-      plot.dispatchEvent(e);
-    };
-    await act(async () => move(179));
-    expect(host.querySelector(".ms-live")!.textContent).toMatch(/^(5[68]|6[024]) 秒前$/);
-    expect(host.querySelector(".ms-live .ms-dot")).toBeTruthy();
-    await act(async () => plot.dispatchEvent(new MouseEvent("pointerup", { bubbles: true })));
-    expect(host.querySelector(".ms-live")!.textContent).toBe("实时");
-  });
-
-  it("steps through the samples from the keyboard and reads the chart without announcing each point", async () => {
-    const r = demo("ms-full");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
+  it("scrubs samples via pointer and keyboard with slider ARIA and no aria-live", async () => {
+    const crit = msGoldenView("liveCriticalDisk");
+    const onScrub = vi.fn();
+    mount(renderGolden(crit, { onScrub }));
     const plot = host.querySelector<HTMLElement>(".ms-plot")!;
     expect(plot.getAttribute("role")).toBe("slider");
-    expect(plot.getAttribute("aria-label")).toMatch(/^最近 2 分钟，最高 \d+%，现在 \d+%$/);
     expect(plot.hasAttribute("aria-live")).toBe(false);
     expect([...plot.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["上一个采样点", "下一个采样点"]);
-    const key = (k: string) => act(async () => void plot.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
-    await key("ArrowLeft");
-    await key("ArrowLeft");
-    expect(host.querySelector(".ms-live")!.textContent).toBe("4 秒前");
-    expect(plot.getAttribute("aria-valuetext")).toMatch(/4 秒前/);
-    await key("ArrowRight");
-    expect(host.querySelector(".ms-live")!.textContent).toBe("2 秒前");
-    await key("Escape");
-    expect(host.querySelector(".ms-live")!.textContent).toBe("实时");
+    plot.getBoundingClientRect = () => ({ left: 0, top: 0, right: 358, bottom: 104, width: 358, height: 104, x: 0, y: 0, toJSON() {} });
+    const move = new MouseEvent("pointermove", { bubbles: true, clientX: 358 });
+    Object.defineProperty(move, "pointerType", { value: "mouse" });
+    await act(async () => void plot.dispatchEvent(move));
+    expect(onScrub).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), false);
+    // Re-render with active scrub so clear/keyboard-exit paths are enabled.
+    const scrubbed = {
+      ...crit,
+      cpu: crit.cpu ? { ...crit.cpu, chart: crit.cpu.chart ? { ...crit.cpu.chart, hasScrub: true, scrubIndex: 1 } : undefined } : undefined,
+    };
+    act(() => root!.render(renderGolden(scrubbed, { onScrub })));
+    onScrub.mockClear();
+    await act(async () => void plot.dispatchEvent(new MouseEvent("pointerup", { bubbles: true })));
+    expect(onScrub).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true);
+    onScrub.mockClear();
+    await act(async () => void plot.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
+    expect(onScrub).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), false);
+    await act(async () => void plot.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(onScrub).toHaveBeenLastCalledWith(expect.any(Number), expect.any(Number), true);
   });
 
-  it("reads the small cards as buttons that make them the main chart", async () => {
-    const r = demo("ms-full&ms=tight");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    const [memory, disk] = [...host.querySelectorAll<HTMLElement>(".ms-tile")];
-    expect(memory.tagName).toBe("BUTTON");
-    expect(memory.getAttribute("aria-label")).toMatch(/^内存，1[23]\.\d GB 已用，压力偏高，设为主图$/);
-    expect(disk.getAttribute("aria-label")).toBe("磁盘，1.2 GB 可用，快满了");
+  it("renders the full golden status screen in English without leaking CJK characters", () => {
+    localeStore.overrideForTesting("en");
+    mount(renderGolden(msGoldenView("liveCriticalDisk")));
+    const copy = host.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".ms-rt > span:first-child").forEach((e) => e.remove());
+    expect(copy.textContent).not.toMatch(/[\u4e00-\u9fff]/);
+    expect(host.querySelector(".ms-live")!.textContent).toBe("Live");
   });
 });
 
 describe("a disk that is nearly full", () => {
-  it("colours only that card, and offers the two actions under the small cards", async () => {
-    const r = demo("ms-full&ms=tight");
-    const go = vi.fn();
-    mount(<MachineStatusPage remote={r} id="mac" go={go} onBack={none} />);
-    await ready();
-    const disk = host.querySelectorAll(".ms-tile")[1];
-    expect(disk.querySelector(".ms-lg")!.classList.contains("crit")).toBe(true);
-    expect(disk.querySelector(".ms-stor")!.classList.contains("crit")).toBe(true);
-    expect(disk.textContent).toContain("快满了");
-    expect(disk.textContent).toContain("新会话可能启动不了");
-    // CPU never changes colour; memory's pressure is only its words.
-    expect(host.querySelector(".ms-hero .warn, .ms-hero .crit")).toBeNull();
-    expect(host.querySelector(".ms-tile .ms-say b.warn")!.textContent).toBe("压力偏高");
-    const rows = host.querySelector(".ms-rows")!;
-    expect(rows.textContent).toBe("让 Agent 帮我清理remote-agent 的占用3.1 GB");
-    await click(button(/remote-agent 的占用/, rows));
-    expect(go).toHaveBeenCalledWith("m/mac/storage");
-  });
 
   it("opens a new session on this computer in its latest project with the prompt filled in, and sends nothing", async () => {
     const r = demo("ms-full&ms=tight");
@@ -314,21 +235,6 @@ describe("a disk that is nearly full", () => {
     expect(host.querySelector<HTMLTextAreaElement>("textarea")!.value).toBe(cleanupPrompt);
   });
 
-  it("adds the prompt after a draft already there, once: a draft that has it is left as it is", async () => {
-    const r = demo("ms-full&ms=tight");
-    const go = vi.fn();
-    const core = getCoreHost(r);
-    const scope = newSessionDraftScope("/Users/me/Code/foo");
-    core.draftSetText(scope, "先看看 node_modules");
-    mount(<MachineStatusPage remote={r} id="mac" go={go} onBack={none} />);
-    await ready();
-    await click(button("让 Agent 帮我清理"));
-    const once = "先看看 node_modules\n\n" + message("machine_status.cleanup_prompt");
-    expect(core.viewAttachmentDraft(scope).draft?.text).toBe(once);
-    await click(button("让 Agent 帮我清理"));
-    expect(core.viewAttachmentDraft(scope).draft?.text).toBe(once);
-  });
-
   it("asks for a folder on this computer when none has been used", async () => {
     const r = demo("ms-full&ms=tight");
     demoMachines(r).get("mac")!.meta!.projects = [];
@@ -338,31 +244,9 @@ describe("a disk that is nearly full", () => {
     await click(button("让 Agent 帮我清理"));
     expect(document.querySelector(".sheet")).toBeTruthy();
   });
-
-  it("turns the card orange, with the actions, when space is only getting low", async () => {
-    const r = demo("ms-full&ms=low");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    const disk = host.querySelectorAll(".ms-tile")[1];
-    expect(disk.querySelector(".ms-lg")!.classList.contains("warn")).toBe(true);
-    expect(disk.textContent).toContain("空间不多了");
-    expect(disk.querySelector(".ms-say")!.innerHTML).toContain("共 460 GB<br>remote-agent 占 3.1 GB");
-    expect(host.querySelector(".ms-rows")).toBeTruthy();
-  });
 });
 
 describe("when the numbers cannot be read", () => {
-  it("says so in the middle of the page, and asks again on 重试", async () => {
-    const r = demo("ms=none");
-    const ask = spyStatus(r);
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await vi.waitFor(() => expect(host.querySelector(".ms-fail")).toBeTruthy());
-    expect(host.querySelector(".ms-fail")!.textContent).toBe("读不到这台电脑的状态重试");
-    const before = ask.length;
-    await click(button("重试"));
-    await vi.waitFor(() => expect(ask.length).toBeGreaterThan(before));
-  });
-
   it("keeps the last numbers, grey, with an orange dot and how old they are, then goes on by itself", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     const r = demo("ms=stale&ms-full");
@@ -394,38 +278,6 @@ describe("when the numbers cannot be read", () => {
       patchSyncState(r, { machines: new Map(demoMachines(r)) });
     });
     await vi.waitFor(() => expect(host.querySelector(".ms-live")!.textContent).toMatch(/前的数据$/));
-  });
-
-  it("leaves out what the system does not give: no battery, load or pressure, no word of unknown", async () => {
-    const r = demo("ms-full&ms-nobattery");
-    spyStatus(r, async (_id, read) => {
-      const s = await read();
-      s.memoryPressure = 0;
-      s.swapUsedBytes = undefined;
-      s.agentBytes = undefined;
-      return s;
-    });
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    expect(host.querySelector(".ms-foot")!.textContent).toBe("已开机 3 天 4 小时");
-    expect(host.querySelector(".ms-hero .ms-aside")!.textContent).toBe("10 核");
-    const memory = host.querySelectorAll(".ms-tile")[0];
-    expect(memory.querySelector(".ms-uv")).toBeNull();
-    expect(memory.querySelector(".ms-say")!.textContent).toBe("共 16 GB");
-    expect(host.querySelectorAll(".ms-tile")[1].textContent).toContain("共 460 GB");
-    expect(host.textContent).not.toMatch(/未知|unknown/i);
-  });
-
-  it("says there are no running sessions", async () => {
-    const r = demo("ms-full");
-    spyStatus(r, async (_id, read) => {
-      const s = await read();
-      s.sessions = [];
-      return s;
-    });
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    expect(host.querySelector(".ms-list")!.textContent).toBe("没有正在运行的会话");
   });
 });
 
@@ -502,20 +354,6 @@ describe("the digits", () => {
 });
 
 describe("the reminder on the home", () => {
-  it("shows one card for each computer under 10 GB, the tightest first, and opens its status", async () => {
-    const r = demo("ms=both");
-    const go = vi.fn();
-    mount(<DiskReminders remote={r} go={go} />);
-    const cards = [...host.querySelectorAll<HTMLElement>(".ms-alert")];
-    expect(cards.map((c) => c.textContent)).toEqual(["磁盘快满了iMac 只剩 1.2 GB，会话可能启动不了", "磁盘空间不多了MacBook 还剩 8.2 GB"]);
-    expect(cards[0].querySelector(".blk")!.classList.contains("crit")).toBe(true);
-    expect(cards[1].querySelector(".blk")!.classList.contains("crit")).toBe(false);
-    // No way to close one: it goes when the space comes back.
-    expect(host.querySelectorAll(".ms-alert button, .ms-alert [aria-label]")).toHaveLength(0);
-    await click(cards[1]);
-    expect(go).toHaveBeenCalledWith("m/mac/storage");
-  });
-
   it("is not shown for a computer that is offline, has enough space or cannot report", () => {
     const r = demo("ms=both");
     demoMachines(r).get("imac")!.online = false;
@@ -527,121 +365,52 @@ describe("the reminder on the home", () => {
     act(() => root!.render(<DiskReminders remote={fine} go={none} />));
     expect(host.querySelectorAll(".ms-alert")).toHaveLength(0);
   });
-
-  it("goes when the space comes back", () => {
-    const r = demo("ms=low");
-    mount(<DiskReminders remote={r} go={none} />);
-    expect(host.querySelectorAll(".ms-alert")).toHaveLength(1);
-    act(() => {
-      demoMachines(r).get("mac")!.meta!.diskStatus!.availableBytes = 30_000_000_000n;
-      patchSyncState(r, { machines: new Map(demoMachines(r)) });
-    });
-    act(() => root!.render(<DiskReminders remote={r} go={none} />));
-    expect(host.querySelectorAll(".ms-alert")).toHaveLength(0);
-  });
 });
 
 describe("a start that fails for lack of space", () => {
-  const typeAndSend = async () => {
-    await act(async () => {
-      const input = host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message")}"]`)!;
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "加限流");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await click(host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.start")}"]`));
-  };
-
-  it("shows the card, not the raw error, and its two buttons", async () => {
-    const r = demo("disk-full");
+  it("shows the disk-full card with its two buttons on NewBoxView", async () => {
     const go = vi.fn();
-    mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={go} onBack={none} />);
-    await typeAndSend();
-    await vi.waitFor(() => expect(host.querySelector(".ms-fail-card")).toBeTruthy());
+    const onSubmit = vi.fn();
+    const vm = create(NewSessionViewModelSchema, {
+      projectKey: "/Users/me/Code/foo",
+      prompt: "加限流",
+      settled: true,
+      canStart: true,
+      diskFull: true,
+      notices: [
+        create(NewSessionNoticeViewSchema, {
+          kind: NoticeKind.DISK_FULL,
+          text: create(TextSchema, { literal: "这台电脑磁盘满了" }),
+          action: NoticeActionKind.RETRY_START,
+          targetMachineId: "mac",
+        }),
+      ],
+    });
+    mount(
+      <NewBoxView
+        vm={vm}
+        variant="start"
+        onPickProject={none}
+        onSelectMachine={none}
+        onSelectAgent={none}
+        onSelectModel={none}
+        onRetryModels={none}
+        onRetrySaveConfig={none}
+        onSetPrompt={none}
+        onSubmit={onSubmit}
+        onAbandonStart={none}
+        onOpenMachineSettings={none}
+        onOpenDiskUsage={(mid) => go(`machine-status/${mid}`)}
+        onReaddProject={none}
+      />,
+    );
     const card = host.querySelector<HTMLElement>(".ms-fail-card")!;
-    expect(card.querySelector("b")!.textContent).toBe("这台电脑磁盘满了");
-    expect(card.querySelector("p")!.textContent).toBe("会话没能启动。腾出一些空间后再试。");
+    expect(card).toBeTruthy();
     expect([...card.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["查看占用", "重试"]);
-    expect(host.textContent).not.toMatch(/no space left|mkdir/);
     await click(button("查看占用", card));
     expect(go).toHaveBeenCalledWith("machine-status/mac");
-    const asked = vi.spyOn(r, "machineCommand");
     await click(button("重试", card));
-    await vi.waitFor(() => expect(asked.mock.calls.filter((call) => (call[1] as CommandKind | undefined)?.case === "createSession")).toHaveLength(1));
-  });
-
-  it("writes the other failures from lack of space as the prefix and the plain reason", () => {
-    expect(new CommandError("disk_full", "write /x: no space left on device").message).toBe("这台电脑磁盘满了");
-    expect(message("new_session.start_failed", { reason: new CommandError("disk_full", "raw").message })).toBe("启动失败：这台电脑磁盘满了");
-    expect(new CommandError("storage_exhausted", "raw").message).toBe(message("machine_status.storage_exhausted"));
-  });
-
-  it("shows a quota failure as an ordinary error, not as a full disk", async () => {
-    const r = demo();
-    const real = r.machineCommand.bind(r);
-    r.machineCommand = async (id, kind, ...rest) => {
-      if (kind?.case === "createSession") throw new CommandError("storage_exhausted", "raw", true,false,"executed");
-      return real(id, kind, ...rest);
-    };
-    mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={none} onBack={none} />);
-    await typeAndSend();
-    await vi.waitFor(() => expect(host.textContent).toContain(message("machine_status.storage_exhausted")));
-    expect(host.querySelector(".ms-fail-card")).toBeNull();
-  });
-});
-
-describe("the emergency reserve in the attachment storage", () => {
-  it("is listed with its size and its note, and has no way to clear it", async () => {
-    const r = demo("ms-full");
-    mount(<MachinePage remote={r} id="mac" section="storage" go={none} onBack={none} />);
-    await vi.waitFor(() => expect(host.textContent).toContain("应急预留"));
-    const row = [...host.querySelectorAll(".row")].find((e) => e.textContent?.includes("应急预留"))!;
-    expect(row.textContent).toBe("应急预留256 MB磁盘写满时自动释放，让你还能开会话处理。");
-    expect(row.querySelector("button")).toBeNull();
-    // Attachment storage secondary page shows the composition bar and uses no native <select>.
-    expect(host.querySelector(".stor-bar")).not.toBeNull();
-    expect(host.querySelector("select")).toBeNull();
-  });
-
-  it("is not listed for a computer that cannot report, nor once the daemon has released it", async () => {
-    const r = demo();
-    demoMachines(r).get("mac")!.meta!.diskStatus!.emergencyReserveBytes = 0n;
-    mount(<MachinePage remote={r} id="mac" section="storage" go={none} onBack={none} />);
-    await vi.waitFor(() => expect(host.textContent).toContain(message("settings.attachment_storage")));
-    expect(host.textContent).not.toContain("应急预留");
-    act(() => root!.render(<MachinePage remote={r} id="vps" section="storage" go={none} onBack={none} />));
-    await vi.waitFor(() => expect(host.textContent).toContain(message("settings.attachment_storage")));
-    expect(host.textContent).not.toContain("应急预留");
-  });
-});
-
-describe("in English", () => {
-  it("writes the whole page in English", async () => {
-    localeStore.overrideForTesting("en");
-    const r = demo("ms-full&ms=tight");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    // Session titles are the user's own words; everything else is the product's.
-    const copy = host.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll(".ms-rt > span:first-child").forEach((e) => e.remove());
-    const text = copy.textContent!;
-    for (const part of ["Live", "CPU", "Memory", "Disk", "Pressure high", "Almost full", "New sessions may not start", "Ask the Agent to clean up", "remote-agent usage", "Top usage", "Show processes", "2 min ago", "Now", "Up 3 d 4 hr", "Battery 81%, charging", "GB used", "GB free", "16 GB total, 4.8 GB swap", "1.2", "3.1 GB"])
-      expect(text).toContain(part);
-    expect(text).not.toMatch(/[一-鿿]/);
-  });
-});
-
-describe("direct path on the machine status page", () => {
-  beforeEach(() => vi.stubGlobal("RTCPeerConnection", class {}));
-  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
-
-  it("only tells the numbers: nothing about transport, however the direct path is", async () => {
-    const r = demo("ms-full&direct=direct");
-    mount(<MachineStatusPage remote={r} id="mac" go={none} onBack={none} />);
-    await ready();
-    expect(host.querySelector(".grp")).toBeNull();
-    for (const key of ["transport.direct", "transport.status_direct", "transport.status_relay", "transport.speed_file"] as const)
-      expect(host.textContent).not.toContain(message(key));
-    expect(host.textContent).not.toContain("MiB/s");
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });
 

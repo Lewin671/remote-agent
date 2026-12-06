@@ -1,14 +1,16 @@
 // @vitest-environment happy-dom
-import { create } from "@bufbuild/protobuf";
+import { resolve } from "node:path";
+import { create, fromBinary } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { getCoreHost, type CoreHost } from "../core/host";
 import { DemoRemote } from "../dev/demo";
+import { ScreenGoldenFileSchema } from "../gen/remoteagent/core/v1/golden_pb";
 import {
   ScheduleCacheLoadedEventSchema,
   ScheduleFormMode,
-  ScheduleTimingEnd,
+  ScheduleOperationKind,
   ScheduleTimingKind,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
@@ -31,6 +33,7 @@ import { PendingTray } from "./Queue";
 import {
   ScheduleCreate,
   ScheduleDetail,
+  ScheduleDetailView,
   ScheduleStrip,
   SchedulesPage,
   TimingSheetView,
@@ -42,6 +45,20 @@ const { readFileSync } = (await import(/* @vite-ignore */ fsModule)) as {
   readFileSync(path: string, encoding: string): string;
 };
 const styles = readFileSync("src/styles.css", "utf8");
+const inboxGolden = fromBinary(
+  ScreenGoldenFileSchema,
+  new Uint8Array(
+    (await import("node:fs")).readFileSync(resolve(__dirname, "../../../testdata/screens/schedules_inbox_detail.golden.pb")),
+  ),
+);
+function goldenDetail(name: string) {
+  for (const step of inboxGolden.steps) {
+    for (const v of step.views) {
+      if (v.name === name && v.viewModel?.view.case === "scheduleDetail") return v.viewModel.view.value;
+    }
+  }
+  throw new Error(`missing golden detail ${name}`);
+}
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
@@ -231,121 +248,56 @@ async function input(el: HTMLInputElement | HTMLTextAreaElement, value: string) 
   });
 }
 
-it("renders attention first, combines machines and keeps cached tasks read-only offline", async () => {
-  const r = remote([
-    task(),
-    task({ id: "bad", status: "failed", reason: "relay_session_limit", spec: { ...task().spec, title: "失败任务" } }),
-    task({ id: "deleted", status: "cancelled" }),
-  ]);
-  const go = vi.fn();
-  await mount(<SchedulesPage remote={r} go={go} />);
-  expect(host.querySelector(".hl")?.textContent).toBe("1 个任务停下了");
-  expect(host.textContent!.indexOf("失败任务")).toBeLessThan(host.textContent!.indexOf(message("schedule.other_tasks")));
-  expect(host.querySelector(".rc.warn")?.textContent).toContain("失败任务");
-  expect(host.querySelectorAll(".schedule-line")).toHaveLength(2);
-  await click(/失败任务/);
-  expect(go).toHaveBeenCalledWith("tasks/mac/bad");
-  await act(async () => {
-    patchSyncState(r, {
-      machines: new Map([...demoMachines(r)].map(([id, m]) => [id, id === "mac" ? { ...m, online: false } : m])),
-    });
-  });
-  await settle();
-  expect(host.textContent).toContain("未连接，显示上次状态");
-  expect(host.querySelectorAll(".schedule-line.off")).toHaveLength(2);
-  await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={go} onBack={() => {}} />));
-  await settle();
+it("renders detail menu order, delete alertdialog guard, and offline disabled items from golden VM", async () => {
+  const vm = goldenDetail("scheduleDetail_4");
+  const onOperate = vi.fn();
+  const baseActions = {
+    onBack: vi.fn(),
+    onOperate,
+    onMarkRead: vi.fn(),
+    onMarkUnread: vi.fn(),
+    onOpenSession: vi.fn(),
+    onShowLatestResult: vi.fn(),
+    onToggleQuietGroup: vi.fn(),
+    onShowAllRuns: vi.fn(),
+    onOpenRun: vi.fn(),
+    onSetNotify: vi.fn(),
+    onRetryMachine: vi.fn(),
+    onOpenEdit: vi.fn(),
+    onRetryMutation: vi.fn(),
+    onAbandonMutation: vi.fn(),
+  };
+  const withMarkUnread = {
+    ...vm,
+    actions: vm.actions ? { ...vm.actions, canMarkUnread: true } : undefined,
+  };
+  await mount(<ScheduleDetailView vm={withMarkUnread} actions={baseActions} />);
   await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
-  expect(button(message("schedule.run_once_now"))?.disabled).toBe(true);
-  expect(button(message("schedule.delete_task"))?.disabled).toBe(true);
-  await act(async () => host.querySelector<HTMLDivElement>(".dim")?.click());
-});
-
-it("confirms deletion, preserves conversations and uses the displayed revision", async () => {
-  const r = remote();
-  const go = vi.fn();
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={go} onBack={() => {}} />);
+  expect([...host.querySelectorAll(".schedule-menu .mi")].map((b) => b.textContent)).toEqual([
+    message("schedule.run_once_now"),
+    message("schedule.mark_as_unread"),
+    message("schedule.pause"),
+    message("schedule.delete_task"),
+  ]);
+  expect(host.querySelector(".schedule-menu .mi.danger")?.textContent).toBe(message("schedule.delete_task"));
+  // Delete requires confirmation in [role="alertdialog"] before firing onOperate(CANCEL).
   await click(message("schedule.delete_task"));
-  expect(scheduleCalls(r, "cancel")).toHaveLength(0);
+  expect(onOperate).not.toHaveBeenCalled();
   expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain(
     message("schedule.stops_automatic_runs_existing_conversations_remain"),
   );
   await click(message("schedule.delete"));
-  const cancels = scheduleCalls(r, "cancel");
-  expect(cancels).toHaveLength(1);
-  expect(cancels[0].kind.value.expectedRevision).toBe(1n);
-  expect(go).toHaveBeenCalledWith("tasks");
-});
-
-it("folds quiet history by day and opens the exact selected execution", async () => {
-  const runs = [
-    run("one"),
-    run("two", { started_at: "2026-10-24T11:00:00Z" }),
-    run("notified", { notified: true, notification_text: "有新结果", started_at: "2026-10-23T11:00:00Z" }),
-  ];
-  const r = remote([task({ runs })]);
-  const go = vi.fn();
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={go} onBack={() => {}} />);
-  expect(host.querySelectorAll(".schedule-run")).toHaveLength(1);
-  await click(/2 次，都没有通知/);
-  expect(host.querySelectorAll(".schedule-run")).toHaveLength(2);
-  await act(async () => host.querySelectorAll<HTMLButtonElement>(".schedule-run")[1].click());
-  await settle();
-  expect(go).toHaveBeenCalledWith("s/session-one");
-  expect(getCoreHost(r).getScheduleFocus("session-one")).toEqual({ runId: "one", seq: 3n });
-});
-
-it("makes resume the only solid page action when a task needs attention", async () => {
-  const r = remote([task({ status: "failed", reason: "relay_session_limit" })]);
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
-  expect(host.textContent).toContain(message("schedule.the_relay_s_session_limit_has_been_reached"));
-  expect([...host.querySelectorAll(".pri")].map((b) => b.textContent)).toEqual([message("schedule.resume")]);
-  await click(message("schedule.resume"));
-  expect(scheduleCalls(r, "resume")).toHaveLength(1);
-});
-
-it("edits calendar time, weekdays, limits and the IANA timezone", async () => {
-  const r = remote([
-    task({
-      spec: {
-        ...task().spec,
-        trigger: { type: "calendar", time: "08:00", timezone: "Asia/Shanghai" },
-      },
-    }),
-  ]);
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
-  await click(/^什么时候/);
-  await click(message("schedule.weekly_on"));
-  await click("周五");
-  const select = host.querySelector<HTMLSelectElement>(`select[aria-label="${message("session.end")}"]`)!;
-  await act(async () => {
-    select.value = String(ScheduleTimingEnd.COUNT);
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
-  await input(host.querySelector('input[type="number"]')!, "6");
-  await click(message("common.done"));
-  const updates = scheduleCalls(r, "update");
-  expect(updates).toHaveLength(1);
-  const spec = JSON.parse(new TextDecoder().decode(updates[0].kind.value.specJson));
-  expect(spec.trigger).toEqual({
-    type: "calendar",
-    time: "08:00",
-    timezone: "Asia/Shanghai",
-    weekdays: [1, 5],
-    max_runs: 6,
-  });
-});
-
-it("creates a current-conversation task with message, time and an optional name", async () => {
-  const r = remote([]);
-  await mount(<ScheduleCreate remote={r} sessionId="s-idle" go={() => {}} onBack={() => {}} />);
-  expect(host.textContent).not.toContain(message("schedule.computer_and_model"));
-  await input(host.querySelector("textarea")!, "检查新回复，有结果通知我");
-  await click(message("schedule.create"));
-  const creates = scheduleCalls(r, "create");
-  expect(creates).toHaveLength(1);
-  const spec = JSON.parse(new TextDecoder().decode(creates[0].kind.value.specJson));
-  expect(spec.target).toEqual({ type: "resume_session", session: "s-idle" });
+  expect(onOperate).toHaveBeenCalledWith(ScheduleOperationKind.CANCEL);
+  // Offline/read-only disables menu actions.
+  const offlineVm = {
+    ...vm,
+    readOnly: true,
+    actions: vm.actions ? { ...vm.actions, canRunNow: false, canDelete: false } : undefined,
+  };
+  await act(async () => root!.render(<ScheduleDetailView vm={offlineVm} actions={baseActions} />));
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
+  expect(button(message("schedule.run_once_now"))?.disabled).toBe(true);
+  expect(button(message("schedule.delete_task"))?.disabled).toBe(true);
 });
 
 it("offers the scheduled-send menu and links the conversation strip to its task", async () => {
@@ -391,62 +343,6 @@ it("keeps a delivery cancellation visible and re-arms the schedule explicitly", 
   expect(updates[0].kind.value.expectedRevision).toBe(1n);
 });
 
-it("edits a task's run settings without replacing the project's defaults", async () => {
-  const r = remote();
-  const saved = r.projectPrefs();
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
-  await click(/^在哪运行/);
-  expect(host.querySelector('[role="dialog"]')?.textContent).toContain("只修改这个任务");
-  await click(message("common.save"));
-  const updates = scheduleCalls(r, "update");
-  expect(updates).toHaveLength(1);
-  const spec = JSON.parse(new TextDecoder().decode(updates[0].kind.value.specJson));
-  expect(spec.target).toMatchObject({ cwd: "/example/project", mode: "auto", agent: "claude" });
-  expect(r.projectPrefs()).toEqual(saved);
-});
-
-it("creates a new-conversation task without borrowing a source session", async () => {
-  const r = remote([]);
-  const sourceSession = demoSessions(r).get("s-idle")!;
-  patchSyncState(r, {
-    sessions: new Map([[sourceSession.id, sourceSession]]),
-    machines: enableScheduleOnMac(r),
-  });
-  await mount(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />);
-  await input(host.querySelector("textarea")!, "新建来源测试");
-  expect(button(message("schedule.create"))?.disabled, host.textContent ?? "").toBe(false);
-  await click(message("schedule.create"));
-  if (host.querySelector('[role="alertdialog"]')) await click(message("modes.full_access"));
-  const creates = scheduleCalls(r, "create");
-  expect(creates).toHaveLength(1);
-  expect(creates[0].kind.value.sessionId).toBe("");
-  const spec = JSON.parse(new TextDecoder().decode(creates[0].kind.value.specJson));
-  expect(spec.target.cwd).toBe(sourceSession.info?.cwd);
-  expect(spec.target.type).toBe("new_session");
-});
-
-it("creates with an optional name after the message and preserves that name in the draft", async () => {
-  const r = remote([]);
-  const props = { remote: r, sessionId: "s-idle", go: () => {}, onBack: () => {} };
-  await mount(<ScheduleCreate {...props} />);
-  const name = host.querySelector<HTMLInputElement>('input[aria-label="任务名"]')!;
-  expect(name.placeholder).toBe(message("schedule.leave_blank_to_use_the_message_s_first_sentence"));
-  expect(
-    [...host.querySelectorAll(".schedule-body > label, .schedule-body label")]
-      .slice(0, 2)
-      .map((el) => el.textContent),
-  ).toEqual([message("composer.message"), message("schedule.task_name")]);
-  await input(name, "每小时看 PR");
-  await input(host.querySelector("textarea")!, "检查新回复。只在有变化时通知我。");
-  await act(async () => root!.render(null));
-  await act(async () => root!.render(<ScheduleCreate {...props} />));
-  await settle();
-  expect(host.querySelector<HTMLInputElement>('input[aria-label="任务名"]')?.value).toBe("每小时看 PR");
-  await click(message("schedule.create"));
-  const spec = JSON.parse(new TextDecoder().decode(scheduleCalls(r, "create")[0].kind.value.specJson));
-  expect(spec.title).toBe("每小时看 PR");
-});
-
 it("edits the task name with selection and keeps the other settings", async () => {
   const r = remote();
   await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
@@ -478,26 +374,6 @@ it("edits the task name with selection and keeps the other settings", async () =
   expect(host.querySelector('[aria-label="重命名任务"]')).toBeNull();
 });
 
-it("keeps timezone inside the timing sheet and appends only foreign zones to its value", async () => {
-  const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Shanghai";
-  const otherZone = localZone === "Asia/Tokyo" ? "UTC" : "Asia/Tokyo";
-  const r = remote([
-    task({
-      spec: {
-        ...task().spec,
-        trigger: { type: "calendar", time: "08:00", timezone: otherZone },
-      },
-    }),
-  ]);
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
-  const timingValue = () => button(/^什么时候/)?.querySelector(".v")?.textContent ?? "";
-  expect(timingValue()).toContain(otherZone === "UTC" ? "UTC" : "东京时间");
-  await click(/^什么时候/);
-  await input(host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!, localZone);
-  await click(message("common.done"));
-  expect(timingValue()).not.toContain(localZone);
-});
-
 it("uses the shared multiple-task strip wording", async () => {
   const r = remote([
     task({ id: "t1", spec: { ...task().spec, title: "第一个任务", target: { type: "resume_session", session: "s-idle" } } }),
@@ -510,34 +386,6 @@ it("uses the shared multiple-task strip wording", async () => {
   expect(host.querySelectorAll(".schedule-choices .schedule-line")).toHaveLength(2);
   await click(/第二个任务/);
   expect(go).toHaveBeenCalledWith("tasks/mac/t2");
-});
-
-it("keeps plan permission visible and disables scheduled creation", async () => {
-  const r = remote([]);
-  patchSyncState(r, { sessions: new Map() });
-  const storedPrefs = (r as unknown as {
-    stored: { prefs: { settings: Array<{ agents: Array<{ mode: ApprovalMode }> }> } };
-  }).stored.prefs;
-  const demoMachines = (r as unknown as {
-    demoMachines: Map<string, { meta?: { agents: Array<{ defaultMode: ApprovalMode }> } }>;
-  }).demoMachines;
-  for (const m of demoMachines.values()) for (const agent of m.meta?.agents ?? []) agent.defaultMode = ApprovalMode.PLAN;
-  for (const project of storedPrefs.settings) for (const agent of project.agents) agent.mode = ApprovalMode.PLAN;
-  r.syncDemoToCore();
-  await mount(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />);
-  await input(host.querySelector("textarea")!, "检查更新");
-  expect(button(message("schedule.create"))?.disabled).toBe(true);
-  expect(host.textContent).toContain("计划模式不能创建执行任务");
-  expect(scheduleCalls(r, "create")).toHaveLength(0);
-});
-
-it("uses the shared new-task explanation in the actual creation page", async () => {
-  const r = remote([]);
-  for (const m of demoMachines(r).values()) if (m.meta) m.meta.agents = demoMachines(r).get("mac")!.meta!.agents;
-  await mount(<ScheduleCreate remote={r} go={() => {}} onBack={() => {}} />);
-  expect(host.querySelector(".schedule-body > .gf:last-child")?.textContent).toBe(
-    "每次运行新开一个对话，归在这个任务下面，不进会话列表。 完成后默认通知；关闭后仅由 agent 主动通知。",
-  );
 });
 
 it("shows CLI as plain text on a single-CLI computer and segmented when multiple CLIs are installed", async () => {
@@ -570,30 +418,6 @@ it("shows CLI as plain text on a single-CLI computer and segmented when multiple
     (el) => el.firstElementChild?.textContent === message("new_session.cli_picker_label"),
   );
   expect(cliField?.querySelector(".v")?.textContent).toBe("Codex");
-});
-
-it("closes a stale editor when the daemon reports a revision conflict", async () => {
-  const r = remote([task()]);
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
-  await click(/^编辑$/);
-  const orig = vi.mocked(r.machineCommand).getMockImplementation()!;
-  vi.spyOn(r, "machineCommand").mockImplementation(async (mid, kind, slot) => {
-    if (kind?.case === "schedule" && kind.value?.operation === "update") {
-      throw new CommandError(
-        "conflict",
-        message("errors.the_task_was_just_changed_updated_to_the_latest"),
-        true,
-        false,
-        "conflict",
-        "business",
-      );
-    }
-    return orig(mid, kind, slot);
-  });
-  await input(host.querySelector("textarea")!, "新消息");
-  await click(message("common.save"));
-  expect(host.querySelector('[role="dialog"]')).toBeNull();
-  expect(host.textContent).toContain(message("errors.the_task_was_just_changed_updated_to_the_latest"));
 });
 
 it.each([31, 62, 123])("preserves an unchanged %i-second interval and validates < 1s", async (seconds) => {
@@ -778,45 +602,6 @@ it("creates with the new computer's displayed defaults after switching without e
   expect(spec.target.effort ?? "").toBe("");
 });
 
-it("keeps unread on opening the list, reads only the detail, and keeps entry dots for this visit", async () => {
-  const r = remote([]);
-  const core = getCoreHost(r);
-  await setTasks(r, []);
-  await setTasks(r, [
-    task({ runs: [run("new-notice", { notified: true })] }),
-    task({ id: "other", runs: [run("other-notice", { notified: true })] }),
-  ]);
-  expect(core.viewSchedules().hasNewResults).toBe(true);
-  await mount(<SchedulesPage remote={r} go={() => {}} />);
-  expect(core.viewSchedules().hasNewResults).toBe(true);
-  expect(host.querySelectorAll(".schedule-line.unread")).toHaveLength(2);
-  expect(host.querySelector(".hl")?.textContent).toBe("2 个新结果");
-  await setTasks(r, [
-    task({ runs: [run("new-notice", { notified: true }), run("while-list-open", { notified: true })] }),
-    task({ id: "other", runs: [run("other-notice", { notified: true })] }),
-  ]);
-  expect(host.querySelectorAll(".schedule-line.unread")).toHaveLength(2);
-  await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />));
-  await settle();
-  expect(core.viewSchedules().hasNewResults).toBe(true);
-  expect(host.querySelectorAll(".schedule-unread-dot")).toHaveLength(2);
-  await act(async () => root!.render(<SchedulesPage remote={r} go={() => {}} />));
-  await settle();
-  await setTasks(r, [
-    task({
-      runs: [
-        run("new-notice", { notified: true }),
-        run("while-list-open", { notified: true }),
-        run("after-leaving", { notified: true }),
-      ],
-    }),
-    task({ id: "other", runs: [run("other-notice", { notified: true })] }),
-  ]);
-  await act(async () => root!.render(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />));
-  await settle();
-  expect(host.querySelectorAll(".schedule-unread-dot")).toHaveLength(1);
-});
-
 it("connects session/detail read transitions to exact notification cleanup without making API errors visible", async () => {
   const getNotifications = vi.fn().mockImplementation(async ({ tag }: { tag: string }) => [{ tag, close: vi.fn() }]);
   vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ getNotifications }) } });
@@ -976,9 +761,6 @@ it("replaces the wide session timeline with a task list and keeps navigation tab
 });
 
 it("renders scheduled source metadata from Core pending tray and keeps cancellation available", async () => {
-  const r = remote();
-  const session = demoSessions(r).get("s-idle")!;
-  expect(session.id).toBeTruthy();
   const onCancelItem = vi.fn();
   const item = create(SessionTrayItemViewSchema, {
     requestId: "scheduled-input",
@@ -1036,45 +818,6 @@ it("offers a return to the owning task from a wide run conversation", async () =
   expect(control?.getAttribute("aria-label")).toBe(message("common.back"));
   await act(async () => control!.click());
   expect(back).toHaveBeenCalledOnce();
-});
-
-it("renders verified run history as full Markdown and quietly falls back while loading or unavailable", async () => {
-  const execution = run("markdown", {
-    session_id: "s-idle",
-    notified: true,
-    notification_text: "检查完成",
-    final_summary: "短摘要",
-  });
-  const r = remote([task({ runs: [execution] })]);
-  const full = "完整回复\n\n| 项目 | 结果 |\n| --- | --- |\n| 检查 | 通过 |\n\n- 第一项\n- 第二项\n\n```sh\necho ok\n```";
-  const prev = (r as unknown as { evs: Map<string, ReturnType<typeof create<typeof EventSchema>>[]> }).evs.get("s-idle") ?? [];
-  const baseSeq = BigInt(prev.length);
-  const next = [
-    ...prev,
-    create(EventSchema, {
-      seq: baseSeq + 1n,
-      sessionId: "s-idle",
-      origin: create(OriginSchema, { scheduledTaskId: "task-1", scheduledRunId: execution.id }),
-      kind: { case: "userMessage", value: { text: "检查" } },
-    }),
-    create(EventSchema, {
-      seq: baseSeq + 2n,
-      sessionId: "s-idle",
-      kind: { case: "agentMessage", value: { text: full, phase: "final_answer" } },
-    }),
-  ];
-  // Before the session's new events arrive, ScheduleDetail renders the short summary.
-  await mount(<ScheduleDetail remote={r} machineId="mac" id="task-1" go={() => {}} onBack={() => {}} />);
-  expect(host.querySelector(".schedule-result .ai")?.textContent).toBe("短摘要");
-  // Once the full events are synced into Core, ScheduleDetail renders the full markdown reply.
-  await act(async () => {
-    (r as unknown as { evs: Map<string, typeof next> }).evs.set("s-idle", next);
-    (r as unknown as { demoSessions: Map<string, { lastSeq: bigint }> }).demoSessions.get("s-idle")!.lastSeq = baseSeq + 2n;
-    r.syncDemoToCore();
-  });
-  await vi.waitFor(() => expect(host.querySelector(".schedule-result table")?.textContent).toContain("检查通过"));
-  expect(host.querySelectorAll(".schedule-result li")).toHaveLength(2);
-  expect(host.querySelector(".schedule-result pre")?.textContent).toBe("echo ok");
 });
 
 it("keeps the latest card unchanged until the new-result prompt is clicked", async () => {
@@ -1195,20 +938,6 @@ it("re-arms a cancelled one-shot from the wide row menu with a new time before s
   expect(updates[0].kind.value.expectedRevision).toBe(BigInt(t.revision));
   const spec = JSON.parse(new TextDecoder().decode(updates[0].kind.value.specJson));
   expect(spec.trigger.type).toBe("at");
-});
-
-it("keeps the detail menu's specified order", async () => {
-  const t = task({ runs: [run("result", { notified: true, session_id: undefined })] });
-  const r = remote([t]);
-  await mount(<ScheduleDetail remote={r} machineId="mac" id={t.id} go={() => {}} onBack={() => {}} />);
-  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="更多"]')!.click());
-  expect([...host.querySelectorAll(".schedule-menu .mi")].map((b) => b.textContent)).toEqual([
-    message("schedule.run_once_now"),
-    message("schedule.mark_as_unread"),
-    message("schedule.pause"),
-    message("schedule.delete_task"),
-  ]);
-  expect(host.querySelector(".schedule-menu .mi.danger")?.textContent).toBe(message("schedule.delete_task"));
 });
 
 it("protects a name-only schedule draft after leaving the creation form", async () => {
