@@ -5,12 +5,6 @@ import Testing
 
 @testable import RemoteAgent
 
-@Suite struct LatencyFormattingTests {
-    @Test func formatsMillisecondsWithGrouping() {
-        #expect(formatLatencyMs(1250) == "1,250")
-    }
-}
-
 @MainActor
 @Suite struct ImageStorageModelTests {
     private let root = FileManager.default.temporaryDirectory.appending(path: "ra-settings-\(UUID().uuidString)", directoryHint: .isDirectory)

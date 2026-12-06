@@ -221,17 +221,7 @@ struct SettingsScreen: View {
             GRow(L10n.settingsServerAndConnection(), value: hostOf(context.account.server), chevron: true) {
                 nav.open(.connectionCheck)
             }
-            .valueLead { serverDot(vm) }
-        }
-    }
-
-    @ViewBuilder private func serverDot(_ vm: PBSettingsViewModel) -> some View {
-        if !vm.online || vm.connCheck.serverState == .unavailable {
-            Dot(DS.red)
-        } else if vm.connCheck.serverState == .slow || vm.connCheck.serverState == .checking {
-            Dot(DS.orange)
-        } else {
-            StatusMark(.online)
+            .valueLead { machineStatusDotView(vm.connCheck.settingsDot) }
         }
     }
 

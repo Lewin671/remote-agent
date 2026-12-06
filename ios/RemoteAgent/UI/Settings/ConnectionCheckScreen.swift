@@ -14,6 +14,7 @@ struct ConnectionCheckScreen: View {
     @Environment(AccountContext.self) private var context
     /// Bumped by 再测一次.
     @State private var run = 0
+    @State private var nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
     @State private var qualityCopied = false
     @State private var qualityCopyTask: Task<Void, Never>?
     @State private var confirmingClearQuality = false
@@ -25,35 +26,48 @@ struct ConnectionCheckScreen: View {
         let settingsVM = context.core.settings
         let cc = settingsVM.connCheck
         let machines = settingsVM.machines
+        let isConnected = cc.connState == .connected
+        let connStep = cc.connStep.rendered()
+        let connecting = !isConnected && !connStep.isEmpty && cc.connStartedAtMs > 0
         let busy = cc.serverState == .checking || cc.machinesBusy
         let qualityGroups = displayedQualityGroups(cc)
         SettingsPage {
             GroupCard {
+                livePushRow(cc)
                 let network = cc.networkAvailable
                 GRow(L10n.connectionLocalNetwork(), value: network ? L10n.connectionWorking() : L10n.connectionUnavailable()).valueLead { Dot(network ? DS.green : DS.ink3) }
                 serverRow(cc)
                 for m in machines {
                     let tag = m.disambiguator.isEmpty ? nil : m.disambiguator
                     let tagA11y = m.hasDisambiguatorA11Y ? m.disambiguatorA11Y.rendered() : nil
-                    if m.online, m.member || model.isDemo {
-                        if m.hasLatency {
-                            ConnCheckMachineRow(card: m, tag: tag, tagA11y: tagA11y)
-                        } else {
-                            GRow(m.name, tag: tag, tagA11y: tagA11y, value: m.statusText.rendered().or(L10n.connectionNotChecked()))
-                        }
-                    } else if !m.member {
-                        // Whether it is there is not known from here; the server's row says why.
-                        GRow(m.name, tag: tag, tagA11y: tagA11y, value: L10n.connectionNotChecked())
-                    } else {
+                    if m.online, m.hasLatency {
+                        ConnCheckMachineRow(card: m, tag: tag, tagA11y: tagA11y)
+                    } else if !m.online {
                         GRow(m.name, tag: tag, tagA11y: tagA11y, value: L10n.commonIosOffline()).valueLead { Dot(DS.ink3) }
+                    } else {
+                        GRow(m.name, tag: tag, tagA11y: tagA11y, value: m.statusText.rendered().or(L10n.connectionNotChecked()))
                     }
                 }
             }
             .padding(.top, 4)
+            if !isConnected {
+                let notice = disconnectedNotice(cc, connecting: connecting, connStep: connStep)
+                if !notice.isEmpty {
+                    GroupNote(notice)
+                }
+            }
             let foot = cc.footerText.rendered().or(L10n.connectionLatencyIsOneRoundTripTheServerRowMeasures())
             GroupNote(foot)
-            Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.gbg) { run += 1 }
+            if !isConnected {
+                Btns {
+                    Btn(L10n.connectionReconnectNow(), kind: .primary) { model.reconnectNow() }
+                    Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.gbg) { run += 1 }
+                }
                 .padding(.horizontal, 16)
+            } else {
+                Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.gbg) { run += 1 }
+                    .padding(.horizontal, 16)
+            }
             if !qualityGroups.isEmpty {
                 ForEach(Array(qualityGroups.enumerated()), id: \.offset) { _, group in
                     let title = group.titleText.rendered()
@@ -99,6 +113,15 @@ struct ConnectionCheckScreen: View {
             await context.coreHost.openSettings()
             await context.coreHost.dispatch(PBCoreEvent.with { $0.settings.connCheckStart = PBConnCheckStartEvent() })
         }
+        .task(id: connecting ? cc.connStartedAtMs : 0) {
+            guard connecting else { return }
+            nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { break }
+                nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+            }
+        }
         .onDisappear {
             qualityCopyTask?.cancel()
             qualityCopyTask = nil
@@ -116,28 +139,57 @@ struct ConnectionCheckScreen: View {
         return []
     }
 
+    private func livePushRow(_ cc: PBConnCheckSummaryView) -> GRow {
+        let row = GRow(L10n.connectionLivePush(), value: cc.livePushText.rendered())
+        if let color = connDotColor(cc.livePushDot) {
+            return row.valueLead { Dot(color) }
+        }
+        return row
+    }
+
+    private func disconnectedNotice(_ cc: PBConnCheckSummaryView, connecting: Bool, connStep: String) -> String {
+        if connecting {
+            let elapsed = max(0, Int((nowMs - cc.connStartedAtMs) / 1000))
+            let lastFail = cc.lastFailureText.rendered()
+            let prev = lastFail.isEmpty ? "" : L10n.connectionLastFailure(value: lastFail)
+            let action = cc.everOnline
+                ? L10n.connectionReconnectingConnCheckLabel()
+                : L10n.connectionConnectingConnCheckLabel()
+            return L10n.connectionSecElapsed(count: elapsed, detail: connStep, previousFailure: prev, value: action)
+        }
+        return cc.disconnectedHintText.rendered()
+    }
+
     /// The server's row: rendered directly from Core's /healthz verdict.
     private func serverRow(_ cc: PBConnCheckSummaryView) -> GRow {
         let title = L10n.securityServer()
         let sub = hostOf(context.account.server)
+        let value = cc.serverValueText.rendered()
         switch cc.serverState {
         case .working, .slow:
-            let late = cc.serverState == .slow
-            let shown = formatLatencyMs(Int64(cc.latencyMs))
-            return GRow(title, sub: sub, value: late ? L10n.connectionLatencyMsSlow(ms: shown) : L10n.connectionLatencyMs(ms: shown), valueColor: DS.ink2)
-                // Slow asks nothing of you: a light grey dot, not orange (design-system §2).
-                .valueLead { Dot(late ? DS.faint : DS.green) }
+            let row = GRow(title, sub: sub, value: value, valueColor: DS.ink2)
+            if let color = connDotColor(cc.serverDot) {
+                return row.valueLead { Dot(color) }
+            }
+            return row
         case .unavailable:
-            let failure = cc.hasServerFailureText ? cc.serverFailureText.rendered() : ""
-            let fallback = cc.hasLastFailureText ? cc.lastFailureText.rendered() : ""
-            let error = failure.or(fallback).or(L10n.connectionNoResponse())
-            return GRow(title, sub: sub, value: error, valueColor: DS.red)
+            return GRow(title, sub: sub, value: value.or(L10n.connectionNoResponse()), valueColor: DS.red)
         case .notChecked:
-            return GRow(title, sub: sub, value: L10n.connectionNotChecked())
+            return GRow(title, sub: sub, value: value.or(L10n.connectionNotChecked()))
         default:
-            return GRow(title, sub: sub, value: L10n.connectionChecking())
+            return GRow(title, sub: sub, value: value.or(L10n.connectionChecking()))
                 .valueLead { Mark(Mark.progress, color: DS.ink2, size: 13, relativeTo: .footnote) }
         }
+    }
+}
+
+private func connDotColor(_ dot: PBMachineStatusDot) -> Color? {
+    switch dot {
+    case .greenLive: DS.green
+    case .orangeStatic: DS.orange
+    case .redStatic: DS.red
+    case .grayStatic: DS.faint
+    case .unspecified, .UNRECOGNIZED: nil
     }
 }
 
@@ -152,11 +204,6 @@ func formatConnectionQualitySummary(_ groups: [PBDiagGroupView]) -> String {
         }
     }
     return lines.joined(separator: "\n")
-}
-
-/// Thousands grouped the same way in every language, as Core writes a computer's total.
-func formatLatencyMs(_ ms: Int64) -> String {
-    max(0, ms).formatted(.number.grouping(.automatic).locale(Locale(identifier: "en_US")))
 }
 
 /// One online computer in 连接检测, drawn from Core's `MachineLatencyView`:
@@ -195,13 +242,7 @@ private struct ConnCheckMachineRow: View {
     }
 
     private func head(_ lat: PBMachineLatencyView) -> GRow {
-        let summary: String = {
-            let override = lat.summaryOverrideText.rendered()
-            if !override.isEmpty { return override }
-            guard card.hasDirectRow, card.directRow.visible else { return "" }
-            return [card.directRow.statusText.rendered(), card.directRow.detailText.rendered()]
-                .filter { !$0.isEmpty }.joined(separator: " · ")
-        }()
+        let summary = lat.routeSummaryText.rendered()
         let sub = summary.isEmpty ? nil : summary
         let value = lat.valueText.rendered()
         switch lat.state {
