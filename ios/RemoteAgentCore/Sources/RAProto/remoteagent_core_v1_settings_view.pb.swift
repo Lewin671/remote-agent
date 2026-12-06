@@ -3712,6 +3712,29 @@ public struct PBDirectDiagnosticsViewModel: @unchecked Sendable {
   /// Clears the value of `report`. Subsequent reads from it will return its default value.
   public mutating func clearReport() {_uniqueStorage()._report = nil}
 
+  public var showDiagnostics: Bool {
+    get {return _storage._showDiagnostics}
+    set {_uniqueStorage()._showDiagnostics = newValue}
+  }
+
+  public var retryLabel: PBCoreText {
+    get {return _storage._retryLabel ?? PBCoreText()}
+    set {_uniqueStorage()._retryLabel = newValue}
+  }
+  /// Returns true if `retryLabel` has been explicitly set.
+  public var hasRetryLabel: Bool {return _storage._retryLabel != nil}
+  /// Clears the value of `retryLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearRetryLabel() {_uniqueStorage()._retryLabel = nil}
+
+  public var prefError: PBCoreText {
+    get {return _storage._prefError ?? PBCoreText()}
+    set {_uniqueStorage()._prefError = newValue}
+  }
+  /// Returns true if `prefError` has been explicitly set.
+  public var hasPrefError: Bool {return _storage._prefError != nil}
+  /// Clears the value of `prefError`. Subsequent reads from it will return its default value.
+  public mutating func clearPrefError() {_uniqueStorage()._prefError = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4057,6 +4080,13 @@ public struct PBUpdateDirectPreferenceEvent: Sendable {
 
   public var enabled: Bool = false
 
+  /// Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+  public var persistOpID: UInt64 = 0
+
+  public var persistOk: Bool = false
+
+  public var persistError: String = String()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -4328,6 +4358,8 @@ public struct PBDirectPreferenceEffect: Sendable {
   public var machineID: String = String()
 
   public var enabled: Bool = false
+
+  public var opID: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -8862,7 +8894,7 @@ extension PBDiagGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplemen
 
 extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectDiagnosticsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}supported\0\u{1}enabled\0\u{1}connected\0\u{3}peer_outdated\0\u{1}trying\0\u{3}can_retry\0\u{3}title_text\0\u{3}body_text\0\u{3}verdict_text\0\u{1}checks\0\u{1}groups\0\u{3}result_group\0\u{3}report_lines\0\u{1}report\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}supported\0\u{1}enabled\0\u{1}connected\0\u{3}peer_outdated\0\u{1}trying\0\u{3}can_retry\0\u{3}title_text\0\u{3}body_text\0\u{3}verdict_text\0\u{1}checks\0\u{1}groups\0\u{3}result_group\0\u{3}report_lines\0\u{1}report\0\u{3}show_diagnostics\0\u{3}retry_label\0\u{3}pref_error\0")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -8880,6 +8912,9 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
     var _resultGroup: PBDiagGroupView? = nil
     var _reportLines: [PBCoreText] = []
     var _report: PBDirectRouteReport? = nil
+    var _showDiagnostics: Bool = false
+    var _retryLabel: PBCoreText? = nil
+    var _prefError: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8905,6 +8940,9 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       _resultGroup = source._resultGroup
       _reportLines = source._reportLines
       _report = source._report
+      _showDiagnostics = source._showDiagnostics
+      _retryLabel = source._retryLabel
+      _prefError = source._prefError
     }
   }
 
@@ -8938,6 +8976,9 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
         case 13: try { try decoder.decodeSingularMessageField(value: &_storage._resultGroup) }()
         case 14: try { try decoder.decodeRepeatedMessageField(value: &_storage._reportLines) }()
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._report) }()
+        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._showDiagnostics) }()
+        case 17: try { try decoder.decodeSingularMessageField(value: &_storage._retryLabel) }()
+        case 18: try { try decoder.decodeSingularMessageField(value: &_storage._prefError) }()
         default: break
         }
       }
@@ -8995,6 +9036,15 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
       try { if let v = _storage._report {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
+      if _storage._showDiagnostics != false {
+        try visitor.visitSingularBoolField(value: _storage._showDiagnostics, fieldNumber: 16)
+      }
+      try { if let v = _storage._retryLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 17)
+      } }()
+      try { if let v = _storage._prefError {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 18)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -9019,6 +9069,9 @@ extension PBDirectDiagnosticsViewModel: SwiftProtobuf.Message, SwiftProtobuf._Me
         if _storage._resultGroup != rhs_storage._resultGroup {return false}
         if _storage._reportLines != rhs_storage._reportLines {return false}
         if _storage._report != rhs_storage._report {return false}
+        if _storage._showDiagnostics != rhs_storage._showDiagnostics {return false}
+        if _storage._retryLabel != rhs_storage._retryLabel {return false}
+        if _storage._prefError != rhs_storage._prefError {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9525,7 +9578,7 @@ extension PBUpdateMachineDaemonSettingsEvent: SwiftProtobuf.Message, SwiftProtob
 
 extension PBUpdateDirectPreferenceEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UpdateDirectPreferenceEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}enabled\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}enabled\0\u{3}persist_op_id\0\u{3}persist_ok\0\u{3}persist_error\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9535,6 +9588,9 @@ extension PBUpdateDirectPreferenceEvent: SwiftProtobuf.Message, SwiftProtobuf._M
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.enabled) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.persistOpID) }()
+      case 4: try { try decoder.decodeSingularBoolField(value: &self.persistOk) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.persistError) }()
       default: break
       }
     }
@@ -9547,12 +9603,24 @@ extension PBUpdateDirectPreferenceEvent: SwiftProtobuf.Message, SwiftProtobuf._M
     if self.enabled != false {
       try visitor.visitSingularBoolField(value: self.enabled, fieldNumber: 2)
     }
+    if self.persistOpID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.persistOpID, fieldNumber: 3)
+    }
+    if self.persistOk != false {
+      try visitor.visitSingularBoolField(value: self.persistOk, fieldNumber: 4)
+    }
+    if !self.persistError.isEmpty {
+      try visitor.visitSingularStringField(value: self.persistError, fieldNumber: 5)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBUpdateDirectPreferenceEvent, rhs: PBUpdateDirectPreferenceEvent) -> Bool {
     if lhs.machineID != rhs.machineID {return false}
     if lhs.enabled != rhs.enabled {return false}
+    if lhs.persistOpID != rhs.persistOpID {return false}
+    if lhs.persistOk != rhs.persistOk {return false}
+    if lhs.persistError != rhs.persistError {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -9991,7 +10059,7 @@ extension PBCheckForUpdatesEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBDirectPreferenceEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".DirectPreferenceEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}enabled\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}enabled\0\u{3}op_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -10001,6 +10069,7 @@ extension PBDirectPreferenceEffect: SwiftProtobuf.Message, SwiftProtobuf._Messag
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
       case 2: try { try decoder.decodeSingularBoolField(value: &self.enabled) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.opID) }()
       default: break
       }
     }
@@ -10013,12 +10082,16 @@ extension PBDirectPreferenceEffect: SwiftProtobuf.Message, SwiftProtobuf._Messag
     if self.enabled != false {
       try visitor.visitSingularBoolField(value: self.enabled, fieldNumber: 2)
     }
+    if self.opID != 0 {
+      try visitor.visitSingularUInt64Field(value: self.opID, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBDirectPreferenceEffect, rhs: PBDirectPreferenceEffect) -> Bool {
     if lhs.machineID != rhs.machineID {return false}
     if lhs.enabled != rhs.enabled {return false}
+    if lhs.opID != rhs.opID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

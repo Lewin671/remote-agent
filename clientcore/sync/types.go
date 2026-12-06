@@ -673,6 +673,7 @@ type Engine struct {
 	directEventInFlightBytes int
 	directEventGateGen       uint64
 	directPrefs              map[string]bool
+	directPersistOpID        uint64
 	demoDirectReports      map[string]*corev1.DemoDirectReport
 	directEngineAt         int64
 	directEngineScheduled  bool
@@ -1073,8 +1074,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 			e.handleDirectDcStats(ctx, k.DirectDcStats)
 		case *corev1.TransportEvent_DirectRetryNow:
 			e.handleDirectRetryNow(ctx, k.DirectRetryNow)
-		case *corev1.TransportEvent_DirectRefreshDiagnostics:
-			e.handleDirectRefreshDiagnostics(ctx, k.DirectRefreshDiagnostics)
 		case *corev1.TransportEvent_TerminalStream:
 			e.handleTerminalStream(ctx, k.TerminalStream)
 		case *corev1.TransportEvent_TerminalOpen:

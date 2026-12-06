@@ -6622,7 +6622,7 @@ type TransportEvent struct {
 	//	*TransportEvent_DirectDcState
 	//	*TransportEvent_DirectDcStats
 	//	*TransportEvent_DirectRetryNow
-	//	*TransportEvent_DirectRefreshDiagnostics
+	//	*TransportEvent_DirectDiagnosticsWatch
 	//	*TransportEvent_TerminalStream
 	//	*TransportEvent_TerminalHistory
 	//	*TransportEvent_TerminalOpen
@@ -6873,10 +6873,10 @@ func (x *TransportEvent) GetDirectRetryNow() *DirectRetryNowAction {
 	return nil
 }
 
-func (x *TransportEvent) GetDirectRefreshDiagnostics() *DirectRefreshDiagnosticsAction {
+func (x *TransportEvent) GetDirectDiagnosticsWatch() *DirectDiagnosticsWatchEvent {
 	if x != nil {
-		if x, ok := x.Event.(*TransportEvent_DirectRefreshDiagnostics); ok {
-			return x.DirectRefreshDiagnostics
+		if x, ok := x.Event.(*TransportEvent_DirectDiagnosticsWatch); ok {
+			return x.DirectDiagnosticsWatch
 		}
 	}
 	return nil
@@ -7064,8 +7064,8 @@ type TransportEvent_DirectRetryNow struct {
 	DirectRetryNow *DirectRetryNowAction `protobuf:"bytes,24,opt,name=direct_retry_now,json=directRetryNow,proto3,oneof"`
 }
 
-type TransportEvent_DirectRefreshDiagnostics struct {
-	DirectRefreshDiagnostics *DirectRefreshDiagnosticsAction `protobuf:"bytes,25,opt,name=direct_refresh_diagnostics,json=directRefreshDiagnostics,proto3,oneof"`
+type TransportEvent_DirectDiagnosticsWatch struct {
+	DirectDiagnosticsWatch *DirectDiagnosticsWatchEvent `protobuf:"bytes,25,opt,name=direct_diagnostics_watch,json=directDiagnosticsWatch,proto3,oneof"`
 }
 
 type TransportEvent_TerminalStream struct {
@@ -7152,7 +7152,7 @@ func (*TransportEvent_DirectDcStats) isTransportEvent_Event() {}
 
 func (*TransportEvent_DirectRetryNow) isTransportEvent_Event() {}
 
-func (*TransportEvent_DirectRefreshDiagnostics) isTransportEvent_Event() {}
+func (*TransportEvent_DirectDiagnosticsWatch) isTransportEvent_Event() {}
 
 func (*TransportEvent_TerminalStream) isTransportEvent_Event() {}
 
@@ -11626,7 +11626,7 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x13clear_device_action\x18\x1f \x01(\v2+.remoteagent.core.v1.ClearDeviceActionEventH\x00R\x11clearDeviceAction\x12o\n" +
 	"\x19connection_quality_loaded\x18  \x01(\v21.remoteagent.core.v1.ConnectionQualityLoadedEventH\x00R\x17connectionQualityLoaded\x12m\n" +
 	"\x18connection_quality_reset\x18! \x01(\v21.remoteagent.core.v1.ConnectionQualityResetActionH\x00R\x16connectionQualityResetB\a\n" +
-	"\x05eventJ\x04\b\x16\x10\x17R\x11conn_check_status\"\xc3\x18\n" +
+	"\x05eventJ\x04\b\x16\x10\x17R\x11conn_check_status\"\xbc\x18\n" +
 	"\x0eTransportEvent\x12J\n" +
 	"\fstream_ready\x18\x01 \x01(\v2%.remoteagent.core.v1.StreamReadyEventH\x00R\vstreamReady\x12M\n" +
 	"\rstream_closed\x18\x02 \x01(\v2&.remoteagent.core.v1.StreamClosedEventH\x00R\fstreamClosed\x12T\n" +
@@ -11649,8 +11649,8 @@ const file_remoteagent_core_v1_app_proto_rawDesc = "" +
 	"\x18direct_pc_probe_received\x18\x15 \x01(\v2/.remoteagent.core.v1.DirectPcProbeReceivedEventH\x00R\x15directPcProbeReceived\x12Q\n" +
 	"\x0fdirect_dc_state\x18\x16 \x01(\v2'.remoteagent.core.v1.DirectDcStateEventH\x00R\rdirectDcState\x12Q\n" +
 	"\x0fdirect_dc_stats\x18\x17 \x01(\v2'.remoteagent.core.v1.DirectDcStatsEventH\x00R\rdirectDcStats\x12U\n" +
-	"\x10direct_retry_now\x18\x18 \x01(\v2).remoteagent.core.v1.DirectRetryNowActionH\x00R\x0edirectRetryNow\x12s\n" +
-	"\x1adirect_refresh_diagnostics\x18\x19 \x01(\v23.remoteagent.core.v1.DirectRefreshDiagnosticsActionH\x00R\x18directRefreshDiagnostics\x12S\n" +
+	"\x10direct_retry_now\x18\x18 \x01(\v2).remoteagent.core.v1.DirectRetryNowActionH\x00R\x0edirectRetryNow\x12l\n" +
+	"\x18direct_diagnostics_watch\x18\x19 \x01(\v20.remoteagent.core.v1.DirectDiagnosticsWatchEventH\x00R\x16directDiagnosticsWatch\x12S\n" +
 	"\x0fterminal_stream\x18\x1a \x01(\v2(.remoteagent.core.v1.TerminalStreamEventH\x00R\x0eterminalStream\x12V\n" +
 	"\x10terminal_history\x18\x1b \x01(\v2).remoteagent.core.v1.TerminalHistoryEventH\x00R\x0fterminalHistory\x12N\n" +
 	"\rterminal_open\x18\x1c \x01(\v2'.remoteagent.core.v1.TerminalOpenActionH\x00R\fterminalOpen\x12Q\n" +
@@ -12321,7 +12321,7 @@ var file_remoteagent_core_v1_app_proto_goTypes = []any{
 	(*DirectDcStateEvent)(nil),                   // 264: remoteagent.core.v1.DirectDcStateEvent
 	(*DirectDcStatsEvent)(nil),                   // 265: remoteagent.core.v1.DirectDcStatsEvent
 	(*DirectRetryNowAction)(nil),                 // 266: remoteagent.core.v1.DirectRetryNowAction
-	(*DirectRefreshDiagnosticsAction)(nil),       // 267: remoteagent.core.v1.DirectRefreshDiagnosticsAction
+	(*DirectDiagnosticsWatchEvent)(nil),          // 267: remoteagent.core.v1.DirectDiagnosticsWatchEvent
 	(*TerminalStreamEvent)(nil),                  // 268: remoteagent.core.v1.TerminalStreamEvent
 	(*TerminalHistoryEvent)(nil),                 // 269: remoteagent.core.v1.TerminalHistoryEvent
 	(*TerminalOpenAction)(nil),                   // 270: remoteagent.core.v1.TerminalOpenAction
@@ -12704,7 +12704,7 @@ var file_remoteagent_core_v1_app_proto_depIdxs = []int32{
 	264, // 251: remoteagent.core.v1.TransportEvent.direct_dc_state:type_name -> remoteagent.core.v1.DirectDcStateEvent
 	265, // 252: remoteagent.core.v1.TransportEvent.direct_dc_stats:type_name -> remoteagent.core.v1.DirectDcStatsEvent
 	266, // 253: remoteagent.core.v1.TransportEvent.direct_retry_now:type_name -> remoteagent.core.v1.DirectRetryNowAction
-	267, // 254: remoteagent.core.v1.TransportEvent.direct_refresh_diagnostics:type_name -> remoteagent.core.v1.DirectRefreshDiagnosticsAction
+	267, // 254: remoteagent.core.v1.TransportEvent.direct_diagnostics_watch:type_name -> remoteagent.core.v1.DirectDiagnosticsWatchEvent
 	268, // 255: remoteagent.core.v1.TransportEvent.terminal_stream:type_name -> remoteagent.core.v1.TerminalStreamEvent
 	269, // 256: remoteagent.core.v1.TransportEvent.terminal_history:type_name -> remoteagent.core.v1.TerminalHistoryEvent
 	270, // 257: remoteagent.core.v1.TransportEvent.terminal_open:type_name -> remoteagent.core.v1.TerminalOpenAction
@@ -13162,7 +13162,7 @@ func file_remoteagent_core_v1_app_proto_init() {
 		(*TransportEvent_DirectDcState)(nil),
 		(*TransportEvent_DirectDcStats)(nil),
 		(*TransportEvent_DirectRetryNow)(nil),
-		(*TransportEvent_DirectRefreshDiagnostics)(nil),
+		(*TransportEvent_DirectDiagnosticsWatch)(nil),
 		(*TransportEvent_TerminalStream)(nil),
 		(*TransportEvent_TerminalHistory)(nil),
 		(*TransportEvent_TerminalOpen)(nil),

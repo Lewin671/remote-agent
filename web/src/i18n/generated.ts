@@ -1696,6 +1696,7 @@ export interface MessageArgs {
   "transport.diag_result_timeout": { [name: string]: never };
   "transport.diag_result_trying": { [name: string]: never };
   "transport.diag_retry_auto_desc": { [name: string]: never };
+  "transport.diag_retry_cooldown": { [name: string]: never };
   "transport.diag_retry_wait_desc": { [name: string]: never };
   "transport.diag_retrying": { [name: string]: never };
   "transport.diag_round": { result: string; seconds: string };
@@ -1784,6 +1785,7 @@ export interface MessageArgs {
   "transport.popover_settings": { [name: string]: never };
   "transport.popover_stable": { [name: string]: never };
   "transport.popover_switched_relay": { [name: string]: never };
+  "transport.pref_save_failed": { [name: string]: never };
   "transport.read_latency_both": { direct: string; relay: string };
   "transport.read_latency_direct": { direct: string };
   "transport.read_latency_relay": { relay: string };
@@ -4051,6 +4053,7 @@ export const defaultMessages = {
   "transport.diag_result_timeout": "没连上",
   "transport.diag_result_trying": "进行中",
   "transport.diag_retry_auto_desc": "切换 Wi-Fi 或网络变化时会自动再试",
+  "transport.diag_retry_cooldown": "请稍后再试",
   "transport.diag_retry_wait_desc": "更新电脑上的 remote-agent 后自动恢复",
   "transport.diag_retrying": "正在尝试…",
   "transport.diag_round": "{result} · {seconds} 秒",
@@ -4144,6 +4147,7 @@ export const defaultMessages = {
   "transport.popover_settings": "连接设置",
   "transport.popover_stable": "连接稳定",
   "transport.popover_switched_relay": "已切回中继",
+  "transport.pref_save_failed": "没能保存直连设置",
   "transport.read_latency_both": "直连 {direct} · 中继 {relay} ms",
   "transport.read_latency_direct": "直连 {direct} ms",
   "transport.read_latency_relay": "中继 {relay} ms",

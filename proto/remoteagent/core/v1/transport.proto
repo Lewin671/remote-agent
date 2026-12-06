@@ -150,8 +150,9 @@ message DirectRetryNowAction {
   string machine_id = 1;
 }
 
-message DirectRefreshDiagnosticsAction {
+message DirectDiagnosticsWatchEvent {
   string machine_id = 1;
+  bool open = 2;
 }
 
 message TerminalStreamEvent {

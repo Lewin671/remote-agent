@@ -3428,12 +3428,12 @@ public struct PBCoreTransportEvent: Sendable {
     set {event = .directRetryNow(newValue)}
   }
 
-  public var directRefreshDiagnostics: PBCoreDirectRefreshDiagnosticsAction {
+  public var directDiagnosticsWatch: PBCoreDirectDiagnosticsWatchEvent {
     get {
-      if case .directRefreshDiagnostics(let v)? = event {return v}
-      return PBCoreDirectRefreshDiagnosticsAction()
+      if case .directDiagnosticsWatch(let v)? = event {return v}
+      return PBCoreDirectDiagnosticsWatchEvent()
     }
-    set {event = .directRefreshDiagnostics(newValue)}
+    set {event = .directDiagnosticsWatch(newValue)}
   }
 
   public var terminalStream: PBCoreTerminalStreamEvent {
@@ -3541,7 +3541,7 @@ public struct PBCoreTransportEvent: Sendable {
     case directDcState(PBCoreDirectDcStateEvent)
     case directDcStats(PBCoreDirectDcStatsEvent)
     case directRetryNow(PBCoreDirectRetryNowAction)
-    case directRefreshDiagnostics(PBCoreDirectRefreshDiagnosticsAction)
+    case directDiagnosticsWatch(PBCoreDirectDiagnosticsWatchEvent)
     case terminalStream(PBCoreTerminalStreamEvent)
     case terminalHistory(PBCoreTerminalHistoryEvent)
     case terminalOpen(PBTerminalOpenAction)
@@ -10892,7 +10892,7 @@ extension PBCoreSettingsEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
 
 extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TransportEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_refresh_diagnostics\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{b}direct_signal_received\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}stream_ready\0\u{3}stream_closed\0\u{3}stream_raw_frame\0\u{3}command_outcome\0\u{3}relay_rpc_result\0\u{3}refresh_devices\0\u{3}push_rpc\0\u{3}transport_config\0\u{3}direct_preferences_loaded\0\u{4}\u{3}direct_signal_delivery\0\u{3}direct_pc_created\0\u{3}direct_pc_description\0\u{3}direct_pc_remote_set\0\u{3}direct_pc_candidates_added\0\u{3}direct_pc_local_candidate\0\u{3}direct_pc_state\0\u{3}direct_pc_stun_error\0\u{3}direct_pc_closed\0\u{3}direct_pc_probe_received\0\u{3}direct_dc_state\0\u{3}direct_dc_stats\0\u{3}direct_retry_now\0\u{3}direct_diagnostics_watch\0\u{3}terminal_stream\0\u{3}terminal_history\0\u{3}terminal_open\0\u{3}terminal_close\0\u{3}terminal_socket\0\u{3}terminal_inbound_bytes\0\u{3}terminal_input\0\u{3}terminal_confirm_rebuild\0\u{3}direct_dc_message_received\0\u{3}direct_dc_send_result\0\u{b}direct_events_received\0\u{b}direct_signal_received\0\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -11187,16 +11187,16 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         }
       }()
       case 25: try {
-        var v: PBCoreDirectRefreshDiagnosticsAction?
+        var v: PBCoreDirectDiagnosticsWatchEvent?
         var hadOneofValue = false
         if let current = self.event {
           hadOneofValue = true
-          if case .directRefreshDiagnostics(let m) = current {v = m}
+          if case .directDiagnosticsWatch(let m) = current {v = m}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .directRefreshDiagnostics(v)
+          self.event = .directDiagnosticsWatch(v)
         }
       }()
       case 26: try {
@@ -11428,8 +11428,8 @@ extension PBCoreTransportEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       guard case .directRetryNow(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 24)
     }()
-    case .directRefreshDiagnostics?: try {
-      guard case .directRefreshDiagnostics(let v)? = self.event else { preconditionFailure() }
+    case .directDiagnosticsWatch?: try {
+      guard case .directDiagnosticsWatch(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 25)
     }()
     case .terminalStream?: try {

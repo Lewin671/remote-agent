@@ -14,8 +14,8 @@ extension Remote {
         directPreferences.allEnabled(server: account.server, deviceId: account.deviceId)
     }
 
-    public nonisolated func persistDirectPreference(_ machineId: String, enabled: Bool) {
-        try? directPreferences.setEnabled(server: account.server, deviceId: account.deviceId, machineId: machineId, enabled: enabled)
+    public nonisolated func persistDirectPreference(_ machineId: String, enabled: Bool) throws {
+        try directPreferences.setEnabled(server: account.server, deviceId: account.deviceId, machineId: machineId, enabled: enabled)
     }
 
     public nonisolated func detachDirectStreams() {

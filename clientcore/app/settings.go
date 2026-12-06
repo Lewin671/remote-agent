@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -10,10 +11,10 @@ import (
 	"github.com/Lewin671/remote-agent/clientcore/security"
 	"github.com/Lewin671/remote-agent/clientcore/sync"
 	"github.com/Lewin671/remote-agent/clientcore/text"
+	"github.com/Lewin671/remote-agent/clientcore/transport"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
-	"slices"
 )
 
 const (
@@ -26,23 +27,17 @@ const (
 )
 
 type settingsDirtyFlags struct {
-	Settings          bool
-	MachineStatus     bool
-	MachineSettings   bool
-	DirectDiagnostics bool
-	Quota             bool
-	Devices           bool
-	ClientDetail      bool
+	Settings        bool
+	MachineStatus   bool
+	MachineSettings bool
+	Quota           bool
+	Devices         bool
+	ClientDetail    bool
 }
 
 func (d *settingsDirtyFlags) markAll() {
-	d.Settings = true
-	d.MachineStatus = true
-	d.MachineSettings = true
-	d.DirectDiagnostics = true
-	d.Quota = true
-	d.Devices = true
-	d.ClientDetail = true
+	d.Settings, d.MachineStatus, d.MachineSettings = true, true, true
+	d.Quota, d.Devices, d.ClientDetail = true, true, true
 }
 
 func (m *Model) ensureSettings() *screens.SettingsExtra {
@@ -133,23 +128,15 @@ func (c *Core) viewSettings(screen *corev1.Screen) (*corev1.ViewModel, bool, err
 		}, true, nil
 
 	case *corev1.Screen_DirectDiagnostics:
-		var id string
-		if s.DirectDiagnostics != nil {
-			id = s.DirectDiagnostics.MachineId
-		}
+		id := s.DirectDiagnostics.GetMachineId()
+		mac := c.m.findMachine(id)
+		online := mac != nil && !mac.Archived && lists.MachineReachable(mac) && !lists.WorldUnlinked(&c.m.state.World)
 		prefEnabled, daemonDisabled, status, rounds, blockedAt, blocked := c.m.sync.DirectMachineReport(id)
 		return &corev1.ViewModel{
 			View: &corev1.ViewModel_DirectDiagnostics{
 				DirectDiagnostics: screens.BuildDirectDiagnosticsView(
-					id,
-					status,
-					prefEnabled,
-					daemonDisabled,
-					rounds,
-					blockedAt,
-					blocked,
-					c.m.state.Cal.NowMs,
-					c.m.sync.PlatformAgent(),
+					id, status, prefEnabled, daemonDisabled, rounds, blockedAt, blocked,
+					c.m.state.Cal.NowMs, c.m.sync.PlatformAgent(), online, extra.Machines[id],
 				),
 			},
 		}, true, nil
@@ -932,14 +919,37 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 		c.m.settingsDirty.MachineSettings = true
 
 	case *corev1.SettingsEvent_UpdateDirectPreference:
-		if a.UpdateDirectPreference == nil {
-			return nil, true
+		if u := a.UpdateDirectPreference; u != nil && u.MachineId != "" {
+			if u.PersistOpId != 0 {
+				if me := extra.Machines[u.MachineId]; me != nil {
+					if u.PersistOk {
+						me.DirectPrefCommitted = u.Enabled
+					}
+					if me.DirectPrefOp == u.PersistOpId {
+						me.DirectPrefOp, me.DirectPrefErr = 0, nil
+						if !u.PersistOk {
+							c.setDirectTimer(ctx, &me.DirectTrying, false, directTryingPrefix, u.MachineId, 0)
+							me.DirectPrefErr = text.Msg(text.KeyTransportPrefSaveFailed)
+							if u.PersistError != "" {
+								me.DirectPrefErr = text.Msg(text.KeyCommonSaveFailed, text.Str("reason", u.PersistError))
+							}
+							c.m.sync.SetDirectEnabled(ctx, u.MachineId, me.DirectPrefCommitted, 0)
+						}
+						c.m.stateDirty |= domDirectSheet
+					}
+				}
+			} else {
+				me := extra.EnsureMachine(u.MachineId)
+				if me.DirectPrefOp == 0 {
+					me.DirectPrefCommitted, _, _, _, _, _ = c.m.sync.DirectMachineReport(u.MachineId)
+				}
+				extra.NextDirectPrefOpID++
+				me.DirectPrefOp, me.DirectPrefErr = extra.NextDirectPrefOpID, nil
+				c.setDirectTimer(ctx, &me.DirectTrying, u.Enabled, directTryingPrefix, u.MachineId, 10_000)
+				c.m.sync.SetDirectEnabled(ctx, u.MachineId, u.Enabled, me.DirectPrefOp)
+				c.m.stateDirty |= domDirectSheet
+			}
 		}
-		u := a.UpdateDirectPreference
-		c.m.sync.SetDirectEnabled(ctx, u.MachineId, u.Enabled)
-		c.m.settingsDirty.MachineSettings = true
-		c.m.settingsDirty.Settings = true
-		c.m.settingsDirty.DirectDiagnostics = true
 
 	case *corev1.SettingsEvent_UpdateClientName:
 		if a.UpdateClientName == nil {
@@ -1473,8 +1483,13 @@ func (c *Core) onPushLifecycleSyncEvent(ev *corev1.Event, stepRes sync.StepResul
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
 			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP:
 			// sync.Engine already canceled all timers on START and STOP.
-			extra.PushRetryScheduled = false
-			extra.PushRetryBackoffMs = 0
+			extra.PushRetryScheduled, extra.PushRetryBackoffMs = false, 0
+			for _, me := range extra.Machines {
+				if me != nil && (me.DirectTrying || me.DirectCooldown || me.DirectPoll || me.DirectPrevTry || me.DirectPrefOp != 0) {
+					me.DirectTrying, me.DirectCooldown, me.DirectPoll, me.DirectPrevTry, me.DirectPrefOp = false, false, false, false, 0
+					c.m.stateDirty |= domDirectSheet
+				}
+			}
 		case corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND:
 			prev, stepCtx := c.m.sync.BeginStep()
 			c.clearPushRetry(stepCtx, extra)
@@ -1566,4 +1581,63 @@ func (c *Core) onToggleMachineAgentSettled(sc sync.SettledCommand, meta cmdMeta,
 	}
 	c.m.settingsDirty.MachineSettings = true
 	return out
+}
+
+const directTryingPrefix, directCooldownPrefix, directPollPrefix = "direct:t:", "direct:c:", "direct:p:"
+
+func (c *Core) setDirectTimer(ctx *sync.StepContext, flag *bool, want bool, prefix, id string, delayMs int64) {
+	if *flag || want {
+		if *flag = want; want {
+			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, prefix+id, delayMs)
+		} else {
+			c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, prefix+id)
+		}
+	}
+}
+
+func (c *Core) reconcileOneDirectSheet(ctx *sync.StepContext, id string, me *screens.MachineSettingsExtra) {
+	prefOn, daemonOff, st, _, _, _ := c.m.sync.DirectMachineReport(id)
+	connected, rawTrying := st.State == transport.StateConnected, st.State == transport.StateConnecting
+	hasFail := st.Reason >= transport.ReasonPeerUnsupported && st.Reason <= transport.ReasonLost
+	if !prefOn || connected || daemonOff || st.State == transport.StateUnsupported || hasFail {
+		c.setDirectTimer(ctx, &me.DirectTrying, false, directTryingPrefix, id, 0)
+	}
+	if me.DirectOpen && me.DirectPrevTry && !rawTrying && !connected && prefOn {
+		c.setDirectTimer(ctx, &me.DirectCooldown, true, directCooldownPrefix, id, 2_000)
+	} else if connected || !prefOn {
+		c.setDirectTimer(ctx, &me.DirectCooldown, false, directCooldownPrefix, id, 0)
+	}
+	me.DirectPrevTry = me.DirectOpen && rawTrying
+	mac := c.m.findMachine(id)
+	online := mac != nil && !mac.Archived && lists.MachineReachable(mac) && !lists.WorldUnlinked(&c.m.state.World)
+	me.DirectWasDiag = me.DirectOpen && prefOn && !daemonOff && !connected && !me.DirectTrying && ((hasFail && online) || (me.DirectWasDiag && rawTrying))
+	if wantPoll := me.DirectOpen && rawTrying; wantPoll != me.DirectPoll {
+		c.setDirectTimer(ctx, &me.DirectPoll, wantPoll, directPollPrefix, id, 1_000)
+	}
+}
+
+func (c *Core) reconcileDirectSheets(syncEffects []*corev1.Effect, directChanged bool, effects *[]*corev1.Effect) {
+	var prev, ctx *sync.StepContext
+	for _, eff := range syncEffects {
+		if res := eff.GetTransport().GetDirectRetryNowResult(); res != nil && !res.Started && res.MachineId != "" {
+			if ctx == nil {
+				prev, ctx = c.m.sync.BeginStep()
+			}
+			c.setDirectTimer(ctx, &c.m.ensureSettings().EnsureMachine(res.MachineId).DirectCooldown, true, directCooldownPrefix, res.MachineId, 2_000)
+			c.m.stateDirty |= domDirectSheet
+		}
+	}
+	if directChanged && c.m.settings != nil {
+		for id, me := range c.m.settings.Machines {
+			if me != nil && (me.DirectOpen || me.DirectTrying || me.DirectCooldown || me.DirectPoll || me.DirectPrevTry) {
+				if ctx == nil {
+					prev, ctx = c.m.sync.BeginStep()
+				}
+				c.reconcileOneDirectSheet(ctx, id, me)
+			}
+		}
+	}
+	if ctx != nil {
+		*effects = append(*effects, c.m.sync.EndStep(prev, ctx).Effects...)
+	}
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/machine"
 	"github.com/Lewin671/remote-agent/clientcore/screens"
 	"github.com/Lewin671/remote-agent/clientcore/text"
@@ -99,13 +101,13 @@ func TestAppDirectDiagnosticsViewAndPreferences(t *testing.T) {
 
 	// Verify BuildDirectDiagnosticsView cases (peer outdated, no reply, probe blocked, nat blocked) & BuildSessionDirectChip.
 	rOutdated := []*transport.RoundData{{N: 1, StartedAt: now - 2000, EndedAt: 500, End: transport.EndPeerUnsupported, Unsupported: true}}
-	dOutdated := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonPeerUnsupported}, true, false, rOutdated, 0, false, now, "Chrome/131")
+	dOutdated := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonPeerUnsupported}, true, false, rOutdated, 0, false, now, "Chrome/131", true, nil)
 	if !dOutdated.PeerOutdated || dOutdated.CanRetry || dOutdated.TitleText.GetKey() != text.KeyTransportReasonPeerUnsupported {
 		t.Fatalf("unexpected peer outdated diag: %+v", dOutdated)
 	}
 
 	rNoReply := []*transport.RoundData{{N: 1, StartedAt: now - 3000, EndedAt: 10000, End: transport.EndNoResponse}}
-	dNoReply := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoResponse}, true, false, rNoReply, 0, false, now, "Chrome/131")
+	dNoReply := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonNoResponse}, true, false, rNoReply, 0, false, now, "Chrome/131", true, nil)
 	if dNoReply.TitleText.GetKey() != text.KeyTransportDiagTitleNoReply || !dNoReply.CanRetry {
 		t.Fatalf("unexpected no_reply diag: %+v", dNoReply)
 	}
@@ -302,7 +304,7 @@ func TestDirectDiagnosticsConnectedThenDropped(t *testing.T) {
 	}
 
 	rounds, blockedAt, blocked := e.Diagnostics("m-1")
-	dd := screens.BuildDirectDiagnosticsView("m-1", stRetry, true, false, rounds, blockedAt, blocked, dropAt, "Android/RemoteAgent")
+	dd := screens.BuildDirectDiagnosticsView("m-1", stRetry, true, false, rounds, blockedAt, blocked, dropAt, "Android/RemoteAgent", true, nil)
 	if dd.Connected {
 		t.Fatal("diagnostics card MUST NOT report Connected when status.State != StateConnected")
 	}
@@ -371,7 +373,7 @@ func TestDirectDiagnosticsConnectedThenDropped(t *testing.T) {
 		HasEstablished: true,
 		End:            transport.EndNone,
 	}}
-	ddStale := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonFailed}, true, false, staleRound, 0, false, now, "Android")
+	ddStale := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonFailed}, true, false, staleRound, 0, false, now, "Android", true, nil)
 	if ddStale.Connected || ddStale.TitleText.GetKey() == text.KeyTransportDiagConnectedTitle || ddStale.VerdictText.GetKey() == text.KeyTransportDiagVerdictConnected {
 		t.Fatalf("stale round must never claim connected when status.State!=StateConnected: %+v", ddStale)
 	}
@@ -440,7 +442,7 @@ func TestDirectDiagnosticsRowVariants(t *testing.T) {
 				},
 			}
 			r.Pcs[0].HasMark[transport.MarkReady] = true
-			dd := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonLost}, true, false, []*transport.RoundData{r}, 0, false, now, "Android")
+			dd := screens.BuildDirectDiagnosticsView("m-1", transport.Status{State: transport.StateNone, Reason: transport.ReasonLost}, true, false, []*transport.RoundData{r}, 0, false, now, "Android", true, nil)
 			var lines []string
 			for _, l := range dd.ReportLines {
 				lines = append(lines, renderTextZh(dict, l))
@@ -457,5 +459,524 @@ func TestDirectDiagnosticsRowVariants(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func findDirectTimer(b *corev1.EffectBatch, key string) (*corev1.ScheduleTimerEffect, *corev1.CancelTimerEffect) {
+	var sched *corev1.ScheduleTimerEffect
+	var canc *corev1.CancelTimerEffect
+	for _, eff := range b.GetEffects() {
+		if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == key {
+			sched = st
+		}
+		if ct := eff.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && ct.Key == key {
+			canc = ct
+		}
+	}
+	return sched, canc
+}
+
+func findDirectPrefEffects(b *corev1.EffectBatch) []*corev1.DirectPreferenceEffect {
+	var out []*corev1.DirectPreferenceEffect
+	for _, eff := range b.GetEffects() {
+		if dp := eff.GetTransport().GetDirectPreference(); dp != nil {
+			out = append(out, dp)
+		}
+	}
+	return out
+}
+
+func TestDirectSheetStateMachine(t *testing.T) {
+	c := New()
+	defer c.Close()
+	g := newRenderCompletenessGuard(c)
+
+	now := int64(1_791_078_000_000)
+	mid := "m-sheet"
+	dispatch := func(label string, ev *corev1.Event) *corev1.EffectBatch {
+		t.Helper()
+		ev.NowMs = now
+		ev.MonoMs = now
+		return g.Dispatch(t, label, ev)
+	}
+	diagVM := func() *corev1.DirectDiagnosticsViewModel {
+		t.Helper()
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_DirectDiagnostics{DirectDiagnostics: &corev1.DirectDiagnosticsScreenRequest{MachineId: mid}}})
+		if err != nil {
+			t.Fatalf("View(DirectDiagnostics): %v", err)
+		}
+		return vm.GetDirectDiagnostics()
+	}
+	msVM := func() *corev1.MachineSettingsViewModel {
+		t.Helper()
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_MachineSettings{MachineSettings: &corev1.MachineSettingsScreenRequest{MachineId: mid}}})
+		if err != nil {
+			t.Fatalf("View(MachineSettings): %v", err)
+		}
+		return vm.GetMachineSettings()
+	}
+
+	dispatch("transportConfig", &corev1.Event{
+		RandomIds: []string{"r1", "r2", "r3", "r4"},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18, PlatformAgent: "Chrome/131"},
+		}}},
+	})
+	dispatch("start", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	// Seed online machine in world so MachineSettings & DirectDiagnostics see it online.
+	c.m.state.World.Machines = append(c.m.state.World.Machines, &lists.Machine{ID: mid, Online: true})
+	c.m.state.World.MachinesListed = true
+
+	// 1. Toggle OFF then storage fails -> rolls back to true without emitting a second DirectPreferenceEffect.
+	bOff := dispatch("toggleOff", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false},
+		}}},
+	})
+	prefs := findDirectPrefEffects(bOff)
+	if len(prefs) != 1 || prefs[0].Enabled || prefs[0].OpId == 0 {
+		t.Fatalf("expected 1 DirectPreferenceEffect(enabled=false, op_id>0), got %+v", prefs)
+	}
+	opOff := prefs[0].OpId
+	if diagVM().Enabled {
+		t.Fatalf("expected optimistic Enabled=false before persist result")
+	}
+
+	// Stale op_id must be ignored.
+	dispatch("stalePersist", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, PersistOpId: opOff + 99, PersistOk: false, PersistError: "stale"},
+		}}},
+	})
+	if diagVM().Enabled || diagVM().PrefError != nil {
+		t.Fatalf("stale persist result must not roll back or set error")
+	}
+
+	bFail := dispatch("persistFail", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, PersistOpId: opOff, PersistOk: false, PersistError: "quota exceeded"},
+		}}},
+	})
+	if got := findDirectPrefEffects(bFail); len(got) != 0 {
+		t.Fatalf("rollback must not emit another DirectPreferenceEffect, got %+v", got)
+	}
+	dd := diagVM()
+	if !dd.Enabled || dd.PrefError.GetKey() != text.KeyCommonSaveFailed {
+		t.Fatalf("expected rollback to Enabled=true and KeyCommonSaveFailed, got enabled=%v err=%+v", dd.Enabled, dd.PrefError)
+	}
+
+	// 2. Toggle OFF succeeds, then toggle ON starts 10s trying pending window; timer expiry reverts to RELAY.
+	bOff2 := dispatch("toggleOff2", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false},
+		}}},
+	})
+	opOff2 := findDirectPrefEffects(bOff2)[0].OpId
+	dispatch("persistOff2Ok", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, PersistOpId: opOff2, PersistOk: true},
+		}}},
+	})
+
+	bOn := dispatch("toggleOn", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: true},
+		}}},
+	})
+	tryTimer, _ := findDirectTimer(bOn, "direct:t:"+mid)
+	if tryTimer == nil || tryTimer.DelayMs != 10_000 {
+		t.Fatalf("expected 10s trying timer, got %+v", tryTimer)
+	}
+	if cg := msVM().Connection; cg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_CONNECTING || cg.StatusText.GetKey() != text.KeyTransportStatusConnecting || cg.DetailText != nil {
+		t.Fatalf("expected optimistic CONNECTING stage while tryingPending, got %+v", cg)
+	}
+	if !diagVM().Trying || diagVM().CanRetry || diagVM().RetryLabel.GetKey() != text.KeyTransportDiagRetrying {
+		t.Fatalf("expected Trying=true, CanRetry=false, retrying label during 10s window, got %+v", diagVM())
+	}
+	opOn := findDirectPrefEffects(bOn)[0].OpId
+	dispatch("persistOnOk", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, PersistOpId: opOn, PersistOk: true},
+		}}},
+	})
+
+	// Fire 10s trying timer using injected clock (no sleep).
+	now += 10_000
+	dispatch("tryingExpired", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: tryTimer.TimerId, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: tryTimer.Key},
+		}}},
+	})
+	if cg := msVM().Connection; cg.Stage != corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY {
+		t.Fatalf("expected RELAY after 10s trying timer expired, got %v", cg.Stage)
+	}
+	if diagVM().Trying {
+		t.Fatalf("expected Trying=false after 10s timer expired")
+	}
+
+	// 3. Open sheet, trigger rejected DirectRetryNow -> 2s cooldown with cooldown label, then expires cleanly.
+	dispatch("openSheet", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: true},
+		}}},
+	})
+	bRetry := dispatch("retryRejected", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectRetryNow{
+			DirectRetryNow: &corev1.DirectRetryNowAction{MachineId: mid},
+		}}},
+	})
+	cdTimer, _ := findDirectTimer(bRetry, "direct:c:"+mid)
+	if cdTimer == nil || cdTimer.DelayMs != 2_000 {
+		t.Fatalf("expected 2s cooldown timer on rejected retry, got %+v", cdTimer)
+	}
+	dd = diagVM()
+	if dd.CanRetry || dd.RetryLabel.GetKey() != text.KeyTransportDiagRetryCooldown {
+		t.Fatalf("expected CanRetry=false, KeyTransportDiagRetryCooldown, got canRetry=%v label=%+v", dd.CanRetry, dd.RetryLabel)
+	}
+
+	now += 2_000
+	dispatch("cooldownExpired", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: cdTimer.TimerId, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: cdTimer.Key},
+		}}},
+	})
+	dd = diagVM()
+	if !dd.CanRetry || dd.RetryLabel.GetKey() != text.KeyTransportRowRetryDirect {
+		t.Fatalf("expected CanRetry=true, KeyTransportRowRetryDirect, got canRetry=%v label=%+v", dd.CanRetry, dd.RetryLabel)
+	}
+
+	// 4. Close sheet clears open/prefError cleanly.
+	dispatch("closeSheet", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: false},
+		}}},
+	})
+	if c.m.settings.Machines[mid].DirectOpen {
+		t.Fatalf("expected DirectOpen=false after close")
+	}
+
+	// 5. Rapid double-toggle (OFF op1 then ON op2): op1 failure ignored, op2 empty-error failure rolls back to true & cancels 10s timer.
+	b1 := dispatch("rapidOff", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false},
+		}}},
+	})
+	op1 := findDirectPrefEffects(b1)[0].OpId
+	b2 := dispatch("rapidOn", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: true},
+		}}},
+	})
+	op2 := findDirectPrefEffects(b2)[0].OpId
+	// op1 result is stale and ignored.
+	dispatch("rapidOp1Fail", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, PersistOpId: op1, PersistOk: false, PersistError: "old"},
+		}}},
+	})
+	if diagVM().PrefError != nil || !diagVM().Trying {
+		t.Fatalf("stale op1 failure should be ignored, got %+v", diagVM())
+	}
+	// op2 fails with empty error -> falls back to KeyTransportPrefSaveFailed, cancels 10s timer, rolls back to committed=true.
+	b2Fail := dispatch("rapidOp2Fail", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, PersistOpId: op2, PersistOk: false},
+		}}},
+	})
+	if _, canc := findDirectTimer(b2Fail, "direct:t:"+mid); canc == nil {
+		t.Fatalf("expected 10s trying timer to be canceled on rollback")
+	}
+	dd = diagVM()
+	if !dd.Enabled || dd.Trying || dd.PrefError.GetKey() != text.KeyTransportPrefSaveFailed {
+		t.Fatalf("expected rollback to true + KeyTransportPrefSaveFailed, got enabled=%v trying=%v err=%+v", dd.Enabled, dd.Trying, dd.PrefError)
+	}
+
+	// 5b. Old op succeeds + new op fails: saved=false -> rapid ON(op1) -> rapid OFF(op2);
+	// op1 persists true, op2 fails -> must roll back to true (matching storage), not stale false.
+	bSetOff := dispatch("setOffForRace", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false},
+		}}},
+	})
+	opSetOff := findDirectPrefEffects(bSetOff)[0].OpId
+	dispatch("setOffForRaceOk", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false, PersistOpId: opSetOff, PersistOk: true},
+		}}},
+	})
+	bRaceOn := dispatch("raceOn", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: true},
+		}}},
+	})
+	opRaceOn := findDirectPrefEffects(bRaceOn)[0].OpId
+	bRaceOff := dispatch("raceOff", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false},
+		}}},
+	})
+	opRaceOff := findDirectPrefEffects(bRaceOff)[0].OpId
+	// opRaceOn succeeded in storage -> DirectPrefCommitted advances to true without clearing opRaceOff.
+	dispatch("raceOp1Ok", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: true, PersistOpId: opRaceOn, PersistOk: true},
+		}}},
+	})
+	if diagVM().Enabled || c.m.settings.Machines[mid].DirectPrefOp != opRaceOff {
+		t.Fatalf("old op1 ok must keep optimistic Enabled=false and pending opRaceOff")
+	}
+	// opRaceOff fails -> rolls back to true (what op1 persisted), NOT the pre-op1 false.
+	bRaceFail := dispatch("raceOp2Fail", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: false, PersistOpId: opRaceOff, PersistOk: false, PersistError: "disk full"},
+		}}},
+	})
+	if got := findDirectPrefEffects(bRaceFail); len(got) != 0 {
+		t.Fatalf("rollback must not emit another DirectPreferenceEffect, got %+v", got)
+	}
+	if dd = diagVM(); !dd.Enabled || dd.PrefError.GetKey() != text.KeyCommonSaveFailed {
+		t.Fatalf("expected rollback to op1's committed true + KeyCommonSaveFailed, got enabled=%v err=%+v", dd.Enabled, dd.PrefError)
+	}
+
+	// 6. Close clears PrefError; BuildDirectDiagnosticsView sticky diagnostics and button labels.
+	dispatch("openForClear", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: true},
+		}}},
+	})
+	dispatch("closeClearsErr", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: false},
+		}}},
+	})
+	if diagVM().PrefError != nil {
+		t.Fatalf("expected PrefError cleared on sheet close")
+	}
+
+	// Verify BuildDirectDiagnosticsView sticky diagnostics & button label transitions directly.
+	me := &screens.MachineSettingsExtra{DirectOpen: true, DirectWasDiag: true}
+	ddFail := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	if !ddFail.ShowDiagnostics || !ddFail.CanRetry || ddFail.RetryLabel.GetKey() != text.KeyTransportRowRetryDirect {
+		t.Fatalf("expected Stage 4 diagnostics visible and retry enabled, got %+v", ddFail)
+	}
+	ddRetrying := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateConnecting}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	if !ddRetrying.ShowDiagnostics || !ddRetrying.Trying || ddRetrying.CanRetry || ddRetrying.RetryLabel.GetKey() != text.KeyTransportDiagRetrying {
+		t.Fatalf("expected sticky diagnostics during retry attempt, got %+v", ddRetrying)
+	}
+	me.DirectCooldown = true
+	ddCool := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateNone, Reason: transport.ReasonNoTraversal}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	if !ddCool.ShowDiagnostics || ddCool.CanRetry || ddCool.RetryLabel.GetKey() != text.KeyTransportDiagRetryCooldown {
+		t.Fatalf("expected cooldown label and disabled retry button, got %+v", ddCool)
+	}
+	ddConn := screens.BuildDirectDiagnosticsView(mid, transport.Status{State: transport.StateConnected}, true, false, nil, 0, false, now, "Chrome/131", true, me)
+	if ddConn.ShowDiagnostics || ddConn.CanRetry {
+		t.Fatalf("expected diagnostics hidden once connected, got %+v", ddConn)
+	}
+
+	// 7. STOP clears DirectPrefOp and all active direct sheet timer flags.
+	bPending := dispatch("pendingBeforeStop", &corev1.Event{
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UpdateDirectPreference{
+			UpdateDirectPreference: &corev1.UpdateDirectPreferenceEvent{MachineId: mid, Enabled: true},
+		}}},
+	})
+	if len(findDirectPrefEffects(bPending)) != 1 {
+		t.Fatalf("expected DirectPreferenceEffect before STOP")
+	}
+	meLive := c.m.ensureSettings().EnsureMachine(mid)
+	if meLive.DirectPrefOp == 0 {
+		t.Fatalf("expected non-zero DirectPrefOp before STOP")
+	}
+	dispatch("stopResetsTimersAndPrefOp", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	if meLive.DirectCooldown || meLive.DirectTrying || meLive.DirectPoll || meLive.DirectPrevTry || meLive.DirectPrefOp != 0 {
+		t.Fatalf("expected STOP to clear all direct sheet timer flags and DirectPrefOp, got %+v", meLive)
+	}
+}
+
+func TestDirectSheetPollingAndRoundEndViaDispatch(t *testing.T) {
+	c := New()
+	defer c.Close()
+
+	now := int64(1_791_078_000_000)
+	_, _, _, _, _, mid := bootstrapCoreToReadyWithMachine(t, c, "https://relay.example.com", "zh-CN", now)
+	now += 100
+	g := newRenderCompletenessGuard(c)
+
+	dispatch := func(label string, ev *corev1.Event) *corev1.EffectBatch {
+		t.Helper()
+		ev.NowMs = now
+		ev.MonoMs = now
+		return g.Dispatch(t, label, ev)
+	}
+	diagVM := func() *corev1.DirectDiagnosticsViewModel {
+		t.Helper()
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_DirectDiagnostics{DirectDiagnostics: &corev1.DirectDiagnosticsScreenRequest{MachineId: mid}}})
+		if err != nil {
+			t.Fatalf("View(DirectDiagnostics): %v", err)
+		}
+		return vm.GetDirectDiagnostics()
+	}
+
+	dispatch("entropy", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{
+			EntropyProvided: &corev1.EntropyProvided{
+				RandomIds:   []string{"id-1", "id-2", "id-3", "id-4"},
+				UnitFloats:  []float64{0.5, 0.5, 0.5, 0.5},
+				RandomBytes: bytes.Repeat([]byte{0x42}, 4096),
+			},
+		}}},
+	})
+	dispatch("transportConfig", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TransportConfig{
+			TransportConfig: &corev1.TransportConfigEvent{Supported: true, Account: "00000000000000000000000000000001", ProtocolVersion: 18, PlatformAgent: "Chrome/131"},
+		}}},
+	})
+	bStart := dispatch("start", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	var legID uint64
+	var directTimers []*corev1.ScheduleTimerEffect
+	var drainEffects func(b *corev1.EffectBatch)
+	drainEffects = func(b *corev1.EffectBatch) {
+		for _, eff := range b.GetEffects() {
+			if os := eff.GetTransport().GetOpenStream(); os != nil && os.LegId != 0 {
+				legID = os.LegId
+			}
+			if st := eff.GetLifecycle().GetScheduleTimer(); st != nil && (st.Kind == corev1.TimerKind_TIMER_KIND_DIRECT_SESSION || st.Kind == corev1.TimerKind_TIMER_KIND_DIRECT_ENGINE) && st.Key == "" {
+				directTimers = append(directTimers, st)
+			}
+			if ss := eff.GetSecurity().GetSecurityStorage(); ss != nil && ss.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+				drainEffects(dispatch("bootTok", &corev1.Event{
+					Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+						SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: ss.OpId, Found: true, LoginToken: "tok", LoginTokenExpiresMs: now + 7*86_400_000},
+					}}},
+				}))
+			}
+		}
+	}
+	drainEffects(bStart)
+	if legID == 0 {
+		t.Fatalf("expected OpenStreamEffect after START, effects=%+v", bStart.GetEffects())
+	}
+	// Mark stream ready -> Coordinator enters StateConnecting for mid.
+	bReady := dispatch("streamReady", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: now},
+		}}},
+	})
+	drainEffects(bReady)
+	if !diagVM().Trying {
+		t.Fatalf("expected direct transport to enter StateConnecting via real Dispatch, vm=%+v", diagVM())
+	}
+
+	// 1. Open sheet while connecting -> schedules 1s direct:p: poll timer.
+	bOpen := dispatch("openWhileConnecting", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: true},
+		}}},
+	})
+	poll1, _ := findDirectTimer(bOpen, directPollPrefix+mid)
+	if poll1 == nil || poll1.DelayMs != 1_000 {
+		t.Fatalf("expected 1s poll timer on open while connecting, got %+v", poll1)
+	}
+
+	// 2. Fire 1s poll timer while still connecting -> refreshes diagnostics and re-schedules 1s poll.
+	now += 1_000
+	bPoll := dispatch("pollTick", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: poll1.TimerId, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: poll1.Key},
+		}}},
+	})
+	poll2, _ := findDirectTimer(bPoll, directPollPrefix+mid)
+	if poll2 == nil || poll2.DelayMs != 1_000 {
+		t.Fatalf("expected 1s poll timer to re-schedule while still connecting, got %+v", poll2)
+	}
+
+	// 3. Close sheet -> cancels 1s poll timer.
+	bClose := dispatch("closeCancelsPoll", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: false},
+		}}},
+	})
+	if _, canc := findDirectTimer(bClose, directPollPrefix+mid); canc == nil {
+		t.Fatalf("expected 1s poll timer canceled on sheet close")
+	}
+
+	// 4. Re-open sheet -> schedules 1s poll again, then end connecting round via real Dispatch timer.
+	bReopen := dispatch("reopenForRoundEnd", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectDiagnosticsWatch{
+			DirectDiagnosticsWatch: &corev1.DirectDiagnosticsWatchEvent{MachineId: mid, Open: true},
+		}}},
+	})
+	if poll3, _ := findDirectTimer(bReopen, directPollPrefix+mid); poll3 == nil || poll3.DelayMs != 1_000 {
+		t.Fatalf("expected 1s poll timer re-scheduled on reopen, got %+v", poll3)
+	}
+
+	// Advance clock and fire Coordinator's direct timers so the round ends naturally through Dispatch + guard.
+	var cdTimer *corev1.ScheduleTimerEffect
+	var pollCanceled *corev1.CancelTimerEffect
+	for step := 0; step < 8 && cdTimer == nil; step++ {
+		if len(directTimers) == 0 {
+			t.Fatalf("expected active Coordinator direct timer to drive round timeout")
+		}
+		dt := directTimers[0]
+		directTimers = directTimers[1:]
+		now += dt.DelayMs + 1
+		bTick := dispatch("directRoundTimeout", &corev1.Event{
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+				TimerFired: &corev1.TimerFiredEvent{TimerId: dt.TimerId, Kind: dt.Kind, Key: dt.Key},
+			}}},
+		})
+		drainEffects(bTick)
+		if cd, _ := findDirectTimer(bTick, directCooldownPrefix+mid); cd != nil {
+			cdTimer = cd
+		}
+		if _, canc := findDirectTimer(bTick, directPollPrefix+mid); canc != nil {
+			pollCanceled = canc
+		}
+	}
+	if cdTimer == nil || cdTimer.DelayMs != 2_000 {
+		t.Fatalf("expected 2s cooldown timer via real Dispatch on round end, got %+v", cdTimer)
+	}
+	if pollCanceled == nil {
+		t.Fatalf("expected 1s poll timer to be canceled when round ended")
+	}
+	dd := diagVM()
+	if dd.Trying || dd.CanRetry || dd.RetryLabel.GetKey() != text.KeyTransportDiagRetryCooldown {
+		t.Fatalf("expected cooldown state after round end, got trying=%v canRetry=%v label=%+v", dd.Trying, dd.CanRetry, dd.RetryLabel)
+	}
+
+	// 5. After cooldown expires, a fresh connecting round re-activates direct:p: poll; STOP clears active poll flag cleanly.
+	now += 2_000
+	dispatch("cooldownExpired2", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: cdTimer.TimerId, Kind: cdTimer.Kind, Key: cdTimer.Key},
+		}}},
+	})
+	bRetryAgain := dispatch("retryStartsPollAgain", &corev1.Event{
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_DirectRetryNow{
+			DirectRetryNow: &corev1.DirectRetryNowAction{MachineId: mid},
+		}}},
+	})
+	if poll4, _ := findDirectTimer(bRetryAgain, directPollPrefix+mid); poll4 == nil || !c.m.settings.Machines[mid].DirectPoll {
+		t.Fatalf("expected active 1s poll timer before STOP, got %+v", poll4)
+	}
+	dispatch("stopClearsActivePoll", &corev1.Event{
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP},
+		}}},
+	})
+	me := c.m.settings.Machines[mid]
+	if me.DirectPoll || me.DirectCooldown || me.DirectTrying || me.DirectPrevTry || me.DirectPrefOp != 0 {
+		t.Fatalf("expected STOP to clear all direct sheet flags including active DirectPoll, got %+v", me)
 	}
 }

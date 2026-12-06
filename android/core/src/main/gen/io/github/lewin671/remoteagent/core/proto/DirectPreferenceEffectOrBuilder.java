@@ -27,4 +27,10 @@ public interface DirectPreferenceEffectOrBuilder extends
    * @return The enabled.
    */
   boolean getEnabled();
+
+  /**
+   * <code>uint64 op_id = 3 [json_name = "opId"];</code>
+   * @return The opId.
+   */
+  long getOpId();
 }

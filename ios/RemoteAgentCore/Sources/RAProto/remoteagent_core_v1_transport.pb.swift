@@ -506,12 +506,14 @@ public struct PBCoreDirectRetryNowAction: Sendable {
   public init() {}
 }
 
-public struct PBCoreDirectRefreshDiagnosticsAction: Sendable {
+public struct PBCoreDirectDiagnosticsWatchEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   public var machineID: String = String()
+
+  public var `open`: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1542,9 +1544,9 @@ extension PBCoreDirectRetryNowAction: SwiftProtobuf.Message, SwiftProtobuf._Mess
   }
 }
 
-extension PBCoreDirectRefreshDiagnosticsAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".DirectRefreshDiagnosticsAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0")
+extension PBCoreDirectDiagnosticsWatchEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DirectDiagnosticsWatchEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{1}open\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1553,6 +1555,7 @@ extension PBCoreDirectRefreshDiagnosticsAction: SwiftProtobuf.Message, SwiftProt
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularStringField(value: &self.machineID) }()
+      case 2: try { try decoder.decodeSingularBoolField(value: &self.`open`) }()
       default: break
       }
     }
@@ -1562,11 +1565,15 @@ extension PBCoreDirectRefreshDiagnosticsAction: SwiftProtobuf.Message, SwiftProt
     if !self.machineID.isEmpty {
       try visitor.visitSingularStringField(value: self.machineID, fieldNumber: 1)
     }
+    if self.`open` != false {
+      try visitor.visitSingularBoolField(value: self.`open`, fieldNumber: 2)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
-  public static func ==(lhs: PBCoreDirectRefreshDiagnosticsAction, rhs: PBCoreDirectRefreshDiagnosticsAction) -> Bool {
+  public static func ==(lhs: PBCoreDirectDiagnosticsWatchEvent, rhs: PBCoreDirectDiagnosticsWatchEvent) -> Bool {
     if lhs.machineID != rhs.machineID {return false}
+    if lhs.`open` != rhs.`open` {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

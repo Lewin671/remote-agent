@@ -71,15 +71,21 @@ func (e *Engine) DirectMachineReport(machineID string) (
 	return prefEnabled, daemonDisabled, status, rounds, blockedAt, blocked
 }
 
-// SetDirectEnabled updates a computer's direct-path preference when transport is Core-owned.
-func (e *Engine) SetDirectEnabled(ctx *StepContext, machineID string, enabled bool) {
+// SetDirectEnabled updates a computer's direct-path preference (persistOpID > 0 emits DirectPreferenceEffect).
+func (e *Engine) SetDirectEnabled(ctx *StepContext, machineID string, enabled bool, persistOpID uint64) {
 	if machineID == "" {
 		return
 	}
-	c := e.ensureTransportCoord()
-	e.directPrefs[machineID] = enabled
-	e.emitCoordEffects(ctx, c.SetEnabled(e.nowMs, machineID, enabled))
+	e.directPrefs[machineID], e.directPersistOpID = enabled, persistOpID
+	e.emitCoordEffects(ctx, e.ensureTransportCoord().SetEnabled(e.nowMs, machineID, enabled))
+	e.directPersistOpID = 0
 	ctx.Dirty.MarkDirect()
+}
+
+func (e *Engine) RefreshDirectDiagnostics(ctx *StepContext, machineID string) {
+	if machineID != "" {
+		e.emitCoordEffects(ctx, e.ensureTransportCoord().RefreshDiagnostics(e.nowMs, machineID))
+	}
 }
 
 func (e *Engine) handleTransportConfig(ctx *StepContext, ev *corev1.TransportConfigEvent) {
@@ -317,13 +323,6 @@ func (e *Engine) handleDirectRetryNow(ctx *StepContext, act *corev1.DirectRetryN
 	e.emitCoordEffects(ctx, e.ensureTransportCoord().RetryNow(e.nowMs, act.MachineId))
 }
 
-func (e *Engine) handleDirectRefreshDiagnostics(ctx *StepContext, act *corev1.DirectRefreshDiagnosticsAction) {
-	if act == nil || act.MachineId == "" {
-		return
-	}
-	e.emitCoordEffects(ctx, e.ensureTransportCoord().RefreshDiagnostics(e.nowMs, act.MachineId))
-}
-
 func (e *Engine) handleTerminalStream(ctx *StepContext, ev *corev1.TerminalStreamEvent) {
 	if ev == nil || ev.TerminalId == "" {
 		return
@@ -402,13 +401,11 @@ func (e *Engine) emitCoordEffects(ctx *StepContext, effs []transport.CoordEffect
 
 		case transport.CoordPersistEnabled:
 			e.directPrefs[eff.MachineID] = eff.Enabled
-			ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPreference{
-				DirectPreference: &corev1.DirectPreferenceEffect{
-					MachineId: eff.MachineID,
-					Enabled:   eff.Enabled,
-				},
-			}}),
-			)
+			if e.directPersistOpID > 0 {
+				ctx.emit(transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_DirectPreference{
+					DirectPreference: &corev1.DirectPreferenceEffect{MachineId: eff.MachineID, Enabled: eff.Enabled, OpId: e.directPersistOpID},
+				}}))
+			}
 
 		case transport.CoordAuthorize:
 			e.requestSyncSecurity(ctx, true)

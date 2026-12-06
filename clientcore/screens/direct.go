@@ -167,15 +167,9 @@ func BuildSessionDirectChip(report *corev1.DirectRouteReport, computerName *core
 // BuildDirectDiagnosticsView constructs the localized DirectDiagnosticsViewModel
 // (summary cards, expert groups, and privacy-safe copyable report lines) from Coordinator state.
 func BuildDirectDiagnosticsView(
-	machineID string,
-	status transport.Status,
-	enabled bool,
-	daemonDisabled bool,
-	rounds []*transport.RoundData,
-	blockedAt int64,
-	blocked bool,
-	nowMs int64,
-	platformAgent string,
+	machineID string, status transport.Status, enabled, daemonDisabled bool,
+	rounds []*transport.RoundData, blockedAt int64, blocked bool, nowMs int64,
+	platformAgent string, online bool, me *MachineSettingsExtra,
 ) *corev1.DirectDiagnosticsViewModel {
 	report := BuildDirectRouteReport(status, enabled, daemonDisabled, len(rounds))
 
@@ -251,8 +245,16 @@ func BuildDirectDiagnosticsView(
 		bodyText = text.Msg(text.KeyTransportDiagExplainGeneric)
 	}
 
-	trying := status.State == transport.StateConnecting
-	supported := status.State != transport.StateUnsupported
+	supported, hasFailure, rawTrying := status.State != transport.StateUnsupported, status.Reason >= transport.ReasonPeerUnsupported && status.Reason <= transport.ReasonLost, status.State == transport.StateConnecting
+	tryingPending := me != nil && me.DirectTrying && supported && enabled && !daemonDisabled && !connected && status.State == transport.StateNone && !hasFailure
+	trying, cooldown := rawTrying || tryingPending, me != nil && me.DirectCooldown && !rawTrying && !tryingPending && !connected
+	showDiag := online && supported && enabled && !daemonDisabled && !connected && !tryingPending && (hasFailure || (me != nil && me.DirectWasDiag && rawTrying))
+	retryLabel := text.Msg(text.KeyTransportRowRetryDirect)
+	if trying {
+		retryLabel = text.Msg(text.KeyTransportDiagRetrying)
+	} else if cooldown {
+		retryLabel = text.Msg(text.KeyTransportDiagRetryCooldown)
+	}
 
 	var peerCheck *corev1.PlainDiagCheckView
 	switch {
@@ -347,23 +349,29 @@ func BuildDirectDiagnosticsView(
 
 	reportLines := buildDiagReportLines(verdictText, rounds, connected, nowMs, platformAgent)
 
-	return &corev1.DirectDiagnosticsViewModel{
-		MachineId:    machineID,
-		Supported:    supported,
-		Enabled:      enabled,
-		Connected:    connected,
-		PeerOutdated: peerOutdated,
-		Trying:       trying,
-		CanRetry:     supported && enabled && !connected && !peerOutdated && !trying,
-		TitleText:    titleText,
-		BodyText:     bodyText,
-		VerdictText:  verdictText,
-		Checks:       []*corev1.PlainDiagCheckView{peerCheck, pathCheck, retryCheck},
-		Groups:       groups,
-		ResultGroup:  resGroup,
-		ReportLines:  reportLines,
-		Report:       report,
+	vm := &corev1.DirectDiagnosticsViewModel{
+		MachineId:       machineID,
+		Supported:       supported,
+		Enabled:         enabled,
+		Connected:       connected,
+		PeerOutdated:    peerOutdated,
+		Trying:          trying,
+		CanRetry:        supported && enabled && !daemonDisabled && !connected && !peerOutdated && !trying && !cooldown,
+		TitleText:       titleText,
+		BodyText:        bodyText,
+		VerdictText:     verdictText,
+		Checks:          []*corev1.PlainDiagCheckView{peerCheck, pathCheck, retryCheck},
+		Groups:          groups,
+		ResultGroup:     resGroup,
+		ReportLines:     reportLines,
+		Report:          report,
+		ShowDiagnostics: showDiag,
+		RetryLabel:      retryLabel,
 	}
+	if me != nil {
+		vm.PrefError = me.DirectPrefErr
+	}
+	return vm
 }
 
 func diagAppendGroup(lines *[]*corev1.Text, g *corev1.DiagGroupView, indent string) {

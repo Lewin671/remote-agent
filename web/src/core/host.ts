@@ -130,7 +130,7 @@ import {
   type TerminalHistorySendRequestEffect, type TerminalHistoryUpdatedEffect,
 } from "../gen/remoteagent/core/v1/terminal_history_pb";
 import {
-  DirectRefreshDiagnosticsActionSchema, TerminalStreamEventKind, TerminalStreamEventSchema,
+  DirectDiagnosticsWatchEventSchema, TerminalStreamEventKind, TerminalStreamEventSchema,
 } from "../gen/remoteagent/core/v1/transport_pb";
 import {
   UsageScreenOpenEventSchema, UsageScreenRequestSchema, UsageScreenRetryEventSchema,
@@ -217,8 +217,6 @@ export class CoreHost {
   private startGen = 0;
   private closed = false;
   private timers = new Map<string, { id: bigint; handle: ReturnType<typeof setTimeout> }>();
-  private extraListeners = new Set<() => void>();
-  private extraVersion = 0;
   private clockTimer?: ReturnType<typeof setInterval>;
   private unsubscribeLocale?: () => void;
   private pendingEvents: Array<{ ev: Event; onProcessed?: () => void }> = [];
@@ -800,7 +798,6 @@ export class CoreHost {
 
   refreshDevices(): Promise<void> { return this.transport.refreshDevices(); }
   pushRpc(req: Omit<MessageInitShape<typeof PushRpcActionSchema>, "opId">): Promise<PushRpcResultEffect> { return this.transport.pushRpc(req); }
-  directError(machineId: string): string { return this.transport.directError(machineId); }
   onCleanupPicker(fn: (eff: PrepareCleanupSessionEffect) => void): () => void { return this.transport.onCleanupPicker(fn); }
   watchMachineStatus(machineId: string, mode: MachinePollMode): () => void { return this.transport.watchMachineStatus(machineId, mode); }
   retryMachineStatus(machineId: string): void { if (machineId && !this.closed) this.dispatchSettings({ case: "machineStatusRetry", value: create(MachineStatusRetryEventSchema, { machineId }) }); }
@@ -817,8 +814,8 @@ export class CoreHost {
   }
   updateDirectPreference(machineId: string, enabled: boolean): void { this.transport.updateDirectPreference(machineId, enabled); }
   retryDirectNow(machineId: string): Promise<boolean> { return this.transport.retryDirectNow(machineId); }
-  refreshDirectDiagnostics(machineId: string): void {
-    if (machineId && !this.closed && this.started) this.dispatchTransport({ case: "directRefreshDiagnostics", value: create(DirectRefreshDiagnosticsActionSchema, { machineId }) });
+  watchDirectDiagnostics(machineId: string, open: boolean): void {
+    if (machineId && !this.closed && this.started) this.dispatchTransport({ case: "directDiagnosticsWatch", value: create(DirectDiagnosticsWatchEventSchema, { machineId, open }) });
   }
   terminalOpen(opId: bigint, sessionId: string, machineId: string, terminalId: string): void {
     this.dispatchTransport({ case: "terminalOpen", value: create(TerminalOpenActionSchema, { opId, sessionId, machineId, terminalId }) });
@@ -852,18 +849,6 @@ export class CoreHost {
   resetConnectionQuality(): void { if (!this.closed) this.dispatchSettings({ case: "connectionQualityReset", value: create(ConnectionQualityResetActionSchema) }); }
 
   // --- Subscriptions & ViewModel lookups ---
-
-  subscribeExtra(fn: () => void): () => void {
-    this.extraListeners.add(fn);
-    return () => { this.extraListeners.delete(fn); };
-  }
-
-  getExtraVersion(): number { return this.extraVersion; }
-
-  bumpExtra(): void {
-    this.extraVersion++;
-    for (const fn of [...this.extraListeners]) fn();
-  }
 
   subscribe(target: ScreenTarget, fn: () => void): () => void {
     const set = this.listeners.get(target);
@@ -1170,7 +1155,6 @@ export class CoreHost {
     for (const set of this.listeners.values()) set.clear();
     this.singleCaches.clear();
     this.mapCaches.clear();
-    this.extraListeners.clear();
     this.media.dispose();
     this.transport.dispose();
     this.storage.dispose();
@@ -1210,12 +1194,6 @@ function useScreenVersion(host: CoreHost, target: ScreenTarget): number {
   return useSyncExternalStore(subscribe, getSnapshot);
 }
 
-function useExtraVersion(host: CoreHost): number {
-  const subscribe = useCallback((fn: () => void) => host.subscribeExtra(fn), [host]);
-  const getSnapshot = useCallback(() => host.getExtraVersion(), [host]);
-  return useSyncExternalStore(subscribe, getSnapshot);
-}
-
 export const useHomeView = (host: CoreHost, endedLimit = 0): HomeViewModel => (useScreenVersion(host, ScreenTarget.HOME), host.viewHome(endedLimit));
 export const useProjectView = (host: CoreHost, projectKey: string, manage: boolean, machineId = "", pickerKey = ""): ProjectViewModel => (useScreenVersion(host, ScreenTarget.PROJECT), host.viewProject(projectKey, manage, machineId, pickerKey));
 export const useNewSessionView = (host: CoreHost, projectKey = ""): NewSessionViewModel => (useScreenVersion(host, ScreenTarget.NEW_SESSION), host.viewNewSession(projectKey));
@@ -1228,7 +1206,6 @@ export const useSettingsView = (host: CoreHost): SettingsViewModel => (useScreen
 export const useQuotaView = (host: CoreHost, machineId: string): QuotaViewModel => (useScreenVersion(host, ScreenTarget.QUOTA), host.viewQuota(machineId));
 export const useDevicesView = (host: CoreHost): DevicesViewModel => (useScreenVersion(host, ScreenTarget.DEVICES), host.viewDevices());
 export const useClientDetailView = (host: CoreHost, deviceId: string): ClientDetailViewModel => (useScreenVersion(host, ScreenTarget.CLIENT_DETAIL), host.viewClientDetail(deviceId));
-export const useDirectError = (host: CoreHost, machineId: string): string => (useExtraVersion(host), host.directError(machineId));
 export const useDirectDiagnosticsView = (host: CoreHost, machineId: string): DirectDiagnosticsViewModel => (useScreenVersion(host, ScreenTarget.DIRECT_DIAGNOSTICS), host.viewDirectDiagnostics(machineId));
 export const useAttachmentDraftView = (host: CoreHost, scope: DraftScope): AttachmentDraftViewModel => (useScreenVersion(host, ScreenTarget.ATTACHMENT_DRAFT), host.viewAttachmentDraft(scope));
 export const useAppRootView = (host: CoreHost): AppRootViewModel => (useScreenVersion(host, ScreenTarget.APP_ROOT), host.viewAppRoot());

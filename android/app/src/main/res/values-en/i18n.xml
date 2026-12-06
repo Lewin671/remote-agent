@@ -2233,6 +2233,7 @@
     <string name="transport_diag_result_timeout" formatted="false">"Didn\'t connect"</string>
     <string name="transport_diag_result_trying" formatted="false">"In progress"</string>
     <string name="transport_diag_retry_auto_desc" formatted="false">"Retries automatically when Wi-Fi or network changes"</string>
+    <string name="transport_diag_retry_cooldown" formatted="false">"Try again shortly"</string>
     <string name="transport_diag_retry_wait_desc" formatted="false">"Resumes automatically after updating remote-agent on the computer"</string>
     <string name="transport_diag_retrying" formatted="false">"Trying…"</string>
     <string name="transport_diag_round">"%1$s · %2$s s"</string>
@@ -2324,6 +2325,7 @@
     <string name="transport_popover_settings" formatted="false">"Connection settings"</string>
     <string name="transport_popover_stable" formatted="false">"Connection stable"</string>
     <string name="transport_popover_switched_relay" formatted="false">"Switched to relay"</string>
+    <string name="transport_pref_save_failed" formatted="false">"Could not save direct setting"</string>
     <string name="transport_read_latency_both">"Direct %1$s · Relay %2$s ms"</string>
     <string name="transport_read_latency_direct">"Direct %1$s ms"</string>
     <string name="transport_read_latency_relay">"Relay %1$s ms"</string>
@@ -2357,6 +2359,7 @@
     <string name="transport_status_daemon_disabled" formatted="false">"Direct connection is off on this computer"</string>
     <string name="transport_status_direct" formatted="false">"Using direct"</string>
     <string name="transport_status_relay" formatted="false">"Using relay"</string>
+    <string name="transport_status_unsupported" formatted="false">"This browser doesn\'t support direct connections"</string>
     <string name="transport_summary_off" formatted="false">"Direct is off"</string>
     <string name="transport_use_file" formatted="false">"Used for files"</string>
     <string name="transport_use_read" formatted="false">"Used for loading"</string>

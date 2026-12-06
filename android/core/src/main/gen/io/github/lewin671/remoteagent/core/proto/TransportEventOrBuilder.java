@@ -253,15 +253,15 @@ public interface TransportEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.DirectRetryNowAction getDirectRetryNow();
 
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
-   * @return Whether the directRefreshDiagnostics field is set.
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
+   * @return Whether the directDiagnosticsWatch field is set.
    */
-  boolean hasDirectRefreshDiagnostics();
+  boolean hasDirectDiagnosticsWatch();
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
-   * @return The directRefreshDiagnostics.
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
+   * @return The directDiagnosticsWatch.
    */
-  io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction getDirectRefreshDiagnostics();
+  io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent getDirectDiagnosticsWatch();
 
   /**
    * <code>.remoteagent.core.v1.TerminalStreamEvent terminal_stream = 26 [json_name = "terminalStream"];</code>

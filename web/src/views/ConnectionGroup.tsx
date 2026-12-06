@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { t } from "../i18n";
 import { Swap, useGrow } from "../motion";
-import {
-  useCoreHost,
-  useDirectDiagnosticsView,
-  useDirectError,
-} from "../core/host";
+import { useCoreHost, useDirectDiagnosticsView } from "../core/host";
 import { renderText as renderCoreMsg } from "../core/text";
 import {
   ConnectionGroupStage,
@@ -16,8 +12,6 @@ import { Check, Copy, LoaderCircle } from "../icons";
 import { Banner, Sheet, StateMark, Switch, type Mark } from "../ui";
 import type { Remote } from "../remote";
 import { stageToMark } from "./direct-status";
-
-const TRYING_MS = 10_000;
 
 function checkMarkKind(mark: DiagCheckMark): Mark {
   switch (mark) {
@@ -66,48 +60,28 @@ export function DirectSettingsSheet({
 }) {
   const host = useCoreHost(remote);
   const diagVm = useDirectDiagnosticsView(host, id);
-  const error = useDirectError(host, id);
-  const [turnedOn, setTurnedOn] = useState<number>();
   const [copied, setCopied] = useState<"" | "ok" | "fail">("");
-  const [cooldown, setCooldown] = useState(false);
   const [liveMsg, setLiveMsg] = useState("");
   const armed = useRef(false);
-  const prevRunning = useRef(false);
-  const wasDiagRef = useRef(false);
+  const prevTrying = useRef(false);
 
   useEffect(() => {
     armed.current = true;
   }, []);
 
   useEffect(() => {
-    host.refreshDirectDiagnostics(id);
+    prevTrying.current = false;
+    host.watchDirectDiagnostics(id, true);
+    return () => host.watchDirectDiagnostics(id, false);
   }, [host, id]);
 
   useEffect(() => {
-    if (turnedOn === undefined) return;
-    const timer = setTimeout(() => setTurnedOn(undefined), TRYING_MS);
-    return () => clearTimeout(timer);
-  }, [turnedOn]);
-
-  const running = diagVm.trying || cg?.stage === ConnectionGroupStage.CONNECTING;
-  const diagTitle = renderCoreMsg(diagVm.titleText);
-  const diagBody = renderCoreMsg(diagVm.bodyText);
-
-  useEffect(() => {
-    if (prevRunning.current && !running && !diagVm.connected) {
-      setCooldown(true);
-      if (diagTitle) setLiveMsg(diagTitle);
-      const cd = setTimeout(() => setCooldown(false), 2000);
-      prevRunning.current = false;
-      return () => clearTimeout(cd);
+    if (prevTrying.current && !diagVm.trying && !diagVm.connected && diagVm.showDiagnostics) {
+      const title = renderCoreMsg(diagVm.titleText);
+      if (title) setLiveMsg(title);
     }
-    prevRunning.current = running;
-    if (!running) return;
-    const timer = setInterval(() => {
-      host.refreshDirectDiagnostics(id);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [host, id, running, diagVm.connected, diagTitle]);
+    prevTrying.current = diagVm.trying;
+  }, [diagVm.trying, diagVm.connected, diagVm.showDiagnostics, diagVm.titleText]);
 
   useEffect(() => {
     if (!copied) return;
@@ -117,48 +91,18 @@ export function DirectSettingsSheet({
 
   if (!cg) return null;
 
-  const browserUnsupported = !diagVm.supported || cg.stage === ConnectionGroupStage.UNSUPPORTED;
-  const rawDetailText = renderCoreMsg(cg.detailText);
-  const on = !browserUnsupported && cg.toggleChecked;
-  const daemonDisabled = cg.stage === ConnectionGroupStage.DISABLED && !on && !!rawDetailText;
-  const tryingPending =
-    turnedOn !== undefined &&
-    on &&
-    !diagVm.connected &&
-    cg.stage === ConnectionGroupStage.RELAY &&
-    !cg.showDiagnosticsEntry;
-  const showStatus =
-    browserUnsupported ||
-    daemonDisabled ||
-    (on && cg.stage !== ConnectionGroupStage.OFFLINE && cg.stage !== ConnectionGroupStage.DISABLED);
-  const enter = armed.current;
-
-  const stage = tryingPending ? ConnectionGroupStage.CONNECTING : cg.stage;
-  const statusText = browserUnsupported
-    ? t("transport.status_unsupported")
-    : tryingPending
-      ? t("transport.status_connecting")
-      : renderCoreMsg(cg.statusText);
-  const detailText = browserUnsupported
-    ? t("transport.detail_relay_only")
-    : tryingPending
-      ? ""
-      : rawDetailText;
-  const metricText = browserUnsupported ? "" : renderCoreMsg(cg.metricText);
+  const error = renderCoreMsg(diagVm.prefError);
+  const statusText = renderCoreMsg(cg.statusText);
+  const detailText = renderCoreMsg(cg.detailText);
+  const metricText = renderCoreMsg(cg.metricText);
   const footer = renderCoreMsg(cg.footerText) || t("transport.footer");
-
-  const hasDiagChecks = diagVm.checks.length > 0;
-  const canDiagNow =
-    on &&
-    !tryingPending &&
-    hasDiagChecks &&
-    (cg.showDiagnosticsEntry || (wasDiagRef.current && running && !diagVm.connected));
-  if (on && !tryingPending && cg.showDiagnosticsEntry) {
-    wasDiagRef.current = true;
-  } else if (!running && !cg.showDiagnosticsEntry) {
-    wasDiagRef.current = false;
-  }
-  const showDiag = canDiagNow;
+  const showStatus =
+    cg.stage !== ConnectionGroupStage.OFFLINE &&
+    (cg.stage !== ConnectionGroupStage.DISABLED || !!detailText);
+  const enter = armed.current;
+  const diagBody = renderCoreMsg(diagVm.bodyText);
+  const showDiag = diagVm.showDiagnostics && diagVm.checks.length > 0;
+  const retryLabel = renderCoreMsg(diagVm.retryLabel) || t("transport.row_retry_direct");
 
   const copyDiag = () => {
     if (typeof navigator === "undefined" || !navigator.clipboard) {
@@ -179,18 +123,6 @@ export function DirectSettingsSheet({
     );
   };
 
-  const retryDisabled = running || cooldown || diagVm.connected || diagVm.peerOutdated || browserUnsupported || !diagVm.canRetry;
-  const retryDirect = () => {
-    if (retryDisabled) return;
-    setLiveMsg(t("transport.diag_retrying"));
-    void host.retryDirectNow(id).then((started) => {
-      if (!started) {
-        setCooldown(true);
-        setTimeout(() => setCooldown(false), 2000);
-      }
-    });
-  };
-
   return (
     <Sheet onClose={onClose} title={t("transport.direct")} action={{ label: t("common.done"), onClick: onClose }}>
       {error && <Banner kind="err">{error}</Banner>}
@@ -198,22 +130,19 @@ export function DirectSettingsSheet({
         <div className="row">
           {t("transport.row_allow_direct")}
           <Switch
-            on={on}
-            disabled={browserUnsupported || !cg.toggleEnabled}
-            onChange={(next) => {
-              setTurnedOn(next ? Date.now() : undefined);
-              host.updateDirectPreference(id, next);
-            }}
+            on={cg.toggleChecked}
+            disabled={!cg.toggleEnabled}
+            onChange={(next) => host.updateDirectPreference(id, next)}
             label={t("transport.row_allow_direct")}
           />
         </div>
         {showStatus && (
           <GroupRow className="row dx" enter={enter}>
             <span className="dx-mark">
-              <StateMark kind={stageToMark(stage)} />
+              <StateMark kind={stageToMark(cg.stage)} />
             </span>
             <span className="dx-text">
-              <Swap k={`${stage}:${statusText}`} tier="base">{statusText}</Swap>
+              <Swap k={`${cg.stage}:${statusText}`} tier="base">{statusText}</Swap>
               {detailText && <SubLine text={detailText} enter={enter} />}
             </span>
             {metricText && <span className="v dx-rtt">{metricText}</span>}
@@ -239,11 +168,15 @@ export function DirectSettingsSheet({
             <button
               type="button"
               className="diag-retry"
-              disabled={retryDisabled}
-              onClick={retryDirect}
+              disabled={!diagVm.canRetry}
+              onClick={() => {
+                if (!diagVm.canRetry) return;
+                setLiveMsg(t("transport.diag_retrying"));
+                void host.retryDirectNow(id);
+              }}
             >
-              {running && <LoaderCircle />}
-              <span>{running ? t("transport.diag_retrying") : t("transport.row_retry_direct")}</span>
+              {diagVm.trying && <LoaderCircle />}
+              <span>{retryLabel}</span>
             </button>
             <button
               type="button"

@@ -1947,6 +1947,7 @@ public enum L10n {
     public static func transportDiagResultTimeout(locale: String = MessageLocale.current) -> String { f("transport_diag_result_timeout", locale) }
     public static func transportDiagResultTrying(locale: String = MessageLocale.current) -> String { f("transport_diag_result_trying", locale) }
     public static func transportDiagRetryAutoDesc(locale: String = MessageLocale.current) -> String { f("transport_diag_retry_auto_desc", locale) }
+    public static func transportDiagRetryCooldown(locale: String = MessageLocale.current) -> String { f("transport_diag_retry_cooldown", locale) }
     public static func transportDiagRetryWaitDesc(locale: String = MessageLocale.current) -> String { f("transport_diag_retry_wait_desc", locale) }
     public static func transportDiagRetrying(locale: String = MessageLocale.current) -> String { f("transport_diag_retrying", locale) }
     public static func transportDiagRound(result: String, seconds: String, locale: String = MessageLocale.current) -> String { f("transport_diag_round", locale, [result, seconds]) }
@@ -2035,6 +2036,7 @@ public enum L10n {
     public static func transportPopoverSettings(locale: String = MessageLocale.current) -> String { f("transport_popover_settings", locale) }
     public static func transportPopoverStable(locale: String = MessageLocale.current) -> String { f("transport_popover_stable", locale) }
     public static func transportPopoverSwitchedRelay(locale: String = MessageLocale.current) -> String { f("transport_popover_switched_relay", locale) }
+    public static func transportPrefSaveFailed(locale: String = MessageLocale.current) -> String { f("transport_pref_save_failed", locale) }
     public static func transportReadLatencyBoth(direct: String, relay: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_both", locale, [direct, relay]) }
     public static func transportReadLatencyDirect(direct: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_direct", locale, [direct]) }
     public static func transportReadLatencyRelay(relay: String, locale: String = MessageLocale.current) -> String { f("transport_read_latency_relay", locale, [relay]) }
@@ -2068,6 +2070,7 @@ public enum L10n {
     public static func transportStatusDaemonDisabled(locale: String = MessageLocale.current) -> String { f("transport_status_daemon_disabled", locale) }
     public static func transportStatusDirect(locale: String = MessageLocale.current) -> String { f("transport_status_direct", locale) }
     public static func transportStatusRelay(locale: String = MessageLocale.current) -> String { f("transport_status_relay", locale) }
+    public static func transportStatusUnsupported(locale: String = MessageLocale.current) -> String { f("transport_status_unsupported", locale) }
     public static func transportSummaryOff(locale: String = MessageLocale.current) -> String { f("transport_summary_off", locale) }
     public static func transportUseFile(locale: String = MessageLocale.current) -> String { f("transport_use_file", locale) }
     public static func transportUseRead(locale: String = MessageLocale.current) -> String { f("transport_use_read", locale) }
@@ -4035,6 +4038,7 @@ public enum L10nMessage {
     public static func transportDiagResultTimeout() -> LocalizedMessage { .init(key: "transport_diag_result_timeout") }
     public static func transportDiagResultTrying() -> LocalizedMessage { .init(key: "transport_diag_result_trying") }
     public static func transportDiagRetryAutoDesc() -> LocalizedMessage { .init(key: "transport_diag_retry_auto_desc") }
+    public static func transportDiagRetryCooldown() -> LocalizedMessage { .init(key: "transport_diag_retry_cooldown") }
     public static func transportDiagRetryWaitDesc() -> LocalizedMessage { .init(key: "transport_diag_retry_wait_desc") }
     public static func transportDiagRetrying() -> LocalizedMessage { .init(key: "transport_diag_retrying") }
     public static func transportDiagRound(result: String, seconds: String) -> LocalizedMessage { .init(key: "transport_diag_round", arguments: [.string(result), .string(seconds)]) }
@@ -4123,6 +4127,7 @@ public enum L10nMessage {
     public static func transportPopoverSettings() -> LocalizedMessage { .init(key: "transport_popover_settings") }
     public static func transportPopoverStable() -> LocalizedMessage { .init(key: "transport_popover_stable") }
     public static func transportPopoverSwitchedRelay() -> LocalizedMessage { .init(key: "transport_popover_switched_relay") }
+    public static func transportPrefSaveFailed() -> LocalizedMessage { .init(key: "transport_pref_save_failed") }
     public static func transportReadLatencyBoth(direct: String, relay: String) -> LocalizedMessage { .init(key: "transport_read_latency_both", arguments: [.string(direct), .string(relay)]) }
     public static func transportReadLatencyDirect(direct: String) -> LocalizedMessage { .init(key: "transport_read_latency_direct", arguments: [.string(direct)]) }
     public static func transportReadLatencyRelay(relay: String) -> LocalizedMessage { .init(key: "transport_read_latency_relay", arguments: [.string(relay)]) }
@@ -4156,6 +4161,7 @@ public enum L10nMessage {
     public static func transportStatusDaemonDisabled() -> LocalizedMessage { .init(key: "transport_status_daemon_disabled") }
     public static func transportStatusDirect() -> LocalizedMessage { .init(key: "transport_status_direct") }
     public static func transportStatusRelay() -> LocalizedMessage { .init(key: "transport_status_relay") }
+    public static func transportStatusUnsupported() -> LocalizedMessage { .init(key: "transport_status_unsupported") }
     public static func transportSummaryOff() -> LocalizedMessage { .init(key: "transport_summary_off") }
     public static func transportUseFile() -> LocalizedMessage { .init(key: "transport_use_file") }
     public static func transportUseRead() -> LocalizedMessage { .init(key: "transport_use_read") }
@@ -4802,8 +4808,8 @@ transport.diag_rej_browser,transport.diag_rej_candidates,transport.diag_rej_conf
 transport.diag_rej_sdp,transport.diag_rej_signal,transport.diag_rejected,transport.diag_report_title
 transport.diag_result_cancelled,transport.diag_result_lost,transport.diag_result_no_response,transport.diag_result_ok
 transport.diag_result_refused,transport.diag_result_retired,transport.diag_result_timeout,transport.diag_result_trying
-transport.diag_retry_auto_desc,transport.diag_retry_wait_desc,transport.diag_retrying,transport.diag_rx
-transport.diag_section_auto,transport.diag_sig_refused,transport.diag_signal,transport.diag_stage
+transport.diag_retry_auto_desc,transport.diag_retry_cooldown,transport.diag_retry_wait_desc,transport.diag_retrying
+transport.diag_rx,transport.diag_section_auto,transport.diag_sig_refused,transport.diag_signal,transport.diag_stage
 transport.diag_stage_channel,transport.diag_stage_confirm,transport.diag_stage_dtls,transport.diag_stage_handshake
 transport.diag_stage_ice,transport.diag_stage_ready,transport.diag_stage_sdp,transport.diag_state_closed
 transport.diag_state_doing,transport.diag_state_dropped,transport.diag_state_failed,transport.diag_state_none
@@ -4822,20 +4828,21 @@ transport.diag_verdict_peer_refused,transport.diag_verdict_signal_limited,transp
 transport.diag_verdict_unknown,transport.diag_verdict_unselected,transport.direct,transport.direct_slow,transport.footer
 transport.popover_a11y,transport.popover_direct_body,transport.popover_file_only,transport.popover_read_only
 transport.popover_relay_body,transport.popover_settings,transport.popover_stable,transport.popover_switched_relay
-transport.reason_at_cap,transport.reason_at_cap_detail,transport.reason_channel_pending,transport.reason_daemon_disabled
-transport.reason_failed,transport.reason_failed_no_retry,transport.reason_lost,transport.reason_lost_retry
-transport.reason_no_response,transport.reason_no_traversal,transport.reason_peer_unsupported
+transport.pref_save_failed,transport.reason_at_cap,transport.reason_at_cap_detail,transport.reason_channel_pending
+transport.reason_daemon_disabled,transport.reason_failed,transport.reason_failed_no_retry,transport.reason_lost
+transport.reason_lost_retry,transport.reason_no_response,transport.reason_no_traversal,transport.reason_peer_unsupported
 transport.reason_security_pending,transport.reason_starting,transport.row_allow_direct,transport.row_diag_copied
 transport.row_diag_copy_support,transport.row_off,transport.row_relay,transport.row_retry_direct
 transport.row_unavailable,transport.row_using_direct,transport.speed_file,transport.speed_read
 transport.status_connecting,transport.status_daemon_disabled,transport.status_direct,transport.status_relay
-transport.summary_off,transport.use_file,transport.use_read,usage.axis_24h,usage.backfilling_cell,usage.col_cache
-usage.col_model,usage.col_speed,usage.col_tokens,usage.col_ttft,usage.comp_cache_read,usage.comp_cache_write
-usage.comp_output,usage.comp_reasoning_label,usage.comp_uncached,usage.custom_end_label,usage.custom_range_limit_hint
-usage.custom_start_label,usage.empty_no_records,usage.entry_last_30d,usage.entry_last_7d,usage.flat,usage.footer_note
-usage.kpi_unit_tokens,usage.kpi_unit_toks,usage.load_error_title,usage.no_sample_a11y,usage.range_30d,usage.range_7d
-usage.range_custom,usage.range_today,usage.scope_all_empty,usage.scope_clear_a11y,usage.strip_cache_hit
-usage.strip_speed,usage.strip_ttft,usage.title,usage.unsupported_title,usage.vs_yesterday
+transport.status_unsupported,transport.summary_off,transport.use_file,transport.use_read,usage.axis_24h
+usage.backfilling_cell,usage.col_cache,usage.col_model,usage.col_speed,usage.col_tokens,usage.col_ttft
+usage.comp_cache_read,usage.comp_cache_write,usage.comp_output,usage.comp_reasoning_label,usage.comp_uncached
+usage.custom_end_label,usage.custom_range_limit_hint,usage.custom_start_label,usage.empty_no_records
+usage.entry_last_30d,usage.entry_last_7d,usage.flat,usage.footer_note,usage.kpi_unit_tokens,usage.kpi_unit_toks
+usage.load_error_title,usage.no_sample_a11y,usage.range_30d,usage.range_7d,usage.range_custom,usage.range_today
+usage.scope_all_empty,usage.scope_clear_a11y,usage.strip_cache_hit,usage.strip_speed,usage.strip_ttft,usage.title
+usage.unsupported_title,usage.vs_yesterday
 """
     private static let paramSpecsRaw = """
 approval.always_directory=s:path

@@ -756,6 +756,128 @@ public  final class DirectDiagnosticsViewModel extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
+  public static final int SHOW_DIAGNOSTICS_FIELD_NUMBER = 16;
+  private boolean showDiagnostics_;
+  /**
+   * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+   * @return The showDiagnostics.
+   */
+  @java.lang.Override
+  public boolean getShowDiagnostics() {
+    return showDiagnostics_;
+  }
+  /**
+   * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+   * @param value The showDiagnostics to set.
+   */
+  private void setShowDiagnostics(boolean value) {
+    
+    showDiagnostics_ = value;
+  }
+  /**
+   * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+   */
+  private void clearShowDiagnostics() {
+
+    showDiagnostics_ = false;
+  }
+
+  public static final int RETRY_LABEL_FIELD_NUMBER = 17;
+  private io.github.lewin671.remoteagent.core.proto.Text retryLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRetryLabel() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRetryLabel() {
+    return retryLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : retryLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    retryLabel_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (retryLabel_ != null &&
+        retryLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      retryLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(retryLabel_).mergeFrom(value).buildPartial();
+    } else {
+      retryLabel_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   */
+  private void clearRetryLabel() {
+    retryLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int PREF_ERROR_FIELD_NUMBER = 18;
+  private io.github.lewin671.remoteagent.core.proto.Text prefError_;
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPrefError() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPrefError() {
+    return prefError_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : prefError_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPrefError(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    prefError_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePrefError(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (prefError_ != null &&
+        prefError_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      prefError_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(prefError_).mergeFrom(value).buildPartial();
+    } else {
+      prefError_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   */
+  private void clearPrefError() {
+    prefError_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1611,6 +1733,128 @@ public  final class DirectDiagnosticsViewModel extends
       return this;
     }
 
+    /**
+     * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+     * @return The showDiagnostics.
+     */
+    @java.lang.Override
+    public boolean getShowDiagnostics() {
+      return instance.getShowDiagnostics();
+    }
+    /**
+     * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+     * @param value The showDiagnostics to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowDiagnostics(boolean value) {
+      copyOnWrite();
+      instance.setShowDiagnostics(value);
+      return this;
+    }
+    /**
+     * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowDiagnostics() {
+      copyOnWrite();
+      instance.clearShowDiagnostics();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRetryLabel() {
+      return instance.hasRetryLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRetryLabel() {
+      return instance.getRetryLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+     */
+    public Builder setRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRetryLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+     */
+    public Builder setRetryLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRetryLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+     */
+    public Builder mergeRetryLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRetryLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+     */
+    public Builder clearRetryLabel() {  copyOnWrite();
+      instance.clearRetryLabel();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPrefError() {
+      return instance.hasPrefError();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPrefError() {
+      return instance.getPrefError();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+     */
+    public Builder setPrefError(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPrefError(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+     */
+    public Builder setPrefError(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPrefError(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+     */
+    public Builder mergePrefError(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePrefError(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+     */
+    public Builder clearPrefError() {  copyOnWrite();
+      instance.clearPrefError();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirectDiagnosticsViewModel)
   }
   @java.lang.Override
@@ -1646,12 +1890,15 @@ public  final class DirectDiagnosticsViewModel extends
             "reportLines_",
             io.github.lewin671.remoteagent.core.proto.Text.class,
             "report_",
+            "showDiagnostics_",
+            "retryLabel_",
+            "prefError_",
           };
           java.lang.String info =
-              "\u0000\u000f\u0000\u0001\u0001\u000f\u000f\u0000\u0003\u0000\u0001\u0208\u0002\u0007" +
+              "\u0000\u0012\u0000\u0001\u0001\u0012\u0012\u0000\u0003\u0000\u0001\u0208\u0002\u0007" +
               "\u0003\u0007\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u1009\u0000\t\u1009" +
               "\u0001\n\u1009\u0002\u000b\u001b\f\u001b\r\u1009\u0003\u000e\u001b\u000f\u1009\u0004" +
-              "";
+              "\u0010\u0007\u0011\u1009\u0005\u0012\u1009\u0006";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -9,28 +9,38 @@ extension CoreHost {
         guard !closed, !machineID.isEmpty else { return }
         activeDirectDiagnosticsID = machineID
         if !demoMode {
-            await dispatch { $0.transport.directRefreshDiagnostics = .with { $0.machineID = machineID } }
-        }
-        await renderTargets([.directDiagnostics])
-    }
-
-    func closeDirectDiagnostics() async {
-        activeDirectDiagnosticsID = ""
-        let seq = nextRenderSeq()
-        await MainActor.run { [screens, seq] in
-            if screens.acceptRender(.directDiagnostics, seq: seq) {
-                screens.directDiagnostics = PBDirectDiagnosticsViewModel()
+            await dispatch {
+                $0.transport.directDiagnosticsWatch = .with {
+                    $0.machineID = machineID
+                    $0.open = true
+                }
             }
         }
+        await renderTargets([.directDiagnostics])
     }
 
-    func refreshDirectDiagnostics() async {
-        guard !closed, !activeDirectDiagnosticsID.isEmpty else { return }
-        let machineID = activeDirectDiagnosticsID
-        if !demoMode {
-            await dispatch { $0.transport.directRefreshDiagnostics = .with { $0.machineID = machineID } }
+    func closeDirectDiagnostics(machineID: String) async {
+        guard !machineID.isEmpty else { return }
+        let isCurrent = activeDirectDiagnosticsID == machineID
+        if isCurrent {
+            activeDirectDiagnosticsID = ""
         }
-        await renderTargets([.directDiagnostics])
+        if !closed, !demoMode {
+            await dispatch {
+                $0.transport.directDiagnosticsWatch = .with {
+                    $0.machineID = machineID
+                    $0.open = false
+                }
+            }
+        }
+        if isCurrent {
+            let seq = nextRenderSeq()
+            await MainActor.run { [screens, seq] in
+                if screens.acceptRender(.directDiagnostics, seq: seq) {
+                    screens.directDiagnostics = PBDirectDiagnosticsViewModel()
+                }
+            }
+        }
     }
 
     @discardableResult
@@ -278,7 +288,25 @@ extension CoreHost {
             return true
 
         case .directPreference(let eff):
-            executor?.persistDirectPreference(eff.machineID, enabled: eff.enabled)
+            var ok = true
+            var errMsg = ""
+            do {
+                try executor?.persistDirectPreference(eff.machineID, enabled: eff.enabled)
+            } catch {
+                ok = false
+                errMsg = error.localizedDescription
+            }
+            if eff.opID != 0 {
+                await dispatch {
+                    $0.settings.updateDirectPreference = .with {
+                        $0.machineID = eff.machineID
+                        $0.enabled = eff.enabled
+                        $0.persistOpID = eff.opID
+                        $0.persistOk = ok
+                        $0.persistError = errMsg
+                    }
+                }
+            }
             return true
 
         case .directSignalSend(let eff):

@@ -736,6 +736,7 @@ func (c *Core) processSyncStep(res sync.StepResult) ([]*corev1.Effect, sync.Dirt
 	c.reconcilePendingNotifTap(&effects)
 	c.reconcileSharedFileDownloads(&effects, &dirty)
 	c.reconcileAttachments(&effects, &dirty)
+	c.reconcileDirectSheets(res.Effects, res.Dirty.Direct || dirty.Direct, &effects)
 	if res.Dirty.Home || res.Dirty.SessionData || dirty.Home || dirty.SessionData {
 		c.reconcileSessionAndHomeTransient(&effects, &dirty)
 	}
@@ -845,11 +846,18 @@ func (c *Core) dispatchSettingsDomainUI(ctx *sync.StepContext, ev *corev1.Settin
 }
 
 func (c *Core) dispatchTransportUI(ctx *sync.StepContext, ev *corev1.TransportEvent) []*corev1.Effect {
-	if ev == nil {
-		return nil
+	if th := ev.GetTerminalHistory(); th != nil {
+		return c.handleTerminalHistoryEvent(ctx, th)
 	}
-	if k, ok := ev.GetEvent().(*corev1.TransportEvent_TerminalHistory); ok {
-		return c.handleTerminalHistoryEvent(ctx, k.TerminalHistory)
+	if dw := ev.GetDirectDiagnosticsWatch(); dw != nil && dw.MachineId != "" && (dw.Open || (c.m.settings != nil && c.m.settings.Machines[dw.MachineId] != nil)) {
+		me := c.m.ensureSettings().EnsureMachine(dw.MachineId)
+		if me.DirectOpen = dw.Open; dw.Open {
+			c.m.sync.RefreshDirectDiagnostics(ctx, dw.MachineId)
+		} else {
+			me.DirectPrefErr = nil
+		}
+		c.reconcileOneDirectSheet(ctx, dw.MachineId, me)
+		c.m.stateDirty |= domDirectSheet
 	}
 	return nil
 }

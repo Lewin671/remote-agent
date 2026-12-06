@@ -154,4 +154,32 @@ public interface DirectDiagnosticsViewModelOrBuilder extends
    * @return The report.
    */
   io.github.lewin671.remoteagent.core.proto.DirectRouteReport getReport();
+
+  /**
+   * <code>bool show_diagnostics = 16 [json_name = "showDiagnostics"];</code>
+   * @return The showDiagnostics.
+   */
+  boolean getShowDiagnostics();
+
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   * @return Whether the retryLabel field is set.
+   */
+  boolean hasRetryLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text retry_label = 17 [json_name = "retryLabel"];</code>
+   * @return The retryLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRetryLabel();
+
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   * @return Whether the prefError field is set.
+   */
+  boolean hasPrefError();
+  /**
+   * <code>.remoteagent.core.v1.Text pref_error = 18 [json_name = "prefError"];</code>
+   * @return The prefError.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPrefError();
 }

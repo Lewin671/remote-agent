@@ -83,7 +83,6 @@ fun DeviceScreen(
         onOpenUsage = { nav.openUsage(id, Agent.AGENT_UNSPECIFIED, "") },
         onToggleDirect = { enabled -> remote.coreHost.updateDirectPreference(id, enabled) },
         onRetryDirect = { scope.launch { remote.retryDirect(id) } },
-        onRefreshDirectDiag = { remote.coreHost.refreshDirectDiagnostics(id) },
         onOpenDirectDiag = { remote.coreHost.openDirectDiagnostics(id) },
         onCloseDirectDiag = { remote.coreHost.closeDirectDiagnostics(id) },
         onOpenStorage = { nav.deviceStorage(id) },
@@ -122,7 +121,6 @@ internal fun DeviceScreenContent(
     onOpenUsage: () -> Unit = {},
     onToggleDirect: (Boolean) -> Unit = {},
     onRetryDirect: () -> Unit = {},
-    onRefreshDirectDiag: () -> Unit = {},
     onOpenDirectDiag: () -> Unit = {},
     onCloseDirectDiag: () -> Unit = {},
     onOpenStorage: () -> Unit = {},
@@ -535,12 +533,10 @@ internal fun DeviceScreenContent(
     if (showDirectSheet && vm.hasConnection()) {
         DirectConnectionSheet(
             machineId = vm.machineId,
-            computerName = vm.name.ifEmpty { vm.shortId },
             view = vm.connection,
             diagVm = directDiagnostics,
             onToggle = onToggleDirect,
             onRetry = onRetryDirect,
-            onRefreshDiag = onRefreshDirectDiag,
             onOpenDiag = onOpenDirectDiag,
             onCloseDiag = onCloseDirectDiag,
             onClose = { showDirectSheet = false },

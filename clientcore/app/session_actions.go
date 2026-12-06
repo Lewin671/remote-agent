@@ -1571,6 +1571,32 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 	if strings.HasPrefix(key, connCheckTimerPrefix) {
 		return c.handleConnCheckTimer(ctx, key)
 	}
+	if strings.HasPrefix(key, "direct:") {
+		if c.m.settings != nil {
+			var id string
+			var me *screens.MachineSettingsExtra
+			if rest, ok := strings.CutPrefix(key, directTryingPrefix); ok {
+				if id, me = rest, c.m.settings.Machines[rest]; me != nil {
+					me.DirectTrying = false
+				}
+			} else if rest, ok := strings.CutPrefix(key, directCooldownPrefix); ok {
+				if id, me = rest, c.m.settings.Machines[rest]; me != nil {
+					me.DirectCooldown = false
+				}
+			} else if rest, ok := strings.CutPrefix(key, directPollPrefix); ok {
+				if id, me = rest, c.m.settings.Machines[rest]; me != nil {
+					if me.DirectPoll = false; me.DirectOpen {
+						c.m.sync.RefreshDirectDiagnostics(ctx, id)
+					}
+				}
+			}
+			if me != nil {
+				c.reconcileOneDirectSheet(ctx, id, me)
+				c.m.stateDirty |= domDirectSheet
+			}
+		}
+		return nil
+	}
 	if key == notifTapTimerKey {
 		return c.handleNotifTapTimeout()
 	}

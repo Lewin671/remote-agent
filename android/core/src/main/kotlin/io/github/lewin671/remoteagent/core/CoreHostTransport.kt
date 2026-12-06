@@ -312,7 +312,9 @@ sealed interface CoreHostTransportOps {
         host.directDiagnosticsId = machineId
         if (machineId.isNotEmpty()) {
             host.sendOnWorker {
-                setTransport(TransportEvent.newBuilder().setDirectRefreshDiagnostics(DirectRefreshDiagnosticsAction.newBuilder().setMachineId(machineId)))
+                setTransport(TransportEvent.newBuilder().setDirectDiagnosticsWatch(
+                    DirectDiagnosticsWatchEvent.newBuilder().setMachineId(machineId).setOpen(true),
+                ))
             }
             host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_DIRECT_DIAGNOSTICS)
         }
@@ -320,16 +322,12 @@ sealed interface CoreHostTransportOps {
 
     fun closeDirectDiagnostics(machineId: String) = host.dispatchAction {
         if (host.directDiagnosticsId == machineId) host.directDiagnosticsId = ""
-    }
-
-    fun refreshDirectDiagnostics(machineId: String) {
-        if (machineId.isEmpty() || host.closed.get()) return
-        host.dispatchAction {
-            host.directDiagnosticsId = machineId
+        if (machineId.isNotEmpty()) {
             host.sendOnWorker {
-                setTransport(TransportEvent.newBuilder().setDirectRefreshDiagnostics(DirectRefreshDiagnosticsAction.newBuilder().setMachineId(machineId)))
+                setTransport(TransportEvent.newBuilder().setDirectDiagnosticsWatch(
+                    DirectDiagnosticsWatchEvent.newBuilder().setMachineId(machineId).setOpen(false),
+                ))
             }
-            host.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_DIRECT_DIAGNOSTICS)
         }
     }
 
@@ -454,7 +452,22 @@ internal fun CoreHost.handleTransportEffect(outer: Effect): Boolean {
         TransportEffect.EffectCase.PREPARE_CLEANUP_SESSION -> {
             _prepareCleanupEvents.tryEmit(effect.prepareCleanupSession)
         }
-        TransportEffect.EffectCase.DIRECT_PREFERENCE -> onDirectPreference(effect.directPreference)
+        TransportEffect.EffectCase.DIRECT_PREFERENCE -> {
+            val eff = effect.directPreference
+            val res = runCatching { onDirectPreference(eff) }
+            if (eff.opId != 0L) {
+                send {
+                    setSettings(SettingsEvent.newBuilder().setUpdateDirectPreference(
+                        UpdateDirectPreferenceEvent.newBuilder()
+                            .setMachineId(eff.machineId)
+                            .setEnabled(eff.enabled)
+                            .setPersistOpId(eff.opId)
+                            .setPersistOk(res.isSuccess)
+                            .setPersistError(res.exceptionOrNull()?.message.orEmpty()),
+                    ))
+                }
+            }
+        }
         TransportEffect.EffectCase.DIRECT_SIGNAL_SEND -> onDirectSignalSend(effect.directSignalSend)
         TransportEffect.EffectCase.DIRECT_PC_CREATE -> onDirectPcCreate(effect.directPcCreate)
         TransportEffect.EffectCase.DIRECT_PC_DESCRIBE -> onDirectPcDescribe(effect.directPcDescribe)

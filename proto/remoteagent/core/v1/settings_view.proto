@@ -680,6 +680,9 @@ message DirectDiagnosticsViewModel {
   DiagGroupView result_group = 13;
   repeated Text report_lines = 14;
   DirectRouteReport report = 15;
+  bool show_diagnostics = 16;
+  Text retry_label = 17;
+  Text pref_error = 18;
 }
 
 message ClientDetailScreenRequest {
@@ -754,6 +757,10 @@ message UpdateMachineDaemonSettingsEvent {
 message UpdateDirectPreferenceEvent {
   string machine_id = 1;
   bool enabled = 2;
+  // Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+  uint64 persist_op_id = 3;
+  bool persist_ok = 4;
+  string persist_error = 5;
 }
 
 message UpdateClientNameEvent {
@@ -840,6 +847,7 @@ message CheckForUpdatesEvent {}
 message DirectPreferenceEffect {
   string machine_id = 1;
   bool enabled = 2;
+  uint64 op_id = 3;
 }
 
 message CheckUpdatesEffect {}

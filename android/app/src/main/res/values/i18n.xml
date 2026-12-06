@@ -2133,6 +2133,7 @@
     <string name="transport_diag_result_timeout" formatted="false">"没连上"</string>
     <string name="transport_diag_result_trying" formatted="false">"进行中"</string>
     <string name="transport_diag_retry_auto_desc" formatted="false">"切换 Wi-Fi 或网络变化时会自动再试"</string>
+    <string name="transport_diag_retry_cooldown" formatted="false">"请稍后再试"</string>
     <string name="transport_diag_retry_wait_desc" formatted="false">"更新电脑上的 remote-agent 后自动恢复"</string>
     <string name="transport_diag_retrying" formatted="false">"正在尝试…"</string>
     <string name="transport_diag_round">"%1$s · %2$s 秒"</string>
@@ -2223,6 +2224,7 @@
     <string name="transport_popover_settings" formatted="false">"连接设置"</string>
     <string name="transport_popover_stable" formatted="false">"连接稳定"</string>
     <string name="transport_popover_switched_relay" formatted="false">"已切回中继"</string>
+    <string name="transport_pref_save_failed" formatted="false">"没能保存直连设置"</string>
     <string name="transport_read_latency_both">"直连 %1$s · 中继 %2$s ms"</string>
     <string name="transport_read_latency_direct">"直连 %1$s ms"</string>
     <string name="transport_read_latency_relay">"中继 %1$s ms"</string>
@@ -2256,6 +2258,7 @@
     <string name="transport_status_daemon_disabled" formatted="false">"电脑上已关闭直连"</string>
     <string name="transport_status_direct" formatted="false">"正在用直连"</string>
     <string name="transport_status_relay" formatted="false">"正在用中继"</string>
+    <string name="transport_status_unsupported" formatted="false">"这个浏览器不支持直连"</string>
     <string name="transport_summary_off" formatted="false">"直连已关闭"</string>
     <string name="transport_use_file" formatted="false">"用于文件"</string>
     <string name="transport_use_read" formatted="false">"用于加载"</string>

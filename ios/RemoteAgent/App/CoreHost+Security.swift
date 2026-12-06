@@ -19,7 +19,7 @@ protocol CoreHostExecutor: AnyObject, Sendable {
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async
     func deleteScheduleCache(_ machineId: String) async
     func loadDirectPreferences() -> [String: Bool]
-    func persistDirectPreference(_ machineId: String, enabled: Bool)
+    func persistDirectPreference(_ machineId: String, enabled: Bool) throws
     func detachDirectStreams()
     func applySecurityTokenUpdated(_ eff: PBSecurityTokenUpdatedEffect) async
     func applySecurityStatusSnapshot(_ status: PBSecurityWorkflowStatus) async
@@ -53,7 +53,7 @@ extension CoreHostExecutor {
     func writeScheduleCacheBlob(_ machineId: String, blob: Data) async {}
     func deleteScheduleCache(_ machineId: String) async {}
     func loadDirectPreferences() -> [String: Bool] { [:] }
-    func persistDirectPreference(_ machineId: String, enabled: Bool) {}
+    func persistDirectPreference(_ machineId: String, enabled: Bool) throws {}
     func detachDirectStreams() {}
     func pinSessionOpen(_ sessionId: String) {}
     func handleDirectSignalSend(_ eff: PBCoreDirectSignalSendEffect) -> Bool { false }

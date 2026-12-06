@@ -30,6 +30,7 @@ final class AccountContext {
     /// Set to `true` by `AppModel` when this account runtime is torn down so late SwiftUI teardown
     /// layout passes can distinguish an unloaded context from a missing-install bug on an active one.
     @ObservationIgnored private(set) var isUnloaded = false
+    @ObservationIgnored private var directDiagWatchTail: Task<Void, Never>?
 
     func markUnloaded() {
         isUnloaded = true
@@ -86,6 +87,19 @@ final class AccountContext {
 
     func selectProjectsMachine(_ machineID: String) {
         Task { await coreHost.selectProjectsMachine(machineID) }
+    }
+
+    func watchDirectDiagnostics(machineID: String, open: Bool) {
+        let prev = directDiagWatchTail
+        let host = coreHost
+        directDiagWatchTail = Task {
+            await prev?.value
+            if open {
+                await host.openDirectDiagnostics(machineID: machineID)
+            } else {
+                await host.closeDirectDiagnostics(machineID: machineID)
+            }
+        }
     }
 }
 

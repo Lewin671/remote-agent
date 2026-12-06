@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2142).apply {
+    HashMap<String, Int>(2146).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1597,6 +1597,7 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_result_timeout"] = R.string.transport_diag_result_timeout
     m["transport.diag_result_trying"] = R.string.transport_diag_result_trying
     m["transport.diag_retry_auto_desc"] = R.string.transport_diag_retry_auto_desc
+    m["transport.diag_retry_cooldown"] = R.string.transport_diag_retry_cooldown
     m["transport.diag_retry_wait_desc"] = R.string.transport_diag_retry_wait_desc
     m["transport.diag_retrying"] = R.string.transport_diag_retrying
     m["transport.diag_rx"] = R.string.transport_diag_rx
@@ -1630,10 +1631,10 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_stun_errors"] = R.string.transport_diag_stun_errors
     m["transport.diag_title_generic"] = R.string.transport_diag_title_generic
     m["transport.diag_title_lost"] = R.string.transport_diag_title_lost
-    m["transport.diag_title_no_reply"] = R.string.transport_diag_title_no_reply
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
+    m["transport.diag_title_no_reply"] = R.string.transport_diag_title_no_reply
     m["transport.diag_title_probe_blocked"] = R.string.transport_diag_title_probe_blocked
     m["transport.diag_type_host"] = R.string.transport_diag_type_host
     m["transport.diag_type_other"] = R.string.transport_diag_type_other
@@ -1674,6 +1675,7 @@ private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.popover_settings"] = R.string.transport_popover_settings
     m["transport.popover_stable"] = R.string.transport_popover_stable
     m["transport.popover_switched_relay"] = R.string.transport_popover_switched_relay
+    m["transport.pref_save_failed"] = R.string.transport_pref_save_failed
     m["transport.reason_at_cap"] = R.string.transport_reason_at_cap
     m["transport.reason_at_cap_detail"] = R.string.transport_reason_at_cap_detail
     m["transport.reason_channel_pending"] = R.string.transport_reason_channel_pending
@@ -1701,6 +1703,7 @@ private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
     m["transport.status_daemon_disabled"] = R.string.transport_status_daemon_disabled
     m["transport.status_direct"] = R.string.transport_status_direct
     m["transport.status_relay"] = R.string.transport_status_relay
+    m["transport.status_unsupported"] = R.string.transport_status_unsupported
     m["transport.summary_off"] = R.string.transport_summary_off
     m["transport.use_file"] = R.string.transport_use_file
     m["transport.use_read"] = R.string.transport_use_read

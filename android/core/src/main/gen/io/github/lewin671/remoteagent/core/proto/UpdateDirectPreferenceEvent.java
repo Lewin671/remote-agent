@@ -16,6 +16,7 @@ public  final class UpdateDirectPreferenceEvent extends
     UpdateDirectPreferenceEventOrBuilder {
   private UpdateDirectPreferenceEvent() {
     machineId_ = "";
+    persistError_ = "";
   }
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
   private java.lang.String machineId_;
@@ -89,6 +90,118 @@ public  final class UpdateDirectPreferenceEvent extends
   private void clearEnabled() {
 
     enabled_ = false;
+  }
+
+  public static final int PERSIST_OP_ID_FIELD_NUMBER = 3;
+  private long persistOpId_;
+  /**
+   * <pre>
+   * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+   * </pre>
+   *
+   * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+   * @return The persistOpId.
+   */
+  @java.lang.Override
+  public long getPersistOpId() {
+    return persistOpId_;
+  }
+  /**
+   * <pre>
+   * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+   * </pre>
+   *
+   * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+   * @param value The persistOpId to set.
+   */
+  private void setPersistOpId(long value) {
+    
+    persistOpId_ = value;
+  }
+  /**
+   * <pre>
+   * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+   * </pre>
+   *
+   * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+   */
+  private void clearPersistOpId() {
+
+    persistOpId_ = 0L;
+  }
+
+  public static final int PERSIST_OK_FIELD_NUMBER = 4;
+  private boolean persistOk_;
+  /**
+   * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+   * @return The persistOk.
+   */
+  @java.lang.Override
+  public boolean getPersistOk() {
+    return persistOk_;
+  }
+  /**
+   * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+   * @param value The persistOk to set.
+   */
+  private void setPersistOk(boolean value) {
+    
+    persistOk_ = value;
+  }
+  /**
+   * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+   */
+  private void clearPersistOk() {
+
+    persistOk_ = false;
+  }
+
+  public static final int PERSIST_ERROR_FIELD_NUMBER = 5;
+  private java.lang.String persistError_;
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   * @return The persistError.
+   */
+  @java.lang.Override
+  public java.lang.String getPersistError() {
+    return persistError_;
+  }
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   * @return The bytes for persistError.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPersistErrorBytes() {
+    return com.google.protobuf.ByteString.copyFromUtf8(persistError_);
+  }
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   * @param value The persistError to set.
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPersistError(
+      java.lang.String value) {
+    value.getClass();  // minimal bytecode null check
+
+    persistError_ = value;
+  }
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   */
+  private void clearPersistError() {
+
+    persistError_ = getDefaultInstance().getPersistError();
+  }
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   * @param value The bytes for persistError to set.
+   */
+  private void setPersistErrorBytes(
+      com.google.protobuf.ByteString value) {
+    checkByteStringIsUtf8(value);
+    persistError_ = value.toStringUtf8();
+
   }
 
   public static io.github.lewin671.remoteagent.core.proto.UpdateDirectPreferenceEvent parseFrom(
@@ -265,6 +378,123 @@ public  final class UpdateDirectPreferenceEvent extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+     * </pre>
+     *
+     * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+     * @return The persistOpId.
+     */
+    @java.lang.Override
+    public long getPersistOpId() {
+      return instance.getPersistOpId();
+    }
+    /**
+     * <pre>
+     * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+     * </pre>
+     *
+     * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+     * @param value The persistOpId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPersistOpId(long value) {
+      copyOnWrite();
+      instance.setPersistOpId(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+     * </pre>
+     *
+     * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPersistOpId() {
+      copyOnWrite();
+      instance.clearPersistOpId();
+      return this;
+    }
+
+    /**
+     * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+     * @return The persistOk.
+     */
+    @java.lang.Override
+    public boolean getPersistOk() {
+      return instance.getPersistOk();
+    }
+    /**
+     * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+     * @param value The persistOk to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPersistOk(boolean value) {
+      copyOnWrite();
+      instance.setPersistOk(value);
+      return this;
+    }
+    /**
+     * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPersistOk() {
+      copyOnWrite();
+      instance.clearPersistOk();
+      return this;
+    }
+
+    /**
+     * <code>string persist_error = 5 [json_name = "persistError"];</code>
+     * @return The persistError.
+     */
+    @java.lang.Override
+    public java.lang.String getPersistError() {
+      return instance.getPersistError();
+    }
+    /**
+     * <code>string persist_error = 5 [json_name = "persistError"];</code>
+     * @return The bytes for persistError.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString
+        getPersistErrorBytes() {
+      return instance.getPersistErrorBytes();
+    }
+    /**
+     * <code>string persist_error = 5 [json_name = "persistError"];</code>
+     * @param value The persistError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPersistError(
+        java.lang.String value) {
+      copyOnWrite();
+      instance.setPersistError(value);
+      return this;
+    }
+    /**
+     * <code>string persist_error = 5 [json_name = "persistError"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPersistError() {
+      copyOnWrite();
+      instance.clearPersistError();
+      return this;
+    }
+    /**
+     * <code>string persist_error = 5 [json_name = "persistError"];</code>
+     * @param value The bytes for persistError to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPersistErrorBytes(
+        com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPersistErrorBytes(value);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UpdateDirectPreferenceEvent)
   }
   @java.lang.Override
@@ -283,10 +513,13 @@ public  final class UpdateDirectPreferenceEvent extends
           java.lang.Object[] objects = new java.lang.Object[] {
             "machineId_",
             "enabled_",
+            "persistOpId_",
+            "persistOk_",
+            "persistError_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
-              "";
+              "\u0000\u0005\u0000\u0000\u0001\u0005\u0005\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "\u0003\u0003\u0004\u0007\u0005\u0208";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -10,36 +10,36 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.clickable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone
@@ -47,9 +47,6 @@ import io.github.lewin671.remoteagent.core.proto.ConnectionGroupView
 import io.github.lewin671.remoteagent.core.proto.DiagCheckMark
 import io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Unified direct-connection sheet/dialog rendered strictly from Core's [ConnectionGroupView] and
@@ -60,12 +57,10 @@ private enum class CopyFeedback { IDLE, OK, FAIL }
 @Composable
 internal fun DirectConnectionSheet(
     machineId: String,
-    computerName: String = "",
     view: ConnectionGroupView,
     diagVm: DirectDiagnosticsViewModel,
     onToggle: (Boolean) -> Unit,
     onRetry: () -> Unit,
-    onRefreshDiag: () -> Unit = {},
     onOpenDiag: () -> Unit = {},
     onCloseDiag: () -> Unit = {},
     onClose: () -> Unit,
@@ -85,47 +80,19 @@ internal fun DirectConnectionSheet(
 
     val clipboard = LocalClipboardManager.current
     var copyFeedback by remember { mutableStateOf(CopyFeedback.IDLE) }
-    var cooldown by remember { mutableStateOf(false) }
-    var prevRunning by remember { mutableStateOf(false) }
 
     val matchingDiag = diagVm.machineId.isEmpty() || diagVm.machineId == machineId
-    val connected = (matchingDiag && diagVm.connected) ||
-        view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT
-    val running = (matchingDiag && diagVm.trying) ||
-        view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_CONNECTING ||
-        view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_MEASURING
-    val peerOutdated = !connected && matchingDiag && diagVm.peerOutdated
-    var wasDiagShown by remember(machineId) { mutableStateOf(view.showDiagnosticsEntry) }
-    LaunchedEffect(view.showDiagnosticsEntry, connected, view.toggleChecked) {
-        if (connected || !view.toggleChecked) {
-            wasDiagShown = false
-        } else if (view.showDiagnosticsEntry) {
-            wasDiagShown = true
-        }
-    }
+    val prefError = if (matchingDiag) uiText(diagVm.prefError) else ""
+    val body = if (matchingDiag) uiText(diagVm.bodyText) else ""
+    val checks = if (matchingDiag) diagVm.checksList else emptyList()
+    val canRetry = matchingDiag && diagVm.canRetry
+    val retrying = matchingDiag && diagVm.trying
+    val retryLabel = (if (matchingDiag) uiText(diagVm.retryLabel) else "").ifEmpty { copy(UiMessages.transportRowRetryDirect()) }
+    val reportPayload = if (matchingDiag) diagVm.reportLinesList.map { uiText(it) }.filter { it.isNotEmpty() }.joinToString("\n") else ""
 
     DisposableEffect(machineId) {
         onOpenDiag()
         onDispose { onCloseDiag() }
-    }
-    LaunchedEffect(machineId, running) {
-        onRefreshDiag()
-        if (running) {
-            while (true) {
-                delay(1000)
-                onRefreshDiag()
-            }
-        }
-    }
-    LaunchedEffect(running, connected) {
-        if (prevRunning && !running && !connected) cooldown = true
-        prevRunning = running
-    }
-    LaunchedEffect(cooldown, running) {
-        if (cooldown && !running) {
-            delay(2000)
-            cooldown = false
-        }
     }
     LaunchedEffect(copyFeedback) {
         if (copyFeedback != CopyFeedback.IDLE) {
@@ -134,30 +101,11 @@ internal fun DirectConnectionSheet(
         }
     }
 
-    val title = if (matchingDiag) uiText(diagVm.titleText).ifEmpty { uiText(diagVm.verdictText) } else ""
-    val body = if (matchingDiag) uiText(diagVm.bodyText) else ""
-    val checks = if (matchingDiag) diagVm.checksList else emptyList()
-
-    val canRetryVm = !matchingDiag || diagVm.machineId.isEmpty() || (diagVm.supported && diagVm.canRetry)
-    val retryDisabled = running || cooldown || connected || peerOutdated || !view.toggleVisible || !canRetryVm
-    val diagLines = if (matchingDiag) diagVm.reportLinesList.map { uiText(it) } else emptyList()
-    val reportPayload = remember(title, diagLines, computerName) {
-        buildString {
-            if (diagLines.any { it.isNotEmpty() }) {
-                for (line in diagLines) appendLine(line)
-            } else {
-                appendLine(copy(UiMessages.transportDiagReportTitle()))
-                if (title.isNotEmpty()) appendLine(copy(UiMessages.transportDiagReportVerdict(verdict = title)))
-                appendLine("Client: Android ${android.os.Build.VERSION.RELEASE}")
-                appendLine(copy(UiMessages.transportDiagVerdictNone()))
-            }
-            if (computerName.isNotEmpty()) appendLine("Computer: $computerName")
-            appendLine("Time: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
-        }.trim()
-    }
-
     AdaptiveSheet(onClose = onClose, scroll = true) {
         SheetHead(copy(UiMessages.transportDirect()), copy(UiMessages.commonDone()), onClose)
+        if (prefError.isNotEmpty()) {
+            Notice(prefError, Modifier.padding(bottom = 10.dp), NoticeTone.ERROR)
+        }
         SheetList {
             if (view.toggleVisible) {
                 ToggleRow(
@@ -174,7 +122,7 @@ internal fun DirectConnectionSheet(
                 }
             }
         }
-        if (view.showDiagnosticsEntry || (wasDiagShown && running && !connected)) {
+        if (matchingDiag && diagVm.showDiagnostics) {
             FieldLabel(copy(UiMessages.transportDiagSectionAuto()))
             if (body.isNotEmpty()) {
                 Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(horizontal = 12.dp, vertical = 2.dp)) {
@@ -214,21 +162,17 @@ internal fun DirectConnectionSheet(
             }
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                    .disabledAlpha(!retryDisabled)
+                    .disabledAlpha(canRetry)
                     .clip(Radii.Pill)
                     .background(p.btn)
-                    .clickable(enabled = !retryDisabled, role = Role.Button) {
-                        cooldown = true
-                        onRetry()
-                        onRefreshDiag()
-                    }
+                    .clickable(enabled = canRetry, role = Role.Button, onClick = onRetry)
                     .padding(horizontal = 22.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
-                if (running) Spinner(p.btnFg, size = 16.dp)
+                if (retrying) Spinner(p.btnFg, size = 16.dp)
                 Text(
-                    if (running) copy(UiMessages.transportDiagRetrying()) else copy(UiMessages.transportRowRetryDirect()),
+                    retryLabel,
                     style = T.s17b,
                     color = p.btnFg,
                     textAlign = TextAlign.Center,

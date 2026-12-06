@@ -6,15 +6,15 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 /**
- * Protobuf type {@code remoteagent.core.v1.DirectRefreshDiagnosticsAction}
+ * Protobuf type {@code remoteagent.core.v1.DirectDiagnosticsWatchEvent}
  */
 @com.google.protobuf.Generated
-public  final class DirectRefreshDiagnosticsAction extends
+public  final class DirectDiagnosticsWatchEvent extends
     com.google.protobuf.GeneratedMessageLite<
-        DirectRefreshDiagnosticsAction, DirectRefreshDiagnosticsAction.Builder> implements
-    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.DirectRefreshDiagnosticsAction)
-    DirectRefreshDiagnosticsActionOrBuilder {
-  private DirectRefreshDiagnosticsAction() {
+        DirectDiagnosticsWatchEvent, DirectDiagnosticsWatchEvent.Builder> implements
+    // @@protoc_insertion_point(message_implements:remoteagent.core.v1.DirectDiagnosticsWatchEvent)
+    DirectDiagnosticsWatchEventOrBuilder {
+  private DirectDiagnosticsWatchEvent() {
     machineId_ = "";
   }
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
@@ -65,50 +65,76 @@ public  final class DirectRefreshDiagnosticsAction extends
 
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static final int OPEN_FIELD_NUMBER = 2;
+  private boolean open_;
+  /**
+   * <code>bool open = 2 [json_name = "open"];</code>
+   * @return The open.
+   */
+  @java.lang.Override
+  public boolean getOpen() {
+    return open_;
+  }
+  /**
+   * <code>bool open = 2 [json_name = "open"];</code>
+   * @param value The open to set.
+   */
+  private void setOpen(boolean value) {
+    
+    open_ = value;
+  }
+  /**
+   * <code>bool open = 2 [json_name = "open"];</code>
+   */
+  private void clearOpen() {
+
+    open_ = false;
+  }
+
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       java.nio.ByteBuffer data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       com.google.protobuf.ByteString data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       com.google.protobuf.ByteString data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(byte[] data)
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(byte[] data)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       byte[] data,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws com.google.protobuf.InvalidProtocolBufferException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, data, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(java.io.InputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -116,24 +142,24 @@ public  final class DirectRefreshDiagnosticsAction extends
         DEFAULT_INSTANCE, input, extensionRegistry);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseDelimitedFrom(java.io.InputStream input)
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseDelimitedFrom(java.io.InputStream input)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseDelimitedFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseDelimitedFrom(
       java.io.InputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
     return parseDelimitedFrom(DEFAULT_INSTANCE, input, extensionRegistry);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       com.google.protobuf.CodedInputStream input)
       throws java.io.IOException {
     return com.google.protobuf.GeneratedMessageLite.parseFrom(
         DEFAULT_INSTANCE, input);
   }
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction parseFrom(
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent parseFrom(
       com.google.protobuf.CodedInputStream input,
       com.google.protobuf.ExtensionRegistryLite extensionRegistry)
       throws java.io.IOException {
@@ -144,19 +170,19 @@ public  final class DirectRefreshDiagnosticsAction extends
   public static Builder newBuilder() {
     return (Builder) DEFAULT_INSTANCE.createBuilder();
   }
-  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction prototype) {
+  public static Builder newBuilder(io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent prototype) {
     return DEFAULT_INSTANCE.createBuilder(prototype);
   }
 
   /**
-   * Protobuf type {@code remoteagent.core.v1.DirectRefreshDiagnosticsAction}
+   * Protobuf type {@code remoteagent.core.v1.DirectDiagnosticsWatchEvent}
    */
   public static final class Builder extends
       com.google.protobuf.GeneratedMessageLite.Builder<
-        io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction, Builder> implements
-      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.DirectRefreshDiagnosticsAction)
-      io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsActionOrBuilder {
-    // Construct using io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.newBuilder()
+        io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent, Builder> implements
+      // @@protoc_insertion_point(builder_implements:remoteagent.core.v1.DirectDiagnosticsWatchEvent)
+      io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEventOrBuilder {
+    // Construct using io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.newBuilder()
     private Builder() {
       super(DEFAULT_INSTANCE);
     }
@@ -211,7 +237,35 @@ public  final class DirectRefreshDiagnosticsAction extends
       return this;
     }
 
-    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirectRefreshDiagnosticsAction)
+    /**
+     * <code>bool open = 2 [json_name = "open"];</code>
+     * @return The open.
+     */
+    @java.lang.Override
+    public boolean getOpen() {
+      return instance.getOpen();
+    }
+    /**
+     * <code>bool open = 2 [json_name = "open"];</code>
+     * @param value The open to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOpen(boolean value) {
+      copyOnWrite();
+      instance.setOpen(value);
+      return this;
+    }
+    /**
+     * <code>bool open = 2 [json_name = "open"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOpen() {
+      copyOnWrite();
+      instance.clearOpen();
+      return this;
+    }
+
+    // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.DirectDiagnosticsWatchEvent)
   }
   @java.lang.Override
   @java.lang.SuppressWarnings({"ThrowNull"})
@@ -220,7 +274,7 @@ public  final class DirectRefreshDiagnosticsAction extends
       java.lang.Object arg0, java.lang.Object arg1) {
     switch (method) {
       case NEW_MUTABLE_INSTANCE: {
-        return new io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction();
+        return new io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent();
       }
       case NEW_BUILDER: {
         return new Builder();
@@ -228,22 +282,24 @@ public  final class DirectRefreshDiagnosticsAction extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "machineId_",
+            "open_",
           };
           java.lang.String info =
-              "\u0000\u0001\u0000\u0000\u0001\u0001\u0001\u0000\u0000\u0000\u0001\u0208";
+              "\u0000\u0002\u0000\u0000\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u0208\u0002\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
         return DEFAULT_INSTANCE;
       }
       case GET_PARSER: {
-        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction> parser = PARSER;
+        com.google.protobuf.Parser<io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent> parser = PARSER;
         if (parser == null) {
-          synchronized (io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.class) {
+          synchronized (io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.class) {
             parser = PARSER;
             if (parser == null) {
               parser =
-                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction>(
+                  new DefaultInstanceBasedParser<io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent>(
                       DEFAULT_INSTANCE);
               PARSER = parser;
             }
@@ -263,24 +319,24 @@ public  final class DirectRefreshDiagnosticsAction extends
   }
 
 
-  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.DirectRefreshDiagnosticsAction)
-  private static final io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction DEFAULT_INSTANCE;
+  // @@protoc_insertion_point(class_scope:remoteagent.core.v1.DirectDiagnosticsWatchEvent)
+  private static final io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent DEFAULT_INSTANCE;
   static {
-    DirectRefreshDiagnosticsAction defaultInstance = new DirectRefreshDiagnosticsAction();
+    DirectDiagnosticsWatchEvent defaultInstance = new DirectDiagnosticsWatchEvent();
     // New instances are implicitly immutable so no need to make
     // immutable.
     DEFAULT_INSTANCE = defaultInstance;
     com.google.protobuf.GeneratedMessageLite.registerDefaultInstance(
-      DirectRefreshDiagnosticsAction.class, defaultInstance);
+      DirectDiagnosticsWatchEvent.class, defaultInstance);
   }
 
-  public static io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction getDefaultInstance() {
+  public static io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent getDefaultInstance() {
     return DEFAULT_INSTANCE;
   }
 
-  private static volatile com.google.protobuf.Parser<DirectRefreshDiagnosticsAction> PARSER;
+  private static volatile com.google.protobuf.Parser<DirectDiagnosticsWatchEvent> PARSER;
 
-  public static com.google.protobuf.Parser<DirectRefreshDiagnosticsAction> parser() {
+  public static com.google.protobuf.Parser<DirectDiagnosticsWatchEvent> parser() {
     return DEFAULT_INSTANCE.getParserForType();
   }
 }

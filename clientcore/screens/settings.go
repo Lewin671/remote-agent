@@ -21,16 +21,14 @@ import (
 
 // MachineSettingsExtra holds per-machine transient and UI-owned settings state in Core.
 type MachineSettingsExtra struct {
-	SelectedAgent      v1.Agent
-	ImageStorage       *v1.ImageStorageUsage
-	SavePending        bool
-	SaveUnknown        bool
-	CleaningImages     bool
-	SaveError          *corev1.Text
-	ToggleSaving       map[v1.Agent]bool
-	TogglePendingValue map[v1.Agent]bool
-	ToggleBaseRevision uint64
-	ToggleBanner       *corev1.Text
+	SelectedAgent                                                            v1.Agent
+	ImageStorage                                                             *v1.ImageStorageUsage
+	SavePending, SaveUnknown, CleaningImages                                 bool
+	SaveError, ToggleBanner, DirectPrefErr                                   *corev1.Text
+	ToggleSaving, TogglePendingValue                                         map[v1.Agent]bool
+	ToggleBaseRevision, DirectPrefOp                                         uint64
+	DirectOpen, DirectTrying, DirectCooldown, DirectWasDiag, DirectPrevTry   bool
+	DirectPoll, DirectPrefCommitted                                          bool
 }
 
 // PushPrefTriplet records the committed/target notification category toggles.
@@ -133,6 +131,7 @@ type SettingsExtra struct {
 	ConnQuality             *connquality.Store
 	MachineLatency          map[string]*MachineLatencySnapshot
 	Update                  UpdateState
+	NextDirectPrefOpID      uint64
 }
 
 // NewSettingsExtra initializes default SettingsExtra state matching shell defaults.
@@ -1223,6 +1222,13 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	mExtra := extra.Machines[machineID]
 	directPref, directReport := machineDirectInputs(st, extra, machineID)
 	vm.Connection = machine.BuildConnectionGroup(vm.Online && vm.Member, directPref, directReport)
+	if vm.Connection.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_UNSUPPORTED && st.PlatformAgentFn != nil && st.PlatformAgentFn() != "" && !isNativeAppPlatform(st) {
+		vm.Connection.StatusText = text.Msg(text.KeyTransportStatusUnsupported)
+	}
+	if mExtra != nil && mExtra.DirectTrying && vm.Connection.ToggleChecked && vm.Connection.Stage == corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_RELAY && !vm.Connection.ShowDiagnosticsEntry {
+		vm.Connection.Stage, vm.Connection.StatusText, vm.Connection.DetailText = corev1.ConnectionGroupStage_CONNECTION_GROUP_STAGE_CONNECTING, text.Msg(text.KeyTransportStatusConnecting), nil
+		vm.Connection.RowDot, vm.Connection.RowSpinning, vm.Connection.RowValueText, vm.Connection.RowSubtitleText = corev1.MachineStatusDot_MACHINE_STATUS_DOT_UNSPECIFIED, true, vm.Connection.StatusText, nil
+	}
 
 	// Daemon Settings & Cache (needed before building per-CLI defaults summaries)
 	sEntry := st.MachineSettings[machineID]

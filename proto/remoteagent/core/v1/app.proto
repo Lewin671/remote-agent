@@ -607,7 +607,7 @@ message TransportEvent {
     DirectDcStateEvent direct_dc_state = 22;
     DirectDcStatsEvent direct_dc_stats = 23;
     DirectRetryNowAction direct_retry_now = 24;
-    DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25;
+    DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25;
     TerminalStreamEvent terminal_stream = 26;
     TerminalHistoryEvent terminal_history = 27;
     TerminalOpenAction terminal_open = 28;

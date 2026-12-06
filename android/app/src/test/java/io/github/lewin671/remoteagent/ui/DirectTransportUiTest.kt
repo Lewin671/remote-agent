@@ -151,7 +151,6 @@ class DirectTransportUiTest {
             RaTheme(ThemeMode.LIGHT) {
                 DirectConnectionSheet(
                     machineId = "m1",
-                    computerName = "m1",
                     view = viewState.value,
                     diagVm = DirectDiagnosticsViewModel.getDefaultInstance(),
                     onToggle = { toggledTo = it },
@@ -397,6 +396,7 @@ class DirectTransportUiTest {
             .setSupported(true)
             .setEnabled(true)
             .setCanRetry(true)
+            .setShowDiagnostics(true)
             .setTitleText(lit("两边的网络隔开了，不能直接连通"))
             .setBodyText(lit("已在后台继续尝试恢复直连。"))
             .addChecks(
@@ -424,7 +424,6 @@ class DirectTransportUiTest {
             RaTheme(ThemeMode.LIGHT) {
                 DirectConnectionSheet(
                     machineId = "m1",
-                    computerName = "m1",
                     view = vm.connection,
                     diagVm = diagVm,
                     onToggle = {},
@@ -444,7 +443,7 @@ class DirectTransportUiTest {
     }
 
     @Test
-    fun unifiedDirectSheetShowsConnectedPathCheckWhenActive() {
+    fun unifiedDirectSheetHidesDiagnosticsWhenConnected() {
         fun lit(s: String) = CoreText.newBuilder().setLiteral(s).build()
         val diagView = ConnectionGroupView.newBuilder()
             .setToggleVisible(true)
@@ -452,27 +451,22 @@ class DirectTransportUiTest {
             .setToggleChecked(true)
             .setStage(ConnectionGroupStage.CONNECTION_GROUP_STAGE_DIRECT)
             .setTone(ConnectionGroupTone.CONNECTION_GROUP_TONE_LIVE)
-            .setShowDiagnosticsEntry(true)
+            .setStatusText(lit("已直连"))
+            .setShowDiagnosticsEntry(false)
             .build()
         val diagVm = DirectDiagnosticsViewModel.newBuilder()
             .setMachineId("m1")
             .setSupported(true)
             .setEnabled(true)
             .setConnected(true)
+            .setShowDiagnostics(false)
             .setTitleText(lit("直连已连通"))
             .setBodyText(lit("正在通过直连通信"))
-            .addChecks(
-                PlainDiagCheckView.newBuilder()
-                    .setMark(DiagCheckMark.DIAG_CHECK_MARK_ONLINE)
-                    .setLabelText(lit("局域网或公网直通"))
-                    .setStatusText(lit("已连通")),
-            )
             .build()
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 DirectConnectionSheet(
                     machineId = "m1",
-                    computerName = "m1",
                     view = diagView,
                     diagVm = diagVm,
                     onToggle = {},
@@ -482,7 +476,8 @@ class DirectTransportUiTest {
             }
         }
         ui.waitForIdle()
-        ui.onNodeWithText("已连通").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("已直连").assertIsDisplayed()
+        ui.onAllNodesWithText("自动排障检查").assertCountEquals(0)
     }
 
     @Test
@@ -505,6 +500,7 @@ class DirectTransportUiTest {
             .setEnabled(true)
             .setConnected(false)
             .setCanRetry(true)
+            .setShowDiagnostics(true)
             .setTitleText(lit("直连连上后又断开了"))
             .setBodyText(lit("$dropSummary。当前所有操作都已自动走中继，不影响正常使用。"))
             .addChecks(
@@ -532,7 +528,6 @@ class DirectTransportUiTest {
             RaTheme(ThemeMode.LIGHT) {
                 DirectConnectionSheet(
                     machineId = "m1",
-                    computerName = "m1",
                     view = view,
                     diagVm = diagVm,
                     onToggle = {},

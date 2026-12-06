@@ -60,9 +60,8 @@ struct MachineScreen: View {
                 }
             },
             onRetryDirect: { Task { await host.retryDirectNow(machineID: id) } },
-            onOpenDirectDiag: { Task { await host.openDirectDiagnostics(machineID: id) } },
-            onCloseDirectDiag: { Task { await host.closeDirectDiagnostics() } },
-            onRefreshDirectDiag: { Task { await host.refreshDirectDiagnostics() } },
+            onOpenDirectDiag: { context.watchDirectDiagnostics(machineID: id, open: true) },
+            onCloseDirectDiag: { context.watchDirectDiagnostics(machineID: id, open: false) },
             onRetrySettings: { Task { await host.openMachineSettings(machineID: id) } },
             onRefresh: refreshAction,
             onSelectAgent: { agent in
@@ -124,7 +123,6 @@ struct MachineScreenContent<Management: View>: View {
     let onRetryDirect: () -> Void
     var onOpenDirectDiag: () -> Void = {}
     var onCloseDirectDiag: () -> Void = {}
-    var onRefreshDirectDiag: () -> Void = {}
     let onRetrySettings: () -> Void
     let onRefresh: (@MainActor @Sendable () async -> Void)?
     let onSelectAgent: (PBAgent) -> Void
@@ -195,14 +193,12 @@ struct MachineScreenContent<Management: View>: View {
         .sheet(isPresented: $directSheetOpen) {
             DirectSettingsSheet(
                 machineID: vm.machineID,
-                machineName: vm.name.or(vm.machineID),
                 view: vm.connection,
                 diag: directDiagnostics,
                 onToggle: onToggleDirect,
                 onRetry: onRetryDirect,
                 onOpenDiag: onOpenDirectDiag,
                 onCloseDiag: onCloseDirectDiag,
-                onRefreshDiag: onRefreshDirectDiag,
                 onClose: { directSheetOpen = false }
             )
         }
@@ -822,20 +818,16 @@ private struct CliSettingsSheet: View {
 
 private struct DirectSettingsSheet: View {
     let machineID: String
-    let machineName: String
     let view: PBConnectionGroupView
     let diag: PBDirectDiagnosticsViewModel
     let onToggle: (Bool) -> Void
     let onRetry: () -> Void
     let onOpenDiag: () -> Void
     let onCloseDiag: () -> Void
-    let onRefreshDiag: () -> Void
     let onClose: () -> Void
 
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var copied = false
-    @State private var cooldown = false
-    @State private var wasDiagShown = false
 
     var body: some View {
         let supported = view.toggleVisible
@@ -847,15 +839,16 @@ private struct DirectSettingsSheet: View {
         let showStatus = !status.isEmpty || !detail.isEmpty || !metric.isEmpty
         let showSpeeds = view.stage != .disabled && view.stage != .unsupported && view.stage != .offline
         let matchingDiag = diag.machineID.isEmpty || diag.machineID == machineID
-        let isDirect = (matchingDiag && diag.connected) || view.stage == .direct
-        let isRunning = (matchingDiag && diag.trying) || view.stage == .connecting || view.stage == .measuring
-        let peerOutdated = !isDirect && matchingDiag && diag.peerOutdated
-        let showDiagSection = !isDirect && (view.showDiagnosticsEntry || (wasDiagShown && isRunning))
+        let prefError = matchingDiag ? diag.prefError.rendered() : ""
         let explanation = (matchingDiag ? diag.bodyText.rendered() : "").or(L10n.transportDiagExplainGeneric())
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 SheetHead(L10n.transportDirect(), action: L10n.commonDone(), onAction: onClose)
+
+                if !prefError.isEmpty {
+                    GroupBanner(prefError, tone: .error)
+                }
 
                 GroupCard {
                     ToggleRow(
@@ -879,17 +872,16 @@ private struct DirectSettingsSheet: View {
                     }
                 }
 
-                if showDiagSection {
-                    let checks = matchingDiag ? diag.checks : []
+                if matchingDiag && diag.showDiagnostics {
                     GroupLabel(L10n.transportDiagSectionAuto())
                     Text(explanation)
                         .font(.subheadline)
                         .foregroundStyle(DS.ink2)
                         .padding(.horizontal, 16)
                         .padding(.bottom, 10)
-                    if !checks.isEmpty {
+                    if !diag.checks.isEmpty {
                         GroupCard(separatorLeading: 34) {
-                            ForEach(Array(checks.enumerated()), id: \.offset) { _, row in
+                            ForEach(Array(diag.checks.enumerated()), id: \.offset) { _, row in
                                 let dotColor: Color = switch row.mark {
                                 case .online: DS.green
                                 case .run: DS.ink
@@ -914,26 +906,18 @@ private struct DirectSettingsSheet: View {
                         }
                     }
 
-                    let canRetryVm = !matchingDiag || diag.machineID.isEmpty || (diag.supported && diag.canRetry)
-                    let retryDisabled = isRunning || cooldown || isDirect || peerOutdated || !supported || !canRetryVm
                     VStack(spacing: 10) {
                         Btn(
-                            isRunning ? L10n.transportDiagRetrying() : L10n.transportRowRetryDirect(),
+                            diag.retryLabel.rendered().or(L10n.transportRowRetryDirect()),
                             kind: .primary,
-                            enabled: !retryDisabled
-                        ) {
-                            cooldown = true
-                            onRetry()
-                            Task {
-                                try? await Task.sleep(for: .seconds(2))
-                                cooldown = false
-                            }
-                        }
+                            enabled: diag.canRetry,
+                            action: onRetry
+                        )
                         Btn(
                             copied ? L10n.transportRowDiagCopied() : L10n.transportRowDiagCopySupport(),
                             kind: .secondary
                         ) {
-                            UIPasteboard.general.string = diagnosticReport(matchingDiag: matchingDiag, verdict: detail.or(status))
+                            UIPasteboard.general.string = diag.reportLines.map { $0.rendered() }.filter { !$0.isEmpty }.joined(separator: "\n")
                             copied = true
                             Task {
                                 try? await Task.sleep(for: .seconds(1.8))
@@ -959,48 +943,6 @@ private struct DirectSettingsSheet: View {
         .onDisappear {
             onCloseDiag()
         }
-        .task(id: "\(machineID):\(isRunning)") {
-            onRefreshDiag()
-            guard isRunning else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                if !Task.isCancelled { onRefreshDiag() }
-            }
-        }
-        .onChange(of: view.showDiagnosticsEntry, initial: true) { _, show in
-            if isDirect || !view.toggleChecked {
-                wasDiagShown = false
-            } else if show {
-                wasDiagShown = true
-            }
-        }
-        .onChange(of: isDirect) { _, direct in
-            if direct { wasDiagShown = false }
-        }
-        .onChange(of: view.toggleChecked) { _, checked in
-            if !checked { wasDiagShown = false }
-        }
-    }
-
-    private func diagnosticReport(matchingDiag: Bool, verdict: String) -> String {
-        let fmt = DateFormatter()
-        fmt.locale = Locale(identifier: "en_US_POSIX")
-        fmt.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        let renderedLines = matchingDiag ? diag.reportLines.map { $0.rendered() }.filter { !$0.isEmpty } : []
-        var lines: [String] = []
-        if !renderedLines.isEmpty {
-            lines.append(contentsOf: renderedLines)
-        } else {
-            let title = (matchingDiag ? diag.titleText.rendered().or(diag.verdictText.rendered()) : "").or(verdict)
-            lines.append(L10n.transportDiagReportTitle())
-            lines.append(L10n.transportDiagReportVerdict(verdict: title.or(L10n.transportDiagVerdictNone())))
-            lines.append("Client: iOS \(UIDevice.current.systemVersion)")
-        }
-        if !machineName.isEmpty {
-            lines.append("Computer: \(machineName)")
-        }
-        lines.append("Time: \(fmt.string(from: Date()))")
-        return lines.joined(separator: "\n")
     }
 }
 

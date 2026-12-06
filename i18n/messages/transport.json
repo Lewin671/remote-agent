@@ -136,7 +136,9 @@
     "notes": "本设备的浏览器没有 WebRTC 时，电脑设置页「连接」组状态行的整句，同时开关置灰；连接检测页脚也用同一句收尾。",
     "params": {},
     "platforms": [
-      "web"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -4036,6 +4038,38 @@
     "zh-CN": "建立超时",
     "en": "Setup timed out",
     "notes": "路径关闭原因：在建立时限内未完成直连而被关闭。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "transport.diag_retry_cooldown",
+    "zh-CN": "请稍后再试",
+    "en": "Try again shortly",
+    "notes": "直连诊断弹层「重新尝试直连」按钮在 2 秒冷却期内的按钮文字，此时按钮置灰不可点。",
+    "params": {},
+    "platforms": [
+      "web",
+      "android",
+      "ios"
+    ],
+    "status": {
+      "zh-CN": "source",
+      "en": "draft"
+    }
+  },
+  {
+    "key": "transport.pref_save_failed",
+    "zh-CN": "没能保存直连设置",
+    "en": "Could not save direct setting",
+    "notes": "本机保存直连开关失败且没有详细错误文本时的横幅提示，同时开关已回滚。",
     "params": {},
     "platforms": [
       "web",

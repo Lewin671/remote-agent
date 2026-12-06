@@ -6,8 +6,8 @@
 package io.github.lewin671.remoteagent.core.proto;
 
 @com.google.protobuf.Generated
-public interface DirectRefreshDiagnosticsActionOrBuilder extends
-    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.DirectRefreshDiagnosticsAction)
+public interface DirectDiagnosticsWatchEventOrBuilder extends
+    // @@protoc_insertion_point(interface_extends:remoteagent.core.v1.DirectDiagnosticsWatchEvent)
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
@@ -21,4 +21,10 @@ public interface DirectRefreshDiagnosticsActionOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMachineIdBytes();
+
+  /**
+   * <code>bool open = 2 [json_name = "open"];</code>
+   * @return The open.
+   */
+  boolean getOpen();
 }

@@ -5470,24 +5470,27 @@ func (x *DiagGroupView) GetRows() []*DiagRowView {
 }
 
 type DirectDiagnosticsViewModel struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	Supported     bool                   `protobuf:"varint,2,opt,name=supported,proto3" json:"supported,omitempty"`
-	Enabled       bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Connected     bool                   `protobuf:"varint,4,opt,name=connected,proto3" json:"connected,omitempty"`
-	PeerOutdated  bool                   `protobuf:"varint,5,opt,name=peer_outdated,json=peerOutdated,proto3" json:"peer_outdated,omitempty"`
-	Trying        bool                   `protobuf:"varint,6,opt,name=trying,proto3" json:"trying,omitempty"`
-	CanRetry      bool                   `protobuf:"varint,7,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
-	TitleText     *Text                  `protobuf:"bytes,8,opt,name=title_text,json=titleText,proto3" json:"title_text,omitempty"`
-	BodyText      *Text                  `protobuf:"bytes,9,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"`
-	VerdictText   *Text                  `protobuf:"bytes,10,opt,name=verdict_text,json=verdictText,proto3" json:"verdict_text,omitempty"`
-	Checks        []*PlainDiagCheckView  `protobuf:"bytes,11,rep,name=checks,proto3" json:"checks,omitempty"`
-	Groups        []*DiagGroupView       `protobuf:"bytes,12,rep,name=groups,proto3" json:"groups,omitempty"`
-	ResultGroup   *DiagGroupView         `protobuf:"bytes,13,opt,name=result_group,json=resultGroup,proto3" json:"result_group,omitempty"`
-	ReportLines   []*Text                `protobuf:"bytes,14,rep,name=report_lines,json=reportLines,proto3" json:"report_lines,omitempty"`
-	Report        *DirectRouteReport     `protobuf:"bytes,15,opt,name=report,proto3" json:"report,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	MachineId       string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Supported       bool                   `protobuf:"varint,2,opt,name=supported,proto3" json:"supported,omitempty"`
+	Enabled         bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Connected       bool                   `protobuf:"varint,4,opt,name=connected,proto3" json:"connected,omitempty"`
+	PeerOutdated    bool                   `protobuf:"varint,5,opt,name=peer_outdated,json=peerOutdated,proto3" json:"peer_outdated,omitempty"`
+	Trying          bool                   `protobuf:"varint,6,opt,name=trying,proto3" json:"trying,omitempty"`
+	CanRetry        bool                   `protobuf:"varint,7,opt,name=can_retry,json=canRetry,proto3" json:"can_retry,omitempty"`
+	TitleText       *Text                  `protobuf:"bytes,8,opt,name=title_text,json=titleText,proto3" json:"title_text,omitempty"`
+	BodyText        *Text                  `protobuf:"bytes,9,opt,name=body_text,json=bodyText,proto3" json:"body_text,omitempty"`
+	VerdictText     *Text                  `protobuf:"bytes,10,opt,name=verdict_text,json=verdictText,proto3" json:"verdict_text,omitempty"`
+	Checks          []*PlainDiagCheckView  `protobuf:"bytes,11,rep,name=checks,proto3" json:"checks,omitempty"`
+	Groups          []*DiagGroupView       `protobuf:"bytes,12,rep,name=groups,proto3" json:"groups,omitempty"`
+	ResultGroup     *DiagGroupView         `protobuf:"bytes,13,opt,name=result_group,json=resultGroup,proto3" json:"result_group,omitempty"`
+	ReportLines     []*Text                `protobuf:"bytes,14,rep,name=report_lines,json=reportLines,proto3" json:"report_lines,omitempty"`
+	Report          *DirectRouteReport     `protobuf:"bytes,15,opt,name=report,proto3" json:"report,omitempty"`
+	ShowDiagnostics bool                   `protobuf:"varint,16,opt,name=show_diagnostics,json=showDiagnostics,proto3" json:"show_diagnostics,omitempty"`
+	RetryLabel      *Text                  `protobuf:"bytes,17,opt,name=retry_label,json=retryLabel,proto3" json:"retry_label,omitempty"`
+	PrefError       *Text                  `protobuf:"bytes,18,opt,name=pref_error,json=prefError,proto3" json:"pref_error,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *DirectDiagnosticsViewModel) Reset() {
@@ -5621,6 +5624,27 @@ func (x *DirectDiagnosticsViewModel) GetReportLines() []*Text {
 func (x *DirectDiagnosticsViewModel) GetReport() *DirectRouteReport {
 	if x != nil {
 		return x.Report
+	}
+	return nil
+}
+
+func (x *DirectDiagnosticsViewModel) GetShowDiagnostics() bool {
+	if x != nil {
+		return x.ShowDiagnostics
+	}
+	return false
+}
+
+func (x *DirectDiagnosticsViewModel) GetRetryLabel() *Text {
+	if x != nil {
+		return x.RetryLabel
+	}
+	return nil
+}
+
+func (x *DirectDiagnosticsViewModel) GetPrefError() *Text {
+	if x != nil {
+		return x.PrefError
 	}
 	return nil
 }
@@ -6232,9 +6256,13 @@ func (x *UpdateMachineDaemonSettingsEvent) GetCleanImages() bool {
 }
 
 type UpdateDirectPreferenceEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	MachineId string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Enabled   bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	// Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+	PersistOpId   uint64 `protobuf:"varint,3,opt,name=persist_op_id,json=persistOpId,proto3" json:"persist_op_id,omitempty"`
+	PersistOk     bool   `protobuf:"varint,4,opt,name=persist_ok,json=persistOk,proto3" json:"persist_ok,omitempty"`
+	PersistError  string `protobuf:"bytes,5,opt,name=persist_error,json=persistError,proto3" json:"persist_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6281,6 +6309,27 @@ func (x *UpdateDirectPreferenceEvent) GetEnabled() bool {
 		return x.Enabled
 	}
 	return false
+}
+
+func (x *UpdateDirectPreferenceEvent) GetPersistOpId() uint64 {
+	if x != nil {
+		return x.PersistOpId
+	}
+	return 0
+}
+
+func (x *UpdateDirectPreferenceEvent) GetPersistOk() bool {
+	if x != nil {
+		return x.PersistOk
+	}
+	return false
+}
+
+func (x *UpdateDirectPreferenceEvent) GetPersistError() string {
+	if x != nil {
+		return x.PersistError
+	}
+	return ""
 }
 
 type UpdateClientNameEvent struct {
@@ -6970,6 +7019,7 @@ type DirectPreferenceEffect struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	OpId          uint64                 `protobuf:"varint,3,opt,name=op_id,json=opId,proto3" json:"op_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7016,6 +7066,13 @@ func (x *DirectPreferenceEffect) GetEnabled() bool {
 		return x.Enabled
 	}
 	return false
+}
+
+func (x *DirectPreferenceEffect) GetOpId() uint64 {
+	if x != nil {
+		return x.OpId
+	}
+	return 0
 }
 
 type CheckUpdatesEffect struct {
@@ -7800,7 +7857,7 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\rDiagGroupView\x128\n" +
 	"\n" +
 	"title_text\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\ttitleText\x124\n" +
-	"\x04rows\x18\x02 \x03(\v2 .remoteagent.core.v1.DiagRowViewR\x04rows\"\xdd\x05\n" +
+	"\x04rows\x18\x02 \x03(\v2 .remoteagent.core.v1.DiagRowViewR\x04rows\"\xfe\x06\n" +
 	"\x1aDirectDiagnosticsViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x1c\n" +
@@ -7819,7 +7876,12 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x06groups\x18\f \x03(\v2\".remoteagent.core.v1.DiagGroupViewR\x06groups\x12E\n" +
 	"\fresult_group\x18\r \x01(\v2\".remoteagent.core.v1.DiagGroupViewR\vresultGroup\x12<\n" +
 	"\freport_lines\x18\x0e \x03(\v2\x19.remoteagent.core.v1.TextR\vreportLines\x12>\n" +
-	"\x06report\x18\x0f \x01(\v2&.remoteagent.core.v1.DirectRouteReportR\x06report\"8\n" +
+	"\x06report\x18\x0f \x01(\v2&.remoteagent.core.v1.DirectRouteReportR\x06report\x12)\n" +
+	"\x10show_diagnostics\x18\x10 \x01(\bR\x0fshowDiagnostics\x12:\n" +
+	"\vretry_label\x18\x11 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"retryLabel\x128\n" +
+	"\n" +
+	"pref_error\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\tprefError\"8\n" +
 	"\x19ClientDetailScreenRequest\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\"\xe8\t\n" +
 	"\x15ClientDetailViewModel\x12\x1b\n" +
@@ -7887,11 +7949,15 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\fclean_images\x18\x05 \x01(\bR\vcleanImagesB\x1b\n" +
 	"\x19_approval_timeout_secondsB\x15\n" +
 	"\x13_idle_close_minutesB\x1b\n" +
-	"\x19_image_upload_quota_bytes\"V\n" +
+	"\x19_image_upload_quota_bytes\"\xbe\x01\n" +
 	"\x1bUpdateDirectPreferenceEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"\xa9\x01\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\"\n" +
+	"\rpersist_op_id\x18\x03 \x01(\x04R\vpersistOpId\x12\x1d\n" +
+	"\n" +
+	"persist_ok\x18\x04 \x01(\bR\tpersistOk\x12#\n" +
+	"\rpersist_error\x18\x05 \x01(\tR\fpersistError\"\xa9\x01\n" +
 	"\x15UpdateClientNameEvent\x12\x1b\n" +
 	"\tdevice_id\x18\x01 \x01(\tR\bdeviceId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12'\n" +
@@ -7955,11 +8021,12 @@ const file_remoteagent_core_v1_settings_view_proto_rawDesc = "" +
 	"\x19download_progress_percent\x18\a \x01(\x05R\x17downloadProgressPercent\x12#\n" +
 	"\rerror_message\x18\b \x01(\tR\ferrorMessage\x12E\n" +
 	"\breleases\x18\t \x03(\v2).remoteagent.core.v1.ReleaseCandidateInfoR\breleases\"\x16\n" +
-	"\x14CheckForUpdatesEvent\"Q\n" +
+	"\x14CheckForUpdatesEvent\"f\n" +
 	"\x16DirectPreferenceEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\"\x14\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x13\n" +
+	"\x05op_id\x18\x03 \x01(\x04R\x04opId\"\x14\n" +
 	"\x12CheckUpdatesEffect\"\xa4\x02\n" +
 	"\x18PersistClientPrefsEffect\x12)\n" +
 	"\x10notify_attention\x18\x01 \x01(\bR\x0fnotifyAttention\x12*\n" +
@@ -8386,31 +8453,33 @@ var file_remoteagent_core_v1_settings_view_proto_depIdxs = []int32{
 	55,  // 196: remoteagent.core.v1.DirectDiagnosticsViewModel.result_group:type_name -> remoteagent.core.v1.DiagGroupView
 	82,  // 197: remoteagent.core.v1.DirectDiagnosticsViewModel.report_lines:type_name -> remoteagent.core.v1.Text
 	34,  // 198: remoteagent.core.v1.DirectDiagnosticsViewModel.report:type_name -> remoteagent.core.v1.DirectRouteReport
-	82,  // 199: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
-	82,  // 200: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
-	82,  // 201: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
-	82,  // 202: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
-	82,  // 203: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
-	49,  // 204: remoteagent.core.v1.ClientDetailViewModel.device_action:type_name -> remoteagent.core.v1.DeviceManagementActionState
-	82,  // 205: remoteagent.core.v1.ClientDetailViewModel.remove_label:type_name -> remoteagent.core.v1.Text
-	82,  // 206: remoteagent.core.v1.ClientDetailViewModel.remove_confirm_title:type_name -> remoteagent.core.v1.Text
-	82,  // 207: remoteagent.core.v1.ClientDetailViewModel.remove_confirm_text:type_name -> remoteagent.core.v1.Text
-	83,  // 208: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	83,  // 209: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
-	83,  // 210: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
-	89,  // 211: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
-	6,   // 212: remoteagent.core.v1.SetNotificationPrefEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
-	7,   // 213: remoteagent.core.v1.SetNotificationPrefEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
-	6,   // 214: remoteagent.core.v1.PushPrefsAppliedEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
-	7,   // 215: remoteagent.core.v1.PushPrefsAppliedEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
-	5,   // 216: remoteagent.core.v1.SetAppearancePrefEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
-	29,  // 217: remoteagent.core.v1.ClientUpdateStateEvent.releases:type_name -> remoteagent.core.v1.ReleaseCandidateInfo
-	5,   // 218: remoteagent.core.v1.PersistClientPrefsEffect.theme:type_name -> remoteagent.core.v1.ThemePreference
-	219, // [219:219] is the sub-list for method output_type
-	219, // [219:219] is the sub-list for method input_type
-	219, // [219:219] is the sub-list for extension type_name
-	219, // [219:219] is the sub-list for extension extendee
-	0,   // [0:219] is the sub-list for field type_name
+	82,  // 199: remoteagent.core.v1.DirectDiagnosticsViewModel.retry_label:type_name -> remoteagent.core.v1.Text
+	82,  // 200: remoteagent.core.v1.DirectDiagnosticsViewModel.pref_error:type_name -> remoteagent.core.v1.Text
+	82,  // 201: remoteagent.core.v1.ClientDetailViewModel.role_label:type_name -> remoteagent.core.v1.Text
+	82,  // 202: remoteagent.core.v1.ClientDetailViewModel.last_used_text:type_name -> remoteagent.core.v1.Text
+	82,  // 203: remoteagent.core.v1.ClientDetailViewModel.added_text:type_name -> remoteagent.core.v1.Text
+	82,  // 204: remoteagent.core.v1.ClientDetailViewModel.rename_error:type_name -> remoteagent.core.v1.Text
+	82,  // 205: remoteagent.core.v1.ClientDetailViewModel.management_hint:type_name -> remoteagent.core.v1.Text
+	49,  // 206: remoteagent.core.v1.ClientDetailViewModel.device_action:type_name -> remoteagent.core.v1.DeviceManagementActionState
+	82,  // 207: remoteagent.core.v1.ClientDetailViewModel.remove_label:type_name -> remoteagent.core.v1.Text
+	82,  // 208: remoteagent.core.v1.ClientDetailViewModel.remove_confirm_title:type_name -> remoteagent.core.v1.Text
+	82,  // 209: remoteagent.core.v1.ClientDetailViewModel.remove_confirm_text:type_name -> remoteagent.core.v1.Text
+	83,  // 210: remoteagent.core.v1.ToggleMachineAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	83,  // 211: remoteagent.core.v1.MachineSettingsSelectAgentEvent.agent:type_name -> remoteagent.v1.Agent
+	83,  // 212: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.agent:type_name -> remoteagent.v1.Agent
+	89,  // 213: remoteagent.core.v1.UpdateMachineAgentDefaultsEvent.mode:type_name -> remoteagent.v1.ApprovalMode
+	6,   // 214: remoteagent.core.v1.SetNotificationPrefEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
+	7,   // 215: remoteagent.core.v1.SetNotificationPrefEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
+	6,   // 216: remoteagent.core.v1.PushPrefsAppliedEvent.permission:type_name -> remoteagent.core.v1.NotificationPermissionState
+	7,   // 217: remoteagent.core.v1.PushPrefsAppliedEvent.push_state:type_name -> remoteagent.core.v1.PushRegistrationState
+	5,   // 218: remoteagent.core.v1.SetAppearancePrefEvent.theme:type_name -> remoteagent.core.v1.ThemePreference
+	29,  // 219: remoteagent.core.v1.ClientUpdateStateEvent.releases:type_name -> remoteagent.core.v1.ReleaseCandidateInfo
+	5,   // 220: remoteagent.core.v1.PersistClientPrefsEffect.theme:type_name -> remoteagent.core.v1.ThemePreference
+	221, // [221:221] is the sub-list for method output_type
+	221, // [221:221] is the sub-list for method input_type
+	221, // [221:221] is the sub-list for extension type_name
+	221, // [221:221] is the sub-list for extension extendee
+	0,   // [0:221] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_settings_view_proto_init() }

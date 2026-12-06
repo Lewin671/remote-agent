@@ -28,6 +28,7 @@ import io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupTone
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupView
 import io.github.lewin671.remoteagent.core.proto.DevicesViewModel
+import io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel
 import io.github.lewin671.remoteagent.core.proto.DiskReminderView
 import io.github.lewin671.remoteagent.core.proto.EffortChoiceView
 import io.github.lewin671.remoteagent.core.proto.IdleCloseChoiceView
@@ -732,7 +733,11 @@ class SettingsRedesignTest {
                                 onChooseOfflineMachine = {},
                             )
                         }
-                        1 -> DeviceScreenContent(vm = initialVm, openDirect = true)
+                        1 -> DeviceScreenContent(
+                            vm = initialVm,
+                            openDirect = true,
+                            directDiagnostics = DirectDiagnosticsViewModel.newBuilder().setShowDiagnostics(true).build(),
+                        )
                         else -> DeviceScreenContent(vm = initialVm, initialAgent = Agent.AGENT_CODEX)
                     }
                 }

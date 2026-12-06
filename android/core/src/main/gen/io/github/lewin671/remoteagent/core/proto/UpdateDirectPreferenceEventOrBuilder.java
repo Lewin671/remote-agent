@@ -27,4 +27,32 @@ public interface UpdateDirectPreferenceEventOrBuilder extends
    * @return The enabled.
    */
   boolean getEnabled();
+
+  /**
+   * <pre>
+   * Non-zero when reporting the persistence outcome of DirectPreferenceEffect(op_id).
+   * </pre>
+   *
+   * <code>uint64 persist_op_id = 3 [json_name = "persistOpId"];</code>
+   * @return The persistOpId.
+   */
+  long getPersistOpId();
+
+  /**
+   * <code>bool persist_ok = 4 [json_name = "persistOk"];</code>
+   * @return The persistOk.
+   */
+  boolean getPersistOk();
+
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   * @return The persistError.
+   */
+  java.lang.String getPersistError();
+  /**
+   * <code>string persist_error = 5 [json_name = "persistError"];</code>
+   * @return The bytes for persistError.
+   */
+  com.google.protobuf.ByteString
+      getPersistErrorBytes();
 }

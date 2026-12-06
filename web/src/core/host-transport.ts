@@ -135,8 +135,6 @@ export class HostTransportBridge {
   private readonly terminalHistoryUpdatedListeners = new Map<string, (upd: TerminalHistoryUpdatedEffect) => void>();
   private readonly machinePollTimers = new Map<string, { generation: bigint; handle: ReturnType<typeof setTimeout> }>();
   private nextMachineWatcherId = 1;
-  private readonly revertingDirect = new Set<string>();
-  private readonly directToggleErrors = new Map<string, string>();
   private readonly cleanupPickerListeners = new Set<(eff: PrepareCleanupSessionEffect) => void>();
   private nextPushRpcOpId = 1n;
   private readonly pushRpcWaiters = new Map<
@@ -184,7 +182,6 @@ export class HostTransportBridge {
 
   resetOnDetach(): void {
     this.rejectPushWaiters();
-    this.directToggleErrors.clear();
     this.clearMachinePollTimers();
   }
 
@@ -258,17 +255,6 @@ export class HostTransportBridge {
     };
   }
 
-  directError(machineId: string): string {
-    return this.directToggleErrors.get(machineId) ?? "";
-  }
-
-  private setDirectError(machineId: string, error: string): void {
-    if ((this.directToggleErrors.get(machineId) ?? "") === error) return;
-    if (error) this.directToggleErrors.set(machineId, error);
-    else this.directToggleErrors.delete(machineId);
-    this.host.bumpExtra();
-  }
-
   private directPrefPrefix(): string {
     const acct = this.host.remote?.account;
     return `remote-agent-direct:${acct?.server ?? "local"}:${acct?.deviceId ?? "local"}:`;
@@ -303,7 +289,6 @@ export class HostTransportBridge {
 
   updateDirectPreference(machineId: string, enabled: boolean): void {
     if (!machineId || this.host.isClosed) return;
-    this.setDirectError(machineId, "");
     this.host.dispatchSettings({
       case: "updateDirectPreference",
       value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled }),
@@ -478,21 +463,22 @@ export class HostTransportBridge {
       }
 
       case "directPreference": {
-        const { machineId, enabled } = val.value;
-        if (this.revertingDirect.delete(machineId)) return true;
+        const { machineId, enabled, opId } = val.value;
+        let persistOk = true;
+        let persistError = "";
         try {
           if (typeof localStorage !== "undefined") {
             localStorage.setItem(this.directPrefKey(machineId), enabled ? "auto" : "off");
           }
         } catch (err) {
-          if (!this.host.isClosed) {
-            this.setDirectError(machineId, errorMessage(err));
-            this.revertingDirect.add(machineId);
-            this.host.dispatchSettings({
-              case: "updateDirectPreference",
-              value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled: !enabled }),
-            });
-          }
+          persistOk = false;
+          persistError = errorMessage(err);
+        }
+        if (!this.host.isClosed && opId) {
+          this.host.dispatchSettings({
+            case: "updateDirectPreference",
+            value: create(UpdateDirectPreferenceEventSchema, { machineId, enabled, persistOpId: opId, persistOk, persistError }),
+          });
         }
         return true;
       }

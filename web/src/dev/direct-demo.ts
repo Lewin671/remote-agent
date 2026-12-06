@@ -382,7 +382,7 @@ function buildDemoDirectReport(machineId: string, spec: DemoDirectSpec) {
   });
 }
 
-function buildDiagnostics(machineId: string, spec: DemoDirectSpec): DirectDiagnosticsViewModel {
+function buildDiagnostics(machineId: string, spec: DemoDirectSpec, online: boolean): DirectDiagnosticsViewModel {
   const { preset, diag: diagParam = "" } = spec;
   const verdict = DIAG_VERDICT_KEYS[diagParam]
     ? diagParam
@@ -454,6 +454,16 @@ function buildDiagnostics(machineId: string, spec: DemoDirectSpec): DirectDiagno
   ];
 
   const vKey = DIAG_VERDICT_KEYS[verdict] ?? "transport.diag_verdict_unknown";
+  const showDiagnostics =
+    online &&
+    supported &&
+    enabled &&
+    !connected &&
+    (preset === "peer_unsupported" ||
+      preset === "no_response" ||
+      preset === "no_traversal" ||
+      preset === "lost" ||
+      preset === "failed");
   return create(DirectDiagnosticsViewModelSchema, {
     machineId,
     supported,
@@ -462,6 +472,8 @@ function buildDiagnostics(machineId: string, spec: DemoDirectSpec): DirectDiagno
     peerOutdated,
     trying,
     canRetry: !connected && !trying && !peerOutdated && supported && enabled,
+    showDiagnostics,
+    retryLabel: trying ? tk("transport.diag_retrying") : tk("transport.row_retry_direct"),
     titleText,
     bodyText,
     verdictText: tk(vKey),
@@ -584,7 +596,7 @@ function installDemoDirectHost(
     const vm = origViewDirectDiagnostics(machineId);
     const s = specFor(machineId);
     if (!s) return vm;
-    return buildDiagnostics(machineId, s);
+    return buildDiagnostics(machineId, s, origViewMachineSettings(machineId).online);
   };
 
   const origViewSession = host.viewSession.bind(host);

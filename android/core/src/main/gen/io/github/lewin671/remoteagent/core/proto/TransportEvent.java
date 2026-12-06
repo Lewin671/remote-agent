@@ -41,7 +41,7 @@ public  final class TransportEvent extends
     DIRECT_DC_STATE(22),
     DIRECT_DC_STATS(23),
     DIRECT_RETRY_NOW(24),
-    DIRECT_REFRESH_DIAGNOSTICS(25),
+    DIRECT_DIAGNOSTICS_WATCH(25),
     TERMINAL_STREAM(26),
     TERMINAL_HISTORY(27),
     TERMINAL_OPEN(28),
@@ -89,7 +89,7 @@ public  final class TransportEvent extends
         case 22: return DIRECT_DC_STATE;
         case 23: return DIRECT_DC_STATS;
         case 24: return DIRECT_RETRY_NOW;
-        case 25: return DIRECT_REFRESH_DIAGNOSTICS;
+        case 25: return DIRECT_DIAGNOSTICS_WATCH;
         case 26: return TERMINAL_STREAM;
         case 27: return TERMINAL_HISTORY;
         case 28: return TERMINAL_OPEN;
@@ -1265,42 +1265,42 @@ public  final class TransportEvent extends
     }
   }
 
-  public static final int DIRECT_REFRESH_DIAGNOSTICS_FIELD_NUMBER = 25;
+  public static final int DIRECT_DIAGNOSTICS_WATCH_FIELD_NUMBER = 25;
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
    */
   @java.lang.Override
-  public boolean hasDirectRefreshDiagnostics() {
+  public boolean hasDirectDiagnosticsWatch() {
     return eventCase_ == 25;
   }
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction getDirectRefreshDiagnostics() {
+  public io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent getDirectDiagnosticsWatch() {
     if (eventCase_ == 25) {
-       return (io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction) event_;
+       return (io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent) event_;
     }
-    return io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.getDefaultInstance();
+    return io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.getDefaultInstance();
   }
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setDirectRefreshDiagnostics(io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction value) {
+  private void setDirectDiagnosticsWatch(io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent value) {
     value.getClass();  // minimal bytecode null check
     event_ = value;
     eventCase_ = 25;
   }
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeDirectRefreshDiagnostics(io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction value) {
+  private void mergeDirectDiagnosticsWatch(io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent value) {
     value.getClass();  // minimal bytecode null check
     if (eventCase_ == 25 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction) event_)
+        event_ != io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent) event_)
           .mergeFrom(value).buildPartial();
     } else {
       event_ = value;
@@ -1308,9 +1308,9 @@ public  final class TransportEvent extends
     eventCase_ = 25;
   }
   /**
-   * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+   * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
    */
-  private void clearDirectRefreshDiagnostics() {
+  private void clearDirectDiagnosticsWatch() {
     if (eventCase_ == 25) {
       eventCase_ = 0;
       event_ = null;
@@ -3003,50 +3003,50 @@ public  final class TransportEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+     * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
      */
     @java.lang.Override
-    public boolean hasDirectRefreshDiagnostics() {
-      return instance.hasDirectRefreshDiagnostics();
+    public boolean hasDirectDiagnosticsWatch() {
+      return instance.hasDirectDiagnosticsWatch();
     }
     /**
-     * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+     * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction getDirectRefreshDiagnostics() {
-      return instance.getDirectRefreshDiagnostics();
+    public io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent getDirectDiagnosticsWatch() {
+      return instance.getDirectDiagnosticsWatch();
     }
     /**
-     * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+     * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
      */
-    public Builder setDirectRefreshDiagnostics(io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction value) {
+    public Builder setDirectDiagnosticsWatch(io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent value) {
       copyOnWrite();
-      instance.setDirectRefreshDiagnostics(value);
+      instance.setDirectDiagnosticsWatch(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+     * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
      */
-    public Builder setDirectRefreshDiagnostics(
-        io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.Builder builderForValue) {
+    public Builder setDirectDiagnosticsWatch(
+        io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.Builder builderForValue) {
       copyOnWrite();
-      instance.setDirectRefreshDiagnostics(builderForValue.build());
+      instance.setDirectDiagnosticsWatch(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+     * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
      */
-    public Builder mergeDirectRefreshDiagnostics(io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction value) {
+    public Builder mergeDirectDiagnosticsWatch(io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent value) {
       copyOnWrite();
-      instance.mergeDirectRefreshDiagnostics(value);
+      instance.mergeDirectDiagnosticsWatch(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.DirectRefreshDiagnosticsAction direct_refresh_diagnostics = 25 [json_name = "directRefreshDiagnostics"];</code>
+     * <code>.remoteagent.core.v1.DirectDiagnosticsWatchEvent direct_diagnostics_watch = 25 [json_name = "directDiagnosticsWatch"];</code>
      */
-    public Builder clearDirectRefreshDiagnostics() {
+    public Builder clearDirectDiagnosticsWatch() {
       copyOnWrite();
-      instance.clearDirectRefreshDiagnostics();
+      instance.clearDirectDiagnosticsWatch();
       return this;
     }
 
@@ -3570,7 +3570,7 @@ public  final class TransportEvent extends
             io.github.lewin671.remoteagent.core.proto.DirectDcStateEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectDcStatsEvent.class,
             io.github.lewin671.remoteagent.core.proto.DirectRetryNowAction.class,
-            io.github.lewin671.remoteagent.core.proto.DirectRefreshDiagnosticsAction.class,
+            io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsWatchEvent.class,
             io.github.lewin671.remoteagent.core.proto.TerminalStreamEvent.class,
             io.github.lewin671.remoteagent.core.proto.TerminalHistoryEvent.class,
             io.github.lewin671.remoteagent.core.proto.TerminalOpenAction.class,

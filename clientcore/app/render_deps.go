@@ -12,7 +12,7 @@ import (
 // builders read. Every non-UNSPECIFIED corev1.ScreenTarget has exactly one
 // entry in screenRenderDeps so cross-screen render invalidation is declared in
 // a single auditable table.
-type dirtyDomainMask uint16
+type dirtyDomainMask uint32
 
 const (
 	// World domains (sourced from sync.DirtyFlags).
@@ -34,6 +34,7 @@ const (
 	domUsageSnapshots
 	domLocale
 	domAppRootDemo
+	domDirectSheet
 )
 
 func dirtyMaskFromSync(d sync.DirtyFlags) dirtyDomainMask {
@@ -130,7 +131,7 @@ var screenRenderDeps = []screenRenderDep{
 	},
 	{
 		target:   corev1.ScreenTarget_SCREEN_TARGET_MACHINE_SETTINGS,
-		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domDevices | domDirect | domMachineModels | domMachineSettings | domUsageSnapshots | domLocale,
+		domains:  domConnection | domMachines | domSessions | domPrefs | domSecurity | domCalendar | domDevices | domDirect | domMachineModels | domMachineSettings | domUsageSnapshots | domLocale | domDirectSheet,
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.settingsDirty.MachineSettings },
 	},
 	{
@@ -154,9 +155,8 @@ var screenRenderDeps = []screenRenderDep{
 		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.usageDirty },
 	},
 	{
-		target:   corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
-		domains:  domConnection | domMachines | domSecurity | domCalendar | domDirect,
-		explicit: func(c *Core, _ sync.DirtyFlags) bool { return c.m.settingsDirty.DirectDiagnostics },
+		target:  corev1.ScreenTarget_SCREEN_TARGET_DIRECT_DIAGNOSTICS,
+		domains: domConnection | domMachines | domSecurity | domCalendar | domDirect | domDirectSheet,
 	},
 	{
 		target:  corev1.ScreenTarget_SCREEN_TARGET_ATTACHMENT_DRAFT,

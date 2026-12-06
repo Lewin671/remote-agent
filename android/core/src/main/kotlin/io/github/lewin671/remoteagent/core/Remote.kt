@@ -409,7 +409,7 @@ class Remote(
 
     private fun wireCoreHost() {
         coreHost.onDirectPreference = { eff ->
-            runCatching { directPrefs.setEnabled(account.server, account.deviceId, eff.machineId, eff.enabled) }
+            directPrefs.setEnabled(account.server, account.deviceId, eff.machineId, eff.enabled)
         }
         coreHost.resolveUiMessage = { uiMessageResolver(it) }
         standaloneSecurityExecutor?.let { exec ->
@@ -1042,7 +1042,6 @@ class Remote(
 
     fun networkChanged(signature: String, available: Boolean) = coreHost.networkChanged(available, signature)
     suspend fun retryDirect(machineId: String): Boolean = coreHost.retryDirectNow(machineId)
-    fun refreshDirectDiagnostics(machineId: String) = coreHost.refreshDirectDiagnostics(machineId)
     fun reconnectNow() = coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RECONNECT_NOW)
     fun retryLogin() = coreHost.syncLifecycle(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RETRY_LOGIN)
     fun retrySessionLoad(sid: String) = coreHost.retrySessionLoad(sid)

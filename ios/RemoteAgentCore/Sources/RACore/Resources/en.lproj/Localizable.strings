@@ -1803,6 +1803,7 @@
 "transport_diag_result_timeout" = "Didn't connect";
 "transport_diag_result_trying" = "In progress";
 "transport_diag_retry_auto_desc" = "Retries automatically when Wi-Fi or network changes";
+"transport_diag_retry_cooldown" = "Try again shortly";
 "transport_diag_retry_wait_desc" = "Resumes automatically after updating remote-agent on the computer";
 "transport_diag_retrying" = "Trying…";
 "transport_diag_round" = "%1$@ · %2$@ s";
@@ -1890,6 +1891,7 @@
 "transport_popover_settings" = "Connection settings";
 "transport_popover_stable" = "Connection stable";
 "transport_popover_switched_relay" = "Switched to relay";
+"transport_pref_save_failed" = "Could not save direct setting";
 "transport_read_latency_both" = "Direct %1$@ · Relay %2$@ ms";
 "transport_read_latency_direct" = "Direct %1$@ ms";
 "transport_read_latency_relay" = "Relay %1$@ ms";
@@ -1923,6 +1925,7 @@
 "transport_status_daemon_disabled" = "Direct connection is off on this computer";
 "transport_status_direct" = "Using direct";
 "transport_status_relay" = "Using relay";
+"transport_status_unsupported" = "This browser doesn't support direct connections";
 "transport_summary_off" = "Direct is off";
 "transport_use_file" = "Used for files";
 "transport_use_read" = "Used for loading";
