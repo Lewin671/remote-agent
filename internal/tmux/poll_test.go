@@ -3,17 +3,20 @@ package tmux
 import (
 	"context"
 	"errors"
-	"os"
-	"path/filepath"
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestPollUsesOneInvocationAndDistinguishesFailures(t *testing.T) {
-	// Not parallel: these cases write and exec fake tmux scripts. On Linux a
-	// fork in a concurrent test can inherit the script's write descriptor and
-	// make exec fail with ETXTBSY, so they run in the sequential phase.
+	t.Parallel()
+	wantArgs := []string{
+		"has-session", "-t", "=session",
+		";", "display-message", "-p", "ra-pane-alive",
+		";", "capture-pane", "-p", "-e", "-t", "=session:",
+	}
 	for _, tt := range []struct {
 		name, stdout, stderr string
 		alive, fail          bool
@@ -28,27 +31,30 @@ func TestPollUsesOneInvocationAndDistinguishesFailures(t *testing.T) {
 		{name: "transient", stderr: "server exited unexpectedly", alive: true, fail: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := t.TempDir()
-			bin, calls := filepath.Join(dir, "tmux"), filepath.Join(dir, "calls")
-			// Each child gets literal fixture data, without changing the test
-			// process environment shared by parallel cases.
-			script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> " + shellLiteral(calls) +
-				"\nprintf '%s' " + shellLiteral(tt.stdout) + "\nprintf '%s' " + shellLiteral(tt.stderr) +
-				" >&2\n[ -z " + shellLiteral(tt.stderr) + " ]\n"
-			if err := os.WriteFile(bin, []byte(script), 0700); err != nil {
-				t.Fatal(err)
+			t.Parallel()
+			var calls [][]string
+			c := &Client{
+				Socket: "test",
+				Exec: func(_ context.Context, args []string) (string, error) {
+					calls = append(calls, append([]string(nil), args...))
+					if tt.stderr != "" {
+						return tt.stdout, fmt.Errorf("tmux %s: %s", args[0], tt.stderr)
+					}
+					return tt.stdout, nil
+				},
 			}
-			c := &Client{Bin: bin, Socket: "test"}
 			screen, alive, err := c.Poll(context.Background(), "session")
 			if alive != tt.alive || (err != nil) != tt.fail {
 				t.Fatalf("alive=%v err=%v", alive, err)
 			}
+			if tt.fail && !strings.Contains(err.Error(), tt.stderr) {
+				t.Fatalf("err=%q, want substring %q", err.Error(), tt.stderr)
+			}
 			if screen != strings.TrimPrefix(tt.stdout, "ra-pane-alive\n") {
 				t.Fatalf("screen=%q", screen)
 			}
-			invoked, _ := os.ReadFile(calls)
-			if strings.Count(string(invoked), "\n") != 1 || !strings.Contains(string(invoked), "has-session -t =session ; display-message -p ra-pane-alive") || !strings.Contains(string(invoked), "; capture-pane -p -e -t =session:") {
-				t.Fatalf("poll invocations: %q", invoked)
+			if len(calls) != 1 || !slices.Equal(calls[0], wantArgs) {
+				t.Fatalf("poll invocations: %q", calls)
 			}
 		})
 	}
