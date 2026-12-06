@@ -2950,6 +2950,162 @@ func TestAttachments_NewSessionTextOnlySubmit_ClearsSubmittedRevisionAndPreserve
 	}
 }
 
+// Guards against dropping newly added image 2 or text when in-flight CreateSession 1 settles,
+// leaking image 1's local refs, or leaking image 1's remote ID into CreateSession 2.
+func TestAttachments_NewSessionSubmitInFlightImageAppend_SelectivelyClearsCarriedItem(t *testing.T) {
+	h := newAttHarness(t, true, true)
+	scope := h.newSessionScope()
+	expiresMs := h.nowMs + 3_600_000
+
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project}}}},
+	})
+	h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineA}}}},
+	})
+	openEff := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: h.machineA}}}},
+	})
+	for _, rd := range findDraftReadEffects(openEff) {
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
+				DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false},
+			}}},
+		})
+	}
+
+	ackDraftWrites := func(b *corev1.EffectBatch) []*corev1.AttachmentReleaseLocalEffect {
+		var released []*corev1.AttachmentReleaseLocalEffect
+		queue := []*corev1.EffectBatch{b}
+		for len(queue) > 0 {
+			cur := queue[0]
+			queue = queue[1:]
+			released = append(released, findReleaseLocalEffects(cur)...)
+			for _, dw := range findDraftWriteEffects(cur) {
+				next := h.dispatch(&corev1.Event{
+					Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
+						DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
+					}}},
+				})
+				queue = append(queue, next)
+			}
+		}
+		return released
+	}
+
+	submitAndFindCreate := func() attDispatchedCmd {
+		t.Helper()
+		subEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
+				NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: h.project},
+			}}},
+		})
+		for _, sc := range findDispatchedCmds(subEff) {
+			if sc.cmd.GetCreateSession() != nil {
+				return sc
+			}
+		}
+		t.Fatal("expected CreateSession dispatched")
+		return attDispatchedCmd{}
+	}
+
+	// 1. Add image 1 and upload to READY.
+	add1 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{pickedImage("first.png", 10, "src-img-1", true)},
+			},
+		}}},
+	})
+	ackDraftWrites(add1)
+	h.driveImageUploadReady(add1, "prep-1", "thumb-1", 8, attTestHash(0x01), "img-remote-1", expiresMs)
+	if dv := h.draftView(scope); !dv.GetReady() || len(dv.GetItems()) != 1 || dv.GetItems()[0].GetDisplayName() != "first.png" {
+		t.Fatalf("expected 1 ready item first.png, got %+v", dv)
+	}
+
+	// 2. Submit CreateSession #1 and keep it in flight.
+	create1 := submitAndFindCreate()
+	if ids := create1.cmd.GetCreateSession().GetImageIds(); len(ids) != 1 || ids[0] != "img-remote-1" {
+		t.Fatalf("CreateSession #1 imageIds = %v, want [img-remote-1]", ids)
+	}
+
+	// 3. While CreateSession #1 is in flight, add image 2 and type a new prompt for the next draft.
+	add2 := h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+			DraftAddItems: &corev1.DraftAddItemsAction{
+				Scope: scope,
+				Items: []*corev1.DraftPickedItem{pickedImage("second.png", 12, "src-img-2", true)},
+			},
+		}}},
+	})
+	ackDraftWrites(add2)
+	h.driveImageUploadReady(add2, "prep-2", "thumb-2", 8, attTestHash(0x02), "img-remote-2", expiresMs)
+	ackDraftWrites(h.dispatch(&corev1.Event{
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "next draft prompt"},
+		}}},
+	}))
+	if dv := h.draftView(scope); !dv.GetReady() || len(dv.GetItems()) != 2 {
+		t.Fatalf("expected 2 ready items while CreateSession #1 in flight, got %+v", dv)
+	}
+
+	// 4. Settle CreateSession #1 OK: only image 1 is removed & released; image 2 and new text stay.
+	settle1 := h.settleCmdOK(create1.dc, &v1.CommandResult{
+		Kind: &v1.CommandResult_CreateSession{
+			CreateSession: &v1.CreateSessionResponse{
+				Session: &v1.Session{Id: "s-img-1", Cwd: h.project, Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+			},
+		},
+	})
+	if dels := findDraftDeleteEffects(settle1); len(dels) != 0 {
+		t.Fatalf("must not delete draft storage while image 2 and text remain, got %+v", dels)
+	}
+	released1 := ackDraftWrites(settle1)
+	releasedRefs1 := map[string]bool{}
+	for _, rel := range released1 {
+		for _, ref := range rel.Refs {
+			releasedRefs1[ref] = true
+		}
+	}
+	if !releasedRefs1["prep-1"] || !releasedRefs1["thumb-1"] {
+		t.Fatalf("expected image 1 local refs released after settlement write, got %+v", releasedRefs1)
+	}
+	if releasedRefs1["prep-2"] || releasedRefs1["thumb-2"] || releasedRefs1["src-img-2"] {
+		t.Fatalf("must not release image 2 local refs when CreateSession #1 settles, got %+v", releasedRefs1)
+	}
+	dvAfter1 := h.draftView(scope)
+	if dvAfter1.GetText() != "next draft prompt" || len(dvAfter1.GetItems()) != 1 || dvAfter1.GetItems()[0].GetDisplayName() != "second.png" {
+		t.Fatalf("unexpected draft after CreateSession #1 settled: %+v", dvAfter1)
+	}
+
+	// 5. Submitting again carries only image 2 and the new prompt; settling clears the draft and releases image 2.
+	create2 := submitAndFindCreate()
+	if got := create2.cmd.GetCreateSession(); got.GetPrompt() != "next draft prompt" || len(got.GetImageIds()) != 1 || got.GetImageIds()[0] != "img-remote-2" {
+		t.Fatalf("CreateSession #2 payload = prompt:%q images:%v, want next draft prompt / [img-remote-2]", got.GetPrompt(), got.GetImageIds())
+	}
+	settle2 := h.settleCmdOK(create2.dc, &v1.CommandResult{
+		Kind: &v1.CommandResult_CreateSession{
+			CreateSession: &v1.CreateSessionResponse{
+				Session: &v1.Session{Id: "s-img-2", Cwd: h.project, Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+			},
+		},
+	})
+	released2 := ackDraftWrites(settle2)
+	releasedRefs2 := map[string]bool{}
+	for _, rel := range released2 {
+		for _, ref := range rel.Refs {
+			releasedRefs2[ref] = true
+		}
+	}
+	if !releasedRefs2["prep-2"] || !releasedRefs2["thumb-2"] {
+		t.Fatalf("expected image 2 local refs released after CreateSession #2 settled, got %+v", releasedRefs2)
+	}
+	if dvAfter2 := h.draftView(scope); len(dvAfter2.GetItems()) != 0 || dvAfter2.GetText() != "" {
+		t.Fatalf("expected empty draft after CreateSession #2 settled, got %+v", dvAfter2)
+	}
+}
+
 func TestAttachments_NonRetryablePrepareFailure_DisablesCanRetryAndIgnoresRetryAction(t *testing.T) {
 	cases := []struct {
 		name      string
