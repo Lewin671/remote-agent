@@ -111,11 +111,18 @@ type partial struct {
 	held, frames  int
 	deadline      time.Time
 }
+type dataSender interface {
+	ReadyState() webrtc.DataChannelState
+	BufferedAmount() uint64
+	Send([]byte) error
+}
+
 type message struct{ data []byte }
 type Path struct {
 	cfg             Config
 	pc              *webrtc.PeerConnection
-	data, probe     *webrtc.DataChannel
+	data            dataSender
+	probe           *webrtc.DataChannel
 	ctx             context.Context
 	cancel          context.CancelFunc
 	once            sync.Once
@@ -575,7 +582,7 @@ func (p *Path) write(ctx context.Context, raw []byte) error {
 		if err != nil {
 			return err
 		}
-		if len(frame) > maxFrame || uint32(len(frame)) > p.pc.SCTP().GetCapabilities().MaxMessageSize {
+		if len(frame) > maxFrame || (p.pc != nil && uint32(len(frame)) > p.pc.SCTP().GetCapabilities().MaxMessageSize) {
 			return ErrLimit
 		}
 		if err = p.data.Send(frame); err != nil {

@@ -67,6 +67,75 @@ func localPair(t *testing.T) (*Path, *Path, context.Context) {
 	b.Confirm()
 	return a, b, ctx
 }
+type fakeDataSender struct {
+	send func([]byte) error
+}
+
+func (f *fakeDataSender) ReadyState() webrtc.DataChannelState { return webrtc.DataChannelStateOpen }
+func (f *fakeDataSender) BufferedAmount() uint64              { return 0 }
+func (f *fakeDataSender) Send(b []byte) error                 { return f.send(b) }
+
+// TestDataChannelFragmentRoundTrip verifies Path.Write fragmentation, frame
+// size limits, Path.receive reassembly, SHA-256 verification, and pool budget
+// accounting deterministically without real Pion ICE/DTLS/SCTP timers.
+func TestDataChannelFragmentRoundTrip(t *testing.T) {
+	t.Parallel()
+	newMemPath := func(t *testing.T, peer string) (*Path, *Pool) {
+		t.Helper()
+		pool := NewPool(8)
+		if !pool.acquire(peer, "test", 1) {
+			t.Fatal("acquire")
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		t.Cleanup(func() {
+			cancel()
+			pool.release(peer, 1)
+		})
+		confirmed := make(chan struct{})
+		close(confirmed)
+		return &Path{
+			ctx:          ctx,
+			cancel:       cancel,
+			cfg:          Config{Use: 1, Owner: "test", Peer: peer, Pool: pool, Generation: 1, Allow: func() bool { return true }},
+			confirmed:    true,
+			confirmation: confirmed,
+			pending:      map[string]*partial{},
+			received:     make(chan message, 128),
+			ready:        make(chan struct{}, 1),
+			low:          make(chan struct{}, 1),
+			sendMu:       make(chan struct{}, 1),
+			closed:       make(chan struct{}),
+		}, pool
+	}
+	a, poolA := newMemPath(t, "peer-b")
+	b, poolB := newMemPath(t, "peer-a")
+	a.data = &fakeDataSender{send: func(frame []byte) error {
+		if len(frame) > maxFrame {
+			return fmt.Errorf("frame size %d exceeds maxFrame %d", len(frame), maxFrame)
+		}
+		b.receive(webrtc.DataChannelMessage{Data: append([]byte(nil), frame...)})
+		return nil
+	}}
+
+	ctx := context.Background()
+	for _, n := range []int{1, 768 << 10, 1 << 20} {
+		raw := bytes.Repeat([]byte{byte(n + 17)}, n)
+		if err := a.Write(ctx, raw); err != nil {
+			t.Fatalf("write %d bytes: %v", n, err)
+		}
+		got, err := b.Read(ctx)
+		if err != nil {
+			t.Fatalf("read %d bytes: %v", n, err)
+		}
+		if sha256.Sum256(got) != sha256.Sum256(raw) {
+			t.Fatalf("ciphertext changed for %d bytes", n)
+		}
+		if poolA.reserved(0) != 0 || poolB.reserved(1) != 0 {
+			t.Fatalf("budget leaked after %d bytes: send=%d recv=%d", n, poolA.reserved(0), poolB.reserved(1))
+		}
+	}
+}
+
 func TestRealLocalDataChannelFragmentRoundTrip(t *testing.T) {
 	a, b, ctx := localPair(t)
 	for _, n := range []int{1, 768 << 10, 1 << 20} {
