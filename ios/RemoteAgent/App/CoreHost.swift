@@ -175,6 +175,7 @@ actor CoreHost {
     var sharedFileHandlers: SharedFileHandlers?
     var pendingStore: PendingScope
     let draftStorageQueue: DraftStorageQueue
+    let connQualityFiles: ConnectionQualityFiles
     var attachmentHandlers: AttachmentHandlers?
     var attachmentConfigured = false
     var lastDraftClearError: (any Error)?
@@ -269,6 +270,7 @@ actor CoreHost {
         sharedFileQueue: SharedFileStorageQueue = .shared,
         pendingStore: PendingScope = PendingStore.ephemeral().scoped(),
         draftStorageQueue: DraftStorageQueue = .shared,
+        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles(),
         clock: @escaping @Sendable () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) },
         monoClock: @escaping @Sendable () -> Int64 = hostMonoMs,
         sleep: @escaping Sleeper = realSleep,
@@ -294,6 +296,7 @@ actor CoreHost {
         self.sharedFileQueue = sharedFileQueue
         self.pendingStore = pendingStore
         self.draftStorageQueue = draftStorageQueue
+        self.connQualityFiles = connQualityFiles
         self.clock = clock
         self.monoClock = monoClock
         self.sleep = sleep

@@ -1,6 +1,7 @@
 import RACore
 import RAProto
 import SwiftUI
+import UIKit
 
 /// 连接检测 (client-v66 「连接检测」): how long a round trip takes now on
 /// each stretch of the way, the nearest first: this device's network, the
@@ -13,12 +14,19 @@ struct ConnectionCheckScreen: View {
     @Environment(AccountContext.self) private var context
     /// Bumped by 再测一次.
     @State private var run = 0
+    @State private var qualityCopied = false
+    @State private var qualityCopyTask: Task<Void, Never>?
+    @State private var confirmingClearQuality = false
+    #if DEBUG
+    @State private var demoQualityCleared = false
+    #endif
 
     var body: some View {
         let settingsVM = context.core.settings
         let cc = settingsVM.connCheck
         let machines = settingsVM.machines
         let busy = cc.serverState == .checking || cc.machinesBusy
+        let qualityGroups = displayedQualityGroups(cc)
         SettingsPage {
             GroupCard {
                 let network = cc.networkAvailable
@@ -46,16 +54,66 @@ struct ConnectionCheckScreen: View {
             GroupNote(foot)
             Btn(L10n.connectionTestAgain(), enabled: !busy, background: DS.gbg) { run += 1 }
                 .padding(.horizontal, 16)
+            if !qualityGroups.isEmpty {
+                ForEach(Array(qualityGroups.enumerated()), id: \.offset) { _, group in
+                    let title = group.titleText.rendered()
+                    if !title.isEmpty { GroupLabel(title) }
+                    GroupCard {
+                        for row in group.rows {
+                            GRow(row.labelText.rendered(), value: row.valueText.rendered(), valueLines: nil)
+                        }
+                    }
+                }
+                Btns {
+                    Btn(qualityCopied ? L10n.commonCopied() : L10n.connectionQualityCopy(), background: DS.gbg) {
+                        UIPasteboard.general.string = formatConnectionQualitySummary(qualityGroups)
+                        qualityCopied = true
+                        qualityCopyTask?.cancel()
+                        qualityCopyTask = Task {
+                            try? await Task.sleep(for: .seconds(1.5))
+                            if !Task.isCancelled { qualityCopied = false }
+                        }
+                    }
+                    Btn(L10n.connectionQualityClear(), kind: .negative, background: DS.gbg) {
+                        confirmingClearQuality = true
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
         }
         .navBar(L10n.homeConnectionCheck())
         .debugSignal("check.again") { run += 1 }
+        .confirm(
+            isPresented: $confirmingClearQuality,
+            title: L10n.connectionQualityClear(),
+            text: L10n.connectionQualityClearConfirm(),
+            confirm: L10n.connectionQualityClear(),
+            danger: true
+        ) {
+            #if DEBUG
+            if model.isDemo { demoQualityCleared = true }
+            #endif
+            context.dispatch { $0.settings.connectionQualityReset = PBConnectionQualityResetAction() }
+        }
         .task(id: run) {
             await context.coreHost.openSettings()
             await context.coreHost.dispatch(PBCoreEvent.with { $0.settings.connCheckStart = PBConnCheckStartEvent() })
         }
         .onDisappear {
+            qualityCopyTask?.cancel()
+            qualityCopyTask = nil
             context.dispatch { $0.settings.connCheckStop = PBConnCheckStopEvent() }
         }
+    }
+
+    private func displayedQualityGroups(_ cc: PBConnCheckSummaryView) -> [PBDiagGroupView] {
+        if !cc.qualityGroups.isEmpty { return cc.qualityGroups }
+        #if DEBUG
+        if model.isDemo && !demoQualityCleared && SettingsDemo.state != "empty" {
+            return SettingsDemo.connectionQualityGroups
+        }
+        #endif
+        return []
     }
 
     /// The server's row: rendered directly from Core's /healthz verdict.
@@ -81,6 +139,19 @@ struct ConnectionCheckScreen: View {
                 .valueLead { Mark(Mark.progress, color: DS.ink2, size: 13, relativeTo: .footnote) }
         }
     }
+}
+
+/// Joins the already-rendered quality groups into plain text for the clipboard (no statistical rules).
+func formatConnectionQualitySummary(_ groups: [PBDiagGroupView]) -> String {
+    var lines: [String] = []
+    for group in groups {
+        let title = group.titleText.rendered()
+        if !title.isEmpty { lines.append(title) }
+        for row in group.rows {
+            lines.append("\(row.labelText.rendered()): \(row.valueText.rendered())")
+        }
+    }
+    return lines.joined(separator: "\n")
 }
 
 /// Thousands grouped the same way in every language, as Core writes a computer's total.

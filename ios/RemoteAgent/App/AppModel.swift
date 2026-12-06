@@ -168,7 +168,8 @@ final class AppModel {
                 vault: storage.vault,
                 cacheRoot: storage.cacheRoot,
                 sharedFiles: storage.sharedFileRoot,
-                pending: storage.pending
+                pending: storage.pending,
+                connQualityFiles: storage.connQualityFiles
             )
         }
         /// Serial FIFO queues for shared-file and draft/outbox disk I/O (isolated per test harness).
@@ -224,6 +225,7 @@ final class AppModel {
             sharedFileStore: SharedFileStore(root: parts.storage.sharedFileRoot),
             sharedFileQueue: parts.sharedFileQueue,
             draftStorageQueue: parts.draftStorageQueue,
+            connQualityFiles: parts.storage.connQualityFiles,
             callbacks: CoreHost.SecurityHostCallbacks(
                 onUnregisterPushOnExit: { [weak self] eff in
                     await self?.enqueueRuntimeWork { model in

@@ -401,13 +401,19 @@ import Testing
         try FileManager.default.createDirectory(at: sharedFilesRoot, withIntermediateDirectories: true)
         try Data("sf".utf8).write(to: sharedFilesRoot.appending(path: "file.bin"))
 
-        try LocalAccountData.erase(vault: vault, cacheRoot: cacheRoot, sharedFiles: sharedFilesRoot, pending: s)
+        let diagRoot = FileManager.default.temporaryDirectory.appending(path: "ra-cq-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: diagRoot) }
+        let qualityFiles = ConnectionQualityFiles(directory: diagRoot)
+        try qualityFiles.save(Data("{\"v\":1,\"days\":[]}".utf8))
+
+        try LocalAccountData.erase(vault: vault, cacheRoot: cacheRoot, sharedFiles: sharedFilesRoot, pending: s, connQualityFiles: qualityFiles)
         #expect(!vault.hasPersistedState())
         #expect(!FileManager.default.fileExists(atPath: cacheRoot.path))
         #expect(!FileManager.default.fileExists(atPath: dir.path))
         #expect(!FileManager.default.fileExists(atPath: sharedFilesRoot.path))
+        #expect(!FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
 
-        // Re-erasing when cache, pending, and sharedFiles directories are already absent must succeed idempotently.
-        try LocalAccountData.erase(vault: vault, cacheRoot: cacheRoot, sharedFiles: sharedFilesRoot, pending: s)
+        // Re-erasing when cache, pending, sharedFiles, and connection-quality files are already absent must succeed idempotently.
+        try LocalAccountData.erase(vault: vault, cacheRoot: cacheRoot, sharedFiles: sharedFilesRoot, pending: s, connQualityFiles: qualityFiles)
     }
 }

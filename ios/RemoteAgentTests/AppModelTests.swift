@@ -232,7 +232,8 @@ final class Harness {
             vault: vault,
             cacheRoot: root.appending(path: "cache"),
             pending: pending,
-            sharedFileRoot: root.appending(path: "shared-files")
+            sharedFileRoot: root.appending(path: "shared-files"),
+            connQualityFiles: ConnectionQualityFiles(directory: root.appending(path: "diagnostics", directoryHint: .isDirectory))
         )
         parts.sharedFileQueue = SharedFileStorageQueue()
         parts.draftStorageQueue = DraftStorageQueue()
@@ -680,6 +681,9 @@ final class Harness {
             let oldExecutor = h.executor
             let cache = h.root.appending(path: "cache")
             #expect(FileManager.default.fileExists(atPath: cache.path))
+            let qualityFiles = ConnectionQualityFiles(directory: h.root.appending(path: "diagnostics", directoryHint: .isDirectory))
+            try qualityFiles.save(Data("{\"v\":1,\"days\":[]}".utf8))
+            #expect(FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
 
             phase.enter("resetLocalAccountAndLogout")
             await h.model.resetLocalAccountAndLogout()
@@ -694,6 +698,7 @@ final class Harness {
             #expect(try h.vault.read(.pendingKey) == nil)
             #expect(!FileManager.default.fileExists(atPath: cache.path))
             #expect(!FileManager.default.fileExists(atPath: h.root.appending(path: "pending").path))
+            #expect(!FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
             #expect(h.settings.settings == LocalSettings())
             #expect(h.defaults.object(forKey: AccountDefaults.key("home-scope")) == nil)
             #expect(h.defaults.string(forKey: "other") == "kept")

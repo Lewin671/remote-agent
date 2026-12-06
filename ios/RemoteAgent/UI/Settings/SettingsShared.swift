@@ -403,5 +403,36 @@ extension View {
                 ]
             }
         }
+
+        static var connectionQualityGroups: [PBDiagGroupView] {
+            func msg(_ key: String, _ args: [PBCoreTextArg] = []) -> PBCoreText {
+                .with { $0.key = key; $0.args = args }
+            }
+            func str(_ name: String, _ val: String) -> PBCoreTextArg {
+                .with { $0.name = name; $0.strValue = val }
+            }
+            func int(_ name: String, _ val: Int64) -> PBCoreTextArg {
+                .with { $0.name = name; $0.intValue = val }
+            }
+            func row(_ labelKey: String, _ value: PBCoreText) -> PBDiagRowView {
+                .with { $0.labelText = msg(labelKey); $0.valueText = value }
+            }
+            return [
+                .with {
+                    $0.titleText = msg("connection.quality_window", [int("days", 6)])
+                    $0.rows = [
+                        row("connection.quality_relay_drops", msg("connection.quality_drops_val", [int("count", 5), str("suspect", "1")])),
+                        row("connection.quality_relay_reasons", .with { $0.literal = "disconnected ×3, timeout ×2" }),
+                        row("connection.quality_relay_recovery", msg("connection.quality_count_hist", [str("count", "5"), str("lat", "0.5-1s / 2-5s / 3.8s")])),
+                        row("connection.quality_fg_resume", msg("connection.quality_fg_val", [str("total", "14"), str("instant", "8"), str("lat", "0.5-1s / 1-2s / 2.1s")])),
+                        row("connection.quality_net_recovery", msg("connection.quality_count_hist", [str("count", "6"), str("lat", "0.5-1s / 2-5s / 4.6s")])),
+                        row("connection.quality_direct_attempts", msg("connection.quality_direct_rate", [str("ratio", "18/24 (75%)"), str("lost", "2"), str("lat", "0.5-1s / 2-5s")])),
+                        row("connection.quality_direct_pairs", .with { $0.literal = "host_v6->host_v6 ×11, srflx_v4->host_v4 ×7" }),
+                        row("connection.quality_direct_fails", .with { $0.literal = "nat_ice ×4, ipv6_silent ×2" }),
+                        row("connection.quality_approval_routes", msg("connection.quality_approval_val", [str("total", "32"), str("dist", "19/12/0/1"), str("lat", "<=200ms / 0.5-1s")])),
+                    ]
+                }
+            ]
+        }
     }
 #endif

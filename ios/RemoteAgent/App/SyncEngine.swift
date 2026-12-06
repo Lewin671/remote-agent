@@ -55,6 +55,7 @@ struct AccountStorage: Sendable {
     var cacheRoot: URL
     var pending: PendingStore
     var sharedFileRoot: URL = SharedFileCenter.defaultRoot
+    var connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles()
 
     static func standard() -> AccountStorage {
         let cacheRoot = CipherStore.defaultRoot
@@ -65,7 +66,8 @@ struct AccountStorage: Sendable {
             vault: vault,
             cacheRoot: cacheRoot,
             pending: PendingStore(vault: vault),
-            sharedFileRoot: SharedFileCenter.defaultRoot
+            sharedFileRoot: SharedFileCenter.defaultRoot,
+            connQualityFiles: ConnectionQualityFiles()
         )
     }
 }

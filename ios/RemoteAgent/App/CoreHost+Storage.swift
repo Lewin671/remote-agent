@@ -2,6 +2,43 @@ import Foundation
 import RACore
 import RAProto
 
+/// Local-only connection quality JSON file in `Library/Application Support/Diagnostics/connection-quality.json`,
+/// sharing the diagnostics directory and privacy/backup attributes with `ChatStallFiles`.
+struct ConnectionQualityFiles: Sendable {
+    static let fileName = "connection-quality.json"
+    let directory: URL
+    var fileURL: URL { directory.appendingPathComponent(Self.fileName, isDirectory: false) }
+
+    init(directory: URL = ChatStallFiles().directory) {
+        self.directory = directory
+    }
+
+    func load() -> Data {
+        (try? Data(contentsOf: fileURL)) ?? Data()
+    }
+
+    func save(_ payload: Data) throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+        var excludedDir = directory
+        var resources = URLResourceValues()
+        resources.isExcludedFromBackup = true
+        try excludedDir.setResourceValues(resources)
+        #if os(iOS)
+        try manager.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: directory.path)
+        try payload.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        #else
+        try payload.write(to: fileURL, options: .atomic)
+        #endif
+        var excludedFile = fileURL
+        try excludedFile.setResourceValues(resources)
+    }
+
+    func delete() throws {
+        try removeItemIfPresent(at: fileURL)
+    }
+}
+
 struct ScopeDefaults: @unchecked Sendable {
     let raw: UserDefaults
     let scope: [String]
@@ -902,9 +939,24 @@ extension CoreHost {
             return true
 
         case .connectionQualityStore(let req):
-            // Batch 1 placeholder: op 1=LOAD replies empty so Core completes hydration; real persistence lands in Batch 2c.
-            if req.op == 1 && !closed {
-                await dispatch { $0.settings.connectionQualityLoaded = PBConnectionQualityLoadedEvent() }
+            switch req.op {
+            case 1:
+                let payload = demoMode ? Data() : connQualityFiles.load()
+                if !closed {
+                    await dispatch {
+                        $0.settings.connectionQualityLoaded = .with { $0.payload = payload }
+                    }
+                }
+            case 2:
+                if !demoMode {
+                    try? connQualityFiles.save(req.payload)
+                }
+            case 3:
+                if !demoMode {
+                    try? connQualityFiles.delete()
+                }
+            default:
+                break
             }
             return true
 

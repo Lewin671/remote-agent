@@ -20,7 +20,12 @@ import RAProto
         parts.defaults = defaults
         parts.allowPlainHttp = true
         parts.clearNotifications = {}
-        parts.storage = AccountStorage(vault: vault, cacheRoot: root.appendingPathComponent("cache"), pending: PendingStore(directory: root.appendingPathComponent("pending"), vault: vault))
+        parts.storage = AccountStorage(
+            vault: vault,
+            cacheRoot: root.appendingPathComponent("cache"),
+            pending: PendingStore(directory: root.appendingPathComponent("pending"), vault: vault),
+            connQualityFiles: ConnectionQualityFiles(directory: root.appendingPathComponent("diagnostics", isDirectory: true))
+        )
         return parts
     }
 

@@ -1019,14 +1019,21 @@ struct PendingScope: Sendable {
     }
 }
 
-/// Logging out: keys go first, then cache, pending store, and shared files.
+/// Logging out: keys go first, then cache, pending store, shared files, and local connection quality records.
 enum LocalAccountData {
-    static func erase(vault: Vault = Vault(), cacheRoot: URL = CipherStore.defaultRoot, sharedFiles: URL = SharedFileCenter.defaultRoot, pending: PendingStore) throws {
+    static func erase(
+        vault: Vault = Vault(),
+        cacheRoot: URL = CipherStore.defaultRoot,
+        sharedFiles: URL = SharedFileCenter.defaultRoot,
+        pending: PendingStore,
+        connQualityFiles: ConnectionQualityFiles = ConnectionQualityFiles()
+    ) throws {
         try vault.clear()
         try everyStep([
             { try CipherStore.eraseAll(root: cacheRoot) },
             { try pending.clearAll() },
             { try removeItemIfPresent(at: sharedFiles) },
+            { try connQualityFiles.delete() },
         ])
     }
 }
