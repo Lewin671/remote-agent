@@ -3676,3 +3676,258 @@ func TestStreamOpenTimeoutClosesHangingLegAndReconnectNowReplaces(t *testing.T) 
 		t.Fatalf("expected connected after StreamReady on leg3, got conn=%v live=%v", e.w.World.Connection, e.w.LivePushConnected)
 	}
 }
+
+// Regression guard (#2): prevents a removed device from spin-reconnecting against the relay,
+// ensures foreground/reconnect/network churn keep it stopped, and verifies explicit RETRY_LOGIN
+// recovers once re-enrolled or returns to Removed=true if still rejected.
+func TestRemovedDeviceStopsReconnectingAndRetryLoginRecovers(t *testing.T) {
+	driveLoginAttempt := func(
+		t *testing.T,
+		e *Engine,
+		actor syncTestActor,
+		now int64,
+		initEffs []*corev1.Effect,
+		accept bool,
+	) StepResult {
+		t.Helper()
+		chal := testrelay.FindRelayRpc(initEffs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE)
+		if chal == nil {
+			t.Fatalf("expected GET_CHALLENGE RelayRpc, got effects=%+v", initEffs)
+		}
+		_, cr := e.HandleEvent(&corev1.Event{
+			NowMs: now + 10,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: &corev1.RelayRpcResultEvent{
+					OpId:          chal.OpId,
+					ResponseBytes: testrelay.MarshalStd(&v1.GetChallengeResponse{Challenge: bytes.Repeat([]byte{0x23}, 32)}),
+				},
+			}}},
+		})
+		var ks *corev1.SecurityKeySignEffect
+		for _, ef := range cr.Effects {
+			if s := ef.GetSecurity().GetSecurityKeySign(); s != nil {
+				ks = s
+			}
+		}
+		if ks == nil {
+			t.Fatalf("expected SecurityKeySignEffect after challenge, got %+v", cr.Effects)
+		}
+		_, sr := e.HandleEvent(&corev1.Event{
+			NowMs: now + 15,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityKeySigned{
+				SecurityKeySigned: &corev1.SecurityKeySignedEvent{
+					OpId:      ks.OpId,
+					Signature: ed25519.Sign(actor.ed, ks.Message),
+				},
+			}}},
+		})
+		login := testrelay.FindRelayRpc(sr.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN)
+		if login == nil {
+			t.Fatalf("expected LOGIN RelayRpc after signing challenge, got %+v", sr.Effects)
+		}
+		var resultEv *corev1.RelayRpcResultEvent
+		if accept {
+			resultEv = &corev1.RelayRpcResultEvent{
+				OpId: login.OpId,
+				ResponseBytes: testrelay.MarshalStd(&v1.LoginResponse{
+					Token:     "tok-restored",
+					ExpiresMs: now + 7*86_400_000,
+				}),
+			}
+		} else {
+			resultEv = testrelay.ConnectErrorResult(login.OpId, security.ConnectCodePermissionDenied, "device removed")
+		}
+		_, out := e.HandleEvent(&corev1.Event{
+			NowMs: now + 20,
+			Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+				RelayRpcResult: resultEv,
+			}}},
+		})
+		return out
+	}
+
+	bootWithoutToken := func(t *testing.T, seed byte, now int64) (*Engine, syncTestActor, StepResult) {
+		t.Helper()
+		e := NewEngine()
+		actor := newSyncTestActor(t, seed)
+		e.HandleEvent(&corev1.Event{
+			NowMs: now,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+				SecurityConfig: &corev1.SecurityConfigEvent{Account: actor.id, DeviceId: actor.id, Server: "https://relay.example.com"},
+			}}},
+		})
+		ids, fs := seedEntropy(16)
+		_, startRes := e.HandleEvent(&corev1.Event{
+			NowMs:      now,
+			MonoMs:     1_000,
+			RandomIds:  ids,
+			UnitFloats: fs,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+			}}},
+		})
+		var bootOp uint64
+		for _, ef := range startRes.Effects {
+			if st := ef.GetSecurity().GetSecurityStorage(); st != nil && st.Op == corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP {
+				bootOp = st.OpId
+			}
+		}
+		_, bootRes := e.HandleEvent(&corev1.Event{
+			NowMs: now + 5,
+			Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+				SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: bootOp},
+			}}},
+		})
+		return e, actor, bootRes
+	}
+
+	assertNoAuthOrStream := func(t *testing.T, label string, effs []*corev1.Effect) {
+		t.Helper()
+		for _, ef := range effs {
+			if r := ef.GetTransport().GetRelayRpc(); r != nil &&
+				(r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_CHALLENGE || r.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LOGIN) {
+				t.Fatalf("%s must not issue auth RPC while removed: %+v", label, r)
+			}
+			if ef.GetTransport().GetOpenStream() != nil {
+				t.Fatalf("%s must not open stream while removed", label)
+			}
+			if st := ef.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_RECONNECT {
+				t.Fatalf("%s must not schedule reconnect timer while removed: %+v", label, st)
+			}
+		}
+	}
+
+	t.Run("single_denial_retries_with_fresh_challenge_and_opens_stream", func(t *testing.T) {
+		now := int64(1_791_078_300_000)
+		e, actor, bootRes := bootWithoutToken(t, 61, now)
+		// First PermissionDenied alone is treated as a stale/forgotten challenge: retry once.
+		res1 := driveLoginAttempt(t, e, actor, now+10, bootRes.Effects, false)
+		if e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatal("single PermissionDenied must not mark device removed")
+		}
+		res2 := driveLoginAttempt(t, e, actor, now+40, res1.Effects, true)
+		var opened bool
+		for _, ef := range res2.Effects {
+			if ef.GetTransport().GetOpenStream() != nil {
+				opened = true
+			}
+		}
+		if !opened || e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatalf("expected OpenStream and Removed=false after second attempt succeeds, opened=%v removed=%v",
+				opened, e.BuildSyncState(SyncStateOpts{}).Removed)
+		}
+	})
+
+	t.Run("double_denial_stops_reconnecting_and_retry_login_recovers", func(t *testing.T) {
+		now := int64(1_791_078_400_000)
+		mono := int64(1_000)
+		e, actor, bootRes := bootWithoutToken(t, 62, now)
+
+		res1 := driveLoginAttempt(t, e, actor, now+10, bootRes.Effects, false)
+		res2 := driveLoginAttempt(t, e, actor, now+40, res1.Effects, false)
+		assertNoAuthOrStream(t, "double_denial", res2.Effects)
+
+		st := e.BuildSyncState(SyncStateOpts{})
+		if !st.Removed || e.w.World.Connection != lists.ConnOffline || e.w.ConnectionReason.Kind != world.ReasonDeviceUnrecognized {
+			t.Fatalf("expected Removed=true, ConnOffline, ReasonDeviceUnrecognized; got removed=%v conn=%v reason=%+v",
+				st.Removed, e.w.World.Connection, e.w.ConnectionReason)
+		}
+		if e.isTimerActive(corev1.TimerKind_TIMER_KIND_RECONNECT, "") || e.isTimerActive(corev1.TimerKind_TIMER_KIND_LINK_GRACE, "") {
+			t.Fatal("removed device must not keep reconnect or link-grace timers active")
+		}
+
+		// Background -> Foreground must keep Removed=true and emit no login/stream/reconnect.
+		_, bgRes := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 100,
+			MonoMs: mono + 100,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_BACKGROUND},
+			}}},
+		})
+		assertNoAuthOrStream(t, "background", bgRes.Effects)
+		_, fgRes := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 200,
+			MonoMs: mono + 200,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_FOREGROUND},
+			}}},
+		})
+		assertNoAuthOrStream(t, "foreground", fgRes.Effects)
+		if !e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatal("FOREGROUND must preserve Removed=true")
+		}
+
+		// RECONNECT_NOW must also be ignored while Removed=true.
+		_, rnRes := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 300,
+			MonoMs: mono + 300,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RECONNECT_NOW},
+			}}},
+		})
+		assertNoAuthOrStream(t, "reconnect_now", rnRes.Effects)
+		if !e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatal("RECONNECT_NOW must preserve Removed=true")
+		}
+
+		// Network drop + return must keep Removed=true and emit zero login/stream attempts.
+		_, netDown := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 400,
+			MonoMs: mono + 400,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Available: false, Signature: "n1"},
+			}}},
+		})
+		assertNoAuthOrStream(t, "network_down", netDown.Effects)
+		_, netUp := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 500,
+			MonoMs: mono + 500,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_NetworkChanged{
+				NetworkChanged: &corev1.NetworkChangedEvent{Available: true, Signature: "n2"},
+			}}},
+		})
+		assertNoAuthOrStream(t, "network_up", netUp.Effects)
+		if !e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatal("NetworkChanged must preserve Removed=true")
+		}
+
+		// Explicit RETRY_LOGIN clears Removed while trying, and returns to Removed=true if still rejected.
+		_, retry1 := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 2_000,
+			MonoMs: mono + 2_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RETRY_LOGIN},
+			}}},
+		})
+		if e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatal("RETRY_LOGIN must clear Removed while login attempt is in flight")
+		}
+		rej1 := driveLoginAttempt(t, e, actor, now+2_010, retry1.Effects, false)
+		rej2 := driveLoginAttempt(t, e, actor, now+2_040, rej1.Effects, false)
+		assertNoAuthOrStream(t, "retry_login_rejected", rej2.Effects)
+		if !e.BuildSyncState(SyncStateOpts{}).Removed || e.w.World.Connection != lists.ConnOffline {
+			t.Fatalf("rejected RETRY_LOGIN must return to Removed=true/Offline, got removed=%v conn=%v",
+				e.BuildSyncState(SyncStateOpts{}).Removed, e.w.World.Connection)
+		}
+
+		// Explicit RETRY_LOGIN after device is restored on server succeeds and opens a stream.
+		_, retry2 := e.HandleEvent(&corev1.Event{
+			NowMs:  now + 5_000,
+			MonoMs: mono + 5_000,
+			Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_RETRY_LOGIN},
+			}}},
+		})
+		okRes := driveLoginAttempt(t, e, actor, now+5_010, retry2.Effects, true)
+		var opened bool
+		for _, ef := range okRes.Effects {
+			if ef.GetTransport().GetOpenStream() != nil {
+				opened = true
+			}
+		}
+		if !opened || e.BuildSyncState(SyncStateOpts{}).Removed {
+			t.Fatalf("accepted RETRY_LOGIN must open stream with Removed=false, opened=%v removed=%v",
+				opened, e.BuildSyncState(SyncStateOpts{}).Removed)
+		}
+	})
+}

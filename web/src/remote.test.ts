@@ -1,9 +1,8 @@
 import { create, toBinary } from "@bufbuild/protobuf";
-import { Code, ConnectError } from "./test/remote-fixture";
 import { afterEach, expect, it, vi } from "vitest";
 import { newRequestID } from "./crypto";
 import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
-import { readyStreamFrame, SyntheticRemote, remoteConnState } from "./test/remote-fixture";
+import { readyStreamFrame, SyntheticRemote } from "./test/remote-fixture";
 import { deferred, waitForScreen } from "./test/wait";
 const liveFixtures: SyntheticRemote[] = [];
 async function probe() {
@@ -16,81 +15,6 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-it("stops and says so once the server no longer knows this device", async () => {
-  const calls: string[] = [];
-  let denied = 1;
-  const loginWaiters: Array<{ target: number; resolve: () => void }> = [];
-  const waitForLogins = (count: number) => {
-    if (calls.filter((c) => c === "Login").length >= count) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      loginWaiters.push({ target: count, resolve });
-    });
-  };
-  vi.stubGlobal(
-    "WebSocket",
-    class {
-      close() {}
-    },
-  );
-  const installAuth = (target: SyntheticRemote) => {
-    (target as unknown as { api: object }).api = {
-      getChallenge: async () => {
-        calls.push("GetChallenge");
-        return { challenge: new Uint8Array(32) };
-      },
-      login: async () => {
-        calls.push("Login");
-        const loginCount = calls.filter((c) => c === "Login").length;
-        for (let i = loginWaiters.length - 1; i >= 0; i--) {
-          if (loginCount >= loginWaiters[i]!.target) {
-            loginWaiters.splice(i, 1)[0]!.resolve();
-          }
-        }
-        if (denied-- > 0) throw new ConnectError("login failed", Code.PermissionDenied);
-        return { token: "t", expiresMs: BigInt(Date.now() + 7 * 86_400_000) };
-      },
-    };
-  };
-  try {
-    // One denial alone is a challenge the server forgot: the next login works.
-    const r = await probe();
-    installAuth(r);
-    r.start();
-    await waitForLogins(2);
-    expect(calls.filter((c) => c === "Login")).toHaveLength(2);
-    expect(r.removed).toBe(false);
-    r.stop();
-
-    // Denied a fresh challenge too: removed, and it stops asking.
-    denied = 2;
-    calls.length = 0;
-    const gone = await probe();
-    const { getCoreHost } = await import("./core/host");
-    installAuth(gone);
-    gone.start();
-    await waitForScreen(getCoreHost(gone), ScreenTarget.CONNECTION, () => gone.removed);
-    expect(remoteConnState(gone)).toBe("offline");
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
-    try {
-      gone.start();
-      await vi.advanceTimersByTimeAsync(5_000);
-      expect(calls.filter((c) => c === "Login")).toHaveLength(2);
-    } finally {
-      vi.useRealTimers();
-    }
-
-    // Asked to try again after joining was restored on the server.
-    getCoreHost(gone).retryLogin();
-    await waitForLogins(3);
-    await waitForScreen(getCoreHost(gone), ScreenTarget.CONNECTION, () => !gone.removed);
-    expect(calls.filter((c) => c === "Login")).toHaveLength(3);
-    expect(gone.removed).toBe(false);
-    gone.stop();
-  } finally {
-    vi.unstubAllGlobals();
-  }
 });
 
 it("reports an unreadable prefs object and allows a fresh read retry", async () => {

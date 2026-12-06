@@ -65,19 +65,9 @@ class RemoteTest {
     private fun agent(t: String) =
         Event.newBuilder().setAgentMessage(AgentMessage.newBuilder().setText(t))
 
-    private suspend fun client(
-        cache: CipherCache? = null,
-        frameQueue: Int = 1024,
-        httpClient: okhttp3.OkHttpClient = http,
-    ): Remote {
+    private suspend fun client(cache: CipherCache? = null): Remote {
         val acct = approvedClient(daemon.phone, http)
-        val r =
-            fixtureRemote(
-                acct,
-                httpClient,
-                cache,
-                frameQueue = frameQueue,
-            )
+        val r = fixtureRemote(acct, http, cache)
         closers += AutoCloseable { r.close() }
         return r
     }
@@ -121,68 +111,6 @@ class RemoteTest {
         get() = coreHost.connectionView.value
     private val io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.isOnline: Boolean
         get() = connected
-    private val io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.isOffline: Boolean
-        get() = state == io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_OFFLINE
-
-    @Test
-    fun aRemovedClientLearnsItAndStopsConnecting() =
-        runBlocking<Unit> {
-            val holdRetryLogin = java.util.concurrent.atomic.AtomicBoolean(false)
-            val watchStartLogin = java.util.concurrent.atomic.AtomicBoolean(false)
-            val startLoginSeen = CompletableDeferred<Unit>()
-            val retryEntered = CompletableDeferred<Unit>()
-            val retryRelease = java.util.concurrent.CountDownLatch(1)
-            val gatedHttp =
-                http
-                    .newBuilder()
-                    .addInterceptor { chain ->
-                        val path = chain.request().url.encodedPath
-                        if (path.endsWith("/Login") && watchStartLogin.get()) {
-                            startLoginSeen.complete(Unit)
-                        }
-                        if (path.endsWith("/GetChallenge") &&
-                            holdRetryLogin.compareAndSet(true, false)
-                        ) {
-                            retryEntered.complete(Unit)
-                            retryRelease.await()
-                        }
-                        chain.proceed(chain.request())
-                    }
-                    .build()
-            val r = client(httpClient = gatedHttp)
-            val other = client()
-            try {
-                r.start()
-                other.start()
-                combine(r.coreHost.connectionView, r.coreHost.devicesView) { conn, devs ->
-                    conn.isOnline && devs.clientsList.any { it.deviceId == r.account.deviceId }
-                }.first { it }
-                combine(other.coreHost.connectionView, other.coreHost.devicesView) { conn, devs ->
-                    conn.isOnline && devs.clientsList.any { it.deviceId == r.account.deviceId }
-                }.first { it }
-                other.refreshDevices()
-                removeAsAuthority(daemon.phone, r.account.deviceId, http)
-                val st = r.coreHost.connectionView.first { it.removed }
-                assertTrue(st.isOffline)
-                // It stays put rather than reconnecting, also when asked to start.
-                watchStartLogin.set(true)
-                r.start()
-                startLoginSeen.await()
-                r.coreHost.connectionView.first { it.removed && it.isOffline }
-                assertTrue(r.conn.removed)
-                assertTrue(r.conn.isOffline)
-                // Asked to try again, hold the retry login RPC so trying=!removed is observed
-                // before the conflated StateFlow returns to removed=true on rejection.
-                holdRetryLogin.set(true)
-                r.retryLogin()
-                retryEntered.await()
-                r.coreHost.connectionView.first { !it.removed }
-                retryRelease.countDown()
-                r.coreHost.connectionView.first { it.removed }
-            } finally {
-                retryRelease.countDown()
-            }
-        }
 
     @Test
     fun initialSyncOver4096EventsNeverDropsCacheWrites() =
