@@ -33,14 +33,6 @@ import { ManagePage } from "./Projects";
 const syncDemo = (r: DemoRemote) => {
   (r as unknown as { syncDemoToCore(): void }).syncDemoToCore();
 };
-const setDemoOnline = (r: DemoRemote, id: string, online: boolean) => {
-  const demo = r as unknown as { demoMachines: Map<string, import("../test/remote-fixture").TestMachineView> };
-  const dm = demo.demoMachines.get(id);
-  if (dm) dm.online = online;
-  const rm = demoMachines(r).get(id);
-  if (rm) rm.online = online;
-  syncDemo(r);
-};
 const updateDemoMachine = (r: DemoRemote, id: string, fn: (m: import("../test/remote-fixture").TestMachineView) => void) => {
   const demo = r as unknown as { demoMachines: Map<string, import("../test/remote-fixture").TestMachineView> };
   const dm = demo.demoMachines.get(id);
@@ -609,35 +601,6 @@ it("replaces the new-task page in the history with the session it started", asyn
   expect(go).toHaveBeenCalledWith(expect.stringMatching(/^s\//), true);
 });
 
-it("never sends one project's unknown start from another project's box", async () => {
-  const r = demo();
-  const sent: { cwd?: string; prompt?: string; requestId?: string }[] = [];
-  r.machineCommand = async (_m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-    if (cmd?.case === "createSession") {
-      sent.push({ cwd: cmd.value.cwd, prompt: cmd.value.prompt, requestId: slot?.requestId });
-      throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-    }
-    throw new CommandError("unavailable", "no");
-  };
-  const core = getCoreHost(r);
-  mount(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} />);
-  await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "在 foo 里做");
-  await act(async () => { sendButton()!.click(); });
-  await waitForDom(() => expect(core.viewNewSession("/Users/me/Code/foo").frozen).toBe(true));
-  act(() => root!.render(<NewBox remote={r} projectKey="/Users/me/Code/shop" go={() => undefined} />));
-  expect(core.viewNewSession("/Users/me/Code/shop").frozen).toBe(false);
-  await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "在 shop 里做");
-  await act(async () => { sendButton()!.click(); });
-  await waitForDom(() => expect(sent).toHaveLength(2));
-  expect(sent[1]).toMatchObject({ cwd: "/Users/me/Code/shop", prompt: message("new_session.location", {"project":" shop 里做"}) });
-  expect(sent[1].requestId).not.toBe(sent[0].requestId);
-  // Back in foo, the unknown start is still the one retried.
-  act(() => root!.render(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} />));
-  await act(async () => { sendButton()!.click(); });
-  await waitForDom(() => expect(sent).toHaveLength(3));
-  expect(sent[2]).toEqual(sent[0]);
-});
-
 it("shows an approval's whole command before its description in the dock", async () => {
   const r = createDemo(new URLSearchParams("longcmd=1"));
   r.start();
@@ -764,104 +727,6 @@ it("keeps the message being typed when a page opens and closes", async () => {
   expect(input().value).toBe("顺便看下 lint");
 });
 
-it("does not start an empty session when 重试 is tapped after the text was cleared", async () => {
-  const r = demo();
-  const sent: string[] = [];
-  r.machineCommand = async (_m: string, cmd: CommandKind): Promise<CommandResult> => {
-    if (cmd?.case === "createSession") sent.push(cmd.value.prompt ?? "");
-    throw new CommandError("unavailable", "MacBook 没有回应");
-  };
-  mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-  const input = () => host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!;
-  const write = (text: string) =>
-    act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input(), text);
-      input().dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  await write("加限流");
-  await click(sendButton());
-  await waitForDom(() => expect(host.textContent).toContain("启动失败"));
-  expect(sent).toEqual(["加限流"]);
-  // The send button is disabled now; the banner's 重试 is held to the same rule.
-  await write("");
-  expect(sendButton()?.disabled).toBe(true);
-  await click(button(message("common.retry", {}, "zh-CN")));
-  await act(async () => undefined);
-  expect(sent).toEqual(["加限流"]);
-});
-
-it("never renews a session start of unknown outcome, even once it expired", async () => {
-  const realNow = Date.now;
-  let clockOffset = 0;
-  const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => realNow() + clockOffset);
-  try {
-    const r = demo();
-    const sent: string[] = [];
-    let attempt = 0;
-    const real = r.machineCommand.bind(r);
-    r.machineCommand = async (m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-      if (cmd?.case === "createSession") {
-        attempt++;
-        sent.push(slot!.requestId);
-        if (attempt === 1) throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-        if (attempt === 2) {
-          clockOffset = 400_000;
-          throw new CommandError("path_changed", "expired");
-        }
-        throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-      }
-      return real(m, cmd, slot);
-    };
-    mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-    const input = () => host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!;
-    await act(async () => {
-      const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
-      set.call(input(), "加限流");
-      input().dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    await click(sendButton());
-    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toHaveLength(2));
-    // Retried as the same request; then its recovery deadline has passed.
-    expect(sent[1]).toBe(sent[0]);
-    await waitForDom(() =>
-      expect(host.textContent).toContain(message("new_session.expired_start_prompt", { prompt: "加限流" }, "zh-CN")),
-    );
-    expect(sendButton()?.disabled).toBe(true);
-    expect(sent).toHaveLength(2);
-    // Only giving it up allows a new start, under a new request ID.
-    await click(button(message("new_session.abandon_start", {}, "zh-CN")));
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toHaveLength(3));
-    expect(sent[2]).not.toBe(sent[0]);
-  } finally {
-    nowSpy.mockRestore();
-  }
-});
-
-it("abandons a frozen unexpired start and gives the next request a new ID", async () => {
-  const r = demo();
-  const sent: string[] = [];
-  r.machineCommand = async (_m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-    if (cmd?.case === "createSession") sent.push(slot!.requestId);
-    throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-  };
-  mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-  const input = host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "加限流");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await click(sendButton());
-  await waitForDom(() => expect(button(message("new_session.abandon_start", {}, "zh-CN"))).toBeTruthy());
-  expect(sendButton()?.disabled).toBe(false);
-  await click(button(message("new_session.abandon_start", {}, "zh-CN")));
-  await click(sendButton());
-  await waitForDom(() => expect(sent).toHaveLength(2));
-  expect(sent[1]).not.toBe(sent[0]);
-});
-
 it("keeps an answer of unknown outcome unknown when its retry comes back expired", async () => {
   const r = demo();
   const slots: string[] = [];
@@ -911,69 +776,6 @@ it("keeps an answer of unknown outcome unknown when its retry finds the machine 
 });
 
 describe("an unknown session start", () => {
-  function setup(outcomes: (CommandError | "wait")[]) {
-    const r = demo();
-    const sent: { id: string; prompt: string; agent: number }[] = [];
-    let release: (() => void) | undefined;
-    r.machineCommand = async (_m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-      if (cmd?.case !== "createSession") throw new CommandError("unavailable", "no");
-      sent.push({ id: slot!.requestId, prompt: cmd.value.prompt ?? "", agent: cmd.value.agent ?? 0 });
-      const o = outcomes.shift() ?? new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-      if (o === "wait") {
-        await new Promise<void>((res) => (release = res));
-        throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-      }
-      throw o;
-    };
-    mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-    const type = async (value: string) =>
-      act(async () => {
-        const input = host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!;
-        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, value);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-    const send = async (n: number) => {
-      await click(sendButton());
-      await waitForDom(() => expect(sent).toHaveLength(n));
-      await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
-    };
-    return { r, sent, type, send, release: () => release?.() };
-  }
-
-  it("is retried as the same request when only whitespace changed", async () => {
-    const t = setup([]);
-    await t.type("加限流");
-    await t.send(1);
-    await t.type("加限流 ");
-    await t.send(2);
-    expect(t.sent[1].id).toBe(t.sent[0].id);
-  });
-
-  it("is not given up by typing while it is on its way", async () => {
-    const t = setup(["wait"]);
-    await t.type("加限流");
-    await click(sendButton());
-    await waitForDom(() => expect(t.sent).toHaveLength(1));
-    await t.type("加限流\n");
-    await act(async () => t.release());
-    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
-    await t.send(2);
-    expect(t.sent[1].id).toBe(t.sent[0].id);
-  });
-
-  it("stays the same start while the page's settings follow another session", async () => {
-    const t = setup([]);
-    await t.type("加限流");
-    await t.send(1);
-    // The Claude Code session becomes the project's latest meanwhile.
-    act(() => {
-      demoSessions(t.r).get("s-claude")!.updatedMs = BigInt(Date.now() + 60_000);
-      (t.r as unknown as { changed(): void }).changed();
-    });
-    await t.send(2);
-    expect(t.sent[1]).toEqual(t.sent[0]);
-  });
-
   it("gives way to a different start, even once it expired", async () => {
     const baseNow = Date.now();
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(baseNow);
@@ -1035,60 +837,6 @@ describe("an unknown session start, after leaving its page and coming back", () 
     host.remove();
   };
 
-  it("is retried on the machine and with the images it was sent with (review r2)", async () => {
-    const r = demo();
-    r.prepareImageOverride = async () => ({
-      bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-      format: "png" as const,
-      width: 1,
-      height: 1,
-      thumbBytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-    });
-    const uploads: string[] = [];
-    const sent: { machine: string; id: string; prompt?: string; imageIds?: string[] }[] = [];
-    r.machineCommand = async (m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-      if (cmd?.case === "commitBlobWrite") {
-        uploads.push(m);
-      }
-      if (cmd?.case === "createSession") {
-        sent.push({ machine: m, id: slot!.requestId, prompt: cmd.value.prompt, imageIds: cmd.value.imageIds });
-        throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-      }
-      return DemoRemote.prototype.machineCommand.call(r, m, cmd);
-    };
-    // The project's own machine is offline: this start goes to another.
-    setDemoOnline(r, "mac", false);
-    mount(page(r));
-    await click(button(message("new_session.change_machine", {}, "zh-CN")));
-    await click([...document.querySelectorAll<HTMLButtonElement>(".sheet button")].find((b) => b.textContent?.includes("iMac")));
-    if (document.querySelector(".sheet")) await click(button(message("common.done", {}, "zh-CN"), document));
-    await act(async () => {
-      const file = host.querySelector<HTMLInputElement>("input[type=file]")!;
-      Object.defineProperty(file, "files", { value: [new File(["x"], "a.png", { type: "image/png" })], configurable: true });
-      file.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await type("看这张图");
-    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
-    await click(sendButton());
-    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({ machine: "imac", prompt: "看这张图" });
-    expect(sent[0].imageIds).toHaveLength(1);
-    // The page is left; the project's own machine comes back meanwhile.
-    leave();
-    setDemoOnline(r, "mac", true);
-    mount(page(r));
-    await act(async () => undefined);
-    // The page shows the start that is pending: its message, its machine, its image as uploaded.
-    expect(input().value).toBe("看这张图");
-    expect(host.querySelector(".tok.m")!.textContent).toContain("iMac");
-    expect(host.querySelectorAll(".att-tray .pic").length).toBe(1);
-    expect(uploads).toEqual(["imac"]);
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toHaveLength(2));
-    expect(sent[1]).toEqual(sent[0]);
-  });
-
   it("stays on its way, and nothing else is started in its place (review r2)", async () => {
     const r = demo();
     const sent: { id: string; prompt?: string }[] = [];
@@ -1128,55 +876,6 @@ describe("an unknown session start, after leaving its page and coming back", () 
     await click(sendButton());
     await waitForDom(() => expect(sent).toHaveLength(3));
     expect(sent[2]).toEqual(sent[1]);
-  });
-
-  it("keeps what was chosen for the next message once its session has started", async () => {
-    const r = demo();
-    const sent: { machine: string; prompt?: string }[] = [];
-    let answer!: () => void;
-    r.machineCommand = async (m: string, cmd: CommandKind): Promise<CommandResult> => {
-      if (cmd?.case === "createSession") {
-        sent.push({ machine: m, prompt: cmd.value.prompt });
-        if (sent.length === 1) await new Promise<void>((resolve) => (answer = resolve));
-      }
-      return DemoRemote.prototype.machineCommand.call(r, m, cmd);
-    };
-    const before = demoSessions(r).size;
-    mount(page(r));
-    await type("加限流");
-    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toEqual([{ machine: "mac", prompt: "加限流" }]));
-    // Left and reopened while the request is on its way; its machine goes
-    // offline, and the next message is given another one, for this once.
-    leave();
-    setDemoOnline(r, "mac", false);
-    mount(page(r));
-    await type("给登录接口加限流");
-    const useImac = [...host.querySelectorAll<HTMLButtonElement>(".offline-draft .mi")].find((b) =>
-      b.textContent?.includes("iMac"),
-    );
-    if (useImac) {
-      await click(useImac);
-    } else {
-      await click(button(message("new_session.change_machine", {}, "zh-CN")));
-      await click([...document.querySelectorAll<HTMLButtonElement>(".sheet button")].find((b) => b.textContent?.includes("iMac")));
-      if (document.querySelector(".sheet")) await click(button(message("common.done", {}, "zh-CN"), document));
-    }
-    expect(host.querySelector(".tok.m")!.textContent).toContain("iMac");
-    // The first session starts, its machine back meanwhile.
-    setDemoOnline(r, "mac", true);
-    await act(async () => answer());
-    await waitForDom(() => expect(demoSessions(r).size).toBe(before + 1));
-    // The next message is still there, and still goes where it was told to.
-    expect(input().value).toBe("给登录接口加限流");
-    expect(host.querySelector(".tok.m")!.textContent).toContain("iMac");
-    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toHaveLength(2));
-    expect(sent[1]).toEqual({ machine: "imac", prompt: "给登录接口加限流" });
-    await waitForDom(() => expect(demoSessions(r).size).toBe(before + 2));
-    expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config?.machineId).toBe("imac");
   });
 });
 
@@ -1871,35 +1570,6 @@ it("lists installed CLIs in machine picker subtitles and explains fallback when 
   expect(vpsBtn?.querySelector(".md")?.textContent).toBe(message("common.online", {}, "zh-CN"));
 });
 
-it("retries a start with a launch override whose reply was lost as the same request (review W1)", async () => {
-  const r = demo();
-  const sent: { id: string; model?: string }[] = [];
-  r.machineCommand = async (m: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-    if (cmd?.case === "createSession") {
-      sent.push({ id: slot!.requestId, model: cmd.value.model });
-      throw new CommandError("unknown_outcome", "连接超时", false, false, "unknown");
-    }
-    return DemoRemote.prototype.machineCommand.call(r, m, cmd);
-  };
-  mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-  // A launch override chosen by the user, mode left to the default.
-  await fromMenu("新会话设置");
-  await act(async () => { await r.listModels("mac", Agent.CODEX); });
-  await click(button("GPT-6-Sol"));
-  await click(button(message("common.done", {}, "zh-CN")));
-  await act(async () => {
-    const input = host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!;
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "加限流");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await click(sendButton());
-  await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
-  await click(sendButton());
-  await waitForDom(() => expect(sent).toHaveLength(2));
-  expect(sent[1]).toEqual(sent[0]);
-  expect(sent[0].model).toBeTruthy();
-});
-
 it("keeps the wide home default project across background uploads before a draft starts", async () => {
   const r = demo();
   mount(<WideHome remote={r} go={() => undefined} />);
@@ -2497,42 +2167,6 @@ it("keeps task-owned approvals in attention and counts while omitting idle task 
  syncDemo(r);
  expect(sub()).not.toContain(message("projects.pending_count", {"count":1}, "zh-CN"));
  expect(todoList(r).map(s=>s.id)).not.toContain(s.id);
-});
-
-it("creates a session with files-only and retains file IDs for an unknown retry", async () => {
-  const r = demo(); const machine = demoMachines(r).get("mac") ?? [...demoMachines(r).values()].find((m) => m.meta?.capabilities?.imageUpload)!;
-  updateDemoMachine(r, machine.id, (m) => { m.meta!.capabilities!.fileUpload = true; });
-  r.prepareImageOverride = async () => ({
-    bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-    format: "png" as const,
-    width: 1,
-    height: 1,
-    thumbBytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]),
-  });
-  const calls: { cmd: CommandKind; slot?: RequestSlot }[] = [];
-  const real = r.machineCommand.bind(r);
-  r.machineCommand = async (m: string, cmd: CommandKind, slot?: RequestSlot) => {
-    if (cmd?.case !== "createSession") return real(m, cmd);
-    calls.push({ cmd, slot });
-    if (calls.length === 1) throw new CommandError("unknown_outcome", "连接中断", false, false, "unknown");
-    return create(CommandResultSchema, { kind: { case: "createSession", value: { session: { id: "new-files" } } } });
-  };
-  // The default demo project selects the image-capable machine.
-  const go = vi.fn();
-  mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={go} onBack={() => undefined} />);
-  await act(async () => { await getCoreHost(r).attachments.whenIdle(); });
-  const picker = host.querySelector<HTMLInputElement>('input[type=file]:not([accept])')!;
-  await act(async () => { Object.defineProperty(picker, "files", { value: [new File(["x"], "a.csv")], configurable: true }); picker.dispatchEvent(new Event("change", { bubbles: true })); });
-  await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
-  await click(sendButton());
-  await waitForDom(() => expect(calls).toHaveLength(1));
-  expect(calls[0].cmd).toMatchObject({ case: "createSession", value: { prompt: "" } });
-  expect(calls[0].cmd?.case === "createSession" && calls[0].cmd.value.fileIds).toHaveLength(1);
-  await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
-  await click(sendButton());
-  await waitForDom(() => expect(calls).toHaveLength(2));
-  expect(calls[1].slot?.requestId).toBe(calls[0].slot?.requestId);
-  expect(calls[1].cmd).toEqual(calls[0].cmd);
 });
 
 it("shows a folder-only rejection in an empty new-session tray", async () => {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/internal/test/testrelay"
+	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"google.golang.org/protobuf/proto"
@@ -531,4 +532,491 @@ func TestProjectSearchClearsOnNavigationAndScheduleEvents(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Guards against duplicate CreateSession creation under weak networks, cross-project frozen-slot bleed,
+// silent renewal of expired unknown starts, and losing chosen machine/model/attachments on retry.
+func TestNewSessionFrozenAndUnknownStartBoundaries(t *testing.T) {
+	openProject := func(h *attHarness, projectKey, machineID string) *corev1.DraftScope {
+		t.Helper()
+		scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_NEW_SESSION, Id: projectKey}
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
+				NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projectKey},
+			}}},
+		})
+		if machineID != "" {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{
+					NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: machineID},
+				}}},
+			})
+		}
+		openEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftOpen{
+				DraftOpen: &corev1.DraftOpenAction{Scope: scope, MachineId: machineID},
+			}}},
+		})
+		for _, rd := range findDraftReadEffects(openEff) {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageReadResult{
+					DraftStorageReadResult: &corev1.DraftStorageReadResultEvent{OpId: rd.OpId, Found: false},
+				}}},
+			})
+		}
+		return scope
+	}
+
+	viewNS := func(h *attHarness, projectKey string) *corev1.NewSessionViewModel {
+		t.Helper()
+		vm, err := h.core.View(&corev1.Screen{
+			Screen: &corev1.Screen_NewSession{NewSession: &corev1.NewSessionScreenRequest{ProjectKey: projectKey}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return vm.GetNewSession()
+	}
+
+	setPrompt := func(h *attHarness, scope *corev1.DraftScope, textVal string) {
+		t.Helper()
+		b := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+				DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: textVal},
+			}}},
+		})
+		for _, dw := range findDraftWriteEffects(b) {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
+					DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
+				}}},
+			})
+		}
+	}
+
+	submitCreate := func(h *attHarness, projectKey string) []attDispatchedCmd {
+		t.Helper()
+		b := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSubmit{
+				NewSessionSubmit: &corev1.NewSessionSubmitAction{ProjectKey: projectKey},
+			}}},
+		})
+		var out []attDispatchedCmd
+		for _, sc := range findDispatchedCmds(b) {
+			if sc.cmd.GetCreateSession() != nil {
+				out = append(out, sc)
+			}
+		}
+		return out
+	}
+
+	abandonStart := func(h *attHarness, projectKey string) {
+		t.Helper()
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionAbandonStart{
+				NewSessionAbandonStart: &corev1.NewSessionProjectAction{ProjectKey: projectKey},
+			}}},
+		})
+	}
+
+	// Guards against leaking one project's frozen/unknown start into another project's box.
+	t.Run("CrossProjectIsolation", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		projA, projB := "/Users/me/proj", "/Users/me/shop"
+		scopeA := openProject(h, projA, h.machineA)
+		setPrompt(h, scopeA, "work in foo")
+		cA1 := submitCreate(h, projA)
+		if len(cA1) != 1 {
+			t.Fatalf("expected 1 CreateSession for projA, got %d", len(cA1))
+		}
+		h.settleCmdTransportDrop(cA1[0].dc, "timeout")
+		if !viewNS(h, projA).GetFrozen() {
+			t.Fatal("expected projA frozen after unknown start")
+		}
+
+		// Opening projB must NOT be frozen and must dispatch under its own cwd and a distinct request ID.
+		scopeB := openProject(h, projB, h.machineA)
+		if viewNS(h, projB).GetFrozen() {
+			t.Fatal("projB must not inherit projA frozen state")
+		}
+		setPrompt(h, scopeB, "work in shop")
+		cB1 := submitCreate(h, projB)
+		if len(cB1) != 1 {
+			t.Fatalf("expected 1 CreateSession for projB, got %d", len(cB1))
+		}
+		if cB1[0].cmd.GetCreateSession().GetCwd() != projB || cB1[0].cmd.GetCreateSession().GetPrompt() != "work in shop" {
+			t.Fatalf("unexpected projB command: %+v", cB1[0].cmd.GetCreateSession())
+		}
+		if cB1[0].dc.RequestId == cA1[0].dc.RequestId {
+			t.Fatalf("projB reused projA requestId %q", cA1[0].dc.RequestId)
+		}
+
+		// Returning to projA still retries projA's frozen start with the exact original request ID.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
+				NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: projA},
+			}}},
+		})
+		cA2 := submitCreate(h, projA)
+		if len(cA2) != 1 || cA2[0].dc.RequestId != cA1[0].dc.RequestId ||
+			cA2[0].cmd.GetCreateSession().GetCwd() != projA ||
+			cA2[0].cmd.GetCreateSession().GetPrompt() != "work in foo" {
+			t.Fatalf("projA retry mismatch: got %+v, want reqID=%q", cA2, cA1[0].dc.RequestId)
+		}
+	})
+
+	// Guards against allowing retry to start an empty session once the prompt is cleared after failure.
+	t.Run("ClearedPromptDisablesStartAfterFailure", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		setPrompt(h, scope, "add rate limit")
+		c1 := submitCreate(h, h.project)
+		if len(c1) != 1 {
+			t.Fatalf("expected 1 CreateSession, got %d", len(c1))
+		}
+		h.settleCmdDaemonErr(c1[0].dc, "unavailable")
+		if !viewNS(h, h.project).GetCanStart() {
+			t.Fatal("expected CanStart=true while non-empty prompt remains after definite failure")
+		}
+		setPrompt(h, scope, "")
+		ns := viewNS(h, h.project)
+		if ns.GetDrafting() || ns.GetCanStart() || ns.GetDisabledReason().GetKey() != text.KeyNewSessionFirstMessage {
+			t.Fatalf("cleared prompt must disable start: drafting=%v canStart=%v reason=%+v", ns.GetDrafting(), ns.GetCanStart(), ns.GetDisabledReason())
+		}
+	})
+
+	// Guards against renewing an expired unknown start without an explicit NewSessionAbandonStart.
+	t.Run("ExpiredUnknownStartBlocksRenewalUntilExplicitAbandon", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		setPrompt(h, scope, "add rate limit")
+		c1 := submitCreate(h, h.project)
+		if len(c1) != 1 {
+			t.Fatalf("expected 1 CreateSession, got %d", len(c1))
+		}
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+		nsFrozen := viewNS(h, h.project)
+		if !nsFrozen.GetFrozen() || !nsFrozen.GetCanStart() {
+			t.Fatalf("expected frozen retryable start, got frozen=%v canStart=%v", nsFrozen.GetFrozen(), nsFrozen.GetCanStart())
+		}
+
+		// Retry before deadline uses the exact same request ID.
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId {
+			t.Fatalf("retry before expiry must reuse reqID=%q, got %+v", c1[0].dc.RequestId, c2)
+		}
+		// Advance injected clock past the 5-minute recovery deadline and drop the retry.
+		h.advance(400_000)
+		h.settleCmdTransportDrop(c2[0].dc, "timeout")
+		// Trigger expiry check via retry past recovery deadline -> settles expired with 0 dispatched commands.
+		if cExpired := submitCreate(h, h.project); len(cExpired) != 0 {
+			t.Fatalf("expired unknown start must not dispatch a new command, got %+v", cExpired)
+		}
+		nsExp := viewNS(h, h.project)
+		if !nsExp.GetFrozen() || nsExp.GetCanStart() {
+			t.Fatalf("expired unknown start must block CanStart: frozen=%v canStart=%v", nsExp.GetFrozen(), nsExp.GetCanStart())
+		}
+		var sawExpiredNotice bool
+		for _, n := range nsExp.GetNotices() {
+			if n.GetKind() == corev1.NoticeKind_NOTICE_KIND_UNKNOWN_START &&
+				n.GetAction() == corev1.NoticeActionKind_NOTICE_ACTION_KIND_ABANDON_START &&
+				n.GetText().GetKey() == text.KeyNewSessionExpiredStartPrompt {
+				sawExpiredNotice = true
+			}
+		}
+		if !sawExpiredNotice {
+			t.Fatalf("expected NOTICE_KIND_UNKNOWN_START with KeyNewSessionExpiredStartPrompt + ABANDON_START, got %+v", nsExp.GetNotices())
+		}
+		// Another submit while expired still dispatches 0 commands.
+		if cStillBlocked := submitCreate(h, h.project); len(cStillBlocked) != 0 {
+			t.Fatalf("repeated submit while expired must remain blocked, got %+v", cStillBlocked)
+		}
+		// Only explicit abandon unlocks a fresh start under a new request ID.
+		abandonStart(h, h.project)
+		if nsAfter := viewNS(h, h.project); nsAfter.GetFrozen() || !nsAfter.GetCanStart() {
+			t.Fatalf("after abandon expected frozen=false canStart=true, got frozen=%v canStart=%v", nsAfter.GetFrozen(), nsAfter.GetCanStart())
+		}
+		c3 := submitCreate(h, h.project)
+		if len(c3) != 1 || c3[0].dc.RequestId == c1[0].dc.RequestId {
+			t.Fatalf("post-abandon submit must allocate a new requestId != %q, got %+v", c1[0].dc.RequestId, c3)
+		}
+	})
+
+	// Guards against reusing an abandoned unexpired frozen start's request ID.
+	t.Run("AbandonUnexpiredFrozenStartGetsNewRequestID", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		setPrompt(h, scope, "add rate limit")
+		c1 := submitCreate(h, h.project)
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+		if ns := viewNS(h, h.project); !ns.GetFrozen() || !ns.GetCanStart() {
+			t.Fatalf("expected frozen unexpired start, got frozen=%v canStart=%v", ns.GetFrozen(), ns.GetCanStart())
+		}
+		abandonStart(h, h.project)
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId == c1[0].dc.RequestId {
+			t.Fatalf("expected new requestId after abandoning unexpired start, prev=%q got=%+v", c1[0].dc.RequestId, c2)
+		}
+	})
+
+	// Guards against whitespace edits or in-flight typing dropping the frozen idempotent request ID.
+	t.Run("WhitespaceEditAndInFlightTypingPreserveFrozenRequestID", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scopeA := openProject(h, h.project, h.machineA)
+		setPrompt(h, scopeA, "add rate limit")
+		c1 := submitCreate(h, h.project)
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+		setPrompt(h, scopeA, "add rate limit ")
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId || c2[0].cmd.GetCreateSession().GetPrompt() != "add rate limit" {
+			t.Fatalf("whitespace edit must retry frozen request unchanged: got %+v, want reqID=%q", c2, c1[0].dc.RequestId)
+		}
+
+		// Typing while CreateSession is in flight must not abandon the in-flight request.
+		projB := "/Users/me/proj-b"
+		scopeB := openProject(h, projB, h.machineA)
+		setPrompt(h, scopeB, "fix race")
+		b1 := submitCreate(h, projB)
+		setPrompt(h, scopeB, "fix race\n")
+		h.settleCmdTransportDrop(b1[0].dc, "timeout")
+		b2 := submitCreate(h, projB)
+		if len(b2) != 1 || b2[0].dc.RequestId != b1[0].dc.RequestId {
+			t.Fatalf("in-flight typing must preserve requestId=%q on retry, got %+v", b1[0].dc.RequestId, b2)
+		}
+	})
+
+	// Guards against a newer session with another CLI mutating an already-frozen CreateSession retry.
+	t.Run("OtherSessionBecomingLatestDoesNotMutateFrozenStart", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		setPrompt(h, scope, "add rate limit")
+		c1 := submitCreate(h, h.project)
+		if c1[0].cmd.GetCreateSession().GetAgent() != v1.Agent_AGENT_CODEX {
+			t.Fatalf("expected initial agent CODEX, got %v", c1[0].cmd.GetCreateSession().GetAgent())
+		}
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+
+		// Another session (Claude Code) becomes the project's latest while the start is frozen.
+		h.dispatch(&corev1.Event{
+			Domain: testrelay.DemoSessionEvent(testrelay.DemoSession(
+				"s-claude-latest", h.machineA, 1, h.nowMs+60_000, 0,
+				&v1.Session{Id: "s-claude-latest", Cwd: h.project, Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_IDLE},
+				nil,
+			)),
+		})
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId ||
+			c2[0].cmd.GetCreateSession().GetAgent() != v1.Agent_AGENT_CODEX ||
+			c2[0].cmd.GetCreateSession().GetPrompt() != "add rate limit" {
+			t.Fatalf("frozen retry mutated after newer Claude session: got %+v, want reqID=%q CODEX", c2, c1[0].dc.RequestId)
+		}
+	})
+
+	// Guards against losing the alternate machine or uploaded image when closing/reopening a frozen unknown start.
+	t.Run("LeaveAndReopenRetainsAlternateMachineAndUploadedImage", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		h.pushMachineA(false, 2) // primary machine goes offline
+		scope := openProject(h, h.project, h.machineB)
+		addEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+				DraftAddItems: &corev1.DraftAddItemsAction{
+					Scope: scope,
+					Items: []*corev1.DraftPickedItem{pickedImage("a.png", 10, "src-a", true)},
+				},
+			}}},
+		})
+		for _, dw := range findDraftWriteEffects(addEff) {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
+					DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
+				}}},
+			})
+		}
+		h.driveImageUploadReady(addEff, "prep-a", "thumb-a", 8, attTestHash(0x21), "img-b-1", h.nowMs+3_600_000)
+		setPrompt(h, scope, "look at this image")
+
+		c1 := submitCreate(h, h.project)
+		if len(c1) != 1 || c1[0].dc.MachineId != h.machineB || len(c1[0].cmd.GetCreateSession().GetImageIds()) != 1 || c1[0].cmd.GetCreateSession().GetImageIds()[0] != "img-b-1" {
+			t.Fatalf("unexpected initial submit on alternate machine: %+v", c1)
+		}
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+
+		// Leave the page, bring primary machine back online, then reopen.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionClose{
+				NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: h.project},
+			}}},
+		})
+		h.pushMachineA(true, 3)
+		reopenEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
+				NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project},
+			}}},
+		})
+		for _, dc := range findDispatchedCmds(reopenEff) {
+			if dc.cmd.GetBeginBlobWrite() != nil {
+				t.Fatalf("reopening frozen start must not re-upload already uploaded image: %+v", dc)
+			}
+		}
+		ns := viewNS(h, h.project)
+		if !ns.GetFrozen() || ns.GetPrompt() != "look at this image" || ns.GetConfig().GetMachineId() != h.machineB {
+			t.Fatalf("reopened frozen start lost state: frozen=%v prompt=%q machine=%q", ns.GetFrozen(), ns.GetPrompt(), ns.GetConfig().GetMachineId())
+		}
+		if dv := h.draftView(scope); len(dv.GetItems()) != 1 || !dv.GetReady() {
+			t.Fatalf("reopened draft lost ready image: %+v", dv)
+		}
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId || c2[0].dc.MachineId != h.machineB ||
+			len(c2[0].cmd.GetCreateSession().GetImageIds()) != 1 || c2[0].cmd.GetCreateSession().GetImageIds()[0] != "img-b-1" {
+			t.Fatalf("retry after reopen changed request/machine/images: got %+v, want %+v", c2, c1)
+		}
+	})
+
+	// Guards against starting a duplicate session while in flight across close/reopen,
+	// and against overwriting the machine chosen for the next message when the first start succeeds.
+	t.Run("InFlightBlocksDuplicateAcrossReopenAndPreservesNextMachineChoice", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		setPrompt(h, scope, "first task")
+		c1 := submitCreate(h, h.project)
+		if len(c1) != 1 || c1[0].dc.MachineId != h.machineA {
+			t.Fatalf("unexpected first submit: %+v", c1)
+		}
+
+		// Close, drop machineA offline, reopen while c1 is still in flight.
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionClose{
+				NewSessionClose: &corev1.NewSessionCloseAction{ProjectKey: h.project},
+			}}},
+		})
+		h.pushMachineA(false, 2)
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionOpen{
+				NewSessionOpen: &corev1.NewSessionOpenAction{ProjectKey: h.project},
+			}}},
+		})
+		nsBusy := viewNS(h, h.project)
+		if !nsBusy.GetBusy() || nsBusy.GetCanStart() || nsBusy.GetPrompt() != "first task" {
+			t.Fatalf("reopened in-flight start must stay busy and block CanStart: busy=%v canStart=%v prompt=%q", nsBusy.GetBusy(), nsBusy.GetCanStart(), nsBusy.GetPrompt())
+		}
+
+		// User edits the draft for the next task and picks machineB while c1 is still in flight.
+		// Core keeps Busy=true and CanStart=false across the edit and machine change until c1 settles.
+		setPrompt(h, scope, "next task on beta")
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectMachine{
+				NewSessionSelectMachine: &corev1.NewSessionSelectMachineAction{MachineId: h.machineB},
+			}}},
+		})
+		if nsStillBusy := viewNS(h, h.project); !nsStillBusy.GetBusy() || nsStillBusy.GetCanStart() {
+			t.Fatalf("must stay Busy=true and CanStart=false while c1 is in flight, got busy=%v canStart=%v", nsStillBusy.GetBusy(), nsStillBusy.GetCanStart())
+		}
+
+		// machineA comes back online and c1 succeeds -> next draft prompt & machineB choice are preserved.
+		h.pushMachineA(true, 3)
+		h.settleCmdOK(c1[0].dc, &v1.CommandResult{
+			Kind: &v1.CommandResult_CreateSession{
+				CreateSession: &v1.CreateSessionResponse{
+					Session: &v1.Session{Id: "s-first", Cwd: h.project, Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+				},
+			},
+		})
+		nsAfter := viewNS(h, h.project)
+		if nsAfter.GetBusy() || !nsAfter.GetCanStart() || nsAfter.GetPrompt() != "next task on beta" || nsAfter.GetConfig().GetMachineId() != h.machineB {
+			t.Fatalf("expected next draft preserved on machineB after c1 settled, got busy=%v canStart=%v prompt=%q machine=%q",
+				nsAfter.GetBusy(), nsAfter.GetCanStart(), nsAfter.GetPrompt(), nsAfter.GetConfig().GetMachineId())
+		}
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.MachineId != h.machineB || c2[0].cmd.GetCreateSession().GetPrompt() != "next task on beta" {
+			t.Fatalf("second submit did not preserve machineB / next prompt: %+v", c2)
+		}
+	})
+
+	// Guards against dropping a model/effort launch override when retrying an unknown CreateSession.
+	t.Run("LaunchOverrideModelRetriedWithSameRequestID", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_NewSessionSelectModel{
+				NewSessionSelectModel: &corev1.NewSessionSelectModelAction{Model: "gpt-6-sol", Effort: "high"},
+			}}},
+		})
+		setPrompt(h, scope, "add rate limit")
+		c1 := submitCreate(h, h.project)
+		if len(c1) != 1 || c1[0].cmd.GetCreateSession().GetModel() != "gpt-6-sol" || c1[0].cmd.GetCreateSession().GetEffort() != "high" {
+			t.Fatalf("initial CreateSession missing model/effort override: %+v", c1)
+		}
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId ||
+			c2[0].cmd.GetCreateSession().GetModel() != "gpt-6-sol" ||
+			c2[0].cmd.GetCreateSession().GetEffort() != "high" {
+			t.Fatalf("retry lost model/effort override or requestId: got %+v, want %+v", c2, c1)
+		}
+	})
+
+	// Guards against dropping file IDs on a files-only (empty prompt) CreateSession when retrying an unknown outcome.
+	t.Run("FilesOnlyCreateSessionRetainsFileIDsAcrossUnknownRetry", func(t *testing.T) {
+		h := newAttHarness(t, true, true)
+		scope := openProject(h, h.project, h.machineA)
+		expiresMs := h.nowMs + 3_600_000
+
+		addEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftAddItems{
+				DraftAddItems: &corev1.DraftAddItemsAction{
+					Scope: scope,
+					Items: []*corev1.DraftPickedItem{pickedFile("a.csv", "text/csv", 4, "src-csv")},
+				},
+			}}},
+		})
+		for _, dw := range findDraftWriteEffects(addEff) {
+			h.dispatch(&corev1.Event{
+				Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftStorageWriteResult{
+					DraftStorageWriteResult: &corev1.DraftStorageWriteResultEvent{OpId: dw.OpId, Ok: true},
+				}}},
+			})
+		}
+		hashes := findHashEffects(addEff)
+		if len(hashes) != 1 {
+			t.Fatalf("expected 1 hash effect for a.csv, got %d", len(hashes))
+		}
+		hashEff := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentHashFileResult{
+				AttachmentHashFileResult: &corev1.AttachmentHashFileResultEvent{
+					OpId: hashes[0].OpId, Ok: true, SizeBytes: 4, Sha256: attTestHash(0x33),
+				},
+			}}},
+		})
+		begin := findDispatchedCmds(hashEff)[0]
+		tid := begin.cmd.GetBeginBlobWrite().TransferId
+		afterBegin := h.settleCmdOK(begin.dc, beginOK(tid, 0, 4, expiresMs))
+		reads := findReadChunkEffects(afterBegin)
+		afterRead := h.dispatch(&corev1.Event{
+			Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_AttachmentReadChunkResult{
+				AttachmentReadChunkResult: &corev1.AttachmentReadChunkResultEvent{
+					OpId: reads[0].OpId, Ok: true, Offset: 0, Data: []byte("a,b\n"),
+				},
+			}}},
+		})
+		putCmd := findDispatchedCmds(afterRead)[0]
+		afterPut := h.settleCmdOK(putCmd.dc, putOK(tid, 4))
+		compCmd := findDispatchedCmds(afterPut)[0]
+		h.settleCmdOK(compCmd.dc, completeStatusOK(tid, v1.BlobWriteState_BLOB_WRITE_STATE_COMPLETE, "", "file-remote-1", 4, expiresMs))
+
+		if ns := viewNS(h, h.project); !ns.GetCanStart() || ns.GetPrompt() != "" {
+			t.Fatalf("files-only draft must enable CanStart with empty prompt: canStart=%v prompt=%q", ns.GetCanStart(), ns.GetPrompt())
+		}
+		c1 := submitCreate(h, h.project)
+		if len(c1) != 1 || c1[0].cmd.GetCreateSession().GetPrompt() != "" ||
+			len(c1[0].cmd.GetCreateSession().GetFileIds()) != 1 || c1[0].cmd.GetCreateSession().GetFileIds()[0] != "file-remote-1" {
+			t.Fatalf("unexpected files-only CreateSession #1: %+v", c1)
+		}
+		h.settleCmdTransportDrop(c1[0].dc, "timeout")
+		c2 := submitCreate(h, h.project)
+		if len(c2) != 1 || c2[0].dc.RequestId != c1[0].dc.RequestId ||
+			c2[0].cmd.GetCreateSession().GetPrompt() != "" ||
+			len(c2[0].cmd.GetCreateSession().GetFileIds()) != 1 || c2[0].cmd.GetCreateSession().GetFileIds()[0] != "file-remote-1" {
+			t.Fatalf("files-only retry lost requestId or fileIds: got %+v, want %+v", c2, c1)
+		}
+	})
 }
