@@ -3857,6 +3857,25 @@ func TestRemovedDeviceStopsReconnectingAndRetryLoginRecovers(t *testing.T) {
 			t.Fatal("FOREGROUND must preserve Removed=true")
 		}
 
+		// STOP -> START (what web and Android send when backgrounding) must also keep
+		// Removed=true and emit no login/stream/reconnect.
+		for i, kind := range []corev1.SyncLifecycleKind{
+			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_STOP,
+			corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START,
+		} {
+			_, r := e.HandleEvent(&corev1.Event{
+				NowMs:  now + 210 + int64(i),
+				MonoMs: mono + 210 + int64(i),
+				Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+					SyncLifecycle: &corev1.SyncLifecycleAction{Kind: kind},
+				}}},
+			})
+			assertNoAuthOrStream(t, kind.String(), r.Effects)
+			if !e.BuildSyncState(SyncStateOpts{}).Removed {
+				t.Fatalf("%s must preserve Removed=true", kind)
+			}
+		}
+
 		// RECONNECT_NOW must also be ignored while Removed=true.
 		_, rnRes := e.HandleEvent(&corev1.Event{
 			NowMs:  now + 300,

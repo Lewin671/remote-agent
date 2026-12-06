@@ -41,7 +41,8 @@ func (e *Engine) handleLifecycle(ctx *StepContext, act *corev1.SyncLifecycleActi
 		e.running = true
 		e.stopped = false
 		e.foreground = true
-		e.removed = false
+		// A removed device stays removed across STOP/START (backgrounding); only
+		// RETRY_LOGIN or a fresh security load clears it.
 		e.onQualityStart()
 		e.wasConnectedForPush = false
 		e.selfDescribeAttempted = false
