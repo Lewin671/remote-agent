@@ -848,6 +848,136 @@ func TestHomeQuestionFocusLifecycleAndRetry(t *testing.T) {
 	}
 }
 
+// Guards against unlocking opposite Allow/Deny actions or allocating a new request ID when a Home
+// top-card approval fails or returns UNKNOWN before retry.
+func TestHomeApprovalFailureAndUnknownLockOppositeAndRetrySameID(t *testing.T) {
+	makeApprovalCore := func() *Core {
+		sessMeta := &v1.Session{
+			Id:    "s-ha",
+			Cwd:   "/Users/me/proj",
+			Agent: v1.Agent_AGENT_CODEX,
+		}
+		sess := testrelay.DemoSession("s-ha", "m-on", 0, 1_791_078_060_000, 0, sessMeta, &v1.LiveSnapshot{
+			Actions: []*v1.Event{
+				{
+					Seq: 12,
+					Kind: &v1.Event_ApprovalRequested{
+						ApprovalRequested: &v1.ApprovalRequested{
+							ApprovalId: "ap-1",
+							Command:    "rm -rf gen/remoteagent",
+						},
+					},
+				},
+			},
+		})
+		return makeSemanticTestCore(t, sess, nil)
+	}
+
+	viewTopApproval := func(c *Core) *corev1.AttentionCardView {
+		t.Helper()
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Home{Home: &corev1.HomeScreenRequest{}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return vm.GetHome().GetTopAttentionCard()
+	}
+
+	t.Run("UnknownLocksCardAndRetriesSameChoiceWithSameRequestID", func(t *testing.T) {
+		c := makeApprovalCore()
+		card0 := viewTopApproval(c)
+		if card0 == nil || card0.ApprovalId != "ap-1" || card0.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_IDLE || card0.Locked {
+			t.Fatalf("expected unlocked IDLE top approval card, got %+v", card0)
+		}
+
+		// Allow from Home top card -> SUBMITTING and Locked.
+		bAllow := c.Dispatch(&corev1.Event{
+			NowMs: 1_791_078_061_000,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
+				HomeResolveApproval: &corev1.HomeResolveApprovalAction{
+					SessionId:  "s-ha",
+					ApprovalId: "ap-1",
+					Allow:      true,
+				},
+			}}},
+		})
+		effs1, cmds1 := decodeDispatchedCommands(t, bAllow)
+		if len(effs1) != 1 || len(cmds1) != 1 || !cmds1[0].GetResolveApproval().GetAllow() {
+			t.Fatalf("expected 1 ResolveApproval(Allow=true), got %+v", cmds1)
+		}
+		cardSub := viewTopApproval(c)
+		if cardSub.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_SUBMITTING || !cardSub.Locked {
+			t.Fatalf("expected SUBMITTING locked card, got phase=%v locked=%v", cardSub.Phase, cardSub.Locked)
+		}
+
+		// Settle UNKNOWN -> FAILED phase + Locked + Frozen + CanRetry (no opposite Allow/Deny choices exposed).
+		settleCommandUnknown(c, 1_791_078_061_100, effs1[0])
+		cardUnk := viewTopApproval(c)
+		if cardUnk.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED || !cardUnk.Locked ||
+			!cardUnk.GetCommand().GetFrozen() || !cardUnk.GetCommand().GetCanRetry() ||
+			cardUnk.GetCommand().GetStatus() != corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN {
+			t.Fatalf("expected FAILED locked frozen retryable card on UNKNOWN, got phase=%v locked=%v cmd=%+v", cardUnk.Phase, cardUnk.Locked, cardUnk.GetCommand())
+		}
+
+		// HomeRetryAttention replays the exact same Allow=true choice under the exact same request ID.
+		bRetry := c.Dispatch(&corev1.Event{
+			NowMs: 1_791_078_061_200,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryAttention{
+				HomeRetryAttention: &corev1.HomeRetryAttentionAction{SessionId: "s-ha", ItemId: "ap-1"},
+			}}},
+		})
+		effs2, cmds2 := decodeDispatchedCommands(t, bRetry)
+		if len(effs2) != 1 || len(cmds2) != 1 || effs2[0].RequestId != effs1[0].RequestId || !cmds2[0].GetResolveApproval().GetAllow() {
+			t.Fatalf("retry must reuse reqID=%q and Allow=true, got effs=%+v cmds=%+v", effs1[0].RequestId, effs2, cmds2)
+		}
+
+		bOK := settleCommandOK(c, 1_791_078_061_300, effs2[0], &v1.CommandResult{Outcome: "executed"})
+		if tmr := findUITransientTimer(bOK, homeFocusHoldKey(screens.HomeFocusApproval, "s-ha", "ap-1")); tmr == nil || tmr.DelayMs != 900 {
+			t.Fatalf("expected 900ms approval hold timer after retry succeeded, got %+v", tmr)
+		}
+		if cardDone := viewTopApproval(c); cardDone == nil || cardDone.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_RESOLVED_THIS_CLIENT {
+			t.Fatalf("expected RESOLVED_THIS_CLIENT after retry succeeded, got %+v", cardDone)
+		}
+	})
+
+	t.Run("DefiniteFailureStaysInFailedPhaseAndRetriesSameChoice", func(t *testing.T) {
+		c := makeApprovalCore()
+		bAllow := c.Dispatch(&corev1.Event{
+			NowMs: 1_791_078_061_000,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeResolveApproval{
+				HomeResolveApproval: &corev1.HomeResolveApprovalAction{
+					SessionId:  "s-ha",
+					ApprovalId: "ap-1",
+					Allow:      true,
+				},
+			}}},
+		})
+		effs1, _ := decodeDispatchedCommands(t, bAllow)
+		if len(effs1) != 1 {
+			t.Fatalf("expected 1 ResolveApproval, got %d", len(effs1))
+		}
+
+		// Settle definite failure -> FAILED phase keeps card locked to retrying the same decision.
+		settleCommandFailed(c, 1_791_078_061_100, effs1[0], "unavailable")
+		cardFail := viewTopApproval(c)
+		if cardFail.Phase != corev1.HomeFocusPhase_HOME_FOCUS_PHASE_FAILED ||
+			cardFail.GetCommand().GetFrozen() || !cardFail.GetCommand().GetCanRetry() ||
+			cardFail.GetCommand().GetStatus() != corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_FAILED {
+			t.Fatalf("expected FAILED retryable non-frozen card on definite error, got phase=%v cmd=%+v", cardFail.Phase, cardFail.GetCommand())
+		}
+
+		bRetry := c.Dispatch(&corev1.Event{
+			NowMs: 1_791_078_061_200,
+			Domain: &corev1.Event_Navigation{Navigation: &corev1.NavigationEvent{Event: &corev1.NavigationEvent_HomeRetryAttention{
+				HomeRetryAttention: &corev1.HomeRetryAttentionAction{SessionId: "s-ha", ItemId: "ap-1"},
+			}}},
+		})
+		effs2, cmds2 := decodeDispatchedCommands(t, bRetry)
+		if len(effs2) != 1 || len(cmds2) != 1 || !cmds2[0].GetResolveApproval().GetAllow() {
+			t.Fatalf("definite failure retry must replay Allow=true, got effs=%+v cmds=%+v", effs2, cmds2)
+		}
+	})
+}
+
 func TestSessionFrozenDenyReasonChangeAutoAbandons(t *testing.T) {
 	sess := testrelay.DemoSession("s-deny", "m-on", 0, 1_791_078_060_000, 0,
 		&v1.Session{Id: "s-deny", Cwd: "/Users/me/proj", Agent: v1.Agent_AGENT_CLAUDE},

@@ -1084,45 +1084,6 @@ describe("a new-session draft", () => {
   });
 });
 
-describe("approvals whose answer was not confirmed (v2)", () => {
-  function setup(error: CommandError) {
-    const r = demo();
-    const calls: { allow: boolean; requestId: string }[] = [];
-    const real = r.command.bind(r);
-    r.command = async (sid: string, cmd: CommandKind, slot?: RequestSlot): Promise<CommandResult> => {
-      if (cmd?.case === "resolveApproval") {
-        calls.push({ allow: !!cmd.value.allow, requestId: slot?.requestId ?? "" });
-        if (calls.length === 1) throw error;
-      }
-      return real(sid, cmd, slot);
-    };
-    mount(<Home remote={r} go={() => undefined} />);
-    return calls;
-  }
-  const card = () => host.querySelector(".tc")!;
-
-  it("locks both choices and retries only the one made, as the same request", async () => {
-    const calls = setup(new CommandError("unknown_outcome", "连接超时", false, false, "unknown"));
-    await click(button(message("approval.allow"), card()));
-    await waitForDom(() => expect(card().textContent).toContain("没送到电脑"));
-    expect(button(message("approval.deny"), card())).toBeUndefined();
-    expect(button(message("approval.allow"), card())).toBeUndefined();
-    await click(button(message("common.retry", {}, "zh-CN"), card()));
-    await waitForDom(() => expect(calls.length).toBe(2));
-    expect(calls[1]).toEqual(calls[0]);
-    expect(calls[1].allow).toBe(true);
-  });
-
-  it("keeps a definite failure locked to retrying the same answer", async () => {
-    setup(new CommandError("unavailable", "电脑不在线，指令没有发出"));
-    await click(button(message("approval.allow"), card()));
-    await waitForDom(() => expect(card().textContent).toContain("没送到电脑"));
-    expect(button(message("approval.deny"), card())).toBeUndefined();
-    expect(button(message("approval.allow"), card())).toBeUndefined();
-    expect(button(message("common.retry", {}, "zh-CN"), card())).toBeTruthy();
-  });
-});
-
 describe("switching a new session's CLI (v2)", () => {
   it("keeps the draft and starts with the other CLI's own settings", async () => {
     const r = demo();
