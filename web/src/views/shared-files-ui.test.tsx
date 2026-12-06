@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { getCoreHost } from "../core/host";
 import { DemoRemote } from "../dev/demo";
 import {
@@ -91,7 +92,7 @@ async function coreSharedFiles(r: DemoRemote, sessionId: string): Promise<Sessio
   const core = getCoreHost(r);
   core.watchSession(sessionId);
   core.sessionOpen(sessionId, false, false);
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     const items = core.viewSession(sessionId).timeline?.items ?? [];
     expect(items.some((it) => it.kind.case === "sharedFiles")).toBe(true);
   });
@@ -116,7 +117,7 @@ it("renders Core shared-file card states, middle filename split, and reacts to C
     </div>,
   );
 
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(host!.querySelectorAll(".sf-fc").length).toBe(9);
     const cards = [...host!.querySelectorAll<HTMLElement>(".sf-fc")];
     expect(cards[2].querySelector(".sf-ring-play")).toBeTruthy();
@@ -149,13 +150,13 @@ it("renders Core shared-file card states, middle filename split, and reacts to C
   await act(async () => {
     core.sharedFileStartDownload("s-sf-states", "sf-avail", false);
   });
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(host!.querySelectorAll<HTMLElement>(".sf-fc")[0].querySelector(".sf-ring")).toBeTruthy();
   });
   await act(async () => {
     core.sharedFilePauseDownload("s-sf-states", "sf-avail");
   });
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(host!.querySelectorAll<HTMLElement>(".sf-fc")[0].textContent).toContain("已暂停");
   });
   holdResolve();
@@ -165,12 +166,12 @@ it("orders the downloaded web menu as save, share… (only when canShare), separ
   const r = makeDemo();
   await getCoreHost(r).sharedFiles.whenIdle();
   let img!: SessionSharedFileItem;
-  await vi.waitFor(async () => {
+  await waitForDom(async () => {
     img = (await coreSharedFiles(r, "s-sf-states")).find((f) => f.fileId === "sf-done-img")!;
     expect(img.status).toBe(SharedFileCardStatus.DOWNLOADED);
   });
   await mount(<SharedFileCard remote={r} sessionId="s-sf-states" file={img} />);
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(getCoreHost(r).sharedFiles.cachedBlob("s-sf-states", "sf-done-img")).toBeTruthy();
   });
   const card = host!.querySelector<HTMLElement>(".sf-fc")!;
@@ -210,7 +211,7 @@ it("handles click download/pause/open via Core ViewModel and renders video previ
   const r = makeDemo();
 
   await mount(<SessionPage remote={r} sessionId="s-sf-chat" onBack={() => undefined} wide={false} />);
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(host!.querySelectorAll(".sf-fc").length).toBe(1);
   });
 
@@ -226,11 +227,11 @@ it("handles click download/pause/open via Core ViewModel and renders video previ
 
   const card = () => host!.querySelector<HTMLElement>(".sf-fc")!;
   await act(async () => card().click());
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(card().querySelector(".sf-ring")).toBeTruthy();
   });
   await act(async () => card().click());
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(card().querySelector(".sf-ring-play")).toBeTruthy();
   });
   holdResolve();
@@ -261,7 +262,7 @@ it("handles click download/pause/open via Core ViewModel and renders video previ
       </SharedFileViewContext.Provider>,
     );
   });
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(getCoreHost(r).sharedFiles.cachedBlob("s-sf-chat", vidItem.fileId)).toBeTruthy();
   });
   await act(async () => host!.querySelector<HTMLElement>(".sf-fc")!.click());
@@ -297,7 +298,7 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
   const core = getCoreHost(r);
   await core.sharedFiles.whenIdle();
   let statesFiles: SessionSharedFileItem[] = [];
-  await vi.waitFor(async () => {
+  await waitForDom(async () => {
     statesFiles = await coreSharedFiles(r, "s-sf-states");
     expect(statesFiles.find((f) => f.fileId === "sf-done-img")?.status).toBe(SharedFileCardStatus.DOWNLOADED);
     expect(statesFiles.find((f) => f.fileId === "sf-paused")?.status).toBe(SharedFileCardStatus.PAUSED);
@@ -313,7 +314,7 @@ it("supports phone long-press blurred overlay, wide right-click menu, keyboard C
       <SharedFileCard remote={r} sessionId="s-sf-offline" file={fOff} />
     </div>,
   );
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(core.sharedFiles.cachedBlob("s-sf-states", fDone.fileId)).toBeTruthy();
   });
 
@@ -410,7 +411,7 @@ it("wires SessionPage to trigger non-media download on PDF click without inline 
 
   await mount(<SessionPage remote={r} sessionId={s.id} onBack={() => undefined} wide={false} />);
 
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     const btn = [...host!.querySelectorAll<HTMLElement>(".sf-fc")].find((el) =>
       el.textContent?.includes("2026-Q3-roadmap-final-v2.pdf"),
     );

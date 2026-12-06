@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "./test/wait";
 import { t as message } from "./i18n";
 import { getCoreHost } from "./core/host";
 import { DemoRemote } from "./dev/demo";
@@ -64,7 +65,7 @@ async function mount() {
     const before = listCalls.mock.calls.filter(([, k]) => k?.case === "schedule" && k.value?.operation === "list").length;
     rev += 1n;
     coreHost.scheduleRefresh("mac");
-    await vi.waitFor(() => {
+    await waitForDom(() => {
       const after = listCalls.mock.calls.filter(([, k]) => k?.case === "schedule" && k.value?.operation === "list").length;
       expect(after).toBeGreaterThan(before);
     });
@@ -83,7 +84,7 @@ async function mount() {
     root!.render(<App />);
     await import("./Workspace");
   });
-  await vi.waitFor(() => expect(coreHost.viewSchedules().fresh.length).toBe(2));
+  await waitForDom(() => expect(coreHost.viewSchedules().fresh.length).toBe(2));
   const taskHasUnread = (id: string) => {
     const vm = coreHost.viewSchedules();
     const row = [...vm.attention, ...vm.fresh, ...vm.others, ...vm.ended].find((x) => x.taskId === id);
@@ -175,7 +176,7 @@ it("clears the wide selection when marking the open detail unread", async () => 
   await act(async () => host.querySelector<HTMLButtonElement>('.dm [aria-label="更多"]')!.click());
   const unread = [...host.querySelectorAll<HTMLButtonElement>(".schedule-menu button")].find(b => b.textContent === message("schedule.mark_as_unread"))!;
   await act(async () => unread.click());
-  await vi.waitFor(() => expect(location.hash).toBe("#/tasks"));
+  await waitForDom(() => expect(location.hash).toBe("#/tasks"));
   expect(host.querySelector(".side .schedule-selected")).toBeNull();
   expect(host.querySelector(".dm")?.textContent).toBe("选一个任务查看结果新定时");
   expect(taskHasUnread("first")).toBe(true);
@@ -218,7 +219,7 @@ it("keeps a source-session result unread through the sidebar action and route ha
   const mark = host.querySelector<HTMLButtonElement>('.side .schedule-selected .schedule-read-action[aria-label="标为未读"]')!;
   expect(mark).toBeTruthy();
   await act(async () => mark.click());
-  await vi.waitFor(() => expect(location.hash).toBe("#/tasks"));
+  await waitForDom(() => expect(location.hash).toBe("#/tasks"));
   // Another list response while on #/tasks must not reverse the unread state.
   await refresh();
   expect(taskHasUnread("first")).toBe(true);

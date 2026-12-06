@@ -7,6 +7,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { VirtuosoMockContext } from "react-virtuoso";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { create } from "@bufbuild/protobuf";
 import { ConnState } from "../gen/remoteagent/core/v1/home_view_pb";
 import { DemoRemote } from "../dev/demo";
@@ -407,7 +408,7 @@ describe("long-session cold load, memo reactivity, and key-based unseen badge", 
     await renderView(r2, makeVm("s-net-tail", tail, { tailRequested: true, backfilling: false, fetching: true, hasGap: true }));
     expect(host!.querySelector(".virtual-history")).toBeTruthy();
     expect(host!.querySelector("[data-history-index]")).toBeNull();
-    await vi.waitFor(async () => {
+    await waitForDom(async () => {
       await act(async () => { await Promise.resolve(); });
       expect(host!.querySelector(".load-earlier .muted")?.textContent).toContain(message("session.loading_earlier"));
     });

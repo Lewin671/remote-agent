@@ -6,7 +6,7 @@ import { inject } from "vitest";
 export class AuthorityServer {
   private process: ChildProcessWithoutNullStreams;
   private lines: string[] = [];
-  private waiters: ((line: string) => void)[] = [];
+  private waiters: { resolve: (line: string) => void; reject: (err: Error) => void }[] = [];
   private buffer = "";
   private error = "";
   private exited = false;
@@ -17,7 +17,8 @@ export class AuthorityServer {
     this.process.stderr.on("data", (part: string) => { this.error += part; });
     this.process.once("exit", () => {
       this.exited = true;
-      for (const waiter of this.waiters.splice(0)) waiter("fixture exited: " + this.error);
+      const err = new Error("fixture exited: " + this.error);
+      for (const waiter of this.waiters.splice(0)) waiter.reject(err);
     });
     this.process.stdout.setEncoding("utf8");
     this.process.stdout.on("data", (part: string) => {
@@ -28,22 +29,16 @@ export class AuthorityServer {
         const line = this.buffer.slice(0, index);
         this.buffer = this.buffer.slice(index + 1);
         const waiter = this.waiters.shift();
-        if (waiter) waiter(line); else this.lines.push(line);
+        if (waiter) waiter.resolve(line); else this.lines.push(line);
       }
     });
   }
   private line(): Promise<string> {
-    if (this.exited) throw new Error(this.error);
+    if (this.exited) return Promise.reject(new Error("fixture exited: " + this.error));
     const line = this.lines.shift();
     if (line !== undefined) return Promise.resolve(line);
     return new Promise<string>((resolve, reject) => {
-      const waiter = (line: string) => { clearTimeout(timer); resolve(line); };
-      const timer = setTimeout(() => {
-        this.waiters = this.waiters.filter((item) => item !== waiter);
-        this.process.kill("SIGKILL");
-        reject(new Error("isolated authority fixture response timed out"));
-      }, 5000);
-      this.waiters.push(waiter);
+      this.waiters.push({ resolve, reject });
     });
   }
   async ready(recoveryId: string) {

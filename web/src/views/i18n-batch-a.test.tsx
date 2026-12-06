@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { localeStore, t, useLocale } from "../i18n";
 import { getCoreHost, newSessionDraftScope } from "../core/host";
 import { renderText } from "../core/text";
@@ -45,14 +46,14 @@ it.each(["zh-CN", "en"] as const)("starts the chosen model with the original dra
   });
   expect(input.value).toBe(prompt);
   act(() => host.querySelector<HTMLButtonElement>(".project-summary")!.click());
-  await vi.waitFor(() => expect(host.querySelector(".new-task-model-panel .mi")).not.toBeNull());
+  await waitForDom(() => expect(host.querySelector(".new-task-model-panel .mi")).not.toBeNull());
   const model = [...host.querySelectorAll<HTMLButtonElement>(".new-task-model-panel .mi")].find(b => b.textContent === "GPT-6-Sol")!;
   act(() => model.click());
   act(() => host.querySelector<HTMLButtonElement>(".new-task-model-panel .side-act")!.click());
   expect(input.value).toBe(prompt);
   expect(input.getAttribute("aria-label")).toBe(t("new_session.first_message"));
   await act(async () => host.querySelector<HTMLButtonElement>(".snd")!.click());
-  await vi.waitFor(() => expect(go).toHaveBeenCalled());
+  await waitForDom(() => expect(go).toHaveBeenCalled());
   const starts = send.mock.calls.filter(([, command]) => command?.case === "createSession");
   expect(starts).toHaveLength(1);
   expect(starts[0][1]).toMatchObject({ case: "createSession", value: { cwd: "/example/project", prompt, model: "gpt-6-sol", mode: ApprovalMode.UNSPECIFIED } });

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // @vitest-environment-options {"settings":{"handleDisabledFileLoadingAsSuccess":true}}
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { waitForDom } from "./test/wait";
 
 // The page runs this build; the service worker answers `ok` and keeps `kept`.
 function setUp(ok: boolean, kept?: string) {
@@ -97,7 +98,7 @@ async function watch(firstInstall = false) {
   const reload = vi.spyOn(location, "reload").mockImplementation(() => {});
   const update = await import("./update");
   watching.push(update.watchUpdates()!);
-  await vi.waitFor(async () => expect(await check()).toBe("ready"));
+  await waitForDom(async () => expect(await check()).toBe("ready"));
   const visibility = (hide: boolean) => { hidden.mockReturnValue(hide); document.dispatchEvent(new Event("visibilitychange")); };
   return { update, reload, visibility, handlers, claim: () => { controller = {}; handlers.controllerchange({}); } };
 }

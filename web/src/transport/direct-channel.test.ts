@@ -5,6 +5,7 @@ import { FragmentSchema } from "../gen/remoteagent/v1/transport_pb";
 import { DirectBudget, DirectChannel } from "./direct-channel";
 import { PathChanged } from "./recovery";
 import { fakeRTC } from "../test/peer/fake-rtc";
+import { deferred } from "../test/wait";
 
 describe("DirectChannel", () => {
   afterEach(() => {
@@ -40,6 +41,7 @@ describe("DirectChannel", () => {
     const dcStates: boolean[] = [];
     const stunErrors: Array<[number, string]> = [];
     const received: Uint8Array[] = [];
+    const firstFrame = deferred<void>();
     let closedCalls = 0;
 
     const channel = new DirectChannel({
@@ -55,7 +57,7 @@ describe("DirectChannel", () => {
       state: (kind, val) => states.push([kind, val]),
       dcState: (open) => dcStates.push(open),
       stunError: (code, addr) => stunErrors.push([code, addr]),
-      frame: (raw) => received.push(raw),
+      frame: (raw) => { received.push(raw); firstFrame.resolve(); },
       closed: () => { closedCalls++; },
     });
 
@@ -96,7 +98,8 @@ describe("DirectChannel", () => {
       fragment: payload,
     }));
     dc.onmessage?.({ data: frag.buffer as ArrayBuffer });
-    await vi.waitFor(() => expect(received).toHaveLength(1));
+    await firstFrame.promise;
+    expect(received).toHaveLength(1);
     expect(received[0]).toEqual(payload);
 
     // readStats translates addresses to family + type with zero raw IP/port fields and marks selectedCandidatePairId
@@ -208,6 +211,7 @@ describe("DirectChannel", () => {
     const sdk = fakeRTC();
     const budget = new DirectBudget();
     const received: number[] = [];
+    const bothReceived = deferred<void>();
 
     const channel = new DirectChannel({
       peer: "peer",
@@ -220,7 +224,7 @@ describe("DirectChannel", () => {
       factory: sdk.factory,
       candidate: () => {},
       state: () => {},
-      frame: (raw) => received.push(raw[0]!),
+      frame: (raw) => { received.push(raw[0]!); if (received.length === 2) bothReceived.resolve(); },
       closed: () => {},
     });
 
@@ -278,7 +282,8 @@ describe("DirectChannel", () => {
     for (let i = 0; i < 4; i++) await Promise.resolve();
     expect(received).toEqual([]);
     releaseFirst();
-    await vi.waitFor(() => expect(received).toEqual([1, 2]));
+    await bothReceived.promise;
+    expect(received).toEqual([1, 2]);
     channel.close();
   });
 
@@ -321,10 +326,14 @@ describe("DirectChannel", () => {
     }));
 
     let resolveDigest!: (buf: ArrayBuffer) => void;
-    vi.spyOn(crypto.subtle, "digest").mockImplementationOnce(() => new Promise((res) => { resolveDigest = res; }));
+    const digestEntered = deferred<void>();
+    vi.spyOn(crypto.subtle, "digest").mockImplementationOnce(() => new Promise((res) => {
+      resolveDigest = res;
+      digestEntered.resolve();
+    }));
 
     dc.onmessage?.({ data: frag.buffer as ArrayBuffer });
-    await vi.waitFor(() => expect(resolveDigest).toBeDefined());
+    await digestEntered.promise;
 
     channel.close();
     // Old round must not retain budget ownership while SHA-256 is still pending.
@@ -341,6 +350,7 @@ describe("DirectChannel", () => {
     const sdk = fakeRTC();
     const budget = new DirectBudget();
     const received: Uint8Array[] = [];
+    const gotFrame = deferred<void>();
 
     const channel = new DirectChannel({
       peer: "peer",
@@ -353,7 +363,7 @@ describe("DirectChannel", () => {
       factory: sdk.factory,
       candidate: () => {},
       state: () => {},
-      frame: (raw) => received.push(raw),
+      frame: (raw) => { received.push(raw); gotFrame.resolve(); },
       closed: () => {},
     });
 
@@ -389,7 +399,8 @@ describe("DirectChannel", () => {
       dc.onmessage?.({ data: frag.buffer as ArrayBuffer });
     }
 
-    await vi.waitFor(() => expect(received).toHaveLength(1));
+    await gotFrame.promise;
+    expect(received).toHaveLength(1);
     expect(received[0]!.byteLength).toBe(payload.byteLength);
     budget.free("peer", 1, preReserved, 1);
     channel.close();

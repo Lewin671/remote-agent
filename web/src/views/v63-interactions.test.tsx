@@ -4,6 +4,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { DemoRemote } from "../dev/demo";
 import { localeStore, t as message } from "../i18n";
 import { CommandError } from "../dev/demo";
@@ -128,7 +129,7 @@ describe("Home inline single-select question dark focus card", () => {
     });
 
     await click(host.querySelector(".q-opts .q-opt"));
-    await vi.waitFor(() => expect(host.querySelector(".q-err")?.textContent).toContain("重试"));
+    await waitForDom(() => expect(host.querySelector(".q-err")?.textContent).toContain("重试"));
 
     await click(host.querySelector(".q-foot button"));
     expect(r.termFirst.has("s-ask")).toBe(true);
@@ -136,7 +137,7 @@ describe("Home inline single-select question dark focus card", () => {
 
     await click(host.querySelector(".q-err button"));
     expect(cmdSpy).toHaveBeenCalledTimes(2);
-    await vi.waitFor(() => expect(host.querySelector(".tc.line")?.textContent).toContain("已回答"));
+    await waitForDom(() => expect(host.querySelector(".tc.line")?.textContent).toContain("已回答"));
   });
 
   it("shows external resolution notice when question is answered elsewhere while visible", async () => {

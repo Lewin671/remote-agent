@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "./test/wait";
 import { t as message } from "./i18n";
 import { App } from "./App";
 import { AppRootStage, CoreHost } from "./core/host";
@@ -35,7 +36,7 @@ it.each([false, true])(
     const root = createRoot(container);
     try {
       await act(async () => root.render(<App />));
-      await vi.waitFor(() => expect(container.textContent).toContain("bootstrap failed"));
+      await waitForDom(() => expect(container.textContent).toContain("bootstrap failed"));
       const button = (label: string) =>
         [...container.querySelectorAll("button")].find((x) => x.textContent === label);
       expect(button(message("common.retry"))).toBeTruthy();

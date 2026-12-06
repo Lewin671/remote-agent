@@ -8,6 +8,7 @@ import { DemoSecuritySchema, SeedDemoWorldEventSchema } from "./gen/remoteagent/
 import { getCoreHost, type StreamLegCallbacks } from "./core/host";
 import { Remote } from "./remote";
 import { readyStreamFrame } from "./test/remote-fixture";
+import { deferred } from "./test/wait";
 
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -18,7 +19,8 @@ it("registers existing push preferences for the newly paired device without aski
   vi.stubGlobal("PushManager", class {});
   const subscription = { endpoint: "https://push.example.com/subscription" };
   vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => subscription } }) } });
-  const setPushSubscription = vi.fn(async () => undefined);
+  const subSet = deferred<void>();
+  const setPushSubscription = vi.fn(async () => { subSet.resolve(); });
   class Probe extends Remote {
     constructor() { super({ server: "https://ra.example.com", deviceId: "new-device" } as any, undefined); }
     override securityConfig() { return undefined; }
@@ -42,7 +44,8 @@ it("registers existing push preferences for the newly paired device without aski
       }),
     );
     remote.start();
-    await vi.waitFor(() => expect(setPushSubscription).toHaveBeenCalled());
+    await subSet.promise;
+    expect(setPushSubscription).toHaveBeenCalled();
     expect(setPushSubscription).toHaveBeenCalledWith(JSON.stringify(subscription), [NotifyKind.ATTENTION, NotifyKind.TURN_ENDED, NotifyKind.SECURITY, NotifyKind.SCHEDULED]);
     expect(requestPermission).not.toHaveBeenCalled();
   } finally {
@@ -55,10 +58,11 @@ it("does not register a subscription after the account was removed during the re
   vi.stubGlobal("Notification", { permission: "granted" });
   vi.stubGlobal("PushManager", class {});
   let finish!: (s: object) => void;
-  vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: () => new Promise(resolve => { finish = resolve; }) } }) } });
+  const subReadStarted = deferred<void>();
+  vi.stubGlobal("navigator", { serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: () => new Promise(resolve => { finish = resolve; subReadStarted.resolve(); }) } }) } });
   const remote = { removed: false, setPushSubscription: vi.fn() } as unknown as Remote;
   const work = restorePushPrefs(remote, () => !remote.removed);
-  await vi.waitFor(() => expect(finish).toBeDefined());
+  await subReadStarted.promise;
   (remote as { removed: boolean }).removed = true;
   finish({ endpoint: "https://push.example.com/subscription" });
   await work;
@@ -79,10 +83,11 @@ it("keeps security and scheduled notifications when session notifications are tu
   // What the server holds for this device.
   let server: number[] = [];
   let key!: (k: string) => void;
-  const asked = vi.fn(() => new Promise<string>((resolve) => { key = resolve; }));
+  const askedStarted = deferred<void>();
+  const asked = vi.fn(() => new Promise<string>((resolve) => { key = resolve; askedStarted.resolve(); }));
   const remote = { removed: false, pushKey: asked, setPushSubscription: vi.fn(async (_sub: string, kinds: number[]) => { server = kinds; }) } as unknown as Remote;
   const restoring = restorePushPrefs(remote, () => !remote.removed);
-  await vi.waitFor(() => expect(asked).toHaveBeenCalled());
+  await askedStarted.promise;
   // The user turns everything off while the server's key is on its way.
   const off = setPushPrefs(remote, { attention: false, turns: false });
   await Promise.resolve();

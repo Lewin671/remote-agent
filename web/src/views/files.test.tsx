@@ -3,6 +3,7 @@ import { t as message } from "../i18n";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { create } from "@bufbuild/protobuf";
 import {
   AttachmentDraftItemViewSchema,
@@ -330,7 +331,7 @@ it("draws a video among images with Core duration and falls back to filename on 
     files: [vidItem, csvItem],
   });
   mount(<TrayView draft={draft} attachments={executor} />);
-  await vi.waitFor(() => expect(host.querySelector(".att-tray .video video")).toBeTruthy());
+  await waitForDom(() => expect(host.querySelector(".att-tray .video video")).toBeTruthy());
   const thumbs = [...host.querySelectorAll(".att-tray .pic")];
   expect(thumbs).toHaveLength(2);
   expect(thumbs[1].classList.contains("video")).toBe(true);

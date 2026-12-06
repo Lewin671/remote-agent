@@ -8,6 +8,7 @@ import { create, fromBinary } from "@bufbuild/protobuf";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { patchSyncState, demoMachines } from "../test/remote-fixture";
 import { getCoreHost, newSessionDraftScope } from "../core/host";
 import { DemoRemote, type CommandKind } from "../dev/demo";
@@ -90,7 +91,7 @@ async function click(el: HTMLElement | undefined | null) {
 }
 
 /** The first answer is in: the numbers and the ranking are drawn. */
-const ready = () => vi.waitFor(() => expect(host.querySelector(".ms-list")).toBeTruthy());
+const ready = () => waitForDom(() => expect(host.querySelector(".ms-list")).toBeTruthy());
 const none = () => undefined;
 
 function spyStatus(
@@ -277,7 +278,7 @@ describe("when the numbers cannot be read", () => {
       demoMachines(r).get("mac")!.online = false;
       patchSyncState(r, { machines: new Map(demoMachines(r)) });
     });
-    await vi.waitFor(() => expect(host.querySelector(".ms-live")!.textContent).toMatch(/前的数据$/));
+    await waitForDom(() => expect(host.querySelector(".ms-live")!.textContent).toMatch(/前的数据$/));
   });
 });
 
@@ -314,7 +315,7 @@ describe("opening it from a notification or a link", () => {
     const r = demo("ms-full");
     location.hash = "#/machine-status/mac";
     mount(<Workspace remote={r} />);
-    await vi.waitFor(() => expect(host.querySelector(".ms-title")?.textContent).toBe("MacBook"));
+    await waitForDom(() => expect(host.querySelector(".ms-title")?.textContent).toBe("MacBook"));
     await ready();
     expect(host.querySelector(".ms-live")!.textContent).toBe("实时");
     location.hash = "";

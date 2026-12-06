@@ -4,10 +4,12 @@ import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { afterEach, expect, it, vi } from "vitest";
 import { getCoreHost } from "./core/host";
 import { renderText } from "./core/text";
+import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
 import { DeviceMetaSchema } from "./gen/remoteagent/v1/remote_pb";
 import { DeviceKind, DeviceSchema, MachineSchema } from "./gen/remoteagent/v1/relay_pb";
 import type { Envelope } from "./gen/remoteagent/v1/envelope_pb";
 import { readyStreamFrame, SyntheticRemote } from "./test/remote-fixture";
+import { deferred, waitForScreen } from "./test/wait";
 
 const live: SyntheticRemote[] = [];
 afterEach(async () => {
@@ -47,10 +49,12 @@ it("ignores a device that is not in the signed member roster", async () => {
     cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const host = getCoreHost(r);
-  await vi.waitFor(() => {
-    expect(host.viewDevices().clients.map((c) => c.deviceId)).toContain(r.member.account.deviceId);
-    expect(host.viewSettings().machines.map((m) => m.machineId)).toContain(r.machine);
-  });
+  await waitForScreen(host, [ScreenTarget.DEVICES, ScreenTarget.SETTINGS], () =>
+    host.viewDevices().clients.some((c) => c.deviceId === r.member.account.deviceId) &&
+    host.viewSettings().machines.some((m) => m.machineId === r.machine),
+  );
+  expect(host.viewDevices().clients.map((c) => c.deviceId)).toContain(r.member.account.deviceId);
+  expect(host.viewSettings().machines.map((m) => m.machineId)).toContain(r.machine);
   expect(host.viewDevices().clients.map((c) => c.deviceId)).not.toContain(rogue);
   expect(host.viewSettings().machines.find((m) => m.machineId === r.machine)?.inDeviceDirectory).toBe(true);
 }, 20000);
@@ -74,18 +78,18 @@ it("preserves a verified handoff offer when renaming this device", async () => {
   };
   const host = getCoreHost(r);
   host.updateClientName(self, "after");
-  await vi.waitFor(() => {
-    expect(host.viewClientDetail(self).displayName).toBe("after");
-    expect(host.viewClientDetail(self).renameSaving).toBe(false);
-  });
+  await waitForScreen(host, [ScreenTarget.CLIENT_DETAIL, ScreenTarget.DEVICES], () =>
+    host.viewClientDetail(self).displayName === "after" &&
+    host.viewClientDetail(self).renameSaving === false,
+  );
   const opened = await r.world.fixture.open(self, envelope);
   const decoded = fromBinary(DeviceMetaSchema, opened.plaintext);
   expect(decoded.name).toBe("after");
   expect(decoded.handoffRecoveryEd).toEqual(handoffRecoveryEd);
   host.updateClientName(r.machine, "other");
-  await vi.waitFor(() => {
-    expect(renderText(host.viewClientDetail(r.machine).renameError)).toContain("名称只能在那台设备上修改");
-  });
+  await waitForScreen(host, [ScreenTarget.CLIENT_DETAIL, ScreenTarget.DEVICES], () =>
+    renderText(host.viewClientDetail(r.machine).renameError).includes("名称只能在那台设备上修改"),
+  );
 }, 20000);
 
 it("always fetches a fresh device directory without caching stale entries", async () => {
@@ -102,11 +106,13 @@ it("describes a newly paired browser without metadata", async () => {
   const r = await probe(), self = r.member.account.deviceId;
   let meta: Envelope | undefined;
   let revision = 0n;
+  const putCalled = deferred<void>();
   const putDeviceMeta = vi.fn(async (req: { deviceId: string; expectedRevision: bigint; meta: Envelope }) => {
     expect(req.deviceId).toBe(self);
     expect(req.expectedRevision).toBe(revision);
     meta = req.meta;
     revision++;
+    putCalled.resolve();
     return { applied: true };
   });
   (r as any).token = "tok";
@@ -121,10 +127,11 @@ it("describes a newly paired browser without metadata", async () => {
   (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
     cb.onRawFrame(legId, readyStreamFrame());
   r.start();
-  await vi.waitFor(() => expect(putDeviceMeta).toHaveBeenCalledTimes(1));
-  await vi.waitFor(() => {
-    expect(getCoreHost(r).viewClientDetail(self).description).not.toBe("");
-  });
+  await putCalled.promise;
+  expect(putDeviceMeta).toHaveBeenCalledTimes(1);
+  await waitForScreen(getCoreHost(r), [ScreenTarget.CLIENT_DETAIL, ScreenTarget.DEVICES], () =>
+    getCoreHost(r).viewClientDetail(self).description !== "",
+  );
   expect(revision).toBe(1n);
   await r.loadDevices();
   expect(putDeviceMeta).toHaveBeenCalledTimes(1);

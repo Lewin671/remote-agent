@@ -5,7 +5,8 @@ import { IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AttachmentExecutor } from "./attachment-executor";
 import { MemoryAttachmentStore, WebAttachmentStore } from "./attachment-store";
-import type { MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
+import { ScreenTarget, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
+import { deferred, waitForScreen } from "./test/wait";
 import {
   AttachmentHashFileEffectSchema,
   AttachmentIOErrorKind,
@@ -45,10 +46,12 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const origDelete = store.delete.bind(store);
     const origRelease = store.deleteLocalRefs.bind(store);
     let firstWrite = true;
+    const firstWriteStarted = deferred<void>();
     store.write = async (...args) => {
       order.push("write:start:" + args[1]);
       if (firstWrite) {
         firstWrite = false;
+        firstWriteStarted.resolve();
         await new Promise<void>((r) => { releaseFirstWrite = r; });
       }
       await origWrite(...args);
@@ -88,7 +91,8 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     );
     exec.handleReleaseLocal(create(AttachmentReleaseLocalEffectSchema, { refs: [ref] }));
 
-    await vi.waitFor(() => expect(order).toEqual(["write:start:session:s1"]));
+    await firstWriteStarted.promise;
+    expect(order).toEqual(["write:start:session:s1"]);
     releaseFirstWrite();
     await exec.whenIdle();
 
@@ -426,10 +430,12 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     });
     let sentImageIds: string[] = [];
     let sentFileIds: string[] = [];
+    const sendEntered = deferred<void>();
     r1.command = async (_sid, cmd) => {
       if (cmd?.case === "send") {
         sentImageIds = [...(cmd.value.imageIds ?? [])];
         sentFileIds = [...(cmd.value.fileIds ?? [])];
+        sendEntered.resolve();
         await sendBlocked;
       }
       return create(CommandResultSchema);
@@ -460,17 +466,17 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         ],
         false,
       );
-      await vi.waitFor(() => {
+      await waitForScreen(host1, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host1.viewAttachmentDraft(s1).draft;
-        expect(d?.ready).toBe(true);
-        expect(d?.items).toHaveLength(2);
+        return d?.ready === true && d.items.length === 2;
       });
       expect(uploadedCmds).toContain("beginBlobWrite");
       expect(uploadedCmds).toContain("writeBlobChunk");
       expect(uploadedCmds).toContain("commitBlobWrite");
 
       host1.draftSendSession("s-idle", 1);
-      await vi.waitFor(() => expect(sentImageIds).toHaveLength(1));
+      await sendEntered.promise;
+      expect(sentImageIds).toHaveLength(1);
       expect(sentFileIds).toHaveLength(1);
 
       // Draft 2: session s-run unsent draft persisted across reload
@@ -484,10 +490,9 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         [{ file: img2, name: img2.name, mimeType: img2.type, sizeBytes: img2.size }],
         false,
       );
-      await vi.waitFor(() => {
+      await waitForScreen(host1, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host1.viewAttachmentDraft(s2).draft;
-        expect(d?.ready).toBe(true);
-        expect(d?.items).toHaveLength(1);
+        return d?.ready === true && d.items.length === 1;
       });
       await host1.attachments.whenIdle();
 
@@ -999,6 +1004,20 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
     const projectKey = "/work/demo-project";
     const store = new MemoryAttachmentStore();
     const createRequests: Array<{ imageIds: string[]; prompt: string; resolve: (sessionId: string) => void }> = [];
+    const createRequestWaiters: Array<{ target: number; resolve: () => void }> = [];
+    const notifyCreateRequest = () => {
+      for (let i = createRequestWaiters.length - 1; i >= 0; i--) {
+        if (createRequests.length >= createRequestWaiters[i]!.target) {
+          createRequestWaiters.splice(i, 1)[0]!.resolve();
+        }
+      }
+    };
+    const waitForCreateRequests = (count: number) => {
+      if (createRequests.length >= count) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        createRequestWaiters.push({ target: count, resolve });
+      });
+    };
     const transfers = new Map<string, { totalBytes: bigint; persistedBytes: bigint; kind: number }>();
     let uploadSeq = 0;
 
@@ -1150,6 +1169,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
                   prompt: req.prompt,
                   resolve,
                 });
+                notifyCreateRequest();
               });
               return okOutcome(eff, {
                 kind: {
@@ -1230,9 +1250,7 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
       host.draftOpen(scope, "mac");
       await host.attachments.whenIdle();
 
-      await vi.waitFor(() => {
-        expect(host.viewNewSession(projectKey).settled).toBe(true);
-      });
+      await waitForScreen(host, ScreenTarget.NEW_SESSION, () => host.viewNewSession(projectKey).settled === true);
 
       // 1. Add first image to the new-session draft and wait for upload to complete.
       const firstFile = new File(["first-image-bytes"], "first.png", { type: "image/png" });
@@ -1241,10 +1259,9 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         [{ file: firstFile, name: firstFile.name, mimeType: firstFile.type, sizeBytes: firstFile.size }],
         false,
       );
-      await vi.waitFor(() => {
+      await waitForScreen(host, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host.viewAttachmentDraft(scope).draft;
-        expect(d?.ready).toBe(true);
-        expect(d?.items).toHaveLength(1);
+        return d?.ready === true && d.items.length === 1;
       });
       const firstItem = host.viewAttachmentDraft(scope).draft!.items[0];
       expect(firstItem.displayName).toBe("first.png");
@@ -1253,7 +1270,8 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
       // 2. Submit new session; createSession stays in flight.
       host.newSessionSubmit(projectKey);
-      await vi.waitFor(() => expect(createRequests).toHaveLength(1));
+      await waitForCreateRequests(1);
+      expect(createRequests).toHaveLength(1);
       expect(createRequests[0].imageIds).toHaveLength(1);
       const firstRemoteId = createRequests[0].imageIds[0];
 
@@ -1265,10 +1283,9 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
         false,
       );
       host.draftSetText(scope, "next draft prompt");
-      await vi.waitFor(() => {
+      await waitForScreen(host, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host.viewAttachmentDraft(scope).draft;
-        expect(d?.ready).toBe(true);
-        expect(d?.items).toHaveLength(2);
+        return d?.ready === true && d.items.length === 2;
       });
       const secondItem = host.viewAttachmentDraft(scope).draft!.items.find((it) => it.displayName === "second.png")!;
       expect(secondItem).toBeDefined();
@@ -1276,10 +1293,9 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
       // 4. First createSession succeeds: only the carried image is removed; the newly added image and text stay.
       createRequests[0].resolve("sess-first");
-      await vi.waitFor(() => {
+      await waitForScreen(host, ScreenTarget.ATTACHMENT_DRAFT, () => {
         const d = host.viewAttachmentDraft(scope).draft;
-        expect(d?.items).toHaveLength(1);
-        expect(d?.items[0].displayName).toBe("second.png");
+        return d?.items.length === 1 && d.items[0].displayName === "second.png";
       });
       await host.attachments.whenIdle();
 
@@ -1290,14 +1306,15 @@ describe("AttachmentExecutor FIFO queue and platform I/O", () => {
 
       // 5. Submitting again carries only the second image.
       host.newSessionSubmit(projectKey);
-      await vi.waitFor(() => expect(createRequests).toHaveLength(2));
+      await waitForCreateRequests(2);
+      expect(createRequests).toHaveLength(2);
       expect(createRequests[1].prompt).toBe("next draft prompt");
       expect(createRequests[1].imageIds).toHaveLength(1);
       expect(createRequests[1].imageIds[0]).not.toBe(firstRemoteId);
       createRequests[1].resolve("sess-second");
-      await vi.waitFor(() => {
-        expect(host.viewAttachmentDraft(scope).draft?.items).toHaveLength(0);
-      });
+      await waitForScreen(host, ScreenTarget.ATTACHMENT_DRAFT, () =>
+        host.viewAttachmentDraft(scope).draft?.items.length === 0,
+      );
     } finally {
       for (const req of createRequests) req.resolve("cleanup");
       host.dispose();

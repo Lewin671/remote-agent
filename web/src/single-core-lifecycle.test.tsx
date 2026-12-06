@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "./test/wait";
 import { App } from "./App";
 // Preload Workspace so dynamic import("./Workspace") in App does not pay cold
 // Vite transform cost inside vi.waitFor under heavy CPU load.
@@ -79,7 +80,7 @@ it("creates exactly 1 WasmAppCore across startup -> ready (Workspace) -> exit ->
   });
 
   // Drive all the way into READY -> Remote.load -> attachRemote -> Workspace mounted on the singleton CoreHost.
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(capturedHost).toBeDefined();
     expect(capturedHost!.viewAppRoot().stage).toBe(AppRootStage.READY);
     expect(loadSpy).toHaveBeenCalledTimes(1);
@@ -91,13 +92,13 @@ it("creates exactly 1 WasmAppCore across startup -> ready (Workspace) -> exit ->
   await act(async () => {
     capturedHost!.exitRequest(ExitIntentKind.LEAVE_ACCOUNT, "https://ra.example.com");
   });
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(capturedHost!.viewExitConfirm().step).toBe(ExitConfirmStep.AWAITING_CONFIRM);
   });
   await act(async () => {
     capturedHost!.exitConfirm(true);
   });
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     expect(capturedHost!.viewAppRoot().stage).toBe(AppRootStage.ONBOARDING);
     expect(capturedHost!.viewOnboarding().mode).toBe(OnboardingMode.ENTRY);
     expect(capturedHost!.viewOnboarding().create?.serverInput).toBe("https://ra.example.com");
@@ -136,7 +137,7 @@ it("boots ?demo variants through CoreDrivenApp and SeedDemoWorld on a single Was
       root!.render(<App />);
     });
 
-    await vi.waitFor(() => {
+    await waitForDom(() => {
       expect(capturedHost).toBeDefined();
       expect(viewAppRootSpy).toHaveBeenCalled();
       expect(capturedHost!.viewAppRoot().stage).toBe(expectedStage);

@@ -6,6 +6,7 @@ import { t as message } from "../i18n";
 import { act, Suspense } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import type { Remote } from "../remote";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -29,6 +30,6 @@ it("shows a way to reload when a page's file is gone and the page has just start
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root!.render(<Suspense fallback={<p>加载中…</p>}><SettingsPage remote={{} as Remote} go={() => undefined} /></Suspense>));
-  await vi.waitFor(() => expect(host.textContent).toContain(message("startup.page_updated")));
+  await waitForDom(() => expect(host.textContent).toContain(message("startup.page_updated")));
   expect(host.querySelector("button")?.textContent).toBe(message("common.reload"));
 });

@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { t as message } from "../i18n";
 import { DemoRemote } from "../dev/demo";
 import {
@@ -231,7 +232,7 @@ it("renders PairCodePage from AddDeviceViewModel and dispatches SAS confirm + ap
     }),
   );
   await mount(<PairCodePage remote={r} onBack={() => {}} />);
-  await vi.waitFor(async () => {
+  await waitForDom(async () => {
     await act(async () => {});
     expect(hostEl.querySelector('img[alt="添加设备的配对二维码"]')).toBeTruthy();
   });

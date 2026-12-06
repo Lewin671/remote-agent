@@ -4,6 +4,7 @@ import { demoSessions } from "../test/remote-fixture";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { getCoreHost, sessionDraftScope } from "../core/host";
 import { localeStore, t, useLocale } from "../i18n";
 import { ANDROID, DemoRemote } from "../dev/demo";
@@ -102,7 +103,7 @@ it.each(["zh-CN", "en"] as const)("resumes the same paused queue item in %s", as
   const send = [...paused.querySelectorAll<HTMLButtonElement>("button")].find(b => b.textContent === t("composer.send"))!;
   expect(send.disabled).toBe(false);
   await act(async () => send.click());
-  await vi.waitFor(() => expect(cmd).toHaveBeenCalledTimes(1));
+  await waitForDom(() => expect(cmd).toHaveBeenCalledTimes(1));
   expect(cmd.mock.calls[0][0]).toBe("s-multi");
   expect(cmd.mock.calls[0][1]).toMatchObject({
     case: "resumeInput",

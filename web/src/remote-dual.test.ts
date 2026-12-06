@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError, readyStreamFrame, SyntheticRemote } from "./test/remote-fixture";
 import { getCoreHost } from "./core/host";
+import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
 import { NotForwardedSchema } from "./gen/remoteagent/v1/relay_pb";
 import { DirectSignalSendEffectSchema } from "./gen/remoteagent/core/v1/transport_pb";
 import type { FrameStream } from "./remote";
+import { deferred, waitForScreen } from "./test/wait";
 
 describe("Core-driven command attempt execution (Direct byte-pipe & Relay legs)", () => {
   it("routes CommandRouteLeg.RELAY through Core RelayRpcEffect and distinguishes bound NotForwarded from stale epoch", async () => {
@@ -23,7 +25,7 @@ describe("Core-driven command attempt execution (Direct byte-pipe & Relay legs)"
       holder.api = { ...baseLists };
       r.start();
       const host = getCoreHost(r);
-      await vi.waitFor(() => expect(host.viewSettings().machines.length).toBe(1));
+      await waitForScreen(host, ScreenTarget.SETTINGS, () => host.viewSettings().machines.length === 1);
 
       const boundAttempts: string[] = [];
       let seenRelayEpoch = "";
@@ -42,16 +44,20 @@ describe("Core-driven command attempt execution (Direct byte-pipe & Relay legs)"
       };
       // Bound NotForwarded proves the daemon never received the command: settles NotSent immediately on 1st attempt.
       host.startConnCheck();
-      await vi.waitFor(() => expect(host.viewSettings().machines[0]?.latency?.state).toBe(MachineLatencyState.FAILED));
+      await waitForScreen(host, ScreenTarget.SETTINGS, () =>
+        host.viewSettings().machines[0]?.latency?.state === MachineLatencyState.FAILED,
+      );
       expect(seenRelayEpoch).not.toBe("");
       expect(boundAttempts).toHaveLength(1);
       host.stopConnCheck();
 
       const staleAttempts: string[] = [];
+      const secondAttempt = deferred<void>();
       holder.api = {
         ...baseLists,
         forward: async (q: { attemptId: string }) => {
           staleAttempts.push(q.attemptId);
+          if (staleAttempts.length >= 2) secondAttempt.resolve();
           throw new ConnectError("offline", Code.Unavailable, undefined, [
             {
               desc: NotForwardedSchema,
@@ -62,8 +68,9 @@ describe("Core-driven command attempt execution (Direct byte-pipe & Relay legs)"
       };
       // Stale epoch invalidates the NotForwarded proof: Core must treat outcome as unknown and retry instead of settling NotSent.
       host.startConnCheck();
-      await vi.waitFor(() => expect(staleAttempts.length).toBeGreaterThanOrEqual(2));
+      await secondAttempt.promise;
       host.stopConnCheck();
+      expect(staleAttempts.length).toBeGreaterThanOrEqual(2);
       expect(staleAttempts[1]).not.toBe(staleAttempts[0]);
     } finally {
       await r.dispose();

@@ -13,7 +13,8 @@ import {
 import { Agent, ApprovalMode } from "./gen/remoteagent/v1/event_pb";
 import { SessionSchema } from "./gen/remoteagent/v1/local_pb";
 import { MachineMetaSchema } from "./gen/remoteagent/v1/remote_pb";
-import { EventSchema as CoreEventSchema, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
+import { EventSchema as CoreEventSchema, ScreenTarget, type MediaEvent } from "./gen/remoteagent/core/v1/app_pb";
+import { deferred, waitForScreen } from "./test/wait";
 import { DemoSecuritySchema, SecurityStorageEffectSchema, SecurityStorageOp, SeedDemoWorldEventSchema } from "./gen/remoteagent/core/v1/security_pb";
 import { SharedFileCardStatus, SharedFileFailureKind } from "./gen/remoteagent/core/v1/session_view_pb";
 import {
@@ -709,36 +710,29 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       };
 
       // Startup scan restores f-resumed as PAUSED and deletes legacy f-legacy.
-      await vi.waitFor(() => {
-        expect(getCard("f-resumed")?.status).toBe(SharedFileCardStatus.PAUSED);
-      });
+      await waitForScreen(host, ScreenTarget.SESSION, () => getCard("f-resumed")?.status === SharedFileCardStatus.PAUSED);
       await host.sharedFiles.whenIdle();
       expect(await demo.sharedFileStore.readPartialBlob("s-smoke", "f-legacy")).toBeUndefined();
 
       // Resume f-resumed: should only fetch offset=chunkBytes, verify, commit, and auto-open.
       host.sharedFileStartDownload("s-smoke", "f-resumed", true);
-      await vi.waitFor(() => {
-        expect(getCard("f-resumed")?.status).toBe(SharedFileCardStatus.DOWNLOADED);
-      });
+      await waitForScreen(host, ScreenTarget.SESSION, () => getCard("f-resumed")?.status === SharedFileCardStatus.DOWNLOADED);
       expect(fetchedOffsets).toEqual([{ fileId: "f-resumed", offset: BigInt(chunkBytes) }]);
       expect(opened).toEqual([{ sid: "s-smoke", fileId: "f-resumed", size: smallBytes.length }]);
 
       // Leaving session revokes auto-open for f-small.
       leaveVisible();
       host.sharedFileStartDownload("s-smoke", "f-small", true);
-      await vi.waitFor(() => {
-        expect(getCard("f-small")?.status).toBe(SharedFileCardStatus.DOWNLOADED);
-      });
+      await waitForScreen(host, ScreenTarget.SESSION, () => getCard("f-small")?.status === SharedFileCardStatus.DOWNLOADED);
       expect(opened).toHaveLength(1);
 
       // > localCacheMaxBytes file (2 MiB + 1 B across 3 chunks and 3 streaming SHA-256 slices):
       // Core sets deliver_only = true -> triggers browser save, returns to AVAILABLE, not cached.
       host.enterVisibleSession("s-smoke");
       host.sharedFileStartDownload("s-smoke", "f-large", true);
-      await vi.waitFor(() => {
-        expect(delivered).toHaveLength(1);
-        expect(getCard("f-large")?.status).toBe(SharedFileCardStatus.AVAILABLE);
-      });
+      await waitForScreen(host, ScreenTarget.SESSION, () =>
+        delivered.length === 1 && getCard("f-large")?.status === SharedFileCardStatus.AVAILABLE,
+      );
       expect(fetchedOffsets.filter((x) => x.fileId === "f-large").map((x) => x.offset)).toEqual([
         0n,
         BigInt(chunkBytes),
@@ -763,8 +757,10 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
 
     const origWrite = baseStore.writeChunk.bind(baseStore);
     const origClear = baseStore.clearAll.bind(baseStore);
+    const writeStarted = deferred<void>();
     vi.spyOn(baseStore, "writeChunk").mockImplementation(async (params) => {
       order.push("write:start");
+      writeStarted.resolve();
       await writeGate;
       await origWrite(params);
       order.push("write:done");
@@ -781,10 +777,13 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
         storage: { handleSecurityEffect(eff: unknown): boolean };
       }).storage;
       const clearedOps: bigint[] = [];
+      const cleared55 = deferred<void>();
       const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
       vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
         if (ev.case === "accountCachesCleared" && ev.value) {
-          clearedOps.push((ev.value as { opId: bigint }).opId);
+          const opId = (ev.value as { opId: bigint }).opId;
+          clearedOps.push(opId);
+          if (opId === 55n) cleared55.resolve();
         }
         origDispatchSec(ev);
       });
@@ -807,7 +806,8 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
           resetPartial: true,
         }),
       );
-      await vi.waitFor(() => expect(order).toEqual(["write:start"]));
+      await writeStarted.promise;
+      expect(order).toEqual(["write:start"]);
 
       // Step 1: CLEAR_ALL clears security storage only and must NOT clear shared files.
       const secStore = new SecurityStoreV4(() => new IDBFactory());
@@ -823,7 +823,8 @@ describe("CoreHost real Core WASM shared-file smoke test", () => {
       expect(clearedOps).toEqual([]);
 
       releaseWrite();
-      await vi.waitFor(() => expect(clearedOps).toEqual([55n]));
+      await cleared55.promise;
+      expect(clearedOps).toEqual([55n]);
 
       expect(clearAllCount).toBe(1);
       expect(order).toEqual(["write:start", "write:done", "clearAll"]);

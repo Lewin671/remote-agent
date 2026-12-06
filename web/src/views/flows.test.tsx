@@ -6,6 +6,7 @@ import { t as message } from "../i18n";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { DemoRemote } from "../dev/demo";
 import { SeedDemoWorldEventSchema } from "../gen/remoteagent/core/v1/security_pb";
 import { patchSyncState, demoMachines, demoSessions, isPrefsReady, isPrefsSyncing, isRemoteListed } from "../test/remote-fixture";
@@ -413,7 +414,7 @@ it("keeps a question's progress across collapsing the dock", async () => {
   const r = demo();
   await mountAsync(<AskDock r={r} />);
   await click(button(/^只升小版本/));
-  await vi.waitFor(() => expect(host.textContent).toContain(message("dock.question_progress", {"index":2,"count":2})), { timeout: 3000 });
+  await waitForDom(() => expect(host.textContent).toContain(message("dock.question_progress", {"index":2,"count":2})));
   // The keyboard comes up and leaves no room, then goes away again.
   await act(async () => root!.render(<AskDock r={r} room={100} />));
   expect(host.querySelector(".pending:not(.open)")).toBeTruthy();
@@ -470,7 +471,7 @@ it("leaves an unknown approval mode unsaid in the navbar, and a new session does
   // Neither the project nor the machine says how a new Codex session starts.
   for (const a of demoMachines(r).get("mac")!.meta!.agents) a.defaultModeSource = 0;
   mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-  await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra · medium$/));
+  await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra · medium$/));
   await fromMenu("新会话设置");
   expect(document.querySelector(":is(.sheet, .composer-picker)")!.textContent).not.toMatch(/审批|未读到/);
   await click(button(message("common.done", {}, "zh-CN"), document));
@@ -480,7 +481,7 @@ it("leaves an unknown approval mode unsaid in the navbar, and a new session does
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click(sendButton());
-  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  await waitForDom(() => expect(sent).toHaveLength(1));
   expect(sent[0]).toMatchObject({ mode: ApprovalMode.UNSPECIFIED });
 });
 
@@ -503,7 +504,7 @@ it("greys out modes a Claude Code session cannot switch to, and effort for a mod
   expect(button(new RegExp("^" + message("modes.full_access")))?.disabled).toBe(true);
   expect(host.textContent).toContain(message("modes.agent_own", { agent: "Claude Code" }));
   // The model list says which models come without auto; account restriction takes precedence.
-  await vi.waitFor(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(true), { timeout: 3000 });
+  await waitForDom(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(true));
   expect(host.textContent).toContain(message("modes.account_unsupported"));
   expect(button(new RegExp("^" + message("modes.ask")))?.disabled).toBe(false);
   // acceptEdits is none of the four: nothing is ticked, and it says so.
@@ -511,7 +512,7 @@ it("greys out modes a Claude Code session cannot switch to, and effort for a mod
   expect(host.textContent).toContain(message("modes.current_terminal", {"mode":"acceptEdits"}));
   expect(host.textContent).toContain("不提供切到 accept edits 的按钮");
   await act(async () => root!.render(<HostSessionSheet r={r} sid="s-claude-idle" onClose={() => undefined} />));
-  await vi.waitFor(() => expect(host.textContent).toContain(message("session.no_effort_adjustment", {"model":"Haiku 4.5"})), { timeout: 3000 });
+  await waitForDom(() => expect(host.textContent).toContain(message("session.no_effort_adjustment", {"model":"Haiku 4.5"})));
   expect(host.querySelector(".slider")).toBeNull();
 });
 
@@ -556,7 +557,7 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
     return DemoRemote.prototype.machineCommand.call(r, m, cmd);
   };
   await mountAsync(<HostModeSheet r={r} sid={s.id} onClose={() => undefined} />);
-  await vi.waitFor(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(false), { timeout: 3000 });
+  await waitForDom(() => expect(button(new RegExp("^" + message("modes.auto")))?.disabled).toBe(false));
   expect(host.textContent).not.toContain(message("modes.account_unsupported"));
   expect(button(new RegExp("^" + message("modes.full_access")))?.disabled).toBe(true);
   expect(host.textContent).toContain(message("modes.agent_own", { agent: "Antigravity" }));
@@ -572,7 +573,7 @@ it("shows Antigravity session settings as read-only, locks full-access modes, an
 
   // Session settings show context & compact, with read-only model and effort.
   await act(async () => root!.render(<HostSessionSheet r={r} sid={s.id} onClose={() => undefined} />));
-  await vi.waitFor(() => expect(host.textContent).toContain("Gemini 3.1 Pro (High)"), { timeout: 3000 });
+  await waitForDom(() => expect(host.textContent).toContain("Gemini 3.1 Pro (High)"));
   expect(host.textContent).toContain("28%");
   expect(button(message("session.compact"))).toBeTruthy();
   expect(host.textContent).toContain(message("session.model_locked"));
@@ -609,7 +610,7 @@ it("replaces the new-task page in the history with the session it started", asyn
   mount(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={go} />);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "在 foo 里做");
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(go).toHaveBeenCalledTimes(1));
+  await waitForDom(() => expect(go).toHaveBeenCalledTimes(1));
   expect(go).toHaveBeenCalledWith(expect.stringMatching(/^s\//), true);
 });
 
@@ -627,18 +628,18 @@ it("never sends one project's unknown start from another project's box", async (
   mount(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} />);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "在 foo 里做");
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(core.viewNewSession("/Users/me/Code/foo").frozen).toBe(true));
+  await waitForDom(() => expect(core.viewNewSession("/Users/me/Code/foo").frozen).toBe(true));
   act(() => root!.render(<NewBox remote={r} projectKey="/Users/me/Code/shop" go={() => undefined} />));
   expect(core.viewNewSession("/Users/me/Code/shop").frozen).toBe(false);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "在 shop 里做");
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(sent).toHaveLength(2));
+  await waitForDom(() => expect(sent).toHaveLength(2));
   expect(sent[1]).toMatchObject({ cwd: "/Users/me/Code/shop", prompt: message("new_session.location", {"project":" shop 里做"}) });
   expect(sent[1].requestId).not.toBe(sent[0].requestId);
   // Back in foo, the unknown start is still the one retried.
   act(() => root!.render(<NewBox remote={r} projectKey="/Users/me/Code/foo" go={() => undefined} />));
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(sent).toHaveLength(3));
+  await waitForDom(() => expect(sent).toHaveLength(3));
   expect(sent[2]).toEqual(sent[0]);
 });
 
@@ -742,7 +743,7 @@ it("gives the next question call on the page fresh options", async () => {
   await mountAsync(<ClaudeQuestionPage r={r} />);
   await click(button(/按 IP/));
   await click(button(message("dock.submit_selected", {"count":1})));
-  await vi.waitFor(() => expect(button(/按 IP/)?.disabled).toBe(true));
+  await waitForDom(() => expect(button(/按 IP/)?.disabled).toBe(true));
   gate.release();
   await act(async () => {
     pushDemoEvent(r, "s-claude", { case: "questionAnswered", value: { questionId: "cq" } });
@@ -784,7 +785,7 @@ it("does not start an empty session when 重试 is tapped after the text was cle
     });
   await write("加限流");
   await click(sendButton());
-  await vi.waitFor(() => expect(host.textContent).toContain("启动失败"));
+  await waitForDom(() => expect(host.textContent).toContain("启动失败"));
   expect(sent).toEqual(["加限流"]);
   // The send button is disabled now; the banner's 重试 is held to the same rule.
   await write("");
@@ -824,12 +825,12 @@ it("never renews a session start of unknown outcome, even once it expired", asyn
       input().dispatchEvent(new Event("input", { bubbles: true }));
     });
     await click(sendButton());
-    await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    await waitForDom(() => expect(sent).toHaveLength(2));
     // Retried as the same request; then its recovery deadline has passed.
     expect(sent[1]).toBe(sent[0]);
-    await vi.waitFor(() =>
+    await waitForDom(() =>
       expect(host.textContent).toContain(message("new_session.expired_start_prompt", { prompt: "加限流" }, "zh-CN")),
     );
     expect(sendButton()?.disabled).toBe(true);
@@ -837,7 +838,7 @@ it("never renews a session start of unknown outcome, even once it expired", asyn
     // Only giving it up allows a new start, under a new request ID.
     await click(button(message("new_session.abandon_start", {}, "zh-CN")));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(3));
+    await waitForDom(() => expect(sent).toHaveLength(3));
     expect(sent[2]).not.toBe(sent[0]);
   } finally {
     nowSpy.mockRestore();
@@ -858,11 +859,11 @@ it("abandons a frozen unexpired start and gives the next request a new ID", asyn
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click(sendButton());
-  await vi.waitFor(() => expect(button(message("new_session.abandon_start", {}, "zh-CN"))).toBeTruthy());
+  await waitForDom(() => expect(button(message("new_session.abandon_start", {}, "zh-CN"))).toBeTruthy());
   expect(sendButton()?.disabled).toBe(false);
   await click(button(message("new_session.abandon_start", {}, "zh-CN")));
   await click(sendButton());
-  await vi.waitFor(() => expect(sent).toHaveLength(2));
+  await waitForDom(() => expect(sent).toHaveLength(2));
   expect(sent[1]).not.toBe(sent[0]);
 });
 
@@ -881,12 +882,12 @@ it("keeps an answer of unknown outcome unknown when its retry comes back expired
   await mountAsync(<ClaudeAsk r={r} />);
   await click(button(/按 IP/));
   await click(button(message("dock.submit_selected", {"count":1})));
-  await vi.waitFor(() => expect(host.textContent).toContain("连接超时"));
+  await waitForDom(() => expect(host.textContent).toContain("连接超时"));
   await click(button(message("common.retry", {}, "zh-CN")));
-  await vi.waitFor(() => expect(slots).toHaveLength(2));
-  await vi.waitFor(() => expect(host.textContent).toContain(message("errors.the_computer_s_reply_could_not_be_verified_command")));
+  await waitForDom(() => expect(slots).toHaveLength(2));
+  await waitForDom(() => expect(host.textContent).toContain(message("errors.the_computer_s_reply_could_not_be_verified_command")));
   await click(button(message("common.retry", {}, "zh-CN")));
-  await vi.waitFor(() => expect(slots).toHaveLength(3));
+  await waitForDom(() => expect(slots).toHaveLength(3));
   expect(new Set(slots).size).toBe(1);
 });
 
@@ -905,12 +906,12 @@ it("keeps an answer of unknown outcome unknown when its retry finds the machine 
   await mountAsync(<ClaudeAsk r={r} />);
   await click(button(/按 IP/));
   await click(button(message("dock.submit_selected", {"count":1})));
-  await vi.waitFor(() => expect(host.textContent).toContain("连接超时"));
+  await waitForDom(() => expect(host.textContent).toContain("连接超时"));
   await click(button(message("common.retry", {}, "zh-CN")));
-  await vi.waitFor(() => expect(slots).toHaveLength(2));
-  await vi.waitFor(() => expect(host.textContent).toContain(message("errors.the_computer_s_reply_could_not_be_verified_command")));
+  await waitForDom(() => expect(slots).toHaveLength(2));
+  await waitForDom(() => expect(host.textContent).toContain(message("errors.the_computer_s_reply_could_not_be_verified_command")));
   await click(button(message("common.retry", {}, "zh-CN")));
-  await vi.waitFor(() => expect(slots).toHaveLength(3));
+  await waitForDom(() => expect(slots).toHaveLength(3));
   expect(new Set(slots).size).toBe(1);
 });
 
@@ -938,8 +939,8 @@ describe("an unknown session start", () => {
       });
     const send = async (n: number) => {
       await click(sendButton());
-      await vi.waitFor(() => expect(sent).toHaveLength(n));
-      await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+      await waitForDom(() => expect(sent).toHaveLength(n));
+      await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
     };
     return { r, sent, type, send, release: () => release?.() };
   }
@@ -957,10 +958,10 @@ describe("an unknown session start", () => {
     const t = setup(["wait"]);
     await t.type("加限流");
     await click(sendButton());
-    await vi.waitFor(() => expect(t.sent).toHaveLength(1));
+    await waitForDom(() => expect(t.sent).toHaveLength(1));
     await t.type("加限流\n");
     await act(async () => t.release());
-    await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
     await t.send(2);
     expect(t.sent[1].id).toBe(t.sent[0].id);
   });
@@ -1007,17 +1008,17 @@ describe("an unknown session start", () => {
       });
       await write("加限流");
       await click(sendButton());
-      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await waitForDom(() => expect(sent).toHaveLength(1));
       await click(sendButton());
-      await vi.waitFor(() => expect(sent).toHaveLength(2));
-      await vi.waitFor(() =>
+      await waitForDom(() => expect(sent).toHaveLength(2));
+      await waitForDom(() =>
         expect(host.textContent).toContain(message("new_session.expired_start_prompt", { prompt: "加限流" }, "zh-CN")),
       );
       expect(sendButton()?.disabled).toBe(true);
       await write("给登录接口加限流");
       expect(sendButton()?.disabled).toBe(false);
       await click(sendButton());
-      await vi.waitFor(() => expect(sent).toHaveLength(3));
+      await waitForDom(() => expect(sent).toHaveLength(3));
       expect(sent[2].id).not.toBe(sent[0].id);
       expect(sent[2].prompt).toBe("给登录接口加限流");
     } finally {
@@ -1072,9 +1073,9 @@ describe("an unknown session start, after leaving its page and coming back", () 
       file.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await type("看这张图");
-    await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
     await click(sendButton());
-    await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ machine: "imac", prompt: "看这张图" });
     expect(sent[0].imageIds).toHaveLength(1);
@@ -1089,7 +1090,7 @@ describe("an unknown session start, after leaving its page and coming back", () 
     expect(host.querySelectorAll(".att-tray .pic").length).toBe(1);
     expect(uploads).toEqual(["imac"]);
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    await waitForDom(() => expect(sent).toHaveLength(2));
     expect(sent[1]).toEqual(sent[0]);
   });
 
@@ -1105,9 +1106,9 @@ describe("an unknown session start, after leaving its page and coming back", () 
     };
     mount(page(r));
     await type("加限流");
-    await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     // Left and reopened while the request is on its way.
     leave();
     mount(page(r));
@@ -1120,17 +1121,17 @@ describe("an unknown session start, after leaving its page and coming back", () 
     expect(sent).toHaveLength(1);
     // Its reply is lost: the page that is open now says so, and the other message is a new start.
     await act(async () => answers[0]());
-    await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
     expect(sendButton()?.disabled).toBe(false);
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    await waitForDom(() => expect(sent).toHaveLength(2));
     expect(sent[1]).toMatchObject({ prompt: "给登录接口加限流" });
     expect(sent[1].id).not.toBe(sent[0].id);
     // That one's reply is lost too: it is retried as itself.
     await act(async () => answers[1]());
-    await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+    await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(3));
+    await waitForDom(() => expect(sent).toHaveLength(3));
     expect(sent[2]).toEqual(sent[1]);
   });
 
@@ -1148,9 +1149,9 @@ describe("an unknown session start, after leaving its page and coming back", () 
     const before = demoSessions(r).size;
     mount(page(r));
     await type("加限流");
-    await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toEqual([{ machine: "mac", prompt: "加限流" }]));
+    await waitForDom(() => expect(sent).toEqual([{ machine: "mac", prompt: "加限流" }]));
     // Left and reopened while the request is on its way; its machine goes
     // offline, and the next message is given another one, for this once.
     leave();
@@ -1171,15 +1172,15 @@ describe("an unknown session start, after leaving its page and coming back", () 
     // The first session starts, its machine back meanwhile.
     setDemoOnline(r, "mac", true);
     await act(async () => answer());
-    await vi.waitFor(() => expect(demoSessions(r).size).toBe(before + 1));
+    await waitForDom(() => expect(demoSessions(r).size).toBe(before + 1));
     // The next message is still there, and still goes where it was told to.
     expect(input().value).toBe("给登录接口加限流");
     expect(host.querySelector(".tok.m")!.textContent).toContain("iMac");
-    await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    await waitForDom(() => expect(sent).toHaveLength(2));
     expect(sent[1]).toEqual({ machine: "imac", prompt: "给登录接口加限流" });
-    await vi.waitFor(() => expect(demoSessions(r).size).toBe(before + 2));
+    await waitForDom(() => expect(demoSessions(r).size).toBe(before + 2));
     expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config?.machineId).toBe("imac");
   });
 });
@@ -1209,14 +1210,14 @@ it("keeps the default model while saving a chosen reasoning effort", async () =>
   mount(<WideHome remote={r} go={() => undefined} project={project} />);
   await fromMenu("新会话设置");
   await click(button(/^默认[（模型]/, document));
-  await vi.waitFor(() => expect(button("high", document)).toBeDefined());
+  await waitForDom(() => expect(button("high", document)).toBeDefined());
   await click(button("high", document));
   expect(document.querySelector(".mi .ck svg")).toBeTruthy();
   await click(button(message("common.done", {}, "zh-CN"), document));
-  await vi.waitFor(() => expect(getCoreHost(r).viewNewSession(project).config).toMatchObject({ model: "", effort: "high" }));
+  await waitForDom(() => expect(getCoreHost(r).viewNewSession(project).config).toMatchObject({ model: "", effort: "high" }));
   await fromMenu("新会话设置");
   expect(document.querySelector(".mi .ck svg")).toBeTruthy();
-  await vi.waitFor(() => expect(button("high", [...document.querySelectorAll<HTMLElement>(":is(.sheet, .composer-picker)")].at(-1)!)?.className).toBe("on"));
+  await waitForDom(() => expect(button("high", [...document.querySelectorAll<HTMLElement>(":is(.sheet, .composer-picker)")].at(-1)!)?.className).toBe("on"));
 });
 
 it("keeps the effort in sight under a long model list", async () => {
@@ -1230,7 +1231,7 @@ it("keeps the effort in sight under a long model list", async () => {
   const project = "/Users/me/Code/foo";
   mount(<WideHome remote={r} go={() => undefined} project={project} />);
   await fromMenu("新会话设置");
-  await vi.waitFor(() => expect(button(new RegExp("^" + message("models.all")), document)).toBeTruthy(), { timeout: 3000 });
+  await waitForDom(() => expect(button(new RegExp("^" + message("models.all")), document)).toBeTruthy());
   // The default row, three models and the link: the effort follows right after.
   expect(document.querySelectorAll(".list .mi")).toHaveLength(5);
   expect(button("high", document)).toBeTruthy();
@@ -1241,7 +1242,7 @@ it("keeps the effort in sight under a long model list", async () => {
   await fromMenu("新会话设置");
   // Collapsed again, the picked model is still listed and checked.
   const sheet = () => [...document.querySelectorAll<HTMLElement>(":is(.sheet, .composer-picker)")].at(-1)!;
-  await vi.waitFor(() => expect(button(new RegExp("^" + message("models.all")), sheet())).toBeTruthy());
+  await waitForDom(() => expect(button(new RegExp("^" + message("models.all")), sheet())).toBeTruthy());
   expect(button("Old 7", sheet())?.querySelector(".ck")).toBeTruthy();
 });
 
@@ -1252,7 +1253,7 @@ it("names a new project's default model as Codex does, even when /model hides it
   r.draftMachines.set("/Users/me/Code/new", "mac");
   mount(<ProjectPage remote={r} pkey="/Users/me/Code/new" go={() => undefined} onBack={() => undefined} />);
   await fromMenu("新会话设置");
-  await vi.waitFor(() => expect(document.querySelector(".mi")?.textContent).toContain(message("models.default_named", {"model":"GPT-6.1-Sol"})), { timeout: 3000 });
+  await waitForDom(() => expect(document.querySelector(".mi")?.textContent).toContain(message("models.default_named", {"model":"GPT-6.1-Sol"})));
   expect(host.querySelector(".project-summary")?.textContent).toBe("GPT-6-Astra · medium");
 });
 
@@ -1262,7 +1263,7 @@ it("shows no approval mode in a new task's summary or settings", async () => {
   (r as unknown as { saved: unknown }).saved = create(DaemonSettingsSchema, { defaultMode: ApprovalMode.UNSPECIFIED });
   r.draftMachines.set("/Users/me/Code/new", "mac");
   mount(<ProjectPage remote={r} pkey="/Users/me/Code/new" go={() => undefined} onBack={() => undefined} />);
-  await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra · medium$/));
+  await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra · medium$/));
   expect(host.querySelector(".project-summary")?.textContent).not.toMatch(/自动|询问|完全放行|默认：|审批/);
   await fromMenu("新会话设置");
   expect(document.querySelector(":is(.sheet, .composer-picker)")!.textContent).not.toMatch(/审批|完全放行|移除项目|设为常用/);
@@ -1285,7 +1286,7 @@ describe("a message the session ended before sending", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await click(sendButton());
-    await vi.waitFor(() => expect(reqId).toBeTruthy());
+    await waitForDom(() => expect(reqId).toBeTruthy());
     await act(async () => {
       pushDemoEvent(r, "s-idle", { case: "inputState", value: { requestId: reqId, status: InputStatus.QUEUED, text: "顺便补一个测试" } });
       pushDemoEvent(r, "s-idle", { case: "inputState", value: { requestId: reqId, status: InputStatus.CANCELED, reason: "exited" } });
@@ -1343,16 +1344,16 @@ describe("a new-session draft", () => {
     demoSessions(r).get("s-run")!.info!.createdAt = timestampFromMs(Date.now() + 86_400_000);
     const sent = capture(r);
     mount(<WideHome remote={r} go={() => undefined} />);
-    await vi.waitFor(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
+    await waitForDom(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
     const before = startProject();
     await type("加限流");
     // Another project gets a newer session meanwhile.
     act(() => { demoSessions(r).get("s-plan")!.info!.createdAt = timestampFromMs(Date.now() + 172_800_000); });
     bump(r, "s-plan");
     expect(startProject()).toBe(before);
-    await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     expect(sent[0].cwd).toBe("/Users/me/Code/foo");
   });
 
@@ -1366,9 +1367,9 @@ describe("a new-session draft", () => {
     await fromMenu("新会话设置");
     expect(setting(message("new_session.cli_picker_label", {}, "zh-CN"))).not.toContain("Claude Code");
     await click(button(message("common.done", {}, "zh-CN"), document));
-    await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     expect(sent[0].agent).toBe(Agent.CODEX);
   });
 
@@ -1379,12 +1380,12 @@ describe("a new-session draft", () => {
     updateDemoMachine(r, "mac", (m) => { m.meta!.agents[0].defaultMode = ApprovalMode.FULL_ACCESS; });
     r.draftMachines.set("/Users/me/Code/new", "mac");
     mount(<ProjectPage remote={r} pkey="/Users/me/Code/new" go={() => undefined} onBack={() => undefined} />);
-    await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra · medium$/), { timeout: 3000 });
+    await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra · medium$/));
     expect(host.querySelector(".project-summary")?.textContent).not.toContain(message("modes.full_access"));
     expect(host.querySelector(".project-summary em")).toBeNull();
     await type("加限流");
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ mode: ApprovalMode.UNSPECIFIED });
   });
 });
@@ -1409,11 +1410,11 @@ describe("approvals whose answer was not confirmed (v2)", () => {
   it("locks both choices and retries only the one made, as the same request", async () => {
     const calls = setup(new CommandError("unknown_outcome", "连接超时", false, false, "unknown"));
     await click(button(message("approval.allow"), card()));
-    await vi.waitFor(() => expect(card().textContent).toContain("没送到电脑"), { timeout: 3000 });
+    await waitForDom(() => expect(card().textContent).toContain("没送到电脑"));
     expect(button(message("approval.deny"), card())).toBeUndefined();
     expect(button(message("approval.allow"), card())).toBeUndefined();
     await click(button(message("common.retry", {}, "zh-CN"), card()));
-    await vi.waitFor(() => expect(calls.length).toBe(2));
+    await waitForDom(() => expect(calls.length).toBe(2));
     expect(calls[1]).toEqual(calls[0]);
     expect(calls[1].allow).toBe(true);
   });
@@ -1421,7 +1422,7 @@ describe("approvals whose answer was not confirmed (v2)", () => {
   it("keeps a definite failure locked to retrying the same answer", async () => {
     setup(new CommandError("unavailable", "电脑不在线，指令没有发出"));
     await click(button(message("approval.allow"), card()));
-    await vi.waitFor(() => expect(card().textContent).toContain("没送到电脑"), { timeout: 3000 });
+    await waitForDom(() => expect(card().textContent).toContain("没送到电脑"));
     expect(button(message("approval.deny"), card())).toBeUndefined();
     expect(button(message("approval.allow"), card())).toBeUndefined();
     expect(button(message("common.retry", {}, "zh-CN"), card())).toBeTruthy();
@@ -1451,16 +1452,16 @@ describe("switching a new session's CLI (v2)", () => {
     expect(cliPicked()).toBe("Claude Code");
     expect(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!.value).toBe("加限流");
     // Nothing is stored for Claude Code here: the project's latest Claude Code session says which model it starts with, not Codex's set.
-    await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^Sonnet/), { timeout: 3000 });
+    await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^Sonnet/));
     await fromMenu("新会话设置");
     expect(setting(message("new_session.cli_picker_label", {}, "zh-CN"))).toBe("");
     await click(button(message("common.done", {}, "zh-CN"), document));
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     // The approval mode that session ran in is not carried over: the machine's default applies.
     expect(sent[0]).toMatchObject({ agent: Agent.CLAUDE, mode: ApprovalMode.UNSPECIFIED, prompt: "加限流" });
     // Starting on Claude Code persists that CLI as the project's next choice.
-    await vi.waitFor(() => expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config?.agent).toBe(Agent.CLAUDE));
+    await waitForDom(() => expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config?.agent).toBe(Agent.CLAUDE));
   });
 
   it("remembers the CLI a session was started with and keeps each CLI's own set", async () => {
@@ -1474,19 +1475,19 @@ describe("switching a new session's CLI (v2)", () => {
     };
     const page = () => <ProjectPage remote={r} pkey={foo} go={() => undefined} onBack={() => undefined} />;
     mount(page());
-    await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
+    await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
     await pickCli("Claude Code");
     await act(async () => {
       const input = host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!;
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "梳理登录流程");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await act(async () => { await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false)); });
+    await act(async () => { await waitForDom(() => expect(sendButton()?.disabled).toBe(false)); });
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     expect(sent[0].agent).toBe(Agent.CLAUDE);
     // The next one starts with Claude Code picked; Codex's set is as it was.
-    await vi.waitFor(() => expect(getCoreHost(r).viewNewSession(foo).config?.agent).toBe(Agent.CLAUDE), { timeout: 3000 });
+    await waitForDom(() => expect(getCoreHost(r).viewNewSession(foo).config?.agent).toBe(Agent.CLAUDE));
     act(() => root!.unmount());
     host.remove();
     mount(page());
@@ -1494,7 +1495,7 @@ describe("switching a new session's CLI (v2)", () => {
     // Back on Codex, its stored model is what starts.
     await pickCli("Codex");
     expect(cliPicked()).toBe("Codex");
-    await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra/));
+    await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toMatch(/^GPT-6-Astra/));
   });
 
   it("puts the sentence above the task and the summary under it on a wide page", async () => {
@@ -1516,9 +1517,9 @@ describe("switching a new session's CLI (v2)", () => {
     const r = demo();
     mount(<WideHome remote={r} go={() => undefined} project="/Users/me/Code/foo" />);
     const text = () => host.querySelector(".acc .project-summary")!.textContent;
-    await vi.waitFor(() => expect(text()).toMatch(/GPT-6-Astra · medium$/));
+    await waitForDom(() => expect(text()).toMatch(/GPT-6-Astra · medium$/));
     await pickCli("Claude Code");
-    await vi.waitFor(() => expect(text()).not.toMatch(/GPT|读取/));
+    await waitForDom(() => expect(text()).not.toMatch(/GPT|读取/));
     const claude = text();
     // No 读取设置… and no raw model id on the way back, in either direction.
     pickCliNow("Codex");
@@ -1541,9 +1542,9 @@ describe("a new task's settings have no approval mode (v2)", () => {
     mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
     await pickCli("Claude Code");
     await fromMenu("新会话设置");
-    await vi.waitFor(() => expect(document.querySelector(`:is(.sheet, .composer-picker) [role="radiogroup"][aria-label="${message("models.context_window")}"], :is(.sheet, .composer-picker) [aria-label="${message("models.context_window")}"]`)).not.toBeNull());
+    await waitForDom(() => expect(document.querySelector(`:is(.sheet, .composer-picker) [role="radiogroup"][aria-label="${message("models.context_window")}"], :is(.sheet, .composer-picker) [aria-label="${message("models.context_window")}"]`)).not.toBeNull());
     await click(button(message("models.standard_window", {}, "zh-CN"), document));
-    await vi.waitFor(() => expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config).toMatchObject({ standardContext: true }), { timeout: 3000 });
+    await waitForDom(() => expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config).toMatchObject({ standardContext: true }));
   });
 
   it("sends the new task without a mode, whatever mode the project's last session ran in", async () => {
@@ -1567,7 +1568,7 @@ describe("a new task's settings have no approval mode (v2)", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     await click(sendButton());
-    await vi.waitFor(() => expect(sent).toHaveLength(1));
+    await waitForDom(() => expect(sent).toHaveLength(1));
     expect(sent[0].mode).toBe(ApprovalMode.UNSPECIFIED);
   });
 
@@ -1579,18 +1580,18 @@ describe("project management (v2)", () => {
   it("shows a failed save as not done, and retries the same operation", async () => {
     const r = createDemo(new URLSearchParams("prefs=fail"));
     r.start();
-    await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
+    await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
     mount(<ManagePage remote={r} go={() => undefined} onBack={() => undefined} />);
     await click(host.querySelector<HTMLButtonElement>('[aria-label="管理 bar"]')!);
     await click(button(message("projects.pin", {}, "zh-CN")));
-    await vi.waitFor(() => expect(host.textContent).toContain(`项目管理没能保存：${message("errors.server_returned", { value: "服务器没有响应" }, "zh-CN")}`), { timeout: 5000 });
+    await waitForDom(() => expect(host.textContent).toContain(`项目管理没能保存：${message("errors.server_returned", { value: "服务器没有响应" }, "zh-CN")}`));
     expect(names(".plist .pi b")[0]).toBe("foo");
     expect(host.querySelectorAll(".plist .fl").length).toBe(2);
     // Clear failure and click retry -> the pending pin operation succeeds and pins bar.
     (r as unknown as { opts: URLSearchParams }).opts.delete("prefs");
     r.syncDemoToCore();
     await click(button(message("common.retry", {}, "zh-CN")));
-    await vi.waitFor(() => expect(host.textContent).not.toContain("项目管理没能保存"), { timeout: 5000 });
+    await waitForDom(() => expect(host.textContent).not.toContain("项目管理没能保存"));
     expect(names(".plist .pi b").slice(0, 2)).toContain("bar");
   }, 15_000);
 
@@ -1616,12 +1617,12 @@ describe("pictures in a session (v2)", () => {
     expect(note()).toBe(message("image.original_on_computer"));
     await click(button(message("image.back_message")));
     await open("图片 old.png");
-    await vi.waitFor(() => expect(note()).toBe(message("image.original_expired")), { timeout: 3000 });
+    await waitForDom(() => expect(note()).toBe(message("image.original_expired")));
     await click(button(message("image.back_message")));
     await open("图片 flaky.png");
-    await vi.waitFor(() => expect(note()).toBe(message("image.download_retry")), { timeout: 3000 });
+    await waitForDom(() => expect(note()).toBe(message("image.download_retry")));
     await click(host.querySelector<HTMLButtonElement>(".viewer .vnote")!);
-    await vi.waitFor(() => expect(note()).not.toBe(message("image.download_retry")), { timeout: 3000 });
+    await waitForDom(() => expect(note()).not.toBe(message("image.download_retry")));
   });
 });
 
@@ -1704,7 +1705,7 @@ describe("sending images (v2)", () => {
       });
     });
     await t.pick("photo.png");
-    await vi.waitFor(() => expect(host.textContent).toContain("连接恢复后重试"));
+    await waitForDom(() => expect(host.textContent).toContain("连接恢复后重试"));
     const field = host.querySelector<HTMLTextAreaElement>(".draft")!;
     act(() => field.focus());
     await click(host.querySelector<HTMLButtonElement>(`[aria-label="${message("new_session.ios_attach")}"]`)!);
@@ -1795,7 +1796,7 @@ describe("an image-only new-session draft (review B8)", () => {
     const r = demo();
     stub(r);
     mount(<WideHome remote={r} go={() => undefined} />);
-    await vi.waitFor(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
+    await waitForDom(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
     await act(async () => { await getCoreHost(r).attachments.whenIdle(); });
     const before = startProject();
     await pick();
@@ -1818,7 +1819,7 @@ it("loads a picture opened offline once the connection is back (review B11)", as
   act(() => {
     patchSyncState(r, { conn: "online" });
   });
-  await vi.waitFor(() => expect(note()).toBe(message("image.original_expired")), { timeout: 3000 });
+  await waitForDom(() => expect(note()).toBe(message("image.original_expired")));
 });
 
 it("starts a new session with images and no words (Go 61c4bb2)", async () => {
@@ -1846,9 +1847,9 @@ it("starts a new session with images and no words (Go 61c4bb2)", async () => {
     Object.defineProperty(input, "files", { value: [new File(["x"], "a.png", { type: "image/png" })], configurable: true });
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await vi.waitFor(() => expect(host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.start")}"]`)!.disabled).toBe(false));
+  await waitForDom(() => expect(host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.start")}"]`)!.disabled).toBe(false));
   await click(host.querySelector<HTMLButtonElement>(`button[aria-label="${message("new_session.start")}"]`)!);
-  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  await waitForDom(() => expect(sent).toHaveLength(1));
   expect(sent[0].prompt).toBe("");
   expect(sent[0].imageIds).toHaveLength(1);
 });
@@ -1858,21 +1859,21 @@ it("shows and saves the machine's idle close setting, including a value outside 
   (r as unknown as { saved: unknown }).saved = create(DaemonSettingsSchema, { approvalTimeoutSeconds: 600, idleCloseMinutes: 90 });
   const { MachinePage } = await import("./Settings");
   mount(<MachinePage remote={r} id="mac" go={() => undefined} onBack={() => undefined} />);
-  await vi.waitFor(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话90 分钟"));
+  await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话90 分钟"));
   await click(button(/^空闲自动结束会话/));
   const items = () => [...document.querySelectorAll<HTMLButtonElement>(".sheet .list .mi")];
   expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "90 分钟", "2 小时", "6 小时 （默认）", "12 小时", "24 小时"]);
   expect(items().filter((b) => b.querySelector(".ck")).map((b) => b.textContent)).toEqual(["90 分钟"]);
   expect(document.querySelector(".sheet .hint")?.textContent).toContain("随时可以恢复，聊天记录都在");
   await click(button(message("common.close", {}, "zh-CN"), document));
-  await vi.waitFor(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话关闭"));
+  await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话关闭"));
   expect((r as unknown as { saved: { idleCloseMinutes: number } }).saved.idleCloseMinutes).toBe(-1);
   await click(button(/^空闲自动结束会话/));
   // Off now: the custom value is gone from the list and 关闭 is checked.
   expect(items().map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN"), "1 小时", "2 小时", "6 小时 （默认）", "12 小时", "24 小时"]);
   expect(items().filter((b) => b.querySelector(".ck")).map((b) => b.textContent)).toEqual([message("common.close", {}, "zh-CN")]);
   await click(button("12 小时", document));
-  await vi.waitFor(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话12 小时"));
+  await waitForDom(() => expect(button(/^空闲自动结束会话/)?.textContent).toBe("空闲自动结束会话12 小时"));
 });
 
 it("lists installed CLIs in machine picker subtitles and explains fallback when CLI is missing", async () => {
@@ -1881,7 +1882,7 @@ it("lists installed CLIs in machine picker subtitles and explains fallback when 
   mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
   await pickCli("Antigravity");
   await click(host.querySelector<HTMLButtonElement>(".tok.m")!);
-  await vi.waitFor(() => expect(document.querySelector(".sheet")).not.toBeNull());
+  await waitForDom(() => expect(document.querySelector(".sheet")).not.toBeNull());
   const items = [...document.querySelectorAll<HTMLButtonElement>(".sheet .list .mi")];
   const macBtn = items.find((b) => b.textContent?.includes("MacBook"));
   expect(macBtn?.querySelector(".md")?.textContent).toBe(
@@ -1913,9 +1914,9 @@ it("retries a start with a launch override whose reply was lost as the same requ
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click(sendButton());
-  await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+  await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
   await click(sendButton());
-  await vi.waitFor(() => expect(sent).toHaveLength(2));
+  await waitForDom(() => expect(sent).toHaveLength(2));
   expect(sent[1]).toEqual(sent[0]);
   expect(sent[0].model).toBeTruthy();
 });
@@ -2033,7 +2034,7 @@ describe("phone composer pickers", () => {
     const r = demo();
     const path = "/Users/me/Code/foo";
     mount(<ProjectPage remote={r} pkey={path} go={() => undefined} onBack={() => undefined} />);
-    await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toContain("GPT-6-Astra"));
+    await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toContain("GPT-6-Astra"));
     // Refresh is deliberately unresolved: opening still shows the cached models.
     vi.spyOn(r, "listModels").mockReturnValue(new Promise(() => undefined));
     const input = host.querySelector<HTMLTextAreaElement>(".ask")!;
@@ -2070,7 +2071,7 @@ describe("phone composer pickers", () => {
     }
     expect(host.querySelector(".model-picker")).toBeNull();
     expect(document.activeElement).toBe(input);
-    await vi.waitFor(() => expect(getCoreHost(r).viewNewSession(path).config).toMatchObject({ model: "gpt-6-luna", effort: "high" }));
+    await waitForDom(() => expect(getCoreHost(r).viewNewSession(path).config).toMatchObject({ model: "gpt-6-luna", effort: "high" }));
     if (close === "other chip") {
       expect(host.querySelector(".composer-picker [role=menu]")).not.toBeNull();
       await click(host.querySelector<HTMLButtonElement>(".tok.cli")!);
@@ -2092,7 +2093,7 @@ describe("phone composer pickers", () => {
   it("applies effort immediately and uses each newly selected model's default effort without saving on close", async () => {
     const r = demo();
     mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-    await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toContain("GPT-6-Astra · medium"));
+    await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toContain("GPT-6-Astra · medium"));
     const save = vi.spyOn(getCoreHost(r), "projectToggleHide");
     await fromMenu("新会话设置");
     await click(button("ultra"));
@@ -2116,7 +2117,7 @@ describe("phone composer pickers", () => {
     });
     mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
     await fromMenu("新会话设置");
-    await vi.waitFor(() => expect(button(message("models.all", {}, "zh-CN"))).toBeDefined());
+    await waitForDom(() => expect(button(message("models.all", {}, "zh-CN"))).toBeDefined());
     const panel = () => host.querySelector(".new-task-model-panel")!;
     expect(panel().querySelector(".model-controls")).not.toBeNull();
     await click(button(message("models.all", {}, "zh-CN")));
@@ -2139,7 +2140,7 @@ describe("phone composer pickers", () => {
       return { ...catalog, models: catalog.models.map(m => ({ ...m, efforts, defaultEffort: efforts[0] ?? "" })) };
     });
     mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-    await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toBe("GPT-6-Astra"));
+    await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toBe("GPT-6-Astra"));
     expect(host.querySelector(".project-summary")?.getAttribute("aria-label")).toBe(message("models.summary_label", { model: "GPT-6-Astra" }, "zh-CN"));
     await fromMenu("新会话设置");
     expect(host.querySelector(`[aria-label="${message("models.effort", {}, "zh-CN")}"]`)).toBeNull();
@@ -2232,16 +2233,16 @@ it("refreshes the model picker and lists GPT-6.1-Sol alongside the default with 
   (r as unknown as { saved: unknown }).saved = create(DaemonSettingsSchema, { defaultModel: "gpt-6.1-sol", defaultEffort: "low" });
   mount(<WideHome remote={r} go={() => undefined} project="/Users/me/Code/foo" />);
   await fromMenu("新会话设置");
-  await vi.waitFor(() => expect(button("GPT-6.1-Sol", document)).toBeDefined());
+  await waitForDom(() => expect(button("GPT-6.1-Sol", document)).toBeDefined());
   expect(button(/^默认[（模型]/, document)).toBeDefined();
   await click(button(/^默认[（模型]/, document));
-  await vi.waitFor(() => expect(button("ultra", document)).toBeDefined());
+  await waitForDom(() => expect(button("ultra", document)).toBeDefined());
   for (const e of ["low", "medium", "high", "xhigh", "max", "ultra"]) expect(button(e, document)).toBeDefined();
   // The summary capsule is named like the model now: pick it in the sheet.
   await click(button("GPT-6.1-Sol", document.querySelector(":is(.sheet, .composer-picker)")!));
   await click(button("high", document));
   await click(button(message("common.done", {}, "zh-CN"), document));
-  await vi.waitFor(() => expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config).toMatchObject({ model: "gpt-6.1-sol", effort: "high" }), { timeout: 4000 });
+  await waitForDom(() => expect(getCoreHost(r).viewNewSession("/Users/me/Code/foo").config).toMatchObject({ model: "gpt-6.1-sol", effort: "high" }));
   await fromMenu("新会话设置");
   expect(button("GPT-6.1-Sol", document)).toBeDefined();
 });
@@ -2258,7 +2259,7 @@ it("abandons an unexpired unknown fork and starts with a new ID", async () => {
   command.mockRejectedValueOnce(new CommandError("unknown_outcome", "不确定电脑有没有执行", false, false, "unknown"));
   await click(row());
   // Frozen but not expired: the same request can still be retried, or given up.
-  await vi.waitFor(() => expect(abandon()).toBeTruthy());
+  await waitForDom(() => expect(abandon()).toBeTruthy());
   expect(row().textContent).toContain(message("session.fork_unknown"));
   const slot = command.mock.calls[0][2];
   expect(slot).toBeTruthy();
@@ -2272,7 +2273,7 @@ it("abandons an unexpired unknown fork and starts with a new ID", async () => {
   location.hash = "";
   await click(row());
   expect(command.mock.calls[1][2]?.requestId).not.toBe(slot?.requestId);
-  await vi.waitFor(() => expect(location.hash).toMatch(/^#\/s\/s-fork-/), { timeout: 3000 });
+  await waitForDom(() => expect(location.hash).toMatch(/^#\/s\/s-fork-/));
 });
 
 it("keeps the route opened after a fork was sent when its reply arrives after unmount", async () => {
@@ -2320,7 +2321,7 @@ it("forks a session from ⋯: says why it cannot yet, reports a failure in the m
   const command = vi.spyOn(r, "command");
   command.mockRejectedValueOnce(new CommandError("unavailable", "MacBook 没有回应"));
   await click(row());
-  await vi.waitFor(() => expect(row().textContent).toBe("分叉会话没能分叉：MacBook 没有回应"));
+  await waitForDom(() => expect(row().textContent).toBe("分叉会话没能分叉：MacBook 没有回应"));
   expect(row().disabled).toBe(false);
 
   // While it forks the row says so and the others wait; then the fork opens.
@@ -2338,13 +2339,13 @@ it("forks a session from ⋯: says why it cannot yet, reports a failure in the m
 
   // The fork carries the conversation and says where it came from.
   const id = decodeURIComponent(location.hash.slice(4));
-  await vi.waitFor(() => expect(demoSessions(r).get(id)).toBeTruthy(), { timeout: 3000 });
+  await waitForDom(() => expect(demoSessions(r).get(id)).toBeTruthy());
   const fork = demoSessions(r).get(id)!;
   expect(fork.info!.forkedFrom).toBe("s-idle");
   act(() => root?.unmount());
   host.remove();
   await mountAsync(<SessionPage remote={r} sessionId={fork.id} onBack={() => undefined} wide={false} />);
-  await vi.waitFor(() => expect(host.querySelector(".sep.fork")).toBeTruthy());
+  await waitForDom(() => expect(host.querySelector(".sep.fork")).toBeTruthy());
   expect(host.querySelector(".ccol")?.textContent).toContain("已补充 12 个接口的说明");
   const link = host.querySelector<HTMLAnchorElement>(".sep.fork a")!;
   expect(link.textContent).toContain("分叉自补充接口文档");
@@ -2382,7 +2383,7 @@ async function reviewType(el: HTMLInputElement | HTMLTextAreaElement, text: stri
 it("holds saved launch settings while a draft is written", async () => {
   const r = demo();
   const path = "/Users/me/Code/foo";
-  await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
+  await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
   const core = getCoreHost(r);
   core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionOpen", value: create(NewSessionOpenActionSchema, { projectKey: path }) } } } }));
   core.dispatch(create(CoreEventSchema, { domain: { case: "navigation", value: { event: { case: "newSessionSelectMachine", value: create(NewSessionSelectMachineActionSchema, { machineId: "mac" }) } } } }));
@@ -2401,7 +2402,7 @@ it("holds saved launch settings while a draft is written", async () => {
 it("keeps the remembered CLI after a temporary fallback succeeds", async () => {
   const r = demo();
   const path = "/Users/me/Code/foo";
-  await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
+  await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
   const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
   const saved = stored.prefs.settings.find(s => s.path === path)!;
   saved.agent = Agent.CLAUDE;
@@ -2416,7 +2417,7 @@ it("keeps the remembered CLI after a temporary fallback succeeds", async () => {
   mount(<NewBox remote={r} projectKey={path} go={() => undefined} />);
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "task");
   await act(async () => { sendButton()!.click(); });
-  await act(async () => { await vi.waitFor(() => expect(isPrefsSyncing(r)).toBe(false)); });
+  await act(async () => { await waitForDom(() => expect(isPrefsSyncing(r)).toBe(false)); });
   expect(core.viewNewSession(path).config?.agent).toBe(Agent.CODEX);
 });
 
@@ -2437,7 +2438,7 @@ it("shows failure and retry when resuming a paused message", async () => {
   await click(button(/还有 2 条/));
   const findPaused = () => [...host.querySelectorAll<HTMLElement>(".ptray-row")].find((b) => b.textContent?.includes("中断前排着的这条消息需要手动发送。"))!;
   await click(button(message("composer.send"), findPaused()));
-  await vi.waitFor(() => expect(findPaused().textContent).toContain(message("queue.resume_failed")));
+  await waitForDom(() => expect(findPaused().textContent).toContain(message("queue.resume_failed")));
   expect(button(message("composer.send"), findPaused())).toBeTruthy();
 });
 
@@ -2464,7 +2465,7 @@ it("offers more ended matches while filtering titles", async () => {
 it.each([['removed', 'high'], ['gpt-6-astra', 'removed']])("falls back from unavailable model or effort (%s, %s) without changing saved settings", async (model, effort) => {
   const r = demo();
   const path = "/Users/me/Code/foo";
-  await vi.waitFor(() => expect(isPrefsReady(r)).toBe(true));
+  await waitForDom(() => expect(isPrefsReady(r)).toBe(true));
   const stored = (r as unknown as { stored: { revision: bigint; prefs: import("../gen/remoteagent/v1/remote_pb").ProjectPrefs } }).stored;
   stored.revision += 1n;
   const saved = stored.prefs.settings.find(s => s.path === path)!.agents.find(a => a.agent === Agent.CODEX)!;
@@ -2480,7 +2481,7 @@ it.each([['removed', 'high'], ['gpt-6-astra', 'removed']])("falls back from unav
   r.machineCommand = async (_m, cmd) => { calls.push(cmd); throw new CommandError("failed_precondition", "failed"); };
   await reviewType(host.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${message("new_session.first_message", {}, "zh-CN")}"]`)!, "task");
   await act(async () => { sendButton()!.click(); });
-  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await waitForDom(() => expect(calls).toHaveLength(1));
   expect(calls[0]).toMatchObject({ case: "createSession", value: { model, effort } });
   expect(savedSet(r, path)).toMatchObject({ model, effort });
 });
@@ -2543,14 +2544,14 @@ it("creates a session with files-only and retains file IDs for an unknown retry"
   await act(async () => { await getCoreHost(r).attachments.whenIdle(); });
   const picker = host.querySelector<HTMLInputElement>('input[type=file]:not([accept])')!;
   await act(async () => { Object.defineProperty(picker, "files", { value: [new File(["x"], "a.csv")], configurable: true }); picker.dispatchEvent(new Event("change", { bubbles: true })); });
-  await vi.waitFor(() => expect(sendButton()?.disabled).toBe(false));
+  await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
   await click(sendButton());
-  await vi.waitFor(() => expect(calls).toHaveLength(1));
+  await waitForDom(() => expect(calls).toHaveLength(1));
   expect(calls[0].cmd).toMatchObject({ case: "createSession", value: { prompt: "" } });
   expect(calls[0].cmd?.case === "createSession" && calls[0].cmd.value.fileIds).toHaveLength(1);
-  await vi.waitFor(() => expect(host.textContent).toContain("不确定是否已经启动"));
+  await waitForDom(() => expect(host.textContent).toContain("不确定是否已经启动"));
   await click(sendButton());
-  await vi.waitFor(() => expect(calls).toHaveLength(2));
+  await waitForDom(() => expect(calls).toHaveLength(2));
   expect(calls[1].slot?.requestId).toBe(calls[0].slot?.requestId);
   expect(calls[1].cmd).toEqual(calls[0].cmd);
 });
@@ -2587,14 +2588,14 @@ it("rejects restoring a failed file message before changing draft or dismissing 
   });
   const core = getCoreHost(r);
   const scope = sessionDraftScope(s.id);
-  await vi.waitFor(() => expect(core.viewAttachmentDraft(scope).draft?.ready).toBe(true));
+  await waitForDom(() => expect(core.viewAttachmentDraft(scope).draft?.ready).toBe(true));
   await act(async () => {
     const input = host.querySelector<HTMLTextAreaElement>("textarea.draft")!;
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "keep this text");
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   await click(sendButton());
-  await vi.waitFor(() => expect(host.querySelector(".ptray-why.red")).toBeTruthy());
+  await waitForDom(() => expect(host.querySelector(".ptray-why.red")).toBeTruthy());
   core.draftSetText(scope, "existing draft");
   updateDemoMachine(r, s.machineId, (m) => { m.meta!.capabilities!.fileUpload = false; });
   const uploadSpy = vi.spyOn(r, "machineCommand");
@@ -2651,7 +2652,7 @@ it("keeps focus while clicking 做完再发, and supports promoting and re-uploa
     Object.defineProperty(picker, "files", { value: [f1], configurable: true });
     picker.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await vi.waitFor(() => expect(getCoreHost(r).viewAttachmentDraft(sessionDraftScope("s-run")).draft?.ready).toBe(true));
+  await waitForDom(() => expect(getCoreHost(r).viewAttachmentDraft(sessionDraftScope("s-run")).draft?.ready).toBe(true));
   const input = host.querySelector<HTMLTextAreaElement>(".draft")!;
   await act(async () => {
     input.focus();
@@ -2660,12 +2661,12 @@ it("keeps focus while clicking 做完再发, and supports promoting and re-uploa
   });
   const laterBtn = host.querySelector<HTMLButtonElement>("button.later")!;
   await click(laterBtn);
-  await vi.waitFor(() => expect([...host.querySelectorAll(".ptray-row")].some((el) => el.textContent?.includes("Promote with image"))).toBe(true));
+  await waitForDom(() => expect([...host.querySelectorAll(".ptray-row")].some((el) => el.textContent?.includes("Promote with image"))).toBe(true));
   const queuedRow = [...host.querySelectorAll<HTMLElement>(".ptray-row")].find((el) => el.textContent?.includes("Promote with image"))!;
   await act(async () => queuedRow.querySelector<HTMLElement>(".ptray-hit")!.click());
   await click(button(message("queue.send_now"), queuedRow));
-  await vi.waitFor(() => expect(up).toBe(2));
-  await vi.waitFor(() =>
+  await waitForDom(() => expect(up).toBe(2));
+  await waitForDom(() =>
     expect(cmds.some((c) => c?.case === "send" && c.value.text === "Promote with image" && c.value.mode === SendMode.STEER && (c.value.imageIds?.length ?? 0) === 1)).toBe(true),
   );
 });
@@ -2681,7 +2682,7 @@ it("shows 默认 for an unchosen effort, then sends the explicitly selected leve
     return { ...result, defaultModel: "gpt-6-sol", models: result.models.map(m => ({ ...m, defaultEffort: "low" })) };
   });
   mount(<ProjectPage remote={r} pkey={project} go={() => {}} onBack={() => {}} />);
-  await vi.waitFor(() => expect(host.querySelector(".project-summary")?.textContent).toBe("GPT-6-Sol · low"));
+  await waitForDom(() => expect(host.querySelector(".project-summary")?.textContent).toBe("GPT-6-Sol · low"));
   await fromMenu("新会话设置");
   expect(host.querySelector(".model-controls .fl")?.textContent).toBe(message("models.effort", {}, "zh-CN"));
   expect(host.querySelector(`[aria-label="${message("models.effort", {}, "zh-CN")}"] button.on`)?.textContent).toBe("low");
@@ -2757,7 +2758,7 @@ it("blocks opening pickers at the image and file limits", async () => {
   });
   const core = getCoreHost(r);
   const scope = sessionDraftScope(s.id);
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     const d = core.viewAttachmentDraft(scope).draft;
     expect(d?.ready).toBe(true);
     expect(d?.items).toHaveLength(3);

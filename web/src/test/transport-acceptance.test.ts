@@ -5,9 +5,11 @@ import { createServer } from "node:http";
 import { fromJson } from "@bufbuild/protobuf";
 import { Remote } from "../remote";
 import { getCoreHost } from "../core/host";
+import { ScreenTarget } from "../gen/remoteagent/core/v1/app_pb";
 import { SessionSimpleCommandKind } from "../gen/remoteagent/core/v1/session_view_pb";
 import { CommandSchema } from "../gen/remoteagent/v1/remote_pb";
 import { createTestSecurityStore } from "./security-fixture";
+import { waitForScreen } from "./wait";
 
 test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",async()=>{
  const root=process.env.RA_DEV_DIR!;
@@ -26,17 +28,12 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
   const key = `e2e-read-${++probeSeq}`;
   host.projectOpenDirPicker(false, machine, "/", key);
   try {
-   const deadline = Date.now() + 15_000;
-   while (Date.now() < deadline) {
-    const proj = host.viewProject("", true, "", key);
-    const dp = proj.manage?.dirPicker;
-    if (dp?.open && !dp.loading) {
-     if (dp.error) throw Error(dp.error.literal || dp.error.key || "read probe failed");
-     return;
-    }
-    await new Promise(r => setTimeout(r, 20));
-   }
-   throw Error("read probe timed out");
+   await waitForScreen(host, ScreenTarget.PROJECT, () => {
+    const dp = host.viewProject("", true, "", key).manage?.dirPicker;
+    return !!dp?.open && !dp.loading;
+   });
+   const dp = host.viewProject("", true, "", key).manage?.dirPicker;
+   if (dp?.error) throw Error(dp.error.literal || dp.error.key || "read probe failed");
   } finally {
    host.projectCloseDirPicker(key);
   }

@@ -1,7 +1,8 @@
-import { create, toBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FragmentSchema } from "../gen/remoteagent/v1/transport_pb";
 import type { Event as CoreEvent, TransportEvent } from "../gen/remoteagent/core/v1/app_pb";
+import { deferred } from "../test/wait";
 
 const unwrapTransport = (ev: CoreEvent): TransportEvent["event"] => {
   if (ev.domain.case !== "transport") throw new Error("expected transport domain");
@@ -35,9 +36,20 @@ describe("DirectExecutor", () => {
     const sdk = fakeRTC();
     const events: TransportEvent["event"][] = [];
     const sentFrames: Uint8Array[] = [];
+    const receivedMsg = deferred<void>();
+    const send2Result = deferred<void>();
 
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(unwrapTransport(ev)),
+      emit: (ev) => {
+        const inner = unwrapTransport(ev);
+        events.push(inner);
+        if (inner.case === "directDcMessageReceived" && inner.value.pcId === 11n && inner.value.rawEnvelope.length === 4 && inner.value.rawEnvelope[0] === 0x11) {
+          receivedMsg.resolve();
+        }
+        if (inner.case === "directDcSendResult" && inner.value.pcId === 11n && inner.value.sendId === 2n && inner.value.ok && inner.value.handedOff) {
+          send2Result.resolve();
+        }
+      },
       factory: sdk.factory,
     });
 
@@ -126,20 +138,12 @@ describe("DirectExecutor", () => {
     )).toBe(true);
 
     exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 11n, machineId: "mac", use: 1 }));
-    await vi.waitFor(() =>
-      expect(events.some((e) =>
-        e.case === "directDcMessageReceived" && e.value.pcId === 11n && e.value.rawEnvelope.length === 4 && e.value.rawEnvelope[0] === 0x11
-      )).toBe(true),
-    );
+    await receivedMsg.promise;
 
     // Confirmed dcSendMessage writes to DC and reports ok=true, handedOff=true
     exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, { pcId: 11n, sendId: 2n, payload: Uint8Array.from([9, 8, 7]) }));
-    await vi.waitFor(() => expect(dc.send).toHaveBeenCalledTimes(1));
-    await vi.waitFor(() =>
-      expect(events.some((e) =>
-        e.case === "directDcSendResult" && e.value.pcId === 11n && e.value.sendId === 2n && e.value.ok && e.value.handedOff
-      )).toBe(true),
-    );
+    await send2Result.promise;
+    expect(dc.send).toHaveBeenCalledTimes(1);
 
     // dcReadStats forwards sanitized stats without IPs
     pc.report = [
@@ -467,8 +471,13 @@ describe("DirectExecutor", () => {
   it("flushes handedOff=true before directPcClosed when dc.send throws after handoff", async () => {
     const sdk = fakeRTC();
     const events: TransportEvent["event"][] = [];
+    const pcClosed = deferred<void>();
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(unwrapTransport(ev)),
+      emit: (ev) => {
+        const inner = unwrapTransport(ev);
+        events.push(inner);
+        if (inner.case === "directPcClosed" && inner.value.pcId === 42n) pcClosed.resolve();
+      },
       factory: sdk.factory,
     });
     exec.pcCreate(create(DirectPcCreateEffectSchema, {
@@ -488,7 +497,7 @@ describe("DirectExecutor", () => {
     dc.send.mockImplementationOnce(() => { throw new Error("sctp send failed"); });
 
     exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, { pcId: 42n, sendId: 88n, payload: Uint8Array.from([9, 8]) }));
-    await vi.waitFor(() => expect(events.some((e) => e.case === "directPcClosed" && e.value.pcId === 42n)).toBe(true));
+    await pcClosed.promise;
     const sendIdx = events.findIndex((e) => e.case === "directDcSendResult" && e.value.sendId === 88n);
     const closeIdx = events.findIndex((e) => e.case === "directPcClosed" && e.value.pcId === 42n);
     expect(sendIdx).toBeGreaterThanOrEqual(0);
@@ -528,8 +537,13 @@ describe("DirectExecutor", () => {
   it("dcCancelSend aborts write blocked on bufferedAmount > 64 KiB before handoff and sends zero bytes", async () => {
     const sdk = fakeRTC();
     const events: TransportEvent["event"][] = [];
+    const followUpSent = deferred<void>();
     const exec = new DirectExecutor({
-      emit: (ev) => events.push(unwrapTransport(ev)),
+      emit: (ev) => {
+        const inner = unwrapTransport(ev);
+        events.push(inner);
+        if (inner.case === "directDcSendResult" && inner.value.sendId === 78n) followUpSent.resolve();
+      },
       factory: sdk.factory,
     });
     exec.pcCreate(create(DirectPcCreateEffectSchema, {
@@ -543,7 +557,16 @@ describe("DirectExecutor", () => {
     const pc = sdk.pcs[0]!;
     const dc = pc.channels[0]!;
     dc.readyState = "open";
-    dc.bufferedAmount = (64 << 10) + 1024;
+    let bufferedAmount = (64 << 10) + 1024;
+    const backpressureChecked = deferred<void>();
+    Object.defineProperty(dc, "bufferedAmount", {
+      configurable: true,
+      get: () => {
+        if (bufferedAmount > (64 << 10)) backpressureChecked.resolve();
+        return bufferedAmount;
+      },
+      set: (v: number) => { bufferedAmount = v; },
+    });
     dc.onopen?.();
     pc.state("connected");
     exec.pcConfirm(create(DirectPcConfirmEffectSchema, { pcId: 61n, machineId: "mac", use: 1 }));
@@ -554,18 +577,27 @@ describe("DirectExecutor", () => {
       sendId: 77n,
       payload: Uint8Array.from([1, 2, 3, 4]),
     }));
-    await new Promise((r) => setTimeout(r, 15));
+    await backpressureChecked.promise;
+    await Promise.resolve();
     expect(dc.send).not.toHaveBeenCalled();
 
     exec.dcCancelSend(create(DirectDcCancelSendEffectSchema, { pcId: 61n, sendId: 77n }));
     const res = events.find((e) => e.case === "directDcSendResult" && e.value.sendId === 77n);
     expect(res?.case === "directDcSendResult" && !res.value.ok && !res.value.handedOff).toBe(true);
 
-    // Even after bufferedAmount drains to 0, aborted send must NEVER transmit bytes on DC.
-    dc.bufferedAmount = 0;
+    // Even after bufferedAmount drains to 0 and a later message flows through the
+    // same writer queue, the aborted send must NEVER transmit bytes on DC.
+    bufferedAmount = 0;
     dc.onbufferedamountlow?.();
-    await new Promise((r) => setTimeout(r, 15));
-    expect(dc.send).not.toHaveBeenCalled();
+    exec.dcSendMessage(create(DirectDcSendMessageEffectSchema, {
+      pcId: 61n,
+      sendId: 78n,
+      payload: Uint8Array.from([5, 6]),
+    }));
+    await followUpSent.promise;
+    expect(dc.send).toHaveBeenCalledTimes(1);
+    const transmitted = fromBinary(FragmentSchema, new Uint8Array(dc.send.mock.calls[0]![0] as ArrayBuffer));
+    expect(Array.from(transmitted.fragment)).toEqual([5, 6]);
     exec.close();
   });
 

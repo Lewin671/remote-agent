@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "./test/wait";
 import { App } from "./App";
 // Preload Workspace so dynamic import("./Workspace") in App does not pay cold
 // Vite transform cost inside the test's 5s timeout under heavy CPU load.
@@ -128,7 +129,7 @@ it("stops another tab and resets in-place via CoreHost without calling location.
     vi.resetModules();
     const other = await import("./core/security-store-v4");
     await act(async () => clearSecurity(other.securityStoreV4));
-    await vi.waitFor(() => {
+    await waitForDom(() => {
       expect(externalLogoutSpy).toHaveBeenCalledOnce();
       expect(stop).toHaveBeenCalled();
       expect(location.hash).toBe("");

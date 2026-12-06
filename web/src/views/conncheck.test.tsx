@@ -7,6 +7,7 @@ import { create, fromBinary } from "@bufbuild/protobuf";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { ConnProbeState } from "../core/host";
 import { renderText } from "../core/text";
 import { DemoRemote } from "../dev/demo";
@@ -381,7 +382,7 @@ describe("connection check event wiring and core integration", () => {
       });
     const footer = () => host.querySelector(".gf")!.textContent!;
     const settle = () =>
-      vi.waitFor(() => expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(false));
+      waitForDom(() => expect(host.querySelector<HTMLButtonElement>(".conn-again button")!.disabled).toBe(false));
 
     beforeEach(() => vi.stubGlobal("RTCPeerConnection", class {}));
     afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });

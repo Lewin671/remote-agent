@@ -2,11 +2,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { patchSyncState, readyStreamFrame, remoteConnState, SyntheticRemote } from "./test/remote-fixture";
 import { getCoreHost } from "./core/host";
 import { renderText } from "./core/text";
+import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
+import { deferred, waitForScreen } from "./test/wait";
 const fixtureRemotes: SyntheticRemote[] = [];
 import { create } from "@bufbuild/protobuf";
 
 class Socket {
   static all: Socket[] = [];
+  private static waiters: Array<{ predicate: () => boolean; resolve: () => void }> = [];
   static OPEN = 1;
   readyState = 0;
   onopen?: () => void;
@@ -16,6 +19,21 @@ class Socket {
   send = vi.fn();
   constructor(readonly url: string) {
     Socket.all.push(this);
+    for (let i = Socket.waiters.length - 1; i >= 0; i--) {
+      if (Socket.waiters[i]!.predicate()) {
+        Socket.waiters.splice(i, 1)[0]!.resolve();
+      }
+    }
+  }
+  static waitFor(predicate: () => boolean): Promise<void> {
+    if (predicate()) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      Socket.waiters.push({ predicate, resolve });
+    });
+  }
+  static reset() {
+    Socket.all = [];
+    Socket.waiters = [];
   }
   open() {
     this.readyState = 1;
@@ -35,7 +53,7 @@ afterEach(async () => {
   for (const r of fixtureRemotes.splice(0)) await r.dispose();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  Socket.all = [];
+  Socket.reset();
 });
 async function probe(opts?: { seedDefaultSession?: boolean }) {
   const r = await SyntheticRemote.create(opts);
@@ -49,28 +67,31 @@ it("does not open a stale main socket when stopped during login", async () => {
   const status = await getCoreHost(r).securityClient.getStatus();
   vi.spyOn((r as unknown as { ensureHost(): { securityClient: { syncNow: () => Promise<unknown> } } }).ensureHost().securityClient, "syncNow").mockResolvedValue(status);
   let finish!: () => void;
+  let loginEntered = deferred<void>();
   (r as unknown as { api: object }).api = {
     login: () =>
       new Promise<{ token: string; expiresMs: bigint }>((resolve) => {
         finish = () => resolve({ token: "tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) });
+        loginEntered.resolve();
       }),
   };
   const settle = async () => {
     for (let i = 0; i < 50; i++) await Promise.resolve();
   };
   r.start();
-  await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+  await loginEntered.promise;
   r.stop();
   finish();
   await settle();
   expect(Socket.all).toHaveLength(0);
   finish = undefined as never;
+  loginEntered = deferred<void>();
   r.start();
-  await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
-  await vi.waitFor(() => expect(remoteConnState(r)).toBe("connecting"));
+  await loginEntered.promise;
+  await waitForScreen(getCoreHost(r), ScreenTarget.CONNECTION, () => remoteConnState(r) === "connecting");
   await settle();
   finish();
-  await vi.waitFor(() => expect(Socket.all).toHaveLength(1));
+  await Socket.waitFor(() => Socket.all.length === 1);
   r.stop();
 }, 15000);
 async function mockOpenTerminalForward(r: SyntheticRemote, onStreamId?: (sid: string) => void) {
@@ -105,11 +126,11 @@ it("stops pending terminal opens and bounds queued decryption", async () => {
   let streamId = "";
   await mockOpenTerminalForward(r, (sid) => { streamId = sid; });
   r.start();
-  await vi.waitFor(() => expect(Socket.all.some((s) => s.url.endsWith("/v1/stream"))).toBe(true));
+  await Socket.waitFor(() => Socket.all.some((s) => s.url.endsWith("/v1/stream")));
   const closed = vi.fn();
   const frames = vi.fn();
   const opening = r.openTerminal("s", frames, closed);
-  await vi.waitFor(() => expect(Socket.all.some((s) => s.url.endsWith("/v1/term"))).toBe(true));
+  await Socket.waitFor(() => Socket.all.some((s) => s.url.endsWith("/v1/term")));
   const socket = Socket.all.find((s) => s.url.endsWith("/v1/term"))!;
   socket.open();
   const terminal = await opening;
@@ -122,12 +143,14 @@ it("stops pending terminal opens and bounds queued decryption", async () => {
 
   // Hold async >16 KiB WebCrypto decryption so frames queue in Core + shell before delivery.
   const pendingDecrypts: Array<() => void> = [];
+  const firstDecryptEntered = deferred<void>();
   const origDecrypt = crypto.subtle.decrypt.bind(crypto.subtle);
   vi.spyOn(crypto.subtle, "decrypt").mockImplementation((...args) =>
     new Promise((resolve, reject) => {
       pendingDecrypts.push(() => {
         void origDecrypt(...args).then(resolve, reject);
       });
+      firstDecryptEntered.resolve();
     }),
   );
   // 20 KiB incompressible payload triggers >16 KiB async WebCrypto decrypt so frames queue behind it.
@@ -149,7 +172,8 @@ it("stops pending terminal opens and bounds queued decryption", async () => {
 
   // Frame 1 (>16 KiB) enters async CryptoBatch; next 511 frames fill the 512-frame budget without closing.
   socket.onmessage?.({ data: rawBig });
-  await vi.waitFor(() => expect(pendingDecrypts).toHaveLength(1));
+  await firstDecryptEntered.promise;
+  expect(pendingDecrypts).toHaveLength(1);
   for (let i = 0; i < 511; i++) socket.onmessage?.({ data: rawSmall });
   expect(closed).not.toHaveBeenCalled();
   expect(socket.readyState).toBe(1);
@@ -183,7 +207,7 @@ it("drops oversized main stream frames without buffering an unbounded backlog", 
     create(ServerFrameSchema, { kind: { case: "heartbeat", value: {} } }),
   ).buffer as ArrayBuffer;
   r.start();
-  await vi.waitFor(() => expect(Socket.all).toHaveLength(1));
+  await Socket.waitFor(() => Socket.all.length === 1);
   const ws = Socket.all[0];
   ws.open();
   for (let i = 0; i < 16; i++) ws.onmessage?.({ data: frame });
@@ -199,17 +223,19 @@ it("counts terminal output until the renderer has consumed it", async () => {
   let streamId = "";
   await mockOpenTerminalForward(r, (sid) => { streamId = sid; });
   let consumed!: () => void;
+  const renderedFirst = deferred<void>();
   const renderer = vi.fn(
     () =>
       new Promise<void>((resolve) => {
         consumed = resolve;
+        renderedFirst.resolve();
       }),
   );
   const closed = vi.fn();
   r.start();
-  await vi.waitFor(() => expect(Socket.all.some((s) => s.url.endsWith("/v1/stream"))).toBe(true));
+  await Socket.waitFor(() => Socket.all.some((s) => s.url.endsWith("/v1/stream")));
   const opening = r.openTerminal("s", renderer, closed);
-  await vi.waitFor(() => expect(Socket.all.some((s) => s.url.endsWith("/v1/term"))).toBe(true));
+  await Socket.waitFor(() => Socket.all.some((s) => s.url.endsWith("/v1/term")));
   const ws = Socket.all.find((s) => s.url.endsWith("/v1/term"))!;
   ws.open();
   const conn = await opening;
@@ -237,7 +263,8 @@ it("counts terminal output until the renderer has consumed it", async () => {
     return toBinary(EnvelopeSchema, env).buffer as ArrayBuffer;
   };
   ws.onmessage?.({ data: await makeFrame(1n) });
-  await vi.waitFor(() => expect(renderer).toHaveBeenCalledTimes(1));
+  await renderedFirst.promise;
+  expect(renderer).toHaveBeenCalledTimes(1);
   // Renderer has not resolved `consumed`, so frame 1 still occupies 1 slot.
   // Sending 511 more valid frames (seq 2..512) fills the 512-frame budget without closing.
   const queuedRaw: ArrayBuffer[] = [];
@@ -322,11 +349,13 @@ it("opens a session from the cached history and downloads only what is new", asy
     cb.onRawFrame(legId, readyStreamFrame());
   r.start();
   const host = getCoreHost(r);
-  await vi.waitFor(() => expect(host.viewConnection().connected && host.viewSession("s").header?.found).toBe(true));
+  await waitForScreen(host, [ScreenTarget.CONNECTION, ScreenTarget.SESSION], () =>
+    host.viewConnection().connected && host.viewSession("s").header?.found === true,
+  );
   host.watchSession("s");
   host.sessionOpen("s");
   try {
-    await vi.waitFor(() => expect(host.viewSession("s").timeline?.loaded).toBe(true));
+    await waitForScreen(host, ScreenTarget.SESSION, () => host.viewSession("s").timeline?.loaded === true);
     expect(getEvents).toHaveBeenCalledTimes(1);
     expect(getEvents.mock.calls[0][0].afterSeq).toBe(2n);
     expect(host.viewSession("s").timeline?.items.map((e) => e.seq)).toEqual([1n, 2n, 3n]);
@@ -365,12 +394,13 @@ it("drops a cached history that is not this session's", async () => {
   (r as any).openStreamLeg = (legId: bigint, _t: string, cb: { onRawFrame: (id: bigint, raw: Uint8Array<ArrayBuffer>) => void }) =>
     cb.onRawFrame(legId, readyStreamFrame());
   // Longer than what the server has.
+  const longDropped = deferred<void>();
   const long = {
     read: vi.fn(async () => rawAll),
     readNewest: vi.fn(async () => rawAll),
     readBefore: vi.fn(async () => []),
     append: vi.fn(async () => undefined),
-    drop: vi.fn(async () => undefined),
+    drop: vi.fn(async (sid: string) => { if (sid === "s") longDropped.resolve(); }),
     setSessionOpen: vi.fn(async () => undefined),
     putMachine: vi.fn(async () => undefined),
     putSession: vi.fn(async () => undefined),
@@ -388,11 +418,14 @@ it("drops a cached history that is not this session's", async () => {
   (r as any).cache = long;
   r.start();
   const host1 = getCoreHost(r);
-  await vi.waitFor(() => expect(host1.viewConnection().connected && host1.viewSession("s").header?.found).toBe(true), { timeout: 3000 });
+  await waitForScreen(host1, [ScreenTarget.CONNECTION, ScreenTarget.SESSION], () =>
+    host1.viewConnection().connected && host1.viewSession("s").header?.found === true,
+  );
   host1.watchSession("s");
   host1.sessionOpen("s");
-  await vi.waitFor(() => expect(host1.viewSession("s").timeline?.loaded).toBe(true));
-  await vi.waitFor(() => expect(long.drop).toHaveBeenCalledWith("s"));
+  await waitForScreen(host1, ScreenTarget.SESSION, () => host1.viewSession("s").timeline?.loaded === true);
+  await longDropped.promise;
+  expect(long.drop).toHaveBeenCalledWith("s");
   expect(getEvents.mock.calls[0][0].afterSeq).toBe(0n);
   host1.unwatchSession("s");
   r.stop();
@@ -406,11 +439,12 @@ it("drops a cached history that is not this session's", async () => {
     events: all2.filter((e) => e.seq > afterSeq),
     more: false,
   }));
+  const movedDropped = deferred<void>();
   const moved = {
     ...long,
     read: vi.fn(async () => movedRaw),
     readNewest: vi.fn(async () => movedRaw),
-    drop: vi.fn(async () => undefined),
+    drop: vi.fn(async (sid: string) => { if (sid === "s") movedDropped.resolve(); }),
   };
   (r2 as any).token = "tok";
   (r2 as any).tokenExpires = Date.now() + 7 * 86_400_000;
@@ -426,11 +460,14 @@ it("drops a cached history that is not this session's", async () => {
   (r2 as any).cache = moved;
   r2.start();
   const host2 = getCoreHost(r2);
-  await vi.waitFor(() => expect(host2.viewConnection().connected && host2.viewSession("s").header?.found).toBe(true), { timeout: 3000 });
+  await waitForScreen(host2, [ScreenTarget.CONNECTION, ScreenTarget.SESSION], () =>
+    host2.viewConnection().connected && host2.viewSession("s").header?.found === true,
+  );
   host2.watchSession("s");
   host2.sessionOpen("s");
-  await vi.waitFor(() => expect(host2.viewSession("s").timeline?.loaded).toBe(true));
-  await vi.waitFor(() => expect(moved.drop).toHaveBeenCalledWith("s"));
+  await waitForScreen(host2, ScreenTarget.SESSION, () => host2.viewSession("s").timeline?.loaded === true);
+  await movedDropped.promise;
+  expect(moved.drop).toHaveBeenCalledWith("s");
   expect(host2.viewSession("s").timeline?.retired).toBe(false);
   expect(host2.viewSession("s").timeline?.items.map((e) => e.seq)).toEqual([1n, 2n, 3n]);
   host2.unwatchSession("s");
@@ -499,10 +536,10 @@ it("starts from what the browser kept: the token, and the last listing", async (
   r.subscribe(() => notified++);
   r.start();
   const host = getCoreHost(r);
-  await vi.waitFor(() => {
-    expect(Socket.all).toHaveLength(1);
-    expect(renderText(host.viewSession("kept").header?.title)).toBe("from last time");
-  });
+  await Promise.all([
+    Socket.waitFor(() => Socket.all.length === 1),
+    waitForScreen(host, ScreenTarget.SESSION, () => renderText(host.viewSession("kept").header?.title) === "from last time"),
+  ]);
   // Shown before the server has said anything, without logging in.
   expect(login).not.toHaveBeenCalled();
   expect(host.viewSettings().machines.find((m) => m.machineId === r.machine)?.online).toBe(false);
@@ -513,7 +550,7 @@ it("starts from what the browser kept: the token, and the last listing", async (
   // Token reuse is independent of the backoff duration (covered separately).
   // The foreground request now honors the same bounded jitter as other hints.
   host.reconnectNow();
-  await vi.waitFor(() => expect(Socket.all).toHaveLength(2));
+  await Socket.waitFor(() => Socket.all.length === 2);
   expect((r as any).token).toBe("kept-token");
   expect(login).not.toHaveBeenCalled();
   // The server turning the token away is followed by a login.
@@ -525,11 +562,16 @@ it("starts from what the browser kept: the token, and the last listing", async (
   // Another account's leftovers are not used.
   const other = await probe();
   (other as any).cache = (r as any).cache;
-  const otherLogin = vi.fn(async () => ({ token: "other-tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) }));
+  const otherLoginCalled = deferred<void>();
+  const otherLogin = vi.fn(async () => {
+    otherLoginCalled.resolve();
+    return { token: "other-tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) };
+  });
   (other as unknown as { api: object }).api = { login: otherLogin };
   patchSyncState(other, { sessions: new Map() });
   other.start();
-  await vi.waitFor(() => expect(otherLogin).toHaveBeenCalled());
+  await otherLoginCalled.promise;
+  expect(otherLogin).toHaveBeenCalled();
   expect(other.sessions.size).toBe(0);
   other.stop();
 });

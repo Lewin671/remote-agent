@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "../test/wait";
 import { localeStore, t, useLocale } from "../i18n";
 import { CommandError, DemoRemote } from "../dev/demo";
 import { SecurityPage } from "./Security";
@@ -49,7 +50,7 @@ it.each(["zh-CN", "en"] as const)("uses schedule codes and closes a conflicted e
   localeStore.overrideForTesting(locale);
   const r = demo();
   const hostCore = getCoreHost(r);
-  await vi.waitFor(() => expect(hostCore.viewSchedules().attention.map(t => t.taskId)).toContain("attention"));
+  await waitForDom(() => expect(hostCore.viewSchedules().attention.map(t => t.taskId)).toContain("attention"));
   const orig = r.machineCommand.bind(r);
   const spy = vi.spyOn(r, "machineCommand").mockImplementation(async (machineId, kind, slot) => {
     if (kind?.case === "schedule" && kind.value?.operation === "update") {
@@ -58,12 +59,12 @@ it.each(["zh-CN", "en"] as const)("uses schedule codes and closes a conflicted e
     return orig(machineId, kind, slot);
   });
   await mount(() => <ScheduleDetail remote={r} machineId="mac" id="quiet" go={() => {}} onBack={() => {}} />);
-  await vi.waitFor(() => expect(button(t("tools.android_edit"))).toBeTruthy());
+  await waitForDom(() => expect(button(t("tools.android_edit"))).toBeTruthy());
   await act(async () => button(t("tools.android_edit")).click());
   const input = host.querySelector("textarea")!;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, "Original user text"); input.dispatchEvent(new Event("input", { bubbles: true })); });
   await act(async () => button(t("common.save")).click());
-  await vi.waitFor(() => expect(host.querySelector(".schedule-editor")).toBeNull());
+  await waitForDom(() => expect(host.querySelector(".schedule-editor")).toBeNull());
   expect(host.textContent).toContain(t("errors.the_task_was_just_changed_updated_to_the_latest"));
   expect(spy).toHaveBeenCalledWith("mac", expect.objectContaining({ case: "schedule", value: expect.objectContaining({ operation: "update" }) }), expect.anything());
 });
@@ -80,7 +81,7 @@ it("keeps local image categories after an English codec error, without exposing 
   await core.attachments.whenIdle();
   const img = new File(["image"], "huge.png", { type: "image/png" });
   core.stageAndAddDraftItems(scope, [{ file: img, name: img.name, mimeType: img.type, sizeBytes: img.size }], false);
-  await vi.waitFor(() => {
+  await waitForDom(() => {
     const item = core.viewAttachmentDraft(scope).draft?.items[0];
     expect(item?.state).toBe(AttachmentItemState.FAILED);
   });

@@ -47,12 +47,27 @@ function unwrapInner(ev: CoreEvent): EmittedInner {
   throw new Error("unexpected event domain: " + ev.domain.case);
 }
 
-function waitForEvent(events: CoreEvent[], predicate: (ev: EmittedInner) => boolean): Promise<EmittedInner> {
-  return vi.waitFor(() => {
-    const found = events.map(unwrapInner).find(predicate);
-    if (!found) throw new Error("event not emitted yet");
-    return found;
-  });
+function createEventLog() {
+  const events: EmittedInner[] = [];
+  const waiters: Array<{ predicate: (ev: EmittedInner) => boolean; resolve: (ev: EmittedInner) => void }> = [];
+  return {
+    emit(ev: CoreEvent) {
+      const inner = unwrapInner(ev);
+      events.push(inner);
+      for (let i = waiters.length - 1; i >= 0; i--) {
+        if (waiters[i]!.predicate(inner)) {
+          waiters.splice(i, 1)[0]!.resolve(inner);
+        }
+      }
+    },
+    waitFor(predicate: (ev: EmittedInner) => boolean): Promise<EmittedInner> {
+      const found = events.find(predicate);
+      if (found) return Promise.resolve(found);
+      return new Promise<EmittedInner>((resolve) => {
+        waiters.push({ predicate, resolve });
+      });
+    },
+  };
 }
 
 describe("WebSecurityExecutor", () => {
@@ -68,12 +83,12 @@ describe("WebSecurityExecutor", () => {
     const jwk = await crypto.subtle.exportKey("jwk", pkcs8Signer);
     const rawPub = fromB64Url(jwk.x!);
 
-    const emitted: CoreEvent[] = [];
+    const log = createEventLog();
     let currentKey: CryptoKey | undefined = pkcs8Signer;
     const exec = new WebSecurityExecutor({
       devicePrivate: () => currentKey,
       xPrivate: () => undefined,
-      emit: (ev) => emitted.push(ev),
+      emit: log.emit,
     });
 
     const msg = utf8("test-sign-payload");
@@ -82,7 +97,7 @@ describe("WebSecurityExecutor", () => {
       keyKind: SecurityKeyKind.DEVICE_ED,
       message: msg,
     }));
-    const okEv = await waitForEvent(emitted, (e) => e.case === "securityKeySigned" && e.value.opId === 1n);
+    const okEv = await log.waitFor((e) => e.case === "securityKeySigned" && e.value.opId === 1n);
     if (okEv.case !== "securityKeySigned") throw new Error("unexpected event");
     expect(okEv.value.error).toBe("");
     const verifyKey = await crypto.subtle.importKey("raw", rawPub, "Ed25519", false, ["verify"]);
@@ -100,7 +115,7 @@ describe("WebSecurityExecutor", () => {
       keyKind: SecurityKeyKind.DEVICE_ED,
       message: msg,
     }));
-    const errEv = await waitForEvent(emitted, (e) => e.case === "securityKeySigned" && e.value.opId === 2n);
+    const errEv = await log.waitFor((e) => e.case === "securityKeySigned" && e.value.opId === 2n);
     if (errEv.case !== "securityKeySigned") throw new Error("unexpected event");
     expect(errEv.value.error).toBeTruthy();
   });
@@ -113,12 +128,12 @@ describe("WebSecurityExecutor", () => {
     const expected = new Uint8Array(await crypto.subtle.deriveBits({ name: "X25519", public: alice.publicKey }, bob.privateKey, 256));
     void alicePub;
 
-    const emitted: CoreEvent[] = [];
+    const log = createEventLog();
     let currentX: CryptoKey | undefined = alice.privateKey;
     const exec = new WebSecurityExecutor({
       devicePrivate: () => undefined,
       xPrivate: () => currentX,
-      emit: (ev) => emitted.push(ev),
+      emit: log.emit,
     });
 
     await exec.keyAgree(create(SecurityKeyAgreeEffectSchema, {
@@ -126,7 +141,7 @@ describe("WebSecurityExecutor", () => {
       keyKind: SecurityKeyKind.DEVICE_X,
       peerPublic: bobPub,
     }));
-    const okEv = await waitForEvent(emitted, (e) => e.case === "securityKeyAgreed" && e.value.opId === 10n);
+    const okEv = await log.waitFor((e) => e.case === "securityKeyAgreed" && e.value.opId === 10n);
     if (okEv.case !== "securityKeyAgreed") throw new Error("unexpected event");
     expect(okEv.value.error).toBe("");
     expect(new Uint8Array(okEv.value.shared)).toEqual(expected);
@@ -136,7 +151,7 @@ describe("WebSecurityExecutor", () => {
       keyKind: SecurityKeyKind.DEVICE_X,
       peerPublic: new Uint8Array(16),
     }));
-    const badPeer = await waitForEvent(emitted, (e) => e.case === "securityKeyAgreed" && e.value.opId === 11n);
+    const badPeer = await log.waitFor((e) => e.case === "securityKeyAgreed" && e.value.opId === 11n);
     if (badPeer.case !== "securityKeyAgreed") throw new Error("unexpected event");
     expect(badPeer.value.error).toBeTruthy();
 
@@ -146,7 +161,7 @@ describe("WebSecurityExecutor", () => {
       keyKind: SecurityKeyKind.DEVICE_X,
       peerPublic: bobPub,
     }));
-    const noKey = await waitForEvent(emitted, (e) => e.case === "securityKeyAgreed" && e.value.opId === 12n);
+    const noKey = await log.waitFor((e) => e.case === "securityKeyAgreed" && e.value.opId === 12n);
     if (noKey.case !== "securityKeyAgreed") throw new Error("unexpected event");
     expect(noKey.value.error).toBeTruthy();
   });
@@ -166,11 +181,11 @@ describe("WebSecurityExecutor", () => {
     const shaIn = utf8("batch-digest-input");
     const expectedSha = new Uint8Array(await crypto.subtle.digest("SHA-256", shaIn));
 
-    const emitted: CoreEvent[] = [];
+    const log = createEventLog();
     const exec = new WebSecurityExecutor({
       devicePrivate: () => undefined,
       xPrivate: () => undefined,
-      emit: (ev) => emitted.push(ev),
+      emit: log.emit,
     });
 
     await exec.cryptoBatch(create(SecurityCryptoBatchEffectSchema, {
@@ -191,7 +206,7 @@ describe("WebSecurityExecutor", () => {
       ],
     }));
 
-    const batch1 = await waitForEvent(emitted, (e) => e.case === "securityCryptoBatchDone" && e.value.opId === 20n);
+    const batch1 = await log.waitFor((e) => e.case === "securityCryptoBatchDone" && e.value.opId === 20n);
     if (batch1.case !== "securityCryptoBatchDone") throw new Error("unexpected event");
     expect(batch1.value.error).toBe("");
     const r1 = batch1.value.results;
@@ -215,7 +230,7 @@ describe("WebSecurityExecutor", () => {
       ],
     }));
 
-    const batch2 = await waitForEvent(emitted, (e) => e.case === "securityCryptoBatchDone" && e.value.opId === 21n);
+    const batch2 = await log.waitFor((e) => e.case === "securityCryptoBatchDone" && e.value.opId === 21n);
     if (batch2.case !== "securityCryptoBatchDone") throw new Error("unexpected event");
     expect(batch2.value.results[0].ok).toBe(true);
     expect(new Uint8Array(batch2.value.results[0].data)).toEqual(plain);
@@ -239,11 +254,11 @@ describe("WebSecurityExecutor", () => {
       ],
     });
 
-    const emitted: CoreEvent[] = [];
+    const log = createEventLog();
     const exec = new WebSecurityExecutor({
       devicePrivate: () => undefined,
       xPrivate: () => undefined,
-      emit: (ev) => emitted.push(ev),
+      emit: log.emit,
       fetch: async () =>
         new Response(rawBody, {
           status: 412,
@@ -260,7 +275,7 @@ describe("WebSecurityExecutor", () => {
       }),
     );
 
-    const resEv = await waitForEvent(emitted, (e) => e.case === "relayRpcResult" && e.value.opId === 99n);
+    const resEv = await log.waitFor((e) => e.case === "relayRpcResult" && e.value.opId === 99n);
     if (resEv.case !== "relayRpcResult") throw new Error("unexpected event");
     expect(resEv.value.httpStatus).toBe(412);
     expect(resEv.value.contentType).toBe("application/json");

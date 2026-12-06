@@ -4,6 +4,7 @@ import { Code, ConnectError } from "./test/remote-fixture";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { waitForDom } from "./test/wait";
 import { CoreHost, getCoreHost, sessionDraftScope } from "./core/host";
 import { seedDemoApp } from "./dev/demo-seed";
 import { SyntheticRemote, patchSyncState } from "./test/remote-fixture";
@@ -56,7 +57,7 @@ it("keeps the same input, draft and focus across Core session updates", async ()
   await act(async () => {
     releaseLookup();
   });
-  await vi.waitFor(() => expect(host.querySelector(".navbar")?.textContent).toContain(pendingTitle));
+  await waitForDom(() => expect(host.querySelector(".navbar")?.textContent).toContain(pendingTitle));
   expect(host.querySelector(".draft")).toBe(input);
   expect(input.value).toBe("typed during lookup");
   expect(document.activeElement).toBe(input);
@@ -99,12 +100,12 @@ it("distinguishes lookup failure (with retry) from missing session", async () =>
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root!.render(<SessionPage remote={remote} sessionId="missing-one" wide={false} onBack={() => undefined} />));
-  await vi.waitFor(() => expect(host.textContent).toContain("rpc timeout"));
+  await waitForDom(() => expect(host.textContent).toContain("rpc timeout"));
   const retry = [...host.querySelectorAll("button")].find((b) => b.textContent === message("common.retry"))!;
   expect(retry).toBeTruthy();
   failLookup = false;
   await act(async () => retry.click());
-  await vi.waitFor(() => expect(host.textContent).toContain(message("session.ios_missing")));
+  await waitForDom(() => expect(host.textContent).toContain(message("session.ios_missing")));
 });
 
 it("shows a verified session in Workspace", async () => {

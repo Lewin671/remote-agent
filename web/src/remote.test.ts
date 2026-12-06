@@ -2,7 +2,9 @@ import { create, toBinary } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "./test/remote-fixture";
 import { afterEach, expect, it, vi } from "vitest";
 import { newRequestID } from "./crypto";
+import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
 import { readyStreamFrame, SyntheticRemote, remoteConnState } from "./test/remote-fixture";
+import { deferred, waitForScreen } from "./test/wait";
 const liveFixtures: SyntheticRemote[] = [];
 async function probe() {
   const r = await SyntheticRemote.create();
@@ -21,6 +23,13 @@ it("gives up on a stream that never opens, and retains backoff when the network 
     closed: boolean;
     onclose?: (e: { code: number }) => void;
   }[] = [];
+  const socketWaiters: Array<{ target: number; resolve: () => void }> = [];
+  const waitForSockets = (count: number) => {
+    if (sockets.length >= count) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      socketWaiters.push({ target: count, resolve });
+    });
+  };
   vi.stubGlobal(
     "WebSocket",
     class {
@@ -28,6 +37,11 @@ it("gives up on a stream that never opens, and retains backoff when the network 
       onclose?: (e: { code: number }) => void;
       constructor() {
         sockets.push(this);
+        for (let i = socketWaiters.length - 1; i >= 0; i--) {
+          if (sockets.length >= socketWaiters[i]!.target) {
+            socketWaiters.splice(i, 1)[0]!.resolve();
+          }
+        }
       }
       close() {
         if (this.closed) return;
@@ -50,7 +64,8 @@ it("gives up on a stream that never opens, and retains backoff when the network 
     (r as any).token = "tok";
     (r as any).tokenExpires = Date.now() + 7 * 86_400_000;
     r.start();
-    await vi.waitFor(() => expect(sockets.length).toBe(1));
+    await waitForSockets(1);
+    expect(sockets.length).toBe(1);
     // The handshake hangs: nothing closes it until the client does.
     await vi.advanceTimersByTimeAsync(13_000);
     expect(sockets[0].closed).toBe(false);
@@ -61,7 +76,8 @@ it("gives up on a stream that never opens, and retains backoff when the network 
     const before = sockets.length;
     const { getCoreHost } = await import("./core/host");
     getCoreHost(r).reconnectNow();
-    await vi.waitFor(() => expect(sockets.length).toBe(before + 1));
+    await waitForSockets(before + 1);
+    expect(sockets.length).toBe(before + 1);
     expect(sockets[before - 1].closed).toBe(true);
   } finally {
     r.stop();
@@ -73,6 +89,13 @@ it("gives up on a stream that never opens, and retains backoff when the network 
 it("stops and says so once the server no longer knows this device", async () => {
   const calls: string[] = [];
   let denied = 1;
+  const loginWaiters: Array<{ target: number; resolve: () => void }> = [];
+  const waitForLogins = (count: number) => {
+    if (calls.filter((c) => c === "Login").length >= count) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      loginWaiters.push({ target: count, resolve });
+    });
+  };
   vi.stubGlobal(
     "WebSocket",
     class {
@@ -87,6 +110,12 @@ it("stops and says so once the server no longer knows this device", async () => 
       },
       login: async () => {
         calls.push("Login");
+        const loginCount = calls.filter((c) => c === "Login").length;
+        for (let i = loginWaiters.length - 1; i >= 0; i--) {
+          if (loginCount >= loginWaiters[i]!.target) {
+            loginWaiters.splice(i, 1)[0]!.resolve();
+          }
+        }
         if (denied-- > 0) throw new ConnectError("login failed", Code.PermissionDenied);
         return { token: "t", expiresMs: BigInt(Date.now() + 7 * 86_400_000) };
       },
@@ -97,9 +126,8 @@ it("stops and says so once the server no longer knows this device", async () => 
     const r = await probe();
     installAuth(r);
     r.start();
-    await vi.waitFor(() =>
-      expect(calls.filter((c) => c === "Login")).toHaveLength(2),
-    );
+    await waitForLogins(2);
+    expect(calls.filter((c) => c === "Login")).toHaveLength(2);
     expect(r.removed).toBe(false);
     r.stop();
 
@@ -107,9 +135,10 @@ it("stops and says so once the server no longer knows this device", async () => 
     denied = 2;
     calls.length = 0;
     const gone = await probe();
+    const { getCoreHost } = await import("./core/host");
     installAuth(gone);
     gone.start();
-    await vi.waitFor(() => expect(gone.removed).toBe(true));
+    await waitForScreen(getCoreHost(gone), ScreenTarget.CONNECTION, () => gone.removed);
     expect(remoteConnState(gone)).toBe("offline");
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     try {
@@ -121,11 +150,10 @@ it("stops and says so once the server no longer knows this device", async () => 
     }
 
     // Asked to try again after joining was restored on the server.
-    const { getCoreHost } = await import("./core/host");
     getCoreHost(gone).retryLogin();
-    await vi.waitFor(() =>
-      expect(calls.filter((c) => c === "Login")).toHaveLength(3),
-    );
+    await waitForLogins(3);
+    await waitForScreen(getCoreHost(gone), ScreenTarget.CONNECTION, () => !gone.removed);
+    expect(calls.filter((c) => c === "Login")).toHaveLength(3);
     expect(gone.removed).toBe(false);
     gone.stop();
   } finally {
@@ -156,9 +184,9 @@ it("reports an unreadable prefs object and allows a fresh read retry", async () 
   r.start();
   const { getCoreHost } = await import("./core/host");
   const { TimerKind } = await import("./gen/remoteagent/core/v1/app_pb");
-  await vi.waitFor(() => expect(getCoreHost(r).viewHome(1).prefsBanner?.errorTone).toBe(true));
+  await waitForScreen(getCoreHost(r), ScreenTarget.HOME, () => getCoreHost(r).viewHome(1).prefsBanner?.errorTone === true);
   getCoreHost(r).fireActiveTimer(TimerKind.PREFS_RETRY);
-  await vi.waitFor(() => expect(getCoreHost(r).viewHome(1).prefsBanner?.errorTone).toBeFalsy());
+  await waitForScreen(getCoreHost(r), ScreenTarget.HOME, () => !getCoreHost(r).viewHome(1).prefsBanner?.errorTone);
 });
 
 it("does not run a duplicate shell-side 12s security sync timer (Core drives AuthorizeEveryMs) (audit opt 1)", async () => {
@@ -692,6 +720,7 @@ it("terminal deliverQueue reports frame consumer errors via reportError while ke
   }));
 
   const received: string[] = [];
+  const secondReceived = deferred<void>();
   let failFirst = true;
   const boom = new Error("frame consumer boom");
   try {
@@ -703,7 +732,9 @@ it("terminal deliverQueue reports frame consumer errors via reportError while ke
           throw boom;
         }
         if (f.kind.case === "output") {
-          received.push(new TextDecoder().decode(f.kind.value));
+          const text = new TextDecoder().decode(f.kind.value);
+          received.push(text);
+          if (text === "second") secondReceived.resolve();
         }
       },
       () => undefined,
@@ -736,7 +767,8 @@ it("terminal deliverQueue reports frame consumer errors via reportError while ke
       consumedBytes: 6,
     }));
 
-    await vi.waitFor(() => expect(received).toEqual(["second"]));
+    await secondReceived.promise;
+    expect(received).toEqual(["second"]);
     expect(reported).toEqual([boom]);
   } finally {
     vi.unstubAllGlobals();

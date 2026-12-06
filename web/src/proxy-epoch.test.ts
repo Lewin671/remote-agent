@@ -6,7 +6,9 @@ import {fileURLToPath} from "node:url";
 import {createServer as viteServer} from "vite";
 import {apiBase} from "./remote";
 import {getCoreHost} from "./core/host";
+import {ScreenTarget} from "./gen/remoteagent/core/v1/app_pb";
 import { readyStreamFrame, SyntheticRemote, remoteConnState } from "./test/remote-fixture";
+import { waitForScreen } from "./test/wait";
 import {CommandResultSchema} from "./gen/remoteagent/v1/remote_pb";
 import { parseTestHeader } from "./test/stored-security-fixture";
 import type {Envelope} from "./gen/remoteagent/v1/envelope_pb";
@@ -46,19 +48,18 @@ test.each([true,false])("proxy-only command uses effective API origin (cached=%s
  };
  try {
   r.start();
-  await vi.waitFor(()=>expect(remoteConnState(r)).toBe("online"));
-  await vi.waitFor(()=>expect(getCoreHost(r).viewSettings().machines.length).toBe(1));
-  expect(apiBase(r.account.server)).toBe(page);
   const host = getCoreHost(r);
+  await waitForScreen(host, ScreenTarget.CONNECTION, () => remoteConnState(r) === "online");
+  await waitForScreen(host, ScreenTarget.SETTINGS, () => host.viewSettings().machines.length === 1);
+  expect(apiBase(r.account.server)).toBe(page);
   host.projectOpenDirPicker(false, r.machine, "/", "epoch-probe");
-  await vi.waitFor(()=>{
-   const proj = host.viewProject("", true, "", "epoch-probe");
-   const dp = proj.manage?.dirPicker;
-   expect(dp?.open).toBe(true);
-   expect(dp?.loading).toBe(false);
-   expect(dp?.error).toBeUndefined();
-   expect(dp?.currentPath).toBe("/home/dev");
+  await waitForScreen(host, ScreenTarget.PROJECT, () => {
+   const dp = host.viewProject("", true, "", "epoch-probe").manage?.dirPicker;
+   return !!dp?.open && !dp.loading;
   });
+  const dp = host.viewProject("", true, "", "epoch-probe").manage?.dirPicker;
+  expect(dp?.error).toBeUndefined();
+  expect(dp?.currentPath).toBe("/home/dev");
   host.projectCloseDirPicker("epoch-probe");
   expect(calls).toBe(1);
   expect(healthzCalls).toEqual(warm ? [] : [page + "/healthz"]);

@@ -5,6 +5,7 @@ import { Remote } from "./remote";
 import { getCoreHost } from "./core/host";
 import { ScreenTarget } from "./gen/remoteagent/core/v1/app_pb";
 import { createTestSecurityStore } from "./test/security-fixture";
+import { waitForScreen } from "./test/wait";
 
 test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under daemon saturation", async () => {
   const root = process.env.RA_1B_FLOW_ROOT!;
@@ -30,16 +31,8 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
       if (activeId !== key) { settled.delete(key); resolve(); }
     }
   });
-  const until = (condition: () => boolean) => new Promise<void>((resolve, reject) => {
-    let unsubConn = () => {};
-    let unsubSess = () => {};
-    const cleanup = () => { unsubConn(); unsubSess(); };
-    const timeout = setTimeout(() => { cleanup(); reject(Error("client did not reach its ready state")); }, 10_000);
-    const check = () => { if (condition()) { clearTimeout(timeout); cleanup(); resolve(); } };
-    unsubConn = host.subscribe(ScreenTarget.CONNECTION, check);
-    unsubSess = host.subscribe(ScreenTarget.SESSION, check);
-    check();
-  });
+  const until = (condition: () => boolean) =>
+    waitForScreen(host, [ScreenTarget.CONNECTION, ScreenTarget.SESSION], condition);
   const sid = "flow-web";
   const resolveApproval = (i: number, timeoutMs = 1500) => new Promise<void>((resolve, reject) => {
     const approvalId = `${sid}-approval-${String(i).padStart(3, "0")}`;

@@ -39,6 +39,7 @@ import { PEER_PROTOCOL_VERSION } from "../protocol";
 import { localeStore } from "../i18n";
 import { CoreHost, getCoreHost, type CoreExecutor, type StreamLegCallbacks } from "./host";
 import { readyStreamFrame, SyntheticRemote } from "../test/remote-fixture";
+import { deferred, waitForScreen } from "../test/wait";
 
 const hosts: CoreHost[] = [];
 
@@ -577,7 +578,7 @@ test("viewSession invalidates cached not-found result when HOME renders before w
 
     const host = getCoreHost(r);
     r.start();
-    await vi.waitFor(() => expect(host.viewConnection().connected).toBe(true));
+    await waitForScreen(host, ScreenTarget.CONNECTION, () => host.viewConnection().connected);
 
     // Reading viewSession before watchSession/sessionOpen while listRemoteSessions is still
     // in flight caches found=false. Core directly emits SCREEN_TARGET_SESSION when the
@@ -585,7 +586,7 @@ test("viewSession invalidates cached not-found result when HOME renders before w
     expect(host.viewSession("s").header?.found).toBe(false);
 
     releaseSessions();
-    await vi.waitFor(() => expect(host.viewSession("s").header?.found).toBe(true), { timeout: 1000 });
+    await waitForScreen(host, ScreenTarget.SESSION, () => host.viewSession("s").header?.found === true);
   } finally {
     await r.dispose();
   }
@@ -756,11 +757,13 @@ test("clearAccountCaches drains in-flight cache writes before wiping IndexedDB a
 
     const exec = makeExecutor();
     let writeIdx = 0;
+    const write1Started = deferred<void>();
     exec.prepareCacheWrite = (_eff: CacheWriteEffect) => {
       const idx = ++writeIdx;
       return async () => {
         trace.push(`write${idx}:start`);
         if (idx === 1) {
+          write1Started.resolve();
           await firstWriteGate;
           // Simulate an in-flight write completing into IndexedDB while logout is waiting.
           await cache.putMachine("m-old", new Uint8Array([1, 2, 3]), oldAcct);
@@ -783,6 +786,7 @@ test("clearAccountCaches drains in-flight cache writes before wiping IndexedDB a
     }).storage;
 
     const clearedOps: bigint[] = [];
+    const cleared77 = deferred<void>();
     const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
     vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
       if (ev.case === "accountCachesCleared" && ev.value) {
@@ -790,6 +794,7 @@ test("clearAccountCaches drains in-flight cache writes before wiping IndexedDB a
         expect(v.error).toBe("");
         clearedOps.push(v.opId);
         trace.push("cleared");
+        if (v.opId === 77n) cleared77.resolve();
       }
       origDispatchSec(ev);
     });
@@ -812,7 +817,8 @@ test("clearAccountCaches drains in-flight cache writes before wiping IndexedDB a
       },
     });
 
-    await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
+    await write1Started.promise;
+    expect(trace).toEqual(["write1:start"]);
 
     // Trigger logout ClearAccountCachesEffect while write #1 is still executing.
     storage.handleSecurityEffect({
@@ -829,7 +835,8 @@ test("clearAccountCaches drains in-flight cache writes before wiping IndexedDB a
 
     // Release write #1: it finishes writing, write #2 is dropped by epoch barrier, then DB is wiped.
     releaseFirstWrite();
-    await vi.waitFor(() => expect(clearedOps).toEqual([77n]));
+    await cleared77.promise;
+    expect(clearedOps).toEqual([77n]);
 
     expect(trace).toEqual(["write1:start", "write1:end", "cleared"]);
     expect(queuedWriteExecuted).toBe(false);
@@ -854,16 +861,24 @@ test("HostStorageBridge serializes cache reads and writes in strict FIFO order w
 
   const exec = makeExecutor();
   let writeSeq = 0;
+  const write1Started = deferred<void>();
+  const read1Started = deferred<void>();
+  const write2Ended = deferred<void>();
   exec.prepareCacheWrite = () => {
     const idx = ++writeSeq;
     return async () => {
       order.push(`write${idx}:start`);
-      if (idx === 1) await write1Gate;
+      if (idx === 1) {
+        write1Started.resolve();
+        await write1Gate;
+      }
       order.push(`write${idx}:end`);
+      if (idx === 2) write2Ended.resolve();
     };
   };
   exec.readEventsCache = async (opId, sessionId) => {
     order.push("read1:start");
+    read1Started.resolve();
     await read1Gate;
     order.push("read1:end");
     return create(CacheEventsLoadedEventSchema, { opId, sessionId });
@@ -894,14 +909,17 @@ test("HostStorageBridge serializes cache reads and writes in strict FIFO order w
   });
   emitWrite();
 
-  await vi.waitFor(() => expect(order).toEqual(["write1:start"]));
+  await write1Started.promise;
+  expect(order).toEqual(["write1:start"]);
   releaseWrite1();
-  await vi.waitFor(() => expect(order).toEqual(["write1:start", "write1:end", "read1:start"]));
+  await read1Started.promise;
+  expect(order).toEqual(["write1:start", "write1:end", "read1:start"]);
   // write2 must NOT start while read1 is still in flight.
   await Promise.resolve();
   expect(order).toEqual(["write1:start", "write1:end", "read1:start"]);
   releaseRead1();
-  await vi.waitFor(() => expect(order).toEqual(["write1:start", "write1:end", "read1:start", "read1:end", "write2:start", "write2:end"]));
+  await write2Ended.promise;
+  expect(order).toEqual(["write1:start", "write1:end", "read1:start", "read1:end", "write2:start", "write2:end"]);
 });
 
 test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache bumps epoch across bootstrap, events, or schedule reads", async () => {
@@ -933,12 +951,20 @@ test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache b
   const bootEvents: bigint[] = [];
   const evLoaded: Array<{ opId: bigint; sessionId: string }> = [];
   const schedLoaded: Array<{ opId: bigint; machineId: string }> = [];
+  const boot101 = deferred<void>();
+  const ev202 = deferred<void>();
+  const sched303 = deferred<void>();
   const origLife = (host as unknown as { dispatchLifecycle(ev: { case?: string; value?: unknown }): void }).dispatchLifecycle.bind(host);
   vi.spyOn(host as unknown as { dispatchLifecycle(ev: { case?: string; value?: unknown }): void }, "dispatchLifecycle").mockImplementation((ev) => {
-    if (ev.case === "cacheBootstrapLoaded" && ev.value) bootEvents.push((ev.value as { opId: bigint }).opId);
+    if (ev.case === "cacheBootstrapLoaded" && ev.value) {
+      const id = (ev.value as { opId: bigint }).opId;
+      bootEvents.push(id);
+      if (id === 101n) boot101.resolve();
+    }
     if (ev.case === "cacheEventsLoaded" && ev.value) {
       const v = ev.value as { opId: bigint; sessionId: string };
       evLoaded.push({ opId: v.opId, sessionId: v.sessionId });
+      if (v.opId === 202n) ev202.resolve();
     }
     origLife(ev);
   });
@@ -947,6 +973,7 @@ test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache b
     if (ev.case === "scheduleCacheLoaded" && ev.value) {
       const v = ev.value as { opId: bigint; machineId: string };
       schedLoaded.push({ opId: v.opId, machineId: v.machineId });
+      if (v.opId === 303n) sched303.resolve();
     }
     origSched(ev);
   });
@@ -959,7 +986,8 @@ test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache b
   storage.handleStorageEffect({
     effect: { case: "cacheRead", value: { kind: { case: "bootstrap", value: { opId: 101n } } } },
   });
-  await vi.waitFor(() => expect(bootEvents).toEqual([101n]));
+  await boot101.promise;
+  expect(bootEvents).toEqual([101n]);
   expect(bootReads).toEqual([101n]);
 
   // Scenario B: cacheRead(events) and scheduleReadCache are queued behind an in-flight write,
@@ -986,10 +1014,9 @@ test("HostStorageBridge never leaves Core hanging when drainAndClearEventCache b
   releaseWrite();
   await clearDone;
 
-  await vi.waitFor(() => {
-    expect(evLoaded).toEqual([{ opId: 202n, sessionId: "s-hang" }]);
-    expect(schedLoaded).toEqual([{ opId: 303n, machineId: "m-hang" }]);
-  });
+  await Promise.all([ev202.promise, sched303.promise]);
+  expect(evLoaded).toEqual([{ opId: 202n, sessionId: "s-hang" }]);
+  expect(schedLoaded).toEqual([{ opId: 303n, machineId: "m-hang" }]);
 });
 
 test("CoreHost.dispose clears module-level openSessions so disposed hosts never pin sessions against eviction", async () => {
@@ -1047,16 +1074,20 @@ test("SecurityStoreV4 CLEAR_ALL blocks stale old-account cache writes before Cle
 
     const exec = makeExecutor();
     let idx = 0;
+    const write1Started = deferred<void>();
+    const newWriteDone = deferred<void>();
     exec.prepareCacheWrite = (eff: CacheWriteEffect) => {
       const n = ++idx;
       return async () => {
         trace.push(`write${n}:start`);
         if (n === 1) {
+          write1Started.resolve();
           await firstGate;
           await cache.putMachine("m-old", new Uint8Array([1, 2]), oldAcct);
         } else if (eff.kind.case === "putMachine") {
           const acct = eff.kind.value.machineId === "m-new" ? newAcct : oldAcct;
           await cache.putMachine(eff.kind.value.machineId, eff.kind.value.raw, acct);
+          if (eff.kind.value.machineId === "m-new") newWriteDone.resolve();
         }
         trace.push(`write${n}:end`);
       };
@@ -1072,10 +1103,13 @@ test("SecurityStoreV4 CLEAR_ALL blocks stale old-account cache writes before Cle
     }).storage;
 
     const clearedOps: bigint[] = [];
+    const cleared10 = deferred<void>();
     const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
     vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
       if (ev.case === "accountCachesCleared" && ev.value) {
-        clearedOps.push((ev.value as { opId: bigint }).opId);
+        const opId = (ev.value as { opId: bigint }).opId;
+        clearedOps.push(opId);
+        if (opId === 10n) cleared10.resolve();
       }
       origDispatchSec(ev);
     });
@@ -1089,7 +1123,8 @@ test("SecurityStoreV4 CLEAR_ALL blocks stale old-account cache writes before Cle
         }),
       },
     });
-    await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
+    await write1Started.promise;
+    expect(trace).toEqual(["write1:start"]);
 
     // Run SecurityStoreV4 CLEAR_ALL before ClearAccountCachesEffect arrives:
     // CLEAR_ALL resolves after wiping security storage and activates the write barrier.
@@ -1114,7 +1149,8 @@ test("SecurityStoreV4 CLEAR_ALL blocks stale old-account cache writes before Cle
       effect: { case: "clearAccountCaches", value: { opId: 10n, preserveServer: "" } },
     });
     releaseFirst();
-    await vi.waitFor(() => expect(clearedOps).toEqual([10n]));
+    await cleared10.promise;
+    expect(clearedOps).toEqual([10n]);
     await flushPromises();
 
     expect(trace).toEqual(["write1:start", "write1:end"]);
@@ -1130,9 +1166,8 @@ test("SecurityStoreV4 CLEAR_ALL blocks stale old-account cache writes before Cle
         }),
       },
     });
-    await vi.waitFor(async () => {
-      expect((await cache.readBootstrap(newAcct)).machines).toEqual([new Uint8Array([7, 8])]);
-    });
+    await newWriteDone.promise;
+    expect((await cache.readBootstrap(newAcct)).machines).toEqual([new Uint8Array([7, 8])]);
   } finally {
     await clearEventCache();
     vi.unstubAllGlobals();
@@ -1154,11 +1189,13 @@ test("externalLogout -> detachRemote -> resetOnDetach advances cacheEpoch, block
 
     const exec = makeExecutor();
     let idx = 0;
+    const w1Started = deferred<void>();
     exec.prepareCacheWrite = () => {
       const n = ++idx;
       return async () => {
         trace.push(`w${n}:start`);
         if (n === 1) {
+          w1Started.resolve();
           await firstGate;
           await cache.putMachine("m-inflight", new Uint8Array([1, 2]), oldAcct);
         } else {
@@ -1195,7 +1232,8 @@ test("externalLogout -> detachRemote -> resetOnDetach advances cacheEpoch, block
         }),
       },
     });
-    await vi.waitFor(() => expect(trace).toEqual(["w1:start"]));
+    await w1Started.promise;
+    expect(trace).toEqual(["w1:start"]);
 
     // Tab A wiped IndexedDB and broadcast logout -> Tab B runs externalLogout -> detachRemote -> resetOnDetach.
     await clearEventCache();
@@ -1254,10 +1292,13 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
     }).storage;
 
     const clearedOps: bigint[] = [];
+    const cleared88 = deferred<void>();
     const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
     vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
       if (ev.case === "accountCachesCleared" && ev.value) {
-        clearedOps.push((ev.value as { opId: bigint }).opId);
+        const opId = (ev.value as { opId: bigint }).opId;
+        clearedOps.push(opId);
+        if (opId === 88n) cleared88.resolve();
       }
       origDispatchSec(ev);
     });
@@ -1268,7 +1309,8 @@ test("clearAccountCaches removes all account-scoped localStorage keys while pres
         value: { opId: 88n, preserveServer: "https://example.com" },
       },
     });
-    await vi.waitFor(() => expect(clearedOps).toEqual([88n]));
+    await cleared88.promise;
+    expect(clearedOps).toEqual([88n]);
 
     // All account-scoped keys are removed.
     expect(localStorage.getItem("ra-scope")).toBeNull();
@@ -1320,11 +1362,13 @@ test("CLEAR_ALL only wipes security store and blocks cache writes/reads; ClearAc
 
     const exec = makeExecutor();
     let idx = 0;
+    const write1Started = deferred<void>();
     exec.prepareCacheWrite = () => {
       const n = ++idx;
       return async () => {
         trace.push(`write${n}:start`);
         if (n === 1) {
+          write1Started.resolve();
           await firstGate;
           await cache.putMachine("m-inflight", new Uint8Array([1, 2]), oldAcct);
         } else {
@@ -1348,10 +1392,13 @@ test("CLEAR_ALL only wipes security store and blocks cache writes/reads; ClearAc
     }).storage;
 
     const clearedOps: bigint[] = [];
+    const cleared99 = deferred<void>();
     const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
     vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
       if (ev.case === "accountCachesCleared" && ev.value) {
-        clearedOps.push((ev.value as { opId: bigint }).opId);
+        const opId = (ev.value as { opId: bigint }).opId;
+        clearedOps.push(opId);
+        if (opId === 99n) cleared99.resolve();
       }
       origDispatchSec(ev);
     });
@@ -1373,7 +1420,8 @@ test("CLEAR_ALL only wipes security store and blocks cache writes/reads; ClearAc
         }),
       },
     });
-    await vi.waitFor(() => expect(trace).toEqual(["write1:start"]));
+    await write1Started.promise;
+    expect(trace).toEqual(["write1:start"]);
 
     // Step 1: CLEAR_ALL clears security DB ONLY and immediately blocks further cache writes/reads.
     const secStore = new SecurityStoreV4(() => idb);
@@ -1419,7 +1467,8 @@ test("CLEAR_ALL only wipes security store and blocks cache writes/reads; ClearAc
     expect(clearedOps).toEqual([]);
 
     releaseFirst();
-    await vi.waitFor(() => expect(clearedOps).toEqual([99n]));
+    await cleared99.promise;
+    expect(clearedOps).toEqual([99n]);
 
     // Step 4: Follow-up AccountRuntimeChanged(active=false) -> detachRemote() must NOT wipe a second time.
     host.detachRemote();
@@ -1451,11 +1500,15 @@ test("externalLogout -> detachRemote -> media.resetOnDetach blocks, drains, and 
   const sfFirstGate = new Promise<void>((r) => { releaseSfFirst = r; });
   const sfTrace: string[] = [];
   let sfWriteCount = 0;
+  const sf1Started = deferred<void>();
   const origSfWrite = sfStore.writeChunk.bind(sfStore);
   vi.spyOn(sfStore, "writeChunk").mockImplementation(async (eff) => {
     const n = ++sfWriteCount;
     sfTrace.push(`sf${n}:start`);
-    if (n === 1) await sfFirstGate;
+    if (n === 1) {
+      sf1Started.resolve();
+      await sfFirstGate;
+    }
     await origSfWrite(eff);
     sfTrace.push(`sf${n}:end`);
   });
@@ -1464,11 +1517,15 @@ test("externalLogout -> detachRemote -> media.resetOnDetach blocks, drains, and 
   const attFirstGate = new Promise<void>((r) => { releaseAttFirst = r; });
   const attTrace: string[] = [];
   let attWriteCount = 0;
+  const att1Started = deferred<void>();
   const origAttWrite = attStore.write.bind(attStore);
   vi.spyOn(attStore, "write").mockImplementation(async (bucket, key, data) => {
     const n = ++attWriteCount;
     attTrace.push(`att${n}:start`);
-    if (n === 1) await attFirstGate;
+    if (n === 1) {
+      att1Started.resolve();
+      await attFirstGate;
+    }
     await origAttWrite(bucket, key, data);
     attTrace.push(`att${n}:end`);
   });
@@ -1517,10 +1574,9 @@ test("externalLogout -> detachRemote -> media.resetOnDetach blocks, drains, and 
     },
   });
 
-  await vi.waitFor(() => {
-    expect(sfTrace).toEqual(["sf1:start"]);
-    expect(attTrace).toEqual(["att1:start"]);
-  });
+  await Promise.all([sf1Started.promise, att1Started.promise]);
+  expect(sfTrace).toEqual(["sf1:start"]);
+  expect(attTrace).toEqual(["att1:start"]);
 
   // Tab A cleared media and broadcast logout -> Tab B runs externalLogout + detachRemote.
   await sfStore.clearAll();
@@ -1577,9 +1633,9 @@ test("clearAccountCaches blocks new HostMediaBridge writes while clearing media 
     let releaseClear!: () => void;
     const clearGate = new Promise<void>((r) => { releaseClear = r; });
     const origSfClear = sfStore.clearAll.bind(sfStore);
-    let sfClearStarted = false;
+    const sfClearStarted = deferred<void>();
     vi.spyOn(sfStore, "clearAll").mockImplementation(async () => {
-      sfClearStarted = true;
+      sfClearStarted.resolve();
       await clearGate;
       await origSfClear();
     });
@@ -1597,16 +1653,21 @@ test("clearAccountCaches blocks new HostMediaBridge writes while clearing media 
     }).media;
 
     const clearedOps: bigint[] = [];
+    const cleared77 = deferred<void>();
     const origDispatchSec = (host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }).dispatchSecurity.bind(host);
     vi.spyOn(host as unknown as { dispatchSecurity(ev: { case?: string; value?: unknown }): void }, "dispatchSecurity").mockImplementation((ev) => {
-      if (ev.case === "accountCachesCleared" && ev.value) clearedOps.push((ev.value as { opId: bigint }).opId);
+      if (ev.case === "accountCachesCleared" && ev.value) {
+        const opId = (ev.value as { opId: bigint }).opId;
+        clearedOps.push(opId);
+        if (opId === 77n) cleared77.resolve();
+      }
       origDispatchSec(ev);
     });
 
     storage.handleSecurityEffect({
       effect: { case: "clearAccountCaches", value: { opId: 77n, preserveServer: "" } },
     });
-    await vi.waitFor(() => expect(sfClearStarted).toBe(true));
+    await sfClearStarted.promise;
 
     // While clearAccountMediaCaches() is suspended, HostMediaBridge must reject new writes and persistClientPrefs must not write ra-push.
     media.handleEffect({
@@ -1639,7 +1700,8 @@ test("clearAccountCaches blocks new HostMediaBridge writes while clearing media 
     expect(localStorage.getItem("ra-push")).toBeNull();
 
     releaseClear();
-    await vi.waitFor(() => expect(clearedOps).toEqual([77n]));
+    await cleared77.promise;
+    expect(clearedOps).toEqual([77n]);
 
     // Post-clear persistClientPrefs must still not write ra-push while cacheWritesBlocked is set.
     storage.handleStorageEffect({
@@ -1670,10 +1732,10 @@ test("in-flight setPushPrefs from account A does not overwrite account B ra-push
 
   let releaseSubA!: () => void;
   const subGateA = new Promise<void>((r) => { releaseSubA = r; });
-  let subACalled = false;
+  const subACalled = deferred<void>();
   const fakeRemoteA = {
     setPushSubscription: vi.fn(async () => {
-      subACalled = true;
+      subACalled.resolve();
       await subGateA;
     }),
     pushKey: vi.fn(async () => "AAAA"),
@@ -1728,7 +1790,7 @@ test("in-flight setPushPrefs from account A does not overwrite account B ra-push
         }),
       },
     });
-    await vi.waitFor(() => expect(subACalled).toBe(true));
+    await subACalled.promise;
 
     // Same-tab logout of account A (bumps cacheEpoch) and login to account B (re-enables cacheWritesBlocked=false).
     storage.blockCacheWrites();
