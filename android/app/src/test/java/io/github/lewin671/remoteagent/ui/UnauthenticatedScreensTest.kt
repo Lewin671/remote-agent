@@ -244,12 +244,18 @@ class UnauthenticatedScreensTest {
     }
 
     @Test
-    fun accountSecurityShowsNeedsRotationBannerAndOpensRecovery() {
+    fun accountSecurityRendersOverviewBannerAndDispatchesAction() {
         var openedRecovery = false
         val vm = AccountSecurityViewModel.newBuilder()
             .setIsManager(true)
             .setCanOpenRecovery(true)
-            .setNeedsRotationBanner(true)
+            .addOverviewBanners(
+                io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.newBuilder()
+                    .setTone(io.github.lewin671.remoteagent.core.proto.SecurityBannerTone.SECURITY_BANNER_TONE_WARN)
+                    .setText(CoreText.newBuilder().setKey("security.the_new_recovery_code_backup_is_unconfirmed_replace_the"))
+                    .setAction(io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerAction.ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY)
+                    .setActionLabel(CoreText.newBuilder().setKey("security.recovery_code")),
+            )
             .build()
         show {
             androidx.compose.runtime.CompositionLocalProvider(
@@ -264,30 +270,19 @@ class UnauthenticatedScreensTest {
     }
 
     @Test
-    fun accountSecurityHidesNeedsRotationBannerWhenFalse() {
-        val vm = AccountSecurityViewModel.newBuilder()
-            .setIsManager(true)
-            .setCanOpenRecovery(true)
-            .setNeedsRotationBanner(false)
-            .build()
-        show {
-            androidx.compose.runtime.CompositionLocalProvider(
-                LocalNav provides Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}),
-            ) {
-                AccountSecurityContent(vm = vm)
-            }
-        }
-        ui.onNodeWithText("新恢复码尚未确认备份，请立即换码并离线保存。").assertDoesNotExist()
-    }
-
-    @Test
     fun pendingSecurityOperationPageRendersDiscardFromViewModel() {
         var discardedWith: Boolean? = null
         val vm = AccountSecurityViewModel.newBuilder()
             .setHasPendingOp(true)
-            .setPendingKind(io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind.PENDING_SECURITY_OP_KIND_STATE_CHANGE)
-            .setCanContinuePending(true)
-            .setCanDiscardPending(true)
+            .setPendingOp(
+                io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView.newBuilder()
+                    .setDescription(CoreText.newBuilder().setKey("security.the_security_operation_s_outcome_is_unverified_continue_the"))
+                    .setContinueLabel(CoreText.newBuilder().setKey("security.verify_and_continue"))
+                    .setCanContinue(true)
+                    .setShowDiscard(true)
+                    .setDiscardEnabled(true)
+                    .setDiscardLabel(CoreText.newBuilder().setKey("security.abandon_unsigned_operation")),
+            )
             .build()
         show {
             PendingSecurityOperationPage(
@@ -295,21 +290,9 @@ class UnauthenticatedScreensTest {
                 onDiscard = { discardedWith = it },
             )
         }
-        ui.onNodeWithText("继续原操作").assertExists()
+        ui.onNodeWithText("核实并继续").assertExists()
         ui.onNodeWithText("放弃未签名的操作").assertExists().performClick()
         assertEquals(false, discardedWith)
-    }
-
-    @Test
-    fun pendingSecurityOperationPageHidesDiscardWhenCoreDisallowsIt() {
-        val vm = AccountSecurityViewModel.newBuilder()
-            .setHasPendingOp(true)
-            .setCanContinuePending(true)
-            .setCanDiscardPending(false)
-            .build()
-        show { PendingSecurityOperationPage(vm = vm) }
-        ui.onNodeWithText("继续原操作").assertExists()
-        ui.onNodeWithText("放弃未签名的操作").assertDoesNotExist()
     }
 
     @Test

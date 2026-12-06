@@ -1133,88 +1133,81 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 	// for every pending op shape, canDiscard == true iff workflow accepts discard (with flag=requiresConfirm),
 	// and when requiresConfirm && Signed && CodeSaved, flag=false is rejected while flag=true succeeds.
 	cases := []struct {
-		name        string
-		persisted   security.PersistedOperation
-		wantKind    corev1.PendingSecurityOpKind
-		wantDiscard bool
-		wantConfirm bool
-		rejectNoAck bool
+		name             string
+		persisted        security.PersistedOperation
+		wantDiscard      bool
+		wantConfirm      bool
+		wantDiscardLabel string
+		rejectNoAck      bool
 	}{
 		{
-			name:        "offer_prepared_unsigned_requires_confirm",
-			persisted:   security.PersistedOperation{ID: "op-1", Revision: 1, Kind: security.PendingOpKindOffer, Phase: security.PendingOpPhasePrepared},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_HANDOFF_OFFER,
-			wantDiscard: true,
-			wantConfirm: true,
+			name:             "offer_prepared_unsigned_requires_confirm",
+			persisted:        security.PersistedOperation{ID: "op-1", Revision: 1, Kind: security.PendingOpKindOffer, Phase: security.PendingOpPhasePrepared},
+			wantDiscard:      true,
+			wantConfirm:      true,
+			wantDiscardLabel: text.KeySecurityAbandonThisSuccessionPreparationSecurity,
 		},
 		{
-			name:        "offer_prepared_signed_and_saved_requires_confirm",
-			persisted:   security.PersistedOperation{ID: "op-2", Revision: 1, Kind: security.PendingOpKindOffer, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}, CodeSaved: true},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_HANDOFF_OFFER,
-			wantDiscard: true,
-			wantConfirm: true,
-			rejectNoAck: true,
+			name:             "offer_prepared_signed_and_saved_requires_confirm",
+			persisted:        security.PersistedOperation{ID: "op-2", Revision: 1, Kind: security.PendingOpKindOffer, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}, CodeSaved: true},
+			wantDiscard:      true,
+			wantConfirm:      true,
+			wantDiscardLabel: text.KeySecurityAbandonThisSuccessionPreparationSecurity,
+			rejectNoAck:      true,
 		},
 		{
 			name:        "offer_published_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-3", Revision: 1, Kind: security.PendingOpKindOffer, Phase: security.PendingOpPhasePublished, Signed: []byte{1}, CodeSaved: true},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_HANDOFF_OFFER,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
 		{
-			name:        "recovery_rotation_prepared_unsigned_unsaved_discardable",
-			persisted:   security.PersistedOperation{ID: "op-4", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRecovery, Phase: security.PendingOpPhasePrepared},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION,
-			wantDiscard: true,
-			wantConfirm: false,
+			name:             "recovery_rotation_prepared_unsigned_unsaved_discardable",
+			persisted:        security.PersistedOperation{ID: "op-4", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRecovery, Phase: security.PendingOpPhasePrepared},
+			wantDiscard:      true,
+			wantConfirm:      false,
+			wantDiscardLabel: text.KeySecurityAbandonUnpublishedRecoveryCode,
 		},
 		{
 			name:        "recovery_rotation_prepared_code_saved_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-5", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRecovery, Phase: security.PendingOpPhasePrepared, CodeSaved: true},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
 		{
 			name:        "recovery_rotation_prepared_signed_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-6", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRecovery, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
 		{
-			name:        "state_change_prepared_unsigned_discardable",
-			persisted:   security.PersistedOperation{ID: "op-7", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRemove, Phase: security.PendingOpPhasePrepared},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_STATE_CHANGE,
-			wantDiscard: true,
-			wantConfirm: false,
+			name:             "state_change_prepared_unsigned_discardable",
+			persisted:        security.PersistedOperation{ID: "op-7", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRemove, Phase: security.PendingOpPhasePrepared},
+			wantDiscard:      true,
+			wantConfirm:      false,
+			wantDiscardLabel: text.KeySecurityAbandonUnsignedOperation,
 		},
 		{
 			name:        "state_change_published_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-8", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionRemove, Phase: security.PendingOpPhasePublished},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_STATE_CHANGE,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
 		{
 			name:        "signed_state_change_with_delivery_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-9", Revision: 1, Kind: security.PendingOpKindState, Action: security.PendingOpActionPair, Phase: security.PendingOpPhasePrepared, Signed: []byte{1}, Delivery: []byte{1}},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_PAIRING_DELIVERY,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
 		{
 			name:        "lease_prepared_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-10", Revision: 1, Kind: security.PendingOpKindLease, Phase: security.PendingOpPhasePrepared},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_LEASE,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
 		{
 			name:        "delete_records_prepared_not_discardable",
 			persisted:   security.PersistedOperation{ID: "op-11", Revision: 1, Kind: security.PendingOpKindDeleteRecords, Phase: security.PendingOpPhasePrepared},
-			wantKind:    corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_DELETE_RECORDS,
 			wantDiscard: false,
 			wantConfirm: false,
 		},
@@ -1271,9 +1264,6 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 			if st == nil || st.PendingOp == nil {
 				t.Fatalf("expected PendingOp in engine status, got %+v", st)
 			}
-			if got := screens.PendingOpKindFromString(st.PendingOp); got != tc.wantKind {
-				t.Errorf("PendingOpKindFromString = %v, want %v", got, tc.wantKind)
-			}
 			canDiscard, reqConfirm := screens.EvaluatePendingOpDiscard(st.PendingOp)
 			if canDiscard != tc.wantDiscard || reqConfirm != tc.wantConfirm {
 				t.Errorf("EvaluatePendingOpDiscard = (%v, %v), want (%v, %v)", canDiscard, reqConfirm, tc.wantDiscard, tc.wantConfirm)
@@ -1293,9 +1283,135 @@ func TestPendingOpDiscardMatrixAndWorkflowConsistency(t *testing.T) {
 				}
 			}
 			vm := screens.BuildAccountSecurity(&screens.SecurityUIState{Status: st}, screens.SecurityViewContext{SyncLoaded: true, SyncIsManager: true})
-			if vm.PendingKind != tc.wantKind || vm.CanDiscardPending != tc.wantDiscard || vm.DiscardRequiresConfirm != tc.wantConfirm {
-				t.Errorf("BuildAccountSecurity = (kind=%v discard=%v confirm=%v), want (%v, %v, %v)",
-					vm.PendingKind, vm.CanDiscardPending, vm.DiscardRequiresConfirm, tc.wantKind, tc.wantDiscard, tc.wantConfirm)
+			p := vm.GetPendingOp()
+			if p.GetShowDiscard() != tc.wantDiscard || p.GetDiscardEnabled() != tc.wantDiscard || p.GetDiscardRequiresConfirm() != tc.wantConfirm {
+				t.Errorf("BuildAccountSecurity.PendingOp = (show=%v enabled=%v confirm=%v), want (%v, %v, %v)",
+					p.GetShowDiscard(), p.GetDiscardEnabled(), p.GetDiscardRequiresConfirm(), tc.wantDiscard, tc.wantDiscard, tc.wantConfirm)
+			}
+			if p.GetDiscardLabel().GetKey() != tc.wantDiscardLabel {
+				t.Errorf("DiscardLabel.Key = %q, want %q", p.GetDiscardLabel().GetKey(), tc.wantDiscardLabel)
+			}
+			if tc.wantConfirm {
+				if p.GetDiscardConfirmTitle().GetKey() != text.KeySecurityAbandonThisSuccessionPreparation ||
+					p.GetDiscardConfirmBody().GetKey() != text.KeySecurityThePublicKeyMayAlreadyBePublishedAbandoningOnly ||
+					p.GetDiscardConfirmOk().GetKey() != text.KeyNewSessionAndroidAbandon {
+					t.Errorf("unexpected confirm dialog copy: %+v", p)
+				}
+			}
+			if p.GetDescription().GetKey() != text.KeySecurityTheSecurityOperationSOutcomeIsUnverifiedContinueThe ||
+				p.GetContinueLabel().GetKey() != text.KeySecurityVerifyAndContinue || !p.GetCanContinue() {
+				t.Errorf("unexpected pending op intro/continue fields: %+v", p)
+			}
+			busyVM := screens.BuildAccountSecurity(&screens.SecurityUIState{Status: st, SecBusy: true}, screens.SecurityViewContext{SyncLoaded: true, SyncIsManager: true})
+			bp := busyVM.GetPendingOp()
+			if bp.GetShowDiscard() != tc.wantDiscard || bp.GetDiscardEnabled() || bp.GetCanContinue() {
+				t.Errorf("busy PendingOp = (show=%v enabled=%v canContinue=%v), want (show=%v, false, false)",
+					bp.GetShowDiscard(), bp.GetDiscardEnabled(), bp.GetCanContinue(), tc.wantDiscard)
+			}
+		})
+	}
+}
+
+func TestAccountSecurityOverviewBannersPriority(t *testing.T) {
+	type wantBanner struct {
+		tone        corev1.SecurityBannerTone
+		textKey     string
+		action      corev1.AccountSecurityBannerAction
+		actionLabel string
+	}
+	cases := []struct {
+		name               string
+		isManager          bool
+		status             *corev1.SecurityWorkflowStatus
+		wantBanners        []wantBanner
+		wantRotationNotice string
+	}{
+		{
+			name:      "manager_all_banners_strict_priority_takeover_supersedes_stale",
+			isManager: true,
+			status: &corev1.SecurityWorkflowStatus{
+				IsAuthority:               true,
+				RecoveryPending:           true,
+				RecoveryReadyMs:           1_791_078_060_000,
+				RecoveryStatusStale:       true,
+				TakingOver:                true,
+				NeedsRecoveryCodeRotation: true,
+				PendingRemoveNotice:       text.Msg(text.KeySecurityUnfinishedSecurityOperation),
+				ErrorText:                 text.Plain("auth err"),
+			},
+			wantBanners: []wantBanner{
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecuritySomeoneIsRequestingManagementTakeoverWithARecoveryCode, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY, text.KeySecurityReject},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecurityCompletingTakeoverKeepThisPageInTheForegroundAnd, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecurityTheNewRecoveryCodeBackupIsUnconfirmedReplaceThe, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY, text.KeySecurityRecoveryCode},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecurityUnfinishedSecurityOperation, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_RETRY_PENDING_REMOVE, text.KeyCommonRetry},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR, "", corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+			},
+			wantRotationNotice: text.KeySecuritySomeoneIsRequestingManagementTakeoverWithARecoveryCode,
+		},
+		{
+			name:      "manager_stale_without_takeover_is_top_banner_and_rotation_notice",
+			isManager: true,
+			status: &corev1.SecurityWorkflowStatus{
+				IsAuthority:         true,
+				RecoveryStatusStale: true,
+				TakingOver:          true,
+			},
+			wantBanners: []wantBanner{
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecurityCompletingTakeoverKeepThisPageInTheForegroundAnd, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+			},
+			wantRotationNotice: text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd,
+		},
+		{
+			name:      "member_hides_stale_and_veto_action_keeps_taking_over",
+			isManager: false,
+			status: &corev1.SecurityWorkflowStatus{
+				IsAuthority:               false,
+				RecoveryPending:           true,
+				RecoveryReadyMs:           1_791_078_060_000,
+				RecoveryStatusStale:       true,
+				TakingOver:                true,
+				NeedsRecoveryCodeRotation: true,
+			},
+			wantBanners: []wantBanner{
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySettingsRecoveryWaitingBanner, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecurityCompletingTakeoverKeepThisPageInTheForegroundAnd, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+				{corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN, text.KeySecurityTheNewRecoveryCodeBackupIsUnconfirmedReplaceThe, corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_NONE, ""},
+			},
+			wantRotationNotice: "",
+		},
+		{
+			name:      "member_stale_alone_produces_no_banner",
+			isManager: false,
+			status: &corev1.SecurityWorkflowStatus{
+				IsAuthority:         false,
+				RecoveryStatusStale: true,
+			},
+			wantBanners:        nil,
+			wantRotationNotice: "",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			vm := screens.BuildAccountSecurity(
+				&screens.SecurityUIState{Status: tc.status},
+				screens.SecurityViewContext{SyncLoaded: true, SyncIsManager: tc.isManager},
+			)
+			if len(vm.OverviewBanners) != len(tc.wantBanners) {
+				t.Fatalf("overview_banners len = %d, want %d (%+v)", len(vm.OverviewBanners), len(tc.wantBanners), vm.OverviewBanners)
+			}
+			for i, want := range tc.wantBanners {
+				got := vm.OverviewBanners[i]
+				if got.GetTone() != want.tone || got.GetText().GetKey() != want.textKey ||
+					got.GetAction() != want.action || got.GetActionLabel().GetKey() != want.actionLabel {
+					t.Errorf("banner[%d] = (tone=%v key=%q action=%v label=%q), want (%v %q %v %q)",
+						i, got.GetTone(), got.GetText().GetKey(), got.GetAction(), got.GetActionLabel().GetKey(),
+						want.tone, want.textKey, want.action, want.actionLabel)
+				}
+			}
+			if vm.GetRotationNotice().GetKey() != tc.wantRotationNotice {
+				t.Errorf("rotation_notice key = %q, want %q", vm.GetRotationNotice().GetKey(), tc.wantRotationNotice)
 			}
 		})
 	}
@@ -1636,11 +1752,10 @@ func TestAccountSecurityAndHandoffAndAddDeviceViewModels(t *testing.T) {
 	if !secVM.IsManager || !secVM.HasPendingOp {
 		t.Fatalf("unexpected AccountSecurityVM: %+v", secVM)
 	}
-	if secVM.PendingKind != corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION {
-		t.Fatalf("PendingKind = %v, want RECOVERY_ROTATION", secVM.PendingKind)
-	}
-	if !secVM.CanDiscardPending || secVM.DiscardRequiresConfirm {
-		t.Fatalf("unsigned rotation must be directly discardable: canDiscard=%v reqConfirm=%v", secVM.CanDiscardPending, secVM.DiscardRequiresConfirm)
+	pop := secVM.GetPendingOp()
+	if !pop.GetShowDiscard() || !pop.GetDiscardEnabled() || pop.GetDiscardRequiresConfirm() ||
+		pop.GetDiscardLabel().GetKey() != text.KeySecurityAbandonUnpublishedRecoveryCode {
+		t.Fatalf("unsigned rotation must be directly discardable with recovery-code label: %+v", pop)
 	}
 
 	// Renew lease while pending op exists must surface structured error banner immediately.

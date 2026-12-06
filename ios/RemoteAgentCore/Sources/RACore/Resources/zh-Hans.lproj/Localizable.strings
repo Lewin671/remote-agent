@@ -933,7 +933,6 @@
 "schedule_workdays_at" = "工作日 %1$@";
 "schedule_zone_time" = "%1$@时间";
 "security_a_security_operation_is_unfinished_continue_it_first" = "还有未完成的安全操作，请先继续处理";
-"security_a_security_operation_is_unfinished_continue_the_original_operation" = "有未完成的安全操作，请先继续原操作。";
 "security_abandon_this_succession_preparation" = "放弃此接任准备？";
 "security_abandon_this_succession_preparation_security" = "放弃此接任准备";
 "security_abandon_unpublished_recovery_code" = "放弃未发布的恢复码";
@@ -1003,7 +1002,6 @@
 "security_invalid_pairing_key" = "配对密钥无效";
 "security_invalid_recovery_code" = "恢复码无效";
 "security_ios_a_security_operation_is_unfinished_retry_or_verify_its" = "还有未完成的安全操作。请先重试或在管理端核实结果；退出后，这台手机将无法继续原操作。";
-"security_ios_abandon_this_security_operation" = "放弃此安全操作？";
 "security_ios_add_another_device" = "添加另一台设备";
 "security_ios_all_devices_will_disconnect_data_on_the_relay_cannot" = "所有设备将断开，中继上的数据无法恢复。";
 "security_ios_allow_camera_access" = "允许使用相机";
@@ -1014,12 +1012,10 @@
 "security_ios_cannot_account_keys_while_the_device_is_locked_unlock" = "设备锁定时不能%1$@账户密钥，解锁后再试";
 "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account" = "钥匙串里的账户密钥读不出来，需要重新加入账户";
 "security_ios_compare_the_managing_client_s_4_patterns_if_they" = "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。";
-"security_ios_completing_takeover_waiting_for_remote_control_renewal" = "正在完成接管，等待远程控制续期。";
 "security_ios_computer_records_deleted" = "电脑记录已删除。";
 "security_ios_confirm_permanent_deletion" = "确认永久删除";
 "security_ios_connecting" = "正在连接…";
 "security_ios_continue_creating_account" = "继续创建账户";
-"security_ios_continue_original_operation" = "继续原操作";
 "security_ios_copy_pairing_code" = "复制配对码";
 "security_ios_could_not_account_keys_in_keychain" = "没能%3$@钥匙串里的账户密钥：%1$@（%2$@）";
 "security_ios_current_recovery_code" = "当前恢复码";
@@ -1048,15 +1044,12 @@
 "security_ios_publish" = "发布";
 "security_ios_publish_new_recovery_code" = "发布新恢复码？";
 "security_ios_read" = "读取";
-"security_ios_recovery_code_backup_is_unconfirmed_replace_the_code_and" = "恢复码尚未确认备份，请立即更换并离线保存。";
 "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request" = "恢复码已确认离线保存。继续原请求，不会生成另一份恢复码。";
 "security_ios_recovery_request" = "恢复申请";
 "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid" = "恢复申请已被否决。旧恢复码已经作废。";
 "security_ios_refresh_recovery_status" = "刷新恢复状态";
 "security_ios_rejoin_from_original_records" = "从原档案重新加入";
-"security_ios_remove_undelivered_candidate" = "移除未收件候选…";
 "security_ios_renewing" = "续期中…";
-"security_ios_replace_code" = "换码";
 "security_ios_request_management_takeover_with_your_offline_recovery_code_wait" = "用离线保存的恢复码申请接管。等待 48 小时，期间当前管理端可以否决。恢复后会产生历史边界，部分旧内容可能无法读取。";
 "security_ios_restore_account_public_key_information" = "补齐账户公钥";
 "security_ios_restore_information" = "补齐公开资料";
@@ -1065,12 +1058,10 @@
 "security_ios_setup_token" = "设置令牌";
 "security_ios_setup_token_if_required" = "设置令牌（如需要）";
 "security_ios_submit_and_verify_original_request" = "提交并核实原申请";
-"security_ios_the_approved_candidate_without_confirmed_delivery_will_be_explicitly" = "已批准但未收件的候选会被明确移除，需要重新配对。";
 "security_ios_the_ios_app_has_no_background_security_alerts_open" = "iOS 版没有后台安全提醒，建议每天打开一次，以免错过恢复申请。";
 "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending" = "更换恢复码后，旧码立即作废；正在等待的恢复申请会被否决。";
 "security_ios_the_original_device_identity_keys_and_history_are_preserved" = "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后核对 4 个图案完成加入。日常使用不需要重复设置。";
 "security_ios_the_previously_displayed_recovery_code_cannot_be_shown_again" = "上次显示的恢复码无法再次显示。先核实并完成原请求，再立即更换恢复码。";
-"security_ios_the_successor_s_public_key_may_already_be_published" = "接任公钥可能已经发布，放弃只清除本机准备，不会撤回管理端已看到的公钥。若已交接，本机仍会核实管理权并续期；请保留已保存的恢复码。";
 "security_ios_this_deletes_the_entire_account_on_the_current_relay" = "这会删除当前中继上的整个账户、设备登记、加密会话记录、图片、文件块和账户设置，并使所有已配对设备断开。这不是退出登录，删除后无法用恢复码找回。";
 "security_ios_this_device_has_no_available_camera_go_back_to" = "这台设备没有可用的相机；可以返回手动输入配对码。";
 "security_ios_this_device_s_account_keys_and_cache_will_be" = "会先删除这台设备上的账户密钥和缓存，再用配对码加入。";

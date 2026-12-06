@@ -20,12 +20,12 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityActionKind
+import io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerAction
 import io.github.lewin671.remoteagent.core.proto.AccountSecuritySubpage
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
 import io.github.lewin671.remoteagent.core.proto.CreateAccountStep
 import io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView
 import io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind
-import io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind
 import io.github.lewin671.remoteagent.core.proto.SecurityRecoveryPhase
 
 @Composable
@@ -36,36 +36,29 @@ internal fun PendingSecurityOperationPage(
     onDiscard: (abandonHandoff: Boolean) -> Unit = {},
 ) {
     val copy = uiText()
+    val op = vm.pendingOp
     var confirmAbandonOffer by remember { mutableStateOf(false) }
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     PageScaffold(copy(UiMessages.securityUnfinishedSecurityOperation()), onBack = onBack) {
         FormColumn(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-            Hint(copy(UiMessages.securityTheSecurityOperationSOutcomeIsUnverifiedContinueThe()))
+            Hint(uiText(op.description))
             PillButton(
-                copy(UiMessages.securityAndroidContinueOriginalOperation()),
+                uiText(op.continueLabel),
                 onContinue,
                 Modifier.fillMaxWidth(),
                 ButtonKind.INK,
-                enabled = vm.canContinuePending && !vm.busy,
+                enabled = op.canContinue,
             )
-            if (vm.canDiscardPending) {
-                val label = when (vm.pendingKind) {
-                    PendingSecurityOpKind.PENDING_SECURITY_OP_KIND_HANDOFF_OFFER ->
-                        copy(UiMessages.securityAbandonThisSuccessionPreparationSecurity())
-                    PendingSecurityOpKind.PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION ->
-                        copy(UiMessages.securityAbandonUnpublishedRecoveryCode())
-                    else ->
-                        copy(UiMessages.securityAbandonUnsignedOperation())
-                }
+            if (op.showDiscard) {
                 PillButton(
-                    label,
+                    uiText(op.discardLabel),
                     {
-                        if (vm.discardRequiresConfirm) confirmAbandonOffer = true
+                        if (op.discardRequiresConfirm) confirmAbandonOffer = true
                         else onDiscard(false)
                     },
                     Modifier.fillMaxWidth().padding(top = 10.dp),
                     ButtonKind.SECONDARY,
-                    enabled = !vm.busy,
+                    enabled = op.discardEnabled,
                 )
             }
             if (err.isNotEmpty()) Notice(err, Modifier.padding(top = 12.dp), tone = bannerTone(vm.errorBanner.tone))
@@ -73,14 +66,14 @@ internal fun PendingSecurityOperationPage(
     }
     if (confirmAbandonOffer) {
         Alert(
-            copy(UiMessages.securityAbandonThisSuccessionPreparation()),
-            copy(UiMessages.securityThePublicKeyMayAlreadyBePublishedAbandoningOnly()),
-            copy(UiMessages.newSessionAndroidAbandon()),
+            uiText(op.discardConfirmTitle),
+            uiText(op.discardConfirmBody),
+            uiText(op.discardConfirmOk),
             danger = true,
             onDismiss = { confirmAbandonOffer = false },
         ) {
             confirmAbandonOffer = false
-            onDiscard(true)
+            onDiscard(op.discardRequiresConfirm)
         }
     }
 }
@@ -187,49 +180,26 @@ internal fun AccountSecurityContent(
     val copy = uiText()
     val managerName = uiText(vm.managerDisplay)
     val leaseExpiry = uiText(vm.leaseExpiryText)
-    val pendingRemove = uiText(vm.pendingRemoveBanner)
-    val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else uiText(vm.authorityErrorBanner)
+    val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val success = uiText(vm.successNotice)
     PageScaffold(copy(UiMessages.securityAccountSecurity()), readable = true) {
         Column(Modifier.fillMaxWidth().verticalScrollFaded().padding(vertical = 16.dp)) {
-            if (vm.recoveryPending) {
-                val banner = uiText(vm.recoveryTakeoverBanner)
-                if (banner.isNotEmpty()) {
-                    Notice(
-                        banner,
-                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        NoticeTone.WARN,
-                        action = if (vm.canVetoRecovery) copy(UiMessages.securityReject()) else null,
-                        onAction = if (vm.canVetoRecovery) onRecovery else null,
-                    )
+            for (b in vm.overviewBannersList) {
+                val actionCallback: (() -> Unit)? = when (b.action) {
+                    AccountSecurityBannerAction.ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY -> onRecovery
+                    AccountSecurityBannerAction.ACCOUNT_SECURITY_BANNER_ACTION_RETRY_PENDING_REMOVE -> onRetryPendingRemove
+                    else -> null
                 }
-            } else if (vm.recoveryStatusStale && vm.isManager) {
                 Notice(
-                    copy(UiMessages.securitySecurityStateMayBeOutOfDateConnectAnd()),
+                    uiText(b.text),
                     Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    NoticeTone.WARN,
-                )
-            }
-            if (vm.needsRotationBanner) {
-                Notice(
-                    copy(UiMessages.securityTheNewRecoveryCodeBackupIsUnconfirmedReplaceThe()),
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    NoticeTone.WARN,
-                    action = copy(UiMessages.securityRecoveryCode()),
-                    onAction = onRecovery,
-                )
-            }
-            if (pendingRemove.isNotEmpty()) {
-                Notice(
-                    pendingRemove,
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    NoticeTone.WARN,
-                    action = copy(UiMessages.commonRetry()),
-                    onAction = onRetryPendingRemove,
+                    bannerTone(b.tone),
+                    action = if (actionCallback != null) uiText(b.actionLabel) else null,
+                    onAction = actionCallback,
                 )
             }
             if (success.isNotEmpty()) Notice(success, Modifier.padding(16.dp), NoticeTone.PLAIN)
-            if (err.isNotEmpty()) Notice(err, Modifier.padding(16.dp), NoticeTone.ERROR)
+            if (err.isNotEmpty()) Notice(err, Modifier.padding(16.dp), bannerTone(vm.errorBanner.tone))
             if (vm.hasPendingOp) {
                 Group(rows = listOf({ GRow(copy(UiMessages.securityUnfinishedSecurityOperation()), chevron = true, onClick = onPending) }))
             }
@@ -535,12 +505,16 @@ internal fun RotateRecoveryContent(
     val p = pal
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else ""
     val success = uiText(vm.successNotice)
+    val rotationNotice = uiText(vm.rotationNotice)
     PageScaffold(copy(UiMessages.securityRecoveryCode()), onBack = onBack) {
         FormColumn(
             Modifier.fillMaxWidth()
                 .verticalScrollFaded()
                 .imePadding(),
         ) {
+            if (rotationNotice.isNotEmpty()) {
+                Notice(rotationNotice, Modifier.padding(vertical = 8.dp), NoticeTone.WARN)
+            }
             if (success.isNotEmpty()) {
                 Notice(success, Modifier.padding(vertical = 8.dp), NoticeTone.PLAIN)
             }

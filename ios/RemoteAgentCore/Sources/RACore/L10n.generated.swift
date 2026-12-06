@@ -1067,7 +1067,6 @@ public enum L10n {
     public static func scheduleWorkdaysAt(time: String, locale: String = MessageLocale.current) -> String { f("schedule_workdays_at", locale, [time]) }
     public static func scheduleZoneTime(city: String, locale: String = MessageLocale.current) -> String { f("schedule_zone_time", locale, [city]) }
     public static func securityASecurityOperationIsUnfinishedContinueItFirst(locale: String = MessageLocale.current) -> String { f("security_a_security_operation_is_unfinished_continue_it_first", locale) }
-    public static func securityASecurityOperationIsUnfinishedContinueTheOriginalOperation(locale: String = MessageLocale.current) -> String { f("security_a_security_operation_is_unfinished_continue_the_original_operation", locale) }
     public static func securityAbandonThisSuccessionPreparation(locale: String = MessageLocale.current) -> String { f("security_abandon_this_succession_preparation", locale) }
     public static func securityAbandonThisSuccessionPreparationSecurity(locale: String = MessageLocale.current) -> String { f("security_abandon_this_succession_preparation_security", locale) }
     public static func securityAbandonUnpublishedRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_abandon_unpublished_recovery_code", locale) }
@@ -1137,7 +1136,6 @@ public enum L10n {
     public static func securityInvalidPairingKey(locale: String = MessageLocale.current) -> String { f("security_invalid_pairing_key", locale) }
     public static func securityInvalidRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_invalid_recovery_code", locale) }
     public static func securityIosASecurityOperationIsUnfinishedRetryOrVerifyIts(locale: String = MessageLocale.current) -> String { f("security_ios_a_security_operation_is_unfinished_retry_or_verify_its", locale) }
-    public static func securityIosAbandonThisSecurityOperation(locale: String = MessageLocale.current) -> String { f("security_ios_abandon_this_security_operation", locale) }
     public static func securityIosAddAnotherDevice(locale: String = MessageLocale.current) -> String { f("security_ios_add_another_device", locale) }
     public static func securityIosAllDevicesWillDisconnectDataOnTheRelayCannot(locale: String = MessageLocale.current) -> String { f("security_ios_all_devices_will_disconnect_data_on_the_relay_cannot", locale) }
     public static func securityIosAllowCameraAccess(locale: String = MessageLocale.current) -> String { f("security_ios_allow_camera_access", locale) }
@@ -1148,12 +1146,10 @@ public enum L10n {
     public static func securityIosCannotAccountKeysWhileTheDeviceIsLockedUnlock(value: String, locale: String = MessageLocale.current) -> String { f("security_ios_cannot_account_keys_while_the_device_is_locked_unlock", locale, [value]) }
     public static func securityIosCannotReadAccountKeysFromKeychainRejoinTheAccount(locale: String = MessageLocale.current) -> String { f("security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account", locale) }
     public static func securityIosCompareTheManagingClientS4PatternsIfThey(locale: String = MessageLocale.current) -> String { f("security_ios_compare_the_managing_client_s_4_patterns_if_they", locale) }
-    public static func securityIosCompletingTakeoverWaitingForRemoteControlRenewal(locale: String = MessageLocale.current) -> String { f("security_ios_completing_takeover_waiting_for_remote_control_renewal", locale) }
     public static func securityIosComputerRecordsDeleted(locale: String = MessageLocale.current) -> String { f("security_ios_computer_records_deleted", locale) }
     public static func securityIosConfirmPermanentDeletion(locale: String = MessageLocale.current) -> String { f("security_ios_confirm_permanent_deletion", locale) }
     public static func securityIosConnecting(locale: String = MessageLocale.current) -> String { f("security_ios_connecting", locale) }
     public static func securityIosContinueCreatingAccount(locale: String = MessageLocale.current) -> String { f("security_ios_continue_creating_account", locale) }
-    public static func securityIosContinueOriginalOperation(locale: String = MessageLocale.current) -> String { f("security_ios_continue_original_operation", locale) }
     public static func securityIosCopyPairingCode(locale: String = MessageLocale.current) -> String { f("security_ios_copy_pairing_code", locale) }
     public static func securityIosCouldNotAccountKeysInKeychain(detail: String, extra: String, value: String, locale: String = MessageLocale.current) -> String { f("security_ios_could_not_account_keys_in_keychain", locale, [detail, extra, value]) }
     public static func securityIosCurrentRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_current_recovery_code", locale) }
@@ -1182,15 +1178,12 @@ public enum L10n {
     public static func securityIosPublish(locale: String = MessageLocale.current) -> String { f("security_ios_publish", locale) }
     public static func securityIosPublishNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_publish_new_recovery_code", locale) }
     public static func securityIosRead(locale: String = MessageLocale.current) -> String { f("security_ios_read", locale) }
-    public static func securityIosRecoveryCodeBackupIsUnconfirmedReplaceTheCodeAnd(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_code_backup_is_unconfirmed_replace_the_code_and", locale) }
     public static func securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request", locale) }
     public static func securityIosRecoveryRequest(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_request", locale) }
     public static func securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid", locale) }
     public static func securityIosRefreshRecoveryStatus(locale: String = MessageLocale.current) -> String { f("security_ios_refresh_recovery_status", locale) }
     public static func securityIosRejoinFromOriginalRecords(locale: String = MessageLocale.current) -> String { f("security_ios_rejoin_from_original_records", locale) }
-    public static func securityIosRemoveUndeliveredCandidate(locale: String = MessageLocale.current) -> String { f("security_ios_remove_undelivered_candidate", locale) }
     public static func securityIosRenewing(locale: String = MessageLocale.current) -> String { f("security_ios_renewing", locale) }
-    public static func securityIosReplaceCode(locale: String = MessageLocale.current) -> String { f("security_ios_replace_code", locale) }
     public static func securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait(locale: String = MessageLocale.current) -> String { f("security_ios_request_management_takeover_with_your_offline_recovery_code_wait", locale) }
     public static func securityIosRestoreAccountPublicKeyInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_account_public_key_information", locale) }
     public static func securityIosRestoreInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_information", locale) }
@@ -1199,12 +1192,10 @@ public enum L10n {
     public static func securityIosSetupToken(locale: String = MessageLocale.current) -> String { f("security_ios_setup_token", locale) }
     public static func securityIosSetupTokenIfRequired(locale: String = MessageLocale.current) -> String { f("security_ios_setup_token_if_required", locale) }
     public static func securityIosSubmitAndVerifyOriginalRequest(locale: String = MessageLocale.current) -> String { f("security_ios_submit_and_verify_original_request", locale) }
-    public static func securityIosTheApprovedCandidateWithoutConfirmedDeliveryWillBeExplicitly(locale: String = MessageLocale.current) -> String { f("security_ios_the_approved_candidate_without_confirmed_delivery_will_be_explicitly", locale) }
     public static func securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen(locale: String = MessageLocale.current) -> String { f("security_ios_the_ios_app_has_no_background_security_alerts_open", locale) }
     public static func securityIosTheOldRecoveryCodeIsImmediatelyInvalidatedAndPending(locale: String = MessageLocale.current) -> String { f("security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending", locale) }
     public static func securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved(locale: String = MessageLocale.current) -> String { f("security_ios_the_original_device_identity_keys_and_history_are_preserved", locale) }
     public static func securityIosThePreviouslyDisplayedRecoveryCodeCannotBeShownAgain(locale: String = MessageLocale.current) -> String { f("security_ios_the_previously_displayed_recovery_code_cannot_be_shown_again", locale) }
-    public static func securityIosTheSuccessorSPublicKeyMayAlreadyBePublished(locale: String = MessageLocale.current) -> String { f("security_ios_the_successor_s_public_key_may_already_be_published", locale) }
     public static func securityIosThisDeletesTheEntireAccountOnTheCurrentRelay(locale: String = MessageLocale.current) -> String { f("security_ios_this_deletes_the_entire_account_on_the_current_relay", locale) }
     public static func securityIosThisDeviceHasNoAvailableCameraGoBackTo(locale: String = MessageLocale.current) -> String { f("security_ios_this_device_has_no_available_camera_go_back_to", locale) }
     public static func securityIosThisDeviceSAccountKeysAndCacheWillBe(locale: String = MessageLocale.current) -> String { f("security_ios_this_device_s_account_keys_and_cache_will_be", locale) }
@@ -3148,7 +3139,6 @@ public enum L10nMessage {
     public static func scheduleWorkdaysAt(time: String) -> LocalizedMessage { .init(key: "schedule_workdays_at", arguments: [.string(time)]) }
     public static func scheduleZoneTime(city: String) -> LocalizedMessage { .init(key: "schedule_zone_time", arguments: [.string(city)]) }
     public static func securityASecurityOperationIsUnfinishedContinueItFirst() -> LocalizedMessage { .init(key: "security_a_security_operation_is_unfinished_continue_it_first") }
-    public static func securityASecurityOperationIsUnfinishedContinueTheOriginalOperation() -> LocalizedMessage { .init(key: "security_a_security_operation_is_unfinished_continue_the_original_operation") }
     public static func securityAbandonThisSuccessionPreparation() -> LocalizedMessage { .init(key: "security_abandon_this_succession_preparation") }
     public static func securityAbandonThisSuccessionPreparationSecurity() -> LocalizedMessage { .init(key: "security_abandon_this_succession_preparation_security") }
     public static func securityAbandonUnpublishedRecoveryCode() -> LocalizedMessage { .init(key: "security_abandon_unpublished_recovery_code") }
@@ -3218,7 +3208,6 @@ public enum L10nMessage {
     public static func securityInvalidPairingKey() -> LocalizedMessage { .init(key: "security_invalid_pairing_key") }
     public static func securityInvalidRecoveryCode() -> LocalizedMessage { .init(key: "security_invalid_recovery_code") }
     public static func securityIosASecurityOperationIsUnfinishedRetryOrVerifyIts() -> LocalizedMessage { .init(key: "security_ios_a_security_operation_is_unfinished_retry_or_verify_its") }
-    public static func securityIosAbandonThisSecurityOperation() -> LocalizedMessage { .init(key: "security_ios_abandon_this_security_operation") }
     public static func securityIosAddAnotherDevice() -> LocalizedMessage { .init(key: "security_ios_add_another_device") }
     public static func securityIosAllDevicesWillDisconnectDataOnTheRelayCannot() -> LocalizedMessage { .init(key: "security_ios_all_devices_will_disconnect_data_on_the_relay_cannot") }
     public static func securityIosAllowCameraAccess() -> LocalizedMessage { .init(key: "security_ios_allow_camera_access") }
@@ -3229,12 +3218,10 @@ public enum L10nMessage {
     public static func securityIosCannotAccountKeysWhileTheDeviceIsLockedUnlock(value: String) -> LocalizedMessage { .init(key: "security_ios_cannot_account_keys_while_the_device_is_locked_unlock", arguments: [.string(value)]) }
     public static func securityIosCannotReadAccountKeysFromKeychainRejoinTheAccount() -> LocalizedMessage { .init(key: "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account") }
     public static func securityIosCompareTheManagingClientS4PatternsIfThey() -> LocalizedMessage { .init(key: "security_ios_compare_the_managing_client_s_4_patterns_if_they") }
-    public static func securityIosCompletingTakeoverWaitingForRemoteControlRenewal() -> LocalizedMessage { .init(key: "security_ios_completing_takeover_waiting_for_remote_control_renewal") }
     public static func securityIosComputerRecordsDeleted() -> LocalizedMessage { .init(key: "security_ios_computer_records_deleted") }
     public static func securityIosConfirmPermanentDeletion() -> LocalizedMessage { .init(key: "security_ios_confirm_permanent_deletion") }
     public static func securityIosConnecting() -> LocalizedMessage { .init(key: "security_ios_connecting") }
     public static func securityIosContinueCreatingAccount() -> LocalizedMessage { .init(key: "security_ios_continue_creating_account") }
-    public static func securityIosContinueOriginalOperation() -> LocalizedMessage { .init(key: "security_ios_continue_original_operation") }
     public static func securityIosCopyPairingCode() -> LocalizedMessage { .init(key: "security_ios_copy_pairing_code") }
     public static func securityIosCouldNotAccountKeysInKeychain(detail: String, extra: String, value: String) -> LocalizedMessage { .init(key: "security_ios_could_not_account_keys_in_keychain", arguments: [.string(detail), .string(extra), .string(value)]) }
     public static func securityIosCurrentRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_current_recovery_code") }
@@ -3263,15 +3250,12 @@ public enum L10nMessage {
     public static func securityIosPublish() -> LocalizedMessage { .init(key: "security_ios_publish") }
     public static func securityIosPublishNewRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_publish_new_recovery_code") }
     public static func securityIosRead() -> LocalizedMessage { .init(key: "security_ios_read") }
-    public static func securityIosRecoveryCodeBackupIsUnconfirmedReplaceTheCodeAnd() -> LocalizedMessage { .init(key: "security_ios_recovery_code_backup_is_unconfirmed_replace_the_code_and") }
     public static func securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest() -> LocalizedMessage { .init(key: "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request") }
     public static func securityIosRecoveryRequest() -> LocalizedMessage { .init(key: "security_ios_recovery_request") }
     public static func securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid() -> LocalizedMessage { .init(key: "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid") }
     public static func securityIosRefreshRecoveryStatus() -> LocalizedMessage { .init(key: "security_ios_refresh_recovery_status") }
     public static func securityIosRejoinFromOriginalRecords() -> LocalizedMessage { .init(key: "security_ios_rejoin_from_original_records") }
-    public static func securityIosRemoveUndeliveredCandidate() -> LocalizedMessage { .init(key: "security_ios_remove_undelivered_candidate") }
     public static func securityIosRenewing() -> LocalizedMessage { .init(key: "security_ios_renewing") }
-    public static func securityIosReplaceCode() -> LocalizedMessage { .init(key: "security_ios_replace_code") }
     public static func securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait() -> LocalizedMessage { .init(key: "security_ios_request_management_takeover_with_your_offline_recovery_code_wait") }
     public static func securityIosRestoreAccountPublicKeyInformation() -> LocalizedMessage { .init(key: "security_ios_restore_account_public_key_information") }
     public static func securityIosRestoreInformation() -> LocalizedMessage { .init(key: "security_ios_restore_information") }
@@ -3280,12 +3264,10 @@ public enum L10nMessage {
     public static func securityIosSetupToken() -> LocalizedMessage { .init(key: "security_ios_setup_token") }
     public static func securityIosSetupTokenIfRequired() -> LocalizedMessage { .init(key: "security_ios_setup_token_if_required") }
     public static func securityIosSubmitAndVerifyOriginalRequest() -> LocalizedMessage { .init(key: "security_ios_submit_and_verify_original_request") }
-    public static func securityIosTheApprovedCandidateWithoutConfirmedDeliveryWillBeExplicitly() -> LocalizedMessage { .init(key: "security_ios_the_approved_candidate_without_confirmed_delivery_will_be_explicitly") }
     public static func securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen() -> LocalizedMessage { .init(key: "security_ios_the_ios_app_has_no_background_security_alerts_open") }
     public static func securityIosTheOldRecoveryCodeIsImmediatelyInvalidatedAndPending() -> LocalizedMessage { .init(key: "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending") }
     public static func securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved() -> LocalizedMessage { .init(key: "security_ios_the_original_device_identity_keys_and_history_are_preserved") }
     public static func securityIosThePreviouslyDisplayedRecoveryCodeCannotBeShownAgain() -> LocalizedMessage { .init(key: "security_ios_the_previously_displayed_recovery_code_cannot_be_shown_again") }
-    public static func securityIosTheSuccessorSPublicKeyMayAlreadyBePublished() -> LocalizedMessage { .init(key: "security_ios_the_successor_s_public_key_may_already_be_published") }
     public static func securityIosThisDeletesTheEntireAccountOnTheCurrentRelay() -> LocalizedMessage { .init(key: "security_ios_this_deletes_the_entire_account_on_the_current_relay") }
     public static func securityIosThisDeviceHasNoAvailableCameraGoBackTo() -> LocalizedMessage { .init(key: "security_ios_this_device_has_no_available_camera_go_back_to") }
     public static func securityIosThisDeviceSAccountKeysAndCacheWillBe() -> LocalizedMessage { .init(key: "security_ios_this_device_s_account_keys_and_cache_will_be") }
@@ -4529,9 +4511,8 @@ schedule.update_remote_agent_on_the_computer_to_use_scheduled
 schedule.update_remote_agent_on_this_computer_to_use_scheduled,schedule.waiting_for_results
 schedule.waiting_for_the_current_turn_to_end,schedule.wed,schedule.weekdays_only,schedule.weekly_on
 schedule.what_should_the_agent_do,schedule.when,security.a_security_operation_is_unfinished_continue_it_first
-security.a_security_operation_is_unfinished_continue_the_original_operation,security.abandon_this_succession_preparation
-security.abandon_this_succession_preparation_security,security.abandon_unpublished_recovery_code
-security.abandon_unsigned_draft,security.abandon_unsigned_operation
+security.abandon_this_succession_preparation,security.abandon_this_succession_preparation_security
+security.abandon_unpublished_recovery_code,security.abandon_unsigned_draft,security.abandon_unsigned_operation
 security.account_public_key_missing_pair_again_or_use_a,security.account_public_key_restored,security.account_security
 security.after_removing_this_unfinished_pairing_generate_a_new_code
 security.after_submission_wait_48_hours_the_current_managing_client,security.allow_to_join
@@ -4559,17 +4540,16 @@ security.generate_and_save_a_recovery_code_on_the_successor,security.generate_ne
 security.generate_pairing_code,security.generate_recovery_code,security.generating
 security.i_saved_the_new_recovery_code_offline,security.if_this_browser_is_already_a_member_recovery_will
 security.invalid_pairing_key,security.invalid_recovery_code
-security.ios_a_security_operation_is_unfinished_retry_or_verify_its,security.ios_abandon_this_security_operation
-security.ios_add_another_device,security.ios_all_devices_will_disconnect_data_on_the_relay_cannot
-security.ios_allow_camera_access,security.ios_approved_verifying_delivery_to_the_device_continue_the_original
+security.ios_a_security_operation_is_unfinished_retry_or_verify_its,security.ios_add_another_device
+security.ios_all_devices_will_disconnect_data_on_the_relay_cannot,security.ios_allow_camera_access
+security.ios_approved_verifying_delivery_to_the_device_continue_the_original
 security.ios_automatically_renews_when_you_return_to_the_managing_client
 security.ios_camera_access_is_required_to_scan_you_can_also,security.ios_camera_preview_looking_for_a_pairing_qr_code
 security.ios_cannot_read_account_keys_from_keychain_rejoin_the_account
-security.ios_compare_the_managing_client_s_4_patterns_if_they
-security.ios_completing_takeover_waiting_for_remote_control_renewal,security.ios_computer_records_deleted
+security.ios_compare_the_managing_client_s_4_patterns_if_they,security.ios_computer_records_deleted
 security.ios_confirm_permanent_deletion,security.ios_connecting,security.ios_continue_creating_account
-security.ios_continue_original_operation,security.ios_copy_pairing_code,security.ios_current_recovery_code
-security.ios_delete_account,security.ios_delete_from_the_current_account_s_managing_client_if,security.ios_deleting
+security.ios_copy_pairing_code,security.ios_current_recovery_code,security.ios_delete_account
+security.ios_delete_from_the_current_account_s_managing_client_if,security.ios_deleting
 security.ios_demo_data_will_not_send_a_deletion_request,security.ios_device_joined,security.ios_device_removed
 security.ios_enter_8_digit_pairing_code,security.ios_enter_delete_account_to_confirm
 security.ios_enter_delete_account_to_confirm_136,security.ios_generate_another_pairing_code
@@ -4581,20 +4561,17 @@ security.ios_original_cli_sessions_and_project_files_on_computers_and,security.i
 security.ios_permanently_delete_account,security.ios_permanently_delete_the_entire_account
 security.ios_place_the_managing_client_s_pairing_qr_code_in,security.ios_prepare_account,security.ios_privacy_shield
 security.ios_publish,security.ios_publish_new_recovery_code,security.ios_read
-security.ios_recovery_code_backup_is_unconfirmed_replace_the_code_and
 security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request,security.ios_recovery_request
 security.ios_recovery_request_vetoed_the_old_recovery_code_is_invalid,security.ios_refresh_recovery_status
-security.ios_rejoin_from_original_records,security.ios_remove_undelivered_candidate,security.ios_renewing
-security.ios_replace_code,security.ios_request_management_takeover_with_your_offline_recovery_code_wait
+security.ios_rejoin_from_original_records,security.ios_renewing
+security.ios_request_management_takeover_with_your_offline_recovery_code_wait
 security.ios_restore_account_public_key_information,security.ios_restore_information
 security.ios_save_the_new_recovery_code,security.ios_scan_qr_code,security.ios_setup_token
 security.ios_setup_token_if_required,security.ios_submit_and_verify_original_request
-security.ios_the_approved_candidate_without_confirmed_delivery_will_be_explicitly
 security.ios_the_ios_app_has_no_background_security_alerts_open
 security.ios_the_old_recovery_code_is_immediately_invalidated_and_pending
 security.ios_the_original_device_identity_keys_and_history_are_preserved
 security.ios_the_previously_displayed_recovery_code_cannot_be_shown_again
-security.ios_the_successor_s_public_key_may_already_be_published
 security.ios_this_deletes_the_entire_account_on_the_current_relay
 security.ios_this_device_has_no_available_camera_go_back_to,security.ios_this_device_s_account_keys_and_cache_will_be
 security.ios_this_ipad,security.ios_this_phone,security.ios_this_phone_s_account_keys_and_cache_will_be

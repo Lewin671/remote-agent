@@ -933,7 +933,6 @@
 "schedule_workdays_at" = "Weekdays %1$@";
 "schedule_zone_time" = "%1$@ time";
 "security_a_security_operation_is_unfinished_continue_it_first" = "A security operation is unfinished. Continue it first.";
-"security_a_security_operation_is_unfinished_continue_the_original_operation" = "A security operation is unfinished. Continue the original operation first.";
 "security_abandon_this_succession_preparation" = "Abandon this succession preparation?";
 "security_abandon_this_succession_preparation_security" = "Abandon this succession preparation";
 "security_abandon_unpublished_recovery_code" = "Abandon unpublished recovery code";
@@ -1003,7 +1002,6 @@
 "security_invalid_pairing_key" = "Invalid pairing key";
 "security_invalid_recovery_code" = "Invalid recovery code";
 "security_ios_a_security_operation_is_unfinished_retry_or_verify_its" = "A security operation is unfinished. Retry or verify its result on the managing client first. After exiting, this phone cannot continue the original operation.";
-"security_ios_abandon_this_security_operation" = "Abandon this security operation?";
 "security_ios_add_another_device" = "Add another device";
 "security_ios_all_devices_will_disconnect_data_on_the_relay_cannot" = "All devices will disconnect. Data on the relay cannot be recovered.";
 "security_ios_allow_camera_access" = "Allow camera access";
@@ -1014,12 +1012,10 @@
 "security_ios_cannot_account_keys_while_the_device_is_locked_unlock" = "Cannot %1$@ account keys while the device is locked. Unlock it and retry.";
 "security_ios_cannot_read_account_keys_from_keychain_rejoin_the_account" = "Cannot read account keys from Keychain. Rejoin the account.";
 "security_ios_compare_the_managing_client_s_4_patterns_if_they" = "Compare the managing client’s 4 patterns. If they match, confirm here first, then allow on the managing client.";
-"security_ios_completing_takeover_waiting_for_remote_control_renewal" = "Completing takeover. Waiting for remote control renewal.";
 "security_ios_computer_records_deleted" = "Computer records deleted.";
 "security_ios_confirm_permanent_deletion" = "Confirm permanent deletion";
 "security_ios_connecting" = "Connecting…";
 "security_ios_continue_creating_account" = "Continue creating account";
-"security_ios_continue_original_operation" = "Continue original operation";
 "security_ios_copy_pairing_code" = "Copy pairing code";
 "security_ios_could_not_account_keys_in_keychain" = "Could not %3$@ account keys in Keychain: %1$@ (%2$@)";
 "security_ios_current_recovery_code" = "Current recovery code";
@@ -1048,15 +1044,12 @@
 "security_ios_publish" = "Publish";
 "security_ios_publish_new_recovery_code" = "Publish new recovery code?";
 "security_ios_read" = "read";
-"security_ios_recovery_code_backup_is_unconfirmed_replace_the_code_and" = "Recovery code backup is unconfirmed. Replace the code and save it offline immediately.";
 "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request" = "Recovery code confirmed saved offline. Continue the original request without generating another code.";
 "security_ios_recovery_request" = "Recovery request";
 "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid" = "Recovery request vetoed. The old recovery code is invalid.";
 "security_ios_refresh_recovery_status" = "Refresh recovery status";
 "security_ios_rejoin_from_original_records" = "Rejoin from original records";
-"security_ios_remove_undelivered_candidate" = "Remove undelivered candidate…";
 "security_ios_renewing" = "Renewing…";
-"security_ios_replace_code" = "Replace code";
 "security_ios_request_management_takeover_with_your_offline_recovery_code_wait" = "Request management takeover with your offline recovery code. Wait 48 hours; the current managing client can veto during this time. Recovery creates a history boundary, and some older content may become unreadable.";
 "security_ios_restore_account_public_key_information" = "Restore account public key information";
 "security_ios_restore_information" = "Restore information";
@@ -1065,12 +1058,10 @@
 "security_ios_setup_token" = "Setup token";
 "security_ios_setup_token_if_required" = "Setup token (if required)";
 "security_ios_submit_and_verify_original_request" = "Submit and verify original request";
-"security_ios_the_approved_candidate_without_confirmed_delivery_will_be_explicitly" = "The approved candidate without confirmed delivery will be explicitly removed and must pair again.";
 "security_ios_the_ios_app_has_no_background_security_alerts_open" = "The iOS app has no background security alerts. Open it daily to avoid missing recovery requests.";
 "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending" = "The old recovery code is immediately invalidated and pending recovery requests will be vetoed.";
 "security_ios_the_original_device_identity_keys_and_history_are_preserved" = "The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, scan or enter its code, then compare four patterns to finish binding. This is only needed once.";
 "security_ios_the_previously_displayed_recovery_code_cannot_be_shown_again" = "The previously displayed recovery code cannot be shown again. Verify and finish the original request, then replace the code immediately.";
-"security_ios_the_successor_s_public_key_may_already_be_published" = "The successor’s public key may already be published. Abandoning only clears local preparation and does not withdraw the key seen by the managing client. If transferred, this device will still verify management and renew control. Keep the saved recovery code.";
 "security_ios_this_deletes_the_entire_account_on_the_current_relay" = "This deletes the entire account on the current relay, device registrations, encrypted session records, images, file chunks, and account settings, and disconnects all paired devices. This is permanent account deletion; a recovery code cannot restore it.";
 "security_ios_this_device_has_no_available_camera_go_back_to" = "This device has no available camera. Go back to enter the pairing code manually.";
 "security_ios_this_device_s_account_keys_and_cache_will_be" = "This device’s account keys and cache will be deleted before joining with a pairing code.";

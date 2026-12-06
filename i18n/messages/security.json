@@ -98,20 +98,6 @@
     }
   },
   {
-    "key": "security.android_continue_original_operation",
-    "zh-CN": "继续原操作",
-    "en": "Continue original operation",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_control_validity_advice",
     "zh-CN": "有效期至 {time}。建议每天打开本客户端；符合续期条件时自动续期；过期后远程控制暂停，聊天和历史仍可查看。",
     "en": "Valid until {time}. Open this client daily; it renews automatically when eligible. After expiry, remote control pauses, while chat and history remain viewable.",
@@ -3233,22 +3219,6 @@
     }
   },
   {
-    "key": "security.a_security_operation_is_unfinished_continue_the_original_operation",
-    "zh-CN": "有未完成的安全操作，请先继续原操作。",
-    "en": "A security operation is unfinished. Continue the original operation first.",
-    "notes": "Security 页面或对应功能的界面正文/短标签。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.verify_and_continue",
     "zh-CN": "核实并继续",
     "en": "Verify and continue",
@@ -3811,20 +3781,6 @@
     }
   },
   {
-    "key": "security.ios_abandon_this_security_operation",
-    "zh-CN": "放弃此安全操作？",
-    "en": "Abandon this security operation?",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_add_another_device",
     "zh-CN": "添加另一台设备",
     "en": "Add another device",
@@ -3970,20 +3926,6 @@
     }
   },
   {
-    "key": "security.ios_completing_takeover_waiting_for_remote_control_renewal",
-    "zh-CN": "正在完成接管，等待远程控制续期。",
-    "en": "Completing takeover. Waiting for remote control renewal.",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_computer_records_deleted",
     "zh-CN": "电脑记录已删除。",
     "en": "Computer records deleted.",
@@ -4030,20 +3972,6 @@
     "zh-CN": "继续创建账户",
     "en": "Continue creating account",
     "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_continue_original_operation",
-    "zh-CN": "继续原操作",
-    "en": "Continue original operation",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4464,20 +4392,6 @@
     }
   },
   {
-    "key": "security.ios_recovery_code_backup_is_unconfirmed_replace_the_code_and",
-    "zh-CN": "恢复码尚未确认备份，请立即更换并离线保存。",
-    "en": "Recovery code backup is unconfirmed. Replace the code and save it offline immediately.",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request",
     "zh-CN": "恢复码已确认离线保存。继续原请求，不会生成另一份恢复码。",
     "en": "Recovery code confirmed saved offline. Continue the original request without generating another code.",
@@ -4548,37 +4462,9 @@
     }
   },
   {
-    "key": "security.ios_remove_undelivered_candidate",
-    "zh-CN": "移除未收件候选…",
-    "en": "Remove undelivered candidate…",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_renewing",
     "zh-CN": "续期中…",
     "en": "Renewing…",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_replace_code",
-    "zh-CN": "换码",
-    "en": "Replace code",
     "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
@@ -4702,20 +4588,6 @@
     }
   },
   {
-    "key": "security.ios_the_approved_candidate_without_confirmed_delivery_will_be_explicitly",
-    "zh-CN": "已批准但未收件的候选会被明确移除，需要重新配对。",
-    "en": "The approved candidate without confirmed delivery will be explicitly removed and must pair again.",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_the_ios_app_has_no_background_security_alerts_open",
     "zh-CN": "iOS 版没有后台安全提醒，建议每天打开一次，以免错过恢复申请。",
     "en": "The iOS app has no background security alerts. Open it daily to avoid missing recovery requests.",
@@ -4762,20 +4634,6 @@
     "zh-CN": "上次显示的恢复码无法再次显示。先核实并完成原请求，再立即更换恢复码。",
     "en": "The previously displayed recovery code cannot be shown again. Verify and finish the original request, then replace the code immediately.",
     "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_the_successor_s_public_key_may_already_be_published",
-    "zh-CN": "接任公钥可能已经发布，放弃只清除本机准备，不会撤回管理端已看到的公钥。若已交接，本机仍会核实管理权并续期；请保留已保存的恢复码。",
-    "en": "The successor’s public key may already be published. Abandoning only clears local preparation and does not withdraw the key seen by the managing client. If transferred, this device will still verify management and renew control. Keep the saved recovery code.",
-    "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"

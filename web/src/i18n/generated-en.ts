@@ -1438,7 +1438,6 @@ export const messages = {
   "schedule.workdays_at": "Weekdays {time}",
   "schedule.zone_time": "{city} time",
   "security.a_security_operation_is_unfinished_continue_it_first": "A security operation is unfinished. Continue it first.",
-  "security.a_security_operation_is_unfinished_continue_the_original_operation": "A security operation is unfinished. Continue the original operation first.",
   "security.abandon_this_succession_preparation": "Abandon this succession preparation?",
   "security.abandon_this_succession_preparation_security": "Abandon this succession preparation",
   "security.abandon_unpublished_recovery_code": "Abandon unpublished recovery code",

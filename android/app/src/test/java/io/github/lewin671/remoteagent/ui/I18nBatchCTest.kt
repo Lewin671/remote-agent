@@ -248,23 +248,27 @@ class I18nBatchCTest(private val locale: String) {
     @Test fun security() {
         val vm = io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel.newBuilder()
             .setIsManager(true)
-            .setRecoveryPending(true)
-            .setCanVetoRecovery(true)
             .setCanRenewNow(true)
             .setCanOpenRecovery(true)
             .setCanOpenHandoff(true)
-            .setRecoveryTakeoverBanner(
-                io.github.lewin671.remoteagent.core.proto.Text.newBuilder()
-                    .setKey("security.someone_is_requesting_management_takeover_with_a_recovery_code")
-                    .addArgs(
-                        io.github.lewin671.remoteagent.core.proto.TextArg.newBuilder()
-                            .setName("value")
-                            .setTimestampValue(
-                                io.github.lewin671.remoteagent.core.proto.TimestampArg.newBuilder()
-                                    .setUnixMs(stamp + 172_800_000)
-                                    .setStyle(io.github.lewin671.remoteagent.core.proto.TimestampStyle.TIMESTAMP_STYLE_DATE_TIME),
+            .addOverviewBanners(
+                io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.newBuilder()
+                    .setTone(io.github.lewin671.remoteagent.core.proto.SecurityBannerTone.SECURITY_BANNER_TONE_WARN)
+                    .setText(
+                        io.github.lewin671.remoteagent.core.proto.Text.newBuilder()
+                            .setKey("security.someone_is_requesting_management_takeover_with_a_recovery_code")
+                            .addArgs(
+                                io.github.lewin671.remoteagent.core.proto.TextArg.newBuilder()
+                                    .setName("value")
+                                    .setTimestampValue(
+                                        io.github.lewin671.remoteagent.core.proto.TimestampArg.newBuilder()
+                                            .setUnixMs(stamp + 172_800_000)
+                                            .setStyle(io.github.lewin671.remoteagent.core.proto.TimestampStyle.TIMESTAMP_STYLE_DATE_TIME),
+                                    ),
                             ),
-                    ),
+                    )
+                    .setAction(io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerAction.ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY)
+                    .setActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.reject")),
             )
             .build()
         show { Column { AccountSecurityContent(vm) } }; shot("security")

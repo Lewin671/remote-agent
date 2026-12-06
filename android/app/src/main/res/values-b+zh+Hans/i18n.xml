@@ -1203,7 +1203,6 @@
     <string name="schedule_workdays_at">"工作日 %1$s"</string>
     <string name="schedule_zone_time">"%1$s时间"</string>
     <string name="security_a_security_operation_is_unfinished_continue_it_first" formatted="false">"还有未完成的安全操作，请先继续处理"</string>
-    <string name="security_a_security_operation_is_unfinished_continue_the_original_operation" formatted="false">"有未完成的安全操作，请先继续原操作。"</string>
     <string name="security_abandon_this_succession_preparation" formatted="false">"放弃此接任准备？"</string>
     <string name="security_abandon_this_succession_preparation_security" formatted="false">"放弃此接任准备"</string>
     <string name="security_abandon_unpublished_recovery_code" formatted="false">"放弃未发布的恢复码"</string>
@@ -1225,7 +1224,6 @@
     <string name="security_android_completing" formatted="false">"正在完成…"</string>
     <string name="security_android_completion_requires_48_hours" formatted="false">"48 小时后才能完成。"</string>
     <string name="security_android_connecting" formatted="false">"正在连接…"</string>
-    <string name="security_android_continue_original_operation" formatted="false">"继续原操作"</string>
     <string name="security_android_control_validity_advice">"有效期至 %1$s。建议每天打开本客户端；符合续期条件时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
     <string name="security_android_create_account" formatted="false">"创建账户"</string>
     <string name="security_android_current_client" formatted="false">"当前客户端"</string>

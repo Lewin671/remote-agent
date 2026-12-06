@@ -15,10 +15,10 @@ import {
   ExitConfirmStep,
   ExitIntentKind,
   getCoreHost,
-  PendingSecurityOpKind,
   type CoreHost,
 } from "../core/host";
 import {
+  AccountSecurityPendingOpViewSchema,
   AccountSecurityViewModelSchema,
   AddDeviceViewModelSchema,
   AppRootViewModelSchema,
@@ -99,10 +99,18 @@ it("renders pending handoff abandon confirmation from AccountSecurityViewModel",
     create(AccountSecurityViewModelSchema, {
       subpage: AccountSecuritySubpage.PENDING_OP,
       hasPendingOp: true,
-      pendingKind: PendingSecurityOpKind.HANDOFF_OFFER,
-      canContinuePending: true,
-      canDiscardPending: true,
-      discardRequiresConfirm: true,
+      pendingOp: create(AccountSecurityPendingOpViewSchema, {
+        description: create(TextSchema, { key: "security.the_security_operation_s_outcome_is_unverified_continue_the" }),
+        continueLabel: create(TextSchema, { key: "security.verify_and_continue" }),
+        canContinue: true,
+        showDiscard: true,
+        discardEnabled: true,
+        discardLabel: create(TextSchema, { key: "security.abandon_this_succession_preparation_security" }),
+        discardRequiresConfirm: true,
+        discardConfirmTitle: create(TextSchema, { key: "security.abandon_this_succession_preparation" }),
+        discardConfirmBody: create(TextSchema, { key: "security.the_public_key_may_already_be_published_abandoning_only" }),
+        discardConfirmOk: create(TextSchema, { key: "new_session.android_abandon" }),
+      }),
     }),
   );
   vi.spyOn(coreHost, "viewHandoff").mockReturnValue(create(HandoffViewModelSchema, {}));

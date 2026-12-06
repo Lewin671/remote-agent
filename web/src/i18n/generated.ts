@@ -983,7 +983,6 @@ export interface MessageArgs {
   "schedule.workdays_at": { time: string };
   "schedule.zone_time": { city: string };
   "security.a_security_operation_is_unfinished_continue_it_first": { [name: string]: never };
-  "security.a_security_operation_is_unfinished_continue_the_original_operation": { [name: string]: never };
   "security.abandon_this_succession_preparation": { [name: string]: never };
   "security.abandon_this_succession_preparation_security": { [name: string]: never };
   "security.abandon_unpublished_recovery_code": { [name: string]: never };
@@ -3243,7 +3242,6 @@ export const defaultMessages = {
   "schedule.workdays_at": "工作日 {time}",
   "schedule.zone_time": "{city}时间",
   "security.a_security_operation_is_unfinished_continue_it_first": "还有未完成的安全操作，请先继续处理",
-  "security.a_security_operation_is_unfinished_continue_the_original_operation": "有未完成的安全操作，请先继续原操作。",
   "security.abandon_this_succession_preparation": "放弃此接任准备？",
   "security.abandon_this_succession_preparation_security": "放弃此接任准备",
   "security.abandon_unpublished_recovery_code": "放弃未发布的恢复码",

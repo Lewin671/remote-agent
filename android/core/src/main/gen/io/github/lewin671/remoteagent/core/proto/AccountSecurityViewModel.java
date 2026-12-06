@@ -16,6 +16,7 @@ public  final class AccountSecurityViewModel extends
     AccountSecurityViewModelOrBuilder {
   private AccountSecurityViewModel() {
     preparedCode_ = "";
+    overviewBanners_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int SUBPAGE_FIELD_NUMBER = 1;
@@ -334,280 +335,6 @@ public  final class AccountSecurityViewModel extends
     canOpenHandoff_ = false;
   }
 
-  public static final int RECOVERY_PENDING_FIELD_NUMBER = 11;
-  private boolean recoveryPending_;
-  /**
-   * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-   * @return The recoveryPending.
-   */
-  @java.lang.Override
-  public boolean getRecoveryPending() {
-    return recoveryPending_;
-  }
-  /**
-   * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-   * @param value The recoveryPending to set.
-   */
-  private void setRecoveryPending(boolean value) {
-    
-    recoveryPending_ = value;
-  }
-  /**
-   * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-   */
-  private void clearRecoveryPending() {
-
-    recoveryPending_ = false;
-  }
-
-  public static final int RECOVERY_TAKEOVER_BANNER_FIELD_NUMBER = 12;
-  private io.github.lewin671.remoteagent.core.proto.Text recoveryTakeoverBanner_;
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   */
-  @java.lang.Override
-  public boolean hasRecoveryTakeoverBanner() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getRecoveryTakeoverBanner() {
-    return recoveryTakeoverBanner_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : recoveryTakeoverBanner_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRecoveryTakeoverBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    recoveryTakeoverBanner_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeRecoveryTakeoverBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (recoveryTakeoverBanner_ != null &&
-        recoveryTakeoverBanner_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      recoveryTakeoverBanner_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(recoveryTakeoverBanner_).mergeFrom(value).buildPartial();
-    } else {
-      recoveryTakeoverBanner_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   */
-  private void clearRecoveryTakeoverBanner() {
-    recoveryTakeoverBanner_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int CAN_VETO_RECOVERY_FIELD_NUMBER = 13;
-  private boolean canVetoRecovery_;
-  /**
-   * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-   * @return The canVetoRecovery.
-   */
-  @java.lang.Override
-  public boolean getCanVetoRecovery() {
-    return canVetoRecovery_;
-  }
-  /**
-   * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-   * @param value The canVetoRecovery to set.
-   */
-  private void setCanVetoRecovery(boolean value) {
-    
-    canVetoRecovery_ = value;
-  }
-  /**
-   * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-   */
-  private void clearCanVetoRecovery() {
-
-    canVetoRecovery_ = false;
-  }
-
-  public static final int RECOVERY_STATUS_STALE_FIELD_NUMBER = 14;
-  private boolean recoveryStatusStale_;
-  /**
-   * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-   * @return The recoveryStatusStale.
-   */
-  @java.lang.Override
-  public boolean getRecoveryStatusStale() {
-    return recoveryStatusStale_;
-  }
-  /**
-   * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-   * @param value The recoveryStatusStale to set.
-   */
-  private void setRecoveryStatusStale(boolean value) {
-    
-    recoveryStatusStale_ = value;
-  }
-  /**
-   * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-   */
-  private void clearRecoveryStatusStale() {
-
-    recoveryStatusStale_ = false;
-  }
-
-  public static final int TAKING_OVER_FIELD_NUMBER = 15;
-  private boolean takingOver_;
-  /**
-   * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-   * @return The takingOver.
-   */
-  @java.lang.Override
-  public boolean getTakingOver() {
-    return takingOver_;
-  }
-  /**
-   * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-   * @param value The takingOver to set.
-   */
-  private void setTakingOver(boolean value) {
-    
-    takingOver_ = value;
-  }
-  /**
-   * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-   */
-  private void clearTakingOver() {
-
-    takingOver_ = false;
-  }
-
-  public static final int NEEDS_ROTATION_BANNER_FIELD_NUMBER = 16;
-  private boolean needsRotationBanner_;
-  /**
-   * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-   * @return The needsRotationBanner.
-   */
-  @java.lang.Override
-  public boolean getNeedsRotationBanner() {
-    return needsRotationBanner_;
-  }
-  /**
-   * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-   * @param value The needsRotationBanner to set.
-   */
-  private void setNeedsRotationBanner(boolean value) {
-    
-    needsRotationBanner_ = value;
-  }
-  /**
-   * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-   */
-  private void clearNeedsRotationBanner() {
-
-    needsRotationBanner_ = false;
-  }
-
-  public static final int PENDING_REMOVE_BANNER_FIELD_NUMBER = 17;
-  private io.github.lewin671.remoteagent.core.proto.Text pendingRemoveBanner_;
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPendingRemoveBanner() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getPendingRemoveBanner() {
-    return pendingRemoveBanner_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : pendingRemoveBanner_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPendingRemoveBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    pendingRemoveBanner_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergePendingRemoveBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (pendingRemoveBanner_ != null &&
-        pendingRemoveBanner_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      pendingRemoveBanner_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(pendingRemoveBanner_).mergeFrom(value).buildPartial();
-    } else {
-      pendingRemoveBanner_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   */
-  private void clearPendingRemoveBanner() {
-    pendingRemoveBanner_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int AUTHORITY_ERROR_BANNER_FIELD_NUMBER = 18;
-  private io.github.lewin671.remoteagent.core.proto.Text authorityErrorBanner_;
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   */
-  @java.lang.Override
-  public boolean hasAuthorityErrorBanner() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getAuthorityErrorBanner() {
-    return authorityErrorBanner_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : authorityErrorBanner_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAuthorityErrorBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    authorityErrorBanner_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeAuthorityErrorBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (authorityErrorBanner_ != null &&
-        authorityErrorBanner_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      authorityErrorBanner_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(authorityErrorBanner_).mergeFrom(value).buildPartial();
-    } else {
-      authorityErrorBanner_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   */
-  private void clearAuthorityErrorBanner() {
-    authorityErrorBanner_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
-  }
-
   public static final int SUCCESS_NOTICE_FIELD_NUMBER = 19;
   private io.github.lewin671.remoteagent.core.proto.Text successNotice_;
   /**
@@ -615,7 +342,7 @@ public  final class AccountSecurityViewModel extends
    */
   @java.lang.Override
   public boolean hasSuccessNotice() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text success_notice = 19 [json_name = "successNotice"];</code>
@@ -631,7 +358,7 @@ public  final class AccountSecurityViewModel extends
   private void setSuccessNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     successNotice_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text success_notice = 19 [json_name = "successNotice"];</code>
@@ -646,14 +373,14 @@ public  final class AccountSecurityViewModel extends
     } else {
       successNotice_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000008;
   }
   /**
    * <code>.remoteagent.core.v1.Text success_notice = 19 [json_name = "successNotice"];</code>
    */
   private void clearSuccessNotice() {
     successNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000008);
   }
 
   public static final int ERROR_BANNER_FIELD_NUMBER = 20;
@@ -663,7 +390,7 @@ public  final class AccountSecurityViewModel extends
    */
   @java.lang.Override
   public boolean hasErrorBanner() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SecurityBannerView error_banner = 20 [json_name = "errorBanner"];</code>
@@ -679,7 +406,7 @@ public  final class AccountSecurityViewModel extends
   private void setErrorBanner(io.github.lewin671.remoteagent.core.proto.SecurityBannerView value) {
     value.getClass();  // minimal bytecode null check
     errorBanner_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.SecurityBannerView error_banner = 20 [json_name = "errorBanner"];</code>
@@ -694,14 +421,14 @@ public  final class AccountSecurityViewModel extends
     } else {
       errorBanner_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.SecurityBannerView error_banner = 20 [json_name = "errorBanner"];</code>
    */
   private void clearErrorBanner() {
     errorBanner_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int HAS_PENDING_OP_FIELD_NUMBER = 21;
@@ -728,126 +455,6 @@ public  final class AccountSecurityViewModel extends
   private void clearHasPendingOp() {
 
     hasPendingOp_ = false;
-  }
-
-  public static final int PENDING_KIND_FIELD_NUMBER = 22;
-  private int pendingKind_;
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   * @return The enum numeric value on the wire for pendingKind.
-   */
-  @java.lang.Override
-  public int getPendingKindValue() {
-    return pendingKind_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   * @return The pendingKind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind getPendingKind() {
-    io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind result = io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind.forNumber(pendingKind_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   * @param value The enum numeric value on the wire for pendingKind to set.
-   */
-  private void setPendingKindValue(int value) {
-      pendingKind_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   * @param value The pendingKind to set.
-   */
-  private void setPendingKind(io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind value) {
-    pendingKind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   */
-  private void clearPendingKind() {
-
-    pendingKind_ = 0;
-  }
-
-  public static final int CAN_CONTINUE_PENDING_FIELD_NUMBER = 23;
-  private boolean canContinuePending_;
-  /**
-   * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-   * @return The canContinuePending.
-   */
-  @java.lang.Override
-  public boolean getCanContinuePending() {
-    return canContinuePending_;
-  }
-  /**
-   * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-   * @param value The canContinuePending to set.
-   */
-  private void setCanContinuePending(boolean value) {
-    
-    canContinuePending_ = value;
-  }
-  /**
-   * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-   */
-  private void clearCanContinuePending() {
-
-    canContinuePending_ = false;
-  }
-
-  public static final int CAN_DISCARD_PENDING_FIELD_NUMBER = 24;
-  private boolean canDiscardPending_;
-  /**
-   * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-   * @return The canDiscardPending.
-   */
-  @java.lang.Override
-  public boolean getCanDiscardPending() {
-    return canDiscardPending_;
-  }
-  /**
-   * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-   * @param value The canDiscardPending to set.
-   */
-  private void setCanDiscardPending(boolean value) {
-    
-    canDiscardPending_ = value;
-  }
-  /**
-   * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-   */
-  private void clearCanDiscardPending() {
-
-    canDiscardPending_ = false;
-  }
-
-  public static final int DISCARD_REQUIRES_CONFIRM_FIELD_NUMBER = 25;
-  private boolean discardRequiresConfirm_;
-  /**
-   * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-   * @return The discardRequiresConfirm.
-   */
-  @java.lang.Override
-  public boolean getDiscardRequiresConfirm() {
-    return discardRequiresConfirm_;
-  }
-  /**
-   * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-   * @param value The discardRequiresConfirm to set.
-   */
-  private void setDiscardRequiresConfirm(boolean value) {
-    
-    discardRequiresConfirm_ = value;
-  }
-  /**
-   * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-   */
-  private void clearDiscardRequiresConfirm() {
-
-    discardRequiresConfirm_ = false;
   }
 
   public static final int PREPARED_CODE_FIELD_NUMBER = 30;
@@ -1061,7 +668,7 @@ public  final class AccountSecurityViewModel extends
    */
   @java.lang.Override
   public boolean hasDeleteAccountError() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
@@ -1077,7 +684,7 @@ public  final class AccountSecurityViewModel extends
   private void setDeleteAccountError(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     deleteAccountError_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
@@ -1092,14 +699,207 @@ public  final class AccountSecurityViewModel extends
     } else {
       deleteAccountError_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.Text delete_account_error = 37 [json_name = "deleteAccountError"];</code>
    */
   private void clearDeleteAccountError() {
     deleteAccountError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int OVERVIEW_BANNERS_FIELD_NUMBER = 38;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> overviewBanners_;
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> getOverviewBannersList() {
+    return overviewBanners_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerViewOrBuilder> 
+      getOverviewBannersOrBuilderList() {
+    return overviewBanners_;
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  @java.lang.Override
+  public int getOverviewBannersCount() {
+    return overviewBanners_.size();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView getOverviewBanners(int index) {
+    return overviewBanners_.get(index);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerViewOrBuilder getOverviewBannersOrBuilder(
+      int index) {
+    return overviewBanners_.get(index);
+  }
+  private void ensureOverviewBannersIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> tmp = overviewBanners_;
+    if (!tmp.isModifiable()) {
+      overviewBanners_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setOverviewBanners(
+      int index, io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureOverviewBannersIsMutable();
+    overviewBanners_.set(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addOverviewBanners(io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureOverviewBannersIsMutable();
+    overviewBanners_.add(value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addOverviewBanners(
+      int index, io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView value) {
+    value.getClass();  // minimal bytecode null check
+    ensureOverviewBannersIsMutable();
+    overviewBanners_.add(index, value);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  private void addAllOverviewBanners(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> values) {
+    ensureOverviewBannersIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, overviewBanners_);
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  private void clearOverviewBanners() {
+    overviewBanners_ = emptyProtobufList();
+  }
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  private void removeOverviewBanners(int index) {
+    ensureOverviewBannersIsMutable();
+    overviewBanners_.remove(index);
+  }
+
+  public static final int ROTATION_NOTICE_FIELD_NUMBER = 39;
+  private io.github.lewin671.remoteagent.core.proto.Text rotationNotice_;
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRotationNotice() {
+    return ((bitField0_ & 0x00000040) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRotationNotice() {
+    return rotationNotice_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : rotationNotice_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRotationNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    rotationNotice_ = value;
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRotationNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (rotationNotice_ != null &&
+        rotationNotice_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      rotationNotice_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(rotationNotice_).mergeFrom(value).buildPartial();
+    } else {
+      rotationNotice_ = value;
+    }
+    bitField0_ |= 0x00000040;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   */
+  private void clearRotationNotice() {
+    rotationNotice_ = null;
+    bitField0_ = (bitField0_ & ~0x00000040);
+  }
+
+  public static final int PENDING_OP_FIELD_NUMBER = 40;
+  private io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView pendingOp_;
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPendingOp() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView getPendingOp() {
+    return pendingOp_ == null ? io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView.getDefaultInstance() : pendingOp_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPendingOp(io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView value) {
+    value.getClass();  // minimal bytecode null check
+    pendingOp_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePendingOp(io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView value) {
+    value.getClass();  // minimal bytecode null check
+    if (pendingOp_ != null &&
+        pendingOp_ != io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView.getDefaultInstance()) {
+      pendingOp_ =
+        io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView.newBuilder(pendingOp_).mergeFrom(value).buildPartial();
+    } else {
+      pendingOp_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   */
+  private void clearPendingOp() {
+    pendingOp_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel parseFrom(
@@ -1527,287 +1327,6 @@ public  final class AccountSecurityViewModel extends
     }
 
     /**
-     * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-     * @return The recoveryPending.
-     */
-    @java.lang.Override
-    public boolean getRecoveryPending() {
-      return instance.getRecoveryPending();
-    }
-    /**
-     * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-     * @param value The recoveryPending to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRecoveryPending(boolean value) {
-      copyOnWrite();
-      instance.setRecoveryPending(value);
-      return this;
-    }
-    /**
-     * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRecoveryPending() {
-      copyOnWrite();
-      instance.clearRecoveryPending();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-     */
-    @java.lang.Override
-    public boolean hasRecoveryTakeoverBanner() {
-      return instance.hasRecoveryTakeoverBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getRecoveryTakeoverBanner() {
-      return instance.getRecoveryTakeoverBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-     */
-    public Builder setRecoveryTakeoverBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setRecoveryTakeoverBanner(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-     */
-    public Builder setRecoveryTakeoverBanner(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setRecoveryTakeoverBanner(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-     */
-    public Builder mergeRecoveryTakeoverBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeRecoveryTakeoverBanner(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-     */
-    public Builder clearRecoveryTakeoverBanner() {  copyOnWrite();
-      instance.clearRecoveryTakeoverBanner();
-      return this;
-    }
-
-    /**
-     * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-     * @return The canVetoRecovery.
-     */
-    @java.lang.Override
-    public boolean getCanVetoRecovery() {
-      return instance.getCanVetoRecovery();
-    }
-    /**
-     * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-     * @param value The canVetoRecovery to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanVetoRecovery(boolean value) {
-      copyOnWrite();
-      instance.setCanVetoRecovery(value);
-      return this;
-    }
-    /**
-     * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanVetoRecovery() {
-      copyOnWrite();
-      instance.clearCanVetoRecovery();
-      return this;
-    }
-
-    /**
-     * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-     * @return The recoveryStatusStale.
-     */
-    @java.lang.Override
-    public boolean getRecoveryStatusStale() {
-      return instance.getRecoveryStatusStale();
-    }
-    /**
-     * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-     * @param value The recoveryStatusStale to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRecoveryStatusStale(boolean value) {
-      copyOnWrite();
-      instance.setRecoveryStatusStale(value);
-      return this;
-    }
-    /**
-     * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRecoveryStatusStale() {
-      copyOnWrite();
-      instance.clearRecoveryStatusStale();
-      return this;
-    }
-
-    /**
-     * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-     * @return The takingOver.
-     */
-    @java.lang.Override
-    public boolean getTakingOver() {
-      return instance.getTakingOver();
-    }
-    /**
-     * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-     * @param value The takingOver to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTakingOver(boolean value) {
-      copyOnWrite();
-      instance.setTakingOver(value);
-      return this;
-    }
-    /**
-     * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTakingOver() {
-      copyOnWrite();
-      instance.clearTakingOver();
-      return this;
-    }
-
-    /**
-     * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-     * @return The needsRotationBanner.
-     */
-    @java.lang.Override
-    public boolean getNeedsRotationBanner() {
-      return instance.getNeedsRotationBanner();
-    }
-    /**
-     * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-     * @param value The needsRotationBanner to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNeedsRotationBanner(boolean value) {
-      copyOnWrite();
-      instance.setNeedsRotationBanner(value);
-      return this;
-    }
-    /**
-     * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNeedsRotationBanner() {
-      copyOnWrite();
-      instance.clearNeedsRotationBanner();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPendingRemoveBanner() {
-      return instance.hasPendingRemoveBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getPendingRemoveBanner() {
-      return instance.getPendingRemoveBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-     */
-    public Builder setPendingRemoveBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setPendingRemoveBanner(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-     */
-    public Builder setPendingRemoveBanner(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPendingRemoveBanner(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-     */
-    public Builder mergePendingRemoveBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergePendingRemoveBanner(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-     */
-    public Builder clearPendingRemoveBanner() {  copyOnWrite();
-      instance.clearPendingRemoveBanner();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-     */
-    @java.lang.Override
-    public boolean hasAuthorityErrorBanner() {
-      return instance.hasAuthorityErrorBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getAuthorityErrorBanner() {
-      return instance.getAuthorityErrorBanner();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-     */
-    public Builder setAuthorityErrorBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setAuthorityErrorBanner(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-     */
-    public Builder setAuthorityErrorBanner(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setAuthorityErrorBanner(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-     */
-    public Builder mergeAuthorityErrorBanner(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeAuthorityErrorBanner(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-     */
-    public Builder clearAuthorityErrorBanner() {  copyOnWrite();
-      instance.clearAuthorityErrorBanner();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text success_notice = 19 [json_name = "successNotice"];</code>
      */
     @java.lang.Override
@@ -1926,136 +1445,6 @@ public  final class AccountSecurityViewModel extends
     public Builder clearHasPendingOp() {
       copyOnWrite();
       instance.clearHasPendingOp();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-     * @return The enum numeric value on the wire for pendingKind.
-     */
-    @java.lang.Override
-    public int getPendingKindValue() {
-      return instance.getPendingKindValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-     * @param value The pendingKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPendingKindValue(int value) {
-      copyOnWrite();
-      instance.setPendingKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-     * @return The pendingKind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind getPendingKind() {
-      return instance.getPendingKind();
-    }
-    /**
-     * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-     * @param value The enum numeric value on the wire for pendingKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPendingKind(io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind value) {
-      copyOnWrite();
-      instance.setPendingKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPendingKind() {
-      copyOnWrite();
-      instance.clearPendingKind();
-      return this;
-    }
-
-    /**
-     * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-     * @return The canContinuePending.
-     */
-    @java.lang.Override
-    public boolean getCanContinuePending() {
-      return instance.getCanContinuePending();
-    }
-    /**
-     * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-     * @param value The canContinuePending to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanContinuePending(boolean value) {
-      copyOnWrite();
-      instance.setCanContinuePending(value);
-      return this;
-    }
-    /**
-     * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanContinuePending() {
-      copyOnWrite();
-      instance.clearCanContinuePending();
-      return this;
-    }
-
-    /**
-     * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-     * @return The canDiscardPending.
-     */
-    @java.lang.Override
-    public boolean getCanDiscardPending() {
-      return instance.getCanDiscardPending();
-    }
-    /**
-     * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-     * @param value The canDiscardPending to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanDiscardPending(boolean value) {
-      copyOnWrite();
-      instance.setCanDiscardPending(value);
-      return this;
-    }
-    /**
-     * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanDiscardPending() {
-      copyOnWrite();
-      instance.clearCanDiscardPending();
-      return this;
-    }
-
-    /**
-     * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-     * @return The discardRequiresConfirm.
-     */
-    @java.lang.Override
-    public boolean getDiscardRequiresConfirm() {
-      return instance.getDiscardRequiresConfirm();
-    }
-    /**
-     * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-     * @param value The discardRequiresConfirm to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDiscardRequiresConfirm(boolean value) {
-      copyOnWrite();
-      instance.setDiscardRequiresConfirm(value);
-      return this;
-    }
-    /**
-     * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDiscardRequiresConfirm() {
-      copyOnWrite();
-      instance.clearDiscardRequiresConfirm();
       return this;
     }
 
@@ -2323,6 +1712,202 @@ public  final class AccountSecurityViewModel extends
       return this;
     }
 
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> getOverviewBannersList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getOverviewBannersList());
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    @java.lang.Override
+    public int getOverviewBannersCount() {
+      return instance.getOverviewBannersCount();
+    }/**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView getOverviewBanners(int index) {
+      return instance.getOverviewBanners(index);
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder setOverviewBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView value) {
+      copyOnWrite();
+      instance.setOverviewBanners(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder setOverviewBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setOverviewBanners(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder addOverviewBanners(io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView value) {
+      copyOnWrite();
+      instance.addOverviewBanners(value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder addOverviewBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView value) {
+      copyOnWrite();
+      instance.addOverviewBanners(index, value);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder addOverviewBanners(
+        io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addOverviewBanners(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder addOverviewBanners(
+        int index, io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.Builder builderForValue) {
+      copyOnWrite();
+      instance.addOverviewBanners(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder addAllOverviewBanners(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> values) {
+      copyOnWrite();
+      instance.addAllOverviewBanners(values);
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder clearOverviewBanners() {
+      copyOnWrite();
+      instance.clearOverviewBanners();
+      return this;
+    }
+    /**
+     * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+     */
+    public Builder removeOverviewBanners(int index) {
+      copyOnWrite();
+      instance.removeOverviewBanners(index);
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRotationNotice() {
+      return instance.hasRotationNotice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRotationNotice() {
+      return instance.getRotationNotice();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+     */
+    public Builder setRotationNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRotationNotice(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+     */
+    public Builder setRotationNotice(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRotationNotice(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+     */
+    public Builder mergeRotationNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRotationNotice(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+     */
+    public Builder clearRotationNotice() {  copyOnWrite();
+      instance.clearRotationNotice();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPendingOp() {
+      return instance.hasPendingOp();
+    }
+    /**
+     * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView getPendingOp() {
+      return instance.getPendingOp();
+    }
+    /**
+     * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+     */
+    public Builder setPendingOp(io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView value) {
+      copyOnWrite();
+      instance.setPendingOp(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+     */
+    public Builder setPendingOp(
+        io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPendingOp(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+     */
+    public Builder mergePendingOp(io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView value) {
+      copyOnWrite();
+      instance.mergePendingOp(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+     */
+    public Builder clearPendingOp() {  copyOnWrite();
+      instance.clearPendingOp();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.AccountSecurityViewModel)
   }
   @java.lang.Override
@@ -2349,21 +1934,9 @@ public  final class AccountSecurityViewModel extends
             "canRenewNow_",
             "canOpenRecovery_",
             "canOpenHandoff_",
-            "recoveryPending_",
-            "recoveryTakeoverBanner_",
-            "canVetoRecovery_",
-            "recoveryStatusStale_",
-            "takingOver_",
-            "needsRotationBanner_",
-            "pendingRemoveBanner_",
-            "authorityErrorBanner_",
             "successNotice_",
             "errorBanner_",
             "hasPendingOp_",
-            "pendingKind_",
-            "canContinuePending_",
-            "canDiscardPending_",
-            "discardRequiresConfirm_",
             "preparedCode_",
             "codeSavedChecked_",
             "canPrepareRotation_",
@@ -2372,14 +1945,17 @@ public  final class AccountSecurityViewModel extends
             "canDeleteAccount_",
             "deleteAccountBusy_",
             "deleteAccountError_",
+            "overviewBanners_",
+            io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView.class,
+            "rotationNotice_",
+            "pendingOp_",
           };
           java.lang.String info =
-              "\u0000 \u0000\u0001\u0001% \u0000\u0000\u0000\u0001\f\u0002\u0007\u0003\u1009\u0000" +
-              "\u0004\u0002\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u0007\b\u0007\t\u0007\u000b" +
-              "\u0007\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u0007\u0010\u0007\u0011\u1009\u0004" +
-              "\u0012\u1009\u0005\u0013\u1009\u0006\u0014\u1009\u0007\u0015\u0007\u0016\f\u0017" +
-              "\u0007\u0018\u0007\u0019\u0007\u001e\u0208\u001f\u0007 \u0007!\u0007\"\u0007#\u0007" +
-              "$\u0007%\u1009\b";
+              "\u0000\u0017\u0000\u0001\u0001(\u0017\u0000\u0001\u0000\u0001\f\u0002\u0007\u0003" +
+              "\u1009\u0000\u0004\u0002\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u0007\b\u0007" +
+              "\t\u0007\u0013\u1009\u0003\u0014\u1009\u0004\u0015\u0007\u001e\u0208\u001f\u0007" +
+              " \u0007!\u0007\"\u0007#\u0007$\u0007%\u1009\u0005&\u001b\'\u1009\u0006(\u1009\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

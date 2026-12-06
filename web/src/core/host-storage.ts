@@ -28,11 +28,11 @@ import {
 } from "../gen/remoteagent/core/v1/app_pb";
 import { SecurityConfigEventSchema } from "../gen/remoteagent/core/v1/security_pb";
 import {
-  AccountCachesClearedEventSchema, AccountSecurityActionKind, AccountSecuritySubpage,
+  AccountCachesClearedEventSchema, AccountSecurityActionKind, AccountSecurityBannerAction, AccountSecuritySubpage,
   AddDeviceActionKind, AddDeviceStep, AppRootStage, CreateAccountStep,
   ExitConfirmStep, ExitIntentKind, ExternalLogoutEventSchema,
   HandoffActionKind, HandoffRole, JoinPairingStep, OnboardingMode,
-  OnboardingRecoveryActionKind, PendingSecurityOpKind, PushUnregisteredEventSchema,
+  OnboardingRecoveryActionKind, PushUnregisteredEventSchema,
   SecurityBannerAction, SecurityBannerTone, SecurityRecoveryPhase, StoragePersistResultEventSchema,
   type AccountRuntimeChangedEffect, type AccountSecurityViewModel, type AddDeviceViewModel,
   type AppRootViewModel, type ExitConfirmView, type HandoffViewModel, type OnboardingViewModel,
@@ -846,11 +846,11 @@ export class HostStorageBridge {
 }
 
 export {
-  AccountSecurityActionKind, AccountSecuritySubpage, AddDeviceActionKind, AddDeviceStep,
+  AccountSecurityActionKind, AccountSecurityBannerAction, AccountSecuritySubpage, AddDeviceActionKind, AddDeviceStep,
   AppRootStage, CreateAccountStep, DeviceManagementActionKind, DeviceManagementActionStatus,
   ExitConfirmStep, ExitIntentKind, HandoffActionKind,
   HandoffRole, JoinPairingStep, NotificationPermissionState, OnboardingMode,
-  OnboardingRecoveryActionKind, PendingSecurityOpKind, PushRegistrationState,
+  OnboardingRecoveryActionKind, PushRegistrationState,
   SecurityBannerAction, SecurityBannerTone, SecurityRecoveryPhase, ThemePreference,
   UsageRangePreset, UsageSortColumn,
 };

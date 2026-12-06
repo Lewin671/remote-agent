@@ -85,69 +85,6 @@ public interface AccountSecurityViewModelOrBuilder extends
   boolean getCanOpenHandoff();
 
   /**
-   * <code>bool recovery_pending = 11 [json_name = "recoveryPending"];</code>
-   * @return The recoveryPending.
-   */
-  boolean getRecoveryPending();
-
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   * @return Whether the recoveryTakeoverBanner field is set.
-   */
-  boolean hasRecoveryTakeoverBanner();
-  /**
-   * <code>.remoteagent.core.v1.Text recovery_takeover_banner = 12 [json_name = "recoveryTakeoverBanner"];</code>
-   * @return The recoveryTakeoverBanner.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getRecoveryTakeoverBanner();
-
-  /**
-   * <code>bool can_veto_recovery = 13 [json_name = "canVetoRecovery"];</code>
-   * @return The canVetoRecovery.
-   */
-  boolean getCanVetoRecovery();
-
-  /**
-   * <code>bool recovery_status_stale = 14 [json_name = "recoveryStatusStale"];</code>
-   * @return The recoveryStatusStale.
-   */
-  boolean getRecoveryStatusStale();
-
-  /**
-   * <code>bool taking_over = 15 [json_name = "takingOver"];</code>
-   * @return The takingOver.
-   */
-  boolean getTakingOver();
-
-  /**
-   * <code>bool needs_rotation_banner = 16 [json_name = "needsRotationBanner"];</code>
-   * @return The needsRotationBanner.
-   */
-  boolean getNeedsRotationBanner();
-
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   * @return Whether the pendingRemoveBanner field is set.
-   */
-  boolean hasPendingRemoveBanner();
-  /**
-   * <code>.remoteagent.core.v1.Text pending_remove_banner = 17 [json_name = "pendingRemoveBanner"];</code>
-   * @return The pendingRemoveBanner.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getPendingRemoveBanner();
-
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   * @return Whether the authorityErrorBanner field is set.
-   */
-  boolean hasAuthorityErrorBanner();
-  /**
-   * <code>.remoteagent.core.v1.Text authority_error_banner = 18 [json_name = "authorityErrorBanner"];</code>
-   * @return The authorityErrorBanner.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getAuthorityErrorBanner();
-
-  /**
    * <code>.remoteagent.core.v1.Text success_notice = 19 [json_name = "successNotice"];</code>
    * @return Whether the successNotice field is set.
    */
@@ -174,35 +111,6 @@ public interface AccountSecurityViewModelOrBuilder extends
    * @return The hasPendingOp.
    */
   boolean getHasPendingOp();
-
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   * @return The enum numeric value on the wire for pendingKind.
-   */
-  int getPendingKindValue();
-  /**
-   * <code>.remoteagent.core.v1.PendingSecurityOpKind pending_kind = 22 [json_name = "pendingKind"];</code>
-   * @return The pendingKind.
-   */
-  io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind getPendingKind();
-
-  /**
-   * <code>bool can_continue_pending = 23 [json_name = "canContinuePending"];</code>
-   * @return The canContinuePending.
-   */
-  boolean getCanContinuePending();
-
-  /**
-   * <code>bool can_discard_pending = 24 [json_name = "canDiscardPending"];</code>
-   * @return The canDiscardPending.
-   */
-  boolean getCanDiscardPending();
-
-  /**
-   * <code>bool discard_requires_confirm = 25 [json_name = "discardRequiresConfirm"];</code>
-   * @return The discardRequiresConfirm.
-   */
-  boolean getDiscardRequiresConfirm();
 
   /**
    * <code>string prepared_code = 30 [json_name = "preparedCode"];</code>
@@ -262,4 +170,40 @@ public interface AccountSecurityViewModelOrBuilder extends
    * @return The deleteAccountError.
    */
   io.github.lewin671.remoteagent.core.proto.Text getDeleteAccountError();
+
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView> 
+      getOverviewBannersList();
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerView getOverviewBanners(int index);
+  /**
+   * <code>repeated .remoteagent.core.v1.AccountSecurityBannerView overview_banners = 38 [json_name = "overviewBanners"];</code>
+   */
+  int getOverviewBannersCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   * @return Whether the rotationNotice field is set.
+   */
+  boolean hasRotationNotice();
+  /**
+   * <code>.remoteagent.core.v1.Text rotation_notice = 39 [json_name = "rotationNotice"];</code>
+   * @return The rotationNotice.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRotationNotice();
+
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   * @return Whether the pendingOp field is set.
+   */
+  boolean hasPendingOp();
+  /**
+   * <code>.remoteagent.core.v1.AccountSecurityPendingOpView pending_op = 40 [json_name = "pendingOp"];</code>
+   * @return The pendingOp.
+   */
+  io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView getPendingOp();
 }

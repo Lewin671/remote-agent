@@ -1,5 +1,5 @@
 // Account security & recovery code rotation screens, driven strictly by Go `clientcore`'s
-// `AccountSecurityViewModel` (Screen 53). Pending operations branch on `PBPendingSecurityOpKind`.
+// `AccountSecurityViewModel` (Screen 53).
 import RACore
 import RAProto
 import SwiftUI
@@ -66,15 +66,16 @@ struct AccountSecurityScreen: View {
         }
         .confirm(
             isPresented: confirmDiscard,
-            title: L10n.securityIosAbandonThisSecurityOperation(),
-            text: discardConfirmText(for: vm.pendingKind),
-            confirm: L10n.newSessionIosAbandon(),
+            title: vm.pendingOp.discardConfirmTitle.rendered(),
+            text: vm.pendingOp.discardConfirmBody.rendered(),
+            confirm: vm.pendingOp.discardConfirmOk.rendered(),
             danger: true,
             busy: vm.busy,
             onCancel: { confirmDiscard = false },
             onConfirm: {
                 confirmDiscard = false
-                Task { await context.coreHost.accountSecurityAction(.discardPending) }
+                let ack = vm.pendingOp.discardRequiresConfirm
+                Task { await context.coreHost.accountSecurityAction(.discardPending, flag: ack) }
             }
         )
         .confirm(
@@ -91,14 +92,11 @@ struct AccountSecurityScreen: View {
         )
     }
 
-    private func discardConfirmText(for kind: PBPendingSecurityOpKind) -> String {
-        switch kind {
-        case .handoffOffer:
-            return L10n.securityIosTheSuccessorSPublicKeyMayAlreadyBePublished()
-        case .pairingDelivery:
-            return L10n.securityIosTheApprovedCandidateWithoutConfirmedDeliveryWillBeExplicitly()
-        case .none, .stateChange, .lease, .recoveryRotation, .deleteRecords, .UNRECOGNIZED:
-            return L10n.securityTheSecurityOperationSOutcomeIsUnverifiedContinueThe()
+    private func bannerTone(_ tone: PBSecurityBannerTone) -> BannerTone {
+        switch tone {
+        case .error: .error
+        case .warn: .warn
+        case .unspecified, .info, .UNRECOGNIZED: .plain
         }
     }
 
@@ -108,35 +106,18 @@ struct AccountSecurityScreen: View {
 
     @ViewBuilder private func overviewBody(_ vm: PBAccountSecurityViewModel) -> some View {
         let isManager = app.isDemo ? context.core.settings.security.isManager : vm.isManager
-        let pendingRemove = vm.pendingRemoveBanner.rendered()
-        if !pendingRemove.isEmpty {
-            GroupBanner(pendingRemove, tone: .warn, action: L10n.commonRetry()) {
-                Task { await context.coreHost.accountSecurityAction(.retryPendingRemove) }
+        ForEach(Array(vm.overviewBanners.enumerated()), id: \.offset) { _, b in
+            let act: (() -> Void)? = switch b.action {
+            case .openRotateRecovery: { openRotateSubpage() }
+            case .retryPendingRemove: { Task { await context.coreHost.accountSecurityAction(.retryPendingRemove) } }
+            case .none, .UNRECOGNIZED: nil
             }
-        }
-        if vm.recoveryPending {
-            let banner = vm.recoveryTakeoverBanner.rendered()
-            if !banner.isEmpty {
-                GroupBanner(banner, tone: .warn, action: vm.canVetoRecovery ? L10n.securityReject() : nil) {
-                    openRotateSubpage()
-                }
-            }
-        } else if vm.recoveryStatusStale && isManager {
-            GroupBanner(L10n.securitySecurityStateMayBeOutOfDateConnectAnd(), tone: .warn)
-        }
-        if vm.needsRotationBanner {
             GroupBanner(
-                L10n.securityIosRecoveryCodeBackupIsUnconfirmedReplaceTheCodeAnd(),
-                tone: .warn,
-                action: L10n.securityIosReplaceCode()
-            ) { openRotateSubpage() }
-        }
-        if vm.takingOver {
-            GroupBanner(L10n.securityIosCompletingTakeoverWaitingForRemoteControlRenewal())
-        }
-        let authErr = vm.authorityErrorBanner.rendered()
-        if !authErr.isEmpty {
-            GroupBanner(authErr, tone: .error)
+                b.text.rendered(),
+                tone: bannerTone(b.tone),
+                action: act != nil ? b.actionLabel.rendered() : nil,
+                onAction: act
+            )
         }
         if vm.hasPendingOp_p {
             GroupCard {
@@ -181,25 +162,18 @@ struct AccountSecurityScreen: View {
     }
 
     @ViewBuilder private func pendingOpBody(_ vm: PBAccountSecurityViewModel) -> some View {
-        GroupNote(L10n.securityTheSecurityOperationSOutcomeIsUnverifiedContinueThe())
-        Btn(L10n.securityIosContinueOriginalOperation(), kind: .primary, enabled: vm.canContinuePending && !vm.busy) {
+        let op = vm.pendingOp
+        GroupNote(op.description_p.rendered())
+        Btn(op.continueLabel.rendered(), kind: .primary, enabled: op.canContinue) {
             Task { await context.coreHost.accountSecurityAction(.continuePending) }
         }
         .padding(16)
-        if vm.canDiscardPending {
-            let label: String = switch vm.pendingKind {
-            case .handoffOffer:
-                L10n.securityAbandonThisSuccessionPreparationSecurity()
-            case .pairingDelivery:
-                L10n.securityIosRemoveUndeliveredCandidate()
-            case .none, .stateChange, .lease, .recoveryRotation, .deleteRecords, .UNRECOGNIZED:
-                L10n.securityAbandonUnsignedOperation()
-            }
-            TextAction(label, color: DS.red, enabled: !vm.busy) {
-                if vm.discardRequiresConfirm {
+        if op.showDiscard {
+            TextAction(op.discardLabel.rendered(), color: DS.red, enabled: op.discardEnabled) {
+                if op.discardRequiresConfirm {
                     confirmDiscard = true
                 } else {
-                    Task { await context.coreHost.accountSecurityAction(.discardPending) }
+                    Task { await context.coreHost.accountSecurityAction(.discardPending, flag: false) }
                 }
             }
             .padding(.horizontal, 16)
@@ -233,12 +207,8 @@ struct RecoveryCodeContent: View {
         let addHint = context.core.settings.addDeviceHint.rendered()
             .or(L10n.securityAddOnAuthority(name: context.core.settings.security.authorityName))
         if isManager {
-            if vm.recoveryPending {
-                let banner = vm.recoveryTakeoverBanner.rendered()
-                if !banner.isEmpty { GroupBanner(banner, tone: .warn) }
-            } else if vm.recoveryStatusStale {
-                GroupBanner(L10n.securitySecurityStateMayBeOutOfDateConnectAnd(), tone: .warn)
-            }
+            let notice = vm.rotationNotice.rendered()
+            if !notice.isEmpty { GroupBanner(notice, tone: .warn) }
             GroupLabel(L10n.securityRecoveryCode())
             GroupNote(L10n.securityReplacingTheRecoveryCodeImmediatelyInvalidatesTheOldCode())
             if !app.isDemo {

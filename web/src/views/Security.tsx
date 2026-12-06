@@ -3,13 +3,13 @@ import { ChevronRight } from "../icons";
 import { useEffect, useState } from "react";
 import {
   AccountSecurityActionKind,
+  AccountSecurityBannerAction,
   AccountSecuritySubpage,
   ExitConfirmStep,
   ExitIntentKind,
   getCoreHost,
   HandoffActionKind,
   HandoffRole,
-  PendingSecurityOpKind,
   SecurityBannerTone,
   useAccountSecurityView,
   useCoreHost,
@@ -85,6 +85,12 @@ function LeaveAlertInner({
   );
 }
 
+function bannerToneKind(tone: SecurityBannerTone): "" | "warn" | "err" {
+  if (tone === SecurityBannerTone.ERROR) return "err";
+  if (tone === SecurityBannerTone.WARN) return "warn";
+  return "";
+}
+
 export function SecurityPage({
   remote,
   onBack,
@@ -139,67 +145,56 @@ export function SecurityPage({
     : vm.errorBanner?.visible ? vm.errorBanner : undefined;
   const bodyClass = "body security-body";
 
+  const pendingOp = vm.pendingOp;
+  const runBannerAction = (act: AccountSecurityBannerAction) => {
+    if (act === AccountSecurityBannerAction.OPEN_ROTATE_RECOVERY) {
+      setShowHandoff(false);
+      host.accountSecurityAction(AccountSecurityActionKind.SET_SUBPAGE, {
+        subpage: AccountSecuritySubpage.ROTATE_RECOVERY,
+      });
+    } else if (act === AccountSecurityBannerAction.RETRY_PENDING_REMOVE) {
+      host.accountSecurityAction(AccountSecurityActionKind.RETRY_PENDING_REMOVE);
+    }
+  };
+
   return (
     <div className="page set" data-route="account-security">
-      {abandonConfirm && (
+      {abandonConfirm && pendingOp && (
         <Alert
-          title={l10n.t("security.abandon_this_succession_preparation")}
-          text={l10n.t("security.the_public_key_may_already_be_published_abandoning_only")}
-          ok={l10n.t("new_session.android_abandon")}
+          title={fmt(pendingOp.discardConfirmTitle)}
+          text={fmt(pendingOp.discardConfirmBody)}
+          ok={fmt(pendingOp.discardConfirmOk)}
           danger
           onCancel={() => setAbandonConfirm(false)}
           onOk={() => {
             setAbandonConfirm(false);
-            host.accountSecurityAction(AccountSecurityActionKind.DISCARD_PENDING, { flag: true });
+            host.accountSecurityAction(AccountSecurityActionKind.DISCARD_PENDING, {
+              flag: pendingOp.discardRequiresConfirm,
+            });
           }}
         />
       )}
       <NavBar title={navTitle} onBack={handleBack} />
       <div className={bodyClass}>
-        <div className="set-banners">
-          {vm.recoveryPending && (
-            <Banner
-              kind="warn"
-              action={vm.canVetoRecovery ? l10n.t("security.reject") : undefined}
-              onAction={
-                vm.canVetoRecovery
-                  ? () => {
-                      setShowHandoff(false);
-                      host.accountSecurityAction(AccountSecurityActionKind.SET_SUBPAGE, {
-                        subpage: AccountSecuritySubpage.ROTATE_RECOVERY,
-                      });
-                    }
-                  : undefined
-              }
-            >
-              {fmt(vm.recoveryTakeoverBanner)}
-            </Banner>
-          )}
-          {vm.recoveryStatusStale && (
-            <Banner kind="warn">{l10n.t("security.security_state_may_be_out_of_date_connect_and")}</Banner>
-          )}
-          {vm.takingOver && (
-            <Banner kind="warn">{l10n.t("security.completing_takeover_keep_this_page_in_the_foreground_and")}</Banner>
-          )}
-          {vm.needsRotationBanner && (
-            <Banner kind="warn">{l10n.t("security.the_new_recovery_code_backup_is_unconfirmed_replace_the")}</Banner>
-          )}
-          {fmt(vm.pendingRemoveBanner) && (
-            <Banner
-              kind="warn"
-              action={l10n.t("common.retry")}
-              onAction={() => host.accountSecurityAction(AccountSecurityActionKind.RETRY_PENDING_REMOVE)}
-            >
-              {fmt(vm.pendingRemoveBanner)}
-            </Banner>
-          )}
-          {fmt(vm.authorityErrorBanner) && (
-            <Banner kind="err">{fmt(vm.authorityErrorBanner)}</Banner>
-          )}
-        </div>
-
         {!showHandoff && vm.subpage === AccountSecuritySubpage.OVERVIEW && (
           <>
+            {vm.overviewBanners.length > 0 && (
+              <div className="set-banners">
+                {vm.overviewBanners.map((b, idx) => {
+                  const hasAct = b.action !== AccountSecurityBannerAction.NONE;
+                  return (
+                    <Banner
+                      key={idx}
+                      kind={bannerToneKind(b.tone)}
+                      action={hasAct ? fmt(b.actionLabel) : undefined}
+                      onAction={hasAct ? () => runBannerAction(b.action) : undefined}
+                    >
+                      {fmt(b.text)}
+                    </Banner>
+                  );
+                })}
+              </div>
+            )}
             {vm.hasPendingOp && (
               <div className="grp">
                 <button
@@ -265,35 +260,29 @@ export function SecurityPage({
           </>
         )}
 
-        {!showHandoff && vm.subpage === AccountSecuritySubpage.PENDING_OP && (
+        {!showHandoff && vm.subpage === AccountSecuritySubpage.PENDING_OP && pendingOp && (
           <div className="grp">
-            <div className="row help">
-              {l10n.t("security.a_security_operation_is_unfinished_continue_the_original_operation")}
-            </div>
+            <div className="row help">{fmt(pendingOp.description)}</div>
             <button
               className="row"
-              disabled={!vm.canContinuePending}
+              disabled={!pendingOp.canContinue}
               onClick={() => host.accountSecurityAction(AccountSecurityActionKind.CONTINUE_PENDING)}
             >
-              {l10n.t("security.verify_and_continue")}
+              {fmt(pendingOp.continueLabel)}
             </button>
-            {vm.canDiscardPending && (
+            {pendingOp.showDiscard && (
               <button
                 className="row danger"
-                disabled={vm.busy}
+                disabled={!pendingOp.discardEnabled}
                 onClick={() => {
-                  if (vm.discardRequiresConfirm) {
+                  if (pendingOp.discardRequiresConfirm) {
                     setAbandonConfirm(true);
                   } else {
                     host.accountSecurityAction(AccountSecurityActionKind.DISCARD_PENDING, { flag: false });
                   }
                 }}
               >
-                {vm.pendingKind === PendingSecurityOpKind.HANDOFF_OFFER
-                  ? l10n.t("security.abandon_this_succession_preparation_security")
-                  : vm.pendingKind === PendingSecurityOpKind.RECOVERY_ROTATION
-                    ? l10n.t("security.abandon_unpublished_recovery_code")
-                    : l10n.t("security.abandon_unsigned_operation")}
+                {fmt(pendingOp.discardLabel)}
               </button>
             )}
           </div>
@@ -301,6 +290,11 @@ export function SecurityPage({
 
         {!showHandoff && vm.subpage === AccountSecuritySubpage.ROTATE_RECOVERY && (
           <>
+            {fmt(vm.rotationNotice) && (
+              <div className="set-banners">
+                <Banner kind="warn">{fmt(vm.rotationNotice)}</Banner>
+              </div>
+            )}
             {vm.preparedCode ? (
               <>
                 <CodeBackup

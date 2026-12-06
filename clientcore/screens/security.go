@@ -620,31 +620,6 @@ func BuildAddDevice(ui *SecurityUIState, vc SecurityViewContext) *corev1.AddDevi
 	return vm
 }
 
-// PendingOpKindFromString maps the internal persisted op kind/action to PendingSecurityOpKind enum.
-func PendingOpKindFromString(p *corev1.SecurityPendingOpSummary) corev1.PendingSecurityOpKind {
-	if p == nil {
-		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_NONE
-	}
-	switch security.SummaryOpKind(p) {
-	case security.PendingOpKindLease:
-		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_LEASE
-	case security.PendingOpKindOffer:
-		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_HANDOFF_OFFER
-	case security.PendingOpKindDeleteRecords:
-		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_DELETE_RECORDS
-	case security.PendingOpKindState:
-		if p.HasDelivery {
-			return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_PAIRING_DELIVERY
-		}
-		if security.SummaryOpAction(p) == security.PendingOpActionRecovery {
-			return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION
-		}
-		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_STATE_CHANGE
-	default:
-		return corev1.PendingSecurityOpKind_PENDING_SECURITY_OP_KIND_STATE_CHANGE
-	}
-}
-
 // EvaluatePendingOpDiscard decides whether a pending security operation may be discarded
 // and whether discarding requires explicit user confirmation.
 // Matches clientcore/security discardPendingTask invariants so the UI never offers a button
@@ -733,32 +708,122 @@ func BuildAccountSecurity(ui *SecurityUIState, vc SecurityViewContext) *corev1.A
 	recPending := vc.SyncRecoveryPending
 	recReadyMs := vc.SyncRecoveryReadyMs
 	recStale := vc.SyncRecoveryStale
+	var takingOver, needsRotation bool
+	var pendingRemoveNotice, authorityErr *corev1.Text
 	if st != nil {
 		recPending = st.RecoveryPending
 		recReadyMs = st.RecoveryReadyMs
 		recStale = st.RecoveryStatusStale
-		vm.TakingOver = st.TakingOver
-		vm.NeedsRotationBanner = st.NeedsRecoveryCodeRotation
-		vm.PendingRemoveBanner = st.PendingRemoveNotice
-		vm.AuthorityErrorBanner = st.ErrorText
+		takingOver = st.TakingOver
+		needsRotation = st.NeedsRecoveryCodeRotation
+		pendingRemoveNotice = st.PendingRemoveNotice
+		authorityErr = st.ErrorText
 	}
-	vm.RecoveryPending = recPending
-	if recPending {
-		vm.RecoveryTakeoverBanner = buildRecoveryBannerText(isManager, recReadyMs)
-		vm.CanVetoRecovery = isManager
-	}
-	vm.RecoveryStatusStale = recStale
+	vm.OverviewBanners, vm.RotationNotice = buildAccountSecurityBanners(
+		isManager, recPending, recReadyMs, recStale, takingOver, needsRotation, pendingRemoveNotice, authorityErr,
+	)
 
 	if pendingOp != nil {
 		vm.HasPendingOp = true
-		vm.PendingKind = PendingOpKindFromString(pendingOp)
-		vm.CanContinuePending = !ui.SecBusy
-		canDiscard, reqConfirm := EvaluatePendingOpDiscard(pendingOp)
-		vm.CanDiscardPending = canDiscard && !ui.SecBusy
-		vm.DiscardRequiresConfirm = reqConfirm
+		vm.PendingOp = buildAccountSecurityPendingOp(pendingOp, ui.SecBusy)
 	}
 
 	return vm
+}
+
+func buildAccountSecurityBanners(
+	isManager, recPending bool,
+	recReadyMs int64,
+	recStale, takingOver, needsRotation bool,
+	pendingRemoveNotice, authorityErr *corev1.Text,
+) (overview []*corev1.AccountSecurityBannerView, rotationNotice *corev1.Text) {
+	// Strict security risk priority:
+	// 1. Active recovery takeover (vetoable by manager)
+	// 2. Stale recovery check on manager (cannot confirm absence of takeover)
+	// 3. Active authority takeover completion (keep foreground until lease renews)
+	// 4. Unconfirmed recovery code backup
+	// 5. Unfinished device removal
+	// 6. Authority state/sync error
+	if recPending {
+		b := &corev1.AccountSecurityBannerView{
+			Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN,
+			Text: buildRecoveryBannerText(isManager, recReadyMs),
+		}
+		if isManager {
+			b.Action = corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY
+			b.ActionLabel = text.Msg(text.KeySecurityReject)
+			rotationNotice = b.Text
+		}
+		overview = append(overview, b)
+	} else if isManager && recStale {
+		txt := text.Msg(text.KeySecuritySecurityStateMayBeOutOfDateConnectAnd)
+		overview = append(overview, &corev1.AccountSecurityBannerView{
+			Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN,
+			Text: txt,
+		})
+		rotationNotice = txt
+	}
+	if takingOver {
+		overview = append(overview, &corev1.AccountSecurityBannerView{
+			Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN,
+			Text: text.Msg(text.KeySecurityCompletingTakeoverKeepThisPageInTheForegroundAnd),
+		})
+	}
+	if needsRotation {
+		b := &corev1.AccountSecurityBannerView{
+			Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN,
+			Text: text.Msg(text.KeySecurityTheNewRecoveryCodeBackupIsUnconfirmedReplaceThe),
+		}
+		if isManager {
+			b.Action = corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY
+			b.ActionLabel = text.Msg(text.KeySecurityRecoveryCode)
+		}
+		overview = append(overview, b)
+	}
+	if !text.IsEmpty(pendingRemoveNotice) {
+		overview = append(overview, &corev1.AccountSecurityBannerView{
+			Tone:        corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN,
+			Text:        pendingRemoveNotice,
+			Action:      corev1.AccountSecurityBannerAction_ACCOUNT_SECURITY_BANNER_ACTION_RETRY_PENDING_REMOVE,
+			ActionLabel: text.Msg(text.KeyCommonRetry),
+		})
+	}
+	if !text.IsEmpty(authorityErr) {
+		overview = append(overview, &corev1.AccountSecurityBannerView{
+			Tone: corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR,
+			Text: authorityErr,
+		})
+	}
+	return overview, rotationNotice
+}
+
+func buildAccountSecurityPendingOp(p *corev1.SecurityPendingOpSummary, busy bool) *corev1.AccountSecurityPendingOpView {
+	canDiscard, reqConfirm := EvaluatePendingOpDiscard(p)
+	out := &corev1.AccountSecurityPendingOpView{
+		Description:            text.Msg(text.KeySecurityTheSecurityOperationSOutcomeIsUnverifiedContinueThe),
+		ContinueLabel:          text.Msg(text.KeySecurityVerifyAndContinue),
+		CanContinue:            !busy,
+		ShowDiscard:            canDiscard,
+		DiscardEnabled:         canDiscard && !busy,
+		DiscardRequiresConfirm: reqConfirm,
+	}
+	if !canDiscard {
+		return out
+	}
+	switch security.SummaryOpKind(p) {
+	case security.PendingOpKindOffer:
+		out.DiscardLabel = text.Msg(text.KeySecurityAbandonThisSuccessionPreparationSecurity)
+		out.DiscardConfirmTitle = text.Msg(text.KeySecurityAbandonThisSuccessionPreparation)
+		out.DiscardConfirmBody = text.Msg(text.KeySecurityThePublicKeyMayAlreadyBePublishedAbandoningOnly)
+		out.DiscardConfirmOk = text.Msg(text.KeyNewSessionAndroidAbandon)
+	case security.PendingOpKindState:
+		if security.SummaryOpAction(p) == security.PendingOpActionRecovery {
+			out.DiscardLabel = text.Msg(text.KeySecurityAbandonUnpublishedRecoveryCode)
+		} else {
+			out.DiscardLabel = text.Msg(text.KeySecurityAbandonUnsignedOperation)
+		}
+	}
+	return out
 }
 
 // BuildHandoff builds Screen 54 (HandoffViewModel).

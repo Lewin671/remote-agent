@@ -246,17 +246,35 @@ enum AccountSecuritySubpage {
   ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY = 3;
 }
 
-enum PendingSecurityOpKind {
-  PENDING_SECURITY_OP_KIND_NONE = 0;
-  PENDING_SECURITY_OP_KIND_STATE_CHANGE = 1;
-  PENDING_SECURITY_OP_KIND_LEASE = 2;
-  PENDING_SECURITY_OP_KIND_RECOVERY_ROTATION = 3;
-  PENDING_SECURITY_OP_KIND_HANDOFF_OFFER = 4;
-  PENDING_SECURITY_OP_KIND_PAIRING_DELIVERY = 5;
-  PENDING_SECURITY_OP_KIND_DELETE_RECORDS = 6;
+enum AccountSecurityBannerAction {
+  ACCOUNT_SECURITY_BANNER_ACTION_NONE = 0;
+  ACCOUNT_SECURITY_BANNER_ACTION_OPEN_ROTATE_RECOVERY = 1;
+  ACCOUNT_SECURITY_BANNER_ACTION_RETRY_PENDING_REMOVE = 2;
+}
+
+message AccountSecurityBannerView {
+  SecurityBannerTone tone = 1;
+  Text text = 2;
+  AccountSecurityBannerAction action = 3;
+  Text action_label = 4;
+}
+
+message AccountSecurityPendingOpView {
+  Text description = 1;
+  Text continue_label = 2;
+  bool can_continue = 3;
+  bool show_discard = 4;
+  bool discard_enabled = 5;
+  Text discard_label = 6;
+  bool discard_requires_confirm = 7;
+  Text discard_confirm_title = 8;
+  Text discard_confirm_body = 9;
+  Text discard_confirm_ok = 10;
 }
 
 message AccountSecurityViewModel {
+  reserved 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25;
+  reserved "recovery_pending", "recovery_takeover_banner", "can_veto_recovery", "recovery_status_stale", "taking_over", "needs_rotation_banner", "pending_remove_banner", "authority_error_banner", "pending_kind", "can_continue_pending", "can_discard_pending", "discard_requires_confirm";
   AccountSecuritySubpage subpage = 1;
   bool is_manager = 2;
   Text manager_display = 3;
@@ -267,22 +285,10 @@ message AccountSecurityViewModel {
   bool can_open_recovery = 8;
   bool can_open_handoff = 9;
 
-  bool recovery_pending = 11;
-  Text recovery_takeover_banner = 12;
-  bool can_veto_recovery = 13;
-  bool recovery_status_stale = 14;
-  bool taking_over = 15;
-  bool needs_rotation_banner = 16;
-  Text pending_remove_banner = 17;
-  Text authority_error_banner = 18;
   Text success_notice = 19;
   SecurityBannerView error_banner = 20;
 
   bool has_pending_op = 21;
-  PendingSecurityOpKind pending_kind = 22;
-  bool can_continue_pending = 23;
-  bool can_discard_pending = 24;
-  bool discard_requires_confirm = 25;
 
   string prepared_code = 30;
   bool code_saved_checked = 31;
@@ -293,6 +299,10 @@ message AccountSecurityViewModel {
   bool can_delete_account = 35;
   bool delete_account_busy = 36;
   Text delete_account_error = 37;
+
+  repeated AccountSecurityBannerView overview_banners = 38;
+  Text rotation_notice = 39;
+  AccountSecurityPendingOpView pending_op = 40;
 }
 
 // ---- HandoffViewModel (Screen 54) ----

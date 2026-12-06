@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.github.lewin671.remoteagent.core.proto.AccountSecurityPendingOpView
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
 import io.github.lewin671.remoteagent.core.proto.ClientDetailViewModel
 import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionKind
@@ -15,7 +16,6 @@ import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionState
 import io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus
 import io.github.lewin671.remoteagent.core.proto.MachineManagementActionsView
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
-import io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
 import org.junit.Assert.assertEquals
@@ -229,10 +229,19 @@ class RemovalConfirmationTest {
         val discarded = mutableListOf<Boolean>()
         val vm = AccountSecurityViewModel.newBuilder()
             .setHasPendingOp(true)
-            .setPendingKind(PendingSecurityOpKind.PENDING_SECURITY_OP_KIND_HANDOFF_OFFER)
-            .setCanContinuePending(true)
-            .setCanDiscardPending(true)
-            .setDiscardRequiresConfirm(true)
+            .setPendingOp(
+                AccountSecurityPendingOpView.newBuilder()
+                    .setDescription(CoreText.newBuilder().setKey("security.the_security_operation_s_outcome_is_unverified_continue_the"))
+                    .setContinueLabel(CoreText.newBuilder().setKey("security.verify_and_continue"))
+                    .setCanContinue(true)
+                    .setShowDiscard(true)
+                    .setDiscardEnabled(true)
+                    .setDiscardLabel(CoreText.newBuilder().setKey("security.abandon_this_succession_preparation_security"))
+                    .setDiscardRequiresConfirm(true)
+                    .setDiscardConfirmTitle(CoreText.newBuilder().setKey("security.abandon_this_succession_preparation"))
+                    .setDiscardConfirmBody(CoreText.newBuilder().setKey("security.the_public_key_may_already_be_published_abandoning_only"))
+                    .setDiscardConfirmOk(CoreText.newBuilder().setKey("new_session.android_abandon")),
+            )
             .build()
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {

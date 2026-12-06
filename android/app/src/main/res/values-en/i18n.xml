@@ -1286,7 +1286,6 @@
     <string name="schedule_workdays_at">"Weekdays %1$s"</string>
     <string name="schedule_zone_time">"%1$s time"</string>
     <string name="security_a_security_operation_is_unfinished_continue_it_first" formatted="false">"A security operation is unfinished. Continue it first."</string>
-    <string name="security_a_security_operation_is_unfinished_continue_the_original_operation" formatted="false">"A security operation is unfinished. Continue the original operation first."</string>
     <string name="security_abandon_this_succession_preparation" formatted="false">"Abandon this succession preparation?"</string>
     <string name="security_abandon_this_succession_preparation_security" formatted="false">"Abandon this succession preparation"</string>
     <string name="security_abandon_unpublished_recovery_code" formatted="false">"Abandon unpublished recovery code"</string>
@@ -1308,7 +1307,6 @@
     <string name="security_android_completing" formatted="false">"Completing…"</string>
     <string name="security_android_completion_requires_48_hours" formatted="false">"Completion requires 48 hours."</string>
     <string name="security_android_connecting" formatted="false">"Connecting…"</string>
-    <string name="security_android_continue_original_operation" formatted="false">"Continue original operation"</string>
     <string name="security_android_control_validity_advice">"Valid until %1$s. Open this client daily; it renews automatically when eligible. After expiry, remote control pauses, while chat and history remain viewable."</string>
     <string name="security_android_create_account" formatted="false">"Create account"</string>
     <string name="security_android_current_client" formatted="false">"Current client"</string>
