@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
+	"slices"
 	"testing"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -2252,5 +2253,267 @@ func TestProtocol18PrefsUnknownFieldPreservationCheckpointAndUnsupportedCommand(
 	}
 	if _, stillInFlight := e.inFlightCmds[cmdReqID]; stillInFlight {
 		t.Fatal("unsupported_command left command in-flight")
+	}
+}
+
+// Regression guard (#5): ensures an AccountPrefsObject written by a client before its removal
+// remains decryptable via the PrevSecret chain by current members and merges cleanly during CAS,
+// while rejecting envelopes signed by the removed client after the removal epoch.
+func TestAccountPrefsFromRemovedWriterSurvivesEpochAndCASMerges(t *testing.T) {
+	const nowMs int64 = 1_700_000_000_000
+	dom := devicesec.Digest("sync-removed-writer-prefs", []byte{1})
+	authority := newSyncTestActor(t, 51)
+	writer := newSyncTestActor(t, 52)
+	reader := newSyncTestActor(t, 53)
+	recKey := newSyncTestActor(t, 54)
+	account := authority.id
+
+	// s0 (epoch 1): authority only.
+	sec0 := bytes.Repeat([]byte{0x11}, 32)
+	u0, err := devicesec.NewGenesis(account, dom, authority.member(devicesec.Client), [32]byte(recKey.edP), sec0, uint64(nowMs-3000), syncTestHPKE{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb0, _ := u0.SigningBytes()
+	u0.Signature = ed25519.Sign(authority.ed, sb0)
+	s0Raw, _ := u0.MarshalBinary()
+	s0, _ := devicesec.ParseState(s0Raw)
+	genHash, _ := s0.Hash()
+
+	// s1 (epoch 2): add writer, carrying PrevSecret from sec0 -> sec1.
+	sec1 := bytes.Repeat([]byte{0x22}, 32)
+	u1, err := devicesec.NewMembershipState(
+		s0,
+		[]devicesec.Member{authority.member(devicesec.Client), writer.member(devicesec.Client)},
+		nil,
+		sec0,
+		sec1,
+		uint64(nowMs-2500),
+		syncTestHPKE{},
+		rand.Reader,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb1, _ := u1.SigningBytes()
+	u1.Signature = ed25519.Sign(authority.ed, sb1)
+	s1Raw, _ := u1.MarshalBinary()
+	s1, _ := devicesec.ParseState(s1Raw)
+
+	// s2 (epoch 3): add reader, carrying PrevSecret from sec1 -> sec2.
+	sec2 := bytes.Repeat([]byte{0x33}, 32)
+	u2, err := devicesec.NewMembershipState(
+		s1,
+		[]devicesec.Member{authority.member(devicesec.Client), writer.member(devicesec.Client), reader.member(devicesec.Client)},
+		nil,
+		sec1,
+		sec2,
+		uint64(nowMs-2000),
+		syncTestHPKE{},
+		rand.Reader,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb2, _ := u2.SigningBytes()
+	u2.Signature = ed25519.Sign(authority.ed, sb2)
+	s2Raw, _ := u2.MarshalBinary()
+	s2, _ := devicesec.ParseState(s2Raw)
+
+	// Writer seals rev 1 AccountPrefsObject under epoch 2 (s1/sec1, 2 PrevSecret hops behind head) pinning "/stored".
+	writerPrefsRaw, err := proto.Marshal(&v1.ProjectPrefs{
+		Schema: 1,
+		Pinned: []*v1.ProjectPref{{Path: "/stored"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	writerPrefsEnv := sealWireObj(t, writer, dom, s1, sec1, nil, writerPrefsRaw, devicesec.Prefs, "", "", ProjectPrefsObjectID, 1)
+
+	// s3 (epoch 4): remove writer, carrying PrevSecret continuity from sec2 -> sec3.
+	sec3 := bytes.Repeat([]byte{0x44}, 32)
+	u3, err := devicesec.NewMembershipState(
+		s2,
+		[]devicesec.Member{authority.member(devicesec.Client), reader.member(devicesec.Client)},
+		[]string{writer.id},
+		sec2,
+		sec3,
+		uint64(nowMs-1000),
+		syncTestHPKE{},
+		rand.Reader,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sb3, _ := u3.SigningBytes()
+	u3.Signature = ed25519.Sign(authority.ed, sb3)
+	s3Raw, _ := u3.MarshalBinary()
+	s3, _ := devicesec.ParseState(s3Raw)
+
+	leaseU, err := devicesec.NewLease(s3, uint64(nowMs-500))
+	if err != nil {
+		t.Fatal(err)
+	}
+	leaseSB, _ := leaseU.SigningBytes()
+	leaseU.Signature = ed25519.Sign(authority.ed, leaseSB)
+	leaseRaw, _ := leaseU.MarshalBinary()
+
+	// Boot reader's sync.Engine on the post-removal chain [s0, s1, s2, s3] + lease.
+	e := NewEngine()
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_EntropyProvided{EntropyProvided: &corev1.EntropyProvided{
+			RandomBytes: bytes.Repeat([]byte{0x5e}, 256),
+		}}}},
+	})
+	e.HandleEvent(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityConfig{
+			SecurityConfig: &corev1.SecurityConfigEvent{
+				Account:      account,
+				DeviceId:     reader.id,
+				InlineCrypto: false,
+			},
+		}}},
+	})
+	initRes := applyTestSecurityRecord(e, nowMs, security.RecordUpdate{
+		NetworkGeneration: 1,
+		Account:           account,
+		Domain:            dom[:],
+		Genesis:           genHash[:],
+		States:            [][]byte{s0Raw, s1Raw, s2Raw, s3Raw},
+		Lease:             leaseRaw,
+	})
+	pumpSecurityEffects(t, e, reader, nowMs, initRes)
+	e.secEngine.SetAuthToken("tok-reader", nowMs+3*24*3600_000)
+
+	ids, fs := seedEntropy(12)
+	_, startRes := e.HandleEvent(&corev1.Event{
+		NowMs:      nowMs,
+		MonoMs:     1_000,
+		RandomIds:  ids,
+		UnitFloats: fs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_SyncLifecycle{
+			SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
+		}}},
+	})
+	var legID uint64
+	for _, ef := range startRes.Effects {
+		if os := ef.GetTransport().GetOpenStream(); os != nil {
+			legID = os.LegId
+		}
+	}
+	if legID == 0 {
+		t.Fatal("expected OpenStreamEffect on reader START")
+	}
+	_, readyRes := e.HandleEvent(&corev1.Event{
+		NowMs:  nowMs + 10,
+		MonoMs: 1_010,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_StreamReady{
+			StreamReady: &corev1.StreamReadyEvent{LegId: legID, ServerTimeMs: nowMs + 10},
+		}}},
+	})
+	initGet := testrelay.FindRelayRpc(readyRes.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS)
+	if initGet == nil {
+		t.Fatal("expected initial GET_ACCOUNT_PREFS on StreamReady")
+	}
+
+	// 1. Initial load: reader decrypts writer's pre-removal epoch-2 prefs via PrevSecret chain.
+	storedObj := &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 1, Envelope: writerPrefsEnv}
+	_, loadRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 20,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          initGet.OpId,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(storedObj),
+			},
+		}}},
+	})
+	pumpSecurityEffects(t, e, reader, nowMs+20, loadRes)
+	if !e.prefs.Loaded || e.prefs.Broken || e.prefs.Revision != 1 || e.prefs.Prefs == nil {
+		t.Fatalf("expected removed writer's epoch-2 prefs to load cleanly, got %+v", e.prefs)
+	}
+	if !slices.ContainsFunc(e.prefs.Prefs.Pinned, func(p *v1.ProjectPref) bool { return p.Path == "/stored" }) {
+		t.Fatalf("expected /stored pinned after initial load, got %+v", e.prefs.Prefs)
+	}
+
+	// 2. CAS write: reader hides "/next", merges onto writer's rev 1, and seals rev 2 under epoch 3.
+	casStep := e.Run(func(ctx *StepContext) {
+		e.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{Kind: lists.PrefsOpHide, Path: "/next"}, false, "/next")
+	})
+	casGet := testrelay.FindRelayRpc(casStep.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS)
+	if casGet == nil {
+		t.Fatal("expected GET_ACCOUNT_PREFS for CAS merge")
+	}
+	_, casGetRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 30,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          casGet.OpId,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(storedObj),
+			},
+		}}},
+	})
+	casEffs, _ := pumpSecurityEffects(t, e, reader, nowMs+30, casGetRes)
+	putRpc := testrelay.FindRelayRpc(casEffs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS)
+	if putRpc == nil {
+		t.Fatalf("expected PUT_ACCOUNT_PREFS after opening removed writer's prefs, got effects=%+v", casEffs)
+	}
+	var putReq v1.PutAccountPrefsRequest
+	if err := proto.Unmarshal(putRpc.RequestBytes, &putReq); err != nil {
+		t.Fatal(err)
+	}
+	if putReq.ExpectedRevision != 1 || putReq.Envelope == nil {
+		t.Fatalf("expected ExpectedRevision=1 and sealed envelope, got rev=%d env=%v", putReq.ExpectedRevision, putReq.Envelope != nil)
+	}
+	hdr, err := devicesec.ParseHeader(putReq.Envelope.SecurityHeader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hdr.Sender != reader.id || hdr.Epoch != s3.Core.Epoch || hdr.ContentEpoch != s3.Core.ContentEpoch || hdr.Seq != 2 {
+		t.Fatalf("expected merged prefs sealed by reader at epoch %d contentEpoch %d seq 2, got sender=%q epoch=%d contentEpoch=%d seq=%d",
+			s3.Core.Epoch, s3.Core.ContentEpoch, hdr.Sender, hdr.Epoch, hdr.ContentEpoch, hdr.Seq)
+	}
+
+	mergedObj := &v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 2, Envelope: putReq.Envelope}
+	_, putRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 40,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          putRpc.OpId,
+				ResponseBytes: testrelay.MarshalPutPrefsResp(true, mergedObj),
+			},
+		}}},
+	})
+	pumpSecurityEffects(t, e, reader, nowMs+40, putRes)
+	if e.prefs.Broken || e.prefs.Revision != 2 || !e.w.PrefsGlobalError.IsZero() {
+		t.Fatalf("expected clean rev 2 after CAS merge, got prefs=%+v err=%+v", e.prefs, e.w.PrefsGlobalError)
+	}
+	if !slices.ContainsFunc(e.prefs.Prefs.Pinned, func(p *v1.ProjectPref) bool { return p.Path == "/stored" }) ||
+		!slices.ContainsFunc(e.prefs.Prefs.Hidden, func(p *v1.ProjectPref) bool { return p.Path == "/next" }) {
+		t.Fatalf("expected both /stored pinned and /next hidden after CAS merge, got %+v", e.prefs.Prefs)
+	}
+
+	// 3. Negative guard: an envelope signed by the already-removed writer at post-removal epoch 4 must be rejected.
+	forgedEnv := sealWireObj(t, writer, dom, s3, sec3, nil, writerPrefsRaw, devicesec.Prefs, "", "", ProjectPrefsObjectID, 3)
+	forgedStep := e.Run(func(ctx *StepContext) {
+		e.EnqueuePrefsOp(ctx, &lists.FullPrefsOp{Kind: lists.PrefsOpPin, Path: "/after-forged"}, false, "/after-forged")
+	})
+	forgedGet := testrelay.FindRelayRpc(forgedStep.Effects, corev1.RelayRpcMethod_RELAY_RPC_METHOD_GET_ACCOUNT_PREFS)
+	_, forgedGetRes := e.HandleEvent(&corev1.Event{
+		NowMs: nowMs + 50,
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+			RelayRpcResult: &corev1.RelayRpcResultEvent{
+				OpId:          forgedGet.OpId,
+				ResponseBytes: testrelay.MarshalGetPrefsResp(&v1.AccountPrefsObject{ObjectId: ProjectPrefsObjectID, Revision: 3, Envelope: forgedEnv}),
+			},
+		}}},
+	})
+	forgedEffs, _ := pumpSecurityEffects(t, e, reader, nowMs+50, forgedGetRes)
+	if testrelay.FindRelayRpc(forgedEffs, corev1.RelayRpcMethod_RELAY_RPC_METHOD_PUT_ACCOUNT_PREFS) != nil {
+		t.Fatal("prefs signed by removed client at post-removal epoch must not be accepted or overwritten")
+	}
+	if e.w.PrefsGlobalError.Kind != world.ReasonInvalidCiphertext {
+		t.Fatalf("expected ReasonInvalidCiphertext for post-removal writer prefs, got %+v", e.w.PrefsGlobalError)
 	}
 }

@@ -123,38 +123,6 @@ class RemoteTest {
         get() = connected
     private val io.github.lewin671.remoteagent.core.proto.ConnectionViewModel.isOffline: Boolean
         get() = state == io.github.lewin671.remoteagent.core.proto.ConnState.CONN_STATE_OFFLINE
-    private fun Remote.isProjectPinned(path: String): Boolean =
-        coreHost.snapshotProjectView(manage = false, projectKey = path).detail.isPinned
-    private fun Remote.isProjectHidden(path: String): Boolean =
-        coreHost.snapshotProjectView(manage = false, projectKey = path).detail.isHidden
-
-    @Test
-    fun storedPrefsSurviveRemovalOfTheirWriter() =
-        runBlocking<Unit> {
-            val writer = client()
-            val reader = client()
-            writer.start()
-            writer.coreHost.connectionView.first { it.isOnline }
-            writer.coreHost.toggleProjectPin("/stored")
-            writer.coreHost.projectView.first { !it.manage.listing.loading && writer.isProjectPinned("/stored") }
-            val admin = fixtureRemote(daemon.phone, http)
-            closers += AutoCloseable { admin.close() }
-            admin.ensureSecurityBootstrapped()
-            admin.coreHost.openDevices()
-            admin.coreHost.removeDevice(writer.account.deviceId)
-            admin.coreHost.devicesView.first {
-                it.deviceAction.deviceId == writer.account.deviceId &&
-                    it.deviceAction.status == io.github.lewin671.remoteagent.core.proto.DeviceManagementActionStatus.DEVICE_MANAGEMENT_ACTION_STATUS_SUCCEEDED
-            }
-            reader.start()
-            reader.coreHost.connectionView.first { it.isOnline }
-            reader.coreHost.toggleProjectHide("/next")
-            reader.coreHost.projectView.first {
-                !it.manage.listing.loading && reader.isProjectPinned("/stored") && reader.isProjectHidden("/next")
-            }
-            assertTrue(reader.isProjectPinned("/stored"))
-            assertTrue(reader.isProjectHidden("/next"))
-        }
 
     @Test
     fun aRemovedClientLearnsItAndStopsConnecting() =
