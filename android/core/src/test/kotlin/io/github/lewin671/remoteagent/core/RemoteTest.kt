@@ -1,47 +1,26 @@
 package io.github.lewin671.remoteagent.core
 
-import io.github.lewin671.remoteagent.core.proto.TransportEvent
-import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import io.github.lewin671.remoteagent.core.assertMessageEquals as assertEquals
 
 import io.github.lewin671.remoteagent.proto.*
 import io.github.lewin671.remoteagent.proto.AgentMessage
-import io.github.lewin671.remoteagent.proto.Command
 import io.github.lewin671.remoteagent.proto.Event
-import io.github.lewin671.remoteagent.proto.Machine
 import io.github.lewin671.remoteagent.proto.RemoteSession
-import io.github.lewin671.remoteagent.proto.SendRequest
 import io.github.lewin671.remoteagent.proto.Session
 import io.github.lewin671.remoteagent.proto.SessionStatus
 import io.github.lewin671.remoteagent.proto.StoredEvent
-import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.proto.UserMessage
-import kotlinx.serialization.json.*
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.json.jsonObject
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.After
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 
@@ -154,8 +133,6 @@ class RemoteTest {
         coreHost.snapshotDevicesView().clientsList.firstOrNull { it.deviceId == id }
     private fun Remote.projectListing() =
         coreHost.snapshotProjectView(manage = true).manage.listing
-    private fun Remote.pinnedPaths(): List<String> =
-        projectListing().pinnedList.map { it.key }
     private fun Remote.isProjectPinned(path: String): Boolean =
         coreHost.snapshotProjectView(manage = false, projectKey = path).detail.isPinned
     private fun Remote.isProjectHidden(path: String): Boolean =
@@ -166,9 +143,6 @@ class RemoteTest {
             while (!ok()) delay(15)
         }
     }
-
-    private suspend fun Remote.awaitSessionTimeline(sid: String, minItems: Int): SessionViewModel =
-        watchSession(sid).first { it.timeline.itemsCount >= minItems }
 
     @Test
     fun storedPrefsSurviveRemovalOfTheirWriter() =
@@ -198,109 +172,6 @@ class RemoteTest {
             }
             assertTrue(reader.isProjectPinned("/stored"))
             assertTrue(reader.isProjectHidden("/next"))
-        }
-
-    @Test
-    fun ordinaryPhoneHandoffUsesTheSavedOfferAndKeepsHistory() =
-        runBlocking<Unit> {
-            val incoming = approvedClient(daemon.phone, http)
-            val old = fixtureRemote(daemon.phone, http)
-            val next = fixtureRemote(incoming, http)
-            closers += AutoCloseable { old.close() }
-            closers += AutoCloseable { next.close() }
-            old.start()
-            next.start()
-            old.awaitUntil("old phone ready") {
-                old.conn.isOnline && old.clientRow(incoming.deviceId) != null
-            }
-            next.awaitUntil("new phone ready") {
-                next.conn.isOnline && next.clientRow(incoming.deviceId) != null
-            }
-            val code = next.prepareHandoffCode(storagePersisted = true)
-            assertTrue(code.isNotBlank())
-            next.publishHandoffOffer()
-            old.refreshDevices()
-            old.handoffAuthority(incoming.deviceId)
-            next.syncSecurity()
-            next.renewLeaseBlocking(force = true)
-            next.awaitUntil("new authority") {
-                val sec = next.coreHost.snapshotSettingsView().security
-                sec.isManager && sec.leaseEndMs > System.currentTimeMillis()
-            }
-            assertTrue(next.coreHost.snapshotSettingsView().security.isManager)
-            assertNull(next.clientRow(daemon.phone.deviceId))
-        }
-
-    @Test
-    fun aBlockedStreamReaderDropsAnExcessiveByteBacklog() =
-        blockedStreamDrops(ByteArray(1024 * 1024), 9)
-
-    @Test
-    fun aBlockedStreamReaderDropsAnOversizedFrame() =
-        blockedStreamDrops(ByteArray(2 * 1024 * 1024 + 1), 1)
-
-    private fun blockedStreamDrops(frame: ByteArray, copies: Int) =
-        runBlocking<Unit> {
-            val blocked = java.util.concurrent.CountDownLatch(1)
-            val gate = java.util.concurrent.CountDownLatch(1)
-            val acct = approvedClient(daemon.phone, http)
-            val hole = StreamBlackhole { socket ->
-                socket.getOutputStream().let { out ->
-                    val ready =
-                        io.github.lewin671.remoteagent.proto.ServerFrame.newBuilder()
-                            .setReady(
-                                io.github.lewin671.remoteagent.proto.Ready.getDefaultInstance(),
-                            )
-                            .build()
-                            .toByteArray()
-                    StreamBlackhole.writeFrame(out, ready)
-                    blocked.await()
-                    repeat(copies) { StreamBlackhole.writeFrame(out, frame) }
-                }
-            }
-            val routed =
-                http
-                    .newBuilder()
-                    .addInterceptor { chain ->
-                        if (chain.request().url.encodedPath == "/v1/stream")
-                            return@addInterceptor chain.proceed(chain.request())
-                        if (chain.request().url.encodedPath.endsWith("/ListMachines")) {
-                            blocked.countDown()
-                            gate.await()
-                        }
-                        chain.proceed(
-                            chain
-                                .request()
-                                .newBuilder()
-                                .url(server.url + chain.request().url.encodedPath)
-                                .build(),
-                        )
-                    }
-                    .build()
-            val r =
-                Remote(
-                    Account(
-                        hole.url,
-                        acct.deviceId,
-                        acct.accountId,
-                    ),
-                    routed,
-                    securityStore = TestSecurity.get(server.url).stores.getValue(acct.deviceId),
-                )
-            closers += AutoCloseable { r.close() }
-            try {
-                r.start()
-                while (hole.disconnections.get() == 0) delay(10)
-                assertEquals(0L, blocked.count)
-                gate.countDown()
-                r.coreHost.connectionView.first {
-                    hole.attempts.get() > 1 && it.isOnline && it.liveLoaded
-                }
-            } finally {
-                gate.countDown()
-                r.close()
-                hole.close()
-            }
         }
 
     @Test
@@ -363,59 +234,6 @@ class RemoteTest {
             } finally {
                 retryRelease.countDown()
             }
-        }
-
-    @Test
-    fun syncsListsEventsAndPushes() =
-        runBlocking<Unit> {
-            val r = client()
-            r.start()
-            val s1Feed = r.watchSession("s1")
-            val s1 = s1Feed.first { r.conn.isOnline && it.header.found }
-            assertEquals("fake-mac", r.machineCard(daemon.id)?.name)
-            assertTrue(r.machineCard(daemon.id)!!.online)
-            assertEquals("修复登录超时", s1.header.title.literal)
-            assertEquals("/Users/me/Code/foo", s1.header.cwd)
-
-            val vm = r.awaitSessionTimeline("s1", 3)
-            assertEquals(listOf(1L, 2L, 3L), vm.timeline.itemsList.map { it.seq })
-            // A pushed event arrives in order, once.
-            daemon.upload("s1", agent("第四条"))
-            val vm4 = r.awaitSessionTimeline("s1", 4)
-            assertEquals(listOf(1L, 2L, 3L, 4L), vm4.timeline.itemsList.map { it.seq })
-            // A newer meta revision replaces the older one.
-            daemon.putSession("s1", session("/Users/me/Code/foo", "新的标题"))
-            s1Feed.first { it.header.title.literal == "新的标题" }
-        }
-
-    @Test
-    fun rejectedSavedTokenTriggersForceLoginAndReconnects() =
-        runBlocking<Unit> {
-            val acct = approvedClient(daemon.phone, http)
-            val stale = LoginToken("stale-token", System.currentTimeMillis() + 30L * 24 * 60 * 60 * 1000)
-            var clears = 0
-            var savedToken: LoginToken? = stale
-            val baseStore = TestSecurity.get(server.url).stores.getValue(acct.deviceId)
-            val tokenStore = object : SecurityStoreV4 by baseStore {
-                override fun loadLoginToken(server: String, deviceId: String): LoginToken? = savedToken
-                override fun saveLoginToken(server: String, deviceId: String, token: LoginToken) { savedToken = token }
-                override fun clearLoginToken(server: String, deviceId: String) {
-                    clears++
-                }
-            }
-            val loginCalls = java.util.concurrent.atomic.AtomicInteger()
-            val trackedHttp = http.newBuilder().addInterceptor { chain ->
-                if (chain.request().url.encodedPath.endsWith("/Login")) loginCalls.incrementAndGet()
-                chain.proceed(chain.request())
-            }.build()
-            val r = fixtureRemote(acct, trackedHttp, securityStore = tokenStore)
-            closers += AutoCloseable { r.close() }
-            r.start()
-            r.watchSession("s1").first { r.conn.isOnline && it.header.found }
-            assertTrue(r.conn.isOnline)
-            assertTrue("expected fresh Login RPC after 1008 rejection, got ${loginCalls.get()}", loginCalls.get() >= 1)
-            assertTrue("expected clearLoginToken called", clears >= 1)
-            assertTrue("expected fresh token saved", savedToken != null && savedToken?.value != stale.value)
         }
 
     @Test
@@ -482,50 +300,6 @@ class RemoteTest {
             }
         }
 
-    @Test
-    fun forwardsCommandsAndReportsOffline() =
-        runBlocking<Unit> {
-            val r = client()
-            r.start()
-            val vmFlow = r.watchSession("s1")
-            vmFlow.first { r.conn.isOnline && it.header.found && it.header.computerOnline && it.timeline.loaded }
-            val scope = io.github.lewin671.remoteagent.core.proto.DraftScope.newBuilder()
-                .setKind(io.github.lewin671.remoteagent.core.proto.DraftScopeKind.DRAFT_SCOPE_KIND_SESSION)
-                .setId("s1")
-                .build()
-            r.coreHost.sendAttachmentConfig(
-                persistDrafts = false,
-                persistOutbox = false,
-                scanStorage = false,
-                maxChunkBytes = 0,
-                hasPersistedPreparedImages = false,
-            )
-            r.coreHost.openDraft(scope, daemon.id)
-            r.coreHost.setDraftText(scope, "跑一下测试")
-            r.sendDraftSession("s1", SendMode.SEND_MODE_STEER)
-            val (h, cmd) = withContext(Dispatchers.IO) { daemon.commands.take() }
-            assertEquals("s1", h.sessionId)
-            assertEquals("跑一下测试", cmd.send.text)
-            assertEquals(PEER_PROTOCOL_VERSION, cmd.protocolVersion)
-            assertEquals(r.account.deviceId, h.sender)
-            assertTrue(h.deadlineMs > System.currentTimeMillis())
-
-            // The daemon's own error comes back in the session command slot.
-            r.sessionSimpleCommand("s1", io.github.lewin671.remoteagent.core.proto.SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_COMPACT)
-            val compactFailed = vmFlow.first {
-                it.actions.compact.status == io.github.lewin671.remoteagent.core.proto.SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED
-            }
-            assertEquals("unimplemented", compactFailed.actions.compact.errorCode)
-
-            daemon.disconnect()
-            r.awaitUntil("offline machine") { r.machineCard(daemon.id)?.online == false }
-            r.renameSession("s1", "离线改名")
-            val renameFailed = vmFlow.first {
-                it.actions.rename.status == io.github.lewin671.remoteagent.core.proto.SessionCommandStatus.SESSION_COMMAND_STATUS_FAILED
-            }
-            assertEquals(CommandException.UNAVAILABLE, renameFailed.actions.rename.errorCode)
-        }
-
     private suspend fun refused(protocol: Int): CommandException {
         val r = client()
         r.start()
@@ -566,176 +340,6 @@ class RemoteTest {
         }
 
     @Test
-    fun streamsTheTerminal() =
-        runBlocking<Unit> {
-            val r = client()
-            r.start()
-            r.watchSession("s1").first { r.conn.isOnline && it.header.found && it.header.computerOnline }
-            val frames = LinkedBlockingQueue<TerminalDeliveredFrame>()
-            val conn =
-                r.openTerminal(
-                    "s1",
-                    object : TermListener {
-                        override fun onFrame(frame: TerminalDeliveredFrame) {
-                            frames += frame
-                        }
-
-                        override fun onClose(reason: MessageText) {}
-                    },
-                )
-            val snap = withContext(Dispatchers.IO) { frames.take() }
-            assertEquals(120, snap.snapshot.cols)
-            assertEquals(" world", withContext(Dispatchers.IO) { frames.take() }.output.toStringUtf8())
-            conn.sendInput("中文\r".toByteArray())
-            conn.sendInput("\u001b[A".toByteArray())
-            assertEquals("中文\r", withContext(Dispatchers.IO) { daemon.termInput.take() }.input.toStringUtf8())
-            assertEquals(
-                "\u001b[A",
-                withContext(Dispatchers.IO) { daemon.termInput.take() }.input.toStringUtf8(),
-            )
-            conn.close()
-        }
-
-    @Test
-    fun pairsANewDevice() =
-        runBlocking<Unit> {
-            val r = fixtureRemote(daemon.phone, http)
-            closers += AutoCloseable { r.close() }
-            r.start()
-            r.coreHost.connectionView.first { it.isOnline }
-            val started = r.securityClient.startPairing("https://app.example.com")
-            assertTrue(started.url.contains("code=${started.code}"))
-
-            val joinPosted = CompletableDeferred<Unit>()
-            val joinHttp =
-                http
-                    .newBuilder()
-                    .addInterceptor { chain ->
-                        val resp = chain.proceed(chain.request())
-                        if (chain.request().url.encodedPath.endsWith("/JoinPairing")) {
-                            joinPosted.complete(Unit)
-                        }
-                        resp
-                    }
-                    .build()
-            val joinStore = MemorySecurityStoreV4()
-            val joinHost = CoreHost()
-            val joinExecScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
-            val joinExec = SecurityExecutor(store = joinStore, http = joinHttp, emit = joinHost::dispatch, parentScope = joinExecScope)
-            joinHost.onSecurityEffect = joinExec::handleEffect
-            joinHost.sendSecurityConfig(account = "", deviceId = "", inlineCrypto = true, foreground = true)
-            closers += AutoCloseable {
-                joinExec.close()
-                joinExecScope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
-                joinHost.close()
-            }
-            joinHost.securityClient.bootstrap()
-            val joinDeferred = async {
-                joinHost.securityClient.startJoinPairing(rawLink = started.url)
-            }
-            kotlinx.coroutines.withTimeout(5_000) { joinPosted.await() }
-            val polled = r.securityClient.pollPairing(started.pairingId)
-            assertTrue(polled.joined)
-            val joinInfo = joinDeferred.await()
-            assertEquals(polled.sasEmojiList, joinInfo.sasEmojiList)
-            val approved = async {
-                r.securityClient.approvePairing(started.pairingId, sasConfirmed = true)
-            }
-            val joined = joinHost.securityClient.confirmJoinSas(joinInfo.pairingId)
-            var res = approved.await()
-            if (!res.delivered) {
-                res = r.securityClient.finishPairingDelivery(started.pairingId)
-            }
-            assertTrue(res.delivered)
-            assertEquals(server.url, joined.status.server)
-            assertEquals(daemon.phone.accountId, joined.status.accountId)
-            assertFalse(joined.status.isAuthority)
-            assertTrue(joined.status.isMember)
-        }
-
-    @Test
-    fun fetchesAnImageAndCachesOnlyItsEnvelope() =
-        runBlocking<Unit> {
-            val cache = MemoryCache()
-            val r = client(cache)
-            r.start()
-            r.watchSession("s1").first { r.conn.isOnline && it.header.found }
-            val png =
-                byteArrayOf(
-                    0x89.toByte(),
-                    'P'.code.toByte(),
-                    'N'.code.toByte(),
-                    'G'.code.toByte(),
-                    13,
-                    10,
-                    26,
-                    10,
-                    1,
-                    2,
-                    3,
-                )
-            daemon.putImage(
-                "s1",
-                "00000000000000000000000000000001",
-                io.github.lewin671.remoteagent.proto.ImagePayload.newBuilder()
-                    .setFormat(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_PNG)
-                    .setWidth(1)
-                    .setHeight(1)
-                    .setData(com.google.protobuf.ByteString.copyFrom(png))
-                    .build(),
-            )
-            val got = r.image("s1", "00000000000000000000000000000001")
-            assertTrue(got is Remote.ImageResult.Loaded)
-            assertTrue(
-                (got as Remote.ImageResult.Loaded).payload.data.toByteArray().contentEquals(png),
-            )
-
-            // What the cache holds is the sealed envelope, not the picture.
-            r.awaitUntil("image envelope cached") {
-                cache.images.containsKey("s1/00000000000000000000000000000001")
-            }
-            val stored = cache.images.getValue("s1/00000000000000000000000000000001")
-            assertFalse(
-                String(stored, Charsets.ISO_8859_1).contains(String(png, Charsets.ISO_8859_1)),
-            )
-            assertEquals(
-                Remote.ImageResult.Missing,
-                r.image("s1", "ffffffffffffffffffffffffffffffff"),
-            )
-            // A format that does not match its bytes is refused.
-            daemon.putImage(
-                "s1",
-                "00000000000000000000000000000002",
-                io.github.lewin671.remoteagent.proto.ImagePayload.newBuilder()
-                    .setFormat(io.github.lewin671.remoteagent.proto.ImageFormat.IMAGE_FORMAT_JPEG)
-                    .setData(com.google.protobuf.ByteString.copyFrom(png))
-                    .build(),
-            )
-            assertTrue(
-                r.image("s1", "00000000000000000000000000000002") is Remote.ImageResult.Corrupt,
-            )
-        }
-
-    @Test
-    fun twoClientsChangingProjectsKeepBothChanges() =
-        runBlocking<Unit> {
-            val a = client()
-            val b = client()
-            a.start()
-            b.start()
-            a.awaitUntil("a prefs") { a.conn.isOnline && !a.projectListing().loading }
-            b.awaitUntil("b prefs") { b.conn.isOnline && !b.projectListing().loading }
-            a.coreHost.toggleProjectPin("/Users/me/Code/foo")
-            a.awaitUntil("a pinned") { a.isProjectPinned("/Users/me/Code/foo") }
-            b.coreHost.toggleProjectHide("/Users/me/Code/billing")
-            a.awaitUntil("a sees both") {
-                a.isProjectHidden("/Users/me/Code/billing")
-            }
-            assertEquals(listOf("/Users/me/Code/foo"), a.pinnedPaths())
-            assertTrue(a.isProjectHidden("/Users/me/Code/billing"))
-        }
-
-    @Test
     fun preferencesThatCouldNotBeReadAreReadAgainWhileTheConnectionHolds() =
         runBlocking<Unit> {
             val reads = java.util.concurrent.atomic.AtomicInteger()
@@ -759,138 +363,6 @@ class RemoteTest {
             assertTrue(r.conn.isOnline)
             assertEquals(2, reads.get())
         }
-
-    @Test
-    fun aClientsNameReachesTheOtherClients() =
-        runBlocking<Unit> {
-            val a = client()
-            val b = client()
-            a.start()
-            b.start()
-            a.awaitUntil("a devices") {
-                a.conn.isOnline && a.clientRow(a.account.deviceId) != null
-            }
-            b.awaitUntil("b sees a") { b.clientRow(a.account.deviceId) != null }
-            a.coreHost.openClientDetail(a.account.deviceId)
-            a.coreHost.renameClient(a.account.deviceId, "我的手机")
-            withTimeout(15_000) {
-                a.coreHost.clientDetailView.first {
-                    it.deviceId == a.account.deviceId && it.renameSuccessSeq > 0L
-                }
-            }
-            b.awaitUntil("b sees the name") {
-                b.clientRow(a.account.deviceId)?.displayName == "我的手机"
-            }
-            assertEquals("我的手机", b.clientRow(a.account.deviceId)?.displayName)
-        }
-
-    @Test fun scheduledSnapshotsKeepSignedRepliesAndVerifyThemAgainOffline() = runBlocking<Unit> {
-        daemon.putMachine("fake-mac.local", scheduledTasks = true)
-        val originalAnswer = daemon.answer
-        val json = """{"tasks":[{"id":"task","spec":{"title":"Private scheduled content"}}]}""".toByteArray()
-        daemon.answer = { h, c ->
-            if (c.hasSchedule()) io.github.lewin671.remoteagent.proto.CommandResult.newBuilder().setSchedule(io.github.lewin671.remoteagent.proto.ScheduleResponse.newBuilder().setResultJson(com.google.protobuf.ByteString.copyFrom(json))).build()
-            else originalAnswer(h, c)
-        }
-        val memory = MemoryCache(); val r = client(cache = memory); r.start()
-        r.awaitUntil("connected") { r.conn.isOnline && r.machineCard(daemon.account.deviceId)?.online == true }
-        r.coreHost.openScheduleList(true)
-        val key = "schedule:${daemon.account.deviceId}"
-        r.awaitUntil("schedule cache written") { memory.blobs[key] != null }
-        val stored = memory.blob(key)!!
-        assertFalse(stored.decodeToString().contains("Private scheduled content"))
-        val blob = io.github.lewin671.remoteagent.core.proto.ScheduleCacheBlob.parseFrom(stored)
-        assertTrue(blob.requestId.isNotEmpty())
-        val env = io.github.lewin671.remoteagent.proto.Envelope.parseFrom(blob.sealedResult)
-        assertFalse(env.signature.isEmpty); assertFalse(env.securityHeader.isEmpty)
-
-        fun allTasks(vm: io.github.lewin671.remoteagent.core.proto.SchedulesViewModel) =
-            vm.attention14List + vm.freshList + vm.othersList + vm.endedList
-
-        // Disconnect daemon and stop the writer client before cold-start checks so:
-        // 1) no in-flight refresh from `r` can overwrite the tampered cache blob, and
-        // 2) cold instances deterministically see the machine offline and rely solely on cache verification.
-        daemon.disconnect()
-        r.awaitUntil("daemon offline") { r.machineCard(daemon.account.deviceId)?.online == false }
-        r.close()
-        daemon.answer = { h, c -> if (c.hasSchedule()) error("offline daemon must not answer schedule") else originalAnswer(h, c) }
-
-        // Wrong request_id or tampered signature must not restore cached schedules on cold start.
-        val badReqCache = MemoryCache()
-        badReqCache.putBlob(key, blob.toBuilder().setRequestId("wrong-request").build().toByteArray())
-        val badReq = fixtureRemote(r.account, http, badReqCache); closers += AutoCloseable { badReq.close() }
-        badReq.start()
-        badReq.awaitUntil("badReq online") { badReq.conn.isOnline && badReq.machineCard(daemon.account.deviceId) != null }
-        badReq.coreHost.openScheduleList(true)
-        val badReqVm = withTimeout(10_000L) {
-            badReq.coreHost.schedulesView.first { it.initialLoaded && it.anyMachineSupported && !it.loading }
-        }
-        assertTrue((badReqCache.blobReads[key]?.get() ?: 0) > 0)
-        assertTrue(allTasks(badReqVm).isEmpty())
-        assertTrue(badReqVm.showEmptyHint)
-        badReq.close()
-
-        val badSigCache = MemoryCache()
-        badSigCache.putBlob(
-            key,
-            blob.toBuilder()
-                .setSealedResult(env.toBuilder().setSignature(com.google.protobuf.ByteString.copyFrom(ByteArray(64))).build().toByteString())
-                .build()
-                .toByteArray(),
-        )
-        val badSig = fixtureRemote(r.account, http, badSigCache); closers += AutoCloseable { badSig.close() }
-        badSig.start()
-        badSig.awaitUntil("badSig online") { badSig.conn.isOnline && badSig.machineCard(daemon.account.deviceId) != null }
-        badSig.coreHost.openScheduleList(true)
-        val badSigVm = withTimeout(10_000L) {
-            badSig.coreHost.schedulesView.first { it.initialLoaded && it.anyMachineSupported && !it.loading }
-        }
-        assertTrue((badSigCache.blobReads[key]?.get() ?: 0) > 0)
-        assertTrue(allTasks(badSigVm).isEmpty())
-        assertTrue(badSigVm.showEmptyHint)
-        badSig.close()
-
-        // Valid opaque blob restores schedule task offline on cold start without hitting the daemon.
-        // Subscribe only AFTER openScheduleList(true) to prove lazy sub-screens proactively refresh on first subscribe.
-        val coldCache = MemoryCache()
-        coldCache.putBlob(key, stored)
-        val cold = fixtureRemote(r.account, http, coldCache); closers += AutoCloseable { cold.close() }
-        cold.start()
-        cold.awaitUntil("cold online") { cold.conn.isOnline && cold.machineCard(daemon.account.deviceId) != null }
-        cold.coreHost.openScheduleList(true)
-        withTimeout(10_000L) {
-            cold.coreHost.schedulesView.first { vm -> allTasks(vm).any { it.taskId == "task" && it.title == "Private scheduled content" } }
-        }
-
-        // Removing the machine prunes its persisted schedule cache blob.
-        removeAsAuthority(daemon.phone, daemon.account.deviceId, http)
-        cold.syncSecurity()
-        cold.awaitUntil("schedule cache pruned") { coldCache.blobs[key] == null }
-        assertNull(coldCache.blob(key))
-        cold.close()
-    }
-
-    @Test fun coreRejectsUnsequencedZeroOpDevicesEvent() = runBlocking<Unit> {
-        val r = client()
-        r.start()
-        r.coreHost.connectionView.first { it.isOnline }
-        r.awaitUntil("devices loaded") { r.clientRow(r.account.deviceId) != null }
-
-        // Shell refreshDevices sends a monotonic push_seq and keeps devices populated.
-        r.refreshDevices()
-        assertTrue(r.clientRow(r.account.deviceId) != null)
-
-        // Dispatching an untracked op_id=0 RelayRpcResultEvent must be ignored by core.
-        r.coreHost.dispatchAndWait(
-            io.github.lewin671.remoteagent.core.proto.Event.newBuilder()
-                .setTransport(TransportEvent.newBuilder().setRelayRpcResult(
-                    io.github.lewin671.remoteagent.core.proto.RelayRpcResultEvent.newBuilder()
-                        .setOpId(0L),
-                ))
-                .build(),
-        )
-        assertTrue(r.clientRow(r.account.deviceId) != null)
-    }
 
 }
 

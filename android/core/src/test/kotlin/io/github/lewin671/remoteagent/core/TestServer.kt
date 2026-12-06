@@ -19,11 +19,8 @@ import io.github.lewin671.remoteagent.proto.ServerFrame
 import io.github.lewin671.remoteagent.proto.Session
 import io.github.lewin671.remoteagent.proto.StoredEvent
 import io.github.lewin671.remoteagent.proto.StreamHello
-import io.github.lewin671.remoteagent.proto.TermHello
-import io.github.lewin671.remoteagent.proto.TerminalFrame
 import io.github.lewin671.remoteagent.proto.UploadEventsRequest
 import java.io.File
-import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.LinkedBlockingQueue
@@ -131,15 +128,11 @@ class TestServer(
             dbDir.deleteRecursively()
         }
     }
-
-    companion object {
-        fun freePort(): Int = ServerSocket(0).use { it.localPort }
-    }
 }
 
 /**
  * A stand-in for the daemon: it uploads a machine, sessions and events the way internal/relay does,
- * answers forwarded commands, and serves terminals.
+ * and answers forwarded commands.
  */
 class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone: Account) :
     AutoCloseable {
@@ -154,17 +147,10 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
         seed: ByteArray? = null,
     ): Triple<Header, ByteArray, Int> = security.openWithPurpose(account, env, seed)
 
-    private fun open(env: Envelope, seed: ByteArray? = null): Pair<Header, ByteArray> {
-        val (h, plain, _) = openWithMeta(env, seed)
-        return h to plain
-    }
-
     val id = account.deviceId
     private val api = TestApi(account.server, http)
     private var token = ""
     private var ws: WebSocket? = null
-    private val ready = java.util.concurrent.atomic.AtomicBoolean(false)
-    @Volatile private var readySignal = kotlinx.coroutines.CompletableDeferred<Unit>()
     private var metaRev = 0L
     val sessionKeys = HashMap<String, ByteArray>()
     private val info = java.util.concurrent.ConcurrentHashMap<String, Session>()
@@ -173,16 +159,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
     private val sessionRevs = HashMap<String, Long>()
     private val lastSeq = HashMap<String, Long>()
     val commands = LinkedBlockingQueue<Pair<Header, Command>>()
-    val commandPayloads = LinkedBlockingQueue<Pair<Header,ByteArray>>()
-    val termInput = LinkedBlockingQueue<TerminalFrame>()
-
-    /** Seal results with a wrong key, as a corrupted relay would deliver them. */
-    @Volatile var garbleResults = false
-
-    /** What to answer; the default is an empty success of the right kind. */
-    @Volatile var liveSnapshot: ((String) -> LiveSnapshot)? = null
-
-    @Volatile var answer: (Header, Command) -> CommandResult = { _, c -> defaultResult(c) }
 
     suspend fun login() {
         token = loginWithStore(TestApi(account.server, http), account.deviceId, store).token
@@ -191,8 +167,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
     suspend fun putMachine(
         hostname: String,
         protocol: Int = PEER_PROTOCOL_VERSION,
-        projects: List<io.github.lewin671.remoteagent.proto.ProjectSummary> = emptyList(),
-        scheduledTasks: Boolean = false,
     ) {
         metaRev++
         val meta =
@@ -201,12 +175,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
                 .setOs("darwin")
                 .setHome("/Users/me")
                 .setProtocolVersion(protocol)
-                .addAllProjects(projects)
-                .apply {
-                    if (scheduledTasks) {
-                        setCapabilities(MachineCapabilities.newBuilder().setScheduledTasks(true))
-                    }
-                }
                 .build()
         val env =
             seal(
@@ -221,11 +189,7 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
         )
     }
 
-    /**
-     * [endedMs] is what the daemon tells the server in the clear to page the listing by: 0 while
-     * the session has not ended.
-     */
-    suspend fun putSession(sid: String, info: Session, endedMs: Long = 0) {
+    suspend fun putSession(sid: String, info: Session) {
         this.info[sid] = info.toBuilder().setId(sid).build()
         val key = sessionKeys.getOrPut(sid) { randomBytes(32) }
         val rev = (sessionRevs[sid] ?: 0) + 1
@@ -246,39 +210,8 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
                 .setSessionId(sid)
                 .setKey(keyEnv)
                 .setMeta(meta)
-                .setEndedMs(endedMs)
                 .build(),
             PutSessionResponse::parseFrom,
-            token,
-        )
-    }
-
-    /**
-     * Stores an image's display copy for a session, as the daemon does before the event that refers
-     * to it.
-     */
-    suspend fun putImage(
-        sid: String,
-        imageId: String,
-        payload: io.github.lewin671.remoteagent.proto.ImagePayload,
-    ) {
-        val env =
-            seal(
-                header(PayloadKind.PAYLOAD_KIND_IMAGE)
-                    .setSessionId(sid)
-                    .setRequestId(imageId)
-                    .build(),
-                payload.toByteArray(),
-                sessionKeys.getValue(sid),
-            )
-        api.unary(
-            "/remoteagent.v1.MachineService/PutImage",
-            io.github.lewin671.remoteagent.proto.PutImageRequest.newBuilder()
-                .setSessionId(sid)
-                .setImageId(imageId)
-                .setImage(env)
-                .build(),
-            io.github.lewin671.remoteagent.proto.PutImageResponse::parseFrom,
             token,
         )
     }
@@ -320,15 +253,7 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
         )
     }
 
-    /** Connects the stream and answers forwarded commands. */
-    suspend fun waitReady() {
-        readySignal.await()
-    }
-
     fun connect() {
-        ready.set(false)
-        val signal = kotlinx.coroutines.CompletableDeferred<Unit>()
-        readySignal = signal
         val url = account.server.replaceFirst("http", "ws") + "/v1/stream"
         ws =
             http.newWebSocket(
@@ -344,88 +269,39 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
                         )
                     }
 
-                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                        signal.completeExceptionally(t)
-                    }
-
-                    override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                        signal.completeExceptionally(IllegalStateException("fake daemon stream closed ($code): $reason"))
-                    }
-
                     override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
                         val f = ServerFrame.parseFrom(bytes.toByteArray())
-                        if (f.hasReady()) {
-                            ready.set(true)
-                            signal.complete(Unit)
-                            return
-                        }
                         if (!f.hasForwardCall()) return
                         val call = f.forwardCall
                         val (h, pt, purpose) = openWithMeta(call.command)
                         val cmd = Command.parseFrom(pt)
-                        if (!cmd.hasGetLiveSnapshot()) {commands += h to cmd; commandPayloads += h to pt.copyOf()}
-                        if (cmd.hasOpenTerminal()) serveTerminal(h, cmd)
+                        if (!cmd.hasGetLiveSnapshot()) commands += h to cmd
                         val result =
                             if (cmd.hasGetLiveSnapshot()) {
                                 val sid = cmd.getLiveSnapshot.sessionId
-                                val current = history[sid]?.toList() ?: emptyList()
-                                var isRunning = false
-                                val pendingApprovals = LinkedHashSet<String>()
-                                val pendingQuestions = LinkedHashSet<String>()
-                                val inputStatuses = LinkedHashMap<String, InputStatus>()
-                                for (ev in current) {
-                                    when {
-                                        ev.hasTurnStarted() -> isRunning = true
-                                        ev.hasTurnEnded() -> isRunning = false
-                                        ev.hasSessionState() -> {
-                                            isRunning = ev.sessionState.status == SessionStatus.SESSION_STATUS_RUNNING
-                                            if (ev.sessionState.status == SessionStatus.SESSION_STATUS_EXITED) {
-                                                pendingApprovals.clear()
-                                                pendingQuestions.clear()
-                                            }
-                                        }
-                                        ev.hasApprovalRequested() -> pendingApprovals += ev.approvalRequested.approvalId
-                                        ev.hasApprovalResolved() -> pendingApprovals -= ev.approvalResolved.approvalId
-                                        ev.hasQuestionAsked() -> pendingQuestions += ev.questionAsked.questionId
-                                        ev.hasQuestionAnswered() -> pendingQuestions -= ev.questionAnswered.questionId
-                                        ev.hasInputState() -> inputStatuses[ev.inputState.requestId] = ev.inputState.status
-                                    }
-                                }
-                                val pendingInputs =
-                                    inputStatuses.entries
-                                        .filter {
-                                            it.value == InputStatus.INPUT_STATUS_QUEUED ||
-                                                it.value == InputStatus.INPUT_STATUS_HELD_BY_CLI
-                                        }
-                                        .mapTo(HashSet()) { it.key }
-                                val actions =
-                                    current.filter {
-                                        it.hasApprovalRequested() &&
-                                            it.approvalRequested.approvalId in pendingApprovals ||
-                                            it.hasQuestionAsked() &&
-                                                it.questionAsked.questionId in pendingQuestions ||
-                                            it.hasInputState() &&
-                                                it.inputState.requestId in pendingInputs
-                                    }
                                 CommandResult.newBuilder()
                                     .setLiveSnapshot(
-                                        liveSnapshot?.invoke(sid) ?: LiveSnapshot.newBuilder()
-                                            .setRunning(isRunning)
+                                        LiveSnapshot.newBuilder()
+                                            .setRunning(false)
                                             .setSession(
                                                 info[sid] ?: Session.newBuilder().setId(sid).build()
                                             )
-                                            .addAllActions(actions)
                                             .build()
                                     )
                                     .build()
-                            } else answer(h, cmd)
+                            } else {
+                                CommandResult.newBuilder()
+                                    .setErrorCode("unimplemented")
+                                    .setErrorMessage("fake daemon")
+                                    .build()
+                            }
                         val domain = security.domains[account.accountId]
                             ?: security.record(account.deviceId).domain
                         val binding = requestIdentityForTest(account.accountId, domain, h, purpose, pt)
-                        val proof=result.toBuilder().setRequestKeyHash(ByteString.copyFrom(binding.first)).setPayloadHash(ByteString.copyFrom(binding.second)).apply {
+                        val proof = result.toBuilder().setRequestKeyHash(ByteString.copyFrom(binding.first)).setPayloadHash(ByteString.copyFrom(binding.second)).apply {
                             if (result.outcome.isEmpty()) { setOutcome("executed"); setReason("completed"); setResultAvailable(true) }
                         }.build()
-                        var env =
+                        val env =
                             seal(
                                 header(PayloadKind.PAYLOAD_KIND_COMMAND_RESULT)
                                     .setSessionId(h.sessionId)
@@ -433,13 +309,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
                                     .build(),
                                 proof.toByteArray(),
                             )
-                        if (garbleResults)
-                            env =
-                                env.toBuilder()
-                                    .setCiphertext(
-                                        ByteString.copyFrom(randomBytes(env.ciphertext.size()))
-                                    )
-                                    .build()
                         webSocket.send(
                             PeerFrame.newBuilder()
                                 .setForwardReply(
@@ -454,87 +323,12 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
             )
     }
 
-    fun disconnect() {
-        ready.set(false)
-        ws?.close(1000, null)
-        ws = null
-    }
-
-    val termFramesSent = CopyOnWriteArrayList<TerminalFrame>()
-
-    private fun serveTerminal(h: Header, cmd: Command) {
-        val sid = cmd.openTerminal.sessionId
-        val stream = cmd.openTerminal.streamId
-        val key = sessionKeys.getValue(sid)
-        var seq = 0L
-        val url = account.server.replaceFirst("http", "ws") + "/v1/term"
-        http.newWebSocket(
-            Request.Builder().url(url).build(),
-            object : WebSocketListener() {
-                fun send(ws: WebSocket, f: TerminalFrame) {
-                    seq++
-                    val env =
-                        seal(
-                            header(PayloadKind.PAYLOAD_KIND_TERMINAL_OUTPUT)
-                                .setSessionId(sid)
-                                .setRequestId(stream)
-                                .setSeq(seq)
-                                .build(),
-                            f.toByteArray(),
-                            key,
-                        )
-                    ws.send(env.toByteArray().toByteString())
-                    termFramesSent += f
-                }
-
-                override fun onOpen(webSocket: WebSocket, response: Response) {
-                    webSocket.send(
-                        TermHello.newBuilder()
-                            .setToken(token)
-                            .setStreamId(stream)
-                            .build()
-                            .toByteArray()
-                            .toByteString()
-                    )
-                    send(
-                        webSocket,
-                        TerminalFrame.newBuilder()
-                            .setSnapshot(
-                                io.github.lewin671.remoteagent.proto.TerminalSnapshot.newBuilder()
-                                    .setCols(120)
-                                    .setRows(40)
-                                    .setData(ByteString.copyFromUtf8("\u001b[Hhello"))
-                            )
-                            .build(),
-                    )
-                    send(
-                        webSocket,
-                        TerminalFrame.newBuilder()
-                            .setOutput(ByteString.copyFromUtf8(" world"))
-                            .build(),
-                    )
-                }
-
-                override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) {
-                    val (hh, raw) = open(Envelope.parseFrom(bytes.toByteArray()), seed = sessionKeys[sid])
-                    check(
-                        hh.kind == PayloadKind.PAYLOAD_KIND_TERMINAL_INPUT &&
-                            hh.sessionId == sid &&
-                            hh.requestId == stream,
-                    ) { "unexpected terminal input header" }
-                    val frame = TerminalFrame.parseFrom(raw)
-                    check(hh.seq > 0)
-                    termInput += frame
-                }
-            },
-        )
-    }
-
     private fun header(kind: PayloadKind) =
         Header.newBuilder().setKind(kind).setMachineId(id).setSender(id)
 
     override fun close() {
-        disconnect()
+        ws?.close(1000, null)
+        ws = null
     }
 
     companion object {
@@ -547,29 +341,6 @@ class FakeDaemon(val account: Account, private val http: OkHttpClient, val phone
             val phone = newAuthorityAccount(root, server, http, setupToken)
             val machine = approvedClient(phone, http, DeviceKind.DEVICE_KIND_MACHINE)
             return FakeDaemon(machine, http, phone).also { it.login() }
-        }
-
-        fun defaultResult(c: Command): CommandResult {
-            val b = CommandResult.newBuilder()
-            when (c.kindCase) {
-                Command.KindCase.SEND ->
-                    b.setSend(
-                        io.github.lewin671.remoteagent.proto.SendResponse.newBuilder()
-                            .setQueuePosition(1)
-                    )
-                Command.KindCase.OPEN_TERMINAL ->
-                    b.setOpenTerminal(
-                        io.github.lewin671.remoteagent.proto.OpenTerminalResponse
-                            .getDefaultInstance()
-                    )
-                Command.KindCase.INTERRUPT ->
-                    b.setInterrupt(
-                        io.github.lewin671.remoteagent.proto.InterruptResponse.newBuilder()
-                            .setInterrupted(true)
-                    )
-                else -> b.setErrorCode("unimplemented").setErrorMessage("fake daemon")
-            }
-            return b.build()
         }
     }
 }

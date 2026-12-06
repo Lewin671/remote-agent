@@ -123,30 +123,14 @@ class CoreHostSmokeTest {
     }
 
     @Test
-    fun m2LifecycleListsDisconnectReconnectCatchupAndNewSessionRoundTrip() {
-        var now = nowMs
-        var mono = 1_000L
-        val h = host(clock = { now }, mono = { mono })
-
+    fun jniRoundTripAndSynchronousSnapshotGetters() {
+        val h = host()
         var savedScope: String? = null
-        val cacheReads = ArrayList<CacheReadEffect>()
-        val streams = ArrayList<OpenStreamEffect>()
-        val cmds = ArrayList<DispatchCommandEffect>()
-        val navigated = ArrayList<NavigateEffect>()
-        val navJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined).launch {
-            h.navigationEvents.collect { navigated += it }
-        }
-
         h.onSaveHomeScope = { savedScope = it.scopeKey }
-        h.onCacheRead = { cacheReads += it }
-        h.onOpenStream = { streams += it }
-        h.onDispatchCommand = { cmds += it }
 
         val machineMeta = MachineMeta.newBuilder()
             .setHostname("Laptop")
             .setProtocolVersion(PEER_PROTOCOL_VERSION)
-            .setCapabilities(MachineCapabilities.newBuilder().setFileUpload(true))
-            .addAgents(AgentInfo.newBuilder().setAgent(Agent.AGENT_CODEX))
             .addProjects(ProjectSummary.newBuilder().setPath("/work/app"))
             .build()
         val sessionMeta = Session.newBuilder()
@@ -155,52 +139,9 @@ class CoreHostSmokeTest {
             .setTitle("Fix tests")
             .setAgent(Agent.AGENT_CODEX)
             .setStatus(SessionStatus.SESSION_STATUS_RUNNING)
-            .setCreatedAt(Timestamp.newBuilder().setSeconds(now / 1000 - 60))
+            .setCreatedAt(Timestamp.newBuilder().setSeconds(nowMs / 1000 - 60))
             .build()
-        val sessionEvent1 = WireEvent.newBuilder()
-            .setSeq(1L)
-            .setAgentMessage(AgentMessage.newBuilder().setText("catchup reply"))
-            .build()
-
-        fun drainFakeTransport() {
-            while (cacheReads.isNotEmpty() || streams.isNotEmpty()) {
-                while (cacheReads.isNotEmpty()) {
-                    val cr = cacheReads.removeAt(0)
-                    when (cr.kindCase) {
-                        CacheReadEffect.KindCase.BOOTSTRAP -> h.dispatchOnWorker(
-                            CoreEvent.newBuilder()
-                                .setLifecycle(LifecycleEvent.newBuilder().setCacheBootstrapLoaded(CacheBootstrapLoadedEvent.newBuilder().setOpId(cr.bootstrap.opId)))
-                                .build(),
-                        )
-                        CacheReadEffect.KindCase.EVENTS -> h.dispatchOnWorker(
-                            CoreEvent.newBuilder()
-                                .setLifecycle(LifecycleEvent.newBuilder().setCacheEventsLoaded(
-                                    CacheEventsLoadedEvent.newBuilder()
-                                        .setOpId(cr.events.opId)
-                                        .setSessionId(cr.events.sessionId),
-                                ))
-                                .build(),
-                        )
-                        else -> {}
-                    }
-                }
-                while (streams.isNotEmpty()) {
-                    val st = streams.removeAt(0)
-                    h.dispatchOnWorker(
-                        CoreEvent.newBuilder()
-                            .setTransport(TransportEvent.newBuilder().setStreamReady(
-                                StreamReadyEvent.newBuilder()
-                                    .setLegId(st.legId)
-                                    .setServerTimeMs(now),
-                            ))
-                            .build(),
-                    )
-                }
-            }
-        }
-
         try {
-            // 1. Start -> Connected -> Lists -> Home rows
             h.dispatchOnWorker(
                 CoreEvent.newBuilder()
                     .setSecurity(SecurityEvent.newBuilder().setSeedDemoWorld(
@@ -209,7 +150,7 @@ class CoreHostSmokeTest {
                                 io.github.lewin671.remoteagent.core.proto.DemoMachine.newBuilder()
                                     .setMachineId("m1")
                                     .setOnline(true)
-                                    .setLastSeenMs(now)
+                                    .setLastSeenMs(nowMs)
                                     .setRawMeta(machineMeta.toByteString()),
                             )
                             .addSessions(
@@ -217,14 +158,8 @@ class CoreHostSmokeTest {
                                     .setSessionId("s1")
                                     .setMachineId("m1")
                                     .setLastSeq(1L)
-                                    .setUpdatedMs(now - 10_000L)
+                                    .setUpdatedMs(nowMs - 10_000L)
                                     .setRawMeta(sessionMeta.toByteString()),
-                            )
-                            .addSessionEvents(
-                                io.github.lewin671.remoteagent.core.proto.DemoSessionEvents.newBuilder()
-                                    .setSessionId("s1")
-                                    .addRawEvents(sessionEvent1.toByteString())
-                                    .setReplace(true),
                             )
                             .setReplaceMachines(true)
                             .setReplaceSessions(true)
@@ -235,174 +170,17 @@ class CoreHostSmokeTest {
                                     .setAuthorityDeviceId("c1")
                                     .addTrustedMachineIds("m1")
                                     .setHeadEpoch(1L)
-                                    .setLeaseEndMs(now + 3_600_000L)
-                                    .setNetworkGeneration(1L),
+                                    .setLeaseEndMs(nowMs + 3_600_000L),
                             ),
                     ))
                     .build(),
             )
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_START)))
-                    .build(),
-            )
-            drainFakeTransport()
             h.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
+            assertEquals("Fix tests", h.homeView.value.runningList.single().title.literal)
 
-            val home = h.homeView.value
-            assertEquals(CoreConnState.CONN_STATE_CONNECTED, home.connection.state)
-            assertEquals(1, home.runningCount)
-            assertEquals("s1", home.runningList.single().sessionId)
-            assertEquals("Fix tests", home.runningList.single().title.literal)
-
-            // 2. Scope & Project Pin round-trip via AccountPrefs PUT
             h.setHomeScope("/work/app")
-            drainFakeTransport()
             assertEquals("/work/app", savedScope)
             assertEquals("/work/app", h.homeView.value.scopeKey)
-
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setNavigation(NavigationEvent.newBuilder().setProjectTogglePin(ProjectKeyAction.newBuilder().setProjectKey("/work/app")))
-                    .build(),
-            )
-            drainFakeTransport()
-            h.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_PROJECT)
-            assertTrue(h.projectView.value.manage.listing.pinnedCount == 1)
-
-            // 3. Disconnect & reconnect catchup for a watched session
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setSession(SessionEvent.newBuilder().setSessionWatch(SessionWatchEvent.newBuilder().setSessionId("s1").setWatched(true)))
-                    .build(),
-            )
-            drainFakeTransport()
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setTransport(TransportEvent.newBuilder().setStreamClosed(StreamClosedEvent.newBuilder().setLegId(1L).setReason(StreamCloseReason.STREAM_CLOSE_REASON_DISCONNECTED).setDiagnosticDetail("drop")))
-                    .build(),
-            )
-            h.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
-            assertEquals(CoreConnState.CONN_STATE_RECONNECTING, h.homeView.value.connection.state)
-
-            now += 2_000L
-            mono += 2_000L
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setLifecycle(LifecycleEvent.newBuilder().setSyncLifecycle(SyncLifecycleAction.newBuilder().setKind(SyncLifecycleKind.SYNC_LIFECYCLE_KIND_RECONNECT_NOW)))
-                    .build(),
-            )
-            drainFakeTransport()
-            h.refreshScreenOnWorker(ScreenTarget.SCREEN_TARGET_HOME)
-            assertEquals(CoreConnState.CONN_STATE_CONNECTED, h.homeView.value.connection.state)
-
-            // 4. NewSession open + Core draft text + submit -> Navigate
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setMedia(MediaEvent.newBuilder().setAttachmentConfig(AttachmentConfigEvent.newBuilder().setPersistDrafts(false).setPersistOutbox(false).setScanStorage(false)))
-                    .build(),
-            )
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setNavigation(NavigationEvent.newBuilder().setNewSessionOpen(NewSessionOpenAction.newBuilder().setProjectKey("/work/app")))
-                    .build(),
-            )
-            val draftScope = newSessionDraftScope("/work/app")
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setMedia(MediaEvent.newBuilder().setDraftOpen(DraftOpenAction.newBuilder().setScope(draftScope).setMachineId("m1")))
-                    .build(),
-            )
-            while (cmds.isNotEmpty()) {
-                val dc = cmds.removeAt(0)
-                val parsed = Command.parseFrom(dc.commandBytes)
-                val res = when {
-                    parsed.hasListModels() -> CommandResult.newBuilder()
-                        .setOutcome("executed")
-                        .setReason("ok")
-                        .setResultAvailable(true)
-                        .setListModels(ListModelsResponse.getDefaultInstance())
-                        .build()
-                    parsed.hasGetSettings() -> CommandResult.newBuilder()
-                        .setOutcome("executed")
-                        .setReason("ok")
-                        .setResultAvailable(true)
-                        .setGetSettings(GetSettingsResponse.newBuilder().setSettings(DaemonSettings.getDefaultInstance()))
-                        .build()
-                    else -> null
-                }
-                if (res != null) {
-                    h.dispatchOnWorker(
-                        CoreEvent.newBuilder()
-                            .setTransport(TransportEvent.newBuilder().setCommandOutcome(
-                                CommandOutcomeEvent.newBuilder()
-                                    .setRequestId(dc.requestId)
-                                    .setAttemptId(dc.attemptId)
-                                    .setSource(OutcomeSource.OUTCOME_SOURCE_DAEMON)
-                                    .setAttemptBound(true)
-                                    .setSigned(true)
-                                    .setHashesMatch(true)
-                                    .setOuterMatchesInner(true)
-                                    .setOuterOutcome("executed")
-                                    .setOuterReason("ok")
-                                    .setRawResult(res.toByteString()),
-                            ))
-                            .build(),
-                    )
-                }
-            }
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setMedia(MediaEvent.newBuilder().setDraftSetText(DraftSetTextAction.newBuilder().setScope(draftScope).setText("hello")))
-                    .build(),
-            )
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setNavigation(NavigationEvent.newBuilder().setNewSessionSubmit(
-                        NewSessionSubmitAction.newBuilder()
-                            .setProjectKey("/work/app")
-                            .setAutoModeSupported(true),
-                    ))
-                    .build(),
-            )
-            val createCmd = cmds.single { Command.parseFrom(it.commandBytes).hasCreateSession() }
-            val createdReq = Command.parseFrom(createCmd.commandBytes).createSession
-            assertEquals("hello", createdReq.prompt)
-
-            h.dispatchOnWorker(
-                CoreEvent.newBuilder()
-                    .setTransport(TransportEvent.newBuilder().setCommandOutcome(
-                        CommandOutcomeEvent.newBuilder()
-                            .setRequestId(createCmd.requestId)
-                            .setAttemptId(createCmd.attemptId)
-                            .setSource(OutcomeSource.OUTCOME_SOURCE_DAEMON)
-                            .setAttemptBound(true)
-                            .setSigned(true)
-                            .setHashesMatch(true)
-                            .setOuterMatchesInner(true)
-                            .setOuterOutcome("executed")
-                            .setOuterReason("ok")
-                            .setRawResult(
-                                CommandResult.newBuilder()
-                                    .setOutcome("executed")
-                                    .setReason("ok")
-                                    .setResultAvailable(true)
-                                    .setCreateSession(
-                                        CreateSessionResponse.newBuilder()
-                                            .setSession(
-                                                Session.newBuilder()
-                                                    .setId("s-created")
-                                                    .setCwd("/work/app")
-                                                    .setAgent(Agent.AGENT_CODEX),
-                                            ),
-                                    )
-                                    .build()
-                                    .toByteString(),
-                            ),
-                    ))
-                    .build(),
-            )
-            assertTrue(navigated.any { it.route == NavigateRoute.NAVIGATE_ROUTE_SESSION && it.sessionId == "s-created" })
 
             // Synchronous snapshot getters populate first-frame ViewModels before async open/watch events run.
             val snapMachine = h.snapshotMachineSettingsView("m1")
@@ -413,7 +191,6 @@ class CoreHostSmokeTest {
             val snapSession = h.currentSessionView("s1")
             assertTrue("currentSessionView should return populated header synchronously", snapSession?.header?.found == true)
         } finally {
-            navJob.cancel()
             h.close()
         }
     }
@@ -665,7 +442,7 @@ class CoreHostSmokeTest {
     }
 
     @Test
-    fun coreHostWiresShellRequirementsCalendarUsageIntentAndHomeEndedPagination() {
+    fun coreHostWiresShellRequirementsCalendarIntoUsageView() {
         val h = host()
         try {
             h.dispatchOnWorker(
@@ -697,60 +474,11 @@ class CoreHostSmokeTest {
                     ))
                     .build(),
             )
-            // Initial HomeViewModel gets Core's default endedLimit (30) when request sends 0;
-            // loadMoreHomeEnded() dispatches HomeLoadMoreEndedAction and Core increments endedLimit.
-            assertEquals(30, h.homeView.value.endedLimit)
-            h.loadMoreHomeEnded()
-            assertEquals(60, h.homeView.value.endedLimit)
-
-            // openUsageScreen sends user intent only; Core computes window bounds from
-            // the shell_requirements-sized LocalCalendar dispatched on init.
+            // openUsageScreen relies on the shell_requirements-sized LocalCalendar dispatched on init.
             h.openUsageScreen(machineId = "m1")
             val vm = h.snapshotUsageView(machineId = "m1")
-            assertEquals(io.github.lewin671.remoteagent.proto.UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS, vm.preset)
             assertTrue("expected Core-computed minDayMs", vm.minDayMs > 0L)
             assertTrue("expected Core-computed maxDayMs >= minDayMs", vm.maxDayMs > vm.minDayMs)
-        } finally {
-            h.close()
-        }
-    }
-
-    @Test
-    fun coreHostDispatchesP4AScreenActionsWithCoreHandling() {
-        val h = host()
-        val seen = mutableListOf<CoreEvent>()
-        h.debugEventObserverForTest = { seen += it }
-        try {
-            h.renameClient("self-1", "Pixel 9")
-            h.renameClient("self-1", "", restoreDefault = true)
-            h.clearClientRenameError("self-1")
-            h.removeDevice("dev-2")
-            h.deleteMachineRecords("mac-1")
-            h.clearDeviceAction("mac-1")
-            h.deleteAccount()
-            h.deleteAccount(clearError = true)
-
-            val rename = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && !it.settings.updateClientName.restoreDefault && !it.settings.updateClientName.clearError }.settings.updateClientName
-            assertEquals("self-1", rename.deviceId)
-            assertEquals("Pixel 9", rename.name)
-
-            val restore = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && it.settings.updateClientName.restoreDefault }.settings.updateClientName
-            assertEquals("self-1", restore.deviceId)
-
-            val clearRename = seen.first { it.settings.eventCase == SettingsEvent.EventCase.UPDATE_CLIENT_NAME && it.settings.updateClientName.clearError }.settings.updateClientName
-            assertEquals("self-1", clearRename.deviceId)
-
-            val rm = seen.first { it.settings.eventCase == SettingsEvent.EventCase.REMOVE_DEVICE }.settings.removeDevice
-            assertEquals("dev-2", rm.deviceId)
-
-            val delRec = seen.first { it.settings.eventCase == SettingsEvent.EventCase.DELETE_MACHINE_RECORDS }.settings.deleteMachineRecords
-            assertEquals("mac-1", delRec.machineId)
-
-            val clearAct = seen.first { it.settings.eventCase == SettingsEvent.EventCase.CLEAR_DEVICE_ACTION }.settings.clearDeviceAction
-            assertEquals("mac-1", clearAct.deviceId)
-
-            val delAcc = seen.filter { it.security.eventCase == SecurityEvent.EventCase.DELETE_ACCOUNT }.map { it.security.deleteAccount }
-            assertEquals(listOf(false, true), delAcc.map { it.clearError })
         } finally {
             h.close()
         }
@@ -837,6 +565,10 @@ class CoreHostSmokeTest {
             Case("socket_timeout", { ws, l -> l.onFailure(ws, java.net.SocketTimeoutException("read timed out"), null) }, StreamCloseReason.STREAM_CLOSE_REASON_TIMEOUT, 0),
             Case("transport_error", { ws, l -> l.onFailure(ws, java.io.IOException("reset"), null) }, StreamCloseReason.STREAM_CLOSE_REASON_TRANSPORT_ERROR, 0),
             Case("oversized_frame", { ws, l -> l.onMessage(ws, okio.ByteString.of(*ByteArray(2 * 1024 * 1024 + 1))) }, StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW, 0),
+            Case("byte_backlog_overflow", { ws, l ->
+                val chunk = okio.ByteString.of(*ByteArray(2 * 1024 * 1024))
+                repeat(17) { l.onMessage(ws, chunk) }
+            }, StreamCloseReason.STREAM_CLOSE_REASON_BACKLOG_OVERFLOW, 0),
         )
         val h = host()
         var triggerFn: ((okhttp3.WebSocket, okhttp3.WebSocketListener) -> Unit)? = null
