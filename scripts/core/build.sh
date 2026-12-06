@@ -253,7 +253,7 @@ build_android() {
   fi
   (
     cd_published_core
-    env ${host_cc:+CC="$host_cc"} CGO_LDFLAGS="${CGO_LDFLAGS:-} -Wl,-z,max-page-size=16384" \
+    env ${host_cc:+CC="$host_cc"} CGO_LDFLAGS="${CGO_LDFLAGS:-} -Wl,-z,max-page-size=16384 -Wl,--pack-dyn-relocs=android" \
       "$CORE_TOOL_BIN/gomobile" bind \
       -target=android/arm64,android/amd64 \
       -androidapi=26 \
