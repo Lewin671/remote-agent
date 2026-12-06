@@ -28,7 +28,7 @@ class RoutesTest {
             val arg = routeArg(path)
             // One path segment, with nothing Navigation would read as a query.
             assertTrue(arg, arg.none { it in "/?&#+ " })
-            assertEquals(path, routeValue(navDecode(arg)))
+            assertEquals(path, navDecode(arg))
         }
     }
 }

@@ -193,12 +193,17 @@ class RemoteTerminal(
         remote.coreHost.sendTerminalStream(terminalId, TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED, wasOpened)
     }
 
+    internal fun terminalReachability(): Pair<Boolean, Boolean> {
+        val header = remote.currentSessionView(sessionId)?.header
+        if (header != null) return header.terminalReady to header.terminalWaiting
+        val connState = remote.coreHost.connectionView.value
+        val ready = connState.connected
+        return ready to (!ready && (connState.reachabilityUnknown || connState.displayGrace))
+    }
+
     private fun openAttempt() {
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_CLOSE)
-        val header = remote.currentSessionView(sessionId)?.header
-        val connState = remote.coreHost.connectionView.value
-        val ready = if (header != null && header.found) header.terminalReady else connState.connected
-        if (!ready) { close(); return }
+        if (!terminalReachability().first) { close(); return }
         active = true
         ensureReopenSubscription()
         liveNotified = false
@@ -321,10 +326,6 @@ class RemoteTerminal(
                 pictured = true
                 goLive()
             }
-            TerminalDeliveredFrame.KindCase.OUTPUT -> {
-                val b = f.output.toByteArray()
-                session.append(b, b.size)
-            }
             // The daemon says why before it hangs up; the end of the connection that follows says less.
             TerminalDeliveredFrame.KindCase.CLOSED -> {
                 recovering = false
@@ -366,13 +367,7 @@ class RemoteTerminal(
         _fitted.value = fit.fitted
     }
 
-    private fun isReachableOrWaiting(): Boolean {
-        val header = remote.currentSessionView(sessionId)?.header
-        val connState = remote.coreHost.connectionView.value
-        val online = if (header != null && header.found) header.terminalReady else connState.connected
-        val waiting = if (header != null && header.found) header.terminalWaiting else (!online && (connState.reachabilityUnknown || connState.displayGrace))
-        return online || waiting
-    }
+    private fun isReachableOrWaiting(): Boolean = terminalReachability().let { (online, waiting) -> online || waiting }
 
     private fun closeDisconnected(reason: MessageText = UiMessages.errorsTerminalConnectionDropped().messageText()) {
         if (_state.value is State.Closed || _state.value is State.ConfirmRebuild) return

@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,12 +28,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.*
 import io.github.lewin671.remoteagent.core.proto.*
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -133,12 +130,9 @@ fun NewSessionBox(
     LaunchedEffect(key, machine, cfg.agent) {
         opening?.cancel()
         picker.cancel()
-        if (machine != null) {
-            // Core triggers ListModels/GetSettings automatically on project/agent/machine switches.
-        }
     }
 
-    val projectTitle = uiText(view.projectName).ifEmpty { uiText(io.github.lewin671.remoteagent.core.listProjectName(key)) }
+    val projectTitle = uiText(view.projectName)
 
     ComposerPickerBack(picker)
     Column(Modifier.fillMaxSize().composerPickerEvents(picker)) {
@@ -155,7 +149,7 @@ fun NewSessionBox(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    ProjectAvatar(key, 22)
+                    ProjectAvatar(projectTitle, 22)
                     Text(projectTitle, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (onProject != null) Arrow(p.ink3, T.s13, down = true)
                 }
@@ -264,25 +258,38 @@ fun NewSessionBox(
 
     if (machineSheetOpen) Sheet({ machineSheetOpen = false }) {
         SheetHead(uiText(UiMessages.commonMachine()), uiText(UiMessages.commonCancel()), { machineSheetOpen = false })
-        SheetList {
-            view.modelPanel.machineChoicesList.forEachIndexed { i, mc ->
-                ListItem(
-                    mc.name,
-                    uiText(mc.note),
-                    checked = mc.selected,
-                    enabled = mc.online,
-                    small = mc.disambiguator.ifEmpty { null },
-                    last = i == view.modelPanel.machineChoicesCount - 1,
-                    onClick = {
-                        remote.coreHost.selectNewSessionMachine(mc.machineId)
-                        machineSheetOpen = false
-                    },
-                    trailing = { StatusMark(if (mc.online) MarkKind.ONLINE else MarkKind.OFF) },
-                )
-            }
-        }
-        Hint(uiText(UiMessages.newSessionAndroidChangeMachineHint()))
+        MachineChoiceSheetBody(
+            choices = view.modelPanel.machineChoicesList,
+            editable = true,
+            onSelect = { id ->
+                remote.coreHost.selectNewSessionMachine(id)
+                machineSheetOpen = false
+            },
+        )
     }
+}
+
+@Composable
+private fun MachineChoiceSheetBody(
+    choices: List<MachineChoiceView>,
+    editable: Boolean,
+    onSelect: (String) -> Unit,
+) {
+    SheetList {
+        choices.forEachIndexed { i, mc ->
+            ListItem(
+                mc.name,
+                uiText(mc.note),
+                checked = mc.selected,
+                enabled = mc.online && editable,
+                small = mc.disambiguator.ifEmpty { null },
+                last = i == choices.lastIndex,
+                onClick = { onSelect(mc.machineId) },
+                trailing = { StatusMark(if (mc.online) MarkKind.ONLINE else MarkKind.OFF) },
+            )
+        }
+    }
+    Hint(uiText(UiMessages.newSessionAndroidChangeMachineHint()))
 }
 
 @Composable
@@ -354,11 +361,7 @@ fun CoreProjectSettingsSheet(
     val rawView by remote.newSessionView.collectAsState()
     val view = if (projectKey.isEmpty() || rawView.projectKey == projectKey) rawView else initialView
     val panel = view.modelPanel
-    val blockedPrefsText = when {
-        view.prefsBlocked && view.prefsBlockedReason.isCoreTextNotEmpty() -> uiText(view.prefsBlockedReason)
-        view.prefsBlocked -> uiText(UiMessages.projectsConnectToEdit())
-        else -> null
-    }
+    val blockedPrefsText = if (view.prefsBlocked) uiText(view.prefsBlockedReason) else null
     val manyMachines = panel.machineChoicesCount > 1
     val root = open.ifEmpty { if (!manyMachines) "model" else "" }
     var page by remember(open) { mutableStateOf(open) }
@@ -417,24 +420,14 @@ fun CoreProjectSettingsSheet(
             "machine" -> {
                 SheetHead(uiText(UiMessages.commonMachine()), uiText(UiMessages.commonDone()), onClose, onBack = back)
                 if (blockedPrefsText != null) Notice(blockedPrefsText)
-                SheetList {
-                    panel.machineChoicesList.forEachIndexed { i, mc ->
-                        ListItem(
-                            mc.name,
-                            uiText(mc.note),
-                            checked = mc.selected,
-                            enabled = mc.online && editable,
-                            small = mc.disambiguator.ifEmpty { null },
-                            last = i == panel.machineChoicesCount - 1,
-                            onClick = {
-                                remote.coreHost.selectNewSessionMachine(mc.machineId)
-                                if (back != null) back() else onClose()
-                            },
-                            trailing = { StatusMark(if (mc.online) MarkKind.ONLINE else MarkKind.OFF) },
-                        )
-                    }
-                }
-                Hint(uiText(UiMessages.newSessionAndroidChangeMachineHint()))
+                MachineChoiceSheetBody(
+                    choices = panel.machineChoicesList,
+                    editable = editable,
+                    onSelect = { id ->
+                        remote.coreHost.selectNewSessionMachine(id)
+                        if (back != null) back() else onClose()
+                    },
+                )
             }
             "model" -> {
                 val modelTitle = if (open.isEmpty() && back == null) UiMessages.projectsAndroidSettings() else UiMessages.modelsTitle()
@@ -616,28 +609,6 @@ fun PickProjectSheet(listing: ProjectListingView, onClose: () -> Unit, replace: 
     }
 }
 
-/** 新会话 · 选项目 as a page. */
-@Composable
-fun PickProjectScreen() {
-    val remote = LocalRemote.current
-    val nav = LocalNav.current
-    val home by remote.homeView.collectAsState()
-    PageScaffold(uiText(UiMessages.newSessionAndroidChooseProject())) {
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-            item {
-                CoreProjectList(
-                    home.sidebarProjects,
-                    onSearch = { remote.coreHost.setProjectSearch(it) },
-                    onNew = { nav.newProject() },
-                    card = pal.gbg,
-                ) { pr ->
-                    CoreProjectRow(pr, retryEnabled = false, onClick = { nav.projectNew(pr.key) }) { Arrow(pal.ink3, ts(18.sp)) }
-                }
-            }
-        }
-    }
-}
-
 /** Directory picker rendered from Core's [DirPickerView]. */
 @Composable
 fun CoreDirPickerBody(
@@ -776,8 +747,7 @@ fun NewProjectAtScreen(machine: String, path: String) {
         val scope = newSessionDraftScope(path)
         remote.openDraft(scope, machine)
         CleanupDraft.take(machine)?.let { prompt ->
-            val currentText = remote.coreHost.snapshotAttachmentDraft(scope).text
-            remote.setDraftText(scope, cleanupDraftText(currentText, prompt))
+            remote.appendDraftText(scope, machine, prompt)
         }
     }
     val view by remote.newSessionView.collectAsState()

@@ -1,17 +1,11 @@
 package io.github.lewin671.remoteagent.ui
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,11 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,9 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -61,7 +51,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -72,23 +61,9 @@ import io.github.lewin671.remoteagent.core.proto.SessionNoteTone
 import io.github.lewin671.remoteagent.core.proto.SessionNotifyReceiptItem
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
-import kotlin.math.roundToInt
 
 /** Side gutter of rows inside a chat (design-system §3). */
 val ChatSide = 16.dp
-
-enum class CaptionAction { RETRY, CANCEL, RESUME, RESTORE, DROP }
-
-class CaptionLink(val action: CaptionAction, val label: String, val onClick: () -> Unit)
-
-private data class CaptionLinkLabel(val action: CaptionAction, val label: String)
-
-private data class CaptionState(
-    val caption: String?,
-    val color: Color?,
-    val icon: ImageVector?,
-    val links: List<CaptionLinkLabel>,
-)
 
 @Composable
 fun MeBubble(
@@ -97,19 +72,17 @@ fun MeBubble(
     captionColor: Color? = null,
     captionIcon: ImageVector? = null,
     failed: Boolean = false,
-    links: List<CaptionLink> = emptyList(),
-    padded: Boolean = true,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
     top: (@Composable () -> Unit)? = null,
     foldScheduled: Boolean = false,
-    animated: Boolean = false,
-    settling: Boolean = false,
     richText: AnnotatedString? = null,
 ) {
     val p = pal
     val body = richText ?: text?.let { AnnotatedString(it) }
     var expanded by remember(body) { mutableStateOf(false) }
     var long by remember(body) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = if (padded) ChatSide else 0.dp, vertical = 8.dp), horizontalAlignment = Alignment.End) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = ChatSide, vertical = 8.dp), horizontalAlignment = Alignment.End) {
         top?.invoke()
         if (body != null) Box(Modifier.fillMaxWidth(0.84f), contentAlignment = Alignment.CenterEnd) {
             val shape = Radii.R22
@@ -129,35 +102,8 @@ fun MeBubble(
                 }
             }
         }
-        val shown = caption != null || links.isNotEmpty()
-        if (animated) {
-            val state = if (shown) CaptionState(caption, captionColor, captionIcon, links.map { CaptionLinkLabel(it.action, it.label) }) else null
-            AnimatedContent(
-                state,
-                contentAlignment = Alignment.TopEnd,
-                transitionSpec = {
-                    (fadeIn(Motion.fadeInSpec(Motion.FAST)) togetherWith fadeOut(Motion.fadeOutSpec(Motion.FAST))) using
-                        SizeTransform(clip = true) { _, _ -> Motion.enter(Motion.BASE) }
-                },
-                label = "status-line",
-            ) { st ->
-                if (st != null) CaptionRow(
-                    st.caption,
-                    st.color,
-                    st.icon,
-                    st.links.map { l -> CaptionLink(l.action, l.label, links.firstOrNull { it.action == l.action }?.onClick ?: {}) },
-                    foldScheduled,
-                    long,
-                    expanded,
-                ) { expanded = !expanded }
-            }
-        } else if (shown) {
-            CaptionRow(caption, captionColor, captionIcon, links, foldScheduled, long, expanded) { expanded = !expanded }
-        } else if (settling) {
-            val room = remember { Animatable(1f) }
-            LaunchedEffect(Unit) { room.animateTo(0f, Motion.enter(Motion.BASE)) }
-            val px = with(LocalDensity.current) { (6.dp + T.s13.lineHeight.toDp()).toPx() }
-            Spacer(Modifier.layout { m, c -> val pl = m.measure(c); layout(pl.width, (px * room.value).roundToInt()) {} })
+        if (caption != null || (actionLabel != null && onAction != null)) {
+            CaptionRow(caption, captionColor, captionIcon, actionLabel, onAction, foldScheduled, long, expanded) { expanded = !expanded }
         }
     }
 }
@@ -167,7 +113,8 @@ private fun CaptionRow(
     caption: String?,
     captionColor: Color?,
     captionIcon: ImageVector?,
-    links: List<CaptionLink>,
+    actionLabel: String?,
+    onAction: (() -> Unit)?,
     foldScheduled: Boolean,
     long: Boolean,
     expanded: Boolean,
@@ -190,12 +137,12 @@ private fun CaptionRow(
                 modifier = Modifier.weight(1f, fill = false).then(if (foldScheduled && long) Modifier.heightIn(min = 44.dp).clickable(onClick = onToggle) else Modifier),
             )
         }
-        for (link in links) {
+        if (actionLabel != null && onAction != null) {
             Text(
-                link.label,
+                actionLabel,
                 style = T.s13,
                 color = p.blue,
-                modifier = Modifier.padding(start = 12.dp).heightIn(min = 32.dp).clickable(onClick = link.onClick).wrapContentHeight(),
+                modifier = Modifier.padding(start = 12.dp).heightIn(min = 32.dp).clickable(onClick = onAction).wrapContentHeight(),
             )
         }
     }
@@ -348,7 +295,6 @@ private fun NotifyReceiptRow(id: String, r: SessionNotifyReceiptItem, receiptBef
 @Composable
 internal fun TimelineItemView(
     item: SessionTimelineItem,
-    settling: Boolean = false,
     onRestoreInput: ((requestId: String, text: String) -> Unit)? = null,
     onTerminalPopup: (() -> Unit)? = null,
     receiptBefore: Boolean = false,
@@ -388,10 +334,9 @@ internal fun TimelineItemView(
             MeBubble(
                 text = if (richBody != null) null else um.text.ifEmpty { null },
                 richText = richBody,
-                caption = if (um.hasOriginCaption()) uiText(um.originCaption) else null,
+                caption = uiText(um.originCaption).ifEmpty { null },
                 captionIcon = if (um.isScheduled) Lucide.Clock else null,
                 foldScheduled = um.isScheduled,
-                settling = settling,
                 top = if (um.imageViewsCount > 0 || um.filesCount > 0) {
                     {
                         if (um.imageViewsCount > 0) ImageRow(um.imageViewsList, { i -> chat?.onImage?.invoke(item.seq, i) })
@@ -517,23 +462,21 @@ internal fun TimelineItemView(
             val src = f.sourceSessionId.takeIf { it.isNotEmpty() }
             ForkLine(
                 uiText(f.text),
-                if (f.hasSourceTitle()) uiText(f.sourceTitle) else "",
+                uiText(f.sourceTitle),
                 if (chat != null && src != null) ({ chat.onSession(src) }) else null,
             )
         }
         SessionTimelineItem.KindCase.INPUT_STATE -> {
             val st = item.inputState
-            val status = if (st.hasStatusText()) uiText(st.statusText) else ""
-            val cap = status.ifEmpty { if (st.hasReasonText()) uiText(st.reasonText) else "" }.ifEmpty { null }
-            val links = if (st.preview.isNotEmpty() && onRestoreInput != null) {
-                listOf(CaptionLink(CaptionAction.RESTORE, copy(UiMessages.composerRestore())) { onRestoreInput(st.requestId, st.preview) })
-            } else emptyList()
+            val cap = uiText(st.statusText).ifEmpty { uiText(st.reasonText) }.ifEmpty { null }
+            val restore = if (st.preview.isNotEmpty() && onRestoreInput != null) ({ onRestoreInput(st.requestId, st.preview) }) else null
             MeBubble(
                 text = st.preview.ifEmpty { null },
                 caption = cap,
                 captionColor = if (st.kind == SessionInputNoticeKind.SESSION_INPUT_NOTICE_KIND_CANCELED) p.ink2 else p.red,
                 failed = st.kind != SessionInputNoticeKind.SESSION_INPUT_NOTICE_KIND_CANCELED,
-                links = links,
+                actionLabel = if (restore != null) copy(UiMessages.composerRestore()) else null,
+                onAction = restore,
             )
         }
         SessionTimelineItem.KindCase.SKELETON ->

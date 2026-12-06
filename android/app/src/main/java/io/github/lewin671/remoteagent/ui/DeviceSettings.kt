@@ -1,14 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -33,9 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleStartEffect
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.DirectDiagnosticsViewModel
 import io.github.lewin671.remoteagent.core.proto.MachinePollMode
@@ -74,23 +65,9 @@ fun DeviceScreen(
     }
     if (vm.showStatusEntry) {
         val watcherId = remember(remote, id) { UUID.randomUUID().toString() }
-        val owner = LocalLifecycleOwner.current
-        DisposableEffect(remote, id, owner) {
-            val obs = LifecycleEventObserver { _, ev ->
-                when (ev) {
-                    Lifecycle.Event.ON_START ->
-                        remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
-                    Lifecycle.Event.ON_STOP ->
-                        remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
-                    else -> {}
-                }
-            }
-            owner.lifecycle.addObserver(obs)
-            if (owner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
-            }
-            onDispose {
-                owner.lifecycle.removeObserver(obs)
+        LifecycleStartEffect(remote, id) {
+            remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
+            onStopOrDispose {
                 remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_OVERVIEW)
             }
         }
@@ -101,8 +78,6 @@ fun DeviceScreen(
         directDiagnostics = diagVm,
         openDirect = openDirect,
         initialAgent = initialAgent,
-        isAuthority = vm.isManager,
-        appOnline = vm.appOnline,
         onOpenStatus = { nav.machineStatus(id) },
         onOpenQuota = { nav.quota(id) },
         onOpenUsage = { nav.openUsage(id, Agent.AGENT_UNSPECIFIED, "") },
@@ -142,8 +117,6 @@ internal fun DeviceScreenContent(
     directDiagnostics: DirectDiagnosticsViewModel = DirectDiagnosticsViewModel.getDefaultInstance(),
     openDirect: Boolean = false,
     initialAgent: Agent? = null,
-    isAuthority: Boolean = false,
-    appOnline: Boolean = true,
     onOpenStatus: () -> Unit = {},
     onOpenQuota: () -> Unit = {},
     onOpenUsage: () -> Unit = {},
@@ -196,18 +169,9 @@ internal fun DeviceScreenContent(
             return@PageScaffold
         }
         Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
-            val removedText = uiText(vm.removedBanner)
-            val offlineOrMismatch = uiText(vm.offlineOrMismatchBanner)
-            if (removedText.isNotEmpty()) {
-                Notice(
-                    removedText,
-                    Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                )
-            } else if (offlineOrMismatch.isNotEmpty()) {
-                Notice(
-                    offlineOrMismatch,
-                    Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                )
+            val topBanner = uiText(vm.removedBanner).ifEmpty { uiText(vm.offlineOrMismatchBanner) }
+            if (topBanner.isNotEmpty()) {
+                Notice(topBanner, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
             }
 
             // Module 0: 电脑状态
@@ -228,12 +192,8 @@ internal fun DeviceScreenContent(
                 val rows: List<@Composable () -> Unit> = buildList {
                     for (sec in vm.quotaRowsList) {
                         add {
-                            val primary = uiText(sec.summaryPrimaryText).ifEmpty {
-                                sec.takeIf { it.hasSummaryRow() }?.let { uiText(it.summaryRow.remainingText) }.orEmpty()
-                            }
-                            val window = uiText(sec.summaryWindowText).ifEmpty {
-                                sec.takeIf { it.hasSummaryRow() }?.let { uiText(it.summaryRow.label) }.orEmpty()
-                            }
+                            val primary = uiText(sec.summaryPrimaryText)
+                            val window = uiText(sec.summaryWindowText)
                             val fallback = uiText(sec.emptyOrErrorText)
                             val trailingText = when {
                                 primary.isNotEmpty() -> buildAnnotatedString {
@@ -242,14 +202,9 @@ internal fun DeviceScreenContent(
                                             color = if (sec.summaryPrimaryWarn) p.orangeInk else p.ink2,
                                             fontWeight = if (sec.summaryPrimaryWarn) FontWeight.SemiBold else FontWeight.Normal,
                                         ),
-                                    ) {
-                                        append(primary)
-                                    }
+                                    ) { append(primary) }
                                     if (window.isNotEmpty()) {
-                                        withStyle(SpanStyle(color = p.ink2)) {
-                                            append(" · ")
-                                            append(window)
-                                        }
+                                        withStyle(SpanStyle(color = p.ink2)) { append(" · "); append(window) }
                                     }
                                 }
                                 fallback.isNotEmpty() -> buildAnnotatedString {
@@ -257,29 +212,10 @@ internal fun DeviceScreenContent(
                                 }
                                 else -> AnnotatedString("")
                             }
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .heightIn(min = 50.dp)
-                                    .clickable(onClick = onOpenQuota)
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                                    AgentMarks.of(sec.agent)?.let { Icon(it, null, Modifier.size(20.dp), p.ink2) }
-                                }
-                                Text(
-                                    sec.agentName,
-                                    style = T.s17,
-                                    color = p.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
+                            AlignedNavRow(
+                                onClick = onOpenQuota,
+                                leading = { AgentMarks.of(sec.agent)?.let { Icon(it, null, Modifier.size(20.dp), p.ink2) } },
+                                trailing = {
                                     if (trailingText.isNotEmpty()) {
                                         Text(
                                             trailingText,
@@ -290,7 +226,9 @@ internal fun DeviceScreenContent(
                                         )
                                     }
                                     Arrow(p.ink3, T.s15)
-                                }
+                                },
+                            ) {
+                                Text(sec.agentName, style = T.s17, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -307,29 +245,10 @@ internal fun DeviceScreenContent(
                                 }
                                 else -> copy(UiMessages.settingsUsageSummaryEmpty())
                             }
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .heightIn(min = 50.dp)
-                                    .clickable(onClick = onOpenUsage)
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                                    Ic(Lucide.Gauge, 20.dp, p.ink2)
-                                }
-                                Text(
-                                    copy(UiMessages.settingsUsageAndSpeed()),
-                                    style = T.s17,
-                                    color = p.ink,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
+                            AlignedNavRow(
+                                onClick = onOpenUsage,
+                                leading = { Ic(Lucide.Gauge, 20.dp, p.ink2) },
+                                trailing = {
                                     if (usageSummary.isNotEmpty()) {
                                         Text(
                                             usageSummary,
@@ -341,7 +260,9 @@ internal fun DeviceScreenContent(
                                         )
                                     }
                                     Arrow(p.ink3, T.s15)
-                                }
+                                },
+                            ) {
+                                Text(copy(UiMessages.settingsUsageAndSpeed()), style = T.s17, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -352,7 +273,7 @@ internal fun DeviceScreenContent(
             // Module 2: 编程 CLI
             if (vm.cliVersionsList.isNotEmpty()) {
                 SectionLabel(copy(UiMessages.settingsSectionCodingClis()))
-                val conflictBanner = if (vm.hasCliSwitchesConflictBanner()) uiText(vm.cliSwitchesConflictBanner) else ""
+                val conflictBanner = uiText(vm.cliSwitchesConflictBanner)
                 if (conflictBanner.isNotEmpty()) {
                     Notice(
                         conflictBanner,
@@ -363,100 +284,50 @@ internal fun DeviceScreenContent(
                 ClientsAlignedCard(
                     rows = vm.cliVersionsList.map { cli ->
                         @Composable {
-                            val unverifiedWord = uiText(cli.unverifiedLabel)
-                                .ifEmpty { copy(UiMessages.settingsCliUnverifiedShort()) }
-                                .trimEnd()
-                                .removeSuffix("·")
-                                .trimEnd()
                             val verText = cli.version.ifEmpty { copy(UiMessages.settingsAndroidUnknown()) }
-                            val effDefaults = effectiveDefaultsFor(cli, vm)
-                            val modelLbl = uiText(cli.defaultModelLabel).ifEmpty {
-                                effDefaults?.let { uiText(it.selectedModelLabel).ifEmpty { it.selectedModel } }.orEmpty()
-                            }
-                            val modeLbl = uiText(cli.defaultModeLabel).ifEmpty {
-                                effDefaults?.modeChoicesList?.firstOrNull { it.selected }?.let { uiText(it.label) }.orEmpty()
-                            }
-                            val modeDanger = cli.defaultModeDanger ||
-                                effDefaults?.selectedMode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .heightIn(min = 50.dp)
-                                    .clickable {
-                                        onSelectAgent(cli.agent)
-                                        openCliAgent = cli.agent
-                                    }
-                                    .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                            val modelLbl = uiText(cli.defaultModelLabel)
+                            val modeLbl = uiText(cli.defaultModeLabel)
+                            AlignedNavRow(
+                                onClick = {
+                                    onSelectAgent(cli.agent)
+                                    openCliAgent = cli.agent
+                                },
+                                leading = {
                                     AgentMarks.of(cli.agent)?.let {
                                         Icon(it, null, Modifier.size(20.dp), if (cli.enabled) p.ink2 else p.ink3)
                                     }
-                                }
-                                Column(Modifier.weight(1f)) {
-                                    Text(
-                                        cli.name,
-                                        style = T.s17,
-                                        color = if (cli.enabled) p.ink else p.ink2,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (!cli.verified) {
-                                        Text(
-                                            buildAnnotatedString {
-                                                withStyle(SpanStyle(color = p.orangeInk, fontWeight = FontWeight.SemiBold)) {
-                                                    append(unverifiedWord)
-                                                }
-                                                withStyle(SpanStyle(color = p.ink2)) {
-                                                    append(" · ")
-                                                    append(verText)
-                                                }
-                                            },
-                                            style = T.s13,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.padding(top = 2.dp),
-                                        )
-                                    }
-                                }
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                ) {
+                                },
+                                trailing = {
                                     if (!cli.enabled) {
-                                        Text(
-                                            uiText(cli.disabledLabel).ifEmpty { copy(UiMessages.settingsCliDisabled()) },
-                                            style = T.s13,
-                                            color = p.ink2,
-                                            softWrap = false,
-                                            maxLines = 1,
-                                        )
+                                        Text(uiText(cli.disabledLabel), style = T.s13, color = p.ink2, softWrap = false, maxLines = 1)
                                     } else {
                                         if (modelLbl.isNotEmpty()) {
-                                            Text(
-                                                modelLbl,
-                                                style = T.s13,
-                                                color = p.ink2,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.widthIn(max = 110.dp),
-                                            )
+                                            Text(modelLbl, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
                                         }
                                         if (modelLbl.isNotEmpty() && modeLbl.isNotEmpty()) {
                                             Text("·", style = T.s13, color = p.ink2, softWrap = false, maxLines = 1)
                                         }
                                         if (modeLbl.isNotEmpty()) {
-                                            Text(
-                                                modeLbl,
-                                                style = T.s13,
-                                                color = if (modeDanger) p.red else p.ink2,
-                                                softWrap = false,
-                                                maxLines = 1,
-                                            )
+                                            Text(modeLbl, style = T.s13, color = if (cli.defaultModeDanger) p.red else p.ink2, softWrap = false, maxLines = 1)
                                         }
                                     }
                                     Arrow(p.ink3, T.s15)
+                                },
+                            ) {
+                                Text(cli.name, style = T.s17, color = if (cli.enabled) p.ink else p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (!cli.verified) {
+                                    Text(
+                                        buildAnnotatedString {
+                                            withStyle(SpanStyle(color = p.orangeInk, fontWeight = FontWeight.SemiBold)) {
+                                                append(copy(UiMessages.settingsCliUnverifiedShort()))
+                                            }
+                                            withStyle(SpanStyle(color = p.ink2)) { append(" · "); append(verText) }
+                                        },
+                                        style = T.s13,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    )
                                 }
                             }
                         }
@@ -467,7 +338,7 @@ internal fun DeviceScreenContent(
             // Module 3: 运行与存储
             val readError = uiText(vm.settingsError)
             val saveErr = uiText(vm.saveError)
-            val editableControls = vm.online && vm.editable && !vm.savePending
+            val editableControls = vm.editable && !vm.savePending
             if (vm.online && readError.isNotEmpty()) {
                 Notice(
                     readError,
@@ -486,42 +357,20 @@ internal fun DeviceScreenContent(
             }
             SectionLabel(copy(UiMessages.settingsSectionRuntimeAndStorage()))
             val timeoutLabel = vm.approvalTimeoutChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) }
-                ?: when {
-                    vm.settingsLoading && vm.approvalTimeoutChoicesList.isEmpty() -> copy(UiMessages.projectsReadingDirectory())
-                    vm.selectedApprovalTimeoutSeconds > 0 -> copy(UiMessages.quotaMin(vm.selectedApprovalTimeoutSeconds / 60))
-                    else -> "—"
-                }
+                ?: if (vm.settingsLoading && vm.approvalTimeoutChoicesList.isEmpty()) copy(UiMessages.projectsReadingDirectory()) else "—"
             val idleLabel = vm.idleCloseChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) }
                 ?: if (vm.settingsLoading && vm.idleCloseChoicesList.isEmpty()) copy(UiMessages.projectsReadingDirectory()) else "—"
-            val storageSummary = if (vm.hasAttachmentStorage()) {
-                uiText(vm.attachmentStorage.summaryText).ifEmpty { "—" }
-            } else {
-                "—"
-            }
+            val storageSummary = uiText(vm.attachmentStorage.summaryText).ifEmpty { "—" }
             val runtimeRows: List<@Composable () -> Unit> = buildList {
                 if (vm.member && vm.hasConnection()) {
                     add {
                         val conn = vm.connection
                         val rowVal = uiText(conn.rowValueText).ifEmpty { uiText(conn.statusText) }
                         val rowSub = uiText(conn.rowSubtitleText)
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 50.dp)
-                                .clickable { showDirectSheet = true }
-                                .padding(start = 18.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                Text(copy(UiMessages.transportDirect()), style = T.s17, color = p.ink, maxLines = 1)
-                                if (rowSub.isNotEmpty()) {
-                                    Text(rowSub, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
+                        AlignedNavRow(
+                            onClick = { showDirectSheet = true },
+                            startPadding = 18.dp,
+                            trailing = {
                                 when {
                                     conn.rowSpinning -> Spinner(p.ink2, size = 12.dp)
                                     conn.rowDot != MachineStatusDot.MACHINE_STATUS_DOT_UNSPECIFIED ->
@@ -531,6 +380,11 @@ internal fun DeviceScreenContent(
                                     Text(rowVal, style = T.s15.digits(), color = p.ink2, maxLines = 1)
                                 }
                                 Arrow(p.ink3, T.s15)
+                            },
+                        ) {
+                            Text(copy(UiMessages.transportDirect()), style = T.s17, color = p.ink, maxLines = 1)
+                            if (rowSub.isNotEmpty()) {
+                                Text(rowSub, style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -568,13 +422,9 @@ internal fun DeviceScreenContent(
 
             // Module 4: 管理 + Bottom Danger
             SectionLabel(copy(UiMessages.settingsSectionManagement()))
-            val rawProjectCount = uiText(vm.projectCountText)
-            val showProjects = vm.projectCount > 0 || rawProjectCount.isNotEmpty()
-            val projectCountLabel = rawProjectCount.ifEmpty {
-                copy(UiMessages.settingsProjectCountValue(vm.projectCount))
-            }
+            val projectCountLabel = uiText(vm.projectCountText)
             val mgmtRows: List<@Composable () -> Unit> = buildList {
-                if (showProjects) {
+                if (projectCountLabel.isNotEmpty()) {
                     add {
                         GRow(
                             copy(UiMessages.settingsProjectsRow()),
@@ -608,7 +458,7 @@ internal fun DeviceScreenContent(
                         GRow(
                             copy(UiMessages.settingsAndroidRejoinThisComputerAndResumeSessions()),
                             onClick = onRejoin,
-                            enabled = !actionBusy && appOnline,
+                            enabled = !actionBusy && vm.appOnline,
                         )
                     },
                 )
@@ -633,7 +483,7 @@ internal fun DeviceScreenContent(
                             copy(UiMessages.settingsRemoveComputerEllipsis()),
                             onClick = { confirmRemove = true },
                             danger = true,
-                            enabled = !actionBusy && appOnline,
+                            enabled = !actionBusy && vm.appOnline,
                         )
                     },
                 )
@@ -677,11 +527,10 @@ internal fun DeviceScreenContent(
 
     val openCli = openCliAgent?.let { ag -> vm.cliVersionsList.firstOrNull { it.agent == ag } }
     if (openCli != null) {
-        val editableControls = vm.online && vm.editable && !vm.savePending
         CliSettingsSheet(
             vm = vm,
             cli = openCli,
-            editableDefaults = editableControls,
+            editableDefaults = vm.editable && !vm.savePending,
             readError = uiText(vm.settingsError),
             onRetrySettings = onRetrySettings,
             onToggleAgent = onToggleAgent,
@@ -707,7 +556,11 @@ internal fun DeviceScreenContent(
         )
     }
 
-    val modelTarget = pickModelAgent?.let { ag -> vm.cliVersionsList.firstOrNull { it.agent == ag }?.let { effectiveDefaultsFor(it, vm) }?.let { ag to it } }
+    fun defaultsFor(agent: Agent?) = agent?.let { ag ->
+        vm.cliVersionsList.firstOrNull { it.agent == ag && it.hasDefaults() }?.let { ag to it.defaults }
+    }
+
+    val modelTarget = defaultsFor(pickModelAgent)
     if (modelTarget != null && modelTarget.second.modelChoicesList.isNotEmpty()) {
         val (targetAgent, d) = modelTarget
         val opts = d.modelChoicesList.map { uiText(it.label) to it.desc.ifEmpty { null } }
@@ -723,7 +576,7 @@ internal fun DeviceScreenContent(
         )
     }
 
-    val effortTarget = pickEffortAgent?.let { ag -> vm.cliVersionsList.firstOrNull { it.agent == ag }?.let { effectiveDefaultsFor(it, vm) }?.let { ag to it } }
+    val effortTarget = defaultsFor(pickEffortAgent)
     if (effortTarget != null && effortTarget.second.effortChoicesList.isNotEmpty()) {
         val (targetAgent, d) = effortTarget
         val opts = d.effortChoicesList.map { uiText(it.label) to null }
@@ -739,14 +592,12 @@ internal fun DeviceScreenContent(
         )
     }
 
-    val modeTarget = pickModeAgent?.let { ag -> vm.cliVersionsList.firstOrNull { it.agent == ag }?.let { effectiveDefaultsFor(it, vm) }?.let { ag to it } }
+    val modeTarget = defaultsFor(pickModeAgent)
     if (modeTarget != null && modeTarget.second.modeChoicesList.isNotEmpty()) {
         val (targetAgent, d) = modeTarget
         val autoNotice = uiText(d.autoUnavailableNotice)
         val opts = d.modeChoicesList.map { c ->
-            val reason = uiText(c.disabledReason).ifEmpty {
-                if (c.disabled) autoNotice else ""
-            }
+            val reason = uiText(c.disabledReason).ifEmpty { if (c.disabled) autoNotice else "" }
             uiText(c.label) to reason.ifEmpty { null }
         }
         ChoiceSheet(
@@ -754,7 +605,7 @@ internal fun DeviceScreenContent(
             opts,
             d.modeChoicesList.indexOfFirst { it.selected }.coerceAtLeast(0),
             enabled = { i -> !d.modeChoicesList[i].disabled },
-            danger = { i -> d.modeChoicesList[i].danger || d.modeChoicesList[i].mode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS },
+            danger = { i -> d.modeChoicesList[i].danger },
             onPick = { i ->
                 pickModeAgent = null
                 onUpdateAgentDefaults(targetAgent, null, null, d.modeChoicesList[i].mode)

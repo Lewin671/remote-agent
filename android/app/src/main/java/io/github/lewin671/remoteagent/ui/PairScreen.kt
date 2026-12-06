@@ -35,13 +35,10 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.AddDeviceActionKind
 import io.github.lewin671.remoteagent.core.proto.AddDeviceStep
 import io.github.lewin671.remoteagent.core.proto.AddDeviceViewModel
-import io.github.lewin671.remoteagent.core.securityTime
-import io.github.lewin671.remoteagent.data.Settings
 import io.github.lewin671.remoteagent.proto.DeviceKind
 import java.net.URI
 
@@ -95,8 +92,7 @@ fun RecoveryCodeFigure(code: String) {
 }
 
 /** The web client's address for the QR code: app.<domain> next to ra.<domain>. */
-fun webOrigin(server: String, pref: String): String {
-    if (pref.isNotEmpty()) return pref
+fun webOrigin(server: String): String {
     val u = URI(server)
     val host = u.host ?: return server
     return if (host.startsWith("ra.")) "https://app." + host.removePrefix("ra.") else server
@@ -107,10 +103,7 @@ fun webOrigin(server: String, pref: String): String {
 fun PairScreen(replacesDeviceId: String = "") {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val settings by RaApp.instance.prefs.settings.collectAsState(Settings())
-    val origin = remember(remote.account.server, settings.webOrigin) {
-        webOrigin(remote.account.server, settings.webOrigin)
-    }
+    val origin = remember(remote.account.server) { webOrigin(remote.account.server) }
     val vm by remote.coreHost.addDeviceView.collectAsState()
     AuthorityStartEffect(Pair(replacesDeviceId, origin)) {
         remote.coreHost.addDeviceOpen(replacesDeviceId = replacesDeviceId, webOrigin = origin, autoStart = true)
@@ -197,7 +190,7 @@ internal fun PairScreenContent(
                         )
                     }
                     Text(
-                        vm.formattedCode.ifEmpty { vm.rawCode.chunked(4).joinToString(" ") },
+                        vm.formattedCode,
                         style =
                             TextStyle(
                                 fontFamily = MonoFamily,
@@ -208,11 +201,7 @@ internal fun PairScreenContent(
                             ),
                         color = p.ink,
                     )
-                    val validText = if (vm.expiresMs > 0L) {
-                        copy(UiMessages.securityPairValidUntil(securityTime(vm.expiresMs, timeOnly = true, copy = copy)))
-                    } else {
-                        uiText(vm.validUntilText)
-                    }
+                    val validText = uiText(vm.validUntilText)
                     if (validText.isNotEmpty()) {
                         Text(
                             validText,
@@ -273,7 +262,7 @@ internal fun PairScreenContent(
                                     .padding(10.dp),
                             ) {
                                 Text(
-                                    uiText(vm.replaceOldLabel).ifEmpty { copy(UiMessages.securityAlsoRemoveOldDevices()) },
+                                    uiText(vm.replaceOldLabel),
                                     style = T.s15b,
                                     color = p.ink,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

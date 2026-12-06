@@ -2,6 +2,7 @@ package io.github.lewin671.remoteagent.ui
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -122,8 +123,9 @@ class AccountExitTest {
             host.exitRequest(ExitIntentKind.EXIT_INTENT_KIND_SETUP_RESET, "https://relay.example.com")
             assertEquals(ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM, host.exitConfirmView.value.step)
             ui.setContent {
+                val exitView by host.exitConfirmView.collectAsState()
                 RaTheme(ThemeMode.LIGHT) {
-                    ExitConfirmDialog(host)
+                    ExitConfirmDialog(view = exitView, onConfirm = host::exitConfirm)
                 }
             }
             ui.onNodeWithText("确认退出").assertExists().performClick()

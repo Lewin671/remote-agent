@@ -8,7 +8,6 @@ import android.security.keystore.KeyProperties
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import com.google.protobuf.ByteString
 import io.github.lewin671.remoteagent.core.LoginToken
 import io.github.lewin671.remoteagent.core.SecurityFailure
 import io.github.lewin671.remoteagent.core.SecurityStoreBucketId
@@ -18,11 +17,6 @@ import io.github.lewin671.remoteagent.core.SecurityStoreStoredKey
 import io.github.lewin671.remoteagent.core.SecurityStoreV4Backend
 import io.github.lewin671.remoteagent.core.SecurityStoreV4Core
 import io.github.lewin671.remoteagent.core.SecurityStoreV4Proxy
-import io.github.lewin671.remoteagent.core.proto.SecurityEncapsulateRecipient
-import io.github.lewin671.remoteagent.core.proto.SecurityEncapsulatedPair
-import io.github.lewin671.remoteagent.core.proto.SecurityKeyKind
-import io.github.lewin671.remoteagent.core.proto.SecurityStorageEffect
-import io.github.lewin671.remoteagent.core.proto.SecurityStorageResultEvent
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -88,26 +82,110 @@ class Vault internal constructor(
     private val upgradeNoticeFile = File(dir, "security-v4-upgrade-notice.flag")
 
     // Access under SECURITY_LOCK. Cache only ciphertexts that were decrypted and parsed cleanly.
-    private var bucketsStamp: FileStamp? = null
-    private var bucketsCiphertext: ByteArray? = null
-    private var bucketsCache: LinkedHashMap<SecurityStoreBucketId, SecurityStoreStoredBucket>? = null
-    private var keysStamp: FileStamp? = null
-    private var keysCiphertext: ByteArray? = null
-    private var keysCache: LinkedHashMap<SecurityStoreKeyId, SecurityStoreStoredKey>? = null
-    private var notifyStamp: FileStamp? = null
-    private var notifyCiphertext: ByteArray? = null
-    private var notifyPlain: ByteArray? = null
+    private inner class EncryptedFileCache<T : Any>(
+        val file: File,
+        private val alias: String,
+        private val unlockedOnly: Boolean,
+        private val writeGen: AtomicLong,
+        private val decode: (ByteArray) -> T,
+        private val encode: (T) -> ByteArray,
+        private val snapshot: (T) -> T,
+        private val storeCopy: (T) -> T = snapshot,
+        private val invokeOnParse: Boolean = unlockedOnly,
+    ) {
+        private var stamp: FileStamp? = null
+        private var ciphertext: ByteArray? = null
+        private var value: T? = null
+
+        fun clear() {
+            stamp = null
+            ciphertext = null
+            value = null
+        }
+
+        fun bumpGen(): Long = writeGen.incrementAndGet()
+
+        fun readOrNull(): T? {
+            if (!file.exists()) {
+                clear()
+                return null
+            }
+            if (unlockedOnly) requireDeviceUnlocked()
+            val curStamp = readFileStamp(file, writeGen.get())
+            if (curStamp != null && curStamp == stamp && value != null) return snapshot(value!!)
+            val data = readFileBytes(file)
+            if (ciphertext?.contentEquals(data) == true) {
+                stamp = curStamp
+                return value?.let(snapshot)
+            }
+            if (unlockedOnly) clear()
+            val plain = decrypt(file, alias, data)
+                ?: if (unlockedOnly) throw SecurityFailure("storage") else return null
+            if (invokeOnParse) onParse?.invoke(file.name)
+            val parsed = decode(plain)
+            stamp = curStamp
+            ciphertext = data
+            value = parsed
+            return snapshot(parsed)
+        }
+
+        fun writeValue(next: T) {
+            clear()
+            val gen = bumpGen()
+            val payload = write(file, alias, encode(next), unlockedOnly = unlockedOnly)
+            if (!unlockedOnly || !checkDeviceLocked()) {
+                val curStamp = readFileStamp(file, gen)
+                if (curStamp != null) {
+                    stamp = curStamp
+                    ciphertext = payload
+                    value = storeCopy(next)
+                }
+            }
+        }
+    }
+
+    private val bucketsStore = EncryptedFileCache<Map<SecurityStoreBucketId, SecurityStoreStoredBucket>>(
+        file = bucketsFile,
+        alias = ACCOUNT_ALIAS,
+        unlockedOnly = true,
+        writeGen = bucketsWriteGen,
+        decode = ::decodeBuckets,
+        encode = ::encodeBuckets,
+        snapshot = { it as? LinkedHashMap ?: LinkedHashMap(it) },
+        storeCopy = { LinkedHashMap(it) },
+    )
+    private val keysStore = EncryptedFileCache<Map<SecurityStoreKeyId, SecurityStoreStoredKey>>(
+        file = keysFile,
+        alias = ACCOUNT_ALIAS,
+        unlockedOnly = true,
+        writeGen = keysWriteGen,
+        decode = ::decodeKeys,
+        encode = ::encodeKeys,
+        snapshot = { it as? LinkedHashMap ?: LinkedHashMap(it) },
+        storeCopy = { LinkedHashMap(it) },
+    )
+    private val notifyStore = EncryptedFileCache<ByteArray>(
+        file = notifyFile,
+        alias = NOTIFY_ALIAS,
+        unlockedOnly = false,
+        writeGen = notifyWriteGen,
+        decode = { it },
+        encode = { it },
+        snapshot = { it.copyOf() },
+        invokeOnParse = false,
+    )
+    private val stores = listOf(bucketsStore, keysStore, notifyStore)
     private var inTransaction: Boolean = false
     private var transactionUnlocked: Boolean = false
 
     override val securityCore = SecurityStoreV4Core(
         backend = object : SecurityStoreV4Backend {
             override fun <T> transaction(block: () -> T): T = securityTransaction(block)
-            override fun readBuckets() = readBucketsUnlocked()
-            override fun writeBuckets(buckets: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>) = writeBucketsUnlocked(buckets)
-            override fun readKeys() = readKeysUnlocked()
-            override fun writeKeys(keys: Map<SecurityStoreKeyId, SecurityStoreStoredKey>) = writeKeysUnlocked(keys)
-            override fun readNotifyBlob(): ByteArray? = readNotifyBlobUnlocked()
+            override fun readBuckets() = bucketsStore.readOrNull().orEmpty()
+            override fun writeBuckets(buckets: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>) = bucketsStore.writeValue(buckets)
+            override fun readKeys() = keysStore.readOrNull().orEmpty()
+            override fun writeKeys(keys: Map<SecurityStoreKeyId, SecurityStoreStoredKey>) = keysStore.writeValue(keys)
+            override fun readNotifyBlob(): ByteArray? = notifyStore.readOrNull()
             override fun writeNotifyBlob(blob: ByteArray) = writeNotifyBlobUnlocked(blob)
             override fun deleteNotifyBlob() = deleteNotifyBlobUnlocked()
             override fun deleteLoginToken() = deleteLoginTokenUnlocked()
@@ -131,15 +209,7 @@ class Vault internal constructor(
     fun hasUpgradeNotice(): Boolean = upgradeNoticeFile.exists()
 
     override fun clearMemoryCache() = synchronized(SECURITY_LOCK) {
-        bucketsStamp = null
-        bucketsCiphertext = null
-        bucketsCache = null
-        keysStamp = null
-        keysCiphertext = null
-        keysCache = null
-        notifyStamp = null
-        notifyCiphertext = null
-        notifyPlain = null
+        stores.forEach { it.clear() }
     }
 
     private fun checkDeviceLocked(): Boolean {
@@ -185,7 +255,7 @@ class Vault internal constructor(
                 return@securityTransaction null
             }
             val buckets = try {
-                readBucketsUnlocked()
+                bucketsStore.readOrNull().orEmpty()
             } catch (_: java.security.GeneralSecurityException) {
                 return@securityTransaction null
             } catch (_: java.security.ProviderException) {
@@ -244,29 +314,6 @@ class Vault internal constructor(
             }
         }
 
-    private fun readNotifyBlobUnlocked(): ByteArray? {
-        if (!notifyFile.exists()) {
-            notifyStamp = null
-            notifyCiphertext = null
-            notifyPlain = null
-            return null
-        }
-        val stamp = readFileStamp(notifyFile, notifyWriteGen.get())
-        if (stamp != null && stamp == notifyStamp && notifyPlain != null) {
-            return notifyPlain!!.copyOf()
-        }
-        val data = readFileBytes(notifyFile)
-        if (notifyCiphertext?.contentEquals(data) == true) {
-            notifyStamp = stamp
-            return notifyPlain?.copyOf()
-        }
-        val plain = decrypt(notifyFile, NOTIFY_ALIAS, data) ?: return null
-        notifyStamp = stamp
-        notifyCiphertext = data
-        notifyPlain = plain
-        return plain.copyOf()
-    }
-
     fun clear() = securityTransaction {
         securityCore.clearEphemeralKeys()
         clearAllUnlocked()
@@ -277,9 +324,7 @@ class Vault internal constructor(
         securityCore.clearEphemeralKeys()
         clearMemoryCache()
         secretKeyCache.clear()
-        bucketsWriteGen.incrementAndGet()
-        keysWriteGen.incrementAndGet()
-        notifyWriteGen.incrementAndGet()
+        stores.forEach { it.bumpGen() }
         deleteLoginTokenUnlocked()
         deleteNotifyBlobUnlocked()
         bucketsFile.delete()
@@ -312,9 +357,7 @@ class Vault internal constructor(
             return upgradeNoticeFile.exists()
         }
         clearMemoryCache()
-        bucketsWriteGen.incrementAndGet()
-        keysWriteGen.incrementAndGet()
-        notifyWriteGen.incrementAndGet()
+        stores.forEach { it.bumpGen() }
         securityCore.clearEphemeralKeys()
         deleteLegacyFilesUnlocked()
         deleteLoginTokenUnlocked()
@@ -341,120 +384,18 @@ class Vault internal constructor(
     }
 
     private fun writeNotifyBlobUnlocked(blob: ByteArray) {
-        notifyStamp = null
-        notifyCiphertext = null
-        notifyPlain = null
-        val gen = notifyWriteGen.incrementAndGet()
         if (blob.isEmpty()) {
             deleteNotifyBlobUnlocked()
             return
         }
-        val payload = write(notifyFile, NOTIFY_ALIAS, blob, unlockedOnly = false)
-        val stamp = readFileStamp(notifyFile, gen)
-        if (stamp != null) {
-            notifyStamp = stamp
-            notifyCiphertext = payload
-            notifyPlain = blob.copyOf()
-        }
+        notifyStore.writeValue(blob)
     }
 
     private fun deleteNotifyBlobUnlocked() {
-        notifyStamp = null
-        notifyCiphertext = null
-        notifyPlain = null
-        notifyWriteGen.incrementAndGet()
+        notifyStore.clear()
+        notifyStore.bumpGen()
         if (notifyFile.exists() && !notifyFile.delete()) throw SecurityFailure("storage")
         syncDirectory()
-    }
-
-    private fun readBucketsUnlocked(): Map<SecurityStoreBucketId, SecurityStoreStoredBucket> {
-        if (!bucketsFile.exists()) {
-            bucketsStamp = null
-            bucketsCiphertext = null
-            bucketsCache = null
-            return emptyMap()
-        }
-        requireDeviceUnlocked()
-        val stamp = readFileStamp(bucketsFile, bucketsWriteGen.get())
-        if (stamp != null && stamp == bucketsStamp && bucketsCache != null) {
-            return bucketsCache!!
-        }
-        val data = readFileBytes(bucketsFile)
-        if (bucketsCiphertext?.contentEquals(data) == true) {
-            bucketsStamp = stamp
-            return bucketsCache ?: emptyMap()
-        }
-        bucketsStamp = null
-        bucketsCiphertext = null
-        bucketsCache = null
-        val plain = decrypt(bucketsFile, ACCOUNT_ALIAS, data) ?: throw SecurityFailure("storage")
-        onParse?.invoke(bucketsFile.name)
-        val parsed = decodeBuckets(plain)
-        bucketsStamp = stamp
-        bucketsCiphertext = data
-        bucketsCache = parsed
-        return parsed
-    }
-
-    private fun writeBucketsUnlocked(map: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>) {
-        bucketsStamp = null
-        bucketsCiphertext = null
-        bucketsCache = null
-        val gen = bucketsWriteGen.incrementAndGet()
-        val payload = write(bucketsFile, ACCOUNT_ALIAS, encodeBuckets(map), unlockedOnly = true)
-        if (!checkDeviceLocked()) {
-            val stamp = readFileStamp(bucketsFile, gen)
-            if (stamp != null) {
-                bucketsStamp = stamp
-                bucketsCiphertext = payload
-                bucketsCache = LinkedHashMap(map)
-            }
-        }
-    }
-
-    private fun readKeysUnlocked(): Map<SecurityStoreKeyId, SecurityStoreStoredKey> {
-        if (!keysFile.exists()) {
-            keysStamp = null
-            keysCiphertext = null
-            keysCache = null
-            return emptyMap()
-        }
-        requireDeviceUnlocked()
-        val stamp = readFileStamp(keysFile, keysWriteGen.get())
-        if (stamp != null && stamp == keysStamp && keysCache != null) {
-            return keysCache!!
-        }
-        val data = readFileBytes(keysFile)
-        if (keysCiphertext?.contentEquals(data) == true) {
-            keysStamp = stamp
-            return keysCache ?: emptyMap()
-        }
-        keysStamp = null
-        keysCiphertext = null
-        keysCache = null
-        val plain = decrypt(keysFile, ACCOUNT_ALIAS, data) ?: throw SecurityFailure("storage")
-        onParse?.invoke(keysFile.name)
-        val parsed = decodeKeys(plain)
-        keysStamp = stamp
-        keysCiphertext = data
-        keysCache = parsed
-        return parsed
-    }
-
-    private fun writeKeysUnlocked(map: Map<SecurityStoreKeyId, SecurityStoreStoredKey>) {
-        keysStamp = null
-        keysCiphertext = null
-        keysCache = null
-        val gen = keysWriteGen.incrementAndGet()
-        val payload = write(keysFile, ACCOUNT_ALIAS, encodeKeys(map), unlockedOnly = true)
-        if (!checkDeviceLocked()) {
-            val stamp = readFileStamp(keysFile, gen)
-            if (stamp != null) {
-                keysStamp = stamp
-                keysCiphertext = payload
-                keysCache = LinkedHashMap(map)
-            }
-        }
     }
 
     private fun encodeBuckets(map: Map<SecurityStoreBucketId, SecurityStoreStoredBucket>): ByteArray {

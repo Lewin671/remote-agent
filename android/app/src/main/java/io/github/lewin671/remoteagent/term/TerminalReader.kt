@@ -124,13 +124,6 @@ internal fun readerWidth(viewportWidthPx: Int, gridWidthPx: Int): Int =
     viewportWidthPx.coerceAtLeast(gridWidthPx)
 
 /**
- * Where a grid column's left edge is drawn in the viewport: the grid is placed at the start and the
- * content is panned left by [offset]. Mirrors the reader's [wrapContentWidth] + offset placement.
- */
-internal fun gridColumnX(column: Int, offset: Int, cellWidth: Float): Int =
-    (column * cellWidth).roundToInt() - offset
-
-/**
  * Read-only history reader state driven by clientcore (`TerminalHistoryUpdatedEffect`).
  * Pages arrive pre-parsed into styled runs once on the core worker thread and are appended
  * to [items] in bottom-up order for the reversed LazyColumn without mutating earlier rows.

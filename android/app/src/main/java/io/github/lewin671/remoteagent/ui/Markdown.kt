@@ -447,7 +447,7 @@ private fun ReplyCode(b: MarkdownCodeBlock) {
 
 private enum class Copied { NO, OK, FAILED }
 
-private fun copyText(context: Context, text: String): Boolean = try {
+internal fun copyText(context: Context, text: String): Boolean = try {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("code", text))
     true
 } catch (_: RuntimeException) {

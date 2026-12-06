@@ -183,7 +183,6 @@ fun JoinScreen(
     OnboardingContent(
         vm = vm,
         coreHost = coreHost,
-        allowPlainHttp = app.debuggable,
     )
 }
 
@@ -191,7 +190,6 @@ fun JoinScreen(
 internal fun OnboardingContent(
     vm: OnboardingViewModel,
     coreHost: CoreHost,
-    allowPlainHttp: Boolean = true,
 ) {
     val copy = uiText()
     val p = pal
@@ -252,7 +250,6 @@ internal fun OnboardingContent(
     if (mode == OnboardingMode.ONBOARDING_MODE_CREATE) {
         CreateAccountScreen(
             coreHost = coreHost,
-            allowPlainHttp = allowPlainHttp,
             onBack = { coreHost.onboardingSetMode(OnboardingMode.ONBOARDING_MODE_ENTRY) },
         )
         return
@@ -260,7 +257,6 @@ internal fun OnboardingContent(
     if (mode == OnboardingMode.ONBOARDING_MODE_RECOVERY) {
         RecoverScreen(
             coreHost = coreHost,
-            allowPlainHttp = allowPlainHttp,
             onBack = {
                 val nextMode = if (vm.join.isExistingRepair) OnboardingMode.ONBOARDING_MODE_JOIN else OnboardingMode.ONBOARDING_MODE_ENTRY
                 coreHost.onboardingSetMode(nextMode)

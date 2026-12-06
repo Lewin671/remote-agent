@@ -2,22 +2,16 @@ package io.github.lewin671.remoteagent.ui
 
 import io.github.lewin671.remoteagent.core.UiMessages
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -28,12 +22,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.repeatOnLifecycle
 import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.proto.ConnBannerKind
+import io.github.lewin671.remoteagent.core.proto.ConnBannerView
 import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import kotlinx.coroutines.delay
 
@@ -66,8 +61,6 @@ data class Nav(
     /** A folder chosen for a new project, to start its first session in. */
     val newProjectAt: (machine: String, path: String) -> Unit = { _, _ -> },
     val recovery: () -> Unit = {},
-    val recover: () -> Unit = {},
-    val createAccount: () -> Unit = {},
     val rejoin: (String) -> Unit = {},
     val schedules: () -> Unit = {},
     val task: (machine: String, id: String) -> Unit = { _, _ -> },
@@ -127,14 +120,11 @@ fun Card(
     }
 }
 
-/**
- * The way to the server, under the navigation bar and apart from the session's state; nothing when
- * online. It names the nearest stretch that is down (client-v30 「断线」): this device's network, or
- * the server, whose details open from the bar.
- */
 @Composable
-fun ConnBanner(conn: ConnectionViewModel) {
-    val p = pal
+private fun connBannerContent(
+    conn: ConnectionViewModel,
+    render: @Composable (b: ConnBannerView, icon: ImageVector, text: String, onDetails: () -> Unit) -> Unit,
+) {
     if (!conn.hasBanner() || !conn.banner.visible) return
     val b = conn.banner
     val icon = when (b.kind) {
@@ -144,11 +134,23 @@ fun ConnBanner(conn: ConnectionViewModel) {
     }
     val text = if (b.errorTone && b.hasFailedText()) uiText(b.failedText) else uiText(b.text)
     var details by remember { mutableStateOf(false) }
+    render(b, icon, text) { details = true }
+    if (details && b.showDetails) ServerDetails(conn) { details = false }
+}
+
+/**
+ * The way to the server, under the navigation bar and apart from the session's state; nothing when
+ * online. It names the nearest stretch that is down (client-v30 「断线」): this device's network, or
+ * the server, whose details open from the bar.
+ */
+@Composable
+fun ConnBanner(conn: ConnectionViewModel) = connBannerContent(conn) { b, icon, text, onDetails ->
+    val p = pal
     val color = if (b.errorTone) p.red else p.ink2
     Row(
         Modifier.fillMaxWidth()
             .background(p.gbg)
-            .then(if (b.showDetails) Modifier.clickable { details = true } else Modifier)
+            .then(if (b.showDetails) Modifier.clickable(onClick = onDetails) else Modifier)
             .padding(horizontal = 16.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -157,29 +159,18 @@ fun ConnBanner(conn: ConnectionViewModel) {
         Text(text, Modifier.weight(1f), style = T.s12, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (b.showDetails) Text(uiText(UiMessages.commonDetails()), Modifier.padding(start = 8.dp), style = T.s12b, color = p.blue)
     }
-    if (details && b.showDetails) ServerDetails(conn) { details = false }
 }
 
 /** The same sentence in a session, as the glass strip under its segmented control (design-system §6 连接状态). */
 @Composable
-fun ConnStrip(conn: ConnectionViewModel, modifier: Modifier = Modifier) {
-    if (!conn.hasBanner() || !conn.banner.visible) return
-    val b = conn.banner
-    val icon = when (b.kind) {
-        ConnBannerKind.CONN_BANNER_KIND_NO_NETWORK -> Lucide.WifiOff
-        ConnBannerKind.CONN_BANNER_KIND_NO_SERVER -> if (b.errorTone) Lucide.X else Lucide.CloudOff
-        else -> Lucide.LoaderCircle
-    }
-    val text = if (b.errorTone && b.hasFailedText()) uiText(b.failedText) else uiText(b.text)
-    var details by remember { mutableStateOf(false) }
+fun ConnStrip(conn: ConnectionViewModel, modifier: Modifier = Modifier) = connBannerContent(conn) { b, icon, text, onDetails ->
     Strip(
         icon, text, modifier,
         action = if (b.showDetails) uiText(UiMessages.commonDetails()) else null,
-        onClick = if (b.showDetails) ({ details = true }) else null,
+        onClick = if (b.showDetails) onDetails else null,
         error = b.errorTone,
         spin = b.kind == ConnBannerKind.CONN_BANNER_KIND_WAITING,
     )
-    if (details && b.showDetails) ServerDetails(conn) { details = false }
 }
 
 /** Why the server is out of reach: the judgement first, the failure in the system's words last. */
@@ -227,16 +218,6 @@ internal fun ServerDetails(conn: ConnectionViewModel, onClose: () -> Unit) {
         )
     }
 }
-
-@Composable
-fun Confirm(
-    title: String,
-    text: String,
-    confirm: String,
-    danger: Boolean = false,
-    onDismiss: () -> Unit,
-    onConfirm: () -> Unit,
-) = Alert(title = title, text = text, confirm = confirm, danger = danger, onDismiss = onDismiss, onConfirm = onConfirm)
 
 object ScheduleJump {
     val requested = mutableStateMapOf<String, Long>()

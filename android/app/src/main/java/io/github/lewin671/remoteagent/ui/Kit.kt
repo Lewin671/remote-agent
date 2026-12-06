@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -15,27 +14,20 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -56,10 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -165,30 +154,12 @@ fun LargeTitle(text: String, modifier: Modifier = Modifier) {
     Text(text, style = T.title, color = pal.ink, modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 6.dp))
 }
 
-/** A section label: 13 semibold muted, a count or one link at the right. */
+/** A section label: 13 muted. */
 @Composable
-fun Label(text: String, count: Int? = null, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
+fun Label(text: String, modifier: Modifier = Modifier) {
     val p = pal
-    if (action != null && onAction != null) return LabelWithLink(text, action, onAction)
     Row(modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = T.s13, color = p.ink2, modifier = Modifier.weight(1f))
-        if (count != null) Text("$count", style = T.s13, color = p.ink2)
-    }
-}
-
-/**
- * The same with the link's 44 dp target drawn over the padding, so the row
- * keeps its 13 dp height as in the mockup.
- */
-@Composable
-fun LabelWithLink(text: String, action: String, onAction: () -> Unit) {
-    val p = pal
-    Box(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, style = T.s13b, color = p.ink2, modifier = Modifier.weight(1f))
-            ArrowText(action, p.blue, T.s13b)
-        }
-        Box(Modifier.align(Alignment.CenterEnd).width(88.dp).height(44.dp).tap { onAction() })
     }
 }
 
@@ -287,11 +258,9 @@ fun GRow(
 
 /** A small title above a group, 13 ink2. */
 @Composable
-fun GLabel(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    val p = pal
+fun GLabel(text: String) {
     Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = T.s13, color = p.ink2, modifier = Modifier.weight(1f))
-        if (action != null) Box(Modifier.heightIn(min = 32.dp).tap { onAction?.invoke() }, contentAlignment = Alignment.Center) { ArrowText(action, p.blue, T.s13) }
+        Text(text, style = T.s13, color = pal.ink2, modifier = Modifier.weight(1f))
     }
 }
 
@@ -366,20 +335,21 @@ fun Sheet(onClose: () -> Unit, scroll: Boolean = true, canDismiss: Boolean = tru
             )
         }
     }
-    if (confirmDiscard) {
-        Alert(
-            title = copy(UiMessages.commonDiscardChangesTitle()),
-            text = "",
-            confirm = copy(UiMessages.commonDiscardChanges()),
-            danger = true,
-            cancel = copy(UiMessages.commonKeepEditing()),
-            onDismiss = { confirmDiscard = false },
-            onConfirm = {
-                confirmDiscard = false
-                onClose()
-            },
-        )
-    }
+    if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
+}
+
+@Composable
+private fun DiscardChangesAlert(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    val copy = uiText()
+    Alert(
+        title = copy(UiMessages.commonDiscardChangesTitle()),
+        text = "",
+        confirm = copy(UiMessages.commonDiscardChanges()),
+        danger = true,
+        cancel = copy(UiMessages.commonKeepEditing()),
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
 
 /**
@@ -677,18 +647,5 @@ fun AdaptiveSheet(
             }
         }
     }
-    if (confirmDiscard) {
-        Alert(
-            title = copy(UiMessages.commonDiscardChangesTitle()),
-            text = "",
-            confirm = copy(UiMessages.commonDiscardChanges()),
-            danger = true,
-            cancel = copy(UiMessages.commonKeepEditing()),
-            onDismiss = { confirmDiscard = false },
-            onConfirm = {
-                confirmDiscard = false
-                onClose()
-            },
-        )
-    }
+    if (confirmDiscard) DiscardChangesAlert(onDismiss = { confirmDiscard = false }) { confirmDiscard = false; onClose() }
 }

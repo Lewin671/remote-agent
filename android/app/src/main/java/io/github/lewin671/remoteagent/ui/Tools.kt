@@ -32,18 +32,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.lewin671.remoteagent.core.DEFAULT_AGENT
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.clock
 import io.github.lewin671.remoteagent.core.proto.SessionToolCallItem
 import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
-import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ToolKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-
-private val GENERIC_TOOL_TYPES = setOf("ToolCall", "CommandExecution")
 
 /** Original input, never the shortened preview or just its first line. */
 fun commandOf(kind: ToolKind, title: String, input: String): String {
@@ -97,8 +93,6 @@ fun ExpandableTool(
 /** What the chat's timeline rows need from screen/app context. */
 class ChatContext(
     val sid: String,
-    val agent: Agent = DEFAULT_AGENT,
-    val agentName: String = "",
     val onImage: (seq: Long, index: Int) -> Unit = { _, _ -> },
     val onSession: (String) -> Unit = {},
 )
@@ -119,9 +113,9 @@ internal fun ToolCallRow(
     val p = pal
     val ctx = LocalChat.current
     val body = commandOf(tool.toolKind, tool.title, tool.rawInput).ifEmpty { tool.detail }
-    val decision = if (tool.hasDecisionLabel()) uiText(tool.decisionLabel) else ""
-    val bgLabel = if (tool.hasBackgroundLabel()) uiText(tool.backgroundLabel) else ""
-    val statusLabel = if (tool.hasStatusLabel()) uiText(tool.statusLabel) else ""
+    val decision = uiText(tool.decisionLabel)
+    val bgLabel = uiText(tool.backgroundLabel)
+    val statusLabel = uiText(tool.statusLabel)
     when (tool.status) {
         SessionToolStatus.SESSION_TOOL_STATUS_RUNNING -> {
             val t = now(1000)
@@ -148,7 +142,7 @@ internal fun ToolCallRow(
         }
         SessionToolStatus.SESSION_TOOL_STATUS_BACKGROUND -> {
             val title = tool.title.lines().firstOrNull().orEmpty()
-            val generic = (title.isEmpty() || title in GENERIC_TOOL_TYPES) && tool.itemType in GENERIC_TOOL_TYPES
+            val generic = title.isEmpty()
             val meta = listOfNotNull(
                 if (generic) null else bgLabel.ifEmpty { copy(UiMessages.toolsBackground()) },
                 decision.takeIf { it.isNotEmpty() },

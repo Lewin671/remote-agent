@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,12 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.Remote
@@ -116,21 +115,15 @@ internal fun FileChip(
         Ic(Lucide.File, 20.dp, p.ink2)
         Column(Modifier.weight(1f)) {
             if (nameHead.isNotEmpty() && nameTail.isNotEmpty()) {
-                val measurer = rememberTextMeasurer()
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val maxWidthPx = constraints.maxWidth
-                    val shown = remember(name, nameHead, nameTail, nameStyle, maxWidthPx) {
-                        fitMiddleEllipsizedName(name, nameHead, nameTail, nameStyle, maxWidthPx, 1, measurer)
-                    }
-                    Text(
-                        shown,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = nameStyle,
-                        color = p.ink,
-                        modifier = Modifier.semantics { contentDescription = name },
-                    )
-                }
+                MiddleEllipsizedFileName(
+                    name = name,
+                    head = nameHead,
+                    tail = nameTail,
+                    color = p.ink,
+                    style = nameStyle,
+                    maxLines = 1,
+                    contentDescription = name,
+                )
             } else {
                 Text(
                     name,
@@ -170,39 +163,16 @@ internal fun FileChip(
                 }
             }
         }
-        if (onPause != null) {
+        @Composable
+        fun ChipAction(label: String, color: Color, onClick: () -> Unit) {
             Box(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .clickable(role = Role.Button, onClick = onPause)
-                    .padding(horizontal = 4.dp),
+                Modifier.heightIn(min = 44.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
-            ) {
-                Text(copy(UiMessages.schedulePause()), style = T.s15b, color = p.ink2)
-            }
+            ) { Text(label, style = T.s15b, color = color) }
         }
-        if (onResume != null) {
-            Box(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .clickable(role = Role.Button, onClick = onResume)
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(copy(UiMessages.scheduleResume()), style = T.s15b, color = p.ink)
-            }
-        }
-        if (isFailed && onRetry != null) {
-            Box(
-                Modifier
-                    .heightIn(min = 44.dp)
-                    .clickable(role = Role.Button, onClick = onRetry)
-                    .padding(horizontal = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(copy(UiMessages.commonRetry()), style = T.s15b, color = p.ink)
-            }
-        }
+        if (onPause != null) ChipAction(copy(UiMessages.schedulePause()), p.ink2, onPause)
+        if (onResume != null) ChipAction(copy(UiMessages.scheduleResume()), p.ink, onResume)
+        if (isFailed && onRetry != null) ChipAction(copy(UiMessages.commonRetry()), p.ink, onRetry)
         if (onRemove != null) {
             val a11y = removeContentDescription.ifEmpty { copy(UiMessages.attachmentRemoveFile(name = name)) }
             Box(

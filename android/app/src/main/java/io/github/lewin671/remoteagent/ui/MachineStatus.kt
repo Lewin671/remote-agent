@@ -1,10 +1,6 @@
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -358,16 +353,14 @@ private fun HeroCard(
         ) {
             val memCaption = uiText(view.memory.caption)
             if (chart.hasScrub) {
-                val text = chart.scrubValueText.ifEmpty { "—" }
-                val unit = chart.scrubUnit.takeIf { it.isNotEmpty() }
-                BigNumber(text, chart.scrubNumericValue, unit, ink, ink2)
+                BigNumber(chart.scrubValueText.ifEmpty { "—" }, chart.scrubNumericValue, chart.scrubUnit.takeIf { it.isNotEmpty() }, ink, ink2)
             } else if (metric == StatusMetric.CPU) {
                 val cpu = view.cpu
-                BigNumber(cpu.valueText.ifEmpty { "—" }, cpu.value, cpu.unit.takeIf { it.isNotEmpty() }, ink, ink2)
+                BigNumber(cpu.valueText, cpu.value, cpu.unit.takeIf { it.isNotEmpty() }, ink, ink2)
             } else {
                 val mem = view.memory
                 val unit = memCaption.ifEmpty { mem.unit }.takeIf { it.isNotEmpty() }
-                BigNumber(mem.valueText.ifEmpty { "—" }, mem.value, unit, ink, ink2)
+                BigNumber(mem.valueText, mem.value, unit, ink, ink2)
             }
 
             Column(horizontalAlignment = Alignment.End) {
@@ -379,10 +372,8 @@ private fun HeroCard(
                 } else {
                     val pText = uiText(view.memory.pressureText)
                     val tText = uiText(view.memory.totalText)
-                    val sText = uiText(view.memory.swapText)
-                    val secondary = tText.ifEmpty { sText }
                     if (pText.isNotEmpty()) Text(pText, style = T.s13b, color = ink, maxLines = 1)
-                    if (secondary.isNotEmpty()) Text(secondary, style = T.s12.digits(), color = ink2, maxLines = 1)
+                    if (tText.isNotEmpty()) Text(tText, style = T.s12.digits(), color = ink2, maxLines = 1)
                 }
             }
         }
@@ -483,19 +474,13 @@ private fun MemoryTile(
     TileCard(modifier, onClick, uiText(mem.a11YLabel), card = card) {
         Kick(Lucide.Memory, copy(UiMessages.machineStatusMemory()), ink2)
         Spacer(Modifier.height(6.dp))
-        LargeFigure(mem.valueText.ifEmpty { "—" }, mem.value, unit, ink, ink2)
+        LargeFigure(mem.valueText, mem.value, unit, ink, ink2)
         if (mem.hasPressurePosition) {
             Spacer(Modifier.height(10.dp))
             PressureScale(mem.pressurePosition.toFloat(), Modifier.alpha(if (dim) .5f else 1f))
         }
         Spacer(Modifier.height(10.dp))
-        val secondary = uiText(mem.totalText).ifEmpty { uiText(mem.swapText) }.takeIf { it.isNotEmpty() }
-        SayLines(
-            uiText(mem.pressureText),
-            ink,
-            secondary,
-            ink2,
-        )
+        SayLines(uiText(mem.pressureText), ink, uiText(mem.totalText).takeIf { it.isNotEmpty() }, ink2)
     }
 }
 
@@ -515,7 +500,7 @@ private fun CpuTile(
     TileCard(modifier, onClick, uiText(cpu.a11YLabel), card = card) {
         Kick(Lucide.Cpu, copy(UiMessages.machineStatusCpu()), ink2)
         Spacer(Modifier.height(6.dp))
-        LargeFigure(cpu.valueText.ifEmpty { "—" }, cpu.value, cpu.unit.takeIf { it.isNotEmpty() }, ink, ink2)
+        LargeFigure(cpu.valueText, cpu.value, cpu.unit.takeIf { it.isNotEmpty() }, ink, ink2)
         Spacer(Modifier.height(10.dp))
         SayLines(uiText(cpu.detail), ink, uiText(cpu.detail2).takeIf { it.isNotEmpty() }, ink2)
     }
@@ -538,7 +523,7 @@ private fun DiskTile(
     TileCard(modifier, onClick, uiText(disk.a11YLabel), onClickLabel = copy(UiMessages.machineStatusAgentUsage())) {
         Kick(Lucide.HardDrive, copy(UiMessages.machineStatusDisk()), ink2)
         Spacer(Modifier.height(6.dp))
-        LargeFigure(disk.valueText.ifEmpty { "—" }, disk.value, diskUnit, ink, if (dim) p.ink3 else if (bad) p.red else ink2)
+        LargeFigure(disk.valueText, disk.value, diskUnit, ink, if (dim) p.ink3 else if (bad) p.red else ink2)
         Spacer(Modifier.height(10.dp))
         if (disk.hasUsedFraction) {
             Box(Modifier.alpha(if (dim) .5f else 1f)) { DiskBar(disk.usedFraction.toFloat(), disk.state) }
@@ -732,7 +717,7 @@ fun MachineStatusContent(
                     Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                uiText(view.unavailableTitle).ifEmpty { copy(UiMessages.machineStatusUnavailable()) },
+                                uiText(view.unavailableTitle),
                                 style = T.s17,
                                 color = p.ink2,
                                 textAlign = TextAlign.Center,
@@ -805,39 +790,18 @@ fun MachineStatusContent(
 fun MachineStatusScreen(id: String) {
     val remote = LocalRemote.current
     val nav = LocalNav.current
-    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val initialView = remember(remote, id) { remote.coreHost.snapshotMachineStatusView(id) }
     val rawView by remote.machineStatusView.collectAsState()
     val view = if (rawView.machineId == id) rawView else initialView
     var main by remember { mutableStateOf(StatusMetric.CPU) }
-    var visible by remember(owner) {
-        mutableStateOf(owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
-    }
+    var visible by remember { mutableStateOf(false) }
     val watcherId = remember(remote, id) { UUID.randomUUID().toString() }
 
-    DisposableEffect(remote, id, owner) {
-        val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
-            when (ev) {
-                androidx.lifecycle.Lifecycle.Event.ON_START -> {
-                    visible = true
-                    remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
-                }
-                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
-                    visible = false
-                    remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
-                }
-                else -> {}
-            }
-        }
-        owner.lifecycle.addObserver(obs)
-        val started = owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-        visible = started
-        if (started) {
-            remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
-        }
-        onDispose {
+    androidx.lifecycle.compose.LifecycleStartEffect(remote, id) {
+        visible = true
+        remote.coreHost.watchMachineStatus(watcherId, id, true, MachinePollMode.MACHINE_POLL_MODE_LIVE)
+        onStopOrDispose {
             visible = false
-            owner.lifecycle.removeObserver(obs)
             remote.coreHost.watchMachineStatus(watcherId, id, false, MachinePollMode.MACHINE_POLL_MODE_LIVE)
         }
     }

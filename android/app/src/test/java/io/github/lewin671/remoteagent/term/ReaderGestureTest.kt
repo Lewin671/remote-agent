@@ -40,18 +40,6 @@ class ReaderGestureTest {
         assertEquals(0, maxPanPx(1080, gridWidthPx(60, cellWidth)))
     }
 
-    @Test fun theGridStartsAtTheLeftEdgeAndPansToTheRightEdge() {
-        val viewportWidthPx = 1080
-        val cols = 165
-        val cellWidth = 9.9f
-        val maxOffset = maxPanPx(viewportWidthPx, gridWidthPx(cols, cellWidth))
-        // At offset 0 column 0 is at the viewport's left edge (the grid is start-aligned, not
-        // centered, so nothing is hidden off the left).
-        assertEquals(0, gridColumnX(0, 0, cellWidth))
-        // At the maximum offset the grid's right edge (past the last column) is at the right edge.
-        assertEquals(viewportWidthPx, gridColumnX(cols, maxOffset, cellWidth))
-    }
-
     @Test fun aLongPressOrAFittedGridKeepsTheDragForSelection() {
         val timeout = 400L
         // A horizontal drag with somewhere to pan, started before a long press: ours to pan.

@@ -393,19 +393,20 @@ internal fun sharedFileNameMaxLines(fontScale: Float): Int =
     if (fontScale <= SharedFileNameOneLineMaxFontScale) 1 else 2
 
 @Composable
-private fun MiddleEllipsizedFileName(
+internal fun MiddleEllipsizedFileName(
     name: String,
     head: String,
     tail: String,
     color: Color,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    style: TextStyle = T.s15b.copy(lineHeight = 20.sp, letterSpacing = (-0.1).sp),
+    maxLines: Int = sharedFileNameMaxLines(LocalDensity.current.fontScale),
+    overflow: TextOverflow = TextOverflow.Ellipsis,
+    contentAlignment: Alignment = Alignment.TopStart,
+    contentDescription: String? = null,
 ) {
-    val style = T.s15b.copy(
-        lineHeight = 20.sp,
-        letterSpacing = (-0.1).sp,
-    )
-    val maxLines = sharedFileNameMaxLines(LocalDensity.current.fontScale)
     val textMeasurer = rememberTextMeasurer()
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier, contentAlignment = contentAlignment) {
         val maxWidthPx = constraints.maxWidth
         val display = remember(name, head, tail, style, maxWidthPx, maxLines) {
             fitMiddleEllipsizedName(name, head, tail, style, maxWidthPx, maxLines, textMeasurer)
@@ -416,7 +417,8 @@ private fun MiddleEllipsizedFileName(
             color = color,
             maxLines = maxLines,
             softWrap = maxLines > 1,
-            overflow = TextOverflow.Ellipsis,
+            overflow = overflow,
+            modifier = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier,
         )
     }
 }

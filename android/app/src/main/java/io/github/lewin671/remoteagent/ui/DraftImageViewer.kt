@@ -62,17 +62,11 @@ internal fun DraftImageViewer(
             picture = { index -> key(images[index].itemId) { DraftViewerPage(images[index]) } },
             info = { index ->
                 val img = images[index]
-                val header = if (img.hasPositionA11Y()) uiText(img.positionA11Y)
-                else if (img.hasPositionText()) uiText(img.positionText)
-                else ""
+                val header = uiText(img.positionA11Y).ifEmpty { uiText(img.positionText) }
                 if (header.isNotEmpty()) {
                     Text(header, color = Color.White, style = T.s15b)
                 }
-                val status = when {
-                    img.hasProblem() && img.problem.hasMessage() -> uiText(img.problem.message)
-                    img.hasStatusText() -> uiText(img.statusText)
-                    else -> ""
-                }
+                val status = uiText(img.problem.message).ifEmpty { uiText(img.statusText) }
                 if (status.isNotEmpty()) {
                     Text(status, color = Color.White, style = T.s15)
                 }

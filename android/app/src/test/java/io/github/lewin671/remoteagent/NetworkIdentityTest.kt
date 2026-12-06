@@ -18,7 +18,7 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 class NetworkIdentityTest {
     @Test fun addressRouteAndCapabilityChangesAreNotHiddenByTheSameHandle() {
         fun snapshot(address: String = "192.0.2.1/24", route: String = "default", caps: List<Int> = listOf(1, 2)) =
-            networkIdentity(7, "wlan0", listOf(address), listOf(route), listOf("192.0.2.53"), listOf(1), caps)
+            networkSnapshot(true, 7, "wlan0", listOf(address), listOf(route), listOf("192.0.2.53"), listOf(1), caps).signature
         assertEquals(snapshot(), snapshot(caps = listOf(2, 1)))
         assertNotEquals(snapshot(), snapshot(address = "192.0.2.2/24"))
         assertNotEquals(snapshot(), snapshot(route = "another-default"))
@@ -46,13 +46,14 @@ class NetworkIdentityTest {
         }
         assertEquals(
             "NET_CAPABILITY_VALIDATED flicker must not change networkIdentity",
-            networkIdentity(null, props, unvalidated),
-            networkIdentity(null, props, validated),
+            networkSnapshot(null, props, unvalidated).signature,
+            networkSnapshot(null, props, validated).signature,
         )
     }
 
     @Test fun ipv6PrivacyRotationAndLinkLocalChurnDoNotChangeNetworkIdentity() {
-        val initial = networkIdentity(
+        val initial = networkSnapshot(
+            available = true,
             handle = 7L,
             name = "wlan0",
             addresses = listOf(
@@ -64,8 +65,9 @@ class NetworkIdentityTest {
             dns = listOf("192.0.2.53"),
             transports = listOf(NetworkCapabilities.TRANSPORT_WIFI),
             capabilities = listOf(NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_NOT_VPN),
-        )
-        val rotated = networkIdentity(
+        ).signature
+        val rotated = networkSnapshot(
+            available = true,
             handle = 7L,
             name = "wlan0",
             addresses = listOf(
@@ -78,8 +80,9 @@ class NetworkIdentityTest {
             dns = listOf("192.0.2.53"),
             transports = listOf(NetworkCapabilities.TRANSPORT_WIFI),
             capabilities = listOf(NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_NOT_VPN),
-        )
-        val differentPrefix = networkIdentity(
+        ).signature
+        val differentPrefix = networkSnapshot(
+            available = true,
             handle = 7L,
             name = "wlan0",
             addresses = listOf(
@@ -90,7 +93,7 @@ class NetworkIdentityTest {
             dns = listOf("192.0.2.53"),
             transports = listOf(NetworkCapabilities.TRANSPORT_WIFI),
             capabilities = listOf(NetworkCapabilities.NET_CAPABILITY_INTERNET, NetworkCapabilities.NET_CAPABILITY_NOT_VPN),
-        )
+        ).signature
         assertEquals("IPv6 privacy rotation and link-local churn must keep same identity", initial, rotated)
         assertNotEquals("Different IPv6 prefix must change identity", initial, differentPrefix)
     }
@@ -112,7 +115,7 @@ class NetworkIdentityTest {
                 removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             }
         }
-        assertNotEquals(networkIdentity(null, props, withoutVpn), networkIdentity(null, props, withVpn))
+        assertNotEquals(networkSnapshot(null, props, withoutVpn).signature, networkSnapshot(null, props, withVpn).signature)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

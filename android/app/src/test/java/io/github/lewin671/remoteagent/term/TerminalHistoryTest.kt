@@ -2,17 +2,11 @@ package io.github.lewin671.remoteagent.term
 
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryEventKind
-import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
 import io.github.lewin671.remoteagent.core.proto.TerminalHistorySendRequestEffect
-import io.github.lewin671.remoteagent.core.proto.TerminalHistoryStatus
-import io.github.lewin671.remoteagent.core.proto.TerminalRunWidth
-import io.github.lewin671.remoteagent.core.proto.TerminalSgrColorKind
-import io.github.lewin671.remoteagent.proto.TerminalHistoryErrorCode
 import io.github.lewin671.remoteagent.proto.TerminalHistoryPage
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -22,10 +16,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicReference
+import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
+import io.github.lewin671.remoteagent.core.proto.TerminalHistoryStatus
+import io.github.lewin671.remoteagent.core.proto.TerminalRunWidth
+import io.github.lewin671.remoteagent.core.proto.TerminalSgrColorKind
+import io.github.lewin671.remoteagent.proto.TerminalHistoryErrorCode
+import kotlinx.coroutines.test.advanceTimeBy
 
 /**
- * Integration tests verifying Android's CoreHost <-> clientcore terminal history
- * paging state machine, SGR parsing, immutable PagedList updates, and timeout/error handling.
+ * Shell integration tests verifying Android's [TerminalHistoryState] PagedList identity
+ * preservation and [CoreHost.sendTerminalHistory] `onProcessed` ordering.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TerminalHistoryTest {
@@ -56,39 +56,14 @@ class TerminalHistoryTest {
         }
     }
 
-    @Test fun emptyCaptureDoesNotEnterReader() = withCoreHistory { host, state, requests ->
+    @Test fun pagedListPreservesPriorItemIdentityAcrossAppends() = withCoreHistory { host, state, requests ->
         host.sendTerminalHistory("term-test-1", TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_OPEN)
         runCurrent()
-        assertEquals(1, requests.size)
-        assertEquals(TerminalHistoryPhase.TERMINAL_HISTORY_PHASE_OPENING, state.get().phase)
-
-        host.sendTerminalHistory(
-            "term-test-1",
-            TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_PAGE_RECEIVED,
-            TerminalHistoryPage.newBuilder().setRequestId(requests[0].requestId).build().toByteArray(),
-        )
-        runCurrent()
-        assertFalse(state.get().visible)
-        assertFalse(state.get().entered)
-        assertTrue(state.get().items.isEmpty())
-    }
-
-    @Test fun pagesAreParsedOnceOrderedBottomUpAndKeepPriorItemIdentity() = withCoreHistory { host, state, requests ->
-        host.sendTerminalHistory("term-test-1", TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_OPEN)
-        runCurrent()
-        val firstReq = requests.last()
-        assertEquals("", firstReq.cursor)
-
-        // Duplicate open while pending is ignored.
-        host.sendTerminalHistory("term-test-1", TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_OPEN)
-        runCurrent()
-        assertEquals(1, requests.size)
-
         host.sendTerminalHistory(
             "term-test-1",
             TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_PAGE_RECEIVED,
             TerminalHistoryPage.newBuilder()
-                .setRequestId(firstReq.requestId)
+                .setRequestId(requests.last().requestId)
                 .addLines("a")
                 .addLines("new \u001b[31m中文\u001b[0m")
                 .setNextCursor("capture:200")
@@ -96,47 +71,24 @@ class TerminalHistoryTest {
                 .toByteArray(),
         )
         runCurrent()
-
         val afterFirst = state.get()
-        assertTrue(afterFirst.entered)
-        assertTrue(afterFirst.canLoadEarlier)
-        assertEquals(8, afterFirst.maxCells)
         assertEquals(listOf("new 中文", "a"), plainLines(afterFirst))
-        val coloredRun = afterFirst.items[0].second.first { it.fgKind != TerminalSgrColorKind.TERMINAL_SGR_COLOR_KIND_DEFAULT }
-        assertEquals(TerminalSgrColorKind.TERMINAL_SGR_COLOR_KIND_PALETTE, coloredRun.fgKind)
-        assertEquals(1, coloredRun.fgValue)
-        assertEquals(TerminalRunWidth.TERMINAL_RUN_WIDTH_WIDE, coloredRun.width)
 
         host.sendTerminalHistory("term-test-1", TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_LOAD_EARLIER)
         runCurrent()
-        val secondReq = requests.last()
-        assertEquals("capture:200", secondReq.cursor)
-
         host.sendTerminalHistory(
             "term-test-1",
             TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_PAGE_RECEIVED,
             TerminalHistoryPage.newBuilder()
-                .setRequestId(secondReq.requestId)
+                .setRequestId(requests.last().requestId)
                 .addLines("1234567890")
                 .build()
                 .toByteArray(),
         )
         runCurrent()
-
         val afterSecond = state.get()
-        assertEquals(10, afterSecond.maxCells)
         assertEquals(listOf("new 中文", "a", "1234567890"), plainLines(afterSecond))
-        // PagedList preserves object identity of already-published rows.
         assertSame(afterFirst.items[0], afterSecond.items[0])
-        assertEquals(TerminalHistoryStatus.TERMINAL_HISTORY_STATUS_START, afterSecond.status)
-        assertEquals("terminal.history_start", afterSecond.statusText?.key)
-        assertFalse(afterSecond.canLoadEarlier)
-
-        // Close resets pages and ignores stale replies.
-        host.sendTerminalHistory("term-test-1", TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_CLOSE)
-        runCurrent()
-        assertFalse(state.get().visible)
-        assertTrue(state.get().items.isEmpty())
     }
 
     @Test fun timeoutRetryExpiredAndDisconnectFollowUnifiedCoreRules() = withCoreHistory { host, state, requests ->
@@ -218,7 +170,6 @@ class TerminalHistoryTest {
         assertEquals("terminal.history_closed", state.get().statusText?.key)
         assertEquals(listOf("here"), plainLines(state.get()))
     }
-
     @Test fun closeOnProcessedRunsAfterCoreClearsVisibleState() = withCoreHistory { host, state, requests ->
         host.sendTerminalHistory("term-test-1", TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_OPEN)
         runCurrent()

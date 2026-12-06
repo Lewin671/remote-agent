@@ -12,14 +12,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -525,58 +523,27 @@ fun StatusChart(
     val currentNowMs by rememberUpdatedState(nowMs)
 
     val timeline = remember { ChartTimeline() }
+    fun stepTimeline(movingNow: Boolean): Double = timeline.advance(
+        nowMs = currentNowMs(),
+        firstMs = currentFirstMs,
+        latestMs = currentLatestMs,
+        moving = movingNow,
+        playbackOffsetMs = currentPlaybackOffsetMs,
+    )
     var displayEndMs by remember {
-        mutableDoubleStateOf(
-            if (liveMoving) {
-                timeline.advance(
-                    nowMs = nowMs(),
-                    firstMs = firstMs,
-                    latestMs = latestMs,
-                    moving = true,
-                    playbackOffsetMs = playbackOffsetMs,
-                )
-            } else {
-                Double.NaN
-            },
-        )
+        mutableDoubleStateOf(if (liveMoving) stepTimeline(movingNow = true) else Double.NaN)
     }
 
     LaunchedEffect(liveMoving) {
         if (!liveMoving) {
-            timeline.advance(
-                nowMs = currentNowMs(),
-                firstMs = currentFirstMs,
-                latestMs = currentLatestMs,
-                moving = false,
-                playbackOffsetMs = currentPlaybackOffsetMs,
-            )
+            stepTimeline(movingNow = false)
             displayEndMs = Double.NaN
             return@LaunchedEffect
         }
-        displayEndMs = timeline.advance(
-            nowMs = currentNowMs(),
-            firstMs = currentFirstMs,
-            latestMs = currentLatestMs,
-            moving = true,
-            playbackOffsetMs = currentPlaybackOffsetMs,
-        )
+        displayEndMs = stepTimeline(movingNow = true)
         while (true) {
-            withFrameNanos {
-                displayEndMs = timeline.advance(
-                    nowMs = currentNowMs(),
-                    firstMs = currentFirstMs,
-                    latestMs = currentLatestMs,
-                    moving = true,
-                    playbackOffsetMs = currentPlaybackOffsetMs,
-                )
-            }
+            withFrameNanos { displayEndMs = stepTimeline(movingNow = true) }
         }
-    }
-
-    fun fallbackAlignedEndMs(now: Long, first: Long, latest: Long, offset: Long?): Double {
-        if (latest <= 0L) return 0.0
-        val target = if (offset != null) (now - offset).toDouble() else (latest - FALLBACK_PLAYBACK_OFFSET_MS).toDouble()
-        return target.coerceAtLeast(first.toDouble()).coerceAtMost(latest.toDouble())
     }
 
     val hairline = if (p.dark) Color(0x1FFFFFFF) else Color(0x17000000)
@@ -586,7 +553,11 @@ fun StatusChart(
         when {
             !currentLiveMoving -> currentLatestMs.toDouble()
             !displayEndMs.isNaN() -> displayEndMs
-            else -> fallbackAlignedEndMs(currentNowMs(), currentFirstMs, currentLatestMs, currentPlaybackOffsetMs)
+            currentLatestMs <= 0L -> 0.0
+            else -> {
+                val target = currentPlaybackOffsetMs?.let { currentNowMs() - it } ?: (currentLatestMs - FALLBACK_PLAYBACK_OFFSET_MS)
+                target.toDouble().coerceIn(currentFirstMs.toDouble(), currentLatestMs.toDouble())
+            }
         }
     }
 
@@ -629,11 +600,7 @@ fun StatusChart(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             if (points.isEmpty()) return@Canvas
-            val endMs = when {
-                !liveMoving -> latestMs.toDouble()
-                !displayEndMs.isNaN() -> displayEndMs
-                else -> fallbackAlignedEndMs(nowMs(), firstMs, latestMs, playbackOffsetMs)
-            }
+            val endMs = currentEndMs()
             val padY = 5.dp.toPx()
             val h = (size.height - padY * 2f).coerceAtLeast(1f)
             val plotWidth = (size.width - 5.dp.toPx()).coerceAtLeast(1f)

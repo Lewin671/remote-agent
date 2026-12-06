@@ -28,16 +28,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.CliVersionView
-import io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
 import io.github.lewin671.remoteagent.proto.Agent
-import io.github.lewin671.remoteagent.proto.ApprovalMode
-
-internal fun effectiveDefaultsFor(cli: CliVersionView, vm: MachineSettingsViewModel): MachineAgentDefaultsView? = when {
-    cli.hasDefaults() -> cli.defaults
-    vm.hasAgentDefaults() && (vm.agentDefaults.agent == cli.agent || vm.cliVersionsCount == 1) -> vm.agentDefaults
-    else -> null
-}
 
 @Composable
 internal fun CliSettingsSheet(
@@ -58,11 +50,7 @@ internal fun CliSettingsSheet(
     val locked = cli.lockedLastEnabled
     val toggleInteractive = vm.cliSwitchesEditable && !locked && !cli.saving && onToggleAgent != null
     val verText = cli.version.ifEmpty { copy(UiMessages.settingsAndroidUnknown()) }
-    val unverifiedWord = uiText(cli.unverifiedLabel)
-        .ifEmpty { copy(UiMessages.settingsCliUnverifiedShort()) }
-        .trimEnd()
-        .removeSuffix("·")
-        .trimEnd()
+    val unverifiedWord = copy(UiMessages.settingsCliUnverifiedShort())
 
     AdaptiveSheet(onClose = onClose) {
         SheetHead(cli.name, copy(UiMessages.commonDone()), onClose)
@@ -157,7 +145,7 @@ internal fun CliSettingsSheet(
             Hint(copy(UiMessages.settingsVersionUnverifiedRunRemoteAgentDoctorOnThisComputer()))
         }
 
-        val d = effectiveDefaultsFor(cli, vm)
+        val d = cli.takeIf { it.hasDefaults() }?.defaults
         if (!cli.enabled) {
             Hint(copy(UiMessages.settingsCliDisabledExplanation()))
         } else if (d != null) {
@@ -170,7 +158,7 @@ internal fun CliSettingsSheet(
                 ?: d.selectedEffort.ifEmpty { copy(UiMessages.modelsDefault()) }
             val selectedMode = d.modeChoicesList.firstOrNull { it.selected }
             val modeLabel = selectedMode?.let { uiText(it.label) }.orEmpty()
-            val modeDanger = d.selectedMode == ApprovalMode.APPROVAL_MODE_FULL_ACCESS || selectedMode?.danger == true
+            val modeDanger = selectedMode?.danger == true
 
             SheetList {
                 GRow(

@@ -6,15 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -22,13 +21,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.DiskReminderView
+import io.github.lewin671.remoteagent.core.proto.DraftAppendTextAction
+import io.github.lewin671.remoteagent.core.proto.DraftScope
+import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
+import io.github.lewin671.remoteagent.core.proto.MediaEvent
 
 /*
  * The other places 电脑状态 and 磁盘保护 show (ui-spec B1, B3, B4): the cards at the top of the home, the card that
@@ -76,7 +79,7 @@ fun DiskFullCard(onUsage: () -> Unit, onRetry: (() -> Unit)?, modifier: Modifier
             Text(copy(UiMessages.machineStatusDiskFull()), style = ts(17.sp, FontWeight.SemiBold), color = p.ink)
             Text(copy(UiMessages.machineStatusLaunchFailedBody()), style = ts(15.sp, lineHeight = 1.45f), color = p.ink2, modifier = Modifier.padding(top = 3.dp, bottom = 14.dp))
         }
-        Box(Modifier.fillMaxWidth().height1().background(p.sep))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
         Row(Modifier.fillMaxWidth().heightIn(min = 46.dp)) {
             Box(Modifier.weight(1f).heightIn(min = 46.dp).clickable(role = Role.Button, onClick = onUsage).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 Text(copy(UiMessages.machineStatusViewUsage()), style = ts(17.sp), color = p.blue, textAlign = TextAlign.Center)
@@ -90,8 +93,6 @@ fun DiskFullCard(onUsage: () -> Unit, onRetry: (() -> Unit)?, modifier: Modifier
         }
     }
 }
-
-private fun Modifier.height1(): Modifier = this.then(Modifier.heightIn(min = 0.5.dp, max = 0.5.dp))
 
 /** The words of 让 Agent 帮我清理 for a computer with no project to start in yet, until the chooser's next new session. */
 object CleanupDraft {
@@ -107,12 +108,13 @@ object CleanupDraft {
     fun clear() { pending = null }
 }
 
-/** Appends a cleanup prompt to existing draft text without duplicating it. */
-internal fun cleanupDraftText(existing: String, prompt: String): String {
-    val trimmed = existing.trimEnd()
-    return when {
-        trimmed.isEmpty() -> prompt
-        trimmed == prompt || trimmed.endsWith("\n\n$prompt") -> trimmed
-        else -> "$trimmed\n\n$prompt"
-    }
+/** Dispatches Core's DraftAppendTextAction so pending disk draft loads are preserved and deduplicated. */
+internal fun Remote.appendDraftText(scope: DraftScope, machineId: String, text: String) {
+    coreHost.dispatch(
+        CoreEvent.newBuilder().setMedia(
+            MediaEvent.newBuilder().setDraftAppendText(
+                DraftAppendTextAction.newBuilder().setScope(scope).setMachineId(machineId).setText(text),
+            ),
+        ).build(),
+    )
 }

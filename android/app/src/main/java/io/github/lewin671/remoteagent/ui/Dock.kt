@@ -57,7 +57,6 @@ import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionPlanChoiceOptionView
-import io.github.lewin671.remoteagent.core.proto.SessionQuestionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.proto.PlanChoice
 
@@ -173,25 +172,26 @@ internal fun SessionDock(
         uiText(dock.externalResolution.text)
     } else ""
 
+    if (externalText.isNotEmpty()) {
+        DockShell {
+            DarkCardLine(externalText, "")
+        }
+    }
     if (!dock.hasItem) {
         DisposableEffect(Unit) {
             onOpenChange(false)
             onDenyingChange(false)
             onDispose { }
         }
-        if (externalText.isNotEmpty()) {
-            DockShell {
-                DarkCardLine(externalText, "")
-            }
-        }
         return
     }
-    if (externalText.isNotEmpty()) {
-        DockShell {
-            DarkCardLine(externalText, "")
+    val sid = vm.sessionId
+    if (dock.kind != SessionDockKind.SESSION_DOCK_KIND_APPROVAL) {
+        DisposableEffect(dock.kind) {
+            onDenyingChange(false)
+            onDispose {}
         }
     }
-    val sid = vm.sessionId
     when (dock.kind) {
         SessionDockKind.SESSION_DOCK_KIND_APPROVAL -> ApprovalDock(
             sid = sid,
@@ -200,27 +200,12 @@ internal fun SessionDock(
             onOpenChange = onOpenChange,
             onFull = onApproval,
         )
-        SessionDockKind.SESSION_DOCK_KIND_QUESTION -> {
-            DisposableEffect(Unit) {
-                onDenyingChange(false)
-                onDispose {}
-            }
+        SessionDockKind.SESSION_DOCK_KIND_QUESTION ->
             QuestionDock(sid, vm, onTerminal, onQuestion, onOpenChange = onOpenChange)
-        }
-        SessionDockKind.SESSION_DOCK_KIND_PLAN -> {
-            DisposableEffect(Unit) {
-                onDenyingChange(false)
-                onDispose {}
-            }
+        SessionDockKind.SESSION_DOCK_KIND_PLAN ->
             PlanDock(sid = sid, vm = vm, onOpenChange = onOpenChange, onFull = onPlan)
-        }
-        SessionDockKind.SESSION_DOCK_KIND_TERMINAL_POPUP -> {
-            DisposableEffect(Unit) {
-                onDenyingChange(false)
-                onDispose {}
-            }
+        SessionDockKind.SESSION_DOCK_KIND_TERMINAL_POPUP ->
             PopupDock(sid, dock, onTerminal, onOpenChange = onOpenChange)
-        }
         else -> {}
     }
 }
@@ -289,9 +274,9 @@ private fun PendingCoreDock(
 }
 
 @Composable
-fun ApprovalContent(a: SessionApprovalDockView) {
+fun ApprovalContent(a: SessionApprovalDockView, maxLines: Int = Int.MAX_VALUE) {
     val body = a.body.trim().ifEmpty { a.commandPreview.trim() }
-    if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp))
+    if (body.isNotEmpty()) CommandBlock(body, Modifier.padding(top = 14.dp), maxLines = maxLines)
     if (a.bodyTruncated) Text(uiText(UiMessages.approvalTruncated()), style = T.s13, color = CardColors.red, modifier = Modifier.padding(top = 8.dp))
     if (a.description.isNotEmpty()) {
         Text(a.description.trim(), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
@@ -311,11 +296,10 @@ internal fun ApprovalDock(
     val dock = vm.dock
     val a = dock.approval
     if (dock.isSkeleton || a.isSkeleton) return DockSkeleton()
-    val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false, skeleton = a.isSkeleton)
+    val d = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
     val t = now(15_000)
     val locked = vm.header.computerUnlinked || (dock.deadlineMs > 0 && t >= dock.deadlineMs)
     val denying = a.denyingOpen
-    var expandFull by rememberSaveable(a.approvalId) { mutableStateOf(false) }
     var dockOpen by remember { mutableStateOf(true) }
     val scrollState = rememberScrollState()
     var seenBottom by rememberSaveable(a.approvalId) { mutableStateOf(false) }
@@ -348,14 +332,7 @@ internal fun ApprovalDock(
                 onOpenChange(it)
             },
             onScrollMeasured = { scrollMeasured = true },
-            body = {
-                val shown = a.body.trim().ifEmpty { a.commandPreview.trim() }
-                if (shown.isNotEmpty()) {
-                    CommandBlock(shown, Modifier.padding(top = 14.dp), maxLines = if (expandFull || denying) Int.MAX_VALUE else CARD_LINES)
-                }
-                if (a.bodyTruncated) Text(copy(UiMessages.approvalTruncated()), style = T.s13, color = CardColors.red, modifier = Modifier.padding(top = 8.dp))
-                if (a.description.isNotEmpty()) Text(a.description.trim(), style = T.s15, color = CardColors.text2, modifier = Modifier.padding(top = 12.dp))
-            },
+            body = { ApprovalContent(a, maxLines = if (denying) Int.MAX_VALUE else CARD_LINES) },
         ) {
             ApprovalButtons(
                 approvalId = a.approvalId,
@@ -366,7 +343,7 @@ internal fun ApprovalDock(
                 truncated = a.bodyTruncated,
                 always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel).ifEmpty { copy(UiMessages.approvalAlwaysAllow()) },
-                denyPlaceholder = uiText(a.denyReasonPlaceholder).ifEmpty { copy(UiMessages.approvalReasonPlaceholder()) },
+                denyPlaceholder = uiText(a.denyReasonPlaceholder),
                 scrollToBottomNeeded = !denying && scrollState.maxValue > 0 && !seenBottom,
                 onScrollToBottom = { scope.launch { scrollState.animateScrollTo(scrollState.maxValue) } },
             )
@@ -482,14 +459,9 @@ internal fun QuestionBody(
         }
     }
     if (part != 1) {
-        val n = pickedMulti.size
         if (cur.multiSelect) {
-            val btnLabel = if (q.hasSubmitButtonLabel()) uiText(q.submitButtonLabel)
-            else if (busy) copy(UiMessages.dockSubmitting())
-            else if (n == 0) copy(UiMessages.dockSelectThenSubmit())
-            else copy(UiMessages.dockSubmitSelected(count = n))
             CardButton(
-                btnLabel,
+                uiText(q.submitButtonLabel),
                 { remote.answerQuestion(sid, q.questionId, optionNums = pickedMulti) },
                 Modifier.fillMaxWidth().padding(top = 16.dp),
                 primary = true,
@@ -505,7 +477,7 @@ internal fun QuestionBody(
             )
         }
         Row(Modifier.fillMaxWidth().padding(top = if (cur.multiSelect) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (cur.multiSelect && n > 0) copy(UiMessages.dockSelected(count = n)) else copy(UiMessages.dockNoneFit()), style = T.s13, color = CardColors.text2)
+            Text(if (cur.multiSelect && pickedMulti.isNotEmpty()) copy(UiMessages.dockSelected(count = pickedMulti.size)) else copy(UiMessages.dockNoneFit()), style = T.s13, color = CardColors.text2)
             CardLink(copy(UiMessages.dockOtherTerminal()), onTerminal)
         }
     }

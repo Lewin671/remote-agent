@@ -159,7 +159,7 @@ class ProjectTest {
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
-                    RemoveProjectConfirm(key = "/work/raw-key", onDismiss = {}, projectName = "Core Display Name") {}
+                    RemoveProjectConfirm(projectName = "Core Display Name", onDismiss = {}) {}
                 }
             }
         }

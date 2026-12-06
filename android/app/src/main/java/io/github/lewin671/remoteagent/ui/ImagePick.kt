@@ -305,9 +305,9 @@ internal fun AttachmentDraftStrip(
         return
     }
 
-    val coreNotice = if (draft.hasNotice()) uiText(draft.notice).ifEmpty { null } else null
-    val storageErr = if (draft.hasStorageError()) uiText(draft.storageError).ifEmpty { null } else null
-    val summaryLine = if (draft.hasFailureSummary()) uiText(draft.failureSummary).ifEmpty { null } else null
+    val coreNotice = uiText(draft.notice).ifEmpty { null }
+    val storageErr = uiText(draft.storageError).ifEmpty { null }
+    val summaryLine = uiText(draft.failureSummary).ifEmpty { null }
 
     val thumbs = draft.itemsList.filter { it.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE || it.isVideo }
     if (thumbs.isEmpty()) {
@@ -351,7 +351,7 @@ internal fun AttachmentDraftStrip(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val toggleEnabled = draft.canToggleOriginal
-                    val disabledReason = if (draft.hasOriginalToggleDisabledReason()) uiText(draft.originalToggleDisabledReason) else ""
+                    val disabledReason = uiText(draft.originalToggleDisabledReason)
                     Row(
                         Modifier
                             .heightIn(min = 44.dp)
@@ -375,11 +375,7 @@ internal fun AttachmentDraftStrip(
                                     CircleShape,
                                 ),
                         )
-                        val origTotal = if (draft.original && draft.hasOriginalTotalSizeText()) {
-                            uiText(draft.originalTotalSizeText)
-                        } else {
-                            ""
-                        }
+                        val origTotal = if (draft.original) uiText(draft.originalTotalSizeText) else ""
                         Text(
                             copy(UiMessages.imageAndroidOriginalMeta()) + origTotal,
                             style = T.s13,
@@ -387,7 +383,7 @@ internal fun AttachmentDraftStrip(
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    val countText = if (draft.hasImageCountText()) uiText(draft.imageCountText) else ""
+                    val countText = uiText(draft.imageCountText)
                     if (countText.isNotEmpty()) {
                         Text(countText, style = T.s13, color = p.ink2)
                     }
@@ -400,11 +396,9 @@ internal fun AttachmentDraftStrip(
             if (line != null) {
                 Text(line, style = T.s13, color = p.orangeInk, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
             }
-            if (draft.original && draft.imagesCount > 0 && draft.hasOriginalHint()) {
-                val hint = uiText(draft.originalHint)
-                if (hint.isNotEmpty()) {
-                    Text(hint, style = T.s13, color = p.ink2, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
-                }
+            val hint = if (draft.original && draft.imagesCount > 0) uiText(draft.originalHint) else ""
+            if (hint.isNotEmpty()) {
+                Text(hint, style = T.s13, color = p.ink2, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
             }
         }
     }
@@ -432,9 +426,9 @@ private fun DraftThumbCell(
     val copy = uiText()
     val p = pal
     val isImage = item.kind == AttachmentItemKind.ATTACHMENT_ITEM_KIND_IMAGE
-    val posA11y = if (item.hasPositionA11Y()) uiText(item.positionA11Y) else item.displayName
-    val statusWords = if (item.hasStatusText()) uiText(item.statusText) else ""
-    val removeA11y = if (item.hasRemoveA11Y()) uiText(item.removeA11Y) else copy(UiMessages.commonRemove())
+    val posA11y = uiText(item.positionA11Y).ifEmpty { item.displayName }
+    val statusWords = uiText(item.statusText)
+    val removeA11y = uiText(item.removeA11Y).ifEmpty { copy(UiMessages.commonRemove()) }
 
     // Reserve the upper/right half of the corner-centred remove target.
     Box(Modifier.width(86.dp).height(86.dp)) {
@@ -456,14 +450,7 @@ private fun DraftThumbCell(
                 VideoFrame(item)
             }
             when (item.state) {
-                AttachmentItemState.ATTACHMENT_ITEM_STATE_PREPARING -> {
-                    CircularProgressIndicator(
-                        Modifier.align(Alignment.Center).size(24.dp),
-                        color = Color.White,
-                        strokeWidth = 3.dp,
-                        trackColor = Color(0x59FFFFFF),
-                    )
-                }
+                AttachmentItemState.ATTACHMENT_ITEM_STATE_PREPARING,
                 AttachmentItemState.ATTACHMENT_ITEM_STATE_UPLOADING,
                 AttachmentItemState.ATTACHMENT_ITEM_STATE_WAITING_RECONNECT -> {
                     CircularProgressIndicator(
@@ -472,7 +459,7 @@ private fun DraftThumbCell(
                         strokeWidth = 3.dp,
                         trackColor = Color(0x59FFFFFF),
                     )
-                    if (original || !isImage) {
+                    if (item.state != AttachmentItemState.ATTACHMENT_ITEM_STATE_PREPARING && (original || !isImage)) {
                         Box(
                             Modifier
                                 .align(Alignment.BottomCenter)

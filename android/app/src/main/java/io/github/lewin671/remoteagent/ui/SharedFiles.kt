@@ -255,6 +255,60 @@ internal fun SharedFileHost(
         }
     }
 
+    fun saveWithPermission(toastMsg: io.github.lewin671.remoteagent.core.UiMessage, save: suspend () -> Result<Unit>) {
+        val runSave = {
+            scope.launch {
+                if (save().isSuccess) Toast.makeText(context, copy(toastMsg), Toast.LENGTH_SHORT).show()
+            }
+            Unit
+        }
+        if (needsStoragePermission(Build.VERSION.SDK_INT) &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+        ) {
+            liveHost.pendingSaveAction = runSave
+            liveHost.requestStoragePermission?.invoke()
+        } else {
+            runSave()
+        }
+    }
+
+    fun dispatchMenuAction(action: SharedFileMenuAction, item: SessionSharedFileItem, localFile: File?) {
+        val name = item.displayName
+        fun resolveLocal(): File? {
+            val found = localFile?.takeIf { it.isFile }
+                ?: manager.localFileIfDownloaded(sessionId, item.fileId, name)
+            if (found == null) manager.reportLocalMissing(sessionId, item.fileId)
+            return found
+        }
+        when (action) {
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DOWNLOAD,
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_RESUME,
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_RETRY -> liveHost.startDownload(item)
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_PAUSE -> manager.pause(sessionId, item.fileId)
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_CANCEL_DOWNLOAD -> manager.cancel(sessionId, item.fileId)
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE_TO_ALBUM -> {
+                val local = resolveLocal() ?: return
+                saveWithPermission(UiMessages.sharedFileToastSavedToAlbum()) { manager.saveToAlbum(local, item.kind, name) }
+            }
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE -> {
+                val local = resolveLocal() ?: return
+                saveWithPermission(UiMessages.sharedFileToastSavedToDownloads()) { manager.saveToDownloads(local, name) }
+            }
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SHARE -> {
+                val local = resolveLocal() ?: return
+                manager.shareFile(context, local, name)
+            }
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_OPEN_WITH -> {
+                val local = resolveLocal() ?: return
+                if (!manager.openExternal(context, local, name)) {
+                    liveHost.unopenableTarget = SharedFilePreviewTarget(item, local)
+                }
+            }
+            SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DELETE_LOCAL -> manager.deleteLocal(sessionId, item.fileId)
+            else -> Unit
+        }
+    }
+
     CompositionLocalProvider(LocalSharedFileHost provides liveHost) {
         Box(modifier) {
             content()
@@ -272,19 +326,7 @@ internal fun SharedFileHost(
                     SharedFileContextMenuOverlay(
                         request = target.copy(item = freshItem),
                         onDismiss = { liveHost.menuTarget = null },
-                        onAction = { action ->
-                            handleMenuAction(
-                                action = action,
-                                item = freshItem,
-                                localFile = localFile,
-                                sessionId = sessionId,
-                                manager = manager,
-                                context = context,
-                                host = liveHost,
-                                scope = scope,
-                                copy = copy,
-                            )
-                        },
+                        onAction = { dispatchMenuAction(it, freshItem, localFile) },
                         onDisabledAction = { reason ->
                             if (reason.isNotEmpty()) Toast.makeText(context, reason, Toast.LENGTH_SHORT).show()
                         },
@@ -307,17 +349,14 @@ internal fun SharedFileHost(
     }
 
     liveHost.textPreview?.let { preview ->
-        val name = preview.item.displayName
         SharedFileTextViewerDialog(
-            fileName = name,
+            fileName = preview.item.displayName,
             nameHead = preview.item.nameHead,
             nameTail = preview.item.nameTail,
             text = preview.text,
             menuItems = viewerMenuItems(preview.item),
             onDismiss = { liveHost.textPreview = null },
-            onAction = { action ->
-                handleMenuAction(action, preview.item, preview.localFile, sessionId, manager, context, liveHost, scope, copy)
-            },
+            onAction = { dispatchMenuAction(it, preview.item, preview.localFile) },
         )
     }
 
@@ -336,9 +375,7 @@ internal fun SharedFileHost(
                     liveHost.unopenableTarget = preview
                 }
             },
-            onAction = { action ->
-                handleMenuAction(action, preview.item, preview.localFile, sessionId, manager, context, liveHost, scope, copy)
-            },
+            onAction = { dispatchMenuAction(it, preview.item, preview.localFile) },
         )
     }
 
@@ -350,13 +387,8 @@ internal fun SharedFileHost(
             ioDispatcher = manager.ioDispatcher,
             onDismiss = { liveHost.imagePreview = null },
             onSave = {
-                runWithStoragePermission(context, liveHost) {
-                    scope.launch {
-                        val res = manager.saveToAlbum(preview.localFile, SharedFileKind.SHARED_FILE_KIND_IMAGE, name)
-                        if (res.isSuccess) {
-                            Toast.makeText(context, copy(UiMessages.sharedFileToastSavedToAlbum()), Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                saveWithPermission(UiMessages.sharedFileToastSavedToAlbum()) {
+                    manager.saveToAlbum(preview.localFile, SharedFileKind.SHARED_FILE_KIND_IMAGE, name)
                 }
             },
             onShare = { manager.shareFile(context, preview.localFile, name) },
@@ -369,19 +401,7 @@ internal fun SharedFileHost(
             localFile = target.localFile,
             video = target.video,
             onDismiss = { liveHost.playerTarget = null },
-            onAction = { action ->
-                handleMenuAction(
-                    action = action,
-                    item = target.item,
-                    localFile = target.localFile,
-                    sessionId = sessionId,
-                    manager = manager,
-                    context = context,
-                    host = liveHost,
-                    scope = scope,
-                    copy = copy,
-                )
-            },
+            onAction = { dispatchMenuAction(it, target.item, target.localFile) },
             onDurationKnown = { dur ->
                 manager.reportDurationProbed(sessionId, target.item.fileId, dur)
             },
@@ -397,94 +417,11 @@ internal fun SharedFileHost(
             onDismiss = { liveHost.unopenableTarget = null },
             onConfirm = {
                 liveHost.unopenableTarget = null
-                runWithStoragePermission(context, liveHost) {
-                    scope.launch {
-                        val res = manager.saveToDownloads(target.localFile, name)
-                        if (res.isSuccess) {
-                            Toast.makeText(context, copy(UiMessages.sharedFileToastSavedToDownloads()), Toast.LENGTH_SHORT).show()
-                        }
-                    }
+                saveWithPermission(UiMessages.sharedFileToastSavedToDownloads()) {
+                    manager.saveToDownloads(target.localFile, name)
                 }
             },
         )
-    }
-}
-
-private fun runWithStoragePermission(
-    context: Context,
-    host: SharedFileHostState,
-    action: () -> Unit,
-) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
-    ) {
-        host.pendingSaveAction = action
-        host.requestStoragePermission?.invoke()
-    } else {
-        action()
-    }
-}
-
-private fun handleMenuAction(
-    action: SharedFileMenuAction,
-    item: SessionSharedFileItem,
-    localFile: File?,
-    sessionId: String,
-    manager: SharedFileManager,
-    context: Context,
-    host: SharedFileHostState,
-    scope: kotlinx.coroutines.CoroutineScope,
-    copy: (io.github.lewin671.remoteagent.core.UiMessage) -> String,
-) {
-    val name = item.displayName
-    fun resolveLocalOrReportMissing(): File? {
-        val found = localFile?.takeIf { it.isFile }
-            ?: manager.localFileIfDownloaded(sessionId, item.fileId, name)
-        if (found == null) {
-            manager.reportLocalMissing(sessionId, item.fileId)
-        }
-        return found
-    }
-    when (action) {
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DOWNLOAD,
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_RESUME,
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_RETRY -> host.startDownload(item)
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_PAUSE -> manager.pause(sessionId, item.fileId)
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_CANCEL_DOWNLOAD -> manager.cancel(sessionId, item.fileId)
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE_TO_ALBUM -> {
-            val local = resolveLocalOrReportMissing() ?: return
-            runWithStoragePermission(context, host) {
-                scope.launch {
-                    val res = manager.saveToAlbum(local, item.kind, name)
-                    if (res.isSuccess) {
-                        Toast.makeText(context, copy(UiMessages.sharedFileToastSavedToAlbum()), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        }
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SAVE -> {
-            val local = resolveLocalOrReportMissing() ?: return
-            runWithStoragePermission(context, host) {
-                scope.launch {
-                    val res = manager.saveToDownloads(local, name)
-                    if (res.isSuccess) {
-                        Toast.makeText(context, copy(UiMessages.sharedFileToastSavedToDownloads()), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        }
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SHARE -> {
-            val local = resolveLocalOrReportMissing() ?: return
-            manager.shareFile(context, local, name)
-        }
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_OPEN_WITH -> {
-            val local = resolveLocalOrReportMissing() ?: return
-            if (!manager.openExternal(context, local, name)) {
-                host.unopenableTarget = SharedFilePreviewTarget(item, local)
-            }
-        }
-        SharedFileMenuAction.SHARED_FILE_MENU_ACTION_DELETE_LOCAL -> manager.deleteLocal(sessionId, item.fileId)
-        else -> Unit
     }
 }
 

@@ -64,23 +64,19 @@ fun updateStep(state: UpdateState, copy: io.github.lewin671.remoteagent.core.Mes
 fun UpdateNotice(modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val copy = uiText()
     val app = RaApp.instance
-    val remote = LocalRemote.current
-    val settingsView by remote.settingsView.collectAsState()
     val state by Updater.state.collectAsState()
     val settings by app.prefs.settings.collectAsState(Settings())
     val release = state.release ?: return
-    if (!settingsView.update.hasUpdate && release.versionCode <= settings.skippedUpdate) return
     if (release.versionCode <= settings.skippedUpdate) return
-    val ver = settingsView.update.availableVersion.ifEmpty { release.version }
-    Notice(copy(UiMessages.settingsAndroidNewVersionValue1Available(ver)), modifier, action = copy(UiMessages.settingsAndroidUpdate()), onAction = onOpen)
+    Notice(copy(UiMessages.settingsAndroidNewVersionValue1Available(release.version)), modifier, action = copy(UiMessages.settingsAndroidUpdate()), onAction = onOpen)
 }
 
 /** How handing the download to the system went, when there is something to say about it. */
-enum class InstallNote(val text: String, val error: Boolean = false) {
-    PERMISSION(sessionText(UiMessages.settingsAndroidAllowRemoteAgentToInstallAppsInSystemSettingsThen())),
-    CANCELLED(sessionText(UiMessages.settingsAndroidInstallationDidNotFinishYouCanInstallAgain())),
-    FAILED(sessionText(UiMessages.settingsAndroidTheSystemCouldNotInstallThisPackage()), error = true),
-    NO_INSTALLER(sessionText(UiMessages.settingsAndroidCannotOpenTheSystemInstaller()), error = true),
+enum class InstallNote(val message: io.github.lewin671.remoteagent.core.UiMessage, val error: Boolean = false) {
+    PERMISSION(UiMessages.settingsAndroidAllowRemoteAgentToInstallAppsInSystemSettingsThen()),
+    CANCELLED(UiMessages.settingsAndroidInstallationDidNotFinishYouCanInstallAgain()),
+    FAILED(UiMessages.settingsAndroidTheSystemCouldNotInstallThisPackage(), error = true),
+    NO_INSTALLER(UiMessages.settingsAndroidCannotOpenTheSystemInstaller(), error = true),
 }
 
 /** 版本: the installed version, and the newer release when there is one, with what changed and the one step to take next. */
@@ -178,7 +174,7 @@ fun UpdateSheet(onClose: () -> Unit) {
         ReleaseNotes(release, app.versionName)
         val step = updateStep(state, copy = copy) ?: return@Sheet
         if (step.error.isNotEmpty()) Text(copy(UiMessages.settingsAndroidCouldNotDownloadValue1((step.error).toString())), style = T.s13, color = p.red, modifier = Modifier.padding(top = 10.dp))
-        shown?.let { Text(it.text, style = T.s13, color = if (it.error) p.red else p.orangeInk, modifier = Modifier.padding(top = 10.dp)) }
+        shown?.let { Text(copy(it.message), style = T.s13, color = if (it.error) p.red else p.orangeInk, modifier = Modifier.padding(top = 10.dp)) }
         PillButton(if (shown == InstallNote.PERMISSION) copy(UiMessages.settingsAndroidAllowInSettings()) else step.label, {
             if (Updater.checking.value.running) return@PillButton
             val s = Updater.state.value

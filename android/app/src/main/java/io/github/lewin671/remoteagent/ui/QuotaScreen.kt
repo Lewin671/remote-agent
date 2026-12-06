@@ -112,7 +112,7 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
         readable = true,
     ) {
         if (!view.found) {
-            PageNote(copy(UiMessages.settingsAndroidThisMachineHasBeenRemoved()))
+            PageNote(uiText(view.emptyText).ifEmpty { copy(UiMessages.settingsAndroidThisMachineHasBeenRemoved()) })
             return@PageScaffold
         }
         Column(Modifier.verticalScrollFaded()) {
@@ -201,9 +201,8 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                     }
                 }
             }
-            val footer = uiText(view.footerNote).ifEmpty { copy(UiMessages.settingsTimesAreShownInBeijingTimeQuotasBelongTo()) }
             Text(
-                footer,
+                uiText(view.footerNote),
                 style = T.s13,
                 color = p.ink2,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),

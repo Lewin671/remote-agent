@@ -1,14 +1,11 @@
 package io.github.lewin671.remoteagent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,47 +60,44 @@ fun LicensesPage(onBack: () -> Unit) {
     val p = pal
     val res = LocalContext.current.resources
     var open by remember { mutableStateOf<Int?>(null) }
-    CompositionLocalProvider(LocalOnSoft provides false) {
-        Column(Modifier.fillMaxSize().background(p.paper)) {
-            PageBar(copy(UiMessages.settingsAndroidOpenSourceLicenses()), onBack)
-            Column(Modifier.verticalScrollFaded()) {
-                for ((label, items) in
-                    listOf(
-                        copy(UiMessages.settingsAndroidFontsSilOpenFontLicense11()) to bundledFonts(copy),
-                        copy(UiMessages.settingsAndroidIconsIscLicense()) to bundledIcons(copy),
-                        copy(UiMessages.settingsAndroidCoreLibrariesBsd3Clause()) to bundledCoreLibraries(copy),
-                    )) {
-                    GLabel(label)
-                    Group(
-                        rows =
-                            items.map { (name, use, id) ->
-                                @Composable {
-                                    GRow(
-                                        name,
-                                        use,
-                                        onClick = { open = if (open == id) null else id },
-                                    )
-                                }
-                            },
-                    )
-                    // The text opens under the group its row is in.
-                    open
-                        ?.takeIf { id -> items.any { it.third == id } }
-                        ?.let { id ->
-                            val text =
-                                remember(id) {
-                                    res.openRawResource(id).bufferedReader().use { it.readText() }
-                                }
-                            Text(
-                                text,
-                                style = T.s12,
-                                color = p.ink,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                        }
-                }
-                Spacer(Modifier.height(24.dp))
+    PageScaffold(copy(UiMessages.settingsAndroidOpenSourceLicenses()), onBack = onBack) {
+        Column(Modifier.verticalScrollFaded()) {
+            for ((label, items) in
+                listOf(
+                    copy(UiMessages.settingsAndroidFontsSilOpenFontLicense11()) to bundledFonts(copy),
+                    copy(UiMessages.settingsAndroidIconsIscLicense()) to bundledIcons(copy),
+                    copy(UiMessages.settingsAndroidCoreLibrariesBsd3Clause()) to bundledCoreLibraries(copy),
+                )) {
+                GLabel(label)
+                Group(
+                    rows =
+                        items.map { (name, use, id) ->
+                            @Composable {
+                                GRow(
+                                    name,
+                                    use,
+                                    onClick = { open = if (open == id) null else id },
+                                )
+                            }
+                        },
+                )
+                // The text opens under the group its row is in.
+                open
+                    ?.takeIf { id -> items.any { it.third == id } }
+                    ?.let { id ->
+                        val text =
+                            remember(id) {
+                                res.openRawResource(id).bufferedReader().use { it.readText() }
+                            }
+                        Text(
+                            text,
+                            style = T.s12,
+                            color = p.ink,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                    }
             }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

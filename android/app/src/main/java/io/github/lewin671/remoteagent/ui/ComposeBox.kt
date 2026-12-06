@@ -70,11 +70,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.PopupPositionProvider
 
 /** Places a menu above the message box, at its left (the ＋ menu). */
-private class AboveProvider(private val gap: Int, private val right: Boolean) : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-        val x = if (right) anchorBounds.right - popupContentSize.width else anchorBounds.left
-        return IntOffset(x.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
-    }
+private class AboveProvider(private val gap: Int) : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
+        IntOffset(anchorBounds.left.coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0)), (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(0))
 }
 
 /**
@@ -157,9 +155,7 @@ fun ComposeBox(
                 if (interrupt) onInterrupt?.invoke() else onSend()
             }
             val send = @Composable {
-                Box(Modifier.onGloballyPositioned { menu.send = it.boundsInWindow() }) {
-                    SendButton(interrupt, on, sendLabel, triggerSend, demoted = demoted)
-                }
+                SendButton(interrupt, on, sendLabel, triggerSend, demoted = demoted)
             }
 
             val ime = WindowInsets.ime
@@ -518,7 +514,7 @@ private fun AttachButton(
         contentAlignment = Alignment.Center,
     ) {
         Ic(Lucide.Plus, 22.dp, p.ink)
-        if (open && onFile != null) ComposerMenuPopup(menu, AboveProvider(gap, right = false)) {
+        if (open && onFile != null) ComposerMenuPopup(menu, AboveProvider(gap)) {
             AttachMenu(onMedia = { menu.close(); onPlus() }, onFile = { menu.close(); onFile() }, fileMetadataNotice = fileMetadataNotice)
         }
     }

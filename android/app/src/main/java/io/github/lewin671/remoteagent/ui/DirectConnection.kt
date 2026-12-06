@@ -10,11 +10,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -23,18 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,8 +39,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.DisposableEffect
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ConnectionGroupStage
@@ -65,13 +55,6 @@ import java.util.Locale
  * Unified direct-connection sheet/dialog rendered strictly from Core's [ConnectionGroupView] and
  * [DirectDiagnosticsViewModel] inside [DeviceScreen] (phone modal sheet / wide tablet centered dialog).
  */
-private data class PlainDiagCheckRow(
-    val mark: MarkKind,
-    val label: String,
-    val detail: String?,
-    val status: String,
-)
-
 private enum class CopyFeedback { IDLE, OK, FAIL }
 
 @Composable
@@ -89,11 +72,10 @@ internal fun DirectConnectionSheet(
 ) {
     val copy = uiText()
     val p = pal
-    val supported = view.toggleVisible
     val statusText = uiText(view.statusText)
     val detailText = uiText(view.detailText)
     val metricText = uiText(view.metricText)
-    val footerText = uiText(view.footerText).ifEmpty { copy(UiMessages.transportFooter()) }
+    val footerText = uiText(view.footerText)
     val hideStatus = view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_OFFLINE ||
         (view.stage == ConnectionGroupStage.CONNECTION_GROUP_STAGE_DISABLED && detailText.isEmpty())
     val showStatus = !hideStatus && (statusText.isNotEmpty() || detailText.isNotEmpty() || metricText.isNotEmpty())
@@ -136,14 +118,10 @@ internal fun DirectConnectionSheet(
         }
     }
     LaunchedEffect(running, connected) {
-        if (prevRunning && !running && !connected) {
-            cooldown = true
-            delay(2000)
-            cooldown = false
-        }
+        if (prevRunning && !running && !connected) cooldown = true
         prevRunning = running
     }
-    LaunchedEffect(cooldown) {
+    LaunchedEffect(cooldown, running) {
         if (cooldown && !running) {
             delay(2000)
             cooldown = false
@@ -156,32 +134,12 @@ internal fun DirectConnectionSheet(
         }
     }
 
-    val title = if (matchingDiag) {
-        uiText(diagVm.titleText).ifEmpty { uiText(diagVm.verdictText) }
-    } else ""
-    val body = if (matchingDiag) {
-        uiText(diagVm.bodyText)
-    } else ""
-    val checks = if (matchingDiag && diagVm.checksList.isNotEmpty()) {
-        diagVm.checksList.map { c ->
-            val mark = when (c.mark) {
-                DiagCheckMark.DIAG_CHECK_MARK_ONLINE -> MarkKind.ONLINE
-                DiagCheckMark.DIAG_CHECK_MARK_RUN -> MarkKind.RUNNING
-                else -> MarkKind.OFF
-            }
-            PlainDiagCheckRow(
-                mark = mark,
-                label = uiText(c.labelText),
-                detail = uiText(c.detailText).takeIf { it.isNotEmpty() },
-                status = uiText(c.statusText),
-            )
-        }
-    } else {
-        emptyList()
-    }
+    val title = if (matchingDiag) uiText(diagVm.titleText).ifEmpty { uiText(diagVm.verdictText) } else ""
+    val body = if (matchingDiag) uiText(diagVm.bodyText) else ""
+    val checks = if (matchingDiag) diagVm.checksList else emptyList()
 
     val canRetryVm = !matchingDiag || diagVm.machineId.isEmpty() || (diagVm.supported && diagVm.canRetry)
-    val retryDisabled = running || cooldown || connected || peerOutdated || !supported || !canRetryVm
+    val retryDisabled = running || cooldown || connected || peerOutdated || !view.toggleVisible || !canRetryVm
     val diagLines = if (matchingDiag) diagVm.reportLinesList.map { uiText(it) } else emptyList()
     val reportPayload = remember(title, diagLines, computerName) {
         buildString {
@@ -202,15 +160,13 @@ internal fun DirectConnectionSheet(
         SheetHead(copy(UiMessages.transportDirect()), copy(UiMessages.commonDone()), onClose)
         SheetList {
             if (view.toggleVisible) {
-                Box(Modifier.alpha(if (supported) 1f else 0.4f)) {
-                    ToggleRow(
-                        copy(UiMessages.transportRowAllowDirect()),
-                        "",
-                        value = supported && view.toggleChecked,
-                        enabled = view.toggleEnabled,
-                        onChange = onToggle,
-                    )
-                }
+                ToggleRow(
+                    copy(UiMessages.transportRowAllowDirect()),
+                    "",
+                    value = view.toggleChecked,
+                    enabled = view.toggleEnabled,
+                    onChange = onToggle,
+                )
             }
             AnimatedVisibility(visible = showStatus, enter = enter, exit = exit) {
                 Box(if (view.toggleVisible) Modifier.topLine(p.sep, 18.dp) else Modifier) {
@@ -228,7 +184,13 @@ internal fun DirectConnectionSheet(
             }
             if (checks.isNotEmpty()) {
                 SheetList {
-                    checks.forEachIndexed { idx, row ->
+                    checks.forEachIndexed { idx, c ->
+                        val mark = when (c.mark) {
+                            DiagCheckMark.DIAG_CHECK_MARK_ONLINE -> MarkKind.ONLINE
+                            DiagCheckMark.DIAG_CHECK_MARK_RUN -> MarkKind.RUNNING
+                            else -> MarkKind.OFF
+                        }
+                        val detail = uiText(c.detailText)
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 50.dp)
                                 .then(if (idx > 0) Modifier.topLine(p.sep, 34.dp) else Modifier)
@@ -238,13 +200,13 @@ internal fun DirectConnectionSheet(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Box(Modifier.width(8.dp), contentAlignment = Alignment.Center) {
-                                StatusMark(row.mark, color = if (row.mark == MarkKind.ONLINE) p.green else if (row.mark == MarkKind.RUNNING) p.ink else p.faint)
+                                StatusMark(mark, color = if (mark == MarkKind.ONLINE) p.green else if (mark == MarkKind.RUNNING) p.ink else p.faint)
                             }
                             Column(Modifier.weight(1f)) {
-                                Text(row.label, style = T.s15, color = p.ink)
-                                if (!row.detail.isNullOrEmpty()) Text(row.detail, style = T.s13, color = p.ink2)
+                                Text(uiText(c.labelText), style = T.s15, color = p.ink)
+                                if (detail.isNotEmpty()) Text(detail, style = T.s13, color = p.ink2)
                             }
-                            Text(row.status, style = T.s13, color = p.ink2)
+                            Text(uiText(c.statusText), style = T.s13, color = p.ink2)
                         }
                     }
                 }

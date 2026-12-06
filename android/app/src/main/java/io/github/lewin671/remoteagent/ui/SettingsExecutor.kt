@@ -157,28 +157,16 @@ object SettingsExecutor {
                             null,
                             fg,
                         )
-                        if (outcome != null) {
-                            core.reportPushPrefsApplied(
-                                opId = eff.pushApplyOpId,
-                                ok = outcome.ok,
-                                supported = outcome.supported,
-                                permission = outcome.permission,
-                                pushState = outcome.pushState,
-                                errorDetail = "",
-                                retryable = outcome.retryable,
-                            )
-                        } else {
-                            val env = snapshotEnv(next)
-                            core.reportPushPrefsApplied(
-                                opId = eff.pushApplyOpId,
-                                ok = false,
-                                supported = env.supported,
-                                permission = env.permission,
-                                pushState = PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
-                                errorDetail = "",
-                                retryable = true,
-                            )
-                        }
+                        val env = if (outcome == null) snapshotEnv(next) else null
+                        core.reportPushPrefsApplied(
+                            opId = eff.pushApplyOpId,
+                            ok = outcome?.ok ?: false,
+                            supported = outcome?.supported ?: env!!.supported,
+                            permission = outcome?.permission ?: env!!.permission,
+                            pushState = outcome?.pushState ?: PushRegistrationState.PUSH_REGISTRATION_STATE_FAILED,
+                            errorDetail = "",
+                            retryable = outcome?.retryable ?: true,
+                        )
                     }
                 }
                 is PushWork.Sync -> {

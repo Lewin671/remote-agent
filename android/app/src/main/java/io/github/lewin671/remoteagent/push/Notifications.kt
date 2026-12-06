@@ -32,7 +32,6 @@ import com.google.firebase.messaging.RemoteMessage
 import io.github.lewin671.remoteagent.MainActivity
 import io.github.lewin671.remoteagent.R
 import io.github.lewin671.remoteagent.RaApp
-import io.github.lewin671.remoteagent.core.Remote
 import io.github.lewin671.remoteagent.core.coreTextToMessageText
 import io.github.lewin671.remoteagent.core.openNotifyEnvelopeViaCore
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
@@ -40,7 +39,6 @@ import io.github.lewin671.remoteagent.core.proto.SecurityNotifyDisplay
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.data.Settings
-import io.github.lewin671.remoteagent.proto.Envelope
 import io.github.lewin671.remoteagent.proto.NotifyKind
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -259,8 +257,7 @@ object Notifier {
 
         val nm = context.getSystemService(NotificationManager::class.java)
         val valid = notifyDisplay?.takeIf { it.valid && it.kind == kind }
-        val generic = valid?.takeIf { it.hasFullGenericBody() }?.let { resolveText(it.fullGenericBody) }?.ifEmpty { null }
-            ?: notifyDisplay?.takeIf { it.hasFullGenericBody() }?.let { resolveText(it.fullGenericBody) }?.ifEmpty { null }
+        val generic = notifyDisplay?.takeIf { it.hasFullGenericBody() }?.let { resolveText(it.fullGenericBody) }?.ifEmpty { null }
             ?: when (kind) {
                 NotifyKind.NOTIFY_KIND_SCHEDULED -> copy(UiMessages.notificationsScheduledTasksHaveNewResults())
                 NotifyKind.NOTIFY_KIND_TURN_ENDED -> copy(UiMessages.notificationsAndroidAConversationTurnFinished())

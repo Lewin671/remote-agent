@@ -1,6 +1,5 @@
 package io.github.lewin671.remoteagent.ui
 
-import io.github.lewin671.remoteagent.core.listProjectName
 import io.github.lewin671.remoteagent.core.UiMessages
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.defaultMinSize
@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -55,8 +56,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /*
  * The buttons, notices and titles of design-system §6, for every screen of
@@ -188,19 +189,16 @@ fun Notice(
 
 /**
  * A group's title on a page of rows (design-system §6 分组标题): 进行中 is 15
- * / 600 ink; a [date] group of ended sessions one step lighter, 13 ink2. At
- * the right a count, or [trailing] such as a text action.
+ * / 600 ink; a [date] group of ended sessions one step lighter, 13 ink2.
  */
 @Composable
-fun GroupTitle(text: String, modifier: Modifier = Modifier, date: Boolean = false, count: Int? = null, trailing: (@Composable () -> Unit)? = null) {
+fun GroupTitle(text: String, modifier: Modifier = Modifier, date: Boolean = false) {
     val p = pal
     Row(
         modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = if (date) 26.dp else 30.dp, bottom = 4.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = if (date) T.s13 else T.s15b, color = if (date) p.ink2 else p.ink, modifier = Modifier.weight(1f))
-        if (count != null) Text("$count", style = T.s15, color = p.ink2)
-        trailing?.invoke()
     }
 }
 
@@ -210,12 +208,12 @@ fun GroupTitle(text: String, modifier: Modifier = Modifier, date: Boolean = fals
  * is 全部项目's 全.
  */
 @Composable
-fun ProjectAvatar(key: String, size: Int = 28, all: Boolean = false) {
+fun ProjectAvatar(name: String, size: Int = 28, all: Boolean = false) {
     val p = pal
     // The letter only decorates the name beside it: hidden from screen readers (design-system §5).
     Box(Modifier.clearAndSetSemantics {}.size(size.dp).clip(CircleShape).background(p.fill2), contentAlignment = Alignment.Center) {
         Text(
-            if (all) uiText(UiMessages.commonAllProjectsAvatar()) else uiText(listProjectName(key)).take(1).lowercase(),
+            if (all) uiText(UiMessages.commonAllProjectsAvatar()) else name.take(1).lowercase(),
             // In the circle's own scale: the letter does not grow past it with the font size.
             style = ts(with(LocalDensity.current) { (size / 2).dp.toSp() }, FontWeight.Bold, 1.2f),
             color = p.ink,
@@ -320,7 +318,7 @@ private fun Modifier.segmentTrack(p: Palette, dark: Boolean): Modifier =
     else glass(p, Radii.Pill, dark = dark)
 
 /** Reports where an item of a segmented control lies, in the row of items, for the slider under the chosen one. */
-private fun Modifier.segmentBounds(bounds: MutableMap<Int, IntRange>, i: Int): Modifier = onPlaced {
+internal fun Modifier.segmentBounds(bounds: MutableMap<Int, IntRange>, i: Int): Modifier = onPlaced {
     val x = it.positionInParent().x.roundToInt()
     bounds[i] = x until x + it.size.width
 }
@@ -331,17 +329,26 @@ private fun Modifier.segmentBounds(bounds: MutableMap<Int, IntRange>, i: Int): M
  * reduced it is there at once. It is first drawn where the chosen item is, never sliding in.
  */
 @Composable
-private fun SegmentThumb(bounds: Map<Int, IntRange>, selected: Int, color: Color, modifier: Modifier = Modifier) {
+internal fun SegmentThumb(
+    bounds: Map<Int, IntRange>,
+    selected: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+    shape: Shape = Radii.Pill,
+    elevation: Dp = 2.dp,
+    borderColor: Color? = null,
+    frozen: Boolean = false,
+) {
     val p = pal
     val target = bounds[selected]
     val x = remember { Animatable(0f) }
     val w = remember { Animatable(0f) }
     var placed by remember { mutableStateOf(false) }
-    LaunchedEffect(target) {
+    LaunchedEffect(target, frozen) {
         if (target == null) return@LaunchedEffect
         val left = target.first.toFloat()
         val width = (target.last - target.first + 1).toFloat()
-        if (!placed) {
+        if (!placed || frozen) {
             x.snapTo(left); w.snapTo(width); placed = true
         } else {
             launch { x.animateTo(left, Motion.enter(Motion.BASE)) }
@@ -349,11 +356,12 @@ private fun SegmentThumb(bounds: Map<Int, IntRange>, selected: Int, color: Color
         }
     }
     Box(modifier) {
-        if (placed) Box(
+        if (placed && w.value > 0f) Box(
             Modifier.offset { IntOffset(x.value.roundToInt(), 0) }
                 .width(with(LocalDensity.current) { w.value.toDp() }).fillMaxHeight()
-                .shadow(2.dp, Radii.Pill, clip = false, ambientColor = p.glassShadow, spotColor = p.glassShadow)
-                .clip(Radii.Pill).background(color),
+                .shadow(elevation, shape, clip = false, ambientColor = p.glassShadow, spotColor = p.glassShadow)
+                .clip(shape).background(color)
+                .then(if (borderColor != null) Modifier.border(0.5.dp, borderColor, shape) else Modifier),
         )
     }
 }

@@ -99,9 +99,6 @@ object Lucide {
     /** In progress; [Mark] turns it. */
     val LoaderCircle = lucide("loader-circle", "M21 12a9 9 0 1 1-6.219-8.56")
 
-    /** Canceled. */
-    val Minus = lucide("minus", "M5 12h14")
-
     /** Filters a list. */
     val Search = lucide("search", "m21 21-4.34-4.34", circle(11, 11, 8))
 

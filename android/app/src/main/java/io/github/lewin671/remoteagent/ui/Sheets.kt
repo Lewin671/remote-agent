@@ -1,6 +1,5 @@
 package io.github.lewin671.remoteagent.ui
 
-import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,8 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -72,12 +70,12 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
     fun set(mode: ApprovalMode) {
         remote.setApprovalMode(sid, mode)
     }
-    val raw = vm.header.approvalModeRaw
+    val rawLabel = vm.header.approvalModeRaw.let { if (it == "acceptEdits") "accept edits" else it }
     Sheet(onClose) {
         SheetHead(copy(UiMessages.modesTitle()))
-        if (vm.header.terminalModeOverride && raw.isNotEmpty()) {
+        if (vm.header.terminalModeOverride && rawLabel.isNotEmpty()) {
             Text(
-                copy(UiMessages.modesCurrentTerminal(mode = if (raw == "acceptEdits") "accept edits" else raw)),
+                copy(UiMessages.modesCurrentTerminal(mode = rawLabel)),
                 style = T.s12,
                 color = p.ink2,
                 modifier = Modifier.padding(bottom = 4.dp),
@@ -86,7 +84,7 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
         val choices = vm.actions.modeChoicesList
         SheetList {
             choices.forEachIndexed { i, c ->
-                val reason = if (!c.available && c.hasUnavailableReason()) uiText(c.unavailableReason) else null
+                val reason = if (!c.available) uiText(c.unavailableReason).ifEmpty { null } else null
                 ListItem(
                     uiText(c.label),
                     reason ?: uiText(c.note),
@@ -103,8 +101,8 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
         }
         val notice = when {
             vm.actions.hasModeSwitchBlockedReason() -> uiText(vm.actions.modeSwitchBlockedReason)
-            vm.header.terminalModeOverride && raw.isNotEmpty() ->
-                copy(UiMessages.modesAndroidPermissionNotice(mode = if (raw == "acceptEdits") "accept edits" else raw))
+            vm.header.terminalModeOverride && rawLabel.isNotEmpty() ->
+                copy(UiMessages.modesAndroidPermissionNotice(mode = rawLabel))
             vm.actions.hasModePermissionNotice() -> uiText(vm.actions.modePermissionNotice)
             else -> copy(UiMessages.sessionOnlyCurrent())
         }
@@ -113,7 +111,7 @@ fun ModeSheet(sid: String, vm: SessionViewModel, onClose: () -> Unit) {
         if (slot.hasErrorText()) Hint(copy(UiMessages.modesSwitchFailed(reason = uiText(slot.errorText))), color = p.red)
     }
     if (confirmFull) {
-        Confirm(
+        Alert(
             copy(UiMessages.modesFullTitle()),
             copy(UiMessages.modesFullCurrentNote()),
             copy(UiMessages.modesSwitch()),
@@ -293,12 +291,9 @@ fun ModelSheet(sid: String, vm: SessionViewModel, onOpenUsage: (() -> Unit)? = n
     Sheet(onClose) {
         SheetHead(copy(UiMessages.sessionSettings()))
         if (header.hasContext) {
-            val detail = if (header.hasContextText()) uiText(header.contextText)
-            else if (header.contextWindow > 0) copy(UiMessages.sessionContextTokens(total = "${header.contextWindow / 1000}k", used = "${header.contextTokens / 1000}k"))
-            else copy(UiMessages.sessionAndroidContextUsage())
             ContextBox(
                 header.contextPercent,
-                detail,
+                uiText(header.contextText).ifEmpty { copy(UiMessages.sessionAndroidContextUsage()) },
                 if (actions.canCompact) (if (compactBusy) copy(UiMessages.sessionCompacting()) else copy(UiMessages.sessionCompact())) else null,
                 enabled = actions.canCompact && !compactBusy,
                 highContextWarning = header.highContextWarning,
@@ -443,11 +438,10 @@ fun ApprovalPage(sid: String, aid: String) {
         (aid.isEmpty() || dock.approval.approvalId == aid)
     val a = if (hasApproval) dock.approval else null
     var reason by Drafts.of("deny:$aid")
-    val clipboard = LocalClipboard.current
-    val act = rememberAction()
+    val context = LocalContext.current
     val subtitle = listOfNotNull(
         uiText(vm.header.title).ifEmpty { null },
-        if (a != null && dock.hasTimeLeftPlain()) uiText(dock.timeLeftPlain).ifEmpty { null } else null,
+        if (a != null) uiText(dock.timeLeftPlain).ifEmpty { null } else null,
     ).joinToString(" · ").ifEmpty { null }
 
     PageScaffold(copy(UiMessages.approvalDetails()), subtitle = subtitle) {
@@ -463,14 +457,14 @@ fun ApprovalPage(sid: String, aid: String) {
                     Code(reason)
                     TextAction(
                         uiText(UiMessages.commonCopy()),
-                        { act.run({ clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("", reason))) }) },
+                        { copyText(context, reason) },
                         alignment = Alignment.Center,
                     )
                 }
             }
             return@PageScaffold
         }
-        val decision = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false, skeleton = a.isSkeleton)
+        val decision = rememberApprovalReply(sid, a.approvalId, dock.command, isHome = false)
         val card = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
         if (decision.submitted && !a.holdOpenCard) {
             ApprovalSubmitted(uiText(dock.title), decision, card)
@@ -494,7 +488,7 @@ fun ApprovalPage(sid: String, aid: String) {
                 truncated = a.bodyTruncated,
                 always = a.canAlwaysAllow,
                 alwaysLabel = uiText(a.alwaysLabel).ifEmpty { copy(UiMessages.approvalAlwaysAllow()) },
-                denyPlaceholder = uiText(a.denyReasonPlaceholder).ifEmpty { copy(UiMessages.approvalReasonPlaceholder()) },
+                denyPlaceholder = uiText(a.denyReasonPlaceholder),
             )
         }
     }
@@ -510,12 +504,7 @@ fun PlanPage(sid: String) {
     val hasPlan = vm.dock.hasItem && vm.dock.kind == SessionDockKind.SESSION_DOCK_KIND_PLAN
     PageScaffold(copy(UiMessages.modesPlan()), subtitle = uiText(vm.header.title).ifEmpty { null }) {
         if (!hasPlan) {
-            Text(
-                if (vm.timeline.loaded) copy(UiMessages.projectsReadingDirectory()) else copy(UiMessages.projectsReadingDirectory()),
-                style = T.s15,
-                color = pal.ink2,
-                modifier = Modifier.padding(16.dp),
-            )
+            Text(copy(UiMessages.projectsReadingDirectory()), style = T.s15, color = pal.ink2, modifier = Modifier.padding(16.dp))
             return@PageScaffold
         }
         val plan = vm.dock.plan

@@ -197,8 +197,6 @@ class RemovalConfirmationTest {
                 ) {
                     DeviceScreenContent(
                         vm = vmState.value,
-                        isAuthority = true,
-                        appOnline = true,
                         onDeleteRecords = { deletedRecords++ },
                         onRemoved = { onRemovedCount++ },
                     )

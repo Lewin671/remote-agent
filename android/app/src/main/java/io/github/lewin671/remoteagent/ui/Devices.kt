@@ -4,16 +4,13 @@ import io.github.lewin671.remoteagent.core.UiMessages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -114,16 +111,11 @@ internal fun DevicesScreenContent(
                 }
                 if (vm.canAddDevice) {
                     add {
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 50.dp)
-                                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onPair)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        AlignedNavRow(
+                            onClick = onPair,
+                            role = androidx.compose.ui.semantics.Role.Button,
+                            leading = { Ic(Lucide.Plus, 18.dp, p.blue) },
                         ) {
-                            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                                Ic(Lucide.Plus, 18.dp, p.blue)
-                            }
                             Text(copy(UiMessages.settingsClientsAddClient()), style = T.s17, color = p.blue)
                         }
                     }
@@ -196,44 +188,29 @@ private fun DeviceClientRow(c: ClientRowView, unfinished: Boolean, onClick: () -
             role.ifEmpty { null },
         ).joinToString(" · ")
     }
-    Row(
-        Modifier.fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    AlignedNavRow(
+        onClick = onClick,
+        leading = { Ic(clientIconForKind(c.iconKind), 20.dp, p.ink2) },
+        trailing = {
+            if (unfinished) {
+                Text(copy(UiMessages.settingsClientsPairingIncompleteBadge()), style = T.s13b, color = p.orangeInk, maxLines = 1)
+            } else {
+                val trail = used.ifEmpty { role }
+                if (trail.isNotEmpty()) Text(trail, style = T.s13, color = p.ink2, maxLines = 1)
+            }
+            Arrow(p.ink3, T.s15)
+        },
     ) {
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-            Ic(clientIconForKind(c.iconKind), 20.dp, p.ink2)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(c.displayName, style = T.s17m, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle.isNotEmpty()) {
-                Text(
-                    subtitle,
-                    style = T.s13,
-                    color = p.ink2,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        if (unfinished) {
+        Text(c.displayName, style = T.s17m, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitle.isNotEmpty()) {
             Text(
-                copy(UiMessages.settingsClientsPairingIncompleteBadge()),
-                style = T.s13b,
-                color = p.orangeInk,
-                maxLines = 1,
+                subtitle,
+                style = T.s13,
+                color = p.ink2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
             )
-            Arrow(p.ink3, T.s15)
-        } else {
-            val trail = used.ifEmpty { role }
-            if (trail.isNotEmpty()) {
-                Text(trail, style = T.s13, color = p.ink2, maxLines = 1)
-            }
-            Arrow(p.ink3, T.s15)
         }
     }
 }
@@ -316,14 +293,9 @@ internal fun ClientScreenContent(
             PageNote(copy(UiMessages.securityAndroidThisClientIsNoLongerInTheCurrentMemberList()))
             return@PageScaffold
         }
-        val groupLabel =
-            uiText(vm.roleLabel).ifEmpty {
-                if (vm.isAuthority) copy(UiMessages.settingsManagingClient()) else copy(UiMessages.securityClient())
-            }
-        val lastUsedWord = uiText(vm.lastUsedText).ifEmpty { copy(UiMessages.settingsNoRecord()) }
         val addedWord = uiText(vm.addedText)
         Column(Modifier.weight(1f).verticalScrollFaded()) {
-            GLabel(groupLabel)
+            GLabel(uiText(vm.roleLabel))
             Group(
                 rows =
                     listOfNotNull<@Composable () -> Unit>(
@@ -349,7 +321,7 @@ internal fun ClientScreenContent(
                         vm.description
                             .takeIf { it.isNotEmpty() }
                             ?.let { desc -> { GRow(copy(UiMessages.settingsRunsOn()), desc) } },
-                        { GRow(copy(UiMessages.settingsLastUsed()), lastUsedWord) },
+                        { GRow(copy(UiMessages.settingsLastUsed()), uiText(vm.lastUsedText)) },
                         addedWord
                             .takeIf { it.isNotEmpty() }
                             ?.let { added -> { GRow(copy(UiMessages.settingsAdded()), added) } },
@@ -440,7 +412,7 @@ internal fun ClientScreenContent(
             },
             error = renameError,
             confirmEnabled = !renameBusy,
-            maxLength = vm.maxNameLength.takeIf { it > 0 } ?: 40,
+            maxLength = vm.maxNameLength,
         ) { name ->
             onRename(name, false)
         }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -15,7 +14,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.listProjectName
 import io.github.lewin671.remoteagent.core.proto.ManageProjectsView
 import io.github.lewin671.remoteagent.core.proto.ProjectListingView
 import io.github.lewin671.remoteagent.core.proto.ProjectRowView
@@ -37,9 +35,10 @@ fun CoreProjectRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ProjectAvatar(pr.key, 28)
+            val name = uiText(pr.name)
+            ProjectAvatar(name, 28)
             Column(Modifier.weight(1f)) {
-                Text(uiText(pr.name), style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = T.s17b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(uiText(pr.subtitle), style = T.s13, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (pr.syncing) IconText(Lucide.LoaderCircle, uiText(UiMessages.projectsAndroidSyncing()), p.ink2, T.s12)
                 if (pr.saveError.isCoreTextNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -113,10 +112,9 @@ fun CoreProjectList(
 
 /** Asks before a project leaves the list: there is no undo, only adding it again. */
 @Composable
-fun RemoveProjectConfirm(key: String, onDismiss: () -> Unit, projectName: String = "", onConfirm: () -> Unit) {
-    val label = projectName.ifEmpty { uiText(listProjectName(key)) }
-    Confirm(
-        uiText(UiMessages.projectsRemoveTitle(name = label)),
+fun RemoveProjectConfirm(projectName: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    Alert(
+        uiText(UiMessages.projectsRemoveTitle(name = projectName)),
         uiText(UiMessages.projectsRemoveExplanation()),
         uiText(UiMessages.commonRemove()),
         danger = true,
@@ -263,7 +261,7 @@ internal fun ManageProjectsScreenContent(
         )
     }
     removing?.let { pr ->
-        RemoveProjectConfirm(pr.key, onDismiss = { removing = null }, projectName = uiText(pr.name)) {
+        RemoveProjectConfirm(projectName = uiText(pr.name), onDismiss = { removing = null }) {
             onToggleHide(pr.key)
         }
     }

@@ -108,39 +108,51 @@ internal fun ConnCheckSheet(
         }
 
     @Composable
+    fun metricHeader(
+        name: String,
+        sub: String? = null,
+        tag: String = "",
+        tagA11y: String = "",
+        verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+        modifier: Modifier = Modifier,
+        value: @Composable () -> Unit,
+    ) {
+        @Composable
+        fun titleAndSub() {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(name, style = T.s17, color = p.ink, modifier = Modifier.weight(1f, fill = false))
+                if (tag.isNotEmpty()) DisambiguatorTag(tag, a11y = tagA11y)
+            }
+            if (!sub.isNullOrEmpty()) Text(sub, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 1.dp))
+        }
+        if (largeFont) {
+            Column(modifier.fillMaxWidth()) {
+                titleAndSub()
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) { value() }
+            }
+        } else {
+            Row(modifier.fillMaxWidth(), verticalAlignment = verticalAlignment, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) { titleAndSub() }
+                value()
+            }
+        }
+    }
+
+    @Composable
     fun standardLine(
         name: String,
         sub: String? = null,
         tag: String = "",
         tagA11y: String = "",
         value: @Composable () -> Unit,
-    ) {
-        if (largeFont) {
-            Column(Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(name, style = T.s17, color = p.ink, modifier = Modifier.weight(1f, fill = false))
-                    if (tag.isNotEmpty()) DisambiguatorTag(tag, a11y = tagA11y)
-                }
-                if (sub != null) Text(sub, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 1.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) { value() }
-            }
-            return
-        }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(name, style = T.s17, color = p.ink, modifier = Modifier.weight(1f, fill = false))
-                    if (tag.isNotEmpty()) DisambiguatorTag(tag, a11y = tagA11y)
-                }
-                if (sub != null) Text(sub, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 1.dp))
-            }
-            value()
-        }
-    }
+    ) = metricHeader(
+        name = name,
+        sub = sub,
+        tag = tag,
+        tagA11y = tagA11y,
+        modifier = Modifier.heightIn(min = 50.dp).padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp),
+        value = value,
+    )
 
     @Composable
     fun serverResult() = when (cc.serverState) {
@@ -155,8 +167,8 @@ internal fun ConnCheckSheet(
             dotted(if (slow) p.faint else p.green, label)
         }
         ConnProbeState.CONN_PROBE_STATE_UNAVAILABLE -> {
-            val err = (if (cc.hasServerFailureText()) uiText(cc.serverFailureText) else "")
-                .ifEmpty { if (cc.hasLastFailureText()) uiText(cc.lastFailureText) else "" }
+            val err = uiText(cc.serverFailureText)
+                .ifEmpty { uiText(cc.lastFailureText) }
                 .ifEmpty { copy(UiMessages.connectionNoResponse()) }
             Text(
                 err,
@@ -208,10 +220,9 @@ internal fun ConnCheckSheet(
     @Composable
     fun machineLatencyRow(m: MachineListCardView, directRow: ConnCheckDirectRowView?, latency: MachineLatencyView) {
         val name = m.name.ifEmpty { m.machineId }
-        val tagA11y = if (m.hasDisambiguatorA11Y()) uiText(m.disambiguatorA11Y) else ""
+        val tagA11y = uiText(m.disambiguatorA11Y)
         val summary = when {
-            latency.hasSummaryOverrideText() && latency.summaryOverrideText.isCoreTextNotEmpty() ->
-                uiText(latency.summaryOverrideText)
+            latency.summaryOverrideText.isCoreTextNotEmpty() -> uiText(latency.summaryOverrideText)
             directRow != null && directRow.visible -> {
                 val statusWord = uiText(directRow.statusText)
                 val detailWord = uiText(directRow.detailText).takeIf { it.isNotEmpty() }
@@ -219,7 +230,7 @@ internal fun ConnCheckSheet(
             }
             else -> ""
         }
-        val a11y = if (latency.hasA11YText() && latency.a11YText.isCoreTextNotEmpty()) uiText(latency.a11YText) else ""
+        val a11y = uiText(latency.a11YText)
         val rowMod = Modifier
             .fillMaxWidth()
             .then(
@@ -229,33 +240,13 @@ internal fun ConnCheckSheet(
             .padding(start = 18.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)
 
         Column(rowMod) {
-            if (largeFont) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(name, style = T.s17, color = p.ink, modifier = Modifier.weight(1f, fill = false))
-                    if (m.disambiguator.isNotEmpty()) DisambiguatorTag(m.disambiguator, a11y = tagA11y)
-                }
-                if (summary.isNotEmpty()) Text(summary, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 1.dp))
-                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
-                    machineLatencyValue(latency)
-                }
-            } else {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(name, style = T.s17, color = p.ink, modifier = Modifier.weight(1f, fill = false))
-                            if (m.disambiguator.isNotEmpty()) DisambiguatorTag(m.disambiguator, a11y = tagA11y)
-                        }
-                        if (summary.isNotEmpty()) {
-                            Text(summary, style = T.s13, color = p.ink2, modifier = Modifier.padding(top = 1.dp))
-                        }
-                    }
-                    machineLatencyValue(latency)
-                }
-            }
+            metricHeader(
+                name = name,
+                sub = summary,
+                tag = m.disambiguator,
+                tagA11y = tagA11y,
+                verticalAlignment = Alignment.Top,
+            ) { machineLatencyValue(latency) }
             if (latency.segmentsCount > 0) {
                 Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     for (seg in latency.segmentsList) {
@@ -263,7 +254,7 @@ internal fun ConnCheckSheet(
                         val segStyle = (if (emphasized) T.s13b else T.s13).copy(lineHeight = 20.sp)
                         val segColor = if (emphasized) p.ink else p.ink2
                         val label = uiText(seg.labelText)
-                        val slowTag = if (seg.slow && seg.hasSlowLabelText()) uiText(seg.slowLabelText) else ""
+                        val slowTag = if (seg.slow) uiText(seg.slowLabelText) else ""
                         val leftText = if (slowTag.isNotEmpty()) label + " · " + slowTag else label
                         val segVal = uiText(seg.valueText)
                         Row(
@@ -281,7 +272,7 @@ internal fun ConnCheckSheet(
                                 softWrap = false,
                             )
                         }
-                        val detail = if (seg.hasDetailText()) uiText(seg.detailText) else ""
+                        val detail = uiText(seg.detailText)
                         if (detail.isNotEmpty()) {
                             Text(
                                 detail,
@@ -293,7 +284,7 @@ internal fun ConnCheckSheet(
                     }
                 }
             }
-            val note = if (latency.hasNoteText()) uiText(latency.noteText) else ""
+            val note = uiText(latency.noteText)
             if (note.isNotEmpty()) {
                 Text(
                     note,
@@ -337,14 +328,12 @@ internal fun ConnCheckSheet(
                 if (m.online && m.hasLatency()) {
                     machineLatencyRow(m, directRow, m.latency)
                 } else {
-                    val tagA11y = if (m.hasDisambiguatorA11Y()) uiText(m.disambiguatorA11Y) else ""
-                    standardLine(m.name.ifEmpty { m.machineId }, tag = m.disambiguator, tagA11y = tagA11y) {
+                    standardLine(m.name.ifEmpty { m.machineId }, tag = m.disambiguator, tagA11y = uiText(m.disambiguatorA11Y)) {
                         if (!m.online) {
                             dotted(p.faint, copy(UiMessages.settingsOffline()), p.ink2)
                         } else {
-                            val fallback = if (m.hasStatusText()) uiText(m.statusText) else ""
                             Text(
-                                fallback.ifEmpty { copy(UiMessages.connectionNotChecked()) },
+                                uiText(m.statusText).ifEmpty { copy(UiMessages.connectionNotChecked()) },
                                 style = T.s17,
                                 color = p.ink2,
                                 maxLines = 1,
@@ -356,7 +345,7 @@ internal fun ConnCheckSheet(
             }
         }
         if (!isConnected) {
-            val rawFailure = if (cc.hasLastFailureText()) uiText(cc.lastFailureText) else ""
+            val rawFailure = uiText(cc.lastFailureText)
             Hint(
                 when {
                     connecting -> {
@@ -378,9 +367,7 @@ internal fun ConnCheckSheet(
                 },
             )
         }
-        val foot = (if (cc.hasFooterText()) uiText(cc.footerText) else "")
-            .ifEmpty { copy(UiMessages.connectionLatencyIsOneRoundTripTheServerRowMeasures()) }
-        Hint(foot)
+        Hint(uiText(cc.footerText))
         Btns(Modifier.padding(top = 12.dp)) {
             if (!isConnected) PillButton(copy(UiMessages.connectionReconnectNow()), reconnectNow, Modifier.weight(1f), ButtonKind.INK)
             PillButton(

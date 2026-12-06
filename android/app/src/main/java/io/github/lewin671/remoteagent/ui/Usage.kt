@@ -1,10 +1,8 @@
 package io.github.lewin671.remoteagent.ui
 
 import android.graphics.Paint
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -19,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -65,8 +60,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -80,12 +73,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.MessageResolver
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.agentName
 import io.github.lewin671.remoteagent.core.proto.UsageBannerKind
 import io.github.lewin671.remoteagent.core.proto.UsageBannerView
 import io.github.lewin671.remoteagent.core.proto.UsageBarBucketView
@@ -358,9 +349,7 @@ fun UsageScreenContent(
 ) {
     val copy = uiText()
     val p = pal
-    val preset =
-        if (vm.preset == UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED) UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS
-        else vm.preset
+    val preset = vm.preset
 
     var showSkeleton by remember(vm.machineId) { mutableStateOf(false) }
     LaunchedEffect(vm.loading, vm.hasAnyUsage) {
@@ -397,16 +386,8 @@ fun UsageScreenContent(
 
     val handleSelectRangeIdx: (Int) -> Unit = { idx ->
         val chosen = ranges[idx].first
-        if (chosen == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) {
-            if (preset == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) {
-                customPickerOpen = true
-            } else {
-                onSelectPreset(chosen)
-                customPickerOpen = true
-            }
-        } else {
-            onSelectPreset(chosen)
-        }
+        if (chosen != preset) onSelectPreset(chosen)
+        if (chosen == UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM) customPickerOpen = true
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(p.paper).testTag("usage-page")) {
@@ -542,7 +523,7 @@ fun UsageScreenContent(
                                     )
                                 }
                                 UsageEmptyKind.USAGE_EMPTY_KIND_NO_RECORDS -> {
-                                    UsageEmptyRecordsView(vm = vm, preset = preset, isWide = false, copy = copy)
+                                    UsageEmptyRecordsView(vm = vm, preset = preset, copy = copy)
                                 }
                                 else -> {
                                     if (vm.hasAnyUsage) {
@@ -658,60 +639,35 @@ private fun UsageRangeSegmented(
     modifier: Modifier = Modifier,
 ) {
     val p = pal
-    val outerShape = RoundedCornerShape(9.dp)
     val innerShape = RoundedCornerShape(7.dp)
     val bounds = remember { mutableStateMapOf<Int, IntRange>() }
-    val density = LocalDensity.current
-    val target = bounds[selected]
-    val animX = remember { Animatable(0f) }
-    val animW = remember { Animatable(0f) }
-    var placed by remember { mutableStateOf(false) }
-    val frozen = Motion.reduced || LocalChartFrozen.current
-
-    LaunchedEffect(target, frozen) {
-        if (target == null) return@LaunchedEffect
-        val left = target.first.toFloat()
-        val width = (target.last - target.first + 1).toFloat()
-        if (!placed || frozen) {
-            animX.snapTo(left)
-            animW.snapTo(width)
-            placed = true
-        } else {
-            launch { animX.animateTo(left, Motion.enter(Motion.BASE)) }
-            launch { animW.animateTo(width, Motion.enter(Motion.BASE)) }
-        }
-    }
+    val innerHeight = height - 4.dp
 
     Box(
         modifier
             .heightIn(min = height)
-            .clip(outerShape)
+            .clip(RoundedCornerShape(9.dp))
             .background(p.fill)
             .padding(2.dp),
     ) {
-        if (placed && animW.value > 0f) {
-            Box(
-                Modifier
-                    .offset { IntOffset(animX.value.roundToInt(), 0) }
-                    .width(with(density) { animW.value.toDp() })
-                    .height(height - 4.dp)
-                    .shadow(1.dp, innerShape, clip = false, ambientColor = p.glassShadow, spotColor = p.glassShadow)
-                    .clip(innerShape)
-                    .background(p.raised)
-                    .border(0.5.dp, p.sep, innerShape),
-            )
-        }
+        SegmentThumb(
+            bounds = bounds,
+            selected = selected,
+            color = p.raised,
+            modifier = Modifier.height(innerHeight),
+            shape = innerShape,
+            elevation = 1.dp,
+            borderColor = p.sep,
+            frozen = Motion.reduced || LocalChartFrozen.current,
+        )
         Row(Modifier.selectableGroup(), verticalAlignment = Alignment.CenterVertically) {
             items.forEachIndexed { idx, label ->
                 val on = idx == selected
                 Box(
                     Modifier
                         .weight(1f)
-                        .heightIn(min = height - 4.dp)
-                        .onPlaced { coords ->
-                            val x = coords.positionInParent().x.roundToInt()
-                            bounds[idx] = x until (x + coords.size.width)
-                        }
+                        .heightIn(min = innerHeight)
+                        .segmentBounds(bounds, idx)
                         .clip(innerShape)
                         .selectable(selected = on, role = Role.Tab) { onSelect(idx) }
                         .padding(horizontal = 4.dp),
@@ -820,7 +776,7 @@ private fun UsageHeroBlock(
                 }
             }
             hero.hasSelectedModel -> {
-                UsageAgentMarkIcon(hero.selectedAgent, size = 13.dp, tint = p.ink2)
+                AgentMark(hero.selectedAgent, size = 13.dp, tint = p.ink2, named = false)
                 Text(
                     hero.selectedModel,
                     style = T.s12.copy(fontWeight = platformWeight(FontWeight.Medium)),
@@ -955,12 +911,10 @@ private fun UsageHeroBlock(
 private fun UsageEmptyRecordsView(
     vm: UsageViewModel,
     preset: UsageRangePreset,
-    isWide: Boolean,
     copy: MessageResolver,
 ) {
     val p = pal
-    val bigSize = if (isWide) 52.sp else 44.sp
-    val barHeight = if (isWide) 150.dp else 108.dp
+    val bigSize = 44.sp
     val ticks = remember(vm.granularity, vm.startMs, vm.endMs, preset, copy) {
         buildUsageAxisTicks(
             granularity = vm.granularity,
@@ -971,13 +925,13 @@ private fun UsageEmptyRecordsView(
             axis24h = copy(UiMessages.usageAxis24H()),
         )
     }
-    Spacer(Modifier.height(if (isWide) 14.dp else 18.dp))
-    Text(uiText(vm.hero.scopeText).ifEmpty { copy(UiMessages.usageScopeAllEmpty()) }, style = T.s12, color = p.ink2, maxLines = 1)
+    Spacer(Modifier.height(18.dp))
+    Text(uiText(vm.hero.scopeText), style = T.s12, color = p.ink2, maxLines = 1)
     Spacer(Modifier.height(2.dp))
     Text(
         text = buildAnnotatedString {
             withStyle(SpanStyle(fontSize = bigSize, fontWeight = platformWeight(FontWeight.Bold), color = p.ink3)) {
-                append(uiText(vm.hero.totalTokensText).ifEmpty { "0" })
+                append(uiText(vm.hero.totalTokensText))
             }
             append(" ")
             withStyle(SpanStyle(fontSize = 13.sp, fontWeight = platformWeight(FontWeight.Medium), color = p.ink2)) {
@@ -989,8 +943,8 @@ private fun UsageEmptyRecordsView(
     )
     Spacer(Modifier.height(20.dp + 16.dp))
     Column(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.Center) {
-            Text(uiText(vm.emptyTitle).ifEmpty { copy(UiMessages.usageEmptyNoRecords()) }, style = T.s13, color = p.ink2)
+        Box(Modifier.fillMaxWidth().height(108.dp), contentAlignment = Alignment.Center) {
+            Text(uiText(vm.emptyTitle), style = T.s13, color = p.ink2)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(p.faint))
         Spacer(Modifier.height(4.dp))
@@ -1382,9 +1336,7 @@ private fun UsageModelTable(
     onSelectSeries: (String, Boolean) -> Unit,
 ) {
     val p = pal
-    val sortBy =
-        if (vm.sortBy == UsageSortColumn.USAGE_SORT_COLUMN_UNSPECIFIED) UsageSortColumn.USAGE_SORT_COLUMN_TOKENS
-        else vm.sortBy
+    val sortBy = vm.sortBy
     val hPad = if (isWide) 12.dp else 16.dp
     val noSampleA11y = copy(UiMessages.usageNoSampleA11Y())
 
@@ -1433,7 +1385,7 @@ private fun UsageModelTable(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    UsageAgentMarkIcon(row.agent, size = 13.dp, tint = p.ink2)
+                    AgentMark(row.agent, size = 13.dp, tint = p.ink2, named = false)
                     Text(
                         row.model,
                         style = T.s13.copy(fontSize = 13.5.sp, fontWeight = platformWeight(FontWeight.Medium)),
@@ -1571,22 +1523,6 @@ private fun MetricCell(
         modifier = Modifier.width(width).let { base ->
             if (hasValue) base else base.semantics { contentDescription = noSampleA11y }
         },
-    )
-}
-
-@Composable
-private fun UsageAgentMarkIcon(
-    agent: Agent,
-    size: androidx.compose.ui.unit.Dp,
-    tint: Color,
-) {
-    val copy = uiText()
-    val vector = AgentMarks.of(agent) ?: return
-    Icon(
-        imageVector = vector,
-        contentDescription = agentName(agent, copy = copy),
-        modifier = Modifier.size(size),
-        tint = tint,
     )
 }
 

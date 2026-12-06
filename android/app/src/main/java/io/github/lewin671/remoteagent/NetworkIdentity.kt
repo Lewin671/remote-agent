@@ -219,30 +219,6 @@ internal fun networkSnapshot(
     ).filter { capabilities?.hasCapability(it) == true },
 )
 
-/** Canonical in-memory identity for a default route; never logged or persisted. */
-internal fun networkIdentity(
-    handle: Long?, name: String?, addresses: List<String>?, routes: List<String>?, dns: List<String>?,
-    transports: List<Int>, capabilities: List<Int>,
-): String = networkSnapshot(
-    available = handle != null,
-    handle = handle,
-    name = name,
-    addresses = addresses,
-    routes = routes,
-    dns = dns,
-    transports = transports,
-    capabilities = capabilities,
-).signature
-
-/**
- * Both baseline attachment and callbacks describe the same observed route.
- * Excludes NET_CAPABILITY_VALIDATED because probe-state churn during Wi-Fi setup or transient
- * reachability checks is not a real route change and must not tear down WS/Direct.
- */
-internal fun networkIdentity(
-    network: Network?, properties: LinkProperties?, capabilities: NetworkCapabilities?,
-): String = networkSnapshot(network, properties, capabilities).signature
-
 /**
  * Coalesces rapid ConnectivityManager NetworkCallback bursts (onAvailable -> onCapabilitiesChanged ->
  * onLinkPropertiesChanged, plus IPv6 SLAAC arrival) into a single network observation while delivering

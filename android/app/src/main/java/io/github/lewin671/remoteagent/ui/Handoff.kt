@@ -124,13 +124,9 @@ internal fun HandoffControlsContent(
     if (err.isNotEmpty()) Notice(err, Modifier.padding(vertical = 8.dp), NoticeTone.ERROR)
     if (vm.confirmingTargetId.isNotEmpty()) {
         val targetId = vm.confirmingTargetId
-        val body = uiText(vm.confirmDialogBody).ifEmpty {
-            val candLabel = vm.candidatesList.firstOrNull { it.deviceId == targetId }?.let { uiText(it.displayName) }?.ifEmpty { targetId } ?: targetId
-            copy(UiMessages.securityConfirmThatTheSuccessorDeviceSavedTheNewRecovery(candLabel))
-        }
         Alert(
             copy(UiMessages.securityTransferManagement()),
-            body,
+            uiText(vm.confirmDialogBody),
             copy(UiMessages.securityConfirmTransfer()),
             danger = true,
             onDismiss = onCancelTransfer,

@@ -59,10 +59,14 @@ object AgentMarks {
  * to a screen reader. Nothing is drawn for a CLI without a mark.
  */
 @Composable
-fun AgentMark(agent: Agent, style: TextStyle, tint: Color, named: Boolean = true, scale: Float = 1f, modifier: Modifier = Modifier) {
+fun AgentMark(agent: Agent, style: TextStyle, tint: Color, named: Boolean = true, scale: Float = 1f, modifier: Modifier = Modifier) =
+    AgentMark(agent, iconSize(style) * scale, tint, named, modifier)
+
+@Composable
+internal fun AgentMark(agent: Agent, size: androidx.compose.ui.unit.Dp, tint: Color, named: Boolean = true, modifier: Modifier = Modifier) {
     val copy = uiText()
     val v = AgentMarks.of(agent) ?: return
-    Icon(v, if (named) null else agentName(agent, copy = copy), modifier.size(iconSize(style) * scale), tint)
+    Icon(v, if (named) null else agentName(agent, copy = copy), modifier.size(size), tint)
 }
 
 /** [AgentMark] and the gap before the words it leads (0.4em, as on the web), in one row cell. */

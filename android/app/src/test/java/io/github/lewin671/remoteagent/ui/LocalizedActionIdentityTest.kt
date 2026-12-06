@@ -42,19 +42,4 @@ class LocalizedActionIdentityTest {
         ui.onNodeWithText(messageTextForTest(UiMessages.securityExit(), "en")).performClick()
         ui.runOnIdle { assertEquals(1, exits) }
     }
-    @Test fun twoActionsWithTheSameTranslationStillDispatchTheirOwnCallbacks() {
-        var locale by mutableStateOf("zh-CN")
-        var restored = 0
-        var retried = 0
-        ui.setContent { RaTheme(ThemeMode.LIGHT) { CompositionLocalProvider(LocalMessageLocale provides locale) {
-            val label = if (locale == "en") "Action" else "操作"
-            MeBubble("Original message", caption = "Original status", animated = true,
-                links = listOf(CaptionLink(CaptionAction.RESTORE, label) { restored++ }, CaptionLink(CaptionAction.RETRY, label) { retried++ }))
-        } } }
-        ui.onAllNodesWithText("操作").onLast().performClick()
-        ui.runOnIdle { assertEquals(0, restored); assertEquals(1, retried); locale = "en" }
-        ui.mainClock.advanceTimeBy(500)
-        ui.onAllNodesWithText("Action").onFirst().performClick()
-        ui.runOnIdle { assertEquals(1, restored); assertEquals(1, retried) }
-    }
 }

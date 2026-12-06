@@ -23,9 +23,6 @@ internal enum class Entrance {
 
     /** A tool row, a line of the turn's time: it only fades in (120 ms). */
     FADE,
-
-    /** The message the chat shows in place of the one this device just sent: no entrance, its status line closes. */
-    SETTLE,
 }
 
 /**
@@ -37,13 +34,8 @@ internal enum class Entrance {
  */
 internal class RowEntrances {
     private val known = HashSet<String>()
-    private val outKnown = HashSet<String>()
     private val fresh = HashMap<String, Pair<Entrance, Long>>()
     private var armed = false
-    private var outArmed = false
-
-    /** When a message was last sent from this device, for telling its replacement from a new message. */
-    private var sentAt = 0L
 
     /** The rows of the chat now; [joined]: rows came in front, which are history, not new. */
     fun rows(items: List<SessionTimelineItem>, joined: Boolean) {
@@ -58,9 +50,7 @@ internal class RowEntrances {
         for (item in added) {
             val kind = when (item.kindCase) {
                 SessionTimelineItem.KindCase.USER_MESSAGE ->
-                    if (!item.userMessage.typedLocally) Entrance.RISE
-                    else if (now - sentAt < SENT_MS) Entrance.SETTLE
-                    else null
+                    if (!item.userMessage.typedLocally) Entrance.RISE else null
                 SessionTimelineItem.KindCase.TOOL_CALL,
                 SessionTimelineItem.KindCase.TOOL_GROUP,
                 SessionTimelineItem.KindCase.NOTE,
@@ -72,23 +62,6 @@ internal class RowEntrances {
         }
     }
 
-    /** The keys of what is under the chat now (messages from this device, queued messages); new ones rise. */
-    fun outgoing(keys: Collection<String>) {
-        val now = SystemClock.uptimeMillis()
-        if (!outArmed) {
-            outArmed = true
-            outKnown += keys
-            return
-        }
-        for (k in keys) if (outKnown.add(k)) {
-            // The daemon accepted this device's bubble: keep its full height while
-            // replacing the local status with queue actions, rather than rising again.
-            if (!k.startsWith("pending-") || "out" + k.removePrefix("pending-") !in outKnown)
-                fresh[k] = Entrance.RISE to now
-            if (k.startsWith("out")) sentAt = now
-        }
-    }
-
     /** Takes the entrance of a row coming into composition, once. */
     fun take(key: String): Entrance? {
         val e = fresh.remove(key) ?: return null
@@ -97,7 +70,6 @@ internal class RowEntrances {
 
     private companion object {
         const val LIFE_MS = 600L
-        const val SENT_MS = 15_000L
         const val MOST_AT_ONCE = 4
     }
 }

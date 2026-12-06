@@ -230,6 +230,7 @@ class UnauthenticatedScreensTest {
         val vm = AccountSecurityViewModel.newBuilder()
             .setIsManager(true)
             .setHasPendingOp(false)
+            .setManagerDisplay(CoreText.newBuilder().setKey("security.this_device"))
             .build()
         show {
             androidx.compose.runtime.CompositionLocalProvider(

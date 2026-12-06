@@ -34,9 +34,7 @@ fun ExitConfirmDialog(
         ExitIntentKind.EXIT_INTENT_KIND_REJOIN_PAIRING -> copy(UiMessages.securityDeleteLocalKeysAndRejoin())
         else -> copy(UiMessages.securityExitAndDeleteLocalKeys())
     }
-    val baseBody = uiText(view.warningBody).ifEmpty {
-        copy(UiMessages.securityTheLocalAccountUnfinishedRegistrationAndSecurityOperationsWill())
-    }
+    val baseBody = uiText(view.warningBody)
     val body = if (view.showRejoinDeletesCacheNote) {
         baseBody + "\n\n" + copy(UiMessages.securityThisDeletesTheAccountKeysAndCacheOnThis())
     } else {
@@ -48,7 +46,7 @@ fun ExitConfirmDialog(
         view.intent == ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT -> copy(UiMessages.securityExit())
         else -> copy(UiMessages.securityConfirmExit())
     }
-    Confirm(
+    Alert(
         title,
         body,
         ok,
@@ -60,20 +58,13 @@ fun ExitConfirmDialog(
 }
 
 @Composable
-fun ExitConfirmDialog(coreHost: CoreHost) {
-    val view by coreHost.exitConfirmView.collectAsState()
-    ExitConfirmDialog(view = view, onConfirm = coreHost::exitConfirm)
-}
-
-@Composable
 fun AccountLoadFailure(
     error: BootstrapErrorView,
     coreHost: CoreHost,
 ) {
-    val copy = uiText()
     val exitView by coreHost.exitConfirmView.collectAsState()
     AccountLoadFailureContent(
-        message = uiText(error.message).ifEmpty { copy(UiMessages.errorsDisconnectedFromServer()) },
+        message = uiText(error.message),
         canRetry = error.canRetry,
         canReset = error.canReset,
         exitView = exitView,

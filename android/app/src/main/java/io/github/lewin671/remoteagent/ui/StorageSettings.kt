@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,19 +64,16 @@ internal fun MachineAttachmentStorageScreenContent(
             return@PageScaffold
         }
         Column(Modifier.weight(1f).settingsReadableColumn().verticalScrollFaded()) {
-            val removedText = uiText(vm.removedBanner)
-            val offlineOrMismatch = uiText(vm.offlineOrMismatchBanner)
-            if (removedText.isNotEmpty()) {
-                Notice(removedText, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
-            } else if (offlineOrMismatch.isNotEmpty()) {
-                Notice(offlineOrMismatch, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
+            val topBanner = uiText(vm.removedBanner).ifEmpty { uiText(vm.offlineOrMismatchBanner) }
+            if (topBanner.isNotEmpty()) {
+                Notice(topBanner, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp))
             }
             val saveErr = uiText(vm.saveError)
             if (saveErr.isNotEmpty()) {
                 Notice(saveErr, Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp), NoticeTone.ERROR)
             }
             val readError = uiText(vm.settingsError)
-            val editableControls = vm.online && vm.editable && !vm.savePending
+            val editableControls = vm.editable && !vm.savePending
             if (!vm.attachmentStorage.loaded) {
                 if (readError.isNotEmpty()) {
                     Notice(
@@ -116,19 +112,15 @@ internal fun MachineAttachmentStorage(
     val p = pal
     var clean by remember { mutableStateOf(false) }
     var limit by remember { mutableStateOf(false) }
-    val uploaded = uiText(storage.uploadedText).ifEmpty {
-        if (storage.loaded) "0 B" else copy(UiMessages.projectsReadingDirectory())
-    }
+    val uploaded = uiText(storage.uploadedText)
     val detail = uiText(storage.uploadedDetail)
     val uploadedValue = listOf(uploaded, detail).filter { it.isNotEmpty() }.joinToString(" · ")
-    val quotaLabel =
-        storage.quotaChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) }
-            ?: uiText(storage.limitLabel)
-    val previewCache = uiText(storage.previewCacheText).ifEmpty { "—" }
+    val limitHeadline = uiText(storage.limitLabel)
+    val quotaLabel = storage.quotaChoicesList.firstOrNull { it.selected }?.let { uiText(it.label) } ?: limitHeadline
+    val previewCache = uiText(storage.previewCacheText)
     val emergencyText = uiText(storage.emergencyReserveText)
     val clearLabel = uiText(storage.clearButtonLabel)
-    val usedTotal = uiText(storage.usedTotalText).ifEmpty { "—" }
-    val limitHeadline = uiText(storage.limitLabel).ifEmpty { quotaLabel }.ifEmpty { "—" }
+    val usedTotal = uiText(storage.usedTotalText)
 
     val upPct = storage.uploadedPercent.coerceIn(0, 100)
     val prePct = storage.previewPercent.coerceIn(0, 100 - upPct)
@@ -234,7 +226,7 @@ internal fun MachineAttachmentStorage(
         )
     }
     if (clean) {
-        Confirm(
+        Alert(
             copy(UiMessages.settingsAndroidCleanUpReclaimableImages()),
             copy(UiMessages.settingsAndroidRemoveReclaimableOriginalsAndCacheLargeImagesNotYetSynced()),
             copy(UiMessages.settingsClearSettings()),
@@ -275,47 +267,44 @@ fun PhoneImageStoragePage(onBack: () -> Unit) {
             received = app.sharedFiles.usedBytes()
         }
     }
-    CompositionLocalProvider(LocalOnSoft provides false) {
-        Column(Modifier.fillMaxSize().background(p.paper)) {
-            PageBar(copy(UiMessages.commonSettings()), onBack)
-            GLabel(copy(UiMessages.settingsAndroidAttachmentStorageThisPhone()))
-            Group(
-                rows =
-                    listOf(
-                        { GRow(copy(UiMessages.settingsAndroidPendingAndUnconfirmedAttachments()), "${imageBytes(used)} / 256 MiB") },
-                        {
-                            Text(
-                                copy(UiMessages.settingsAndroidImageDraftsAndFileSourceInformationAreClearedAfter7()),
-                                style = T.s12,
-                                color = p.ink2,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            )
-                        },
-                        { GRow(copy(UiMessages.settingsAndroidViewingCache()), "${imageBytes(cache)} / 150 MiB") },
-                        { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), imageBytes(received)) },
-                        {
-                            GRow(
-                                if (action.running) copy(UiMessages.settingsAndroidCleaning()) else copy(UiMessages.settingsAndroidClearViewingCache()),
-                                onClick = {
-                                    action.run(
-                                        {
-                                            withContext(Dispatchers.IO) {
-                                                app.imageEnvelopes.clear()
-                                                app.sharedFiles.clearAll()
-                                            }
-                                        },
-                                    ) {
-                                        stamp++
-                                    }
-                                },
-                                action = true,
-                                enabled = !action.running,
-                            )
-                        },
-                    ),
-            )
-            if (action.error.isNotEmpty())
-                Notice(action.error, Modifier.padding(horizontal = 16.dp), NoticeTone.ERROR)
-        }
+    PageScaffold(copy(UiMessages.commonSettings()), onBack = onBack) {
+        GLabel(copy(UiMessages.settingsAndroidAttachmentStorageThisPhone()))
+        Group(
+            rows =
+                listOf(
+                    { GRow(copy(UiMessages.settingsAndroidPendingAndUnconfirmedAttachments()), "${imageBytes(used)} / 256 MiB") },
+                    {
+                        Text(
+                            copy(UiMessages.settingsAndroidImageDraftsAndFileSourceInformationAreClearedAfter7()),
+                            style = T.s12,
+                            color = p.ink2,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    },
+                    { GRow(copy(UiMessages.settingsAndroidViewingCache()), "${imageBytes(cache)} / 150 MiB") },
+                    { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), imageBytes(received)) },
+                    {
+                        GRow(
+                            if (action.running) copy(UiMessages.settingsAndroidCleaning()) else copy(UiMessages.settingsAndroidClearViewingCache()),
+                            onClick = {
+                                action.run(
+                                    {
+                                        withContext(Dispatchers.IO) {
+                                            app.imageEnvelopes.clear()
+                                            app.sharedFiles.clearAll()
+                                        }
+                                    },
+                                ) {
+                                    stamp++
+                                }
+                            },
+                            action = true,
+                            enabled = !action.running,
+                        )
+                    },
+                ),
+        )
+        if (action.error.isNotEmpty())
+            Notice(action.error, Modifier.padding(horizontal = 16.dp), NoticeTone.ERROR)
     }
 }

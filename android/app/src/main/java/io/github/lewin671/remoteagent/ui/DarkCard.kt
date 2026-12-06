@@ -219,7 +219,6 @@ class ApprovalReply internal constructor(
     val cmdState: SessionCommandState?,
     private val send: (allow: Boolean, message: String, always: Boolean) -> Unit,
     val retryAction: (() -> Unit)? = null,
-    val abandonAction: (() -> Unit)? = null,
 ) {
     val running: Boolean get() = cmdState?.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING || cmdState?.busy == true
     val failed: Boolean get() = cmdState != null && !running && (
@@ -227,9 +226,17 @@ class ApprovalReply internal constructor(
             cmdState.status == SessionCommandStatus.SESSION_COMMAND_STATUS_UNKNOWN ||
             cmdState.frozen
         )
-    val submitted: Boolean get() = running || failed || cmdState?.frozen == true
+    val submitted: Boolean get() = running || failed
 
     fun resolve(allow: Boolean, message: String = "", always: Boolean = false) = send(allow, message, always)
+}
+
+@Composable
+private fun commandErrorReason(st: SessionCommandState?): String {
+    val copy = uiText()
+    return st?.let { uiText(it.errorText).ifEmpty { it.errorCode } }
+        ?.ifEmpty { null }
+        ?: copy(UiMessages.approvalAndroidUnknownResult())
 }
 
 @Composable
@@ -238,7 +245,6 @@ fun rememberApprovalReply(
     approvalId: String,
     cmdState: SessionCommandState?,
     isHome: Boolean = false,
-    skeleton: Boolean = false,
 ): ApprovalReply {
     val remote = LocalRemote.current
     val view = androidx.compose.ui.platform.LocalView.current
@@ -248,21 +254,14 @@ fun rememberApprovalReply(
         slotKey.isNotEmpty() -> ({ remote.retrySessionCommand(sessionId, slotKey) })
         else -> null
     }
-    val abandon: (() -> Unit)? = when {
-        isHome -> ({ remote.homeAbandonAttention(sessionId, approvalId) })
-        slotKey.isNotEmpty() -> ({ remote.abandonSessionCommand(sessionId, slotKey) })
-        else -> null
-    }
     return ApprovalReply(
         cmdState = cmdState,
         send = { allow, message, always ->
-            if (skeleton) return@ApprovalReply
             Motion.tap(view)
             if (isHome) remote.homeResolveApproval(sessionId, approvalId, allow, always, message)
             else remote.resolveApproval(sessionId, approvalId, allow, always, message)
         },
         retryAction = retry,
-        abandonAction = abandon,
     )
 }
 
@@ -275,24 +274,19 @@ fun ApprovalSubmitted(kind: String, d: ApprovalReply, modifier: Modifier = Modif
     val st = d.cmdState
     when {
         !d.failed -> {
-            val summary = st?.takeIf { it.hasSubmittedSummary() }?.let { uiText(it.submittedSummary) }
-                ?.ifEmpty { null }
+            val summary = st?.let { uiText(it.submittedSummary) }?.ifEmpty { null }
                 ?: copy(UiMessages.dockWaitingConfirmation())
             DarkCardLine(kind, summary, modifier)
         }
         st?.expired == true -> {
-            val status = st.takeIf { it.hasStatusText() }?.let { uiText(it.statusText) }
-                ?.ifEmpty { null }
-                ?: copy(UiMessages.approvalAndroidReplyExpired(decision = copy(UiMessages.approvalAllow())))
+            val status = uiText(st.statusText).ifEmpty {
+                copy(UiMessages.approvalAndroidReplyExpired(decision = copy(UiMessages.approvalAllow())))
+            }
             DarkCardLine(kind, status, modifier, error = true)
         }
         else -> {
-            val reason = st?.takeIf { it.hasErrorText() }?.let { uiText(it.errorText) }
-                ?.ifEmpty { st.errorCode }
-                ?.ifEmpty { copy(UiMessages.approvalAndroidUnknownResult()) }
-                ?: copy(UiMessages.approvalAndroidUnknownResult())
             val retry: (() -> Unit)? = if (st?.canRetry == true) d.retryAction else null
-            DarkCardLine(kind, copy(UiMessages.approvalDeliveryFailed(reason = reason)), modifier, error = true, retry = retry)
+            DarkCardLine(kind, copy(UiMessages.approvalDeliveryFailed(reason = commandErrorReason(st))), modifier, error = true, retry = retry)
         }
     }
 }
@@ -344,12 +338,7 @@ fun ApprovalButtons(
             CardButton(denyBtnLabel, submitDeny, Modifier.weight(1f), primary = true, enabled = !locked && !sendingDeny)
         }
         if (failedDeny) {
-            val st = d.cmdState
-            val errReason = st?.takeIf { it.hasErrorText() }?.let { uiText(it.errorText) }
-                ?.ifEmpty { st.errorCode }
-                ?.ifEmpty { copy(UiMessages.approvalAndroidUnknownResult()) }
-                ?: copy(UiMessages.approvalAndroidUnknownResult())
-            CardNote(copy(UiMessages.approvalDeliveryFailed(reason = errReason)))
+            CardNote(copy(UiMessages.approvalDeliveryFailed(reason = commandErrorReason(d.cmdState))))
         }
         return
     }
@@ -413,7 +402,7 @@ fun ApprovalCard(
     }
     val time = uiText(card.time)
     val cmdState = if (card.hasCommand()) card.command else null
-    val d = rememberApprovalReply(card.sessionId, card.approvalId, cmdState, isHome = true, skeleton = card.isSkeleton)
+    val d = rememberApprovalReply(card.sessionId, card.approvalId, cmdState, isHome = true)
     var full by rememberSaveable(card.approvalId) { mutableStateOf(false) }
     var lines by remember(card.approvalId) { mutableIntStateOf(0) }
     val denying = card.denyingOpen
@@ -425,16 +414,7 @@ fun ApprovalCard(
     val always = card.alwaysKind != AlwaysAllowKind.ALWAYS_ALLOW_KIND_UNSPECIFIED
     DarkCard(modifier.semantics(mergeDescendants = false) {}) {
         DarkCardHead(kind, time, card.hot)
-        Row(
-            Modifier.padding(top = 12.dp).heightIn(min = 32.dp)
-                .clickable(onClickLabel = copy(UiMessages.homeIosOpenSession()), role = Role.Button, onClick = onOpen)
-                .semantics { heading() },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(uiText(card.title), style = T.h20, color = CardColors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(2.dp))
-            Ic(Lucide.ChevronRight, 20.dp, CardColors.text.copy(alpha = .5f))
-        }
+        DarkCardSessionTitle(uiText(card.title), onOpen)
         Text(uiText(card.where), style = T.s13, color = CardColors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
         if (command.isNotEmpty()) CommandBlock(
             command, Modifier.padding(top = 14.dp),
@@ -461,10 +441,24 @@ fun ApprovalCard(
             truncated = card.truncated,
             always = always,
             alwaysLabel = uiText(card.alwaysLabel).ifEmpty { copy(UiMessages.approvalAlwaysAllow()) },
-            denyPlaceholder = if (card.hasDenyReasonPlaceholder()) uiText(card.denyReasonPlaceholder) else copy(UiMessages.approvalReasonPlaceholder()),
+            denyPlaceholder = uiText(card.denyReasonPlaceholder),
             cut = cut,
             onFull = { full = true },
         )
+    }
+}
+
+@Composable
+private fun DarkCardSessionTitle(title: String, onOpen: () -> Unit) {
+    Row(
+        Modifier.padding(top = 12.dp).heightIn(min = 32.dp)
+            .clickable(onClickLabel = uiText(UiMessages.homeIosOpenSession()), role = Role.Button, onClick = onOpen)
+            .semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = T.h20, color = CardColors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(2.dp))
+        Ic(Lucide.ChevronRight, 20.dp, CardColors.text.copy(alpha = .5f))
     }
 }
 
@@ -509,25 +503,12 @@ fun HomeQuestionSlot(
     }
 
     val errMsg = if (phase == HomeFocusPhase.HOME_FOCUS_PHASE_FAILED) {
-        val cmd = if (active.hasCommand()) active.command else null
-        cmd?.takeIf { it.hasErrorText() }?.let { uiText(it.errorText) }
-            ?.ifEmpty { cmd.errorCode }
-            ?.ifEmpty { copy(UiMessages.approvalAndroidUnknownResult()) }
-            ?: copy(UiMessages.approvalAndroidUnknownResult())
+        commandErrorReason(if (active.hasCommand()) active.command else null)
     } else ""
 
     DarkCard(modifier.semantics(mergeDescendants = false) {}) {
         DarkCardHead(uiText(active.badgeText), uiText(active.timeText))
-        Row(
-            Modifier.padding(top = 12.dp).heightIn(min = 32.dp)
-                .clickable(onClickLabel = copy(UiMessages.homeIosOpenSession()), role = Role.Button) { onOpenSession(active.sessionId) }
-                .semantics { heading() },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(uiText(active.title), style = T.h20, color = CardColors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(2.dp))
-            Ic(Lucide.ChevronRight, 20.dp, CardColors.text.copy(alpha = .5f))
-        }
+        DarkCardSessionTitle(uiText(active.title)) { onOpenSession(active.sessionId) }
         val where = uiText(active.where)
         if (where.isNotEmpty()) {
             Text(where, style = T.s13, color = CardColors.text2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))

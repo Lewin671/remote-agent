@@ -29,16 +29,16 @@ import io.github.lewin671.remoteagent.proto.Agent
 
 private val Gutter = 26.dp
 
-private fun markKindFor(status: SessionDisplayStatus): MarkKind? = when (status) {
+internal fun statusMarkKind(status: SessionDisplayStatus, offlineAsIdle: Boolean = true): MarkKind? = when (status) {
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_APPROVAL,
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_QUESTION,
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_PLAN,
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_POPUP -> MarkKind.WAITING
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_STARTING,
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_RUNNING -> MarkKind.RUNNING
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_IDLE,
+    SessionDisplayStatus.SESSION_DISPLAY_STATUS_IDLE -> MarkKind.IDLE
     SessionDisplayStatus.SESSION_DISPLAY_STATUS_OFFLINE,
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_UNLINKED -> MarkKind.IDLE
+    SessionDisplayStatus.SESSION_DISPLAY_STATUS_UNLINKED -> if (offlineAsIdle) MarkKind.IDLE else null
     else -> null
 }
 
@@ -75,7 +75,7 @@ fun SessionRow(
     ) {
         Box(Modifier.width(Gutter).padding(top = 17.dp)) {
             androidx.compose.animation.Crossfade(
-                markKindFor(r.status),
+                statusMarkKind(r.status),
                 animationSpec = Motion.fadeInSpec(Motion.FAST),
                 label = "row-mark",
             ) { kind -> kind?.let { StatusMark(it) } }
@@ -180,8 +180,7 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, onClick: () -
     val title = uiText(r.title)
     val kind = uiText(r.kindText)
     val detail = uiText(r.detail)
-    val fallbackSummary = if (kind.isEmpty() && detail.isEmpty()) uiText(r.summary) else ""
-    val spoken = listOf(title, kind, detail.ifEmpty { fallbackSummary })
+    val spoken = listOf(title, kind, detail)
         .filter { it.isNotEmpty() }.joinToString("，")
     val p = pal
     Row(
@@ -203,7 +202,7 @@ fun PendingRow(r: AttentionRowView, first: Boolean, last: Boolean, onClick: () -
                         withStyle(SpanStyle(color = p.orangeInk, fontWeight = platformWeight(FontWeight.SemiBold))) { append(kind) }
                         if (detail.isNotEmpty()) append(" · " + detail)
                     } else {
-                        append(fallbackSummary.ifEmpty { detail })
+                        append(detail)
                     }
                 },
                 style = T.s15, color = p.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp),

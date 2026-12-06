@@ -1,6 +1,5 @@
 package io.github.lewin671.remoteagent.ui
 
-import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
@@ -507,24 +506,14 @@ private fun save(
     } else {
         "$downloadName-${System.currentTimeMillis()}"
     }
-    val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-        put(MediaStore.Images.Media.MIME_TYPE, mime)
-        if (Build.VERSION.SDK_INT >= 29) {
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/remote-agent")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
-    }
-    val resolver = context.contentResolver
-    val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-        ?: throw IllegalStateException(copy(UiMessages.imageAndroidPhotoLibraryIsNotWritable()))
-    resolver.openOutputStream(uri)?.use { it.write(data) }
-        ?: throw IllegalStateException(copy(UiMessages.imageAndroidPhotoLibraryIsNotWritable()))
-    if (Build.VERSION.SDK_INT >= 29) {
-        values.clear()
-        values.put(MediaStore.Images.Media.IS_PENDING, 0)
-        resolver.update(uri, values, null, null)
-    }
+    io.github.lewin671.remoteagent.data.writeMediaStoreEntry(
+        context = context,
+        collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        relativePath = "Pictures/remote-agent",
+        displayName = displayName,
+        mimeType = mime,
+        errorFactory = { IllegalStateException(copy(UiMessages.imageAndroidPhotoLibraryIsNotWritable())) },
+    ) { it.write(data) }
 }
 
 /** A file for the share sheet; shared files are deleted when the app starts again. */

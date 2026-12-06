@@ -139,9 +139,6 @@ class SharedFileManager(
     fun localFileIfDownloaded(sessionId: String, fileId: String, displayName: String = ""): File? =
         executor.localFileIfDownloaded(sessionId, fileId, displayName)
 
-    fun localFilePath(sessionId: String, fileId: String, displayName: String): File =
-        executor.localFilePath(sessionId, fileId, displayName)
-
     fun usedBytes(): Long = executor.usedBytes()
 
     fun close() {
@@ -351,30 +348,8 @@ class SharedFileManager(
         displayName: String,
         mimeType: String,
         source: File,
-    ) {
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
-                put(MediaStore.MediaColumns.IS_PENDING, 1)
-            }
-        }
-        val resolver = context.contentResolver
-        val uri = resolver.insert(collection, values) ?: throw IOException("MediaStore insert failed")
-        try {
-            resolver.openOutputStream(uri)?.use { out ->
-                source.inputStream().use { input -> input.copyTo(out) }
-            } ?: throw IOException("Cannot open MediaStore stream")
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                values.clear()
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            }
-        } catch (e: Exception) {
-            resolver.delete(uri, null, null)
-            throw e
-        }
+    ) = writeMediaStoreEntry(context, collection, relativePath, displayName, mimeType) { out ->
+        source.inputStream().use { input -> input.copyTo(out) }
     }
 
     private fun uniqueDest(dir: File, name: String): File {
@@ -389,6 +364,38 @@ class SharedFileManager(
             if (!next.exists()) return next
             n++
         }
+    }
+}
+
+internal fun writeMediaStoreEntry(
+    context: Context,
+    collection: Uri,
+    relativePath: String,
+    displayName: String,
+    mimeType: String,
+    errorFactory: () -> Exception = { IOException("MediaStore write failed") },
+    writeContent: (java.io.OutputStream) -> Unit,
+) {
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+    }
+    val resolver = context.contentResolver
+    val uri = resolver.insert(collection, values) ?: throw errorFactory()
+    try {
+        resolver.openOutputStream(uri)?.use(writeContent) ?: throw errorFactory()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.clear()
+            values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        }
+    } catch (e: Exception) {
+        resolver.delete(uri, null, null)
+        throw e
     }
 }
 

@@ -369,7 +369,7 @@ class SharedFilesUiTest {
             .associateBy { it.fileId }
         render {
             SharedFileHost("s-media", byId, manager = manager) {
-                CompositionLocalProvider(LocalChat provides ChatContext("s-media", Agent.AGENT_CODEX, "Codex")) {
+                CompositionLocalProvider(LocalChat provides ChatContext("s-media")) {
                     Column(Modifier.fillMaxSize().padding(top = 12.dp)) {
                         items.forEach { TimelineItemView(it) }
                     }
@@ -516,7 +516,7 @@ class SharedFilesUiTest {
         )
         render(theme) {
             SharedFileHost("s-chat", mapOf(sf.fileId to sf), manager = manager) {
-                CompositionLocalProvider(LocalChat provides ChatContext("s-chat", Agent.AGENT_CLAUDE, "Claude")) {
+                CompositionLocalProvider(LocalChat provides ChatContext("s-chat")) {
                     Column(Modifier.fillMaxSize().padding(top = 18.dp)) {
                         PageBar("稻城剪辑", {}, subtitle = "MacBook Pro · 询问")
                         Spacer(Modifier.height(10.dp))
@@ -578,7 +578,7 @@ class SharedFilesUiTest {
             val px = with(LocalDensity.current) { SharedTileSize.roundToPx() }
             manager.putThumbnailForTest(imgFile, px, createMockThumbnailBitmap(warm = false).asImageBitmap())
             SharedFileHost("s-multi", listOf(fImg, fVid, fZip).associateBy { it.fileId }, manager = manager) {
-                CompositionLocalProvider(LocalChat provides ChatContext("s-multi", Agent.AGENT_CLAUDE, "Claude")) {
+                CompositionLocalProvider(LocalChat provides ChatContext("s-multi")) {
                     Column(Modifier.fillMaxSize().padding(top = 18.dp)) {
                         MeBubble("封面图、成片和工程包都给我")
                         SharedFilesBlock(files = listOf(fImg, fVid, fZip), sessionId = "s-multi")
@@ -621,7 +621,7 @@ class SharedFilesUiTest {
             Column(Modifier.fillMaxSize().padding(top = 18.dp)) {
                 PageBar("稻城剪辑", {}, subtitle = "MacBook Pro · 询问")
                 SharedFileHost(session, mapOf(sf.fileId to sf), modifier = Modifier.weight(1f), manager = manager) {
-                    CompositionLocalProvider(LocalChat provides ChatContext(session, Agent.AGENT_CLAUDE, "Claude")) {
+                    CompositionLocalProvider(LocalChat provides ChatContext(session)) {
                         Column(Modifier.fillMaxSize().padding(top = 10.dp)) {
                             if (nearBottom) Spacer(Modifier.weight(1f))
                             MeBubble("把剪好的成片发我手机上看看")

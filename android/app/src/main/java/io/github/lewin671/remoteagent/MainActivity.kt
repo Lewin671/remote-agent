@@ -16,11 +16,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import io.github.lewin671.remoteagent.ui.Motion
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,12 +26,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -43,15 +37,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.lewin671.remoteagent.core.Remote
-import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.data.Settings
 import io.github.lewin671.remoteagent.push.Notifier
 import io.github.lewin671.remoteagent.push.VisiblePushSession
 import io.github.lewin671.remoteagent.ui.ApprovalPage
-import io.github.lewin671.remoteagent.ui.CreateAccountScreen
+import io.github.lewin671.remoteagent.ui.appendDraftText
 import io.github.lewin671.remoteagent.ui.DeviceScreen
-import io.github.lewin671.remoteagent.ui.HomeScreen
-import io.github.lewin671.remoteagent.ui.JoinScreen
 import io.github.lewin671.remoteagent.ui.LocalNav
 import io.github.lewin671.remoteagent.ui.LocalRemote
 import io.github.lewin671.remoteagent.ui.ManageProjectsScreen
@@ -59,17 +50,13 @@ import io.github.lewin671.remoteagent.ui.Nav
 import io.github.lewin671.remoteagent.ui.NewProjectScreen
 import io.github.lewin671.remoteagent.ui.OpenTerminal
 import io.github.lewin671.remoteagent.ui.PairScreen
-import io.github.lewin671.remoteagent.ui.PickProjectScreen
 import io.github.lewin671.remoteagent.ui.PlanPage
 import io.github.lewin671.remoteagent.ui.ProjectScreen
 import io.github.lewin671.remoteagent.ui.RaTheme
-import io.github.lewin671.remoteagent.ui.RecoverScreen
 import io.github.lewin671.remoteagent.ui.RecoveryScreen
-import io.github.lewin671.remoteagent.ui.RemovedScreen
 import io.github.lewin671.remoteagent.ui.SessionScreen
 import io.github.lewin671.remoteagent.ui.SettingsScreen
 import io.github.lewin671.remoteagent.ui.pal
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -223,10 +210,6 @@ class MainActivity : ComponentActivity() {
                 openSession.value = null
             }
         }
-        val uiLocale = io.github.lewin671.remoteagent.ui.LocalMessageLocale.current
-        LaunchedEffect(remote, uiLocale) {
-            remote.coreHost.setUiLocale(uiLocale)
-        }
         CompositionLocalProvider(LocalRemote provides remote, LocalNav provides actions) {
             val entry by nav.currentBackStackEntryAsState()
             val route = entry?.destination?.route
@@ -241,9 +224,7 @@ class MainActivity : ComponentActivity() {
                             actions.newProject()
                         } else {
                             val scope = io.github.lewin671.remoteagent.core.newSessionDraftScope(eff.projectKey)
-                            remote.openDraft(scope, eff.machineId)
-                            val cur = remote.coreHost.snapshotAttachmentDraft(scope).text
-                            remote.setDraftText(scope, io.github.lewin671.remoteagent.ui.cleanupDraftText(cur, prompt))
+                            remote.appendDraftText(scope, eff.machineId, prompt)
                             remote.coreHost.openNewSession(eff.projectKey)
                             remote.coreHost.selectNewSessionMachine(eff.machineId)
                             actions.projectNew(eff.projectKey)
@@ -322,7 +303,7 @@ class MainActivity : ComponentActivity() {
                 composable("session/{id}") { SessionScreen(it.arguments?.getString("id").orEmpty()) }
                 page("project/{key}?focus={focus}") {
                     ProjectScreen(
-                        routeValue(it.arguments?.getString("key")),
+                        it.arguments?.getString("key").orEmpty(),
                         it.arguments?.getString("focus") == "1",
                     )
                 }
@@ -345,9 +326,7 @@ class MainActivity : ComponentActivity() {
                 page("pair?replace={replace}") {
                     PairScreen(it.arguments?.getString("replace").orEmpty())
                 }
-                page("recovery") { RecoveryScreen { nav.popBackStack() } }
-                page("recover") { RecoverScreen(remote.coreHost, allowPlainHttp = RaApp.instance.debuggable) { nav.popBackStack() } }
-                page("create") { CreateAccountScreen(remote.coreHost, allowPlainHttp = RaApp.instance.debuggable) { nav.popBackStack() } }
+                page("recovery") { RecoveryScreen() }
                 page("approval/{sid}/{aid}") {
                     ApprovalPage(
                         it.arguments?.getString("sid").orEmpty(),
@@ -359,12 +338,11 @@ class MainActivity : ComponentActivity() {
                 page("newproject/{machine}/{path}") {
                     io.github.lewin671.remoteagent.ui.NewProjectAtScreen(
                         it.arguments?.getString("machine").orEmpty(),
-                        routeValue(it.arguments?.getString("path")),
+                        it.arguments?.getString("path").orEmpty(),
                     )
                 }
-                page("pick") { PickProjectScreen() }
                 page("projects?machine={machine}") {
-                    ManageProjectsScreen(routeValue(it.arguments?.getString("machine")))
+                    ManageProjectsScreen(it.arguments?.getString("machine").orEmpty())
                 }
                 page("quota/{id}") {
                     io.github.lewin671.remoteagent.ui.QuotaScreen(
@@ -378,7 +356,7 @@ class MainActivity : ComponentActivity() {
                     io.github.lewin671.remoteagent.ui.UsageScreen(
                         machineId = it.arguments?.getString("id").orEmpty(),
                         focusAgent = focusAgent,
-                        focusModel = routeValue(it.arguments?.getString("model")),
+                        focusModel = it.arguments?.getString("model").orEmpty(),
                     )
                 }
                 page("question/{sid}/{qid}") {
@@ -473,12 +451,10 @@ class MainActivity : ComponentActivity() {
             pair = { go("pair") },
             rejoin = { go("pair?replace=$it") },
             recovery = { go("recovery") },
-            recover = { go("recover") },
-            createAccount = { go("create") },
             approval = { sid, aid -> go("approval/$sid/$aid") },
             plan = { go("plan/$it") },
             newProject = { go("newproject") },
-            pickProject = { go("pick") },
+            pickProject = {},
             manageProjects = { go("projects") },
             manageMachineProjects = { machineId ->
                 if (machineId.isNotEmpty()) go("projects?machine=${routeArg(machineId)}")
@@ -520,9 +496,6 @@ fun routeArg(s: String): String = buildString {
         else append('%').append("0123456789ABCDEF"[c shr 4]).append("0123456789ABCDEF"[c and 15])
     }
 }
-
-/** The key back from a route argument, which Navigation has already decoded once. */
-fun routeValue(arg: String?): String = arg.orEmpty()
 
 // Page transitions (design-system §4 动效, 慢). A page slides in from the right over the one it covers,
 // which drifts a quarter of the way left; back plays it in reverse, a little quicker. Pages are

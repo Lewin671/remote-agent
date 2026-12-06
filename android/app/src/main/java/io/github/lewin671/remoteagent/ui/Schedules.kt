@@ -401,10 +401,9 @@ internal fun ScheduleDetailScreenContent(
         connBanner()
         if (!vm.found) {
             Notice(
-                uiText(vm.machineError).ifEmpty {
-                    uiText(vm.notFoundText).ifEmpty {
-                        if (vm.loading) copy(UiMessages.scheduleReadingTasks()) else copy(UiMessages.scheduleAndroidTaskNotFoundItMayHaveBeenDeletedOnAnother())
-                    }
+                uiText(vm.notFoundText).ifEmpty {
+                    if (vm.loading) copy(UiMessages.scheduleReadingTasks())
+                    else copy(UiMessages.scheduleAndroidTaskNotFoundItMayHaveBeenDeletedOnAnother())
                 },
             )
             return@Column
@@ -427,10 +426,7 @@ internal fun ScheduleDetailScreenContent(
                     onAction = { onEvent { setScheduleRefresh(ScheduleStringAction.newBuilder().setValue(vm.machineId)) } },
                 )
             }
-            ScheduleMutationBanner(vm.mutation, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                { onEvent { setScheduleRetryMutation(ScheduleMutationRef.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId)) } },
-                { onEvent { setScheduleAbandonMutation(ScheduleMutationRef.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId)) } },
-            )
+            ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setMachineId(vm.machineId).setTaskId(vm.taskId).build(), onEvent, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             if (vm.attention.show) {
                 val enableCli = vm.attention.showEnableCliAction && vm.machineId.isNotEmpty()
                 ScheduleAttentionBanner(
@@ -558,8 +554,8 @@ internal fun ScheduleDetailScreenContent(
             }
         }
         if (deleting) {
-            Confirm(copy(UiMessages.scheduleAndroidDeleteThisTask()), copy(UiMessages.scheduleAndroidStopFutureSchedulingSentMessagesAndOpenedConversationsAreKept()),
-                copy(UiMessages.scheduleDelete()), true, { deleting = false }) {
+            Alert(copy(UiMessages.scheduleAndroidDeleteThisTask()), copy(UiMessages.scheduleAndroidStopFutureSchedulingSentMessagesAndOpenedConversationsAreKept()),
+                copy(UiMessages.scheduleDelete()), danger = true, onDismiss = { deleting = false }) {
                 deleting = false
                 operate(ScheduleOperationKind.SCHEDULE_OPERATION_KIND_CANCEL)
             }
@@ -568,7 +564,12 @@ internal fun ScheduleDetailScreenContent(
 }
 
 @Composable
-internal fun ScheduleMutationBanner(mutation: ScheduleMutationView, modifier: Modifier = Modifier, onRetry: () -> Unit = {}, onAbandon: () -> Unit = {}) {
+internal fun ScheduleMutationBanner(
+    mutation: ScheduleMutationView,
+    ref: ScheduleMutationRef,
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val copy = uiText()
     if (!mutation.error.isCoreTextNotEmpty() && !mutation.notice.isCoreTextNotEmpty() && !mutation.frozenHint.isCoreTextNotEmpty() && !mutation.canRetry && !mutation.canAbandon) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -576,9 +577,29 @@ internal fun ScheduleMutationBanner(mutation: ScheduleMutationView, modifier: Mo
         if (mutation.notice.isCoreTextNotEmpty()) Notice(uiText(mutation.notice))
         if (mutation.frozen && mutation.frozenHint.isCoreTextNotEmpty()) Notice(uiText(mutation.frozenHint), tone = NoticeTone.WARN)
         if (mutation.canRetry || mutation.canAbandon) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (mutation.canRetry) TextAction(copy(UiMessages.commonRetry()), onRetry)
-            if (mutation.canAbandon) TextAction(copy(UiMessages.newSessionAndroidAbandon()), onAbandon)
+            if (mutation.canRetry) TextAction(copy(UiMessages.commonRetry()), { onEvent { setScheduleRetryMutation(ref) } })
+            if (mutation.canAbandon) TextAction(copy(UiMessages.newSessionAndroidAbandon()), { onEvent { setScheduleAbandonMutation(ref) } })
         }
+    }
+}
+
+@Composable
+private fun FullAccessConfirmAlert(
+    currentConversation: Boolean,
+    formKey: String,
+    onEvent: (ScheduleEvent.Builder.() -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val copy = uiText()
+    Alert(
+        copy(UiMessages.scheduleRunWithFullAccess()),
+        copy(if (currentConversation) UiMessages.scheduleNoApprovalWillBeRequiredForFutureRunsExisting() else UiMessages.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis()),
+        copy(UiMessages.modesFullAccess()),
+        danger = true,
+        onDismiss = onDismiss,
+    ) {
+        onDismiss()
+        onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(formKey).setValue(true)) }
     }
 }
 
@@ -699,16 +720,13 @@ internal fun ScheduleMessageEditor(vm: ScheduleFormViewModel, onEvent: (Schedule
                     { onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(false)) } },
                     enabled = !busy && vm.editable && vm.canSubmit)
             }
-            ScheduleMutationBanner(vm.mutation, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                { onEvent { setScheduleRetryMutation(ScheduleMutationRef.newBuilder().setFormKey(vm.formKey)) } },
-                { onEvent { setScheduleAbandonMutation(ScheduleMutationRef.newBuilder().setFormKey(vm.formKey)) } },
-            )
+            ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
             BasicTextField(text, { text = it; onEvent { setScheduleFormSetMessage(ScheduleFormStringAction.newBuilder().setFormKey(vm.formKey).setValue(it)) } },
                 Modifier.weight(1f).fillMaxWidth().padding(16.dp), textStyle = T.s15.copy(color = pal.ink), cursorBrush = SolidColor(pal.blue), readOnly = busy || !vm.editable)
             if (vm.messageTooLong && vm.messageError.isCoreTextNotEmpty()) Hint(uiText(vm.messageError), Modifier.padding(vertical = 16.dp), inset = 16.dp)
         }
-        if (discard) Confirm(copy(UiMessages.scheduleDiscardChanges()), copy(UiMessages.scheduleAndroidChangesHaveNotBeenSaved()),
-            copy(UiMessages.newSessionAndroidAbandon()), true, { discard = false }) { discard = false; close() }
+        if (discard) Alert(copy(UiMessages.scheduleDiscardChanges()), copy(UiMessages.scheduleAndroidChangesHaveNotBeenSaved()),
+            copy(UiMessages.newSessionAndroidAbandon()), danger = true, onDismiss = { discard = false }) { discard = false; close() }
     }
 }
 
@@ -805,10 +823,7 @@ internal fun ScheduleEditorContent(
         else PageBar(copy(UiMessages.homeNewTask()), onClose)
         connBanner()
         FormColumn(Modifier.weight(1f).fillMaxWidth().readableColumn().imePadding().verticalScrollFaded()) {
-            ScheduleMutationBanner(vm.mutation, Modifier.fillMaxWidth(),
-                { onEvent { setScheduleRetryMutation(ScheduleMutationRef.newBuilder().setFormKey(vm.formKey)) } },
-                { onEvent { setScheduleAbandonMutation(ScheduleMutationRef.newBuilder().setFormKey(vm.formKey)) } },
-            )
+            ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
             vm.noticesList.forEach { n ->
                 when (n.severity) {
                     ScheduleFormNoticeSeverity.SCHEDULE_FORM_NOTICE_SEVERITY_ERROR -> Notice(uiText(n.text), tone = NoticeTone.ERROR)
@@ -842,7 +857,7 @@ internal fun ScheduleEditorContent(
                     val multiMachine = vm.machineChoicesCount > 1
                     val modelDisplay = listOfNotNull(
                         vm.machineName.takeIf { multiMachine && it.isNotEmpty() },
-                        uiText(vm.modelLabel).ifEmpty { copy(UiMessages.newSessionDefaultModel()) },
+                        uiText(vm.modelLabel).ifEmpty { null },
                         vm.effortLabel.ifEmpty { null },
                     ).joinToString(" · ")
                     ScheduleSetting(if (multiMachine) copy(UiMessages.scheduleComputerAndModel()) else copy(UiMessages.modelsTitle()),
@@ -858,12 +873,7 @@ internal fun ScheduleEditorContent(
         }
     }
 
-    if (confirmFullAccess) Confirm(copy(UiMessages.scheduleRunWithFullAccess()),
-        copy(if (current) UiMessages.scheduleNoApprovalWillBeRequiredForFutureRunsExisting() else UiMessages.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis()),
-        copy(UiMessages.modesFullAccess()), true, { confirmFullAccess = false }) {
-        confirmFullAccess = false
-        onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(true)) }
-    }
+    if (confirmFullAccess) FullAccessConfirmAlert(current, vm.formKey, onEvent) { confirmFullAccess = false }
     if (timeOpen) ScheduleTimeSheet(vm.timing, formKey = vm.formKey, enabled = vm.editable, submitOnApply = false, onEvent = onEvent,
         onAppliedSubmit = { timeOpen = false },
         close = { onEvent { setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(vm.formKey).setResetDraft(true)) }; timeOpen = false })
@@ -924,10 +934,7 @@ private fun ScheduleConfigSheet(
             TextAction(copy(UiMessages.commonCancel()), { if (!vm.mutation.busy) onClose() }, enabled = !vm.mutation.busy)
             TextAction(if (showSaveButton) copy(UiMessages.commonSave()) else copy(UiMessages.commonDone()), ::done, enabled = !showSaveButton || vm.canSubmit)
         }
-        if (showSaveButton) ScheduleMutationBanner(vm.mutation, Modifier.fillMaxWidth(),
-            { onEvent { setScheduleRetryMutation(ScheduleMutationRef.newBuilder().setFormKey(vm.formKey)) } },
-            { onEvent { setScheduleAbandonMutation(ScheduleMutationRef.newBuilder().setFormKey(vm.formKey)) } },
-        )
+        if (showSaveButton) ScheduleMutationBanner(vm.mutation, ScheduleMutationRef.newBuilder().setFormKey(vm.formKey).build(), onEvent, Modifier.fillMaxWidth())
         if (focus != ScheduleConfigFocus.MODE && !vm.lockMachine && vm.machineSelectable && vm.machineChoicesCount > 1) {
             FieldLabel(copy(UiMessages.commonMachine()))
             Column(Modifier.selectableGroup()) {
@@ -986,11 +993,7 @@ private fun ScheduleConfigSheet(
             }
         }
     }
-    if (confirmFullAccess) Confirm(copy(UiMessages.scheduleRunWithFullAccess()), copy(UiMessages.scheduleNoApprovalIsRequiredForAnyOperationWheneverThis()),
-        copy(UiMessages.modesFullAccess()), true, { confirmFullAccess = false }) {
-        confirmFullAccess = false
-        onEvent { setScheduleFormSubmit(ScheduleFormBoolAction.newBuilder().setFormKey(vm.formKey).setValue(true)) }
-    }
+    if (confirmFullAccess) FullAccessConfirmAlert(false, vm.formKey, onEvent) { confirmFullAccess = false }
 }
 
 @Composable
@@ -1059,10 +1062,7 @@ internal fun ScheduleTimeSheet(
             Text(copy(UiMessages.scheduleWhen()), Modifier.weight(1f), style = T.s17b, color = pal.ink)
             TextAction(if (submitOnApply && busy) copy(UiMessages.scheduleAndroidSaving()) else copy(UiMessages.commonDone()), ::applyNow, enabled = sheetEnabled && draft.timingDoneEnabled)
         }
-        if (submitOnApply) ScheduleMutationBanner(mutation, Modifier.fillMaxWidth(),
-            { onEvent { setScheduleRetryMutation(ScheduleMutationRef.newBuilder().setFormKey(formKey)) } },
-            { onEvent { setScheduleAbandonMutation(ScheduleMutationRef.newBuilder().setFormKey(formKey)) } },
-        )
+        if (submitOnApply) ScheduleMutationBanner(mutation, ScheduleMutationRef.newBuilder().setFormKey(formKey).build(), onEvent, Modifier.fillMaxWidth())
         SegPick(listOf(copy(UiMessages.scheduleOnceSchedules()), copy(UiMessages.scheduleDaily()), copy(UiMessages.scheduleWeeklyOn()), copy(UiMessages.scheduleEvery())),
             if (draft.afterTurnUnselected) -1 else kindSegs.indexOf(draft.kind), sheetEnabled) { idx -> update { setKind(kindSegs[idx]) } }
         if (draft.afterTurnUnselected && draft.afterTurnHint.isCoreTextNotEmpty()) {

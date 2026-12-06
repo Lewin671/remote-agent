@@ -308,20 +308,12 @@ class AttachmentManager(
 
     suspend fun clearAllOnDisk() {
         executor.clearAllAndWait()
-        thumbCache.evictAll()
-        VideoFrames.clear()
     }
 
     fun usedBytes(): Long = executor.usedBytes()
 
     internal fun setKeyForTest(key: ByteArray) {
         keyProvider.setKeyForTest(key)
-    }
-
-    fun close() {
-        chunkReader.close()
-        executor.close()
-        VideoFrames.clear()
     }
 
     /** Decodes and caches a small thumbnail for a draft or outbox image item. */

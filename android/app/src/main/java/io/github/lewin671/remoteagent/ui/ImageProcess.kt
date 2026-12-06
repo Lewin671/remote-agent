@@ -254,22 +254,21 @@ internal fun prepareImageObserved(
             val turned = detectFormat(data) != null
             val bmp = decodeUpright(data, maxLong = 0)
             val reencodeQuality = if (turned) 100 else params.originalReencodeJpegQuality.coerceIn(1, 100)
-            val (out, png, w, h) = try {
+            return@synchronized try {
                 val hasAlpha = hasTransparentPixel(bmp)
-                val encoded = encodeBitmap(bmp, hasAlpha, reencodeQuality)
-                Quadruple(encoded, hasAlpha, bmp.width, bmp.height)
+                val out = encodeBitmap(bmp, hasAlpha, reencodeQuality)
+                if (out.size > params.maxOriginalBytes) {
+                    throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE, detail = "original_exceeds_limit")
+                }
+                PreparedImageBytes(
+                    out,
+                    if (hasAlpha) ImageFormat.IMAGE_FORMAT_PNG else ImageFormat.IMAGE_FORMAT_JPEG,
+                    bmp.width,
+                    bmp.height,
+                )
             } finally {
                 if (!bmp.isRecycled) bmp.recycle()
             }
-            if (out.size > params.maxOriginalBytes) {
-                throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_ORIGINAL_TOO_LARGE, detail = "original_exceeds_limit")
-            }
-            return@synchronized PreparedImageBytes(
-                out,
-                if (png) ImageFormat.IMAGE_FORMAT_PNG else ImageFormat.IMAGE_FORMAT_JPEG,
-                w,
-                h,
-            )
         }
 
         var bmp = decodeUpright(data, maxLong = params.maxDimensionPx)
@@ -352,8 +351,6 @@ internal fun prepareImageObserved(
         throw PrepareImageException(AttachmentIOErrorKind.ATTACHMENT_IO_ERROR_KIND_DIMENSIONS, detail = "out_of_memory", cause = e)
     }
 }
-
-private data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
 
 /**
  * Encodes a compact JPEG preview thumbnail from already-prepared image bytes, honoring Core's

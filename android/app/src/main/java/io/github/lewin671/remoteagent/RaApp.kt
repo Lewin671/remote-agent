@@ -493,16 +493,6 @@ class RaApp : Application() {
                         { imageEnvelopes.clear() },
                         { attachments.clearAllOnDisk() },
                         { sharedFiles.clearAllOnDisk() },
-                        {
-                            contentResolver.persistedUriPermissions.forEach { permission ->
-                                runCatching {
-                                    contentResolver.releasePersistableUriPermission(
-                                        permission.uri,
-                                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                                    )
-                                }
-                            }
-                        },
                         { prefs.clear() },
                         { directPrefs.clear() },
                         { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() },

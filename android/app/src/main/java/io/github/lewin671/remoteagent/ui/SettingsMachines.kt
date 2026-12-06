@@ -52,7 +52,7 @@ internal fun MachinesGroup(
     val wide = wideWindow()
     SectionLabel(copy(UiMessages.settingsSectionComputers()), trailing = uiText(vm.machineCountText))
     if (vm.machinesList.isEmpty()) {
-        val emptyTitle = uiText(vm.emptyMachinesText).ifEmpty { copy(UiMessages.settingsEmptyComputersTitle()) }
+        val emptyTitle = uiText(vm.emptyMachinesText)
         val emptyBody = uiText(vm.emptyMachinesBody)
         Column(
             Modifier.fillMaxWidth()

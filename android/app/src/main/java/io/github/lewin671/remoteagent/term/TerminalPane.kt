@@ -15,20 +15,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.ui.Ic
 import io.github.lewin671.remoteagent.ui.IconText
 import io.github.lewin671.remoteagent.ui.Lucide
 import io.github.lewin671.remoteagent.ui.Radii
 import io.github.lewin671.remoteagent.ui.T
 import io.github.lewin671.remoteagent.ui.TermColors
-import io.github.lewin671.remoteagent.ui.ts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -195,26 +192,16 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
     val scope = rememberCoroutineScope()
     val term = remember(remote, sessionId) { RemoteTerminal(remote, sessionId, scope) }
     val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val connState = remote.coreHost.connectionView.collectAsStateWithLifecycle().value
-    val initialHeader = remember(remote, sessionId) {
-        val h = remote.currentSessionView(sessionId)?.header
-        Triple(h?.found == true, h?.terminalReady == true, h?.terminalWaiting == true)
-    }
-    val (headerFound, headerTerminalReady, headerTerminalWaiting) = remember(remote, sessionId) {
+    val (online, waitingReachability) = remember(remote, sessionId) {
         remote.watchSession(sessionId)
-            .map { Triple(it.header.found, it.header.terminalReady, it.header.terminalWaiting) }
+            .map { it.header.terminalReady to it.header.terminalWaiting }
             .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = initialHeader).value
-    val online = if (headerFound) headerTerminalReady else connState.connected
-    val waitingReachability = if (headerFound) headerTerminalWaiting else (!online && (connState.reachabilityUnknown || connState.displayGrace))
+    }.collectAsStateWithLifecycle(initialValue = remember(term) { term.terminalReachability() }).value
     DisposableEffect(term, owner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
-                    val curHeader = remote.currentSessionView(sessionId)?.header
-                    val curConn = remote.coreHost.connectionView.value
-                    val ready = if (curHeader != null && curHeader.found) curHeader.terminalReady else curConn.connected
-                    val waiting = if (curHeader != null && curHeader.found) curHeader.terminalWaiting else (!ready && (curConn.reachabilityUnknown || curConn.displayGrace))
+                    val (ready, waiting) = term.terminalReachability()
                     if (ready) term.connectIfNeeded()
                     else if (!waiting) term.handleOffline()
                 }
@@ -457,12 +444,7 @@ fun TerminalPane(remote: Remote, sessionId: String, sessionRunning: Boolean, mod
                             var details by remember { mutableIntStateOf(0) }
                             CardButton(
                                 copy(UiMessages.terminalReconnect()),
-                                {
-                                    val curHeader = remote.currentSessionView(sessionId)?.header
-                                    val curConn = remote.coreHost.connectionView.value
-                                    val ready = if (curHeader != null && curHeader.found) curHeader.terminalReady else curConn.connected
-                                    if (ready) term.connect()
-                                },
+                                { if (term.terminalReachability().first) term.connect() },
                                 Modifier.fillMaxWidth(),
                                 primary = true,
                                 enabled = online,

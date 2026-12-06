@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.zIndex
 import io.github.lewin671.remoteagent.core.UiMessages
-import io.github.lewin671.remoteagent.core.agentName
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.proto.Agent
 
@@ -136,7 +135,6 @@ internal fun NewTaskToolsRow(
     agentModifier: Modifier = Modifier,
     modelModifier: Modifier = Modifier,
 ) {
-    val copy = uiText()
     SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val gap = if (agent == null) 0 else 2.dp.roundToPx()
@@ -155,9 +153,8 @@ internal fun NewTaskToolsRow(
         }.single().maxIntrinsicWidth(Constraints.Infinity)
         val compact = fullAgentWidth + gap + modelWidth > constraints.maxWidth
         val agentPlaceable = if (agent == null) null else subcompose("agent") {
-            val resolvedName = agentTitle.ifEmpty { agentName(agent, copy = copy) }
-            BoxTool(onAgent, uiText(UiMessages.newSessionCliLabel(resolvedName)), agentModifier.testTag("new-agent")) {
-                AgentToolLabel(agent, resolvedName, compact)
+            BoxTool(onAgent, uiText(UiMessages.newSessionCliLabel(agentTitle)), agentModifier.testTag("new-agent")) {
+                AgentToolLabel(agent, agentTitle, compact)
             }
         }.single().measure(loose)
         val modelPlaceable = modelMeasurable.measure(
@@ -173,9 +170,8 @@ internal fun NewTaskToolsRow(
 
 @Composable
 private fun RowScope.AgentToolLabel(agent: Agent, title: String, compact: Boolean) {
-    val copy = uiText()
     AgentMark(agent, T.s15, pal.ink2)
-    if (!compact) Text(title.ifEmpty { agentName(agent, copy = copy) }, style = T.s15, color = pal.ink2, maxLines = 1)
+    if (!compact) Text(title, style = T.s15, color = pal.ink2, maxLines = 1)
 }
 
 internal fun shouldPinModelControls(bodyHeight: Int, controlsHeight: Int, rowHeight: Int, padding: Int): Boolean =

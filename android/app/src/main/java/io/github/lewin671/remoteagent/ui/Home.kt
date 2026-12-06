@@ -6,11 +6,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -19,14 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.HomeScopeStore
@@ -169,10 +165,16 @@ fun HomeScreen() {
                 item(key = "empty") { EmptyHomeView(vm.empty, onPair = nav.pair, onRetry = { remote.coreHost.retryHomeLoad() }) }
             }
 
+            @Composable
+            fun LazyItemScope.animatedItem(content: @Composable () -> Unit) {
+                Box(if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier) {
+                    content()
+                }
+            }
+
             if (showCard) {
                 item(key = "card:${vm.topAttentionCard.approvalId}") {
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) {
+                    animatedItem {
                         androidx.compose.runtime.key(vm.topAttentionCard.approvalId) {
                             ApprovalCard(
                                 vm.topAttentionCard,
@@ -186,8 +188,7 @@ fun HomeScreen() {
             }
             if (!showCard) {
                 item(key = "top-question") {
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) {
+                    animatedItem {
                         HomeQuestionSlot(
                             question = if (showQuestion && filterText.isEmpty()) vm.topAttentionQuestion else null,
                             onOpenSession = { sid -> nav.session(sid) },
@@ -200,15 +201,13 @@ fun HomeScreen() {
             itemsIndexed(visibleAttention, key = { _, r -> "att:${r.sessionId}" }) { idx, row ->
                 val first = !showCard && !showQuestion && idx == 0
                 val last = idx == visibleAttention.lastIndex && hiddenAttentionCount == 0
-                val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                Box(anim) {
+                animatedItem {
                     PendingRow(row, first = first, last = last) { nav.session(row.sessionId) }
                 }
             }
             if (hiddenAttentionCount > 0) {
                 item(key = "more:attention") {
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) {
+                    animatedItem {
                         MoreRow(uiText(UiMessages.homeMoreWaiting(count = hiddenAttentionCount))) { allAttention = true }
                     }
                 }
@@ -216,12 +215,10 @@ fun HomeScreen() {
 
             if (visibleRunning.isNotEmpty()) {
                 item(key = "label:running") {
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) { GroupTitle(uiText(UiMessages.homeLive()), date = false) }
+                    animatedItem { GroupTitle(uiText(UiMessages.homeLive()), date = false) }
                 }
                 itemsIndexed(visibleRunning, key = { _, r -> "run:${r.sessionId}" }) { idx, row ->
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) {
+                    animatedItem {
                         SessionRow(row, last = idx == visibleRunning.lastIndex) {
                             remote.coreHost.selectHomeSession(row.sessionId)
                             nav.session(row.sessionId)
@@ -230,8 +227,7 @@ fun HomeScreen() {
                 }
                 if (hiddenRunningCount > 0) {
                     item(key = "more:running") {
-                        val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                        Box(anim) {
+                        animatedItem {
                             ListMore(uiText(UiMessages.homeMoreLive(count = hiddenRunningCount)), { allRunning = true })
                         }
                     }
@@ -240,12 +236,10 @@ fun HomeScreen() {
 
             for (group in vm.endedGroupsList) {
                 item(key = "label:${group.groupKey}") {
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) { GroupTitle(uiText(group.label), date = true) }
+                    animatedItem { GroupTitle(uiText(group.label), date = true) }
                 }
                 itemsIndexed(group.itemsList, key = { _, r -> "end:${r.sessionId}" }) { idx, row ->
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) {
+                    animatedItem {
                         EndedRow(row, last = idx == group.itemsList.lastIndex) {
                             remote.coreHost.selectHomeSession(row.sessionId)
                             nav.session(row.sessionId)
@@ -262,8 +256,7 @@ fun HomeScreen() {
                             remote.coreHost.loadMoreHomeEnded()
                         }
                     }
-                    val anim = if (calm) Modifier.animateItem(Motion.fadeInSpec(), Motion.enter(Motion.BASE), Motion.fadeOutSpec()) else Modifier
-                    Box(anim) {
+                    animatedItem {
                         ListMore(
                             uiText(tail.text),
                             if (tail.retry) ({ remote.coreHost.retryHomeLoad() }) else null,
@@ -352,7 +345,7 @@ internal fun EmptyHomeView(
 private fun ScopeCapsule(scopeKey: String, title: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val p = pal
     GlassCapsule(onOpen, modifier.testTag("scope-title"), onClickLabel = uiText(UiMessages.homeAndroidChangeScope())) {
-        ProjectAvatar(scopeKey, 28, all = scopeKey.isEmpty())
+        ProjectAvatar(title, 28, all = scopeKey.isEmpty())
         Spacer(Modifier.size(7.dp))
         Text(title, style = T.s15b, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.size(4.dp))

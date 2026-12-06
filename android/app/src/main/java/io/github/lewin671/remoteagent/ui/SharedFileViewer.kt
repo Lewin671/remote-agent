@@ -3,7 +3,6 @@ package io.github.lewin671.remoteagent.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -28,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -89,16 +85,18 @@ internal fun SharedFileViewerPage(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             GlassButton(Lucide.ChevronLeft, copy(UiMessages.commonBack()), onClose)
-            val measurer = rememberTextMeasurer()
-            BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                val width = constraints.maxWidth
-                val title = remember(fileName, nameHead, nameTail, width, measurer) {
-                    fitMiddleEllipsizedName(fileName, nameHead, nameTail, T.s17b, width, 1, measurer)
-                }
-                Text(title, style = T.s17b, color = p.ink, maxLines = 1, softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
-                    modifier = Modifier.semantics { contentDescription = fileName })
-            }
+            MiddleEllipsizedFileName(
+                name = fileName,
+                head = nameHead,
+                tail = nameTail,
+                color = p.ink,
+                modifier = Modifier.weight(1f),
+                style = T.s17b,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.MiddleEllipsis,
+                contentAlignment = Alignment.Center,
+                contentDescription = fileName,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 GlassButton(SharedFileIcons.Share, copy(UiMessages.sharedFileMenuShare()), { onAction(SharedFileMenuAction.SHARED_FILE_MENU_ACTION_SHARE) })
                 Box {

@@ -6,15 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,9 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ConnProbeState
@@ -64,25 +59,14 @@ fun SettingsScreen() {
     var updating by remember { mutableStateOf(false) }
     var localCacheBytes by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(Unit) {
-        remote.coreHost.openSettings()
-        localCacheBytes = withContext(Dispatchers.IO) {
-            app.attachments.usedBytes() + app.imageEnvelopes.used + app.sharedFiles.usedBytes()
-        }
-    }
-    DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, ev ->
-            if (ev == Lifecycle.Event.ON_RESUME) {
-                scope.launch {
-                    localCacheBytes = withContext(Dispatchers.IO) {
-                        app.attachments.usedBytes() + app.imageEnvelopes.used + app.sharedFiles.usedBytes()
-                    }
-                }
+    LaunchedEffect(Unit) { remote.coreHost.openSettings() }
+    LifecycleResumeEffect(Unit) {
+        scope.launch {
+            localCacheBytes = withContext(Dispatchers.IO) {
+                app.attachments.usedBytes() + app.imageEnvelopes.used + app.sharedFiles.usedBytes()
             }
         }
-        owner.lifecycle.addObserver(obs)
-        onDispose { owner.lifecycle.removeObserver(obs) }
+        onPauseOrDispose {}
     }
     val version =
         app.versionName.let { v ->
@@ -163,10 +147,7 @@ internal fun SettingsScreenContent(
             LargeTitle(copy(UiMessages.commonSettings()))
             ConnBanner(connView)
             if (vm.recoveryPending) {
-                val recMsg = uiText(vm.recoveryBannerText).ifEmpty {
-                    if (vm.isManager) copy(UiMessages.securityAndroidSomeoneIsRequestingManagementTakeoverWithARecoveryCodeVeto())
-                    else copy(UiMessages.settingsRecoveryWaitingBanner())
-                }
+                val recMsg = uiText(vm.recoveryBannerText)
                 if (recMsg.isNotEmpty()) {
                     Notice(
                         recMsg,
@@ -178,14 +159,10 @@ internal fun SettingsScreenContent(
                 }
             }
             if (vm.clockSkewed) {
-                val skewMsg = uiText(vm.clockSkewBannerText).ifEmpty {
-                    copy(UiMessages.settingsAndroidThePhoneClockIsAheadOfTheServerRemoteControl())
+                val skewMsg = uiText(vm.clockSkewBannerText)
+                if (skewMsg.isNotEmpty()) {
+                    Notice(skewMsg, Modifier.padding(horizontal = 16.dp, vertical = 6.dp), NoticeTone.WARN)
                 }
-                Notice(
-                    skewMsg,
-                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    NoticeTone.WARN,
-                )
             }
             val unlinkedMsg = uiText(vm.unlinkedBannerText)
             if (vm.unlinked && unlinkedMsg.isNotEmpty()) {
@@ -227,25 +204,15 @@ internal fun SettingsScreenContent(
                         )
                     },
                     {
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 50.dp)
-                                .padding(start = 18.dp, end = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                copy(UiMessages.settingsAppearance()),
-                                style = T.s17,
-                                color = p.ink,
-                                modifier = Modifier.weight(1f),
-                            )
-                            SegPick(
-                                appearanceOpts.map { it.second },
-                                appearanceOpts.indexOfFirst { it.first == vm.appearance.theme }.coerceAtLeast(0),
-                            ) { i ->
-                                onTheme(appearanceOpts[i].first)
-                            }
-                        }
+                        GRow(
+                            copy(UiMessages.settingsAppearance()),
+                            trailing = {
+                                SegPick(
+                                    appearanceOpts.map { it.second },
+                                    appearanceOpts.indexOfFirst { it.first == vm.appearance.theme }.coerceAtLeast(0),
+                                ) { i -> onTheme(appearanceOpts[i].first) }
+                            },
+                        )
                     },
                     {
                         GRow(

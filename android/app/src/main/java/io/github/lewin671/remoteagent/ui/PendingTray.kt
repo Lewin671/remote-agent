@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
@@ -270,36 +270,18 @@ internal fun PendingTray(
                                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                if (it.canPromote) {
-                                    val enabled = !it.networkActionsDisabled
-                                    Text(
-                                        copy(UiMessages.queueSendNow()),
-                                        style = T.s13.copy(fontSize = 13.5.sp),
-                                        color = p.blue,
-                                        modifier = Modifier
-                                            .alpha(if (enabled) 1f else 0.35f)
-                                            .clickable(enabled = enabled, role = Role.Button) {
-                                                openId = null
-                                                onPromoteItem(id)
-                                            }
-                                            .padding(vertical = 4.dp),
-                                    )
-                                }
-                                if (it.canRestore) {
-                                    val enabled = !(it.serverBacked && it.networkActionsDisabled)
-                                    Text(
-                                        copy(UiMessages.composerRestore()),
-                                        style = T.s13.copy(fontSize = 13.5.sp),
-                                        color = p.blue,
-                                        modifier = Modifier
-                                            .alpha(if (enabled) 1f else 0.35f)
-                                            .clickable(enabled = enabled, role = Role.Button) {
-                                                openId = null
-                                                onRestoreItem(id)
-                                            }
-                                            .padding(vertical = 4.dp),
-                                    )
-                                }
+                                if (it.canPromote) TrayActionText(
+                                    copy(UiMessages.queueSendNow()),
+                                    enabled = !it.networkActionsDisabled,
+                                    horizontalPad = 0.dp,
+                                    verticalPad = 4.dp,
+                                ) { openId = null; onPromoteItem(id) }
+                                if (it.canRestore) TrayActionText(
+                                    copy(UiMessages.composerRestore()),
+                                    enabled = !(it.serverBacked && it.networkActionsDisabled),
+                                    horizontalPad = 0.dp,
+                                    verticalPad = 4.dp,
+                                ) { openId = null; onRestoreItem(id) }
                             }
                         }
                     }
@@ -323,90 +305,14 @@ internal fun PendingTray(
                                     maxLines = 1,
                                     modifier = Modifier.padding(start = 4.dp, end = if (it.canCancel) 4.dp else 10.dp),
                                 )
-                                if (it.canCancel) {
-                                    val enabled = !(it.serverBacked && it.networkActionsDisabled)
-                                    val cancelLabel = copy(UiMessages.commonCancel())
-                                    Box(
-                                        Modifier
-                                            .width(36.dp)
-                                            .height(if (isOpen) 26.dp else 38.dp)
-                                            .alpha(if (enabled) 1f else 0.35f)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .clickable(enabled = enabled, role = Role.Button, onClickLabel = cancelLabel) {
-                                                onCancelItem(id)
-                                            }
-                                            .semantics { contentDescription = cancelLabel },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Ic(Lucide.X, 15.dp, p.ink2)
-                                    }
-                                }
+                                if (it.canCancel) TrayCancelButton(isOpen, !(it.serverBacked && it.networkActionsDisabled)) { onCancelItem(id) }
                             }
                             else -> {
-                                if (it.canOpenTerminal && onTerminal != null) {
-                                    val termEnabled = !it.networkActionsDisabled
-                                    Text(
-                                        copy(UiMessages.sessionGoTerminal()),
-                                        style = T.s13.copy(fontSize = 13.5.sp),
-                                        color = p.blue,
-                                        modifier = Modifier
-                                            .alpha(if (termEnabled) 1f else 0.35f)
-                                            .clickable(enabled = termEnabled, role = Role.Button) { onTerminal() }
-                                            .padding(horizontal = 6.dp, vertical = 8.dp),
-                                    )
-                                }
-                                if (it.canIgnore) {
-                                    Text(
-                                        copy(UiMessages.queueIgnore()),
-                                        style = T.s13.copy(fontSize = 13.5.sp),
-                                        color = p.blue,
-                                        modifier = Modifier
-                                            .clickable(role = Role.Button) { onIgnoreItem(id) }
-                                            .padding(horizontal = 6.dp, vertical = 8.dp),
-                                    )
-                                }
-                                if (it.canResume) {
-                                    val enabled = !it.networkActionsDisabled
-                                    Text(
-                                        copy(UiMessages.composerSend()),
-                                        style = T.s13.copy(fontSize = 13.5.sp),
-                                        color = p.blue,
-                                        modifier = Modifier
-                                            .alpha(if (enabled) 1f else 0.35f)
-                                            .clickable(enabled = enabled, role = Role.Button) { onResumeItem(id) }
-                                            .padding(horizontal = 6.dp, vertical = 8.dp),
-                                    )
-                                }
-                                if (it.canRetry) {
-                                    val enabled = !it.networkActionsDisabled
-                                    Text(
-                                        copy(UiMessages.commonRetry()),
-                                        style = T.s13.copy(fontSize = 13.5.sp),
-                                        color = p.blue,
-                                        modifier = Modifier
-                                            .alpha(if (enabled) 1f else 0.35f)
-                                            .clickable(enabled = enabled, role = Role.Button) { onRetryItem(id) }
-                                            .padding(horizontal = 6.dp, vertical = 8.dp),
-                                    )
-                                }
-                                if (it.canCancel) {
-                                    val enabled = !(it.serverBacked && it.networkActionsDisabled)
-                                    val cancelLabel = copy(UiMessages.commonCancel())
-                                    Box(
-                                        Modifier
-                                            .width(36.dp)
-                                            .height(if (isOpen) 26.dp else 38.dp)
-                                            .alpha(if (enabled) 1f else 0.35f)
-                                            .clip(RoundedCornerShape(18.dp))
-                                            .clickable(enabled = enabled, role = Role.Button, onClickLabel = cancelLabel) {
-                                                onCancelItem(id)
-                                            }
-                                            .semantics { contentDescription = cancelLabel },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Ic(Lucide.X, 15.dp, p.ink2)
-                                    }
-                                }
+                                if (it.canOpenTerminal && onTerminal != null) TrayActionText(copy(UiMessages.sessionGoTerminal()), !it.networkActionsDisabled, onClick = onTerminal)
+                                if (it.canIgnore) TrayActionText(copy(UiMessages.queueIgnore()), onClick = { onIgnoreItem(id) })
+                                if (it.canResume) TrayActionText(copy(UiMessages.composerSend()), !it.networkActionsDisabled) { onResumeItem(id) }
+                                if (it.canRetry) TrayActionText(copy(UiMessages.commonRetry()), !it.networkActionsDisabled) { onRetryItem(id) }
+                                if (it.canCancel) TrayCancelButton(isOpen, !(it.serverBacked && it.networkActionsDisabled)) { onCancelItem(id) }
                             }
                         }
                     }
@@ -414,29 +320,22 @@ internal fun PendingTray(
             }
         }
 
-        if (limit < ordered.size) {
+        if (limit < ordered.size || (expandedAll && ordered.size > 3)) {
+            val collapsing = limit >= ordered.size
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button) { expandedAll = true }
+                    .clickable(role = Role.Button) { expandedAll = !collapsing }
                     .padding(start = 40.dp, end = 16.dp, top = 7.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(copy(UiMessages.queueMoreItems(count = ordered.size - limit)), style = T.s13, color = p.blue)
-                Ic(Lucide.ChevronDown, 13.dp, p.blue)
-            }
-        } else if (expandedAll && ordered.size > 3) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { expandedAll = false }
-                    .padding(start = 40.dp, end = 16.dp, top = 7.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(copy(UiMessages.queueCollapse()), style = T.s13, color = p.blue)
-                Ic(Lucide.ChevronUp, 13.dp, p.blue)
+                Text(
+                    if (collapsing) copy(UiMessages.queueCollapse()) else copy(UiMessages.queueMoreItems(count = ordered.size - limit)),
+                    style = T.s13,
+                    color = p.blue,
+                )
+                Ic(if (collapsing) Lucide.ChevronUp else Lucide.ChevronDown, 13.dp, p.blue)
             }
         }
 
@@ -462,5 +361,41 @@ internal fun PendingTray(
             }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
+    }
+}
+
+@Composable
+private fun TrayActionText(
+    label: String,
+    enabled: Boolean = true,
+    horizontalPad: Dp = 6.dp,
+    verticalPad: Dp = 8.dp,
+    onClick: () -> Unit,
+) {
+    Text(
+        label,
+        style = T.s13.copy(fontSize = 13.5.sp),
+        color = pal.blue,
+        modifier = Modifier
+            .alpha(if (enabled) 1f else 0.35f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = horizontalPad, vertical = verticalPad),
+    )
+}
+
+@Composable
+private fun TrayCancelButton(isOpen: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val cancelLabel = uiText(UiMessages.commonCancel())
+    Box(
+        Modifier
+            .width(36.dp)
+            .height(if (isOpen) 26.dp else 38.dp)
+            .alpha(if (enabled) 1f else 0.35f)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = cancelLabel, onClick = onClick)
+            .semantics { contentDescription = cancelLabel },
+        contentAlignment = Alignment.Center,
+    ) {
+        Ic(Lucide.X, 15.dp, pal.ink2)
     }
 }

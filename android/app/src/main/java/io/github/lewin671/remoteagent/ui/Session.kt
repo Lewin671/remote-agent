@@ -8,7 +8,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,7 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -66,7 +64,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -82,10 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import kotlin.math.roundToInt
-import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.CORE_SESSION_WINDOW_LIMIT
-import io.github.lewin671.remoteagent.core.DEFAULT_AGENT
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
@@ -100,7 +94,6 @@ import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionWindowRequest
 import io.github.lewin671.remoteagent.core.sessionDraftScope
-import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.ApprovalMode
 import io.github.lewin671.remoteagent.proto.SendMode
 import io.github.lewin671.remoteagent.term.TerminalPane
@@ -189,22 +182,14 @@ fun SessionScreen(sid: String) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (header.lookupFailed) {
-                Text(
-                    uiText(header.lookupErrorText).ifEmpty { copy(UiMessages.sessionAndroidUnknown()) },
-                    style = T.s17b,
-                    color = p.ink,
-                    textAlign = TextAlign.Center,
-                )
-                PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
-                TextLink(uiText(UiMessages.commonBack()), nav.back)
-            } else if (header.missing || (header.sessionsListed && header.hasMissingText())) {
-                Text(
-                    uiText(header.missingText).ifEmpty { copy(UiMessages.sessionAndroidUnknown()) },
-                    style = T.s17b,
-                    color = p.ink,
-                    textAlign = TextAlign.Center,
-                )
+            val errorMsg = when {
+                header.lookupFailed -> uiText(header.lookupErrorText).ifEmpty { copy(UiMessages.sessionAndroidUnknown()) }
+                header.missing || (header.sessionsListed && header.hasMissingText()) ->
+                    uiText(header.missingText).ifEmpty { copy(UiMessages.sessionAndroidUnknown()) }
+                else -> null
+            }
+            if (errorMsg != null) {
+                Text(errorMsg, style = T.s17b, color = p.ink, textAlign = TextAlign.Center)
                 PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
                 TextLink(uiText(UiMessages.commonBack()), nav.back)
             } else {
@@ -333,17 +318,6 @@ private fun LightSystemBarIcons(on: Boolean) {
     }
 }
 
-private fun displayMarkKind(status: SessionDisplayStatus): MarkKind? = when (status) {
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_STARTING,
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_RUNNING -> MarkKind.RUNNING
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_APPROVAL,
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_QUESTION,
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_PLAN,
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_POPUP -> MarkKind.WAITING
-    SessionDisplayStatus.SESSION_DISPLAY_STATUS_IDLE -> MarkKind.IDLE
-    else -> null
-}
-
 @Composable
 private fun SessionTopBar(
     sid: String,
@@ -356,7 +330,6 @@ private fun SessionTopBar(
     val remote = LocalRemote.current
     val header = vm.header
     val actions = vm.actions
-    val caps = header.capabilities
 
     var menu by remember { mutableStateOf(false) }
     var confirmStop by remember { mutableStateOf(false) }
@@ -364,8 +337,6 @@ private fun SessionTopBar(
     var sheet by remember { mutableStateOf(0) } // 1 mode, 2 model, 3 project settings
 
     val forkSlot = actions.fork
-    val forkAct = actions.forkAction
-    val forking = forkAct.busy
     val high = header.hasContext && header.highContextWarning
     val statusStr = uiText(header.statusText)
     val modeStr = if (header.exited || !header.hasApprovalModeLabel()) "" else uiText(header.approvalModeLabel)
@@ -391,7 +362,7 @@ private fun SessionTopBar(
         if (header.exited || !online) directOpen = false
     }
     val showDirectBadge = !dark && ((!header.exited && online && chip?.visible == true) || directOpen)
-    val computer = if (header.hasComputerName()) uiText(header.computerName) else header.machineId.take(8)
+    val computer = uiText(header.computerName)
 
     Box(Modifier.fillMaxWidth()) {
         Row(
@@ -418,7 +389,7 @@ private fun SessionTopBar(
                 Text(uiText(header.title), style = T.s17b, color = if (dark) CardColors.text else p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val sub = if (dark) CardColors.text2 else p.ink2
-                    displayMarkKind(header.status)?.let { mk ->
+                    statusMarkKind(header.status, offlineAsIdle = false)?.let { mk ->
                         StatusMark(mk, size = 7.dp, color = if (dark && mk != MarkKind.WAITING) CardColors.text2 else null)
                         Spacer(Modifier.width(5.dp))
                     }
@@ -433,7 +404,7 @@ private fun SessionTopBar(
                             Text(" · ", style = T.s12, color = sub)
                             Ic(Lucide.Zap, 12.dp, sub)
                             Spacer(Modifier.width(3.dp))
-                            val label = if (chip != null && chip.hasLabelText()) uiText(chip.labelText).ifEmpty { copy(UiMessages.transportDirect()) } else copy(UiMessages.transportDirect())
+                            val label = if (chip != null) uiText(chip.labelText) else copy(UiMessages.transportDirect())
                             Text(label, style = T.s12, color = sub, maxLines = 1)
                         }
                     }
@@ -467,17 +438,15 @@ private fun SessionTopBar(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 StatusMark(if (isDirect) MarkKind.ONLINE else MarkKind.OFF, color = if (isDirect) p.green else p.faint)
                                 val title = when {
-                                    isDirect && chip != null && chip.hasPopoverTitle() -> uiText(chip.popoverTitle)
+                                    chip != null && (isDirect || !chip.active) -> uiText(chip.popoverTitle)
                                     isDirect -> copy(UiMessages.transportPopoverDirectTitle(name = computer))
-                                    chip != null && chip.hasPopoverTitle() && !chip.active -> uiText(chip.popoverTitle)
                                     else -> copy(UiMessages.transportPopoverRelayTitle(name = computer))
                                 }
                                 Text(title, style = T.s15b.digits(), color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                             val body = when {
-                                isDirect && chip != null && chip.hasPopoverBody() -> uiText(chip.popoverBody)
+                                chip != null && (isDirect || !chip.active) -> uiText(chip.popoverBody)
                                 isDirect -> copy(UiMessages.transportPopoverDirectBody())
-                                chip != null && chip.hasPopoverBody() && !chip.active -> uiText(chip.popoverBody)
                                 else -> copy(UiMessages.transportPopoverRelayBody())
                             }
                             Text(
@@ -494,9 +463,9 @@ private fun SessionTopBar(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         val footerStatus = when {
-                            !directActive -> if (chip != null && !chip.active && chip.hasPopoverFoot()) uiText(chip.popoverFoot) else copy(UiMessages.transportPopoverSwitchedRelay())
-                            chip?.hasPopoverFoot() == true -> uiText(chip.popoverFoot)
-                            else -> copy(UiMessages.transportPopoverStable())
+                            chip != null && (directActive || !chip.active) -> uiText(chip.popoverFoot)
+                            directActive -> copy(UiMessages.transportPopoverStable())
+                            else -> copy(UiMessages.transportPopoverSwitchedRelay())
                         }
                         Text(footerStatus, style = T.s13, color = p.ink2, modifier = Modifier.weight(1f, fill = false))
                         TextAction(
@@ -514,10 +483,9 @@ private fun SessionTopBar(
     }
 
     if (menu) {
-        val computer = if (header.hasComputerName()) uiText(header.computerName) else header.machineId
         val menuTitle = listOfNotNull(
             header.agentName.ifEmpty { null },
-            if (header.hasProjectName()) uiText(header.projectName).ifEmpty { null } else null,
+            uiText(header.projectName).ifEmpty { null },
             computer.takeIf { it.isNotEmpty() && header.multipleMachines },
         ).joinToString(" · ")
 
@@ -525,18 +493,15 @@ private fun SessionTopBar(
             actions.menuItemsList
                 .filter { it.group == grp }
                 .map { item ->
-                    val labelText = uiText(item.label)
-                    val valueText = if (item.hasValueText()) uiText(item.valueText) else ""
-                    val noteText = if (item.hasNoteText()) uiText(item.noteText) else ""
                     SheetAction(
-                        labelText,
-                        value = valueText,
+                        uiText(item.label),
+                        value = uiText(item.valueText),
                         danger = item.danger,
                         warn = item.warn,
                         enabled = item.enabled,
                         busy = item.busy,
                         keepOpen = item.keepMenuOpen,
-                        note = noteText,
+                        note = uiText(item.noteText),
                         noteError = item.noteError,
                     ) {
                         when (item.kind) {
@@ -568,7 +533,7 @@ private fun SessionTopBar(
                     menuTitle,
                     header.shortPath.ifEmpty { header.cwd },
                     mono = true,
-                    lead = { AgentMarkLead(header.agent.takeIf { it != Agent.AGENT_UNSPECIFIED } ?: DEFAULT_AGENT, T.s17b, p.ink) },
+                    lead = { AgentMarkLead(header.agent, T.s17b, p.ink) },
                 )
             },
             groups = menuGroups,
@@ -598,7 +563,7 @@ private fun SessionTopBar(
         Text(uiText(endSlot.errorText), Modifier.padding(horizontal = 20.dp), color = p.red, style = T.s12)
     }
     if (confirmStop) {
-        Confirm(
+        Alert(
             copy(UiMessages.sessionEndTitle()),
             if (actions.hasEndConfirmNote()) uiText(actions.endConfirmNote) else copy(UiMessages.sessionEnd()),
             copy(UiMessages.sessionEnd()),
@@ -755,8 +720,6 @@ internal fun ChatPane(
     val density = LocalDensity.current
     val dockMax = with(density) { maxOf(240.dp, (shownHeight * 0.6f).toDp()) }
 
-    entrances.outgoing(trayItems.map { it.requestId })
-
     Column(modifier.clipToBounds().onSizeChanged { shownHeight = it.height }) {
         val sharedItemsById = remember(items) {
             buildMap<String, SessionSharedFileItem> {
@@ -782,8 +745,6 @@ internal fun ChatPane(
             Box(Modifier.fillMaxSize()) {
                 val chatCtx = ChatContext(
                     sid = sid,
-                    agent = header.agent.takeIf { it != Agent.AGENT_UNSPECIFIED } ?: DEFAULT_AGENT,
-                    agentName = header.agentName,
                     onImage = { seq, i -> nav.image(sid, seq, i) },
                     onSession = { nav.session(it) },
                 )
@@ -803,6 +764,13 @@ internal fun ChatPane(
                         contentPadding = PaddingValues(top = 12.dp),
                     ) {
                         if (showTopEarlierRow) {
+                            fun currentTopKey() = AutoLoadTopKey(
+                                itemCount = items.size,
+                                totalItems = tl.totalItems,
+                                hasEarlier = tl.hasEarlier || vm.hasEarlierMessages,
+                                hasGap = tl.hasGap,
+                                firstSeq = tl.windowFirstSeq,
+                            )
                             item(key = "load-earlier") {
                                 if (loadingEarlier) {
                                     Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
@@ -815,13 +783,7 @@ internal fun ChatPane(
                                         NoticeTone.ERROR,
                                         action = copy(UiMessages.commonRetry()),
                                         onAction = {
-                                            loadedTopKey = AutoLoadTopKey(
-                                                itemCount = items.size,
-                                                totalItems = tl.totalItems,
-                                                hasEarlier = tl.hasEarlier || vm.hasEarlierMessages,
-                                                hasGap = tl.hasGap,
-                                                firstSeq = tl.windowFirstSeq,
-                                            )
+                                            loadedTopKey = currentTopKey()
                                             onRetryHistory()
                                         },
                                     )
@@ -830,13 +792,7 @@ internal fun ChatPane(
                                         Modifier
                                             .fillMaxWidth()
                                             .clickable {
-                                                loadedTopKey = AutoLoadTopKey(
-                                                    itemCount = items.size,
-                                                    totalItems = tl.totalItems,
-                                                    hasEarlier = tl.hasEarlier || vm.hasEarlierMessages,
-                                                    hasGap = tl.hasGap,
-                                                    firstSeq = tl.windowFirstSeq,
-                                                )
+                                                loadedTopKey = currentTopKey()
                                                 onLoadEarlierWindow()
                                             }
                                             .padding(vertical = 8.dp),
@@ -855,7 +811,6 @@ internal fun ChatPane(
                                     item = item,
                                     receiptBefore = i > 0 && items[i - 1].kindCase == SessionTimelineItem.KindCase.NOTIFY_RECEIPT,
                                     receiptAfter = i + 1 < items.size && items[i + 1].kindCase == SessionTimelineItem.KindCase.NOTIFY_RECEIPT,
-                                    settling = kind == Entrance.SETTLE,
                                     onRestoreInput = { reqId, _ ->
                                         remote.putBackDraftInput(sid, reqId)
                                     },
@@ -962,10 +917,8 @@ private fun BottomArea(
     }
 
     if (header.computerUnlinked && header.computerReachability != ComputerReachability.COMPUTER_REACHABILITY_UNKNOWN) {
-        val computer = if (header.hasComputerName()) uiText(header.computerName) else header.machineId.take(8)
-        val offlineNote = if (header.hasOfflineText()) uiText(header.offlineText)
-        else copy(UiMessages.projectsComputerOffline())
-        EndCard(copy(UiMessages.newSessionMachineOffline(name = computer)), offlineNote) {}
+        val offlineNote = uiText(header.offlineText).ifEmpty { copy(UiMessages.projectsComputerOffline()) }
+        EndCard(copy(UiMessages.newSessionMachineOffline(name = uiText(header.computerName))), offlineNote) {}
         return
     }
 
@@ -1035,7 +988,6 @@ internal fun Composer(
     val view = LocalView.current
     val header = vm.header
     val composer = vm.composer
-    val machineId = header.machineId
     val online = header.computerOnline && !header.computerUnlinked
     val scope = remember(sid) { sessionDraftScope(sid) }
     val scopeKey = remember(scope) { draftScopeStorageKey(scope) }
@@ -1066,7 +1018,7 @@ internal fun Composer(
 
     val interruptSlot = vm.actions.interrupt
     val interruptBusy = interruptSlot.busy || interruptSlot.status == SessionCommandStatus.SESSION_COMMAND_STATUS_PENDING
-    val placeholder = if (composer.hasPlaceholder()) uiText(composer.placeholder) else copy(UiMessages.composerMessage())
+    val placeholder = uiText(composer.placeholder)
     val hasPendingTray = composer.hasPendingTray() && (composer.pendingTray.totalCount > 0 || (composer.pendingTray.hasUndo() && composer.pendingTray.undo.visible))
     val ime = WindowInsets.ime
     val density = LocalDensity.current
@@ -1083,7 +1035,7 @@ internal fun Composer(
         onPlus = pick,
         onPlusBlocked = if (!draft.restoring) ({ showAttachmentBlockedNotice(draft, scope, copy = copy) }) else null,
         onFile = docPicker,
-        fileMetadataNotice = if (draft.hasFileMetadataNotice()) uiText(draft.fileMetadataNotice) else "",
+        fileMetadataNotice = uiText(draft.fileMetadataNotice),
         plusEnabled = !draft.restoring && (draft.canPickGallery || draft.canPickFiles),
         focusRequester = composerFocus,
         onQueue = if (composer.supportsQueueMode && composer.hasActiveTurn) ({ send(SendMode.SEND_MODE_QUEUE) }) else null,
@@ -1119,7 +1071,7 @@ internal fun Composer(
         Hint(uiText(composer.disabledReason), Modifier.padding(horizontal = ChatSide), inset = 0.dp)
     }
     if (text.trimStart().startsWith("/")) {
-        val warn = if (composer.hasSlashWarningText()) uiText(composer.slashWarningText) else copy(UiMessages.composerSlashNote())
+        val warn = uiText(composer.slashWarningText)
         if (warn.isNotEmpty()) {
             Text(warn, Modifier.padding(horizontal = ChatSide).padding(bottom = 8.dp), style = T.s13, color = p.orangeInk)
         }

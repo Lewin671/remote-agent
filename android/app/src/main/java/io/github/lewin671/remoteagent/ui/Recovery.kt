@@ -24,7 +24,6 @@ import io.github.lewin671.remoteagent.core.proto.AccountSecuritySubpage
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
 import io.github.lewin671.remoteagent.core.proto.CreateAccountStep
 import io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView
-import io.github.lewin671.remoteagent.core.proto.HandoffActionKind
 import io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind
 import io.github.lewin671.remoteagent.core.proto.PendingSecurityOpKind
 import io.github.lewin671.remoteagent.core.proto.SecurityRecoveryPhase
@@ -73,7 +72,7 @@ internal fun PendingSecurityOperationPage(
         }
     }
     if (confirmAbandonOffer) {
-        Confirm(
+        Alert(
             copy(UiMessages.securityAbandonThisSuccessionPreparation()),
             copy(UiMessages.securityThePublicKeyMayAlreadyBePublishedAbandoningOnly()),
             copy(UiMessages.newSessionAndroidAbandon()),
@@ -91,7 +90,7 @@ internal fun PendingSecurityOperationPage(
  * and HandoffViewModel (transfer / takeover).
  */
 @Composable
-fun RecoveryScreen(onBack: () -> Unit = {}) {
+fun RecoveryScreen() {
     val copy = uiText()
     val remote = LocalRemote.current
     val host = remote.coreHost
@@ -167,10 +166,7 @@ fun RecoveryScreen(onBack: () -> Unit = {}) {
                         subpage = AccountSecuritySubpage.ACCOUNT_SECURITY_SUBPAGE_ROTATE_RECOVERY,
                     )
                 },
-                onHandoff = {
-                    host.handoffAction(HandoffActionKind.HANDOFF_ACTION_KIND_OPEN)
-                    showHandoff = true
-                },
+                onHandoff = { showHandoff = true },
                 onRenew = {
                     host.accountSecurityAction(AccountSecurityActionKind.ACCOUNT_SECURITY_ACTION_KIND_RENEW_LEASE)
                 },
@@ -189,9 +185,7 @@ internal fun AccountSecurityContent(
     onRenew: () -> Unit = {},
 ) {
     val copy = uiText()
-    val managerName = uiText(vm.managerDisplay).ifEmpty {
-        if (vm.isManager) copy(UiMessages.securityThisDevice()) else copy(UiMessages.securityClient())
-    }
+    val managerName = uiText(vm.managerDisplay)
     val leaseExpiry = uiText(vm.leaseExpiryText)
     val pendingRemove = uiText(vm.pendingRemoveBanner)
     val err = if (vm.errorBanner.visible) uiText(vm.errorBanner.text) else uiText(vm.authorityErrorBanner)
@@ -240,7 +234,8 @@ internal fun AccountSecurityContent(
                 ) + if (vm.isManager) listOf<@Composable () -> Unit>({ GRow(copy(UiMessages.securityRenewNow()), action = true, enabled = vm.canRenewNow, onClick = onRenew) }) else emptyList(),
             )
             Hint(copy(UiMessages.securityAndroidRenewsAutomaticallyWhenYouReturnToTheManagingClientAfter()), Modifier.padding(bottom = 8.dp))
-            if (!vm.isManager) Hint(copy(UiMessages.securityOpenToRenew(managerName)), Modifier.padding(bottom = 8.dp))
+            val renewalAdvice = uiText(vm.leaseRenewalAdvice)
+            if (!vm.isManager && renewalAdvice.isNotEmpty()) Hint(renewalAdvice, Modifier.padding(bottom = 8.dp))
             if (vm.canOpenRecovery && vm.canOpenHandoff) {
                 Group(rows = listOf(
                     { GRow(copy(UiMessages.securityRecoveryCode()), chevron = true, onClick = onRecovery) },
@@ -257,7 +252,6 @@ internal fun AccountSecurityContent(
 @Composable
 fun RecoverScreen(
     coreHost: CoreHost,
-    allowPlainHttp: Boolean = true,
     onBack: () -> Unit = {},
 ) {
     val copy = uiText()
@@ -439,7 +433,6 @@ internal fun RecoveryStatus(
 @Composable
 fun CreateAccountScreen(
     coreHost: CoreHost,
-    allowPlainHttp: Boolean = true,
     onBack: () -> Unit = {},
 ) {
     val copy = uiText()
