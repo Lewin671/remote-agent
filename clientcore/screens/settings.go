@@ -717,6 +717,75 @@ func buildConnCheckSummary(st *State, syncView *world.SyncState, cc ConnCheckSta
 	}
 
 	switch st.World.Connection {
+	case lists.ConnConnected:
+		out.LivePushText = text.Msg(text.KeyConnectionConnected)
+		out.LivePushDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
+	case lists.ConnReconnecting:
+		out.LivePushText = text.Msg(text.KeyConnectionReconnectingConnCheck)
+		out.LivePushDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC
+	case lists.ConnConnecting:
+		out.LivePushText = text.Msg(text.KeyConnectionConnectingConnCheck)
+		if syncView.EverOnline {
+			out.LivePushDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC
+		} else {
+			out.LivePushDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+		}
+	default:
+		if syncView.EverOnline {
+			out.LivePushText = text.Msg(text.KeyConnectionReconnectingConnCheck)
+			out.LivePushDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC
+		} else {
+			out.LivePushText = text.Msg(text.KeyConnectionUnreachable)
+			out.LivePushDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+		}
+	}
+
+	removed := st.Removed || syncView.Removed
+	effectivelyOnline := (st.World.Connection == lists.ConnConnected || out.DisplayGrace) && !removed
+	switch {
+	case !effectivelyOnline || cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE:
+		out.SettingsDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_RED_STATIC
+	case cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_SLOW ||
+		cc.ServerState == corev1.ConnProbeState_CONN_PROBE_STATE_CHECKING:
+		out.SettingsDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_ORANGE_STATIC
+	default:
+		out.SettingsDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
+	}
+
+	switch cc.ServerState {
+	case corev1.ConnProbeState_CONN_PROBE_STATE_WORKING:
+		out.ServerValueText = formatLatencyMsText(int64(cc.LatencyMs))
+		out.ServerDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GREEN_LIVE
+	case corev1.ConnProbeState_CONN_PROBE_STATE_SLOW:
+		out.ServerValueText = formatSlowLatencyMsText(int64(cc.LatencyMs))
+		out.ServerDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC
+	case corev1.ConnProbeState_CONN_PROBE_STATE_UNAVAILABLE:
+		switch {
+		case !text.IsEmpty(out.ServerFailureText):
+			out.ServerValueText = out.ServerFailureText
+		case !text.IsEmpty(out.LastFailureText):
+			out.ServerValueText = out.LastFailureText
+		default:
+			out.ServerValueText = text.Msg(text.KeyConnectionNoResponse)
+		}
+	case corev1.ConnProbeState_CONN_PROBE_STATE_NOT_CHECKED:
+		out.ServerValueText = text.Msg(text.KeyConnectionNotChecked)
+	default:
+		out.ServerValueText = text.Msg(text.KeyConnectionChecking)
+	}
+
+	if st.World.Connection != lists.ConnConnected {
+		switch {
+		case !text.IsEmpty(out.LastFailureText):
+			out.DisconnectedHintText = text.Msg(text.KeyConnectionLivePushIsNotConnectedSessionChangesMayBe, text.ArgText("value", out.LastFailureText))
+		case !networkAvailable || st.World.Connection == lists.ConnNoNetwork:
+			out.DisconnectedHintText = text.Msg(text.KeyConnectionThisDeviceHasNoNetworkItWillReconnectWhen)
+		default:
+			out.DisconnectedHintText = text.Msg(text.KeyConnectionLivePushIsNotConnected)
+		}
+	}
+
+	switch st.World.Connection {
 	case lists.ConnNoNetwork:
 		out.StatusWord = text.Msg(text.KeyConnectionUnavailable)
 		out.BannerText = text.Msg(text.KeyConnectionNoNetwork)

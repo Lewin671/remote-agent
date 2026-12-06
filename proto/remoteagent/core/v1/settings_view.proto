@@ -116,6 +116,7 @@ message MachineLatencyView {
   Text summary_override_text = 5;
   Text note_text = 6;
   Text a11y_text = 7;
+  Text route_summary_text = 8;
 }
 
 // ---- Settings Screen ----
@@ -305,6 +306,16 @@ message ConnCheckSummaryView {
   Text server_failure_text = 18;
   // Device-local 14-day connection quality summary groups (empty when no data recorded).
   repeated DiagGroupView quality_groups = 19;
+  // Status dot for the Settings screen's "Server & connection" row (honors display_grace).
+  MachineStatusDot settings_dot = 20;
+  // Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+  Text live_push_text = 21;
+  MachineStatusDot live_push_dot = 22;
+  // Formatted server row value and dot inside ConnCheck.
+  Text server_value_text = 23;
+  MachineStatusDot server_dot = 24;
+  // Static disconnected notice shown when not actively ticking a connection step.
+  Text disconnected_hint_text = 25;
 }
 
 message SettingsViewModel {

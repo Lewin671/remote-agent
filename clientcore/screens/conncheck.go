@@ -14,8 +14,7 @@ func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDire
 			State:     corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED,
 			ValueText: text.Msg(text.KeyConnectionNotChecked),
 		}
-		v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, 0, false)
-		return v
+		return finalizeMachineLatencyView(machineName, directRow, v, 0, false)
 	}
 
 	eval := latency.Evaluate(latency.EvalInput{
@@ -58,8 +57,7 @@ func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDire
 			ValueText: text.Msg(text.KeyConnectionChecking),
 			Segments:  []*corev1.MachineLatencySegment{netSeg, compSeg, localSeg},
 		}
-		v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, 0, false)
-		return v
+		return finalizeMachineLatencyView(machineName, directRow, v, 0, false)
 
 	case corev1.MachineLatencyState_MACHINE_LATENCY_STATE_DONE:
 		totalStr := latency.FormatMs(snap.TotalMs)
@@ -122,8 +120,7 @@ func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDire
 				text.Str("max", latency.FormatMs(snap.MaxTotalMs)),
 			)
 		}
-		v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, snap.TotalMs, true)
-		return v
+		return finalizeMachineLatencyView(machineName, directRow, v, snap.TotalMs, true)
 
 	case corev1.MachineLatencyState_MACHINE_LATENCY_STATE_UNSUPPORTED:
 		v := &corev1.MachineLatencyView{
@@ -143,8 +140,7 @@ func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDire
 		} else {
 			v.NoteText = text.Msg(text.KeyConnectionLatencyOutdatedAll)
 		}
-		v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, 0, false)
-		return v
+		return finalizeMachineLatencyView(machineName, directRow, v, 0, false)
 
 	case corev1.MachineLatencyState_MACHINE_LATENCY_STATE_FAILED:
 		v := &corev1.MachineLatencyView{
@@ -216,20 +212,38 @@ func BuildMachineLatencyView(machineName string, directRow *corev1.ConnCheckDire
 				}
 			}
 		}
-		v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, 0, false)
-		return v
+		return finalizeMachineLatencyView(machineName, directRow, v, 0, false)
 	}
 
 	v := &corev1.MachineLatencyView{
 		State:     corev1.MachineLatencyState_MACHINE_LATENCY_STATE_NOT_CHECKED,
 		ValueText: text.Msg(text.KeyConnectionNotChecked),
 	}
-	v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, 0, false)
+	return finalizeMachineLatencyView(machineName, directRow, v, 0, false)
+}
+
+func finalizeMachineLatencyView(machineName string, directRow *corev1.ConnCheckDirectRowView, v *corev1.MachineLatencyView, totalMs int64, hasTotal bool) *corev1.MachineLatencyView {
+	v.RouteSummaryText = buildRouteSummary(directRow, v.SummaryOverrideText)
+	v.A11YText = buildMachineLatencyA11y(machineName, directRow, v, totalMs, hasTotal)
 	return v
+}
+
+func buildRouteSummary(directRow *corev1.ConnCheckDirectRowView, summaryOverride *corev1.Text) *corev1.Text {
+	if !text.IsEmpty(summaryOverride) {
+		return summaryOverride
+	}
+	if directRow == nil || !directRow.Visible {
+		return nil
+	}
+	return text.JoinLiteral(" · ", directRow.StatusText, directRow.DetailText)
 }
 
 func formatLatencyMsText(ms int64) *corev1.Text {
 	return text.Msg(text.KeyConnectionLatencyMs, text.Str("ms", latency.FormatMs(ms)))
+}
+
+func formatSlowLatencyMsText(ms int64) *corev1.Text {
+	return text.Msg(text.KeyConnectionLatencyMsSlow, text.Str("ms", latency.FormatMs(ms)))
 }
 
 func slowLabelText(slow bool) *corev1.Text {

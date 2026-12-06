@@ -838,6 +838,356 @@ public  final class ConnCheckSummaryView extends
     qualityGroups_.remove(index);
   }
 
+  public static final int SETTINGS_DOT_FIELD_NUMBER = 20;
+  private int settingsDot_;
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   * @return The enum numeric value on the wire for settingsDot.
+   */
+  @java.lang.Override
+  public int getSettingsDotValue() {
+    return settingsDot_;
+  }
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   * @return The settingsDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getSettingsDot() {
+    io.github.lewin671.remoteagent.core.proto.MachineStatusDot result = io.github.lewin671.remoteagent.core.proto.MachineStatusDot.forNumber(settingsDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.MachineStatusDot.UNRECOGNIZED : result;
+  }
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   * @param value The enum numeric value on the wire for settingsDot to set.
+   */
+  private void setSettingsDotValue(int value) {
+      settingsDot_ = value;
+  }
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   * @param value The settingsDot to set.
+   */
+  private void setSettingsDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+    settingsDot_ = value.getNumber();
+
+  }
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   */
+  private void clearSettingsDot() {
+
+    settingsDot_ = 0;
+  }
+
+  public static final int LIVE_PUSH_TEXT_FIELD_NUMBER = 21;
+  private io.github.lewin671.remoteagent.core.proto.Text livePushText_;
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasLivePushText() {
+    return ((bitField0_ & 0x00000080) != 0);
+  }
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getLivePushText() {
+    return livePushText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : livePushText_;
+  }
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setLivePushText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    livePushText_ = value;
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeLivePushText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (livePushText_ != null &&
+        livePushText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      livePushText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(livePushText_).mergeFrom(value).buildPartial();
+    } else {
+      livePushText_ = value;
+    }
+    bitField0_ |= 0x00000080;
+  }
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   */
+  private void clearLivePushText() {
+    livePushText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000080);
+  }
+
+  public static final int LIVE_PUSH_DOT_FIELD_NUMBER = 22;
+  private int livePushDot_;
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   * @return The enum numeric value on the wire for livePushDot.
+   */
+  @java.lang.Override
+  public int getLivePushDotValue() {
+    return livePushDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   * @return The livePushDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getLivePushDot() {
+    io.github.lewin671.remoteagent.core.proto.MachineStatusDot result = io.github.lewin671.remoteagent.core.proto.MachineStatusDot.forNumber(livePushDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.MachineStatusDot.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   * @param value The enum numeric value on the wire for livePushDot to set.
+   */
+  private void setLivePushDotValue(int value) {
+      livePushDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   * @param value The livePushDot to set.
+   */
+  private void setLivePushDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+    livePushDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   */
+  private void clearLivePushDot() {
+
+    livePushDot_ = 0;
+  }
+
+  public static final int SERVER_VALUE_TEXT_FIELD_NUMBER = 23;
+  private io.github.lewin671.remoteagent.core.proto.Text serverValueText_;
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasServerValueText() {
+    return ((bitField0_ & 0x00000100) != 0);
+  }
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getServerValueText() {
+    return serverValueText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : serverValueText_;
+  }
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setServerValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    serverValueText_ = value;
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeServerValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (serverValueText_ != null &&
+        serverValueText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      serverValueText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(serverValueText_).mergeFrom(value).buildPartial();
+    } else {
+      serverValueText_ = value;
+    }
+    bitField0_ |= 0x00000100;
+  }
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   */
+  private void clearServerValueText() {
+    serverValueText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000100);
+  }
+
+  public static final int SERVER_DOT_FIELD_NUMBER = 24;
+  private int serverDot_;
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   * @return The enum numeric value on the wire for serverDot.
+   */
+  @java.lang.Override
+  public int getServerDotValue() {
+    return serverDot_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   * @return The serverDot.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getServerDot() {
+    io.github.lewin671.remoteagent.core.proto.MachineStatusDot result = io.github.lewin671.remoteagent.core.proto.MachineStatusDot.forNumber(serverDot_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.MachineStatusDot.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   * @param value The enum numeric value on the wire for serverDot to set.
+   */
+  private void setServerDotValue(int value) {
+      serverDot_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   * @param value The serverDot to set.
+   */
+  private void setServerDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+    serverDot_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   */
+  private void clearServerDot() {
+
+    serverDot_ = 0;
+  }
+
+  public static final int DISCONNECTED_HINT_TEXT_FIELD_NUMBER = 25;
+  private io.github.lewin671.remoteagent.core.proto.Text disconnectedHintText_;
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasDisconnectedHintText() {
+    return ((bitField0_ & 0x00000200) != 0);
+  }
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getDisconnectedHintText() {
+    return disconnectedHintText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : disconnectedHintText_;
+  }
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setDisconnectedHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    disconnectedHintText_ = value;
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeDisconnectedHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (disconnectedHintText_ != null &&
+        disconnectedHintText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      disconnectedHintText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(disconnectedHintText_).mergeFrom(value).buildPartial();
+    } else {
+      disconnectedHintText_ = value;
+    }
+    bitField0_ |= 0x00000200;
+  }
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   */
+  private void clearDisconnectedHintText() {
+    disconnectedHintText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000200);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1788,6 +2138,377 @@ public  final class ConnCheckSummaryView extends
       return this;
     }
 
+    /**
+     * <pre>
+     * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+     * @return The enum numeric value on the wire for settingsDot.
+     */
+    @java.lang.Override
+    public int getSettingsDotValue() {
+      return instance.getSettingsDotValue();
+    }
+    /**
+     * <pre>
+     * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+     * @param value The settingsDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSettingsDotValue(int value) {
+      copyOnWrite();
+      instance.setSettingsDotValue(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+     * @return The settingsDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getSettingsDot() {
+      return instance.getSettingsDot();
+    }
+    /**
+     * <pre>
+     * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+     * @param value The enum numeric value on the wire for settingsDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSettingsDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+      copyOnWrite();
+      instance.setSettingsDot(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSettingsDot() {
+      copyOnWrite();
+      instance.clearSettingsDot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasLivePushText() {
+      return instance.hasLivePushText();
+    }
+    /**
+     * <pre>
+     * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getLivePushText() {
+      return instance.getLivePushText();
+    }
+    /**
+     * <pre>
+     * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+     */
+    public Builder setLivePushText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setLivePushText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+     */
+    public Builder setLivePushText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setLivePushText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+     */
+    public Builder mergeLivePushText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeLivePushText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+     */
+    public Builder clearLivePushText() {  copyOnWrite();
+      instance.clearLivePushText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+     * @return The enum numeric value on the wire for livePushDot.
+     */
+    @java.lang.Override
+    public int getLivePushDotValue() {
+      return instance.getLivePushDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+     * @param value The livePushDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLivePushDotValue(int value) {
+      copyOnWrite();
+      instance.setLivePushDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+     * @return The livePushDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getLivePushDot() {
+      return instance.getLivePushDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+     * @param value The enum numeric value on the wire for livePushDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setLivePushDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+      copyOnWrite();
+      instance.setLivePushDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearLivePushDot() {
+      copyOnWrite();
+      instance.clearLivePushDot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Formatted server row value and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasServerValueText() {
+      return instance.hasServerValueText();
+    }
+    /**
+     * <pre>
+     * Formatted server row value and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getServerValueText() {
+      return instance.getServerValueText();
+    }
+    /**
+     * <pre>
+     * Formatted server row value and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+     */
+    public Builder setServerValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setServerValueText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Formatted server row value and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+     */
+    public Builder setServerValueText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setServerValueText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Formatted server row value and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+     */
+    public Builder mergeServerValueText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeServerValueText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Formatted server row value and dot inside ConnCheck.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+     */
+    public Builder clearServerValueText() {  copyOnWrite();
+      instance.clearServerValueText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+     * @return The enum numeric value on the wire for serverDot.
+     */
+    @java.lang.Override
+    public int getServerDotValue() {
+      return instance.getServerDotValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+     * @param value The serverDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServerDotValue(int value) {
+      copyOnWrite();
+      instance.setServerDotValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+     * @return The serverDot.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.MachineStatusDot getServerDot() {
+      return instance.getServerDot();
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+     * @param value The enum numeric value on the wire for serverDot to set.
+     * @return This builder for chaining.
+     */
+    public Builder setServerDot(io.github.lewin671.remoteagent.core.proto.MachineStatusDot value) {
+      copyOnWrite();
+      instance.setServerDot(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearServerDot() {
+      copyOnWrite();
+      instance.clearServerDot();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Static disconnected notice shown when not actively ticking a connection step.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasDisconnectedHintText() {
+      return instance.hasDisconnectedHintText();
+    }
+    /**
+     * <pre>
+     * Static disconnected notice shown when not actively ticking a connection step.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getDisconnectedHintText() {
+      return instance.getDisconnectedHintText();
+    }
+    /**
+     * <pre>
+     * Static disconnected notice shown when not actively ticking a connection step.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+     */
+    public Builder setDisconnectedHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setDisconnectedHintText(value);
+      return this;
+      }
+    /**
+     * <pre>
+     * Static disconnected notice shown when not actively ticking a connection step.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+     */
+    public Builder setDisconnectedHintText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setDisconnectedHintText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Static disconnected notice shown when not actively ticking a connection step.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+     */
+    public Builder mergeDisconnectedHintText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeDisconnectedHintText(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Static disconnected notice shown when not actively ticking a connection step.
+     * </pre>
+     *
+     * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+     */
+    public Builder clearDisconnectedHintText() {  copyOnWrite();
+      instance.clearDisconnectedHintText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ConnCheckSummaryView)
   }
   @java.lang.Override
@@ -1825,12 +2546,19 @@ public  final class ConnCheckSummaryView extends
             "serverFailureText_",
             "qualityGroups_",
             io.github.lewin671.remoteagent.core.proto.DiagGroupView.class,
+            "settingsDot_",
+            "livePushText_",
+            "livePushDot_",
+            "serverValueText_",
+            "serverDot_",
+            "disconnectedHintText_",
           };
           java.lang.String info =
-              "\u0000\u0013\u0000\u0001\u0001\u0013\u0013\u0000\u0001\u0000\u0001\f\u0002\u0004" +
+              "\u0000\u0019\u0000\u0001\u0001\u0019\u0019\u0000\u0001\u0000\u0001\f\u0002\u0004" +
               "\u0003\u1009\u0000\u0004\u1009\u0001\u0005\u1009\u0002\u0006\f\u0007\u0007\b\u0007" +
               "\t\u0007\n\u0004\u000b\u0002\f\u1009\u0003\r\u0007\u000e\u0007\u000f\u1009\u0004" +
-              "\u0010\u1009\u0005\u0011\u0007\u0012\u1009\u0006\u0013\u001b";
+              "\u0010\u1009\u0005\u0011\u0007\u0012\u1009\u0006\u0013\u001b\u0014\f\u0015\u1009" +
+              "\u0007\u0016\f\u0017\u1009\b\u0018\f\u0019\u1009\t";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

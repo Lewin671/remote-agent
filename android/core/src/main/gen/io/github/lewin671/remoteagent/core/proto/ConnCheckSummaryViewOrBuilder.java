@@ -198,4 +198,102 @@ public interface ConnCheckSummaryViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.DiagGroupView quality_groups = 19 [json_name = "qualityGroups"];</code>
    */
   int getQualityGroupsCount();
+
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   * @return The enum numeric value on the wire for settingsDot.
+   */
+  int getSettingsDotValue();
+  /**
+   * <pre>
+   * Status dot for the Settings screen's "Server &amp; connection" row (honors display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.MachineStatusDot settings_dot = 20 [json_name = "settingsDot"];</code>
+   * @return The settingsDot.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineStatusDot getSettingsDot();
+
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   * @return Whether the livePushText field is set.
+   */
+  boolean hasLivePushText();
+  /**
+   * <pre>
+   * Live-push row label and dot inside ConnCheck (never suppressed by display_grace).
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text live_push_text = 21 [json_name = "livePushText"];</code>
+   * @return The livePushText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getLivePushText();
+
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   * @return The enum numeric value on the wire for livePushDot.
+   */
+  int getLivePushDotValue();
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot live_push_dot = 22 [json_name = "livePushDot"];</code>
+   * @return The livePushDot.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineStatusDot getLivePushDot();
+
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   * @return Whether the serverValueText field is set.
+   */
+  boolean hasServerValueText();
+  /**
+   * <pre>
+   * Formatted server row value and dot inside ConnCheck.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text server_value_text = 23 [json_name = "serverValueText"];</code>
+   * @return The serverValueText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getServerValueText();
+
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   * @return The enum numeric value on the wire for serverDot.
+   */
+  int getServerDotValue();
+  /**
+   * <code>.remoteagent.core.v1.MachineStatusDot server_dot = 24 [json_name = "serverDot"];</code>
+   * @return The serverDot.
+   */
+  io.github.lewin671.remoteagent.core.proto.MachineStatusDot getServerDot();
+
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   * @return Whether the disconnectedHintText field is set.
+   */
+  boolean hasDisconnectedHintText();
+  /**
+   * <pre>
+   * Static disconnected notice shown when not actively ticking a connection step.
+   * </pre>
+   *
+   * <code>.remoteagent.core.v1.Text disconnected_hint_text = 25 [json_name = "disconnectedHintText"];</code>
+   * @return The disconnectedHintText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getDisconnectedHintText();
 }

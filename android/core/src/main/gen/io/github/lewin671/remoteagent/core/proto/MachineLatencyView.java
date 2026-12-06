@@ -375,6 +375,54 @@ public  final class MachineLatencyView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
+  public static final int ROUTE_SUMMARY_TEXT_FIELD_NUMBER = 8;
+  private io.github.lewin671.remoteagent.core.proto.Text routeSummaryText_;
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasRouteSummaryText() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getRouteSummaryText() {
+    return routeSummaryText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : routeSummaryText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setRouteSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    routeSummaryText_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeRouteSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (routeSummaryText_ != null &&
+        routeSummaryText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      routeSummaryText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(routeSummaryText_).mergeFrom(value).buildPartial();
+    } else {
+      routeSummaryText_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   */
+  private void clearRouteSummaryText() {
+    routeSummaryText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.MachineLatencyView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -836,6 +884,53 @@ public  final class MachineLatencyView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasRouteSummaryText() {
+      return instance.hasRouteSummaryText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getRouteSummaryText() {
+      return instance.getRouteSummaryText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+     */
+    public Builder setRouteSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setRouteSummaryText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+     */
+    public Builder setRouteSummaryText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setRouteSummaryText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+     */
+    public Builder mergeRouteSummaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeRouteSummaryText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+     */
+    public Builder clearRouteSummaryText() {  copyOnWrite();
+      instance.clearRouteSummaryText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.MachineLatencyView)
   }
   @java.lang.Override
@@ -861,11 +956,12 @@ public  final class MachineLatencyView extends
             "summaryOverrideText_",
             "noteText_",
             "a11YText_",
+            "routeSummaryText_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0001\u0000\u0001\f\u0002\u1009" +
-              "\u0000\u0003\u0007\u0004\u001b\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003" +
-              "";
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0001\u0000\u0001\f\u0002\u1009\u0000\u0003" +
+              "\u0007\u0004\u001b\u0005\u1009\u0001\u0006\u1009\u0002\u0007\u1009\u0003\b\u1009" +
+              "\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

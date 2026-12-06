@@ -84,4 +84,15 @@ public interface MachineLatencyViewOrBuilder extends
    * @return The a11yText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getA11YText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   * @return Whether the routeSummaryText field is set.
+   */
+  boolean hasRouteSummaryText();
+  /**
+   * <code>.remoteagent.core.v1.Text route_summary_text = 8 [json_name = "routeSummaryText"];</code>
+   * @return The routeSummaryText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getRouteSummaryText();
 }
