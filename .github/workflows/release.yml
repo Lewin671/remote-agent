@@ -176,10 +176,16 @@ jobs:
         id: core-web-cache
         with:
           path: build/core/web
-          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-web-wasmopt-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached web core timestamp
         if: steps.core-web-cache.outputs.cache-hit == 'true'
         run: touch build/core/web/core.wasm
+      - name: Install binaryen (wasm-opt)
+        if: steps.core-web-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binaryen
+          wasm-opt --version
       - name: Web tests and build
         working-directory: web
         env:
@@ -233,10 +239,16 @@ jobs:
         id: core-web-cache
         with:
           path: build/core/web
-          key: core-web-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
+          key: core-web-wasmopt-${{ runner.os }}-${{ hashFiles('clientcore/**', '!clientcore/**/*_test.go', 'shared/**', '!shared/**/*_test.go', 'gen/**', '!gen/**/*_test.go', 'proto/**', 'buf.gen.yaml', 'scripts/core/build.sh', 'go.mod', 'go.sum') }}
       - name: Refresh cached web core timestamp
         if: steps.core-web-cache.outputs.cache-hit == 'true'
         run: touch build/core/web/core.wasm
+      - name: Install binaryen (wasm-opt)
+        if: steps.core-web-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends binaryen
+          wasm-opt --version
       - name: Build the archives
         env:
           RA_PUBLIC_DENY: ${{ secrets.RA_PUBLIC_DENY }}
