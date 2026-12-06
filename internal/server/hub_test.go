@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,6 +22,19 @@ func TestReadyPrecedesConcurrentBroadcasts(t *testing.T) {
 		t.Fatal(err)
 	}
 	token := ts.login(t, cpriv, cid)
+	h := ts.srv.hub
+	acct := ts.acct()
+	frame := &pb.ServerFrame{Kind: &pb.ServerFrame_DeviceRemoved{DeviceRemoved: &pb.DeviceRemoved{DeviceId: "nobody"}}}
+	hasQueueRoom := func() bool {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		for p := range h.clients[acct] {
+			if len(p.out) >= sendQueue/2 {
+				return false
+			}
+		}
+		return true
+	}
 	stop := make(chan struct{})
 	var wg sync.WaitGroup
 	wg.Add(1)
@@ -30,8 +45,12 @@ func TestReadyPrecedesConcurrentBroadcasts(t *testing.T) {
 			case <-stop:
 				return
 			default:
-				ts.srv.hub.account(ts.acct()).broadcast(&pb.ServerFrame{Kind: &pb.ServerFrame_DeviceRemoved{DeviceRemoved: &pb.DeviceRemoved{DeviceId: "nobody"}}})
-				time.Sleep(200 * time.Microsecond) // slow enough for a stream to keep up
+				if !hasQueueRoom() {
+					runtime.Gosched()
+					continue
+				}
+				h.account(acct).broadcast(frame)
+				runtime.Gosched()
 			}
 		}
 	}()
@@ -39,7 +58,81 @@ func TestReadyPrecedesConcurrentBroadcasts(t *testing.T) {
 	defer close(stop)
 	for range 20 {
 		// stream fails the test unless the first frame is Ready.
-		ts.stream(t, token).ws.CloseNow()
+		s := ts.stream(t, token)
+		// Confirm broadcasts are arriving concurrently behind Ready.
+		s.next(t, func(f *pb.ServerFrame) bool { return f.GetDeviceRemoved() != nil })
+		s.ws.CloseNow()
+	}
+}
+
+// A client stream must not be exposed to concurrent broadcasts while hub.add
+// is still blocked in touchDevice (SQLite write); otherwise broadcasts can
+// fill p.out and cancel the stream before serve() enters its write loop and
+// writes Ready.
+func TestClientNotExposedToBroadcastsDuringTouchDevice(t *testing.T) {
+	ts := newTestServer(t)
+	_, cid, err := ts.register(t, ts.keys, pb.DeviceKind_DEVICE_KIND_CLIENT, "setup")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := ts.srv.hub
+	acct := ts.acct()
+	var dropped atomic.Bool
+	p := &peer{
+		dev:    &device{id: cid, account: acct, kind: pb.DeviceKind_DEVICE_KIND_CLIENT},
+		out:    make(chan queuedFrame, sendQueue),
+		cancel: func() { dropped.Store(true) },
+	}
+	h.send(p, &pb.ServerFrame{Kind: &pb.ServerFrame_Ready{Ready: &pb.Ready{ServerTimeMs: nowMs()}}})
+
+	// Hold the single SQLite writer so touchDevice inside hub.add blocks deterministically.
+	tx, err := ts.srv.store.db.Begin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback()
+
+	waitBefore := ts.srv.store.db.Stats().WaitCount
+	added := make(chan struct{})
+	go func() {
+		defer close(added)
+		h.add(p)
+	}()
+	for ts.srv.store.db.Stats().WaitCount == waitBefore {
+		runtime.Gosched()
+	}
+
+	frame := &pb.ServerFrame{Kind: &pb.ServerFrame_DeviceRemoved{DeviceRemoved: &pb.DeviceRemoved{DeviceId: "nobody"}}}
+	for range sendQueue {
+		h.account(acct).broadcast(frame)
+	}
+	if dropped.Load() {
+		t.Fatal("client was disconnected as too slow while hub.add was blocked in touchDevice")
+	}
+	if got := len(p.out); got != 1 {
+		t.Fatalf("queued frames while hub.add blocked = %d, want 1 (Ready only)", got)
+	}
+
+	if err := tx.Rollback(); err != nil {
+		t.Fatal(err)
+	}
+	<-added
+	defer h.remove(p)
+
+	h.account(acct).broadcast(frame)
+	first := &pb.ServerFrame{}
+	if err := proto.Unmarshal((<-p.out).data, first); err != nil {
+		t.Fatal(err)
+	}
+	if first.GetReady() == nil {
+		t.Fatalf("first frame after add = %v, want Ready", first)
+	}
+	second := &pb.ServerFrame{}
+	if err := proto.Unmarshal((<-p.out).data, second); err != nil {
+		t.Fatal(err)
+	}
+	if second.GetDeviceRemoved() == nil {
+		t.Fatalf("second frame after add = %v, want DeviceRemoved", second)
 	}
 }
 

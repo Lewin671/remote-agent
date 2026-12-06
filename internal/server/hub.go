@@ -411,6 +411,12 @@ func (h *hub) read(ctx context.Context, conn *websocket.Conn, p *peer) {
 }
 
 func (h *hub) add(p *peer) {
+	if p.dev.kind != pb.DeviceKind_DEVICE_KIND_MACHINE && h.s != nil {
+		// Record last_seen before exposing p to concurrent broadcasts; otherwise
+		// SQLite contention here can fill p.out and cancel p before serve()
+		// enters its write loop to flush Ready.
+		_ = h.s.store.tenant(p.dev.account).touchDevice(h.s.ctx, p.dev.id)
+	}
 	h.mu.Lock()
 	var old *peer
 	if p.dev.kind == pb.DeviceKind_DEVICE_KIND_MACHINE {
@@ -431,8 +437,6 @@ func (h *hub) add(p *peer) {
 	if p.dev.kind == pb.DeviceKind_DEVICE_KIND_MACHINE {
 		slog.Info("machine connected", "machine", p.dev.id)
 		h.account(p.dev.account).machineChanged(p.dev.id)
-	} else {
-		_ = h.s.store.tenant(p.dev.account).touchDevice(h.s.ctx, p.dev.id)
 	}
 }
 
