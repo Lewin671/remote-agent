@@ -665,12 +665,12 @@ internal class DirectChannel(private val options: DirectChannelOptions) {
         }
         for (part in toFreeParts) options.budget.free(options.peer, 1, part.bytes, part.parts.size)
         for (raw in toFreeWaiting) options.budget.free(options.peer, 1, raw.size, 1)
-        wake.close()
         incoming.close()
         jobToCancel?.cancel()
         lifetimeJob.cancel()
         cleanup(
             { options.closed(reason) },
+            { wake.close() },
             { releaseReservation() },
         )
         // WebRTC PeerConnection.close() can block inside native locks; run on a shared supervised scope

@@ -160,6 +160,8 @@ internal class DirectExecutor(
         var canceled: Boolean = false
         var settled: Boolean = false
         var job: Job? = null
+        @Volatile var emitThread: Thread? = null
+        val emitted = java.util.concurrent.CountDownLatch(1)
     }
 
     private class QueuedSend(
@@ -320,7 +322,7 @@ internal class DirectExecutor(
                         entry.closeSendQueue()
                         entry.cancelInFlightJobs()
                         // Flush active writes with exact handedOff state BEFORE emitting DirectPcClosedEvent.
-                        failActiveSendsForPc(eff.pcId, reason.ifEmpty { "pc_closed" })
+                        failActiveSendsForPc(eff.pcId, reason.ifEmpty { "pc_closed" }, awaitEmitted = !entry.closedByCore)
                         if (!entry.closedByCore) {
                             logEvent("pc=${eff.pcId} use=${useName(eff.use)} close=native reason=$reason at_ms=${elapsedMs(entry)}")
                             emitEvent {
@@ -578,12 +580,14 @@ internal class DirectExecutor(
         if (send.pcId == eff.pcId) cancelSend(send, error = "canceled", onlyBeforeHandoff = true)
     }
 
-    private fun cancelSend(send: ActiveSend, error: String, onlyBeforeHandoff: Boolean) {
+    private fun cancelSend(send: ActiveSend, error: String, onlyBeforeHandoff: Boolean, awaitEmitted: Boolean = false) {
         val jobToCancel: Job?
         val shouldEmit: Boolean
         val handedOff: Boolean
+        val alreadySettled: Boolean
         synchronized(send.lock) {
             send.canceled = true
+            alreadySettled = send.settled
             val canSettle = !send.settled && (!onlyBeforeHandoff || !send.handedOff)
             jobToCancel = if (!onlyBeforeHandoff || !send.handedOff) send.job else null
             if (canSettle) {
@@ -597,9 +601,21 @@ internal class DirectExecutor(
         }
         jobToCancel?.cancel()
         if (shouldEmit) {
-            if (!handedOff) send.reservation.release()
-            activeSends.remove(send.sendId, send)
-            emitSendResult(send.pcId, send.sendId, ok = false, handedOff = handedOff, error = error)
+            send.emitThread = Thread.currentThread()
+            try {
+                if (!handedOff) send.reservation.release()
+                emitSendResult(send.pcId, send.sendId, ok = false, handedOff = handedOff, error = error)
+            } finally {
+                send.emitThread = null
+                activeSends.remove(send.sendId, send)
+                send.emitted.countDown()
+            }
+        } else if (awaitEmitted && alreadySettled && send.emitThread !== Thread.currentThread()) {
+            try {
+                send.emitted.await()
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
         }
     }
 
@@ -630,14 +646,20 @@ internal class DirectExecutor(
             }
         }
         if (shouldEmit) {
-            activeSends.remove(send.sendId, send)
-            emitSendResult(send.pcId, send.sendId, ok = ok, handedOff = handedOff, error = error)
+            send.emitThread = Thread.currentThread()
+            try {
+                emitSendResult(send.pcId, send.sendId, ok = ok, handedOff = handedOff, error = error)
+            } finally {
+                send.emitThread = null
+                activeSends.remove(send.sendId, send)
+                send.emitted.countDown()
+            }
         }
     }
 
-    private fun failActiveSendsForPc(pcId: Long, error: String) {
+    private fun failActiveSendsForPc(pcId: Long, error: String, awaitEmitted: Boolean = false) {
         for (send in activeSends.values) {
-            if (send.pcId == pcId) cancelSend(send, error = error, onlyBeforeHandoff = false)
+            if (send.pcId == pcId) cancelSend(send, error = error, onlyBeforeHandoff = false, awaitEmitted = awaitEmitted)
         }
     }
 
@@ -659,12 +681,16 @@ internal class DirectExecutor(
         while (sendsIter.hasNext()) {
             val send = sendsIter.next()
             sendsIter.remove()
-            val job = synchronized(send.lock) {
+            val job: Job?
+            val tookOver: Boolean
+            synchronized(send.lock) {
                 send.canceled = true
+                tookOver = !send.settled
                 send.settled = true
-                send.job
+                job = send.job
             }
             job?.cancel()
+            if (tookOver) send.emitted.countDown()
         }
         sendScope.cancel()
         val pcsIter = pcs.entries.iterator()

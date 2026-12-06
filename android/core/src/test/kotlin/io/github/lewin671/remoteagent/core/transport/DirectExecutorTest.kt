@@ -657,6 +657,71 @@ class DirectExecutorTest {
     }
 
     @Test
+    fun nativePcCloseWaitsForInFlightSendResultBeforeEmittingDirectPcClosed() = runBlocking {
+        val events = CopyOnWriteArrayList<TransportEvent>()
+        val sendEmitEntered = CompletableDeferred<Unit>()
+        val releaseSendEmit = java.util.concurrent.CountDownLatch(1)
+        val connClosedSeen = CompletableDeferred<Unit>()
+        var pc: StubPeerConnection? = null
+        var peerListener: RtcPeerListener? = null
+        val executor = DirectExecutor(
+            emit = {
+                val tr = it.transport
+                if (tr.hasDirectDcSendResult() && tr.directDcSendResult.sendId == 77L) {
+                    sendEmitEntered.complete(Unit)
+                    releaseSendEmit.await()
+                }
+                events.add(tr)
+                if (tr.hasDirectPcState() && tr.directPcState.kind == io.github.lewin671.remoteagent.core.proto.DirectStateKind.DIRECT_STATE_KIND_CONN && tr.directPcState.value == "closed") {
+                    connClosedSeen.complete(Unit)
+                }
+            },
+            factory = RtcFactory { _, l ->
+                peerListener = l
+                StubPeerConnection(l, DirectStatsReport.getDefaultInstance()).also { pc = it }
+            },
+        )
+        try {
+            executor.pcCreate(DirectPcCreateEffect.newBuilder().setPcId(43L).setMachineId("m-1").setRoundId(1L).setUse(1).setGeneration(1L).build())
+            val dataCh = pc!!.channels.getValue(0)
+            dataCh.open()
+            executor.pcConfirm(DirectPcConfirmEffect.newBuilder().setPcId(43L).setMachineId("m-1").setUse(1).build())
+            events.clear()
+
+            executor.dcSendMessage(
+                DirectDcSendMessageEffect.newBuilder()
+                    .setPcId(43L)
+                    .setSendId(77L)
+                    .setPayload(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
+                    .build(),
+            )
+            // Wait until the send worker has marked send 77 settled and entered emit(), before recording it.
+            sendEmitEntered.await()
+
+            val closeThread = Thread {
+                peerListener!!.onConnectionStateChange(RtcPeerState.CLOSED)
+            }
+            closeThread.start()
+            connClosedSeen.await()
+            while (closeThread.isAlive && closeThread.state != Thread.State.WAITING) {
+                Thread.onSpinWait()
+            }
+            val closedWhileSendInFlight = events.any { it.hasDirectPcClosed() && it.directPcClosed.pcId == 43L }
+            releaseSendEmit.countDown()
+            closeThread.join()
+
+            assertFalse("DirectPcClosedEvent must wait until in-flight DirectDcSendResultEvent finishes emitting", closedWhileSendInFlight)
+            val sendIdx = events.indexOfFirst { it.hasDirectDcSendResult() && it.directDcSendResult.sendId == 77L }
+            val closeIdx = events.indexOfFirst { it.hasDirectPcClosed() && it.directPcClosed.pcId == 43L }
+            assertTrue("expected DirectDcSendResultEvent, events=$events", sendIdx >= 0)
+            assertTrue("expected DirectPcClosedEvent after DirectDcSendResultEvent, events=$events", closeIdx > sendIdx)
+        } finally {
+            releaseSendEmit.countDown()
+            executor.close()
+        }
+    }
+
+    @Test
     fun dcSendFailureAfterHandoffFlushesHandedOffTrueBeforeDirectPcClosed() = runBlocking {
         val events = CopyOnWriteArrayList<TransportEvent>()
         val closedSeen = CompletableDeferred<Unit>()
