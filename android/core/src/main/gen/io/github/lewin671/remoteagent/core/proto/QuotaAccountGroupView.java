@@ -15,175 +15,9 @@ public  final class QuotaAccountGroupView extends
     // @@protoc_insertion_point(message_implements:remoteagent.core.v1.QuotaAccountGroupView)
     QuotaAccountGroupViewOrBuilder {
   private QuotaAccountGroupView() {
-    account_ = "";
-    plan_ = "";
     groups_ = emptyProtobufList();
   }
   private int bitField0_;
-  public static final int ACCOUNT_FIELD_NUMBER = 1;
-  private java.lang.String account_;
-  /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   * @return The account.
-   */
-  @java.lang.Override
-  public java.lang.String getAccount() {
-    return account_;
-  }
-  /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   * @return The bytes for account.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAccountBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(account_);
-  }
-  /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   * @param value The account to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAccount(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    account_ = value;
-  }
-  /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   */
-  private void clearAccount() {
-
-    account_ = getDefaultInstance().getAccount();
-  }
-  /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   * @param value The bytes for account to set.
-   */
-  private void setAccountBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    account_ = value.toStringUtf8();
-
-  }
-
-  public static final int PLAN_FIELD_NUMBER = 2;
-  private java.lang.String plan_;
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   * @return The plan.
-   */
-  @java.lang.Override
-  public java.lang.String getPlan() {
-    return plan_;
-  }
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   * @return The bytes for plan.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getPlanBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(plan_);
-  }
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   * @param value The plan to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPlan(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    plan_ = value;
-  }
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   */
-  private void clearPlan() {
-
-    plan_ = getDefaultInstance().getPlan();
-  }
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   * @param value The bytes for plan to set.
-   */
-  private void setPlanBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    plan_ = value.toStringUtf8();
-
-  }
-
-  public static final int STATE_FIELD_NUMBER = 3;
-  private int state_;
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @return The enum numeric value on the wire for state.
-   */
-  @java.lang.Override
-  public int getStateValue() {
-    return state_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @return The state.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.QuotaSectionState getState() {
-    io.github.lewin671.remoteagent.core.proto.QuotaSectionState result = io.github.lewin671.remoteagent.core.proto.QuotaSectionState.forNumber(state_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.QuotaSectionState.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @param value The enum numeric value on the wire for state to set.
-   */
-  private void setStateValue(int value) {
-      state_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @param value The state to set.
-   */
-  private void setState(io.github.lewin671.remoteagent.core.proto.QuotaSectionState value) {
-    state_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   */
-  private void clearState() {
-
-    state_ = 0;
-  }
-
-  public static final int LAST_RECORD_FIELD_NUMBER = 4;
-  private boolean lastRecord_;
-  /**
-   * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-   * @return The lastRecord.
-   */
-  @java.lang.Override
-  public boolean getLastRecord() {
-    return lastRecord_;
-  }
-  /**
-   * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-   * @param value The lastRecord to set.
-   */
-  private void setLastRecord(boolean value) {
-    
-    lastRecord_ = value;
-  }
-  /**
-   * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-   */
-  private void clearLastRecord() {
-
-    lastRecord_ = false;
-  }
-
   public static final int STATUS_TEXT_FIELD_NUMBER = 5;
   private io.github.lewin671.remoteagent.core.proto.Text statusText_;
   /**
@@ -425,78 +259,174 @@ public  final class QuotaAccountGroupView extends
     groups_.remove(index);
   }
 
-  public static final int USAGE_HINT_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text usageHint_;
+  public static final int HEADER_TEXT_FIELD_NUMBER = 11;
+  private io.github.lewin671.remoteagent.core.proto.Text headerText_;
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
    */
   @java.lang.Override
-  public boolean hasUsageHint() {
+  public boolean hasHeaderText() {
     return ((bitField0_ & 0x00000008) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getUsageHint() {
-    return usageHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : usageHint_;
+  public io.github.lewin671.remoteagent.core.proto.Text getHeaderText() {
+    return headerText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : headerText_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    usageHint_ = value;
+    headerText_ = value;
     bitField0_ |= 0x00000008;
   }
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (usageHint_ != null &&
-        usageHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      usageHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(usageHint_).mergeFrom(value).buildPartial();
+    if (headerText_ != null &&
+        headerText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      headerText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(headerText_).mergeFrom(value).buildPartial();
     } else {
-      usageHint_ = value;
+      headerText_ = value;
     }
     bitField0_ |= 0x00000008;
   }
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
    */
-  private void clearUsageHint() {
-    usageHint_ = null;
+  private void clearHeaderText() {
+    headerText_ = null;
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int IS_SUBSCRIPTION_LOGIN_FIELD_NUMBER = 10;
-  private boolean isSubscriptionLogin_;
+  public static final int EMPTY_TITLE_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text emptyTitle_;
   /**
-   * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
-   * @return The isSubscriptionLogin.
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
    */
   @java.lang.Override
-  public boolean getIsSubscriptionLogin() {
-    return isSubscriptionLogin_;
+  public boolean hasEmptyTitle() {
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
-   * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
-   * @param value The isSubscriptionLogin to set.
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
    */
-  private void setIsSubscriptionLogin(boolean value) {
-    
-    isSubscriptionLogin_ = value;
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEmptyTitle() {
+    return emptyTitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : emptyTitle_;
   }
   /**
-   * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
    */
-  private void clearIsSubscriptionLogin() {
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEmptyTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    emptyTitle_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEmptyTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (emptyTitle_ != null &&
+        emptyTitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      emptyTitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(emptyTitle_).mergeFrom(value).buildPartial();
+    } else {
+      emptyTitle_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+   */
+  private void clearEmptyTitle() {
+    emptyTitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
 
-    isSubscriptionLogin_ = false;
+  public static final int EMPTY_DETAIL_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text emptyDetail_;
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   */
+  @java.lang.Override
+  public boolean hasEmptyDetail() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getEmptyDetail() {
+    return emptyDetail_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : emptyDetail_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setEmptyDetail(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    emptyDetail_ = value;
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeEmptyDetail(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (emptyDetail_ != null &&
+        emptyDetail_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      emptyDetail_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(emptyDetail_).mergeFrom(value).buildPartial();
+    } else {
+      emptyDetail_ = value;
+    }
+    bitField0_ |= 0x00000020;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   */
+  private void clearEmptyDetail() {
+    emptyDetail_ = null;
+    bitField0_ = (bitField0_ & ~0x00000020);
+  }
+
+  public static final int EMPTY_IS_ERROR_FIELD_NUMBER = 14;
+  private boolean emptyIsError_;
+  /**
+   * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+   * @return The emptyIsError.
+   */
+  @java.lang.Override
+  public boolean getEmptyIsError() {
+    return emptyIsError_;
+  }
+  /**
+   * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+   * @param value The emptyIsError to set.
+   */
+  private void setEmptyIsError(boolean value) {
+    
+    emptyIsError_ = value;
+  }
+  /**
+   * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+   */
+  private void clearEmptyIsError() {
+
+    emptyIsError_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.QuotaAccountGroupView parseFrom(
@@ -595,178 +525,6 @@ public  final class QuotaAccountGroupView extends
       super(DEFAULT_INSTANCE);
     }
 
-
-    /**
-     * <code>string account = 1 [json_name = "account"];</code>
-     * @return The account.
-     */
-    @java.lang.Override
-    public java.lang.String getAccount() {
-      return instance.getAccount();
-    }
-    /**
-     * <code>string account = 1 [json_name = "account"];</code>
-     * @return The bytes for account.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getAccountBytes() {
-      return instance.getAccountBytes();
-    }
-    /**
-     * <code>string account = 1 [json_name = "account"];</code>
-     * @param value The account to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAccount(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setAccount(value);
-      return this;
-    }
-    /**
-     * <code>string account = 1 [json_name = "account"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAccount() {
-      copyOnWrite();
-      instance.clearAccount();
-      return this;
-    }
-    /**
-     * <code>string account = 1 [json_name = "account"];</code>
-     * @param value The bytes for account to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAccountBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setAccountBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>string plan = 2 [json_name = "plan"];</code>
-     * @return The plan.
-     */
-    @java.lang.Override
-    public java.lang.String getPlan() {
-      return instance.getPlan();
-    }
-    /**
-     * <code>string plan = 2 [json_name = "plan"];</code>
-     * @return The bytes for plan.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getPlanBytes() {
-      return instance.getPlanBytes();
-    }
-    /**
-     * <code>string plan = 2 [json_name = "plan"];</code>
-     * @param value The plan to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPlan(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setPlan(value);
-      return this;
-    }
-    /**
-     * <code>string plan = 2 [json_name = "plan"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPlan() {
-      copyOnWrite();
-      instance.clearPlan();
-      return this;
-    }
-    /**
-     * <code>string plan = 2 [json_name = "plan"];</code>
-     * @param value The bytes for plan to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPlanBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setPlanBytes(value);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @return The enum numeric value on the wire for state.
-     */
-    @java.lang.Override
-    public int getStateValue() {
-      return instance.getStateValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @param value The state to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStateValue(int value) {
-      copyOnWrite();
-      instance.setStateValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @return The state.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.QuotaSectionState getState() {
-      return instance.getState();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @param value The enum numeric value on the wire for state to set.
-     * @return This builder for chaining.
-     */
-    public Builder setState(io.github.lewin671.remoteagent.core.proto.QuotaSectionState value) {
-      copyOnWrite();
-      instance.setState(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearState() {
-      copyOnWrite();
-      instance.clearState();
-      return this;
-    }
-
-    /**
-     * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-     * @return The lastRecord.
-     */
-    @java.lang.Override
-    public boolean getLastRecord() {
-      return instance.getLastRecord();
-    }
-    /**
-     * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-     * @param value The lastRecord to set.
-     * @return This builder for chaining.
-     */
-    public Builder setLastRecord(boolean value) {
-      copyOnWrite();
-      instance.setLastRecord(value);
-      return this;
-    }
-    /**
-     * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearLastRecord() {
-      copyOnWrite();
-      instance.clearLastRecord();
-      return this;
-    }
 
     /**
      * <code>.remoteagent.core.v1.Text status_text = 5 [json_name = "statusText"];</code>
@@ -1012,77 +770,171 @@ public  final class QuotaAccountGroupView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+     * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
      */
     @java.lang.Override
-    public boolean hasUsageHint() {
-      return instance.hasUsageHint();
+    public boolean hasHeaderText() {
+      return instance.hasHeaderText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+     * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getUsageHint() {
-      return instance.getUsageHint();
+    public io.github.lewin671.remoteagent.core.proto.Text getHeaderText() {
+      return instance.getHeaderText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+     * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
      */
-    public Builder setUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setUsageHint(value);
+      instance.setHeaderText(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+     * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
      */
-    public Builder setUsageHint(
+    public Builder setHeaderText(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setUsageHint(builderForValue.build());
+      instance.setHeaderText(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+     * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
      */
-    public Builder mergeUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeUsageHint(value);
+      instance.mergeHeaderText(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
+     * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
      */
-    public Builder clearUsageHint() {  copyOnWrite();
-      instance.clearUsageHint();
+    public Builder clearHeaderText() {  copyOnWrite();
+      instance.clearHeaderText();
       return this;
     }
 
     /**
-     * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
-     * @return The isSubscriptionLogin.
+     * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
      */
     @java.lang.Override
-    public boolean getIsSubscriptionLogin() {
-      return instance.getIsSubscriptionLogin();
+    public boolean hasEmptyTitle() {
+      return instance.hasEmptyTitle();
     }
     /**
-     * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
-     * @param value The isSubscriptionLogin to set.
-     * @return This builder for chaining.
+     * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
      */
-    public Builder setIsSubscriptionLogin(boolean value) {
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEmptyTitle() {
+      return instance.getEmptyTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+     */
+    public Builder setEmptyTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setIsSubscriptionLogin(value);
+      instance.setEmptyTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+     */
+    public Builder setEmptyTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEmptyTitle(builderForValue.build());
       return this;
     }
     /**
-     * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
+     * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+     */
+    public Builder mergeEmptyTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEmptyTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+     */
+    public Builder clearEmptyTitle() {  copyOnWrite();
+      instance.clearEmptyTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+     */
+    @java.lang.Override
+    public boolean hasEmptyDetail() {
+      return instance.hasEmptyDetail();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getEmptyDetail() {
+      return instance.getEmptyDetail();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+     */
+    public Builder setEmptyDetail(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setEmptyDetail(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+     */
+    public Builder setEmptyDetail(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setEmptyDetail(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+     */
+    public Builder mergeEmptyDetail(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeEmptyDetail(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+     */
+    public Builder clearEmptyDetail() {  copyOnWrite();
+      instance.clearEmptyDetail();
+      return this;
+    }
+
+    /**
+     * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+     * @return The emptyIsError.
+     */
+    @java.lang.Override
+    public boolean getEmptyIsError() {
+      return instance.getEmptyIsError();
+    }
+    /**
+     * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+     * @param value The emptyIsError to set.
      * @return This builder for chaining.
      */
-    public Builder clearIsSubscriptionLogin() {
+    public Builder setEmptyIsError(boolean value) {
       copyOnWrite();
-      instance.clearIsSubscriptionLogin();
+      instance.setEmptyIsError(value);
+      return this;
+    }
+    /**
+     * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEmptyIsError() {
+      copyOnWrite();
+      instance.clearEmptyIsError();
       return this;
     }
 
@@ -1103,22 +955,20 @@ public  final class QuotaAccountGroupView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "account_",
-            "plan_",
-            "state_",
-            "lastRecord_",
             "statusText_",
             "freshnessText_",
             "errorText_",
             "groups_",
             io.github.lewin671.remoteagent.core.proto.QuotaWindowGroupView.class,
-            "usageHint_",
-            "isSubscriptionLogin_",
+            "headerText_",
+            "emptyTitle_",
+            "emptyDetail_",
+            "emptyIsError_",
           };
           java.lang.String info =
-              "\u0000\n\u0000\u0001\u0001\n\n\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\f" +
-              "\u0004\u0007\u0005\u1009\u0000\u0006\u1009\u0001\u0007\u1009\u0002\b\u001b\t\u1009" +
-              "\u0003\n\u0007";
+              "\u0000\b\u0000\u0001\u0005\u000e\b\u0000\u0001\u0000\u0005\u1009\u0000\u0006\u1009" +
+              "\u0001\u0007\u1009\u0002\b\u001b\u000b\u1009\u0003\f\u1009\u0004\r\u1009\u0005\u000e" +
+              "\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

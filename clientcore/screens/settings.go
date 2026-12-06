@@ -319,32 +319,7 @@ func buildMachineListCards(st *State, syncView *world.SyncState, machines []*lis
 				})
 			}
 			if includeSummary {
-				for _, qs := range quota.MachineCardSummaries(m, st.Cal.NowMs) {
-					r := qs.SummaryRow
-					if r == nil || !r.HasPercent || r.Stale || r.PastReset {
-						continue
-					}
-					warn := r.Tone == corev1.QuotaTone_QUOTA_TONE_WARN || r.Tone == corev1.QuotaTone_QUOTA_TONE_FULL
-					rem := r.RemainingPercent
-					var valTxt *corev1.Text
-					if r.Exhausted {
-						rem = 0
-						valTxt = text.Msg(text.KeyQuotaExhaustedQuota)
-					} else {
-						valTxt = text.Msg(
-							text.KeyQuotaLeft,
-							text.Str("value", strconv.FormatInt(int64(rem), 10)),
-						)
-					}
-					quotaItems = append(quotaItems, &corev1.MachineCardQuotaItem{
-						Agent:            qs.Agent,
-						AgentName:        qs.AgentName,
-						RemainingPercent: rem,
-						Exhausted:        r.Exhausted,
-						Warn:             warn,
-						ValueText:        valTxt,
-					})
-				}
+				quotaItems = quota.MachineCardItems(m, st.Cal.NowMs)
 			}
 		} else {
 			statusDot = corev1.MachineStatusDot_MACHINE_STATUS_DOT_GRAY_STATIC

@@ -11,47 +11,6 @@ public interface QuotaAccountGroupViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   * @return The account.
-   */
-  java.lang.String getAccount();
-  /**
-   * <code>string account = 1 [json_name = "account"];</code>
-   * @return The bytes for account.
-   */
-  com.google.protobuf.ByteString
-      getAccountBytes();
-
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   * @return The plan.
-   */
-  java.lang.String getPlan();
-  /**
-   * <code>string plan = 2 [json_name = "plan"];</code>
-   * @return The bytes for plan.
-   */
-  com.google.protobuf.ByteString
-      getPlanBytes();
-
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @return The enum numeric value on the wire for state.
-   */
-  int getStateValue();
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @return The state.
-   */
-  io.github.lewin671.remoteagent.core.proto.QuotaSectionState getState();
-
-  /**
-   * <code>bool last_record = 4 [json_name = "lastRecord"];</code>
-   * @return The lastRecord.
-   */
-  boolean getLastRecord();
-
-  /**
    * <code>.remoteagent.core.v1.Text status_text = 5 [json_name = "statusText"];</code>
    * @return Whether the statusText field is set.
    */
@@ -99,19 +58,41 @@ public interface QuotaAccountGroupViewOrBuilder extends
   int getGroupsCount();
 
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
-   * @return Whether the usageHint field is set.
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
+   * @return Whether the headerText field is set.
    */
-  boolean hasUsageHint();
+  boolean hasHeaderText();
   /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 9 [json_name = "usageHint"];</code>
-   * @return The usageHint.
+   * <code>.remoteagent.core.v1.Text header_text = 11 [json_name = "headerText"];</code>
+   * @return The headerText.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getUsageHint();
+  io.github.lewin671.remoteagent.core.proto.Text getHeaderText();
 
   /**
-   * <code>bool is_subscription_login = 10 [json_name = "isSubscriptionLogin"];</code>
-   * @return The isSubscriptionLogin.
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+   * @return Whether the emptyTitle field is set.
    */
-  boolean getIsSubscriptionLogin();
+  boolean hasEmptyTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text empty_title = 12 [json_name = "emptyTitle"];</code>
+   * @return The emptyTitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEmptyTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   * @return Whether the emptyDetail field is set.
+   */
+  boolean hasEmptyDetail();
+  /**
+   * <code>.remoteagent.core.v1.Text empty_detail = 13 [json_name = "emptyDetail"];</code>
+   * @return The emptyDetail.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getEmptyDetail();
+
+  /**
+   * <code>bool empty_is_error = 14 [json_name = "emptyIsError"];</code>
+   * @return The emptyIsError.
+   */
+  boolean getEmptyIsError();
 }

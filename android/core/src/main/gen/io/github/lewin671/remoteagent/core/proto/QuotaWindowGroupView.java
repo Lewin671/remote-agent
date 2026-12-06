@@ -18,54 +18,6 @@ public  final class QuotaWindowGroupView extends
     rows_ = emptyProtobufList();
   }
   private int bitField0_;
-  public static final int GROUP_LABEL_FIELD_NUMBER = 1;
-  private io.github.lewin671.remoteagent.core.proto.Text groupLabel_;
-  /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   */
-  @java.lang.Override
-  public boolean hasGroupLabel() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getGroupLabel() {
-    return groupLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : groupLabel_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    groupLabel_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (groupLabel_ != null &&
-        groupLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      groupLabel_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(groupLabel_).mergeFrom(value).buildPartial();
-    } else {
-      groupLabel_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   */
-  private void clearGroupLabel() {
-    groupLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
   public static final int ROWS_FIELD_NUMBER = 2;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.QuotaRowView> rows_;
   /**
@@ -161,6 +113,54 @@ public  final class QuotaWindowGroupView extends
   private void removeRows(int index) {
     ensureRowsIsMutable();
     rows_.remove(index);
+  }
+
+  public static final int HEADER_TEXT_FIELD_NUMBER = 3;
+  private io.github.lewin671.remoteagent.core.proto.Text headerText_;
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasHeaderText() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getHeaderText() {
+    return headerText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : headerText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    headerText_ = value;
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (headerText_ != null &&
+        headerText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      headerText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(headerText_).mergeFrom(value).buildPartial();
+    } else {
+      headerText_ = value;
+    }
+    bitField0_ |= 0x00000001;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   */
+  private void clearHeaderText() {
+    headerText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.QuotaWindowGroupView parseFrom(
@@ -259,53 +259,6 @@ public  final class QuotaWindowGroupView extends
       super(DEFAULT_INSTANCE);
     }
 
-
-    /**
-     * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-     */
-    @java.lang.Override
-    public boolean hasGroupLabel() {
-      return instance.hasGroupLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getGroupLabel() {
-      return instance.getGroupLabel();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-     */
-    public Builder setGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setGroupLabel(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-     */
-    public Builder setGroupLabel(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setGroupLabel(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-     */
-    public Builder mergeGroupLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeGroupLabel(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-     */
-    public Builder clearGroupLabel() {  copyOnWrite();
-      instance.clearGroupLabel();
-      return this;
-    }
 
     /**
      * <code>repeated .remoteagent.core.v1.QuotaRowView rows = 2 [json_name = "rows"];</code>
@@ -409,6 +362,53 @@ public  final class QuotaWindowGroupView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasHeaderText() {
+      return instance.hasHeaderText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getHeaderText() {
+      return instance.getHeaderText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+     */
+    public Builder setHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setHeaderText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+     */
+    public Builder setHeaderText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setHeaderText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+     */
+    public Builder mergeHeaderText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeHeaderText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+     */
+    public Builder clearHeaderText() {  copyOnWrite();
+      instance.clearHeaderText();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.QuotaWindowGroupView)
   }
   @java.lang.Override
@@ -426,13 +426,13 @@ public  final class QuotaWindowGroupView extends
       case BUILD_MESSAGE_INFO: {
           java.lang.Object[] objects = new java.lang.Object[] {
             "bitField0_",
-            "groupLabel_",
             "rows_",
             io.github.lewin671.remoteagent.core.proto.QuotaRowView.class,
+            "headerText_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0001\u0001\u0002\u0002\u0000\u0001\u0000\u0001\u1009\u0000\u0002" +
-              "\u001b";
+              "\u0000\u0002\u0000\u0001\u0002\u0003\u0002\u0000\u0001\u0000\u0002\u001b\u0003\u1009" +
+              "\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

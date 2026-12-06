@@ -41,30 +41,6 @@ public interface QuotaViewModelOrBuilder extends
   boolean getFound();
 
   /**
-   * <code>bool reachable = 4 [json_name = "reachable"];</code>
-   * @return The reachable.
-   */
-  boolean getReachable();
-
-  /**
-   * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-   * @return The unlinked.
-   */
-  boolean getUnlinked();
-
-  /**
-   * <code>bool member = 6 [json_name = "member"];</code>
-   * @return The member.
-   */
-  boolean getMember();
-
-  /**
-   * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-   * @return The hasAgentsReported.
-   */
-  boolean getHasAgentsReported();
-
-  /**
    * <code>.remoteagent.core.v1.Text offline_notice = 8 [json_name = "offlineNotice"];</code>
    * @return Whether the offlineNotice field is set.
    */
@@ -127,4 +103,15 @@ public interface QuotaViewModelOrBuilder extends
    * @return The loading.
    */
   boolean getLoading();
+
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   * @return Whether the subtitle field is set.
+   */
+  boolean hasSubtitle();
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   * @return The subtitle.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSubtitle();
 }

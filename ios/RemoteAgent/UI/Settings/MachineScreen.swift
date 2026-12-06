@@ -326,13 +326,9 @@ struct MachineScreenContent<Management: View>: View {
     }
 
     @ViewBuilder private func quotaRow(_ sec: PBQuotaCliSection) -> some View {
-        let primaryText = sec.summaryPrimaryText.rendered()
-        let windowText = sec.summaryWindowText.rendered()
-        let summary = sec.hasSummaryRow ? sec.summaryRow : nil
-        let rem = primaryText.or(summary?.remainingText.rendered() ?? "")
-        let win = windowText.or(summary?.label.rendered() ?? "")
-        let warn = !primaryText.isEmpty ? sec.summaryPrimaryWarn : (summary?.tone == .warn || summary?.tone == .full)
-        let fallback = sec.emptyOrErrorText.rendered()
+        let rem = sec.summaryPrimaryText.rendered()
+        let win = sec.summaryWindowText.rendered()
+        let warn = sec.summaryPrimaryWarn
 
         if !rem.isEmpty && !win.isEmpty {
             GRow(sec.agentName, value: "· " + win, chevron: true, valueLines: 1) {
@@ -350,10 +346,9 @@ struct MachineScreenContent<Management: View>: View {
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
         } else {
-            let singleVal = rem.isEmpty ? fallback : rem
             GRow(
                 sec.agentName,
-                value: singleVal,
+                value: rem,
                 chevron: true,
                 valueColor: (!rem.isEmpty && warn) ? DS.orangeInk : DS.ink2,
                 valueLines: 1

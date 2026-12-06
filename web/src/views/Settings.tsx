@@ -6,7 +6,6 @@ import { DeviceKind } from "../gen/remoteagent/v1/relay_pb";
 import {
   MachineStatusDot,
   QuotaBannerSeverity,
-  QuotaSectionState,
   QuotaTone,
   type QuotaCliSection,
   type QuotaRowView,
@@ -73,11 +72,15 @@ export {
 } from "./MachineSettings";
 export { LicensesPage } from "./Licenses";
 
-function quotaToneClass(tone: QuotaTone): string {
+const QUOTA_ERR_CLASS = "gf red";
+const QUOTA_ROW_CLASS = "qrow";
+
+function quotaRowClass(tone: QuotaTone): string {
   switch (tone) {
-    case QuotaTone.WARN: return "warn";
-    case QuotaTone.FULL: return "full";
-    default: return "";
+    case QuotaTone.WARN: return "qrow warn";
+    case QuotaTone.FULL: return "qrow full";
+    case QuotaTone.STALE: return "qrow stale";
+    default: return QUOTA_ROW_CLASS;
   }
 }
 
@@ -972,36 +975,39 @@ export function QuotaScreenView({
       <div className="page set">
         <NavBar onBack={onBack} />
         <div className="center muted" data-late={vm.loading ? "1" : undefined}>
-          {renderText(vm.emptyText) || l10n.t("settings.device_not_found")}
+          {renderText(vm.emptyText)}
         </div>
       </div>
     );
   }
+  const offlineNotice = renderText(vm.offlineNotice);
+  const bannerMsg = vm.banner ? renderText(vm.banner.message) : "";
+  const emptyTop = renderText(vm.emptyText);
+  const footerNote = renderText(vm.footerNote);
 
   return (
     <div className="page set">
       <NavBar
         onBack={onBack}
         title={l10n.t("settings.account_quota")}
-        sub={`${vm.machineName} · ${vm.reachable ? l10n.t("common.ios_online") : l10n.t("settings.offline")}`}
+        sub={renderText(vm.subtitle)}
       />
       <div className="body set">
-        {!vm.reachable && (
+        {offlineNotice && (
           <div className="set-banners">
-            <Banner kind="warn">{renderText(vm.offlineNotice) || l10n.t("settings.computer_offline_showing_the_last_reading")}</Banner>
+            <Banner kind="warn">{offlineNotice}</Banner>
           </div>
         )}
-        {vm.banner && renderText(vm.banner.message) && (
+        {vm.banner && bannerMsg && (
           <div className="set-banners">
-            <Banner kind={bannerKind(vm.banner.severity)}>{renderText(vm.banner.message)}</Banner>
+            <Banner kind={bannerKind(vm.banner.severity)}>{bannerMsg}</Banner>
           </div>
         )}
+        {vm.sections.length === 0 && emptyTop && <div className="gf">{emptyTop}</div>}
         {vm.sections.map((sec) => (
           <QuotaSectionView key={sec.agent} sec={sec} />
         ))}
-        <div className="gf">
-          {renderText(vm.footerNote) || l10n.t("settings.times_are_shown_in_beijing_time_quotas_belong_to")}
-        </div>
+        {footerNote && <div className="gf">{footerNote}</div>}
       </div>
     </div>
   );
@@ -1022,82 +1028,57 @@ export function QuotaPage({
 }
 
 function QuotaSectionView({ sec }: { sec: QuotaCliSection }) {
-  if (sec.unsupported || sec.state === QuotaSectionState.UNSUPPORTED) {
-    return (
-      <>
-        <div className="label">{sec.agentName}</div>
-        <div className="grp">
-          <div className="qrow">
-            <b>{renderText(sec.emptyOrErrorText)}</b>
-            {renderText(sec.usageHint) && <div className="rs">{renderText(sec.usageHint)}</div>}
-          </div>
-        </div>
-      </>
-    );
-  }
-  if (!sec.accounts.length) {
-    return (
-      <>
-        <div className="label">{sec.agentName}</div>
-        <div className="grp">
-          <div className="qrow">
-            <b>{renderText(sec.emptyOrErrorText)}</b>
-          </div>
-        </div>
-      </>
-    );
-  }
   return (
     <>
-      {sec.accounts.map((acc, ai) => (
-        <div key={acc.account || ai}>
-          {acc.groups.length === 0 ? (
-            <>
-              <div className="label">{acc.plan ? `${sec.agentName} · ${acc.plan}` : sec.agentName}</div>
-              <div className="grp">
-                <div className="qrow">
-                  <b>{renderText(acc.statusText) || renderText(acc.errorText)}</b>
-                  {(renderText(acc.errorText) || renderText(acc.usageHint)) && (
-                    <div className="rs">{renderText(acc.errorText) || renderText(acc.usageHint)}</div>
-                  )}
-                </div>
-              </div>
-            </>
-          ) : (
-            acc.groups.map((g, gi) => (
-              <div key={gi}>
-                <div className="label">
-                  {renderText(g.groupLabel) || (acc.plan ? `${sec.agentName} · ${acc.plan}` : sec.agentName)}
-                </div>
+      {sec.accounts.map((acc, ai) => {
+        const err = renderText(acc.errorText);
+        const freshness = renderText(acc.freshnessText);
+        const status = renderText(acc.statusText);
+        const emptyDetail = renderText(acc.emptyDetail);
+        return (
+          <div key={ai}>
+            {acc.groups.length === 0 ? (
+              <>
+                <div className="label">{renderText(acc.headerText)}</div>
                 <div className="grp">
-                  {g.rows.map((r: QuotaRowView) => {
-                    const tone = quotaToneClass(r.tone);
-                    const cls = ["qrow", tone, (r.stale || r.pastReset) ? "stale" : ""].filter(Boolean).join(" ");
-                    const reset = [renderText(r.resetText), renderText(r.resetClockText)].filter(Boolean).join(" · ");
-                    return (
-                      <div className={cls} key={r.windowName || renderText(r.label)}>
-                        <div className="l">
-                          <b>{renderText(r.label)}</b>
-                          <span className="n">{renderText(r.remainingText)}</span>
-                        </div>
-                        {r.hasPercent && (
-                          <div className="bar">
-                            <i style={{ width: `${Math.max(0, Math.min(100, r.remainingPercent))}%` }} />
-                          </div>
-                        )}
-                        {reset && <div className="rs">{reset}</div>}
-                        {renderText(r.footnote) && <div className="rs">{renderText(r.footnote)}</div>}
-                      </div>
-                    );
-                  })}
+                  <div className={QUOTA_ROW_CLASS}>
+                    <b className={acc.emptyIsError ? "red" : undefined}>{renderText(acc.emptyTitle)}</b>
+                    {emptyDetail && <div className="rs">{emptyDetail}</div>}
+                  </div>
                 </div>
-              </div>
-            ))
-          )}
-          {acc.groups.length > 0 && renderText(acc.freshnessText) && <div className="gf">{renderText(acc.freshnessText)}</div>}
-          {acc.groups.length > 0 && renderText(acc.statusText) && <div className="gf">{renderText(acc.statusText)}</div>}
-        </div>
-      ))}
+              </>
+            ) : (
+              acc.groups.map((g, gi) => (
+                <div key={gi}>
+                  <div className="label">{renderText(g.headerText)}</div>
+                  {gi === 0 && err && <div className={QUOTA_ERR_CLASS}>{err}</div>}
+                  <div className="grp">
+                    {g.rows.map((r: QuotaRowView) => {
+                      const meta = renderText(r.metaText);
+                      return (
+                        <div className={quotaRowClass(r.tone)} key={r.windowName || renderText(r.label)}>
+                          <div className="l">
+                            <b>{renderText(r.label)}</b>
+                            <span className="n">{renderText(r.remainingText)}</span>
+                          </div>
+                          {r.hasPercent && (
+                            <div className="bar">
+                              <i style={{ width: `${Math.max(0, Math.min(100, r.remainingPercent))}%` }} />
+                            </div>
+                          )}
+                          {meta && <div className="rs">{meta}</div>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
+            )}
+            {freshness && <div className="gf">{freshness}</div>}
+            {status && <div className="gf">{status}</div>}
+          </div>
+        );
+      })}
     </>
   );
 }

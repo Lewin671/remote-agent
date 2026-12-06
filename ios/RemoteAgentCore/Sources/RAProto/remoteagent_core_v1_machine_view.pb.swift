@@ -444,56 +444,6 @@ public enum PBQuotaTone: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
-public enum PBQuotaSectionState: SwiftProtobuf.Enum, Swift.CaseIterable {
-  public typealias RawValue = Int
-  case unspecified // = 0
-  case ok // = 1
-  case waiting // = 2
-  case failed // = 3
-  case unsupported // = 4
-  case missing // = 5
-  case UNRECOGNIZED(Int)
-
-  public init() {
-    self = .unspecified
-  }
-
-  public init?(rawValue: Int) {
-    switch rawValue {
-    case 0: self = .unspecified
-    case 1: self = .ok
-    case 2: self = .waiting
-    case 3: self = .failed
-    case 4: self = .unsupported
-    case 5: self = .missing
-    default: self = .UNRECOGNIZED(rawValue)
-    }
-  }
-
-  public var rawValue: Int {
-    switch self {
-    case .unspecified: return 0
-    case .ok: return 1
-    case .waiting: return 2
-    case .failed: return 3
-    case .unsupported: return 4
-    case .missing: return 5
-    case .UNRECOGNIZED(let i): return i
-    }
-  }
-
-  // The compiler won't synthesize support with the UNRECOGNIZED case.
-  public static let allCases: [PBQuotaSectionState] = [
-    .unspecified,
-    .ok,
-    .waiting,
-    .failed,
-    .unsupported,
-    .missing,
-  ]
-
-}
-
 public enum PBQuotaBannerSeverity: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
@@ -1593,43 +1543,14 @@ public struct PBQuotaRowView: @unchecked Sendable {
   /// Clears the value of `label`. Subsequent reads from it will return its default value.
   public mutating func clearLabel() {_uniqueStorage()._label = nil}
 
-  public var poolName: PBCoreText {
-    get {return _storage._poolName ?? PBCoreText()}
-    set {_uniqueStorage()._poolName = newValue}
-  }
-  /// Returns true if `poolName` has been explicitly set.
-  public var hasPoolName: Bool {return _storage._poolName != nil}
-  /// Clears the value of `poolName`. Subsequent reads from it will return its default value.
-  public mutating func clearPoolName() {_uniqueStorage()._poolName = nil}
-
   public var hasPercent_p: Bool {
     get {return _storage._hasPercent_p}
     set {_uniqueStorage()._hasPercent_p = newValue}
   }
 
-  public var usedPercent: Int32 {
-    get {return _storage._usedPercent}
-    set {_uniqueStorage()._usedPercent = newValue}
-  }
-
   public var remainingPercent: Int32 {
     get {return _storage._remainingPercent}
     set {_uniqueStorage()._remainingPercent = newValue}
-  }
-
-  public var exhausted: Bool {
-    get {return _storage._exhausted}
-    set {_uniqueStorage()._exhausted = newValue}
-  }
-
-  public var pastReset: Bool {
-    get {return _storage._pastReset}
-    set {_uniqueStorage()._pastReset = newValue}
-  }
-
-  public var stale: Bool {
-    get {return _storage._stale}
-    set {_uniqueStorage()._stale = newValue}
   }
 
   public var tone: PBQuotaTone {
@@ -1646,32 +1567,14 @@ public struct PBQuotaRowView: @unchecked Sendable {
   /// Clears the value of `remainingText`. Subsequent reads from it will return its default value.
   public mutating func clearRemainingText() {_uniqueStorage()._remainingText = nil}
 
-  public var resetText: PBCoreText {
-    get {return _storage._resetText ?? PBCoreText()}
-    set {_uniqueStorage()._resetText = newValue}
+  public var metaText: PBCoreText {
+    get {return _storage._metaText ?? PBCoreText()}
+    set {_uniqueStorage()._metaText = newValue}
   }
-  /// Returns true if `resetText` has been explicitly set.
-  public var hasResetText: Bool {return _storage._resetText != nil}
-  /// Clears the value of `resetText`. Subsequent reads from it will return its default value.
-  public mutating func clearResetText() {_uniqueStorage()._resetText = nil}
-
-  public var resetClockText: PBCoreText {
-    get {return _storage._resetClockText ?? PBCoreText()}
-    set {_uniqueStorage()._resetClockText = newValue}
-  }
-  /// Returns true if `resetClockText` has been explicitly set.
-  public var hasResetClockText: Bool {return _storage._resetClockText != nil}
-  /// Clears the value of `resetClockText`. Subsequent reads from it will return its default value.
-  public mutating func clearResetClockText() {_uniqueStorage()._resetClockText = nil}
-
-  public var footnote: PBCoreText {
-    get {return _storage._footnote ?? PBCoreText()}
-    set {_uniqueStorage()._footnote = newValue}
-  }
-  /// Returns true if `footnote` has been explicitly set.
-  public var hasFootnote: Bool {return _storage._footnote != nil}
-  /// Clears the value of `footnote`. Subsequent reads from it will return its default value.
-  public mutating func clearFootnote() {_uniqueStorage()._footnote = nil}
+  /// Returns true if `metaText` has been explicitly set.
+  public var hasMetaText: Bool {return _storage._metaText != nil}
+  /// Clears the value of `metaText`. Subsequent reads from it will return its default value.
+  public mutating func clearMetaText() {_uniqueStorage()._metaText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1685,48 +1588,28 @@ public struct PBQuotaWindowGroupView: Sendable {
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var groupLabel: PBCoreText {
-    get {return _groupLabel ?? PBCoreText()}
-    set {_groupLabel = newValue}
-  }
-  /// Returns true if `groupLabel` has been explicitly set.
-  public var hasGroupLabel: Bool {return self._groupLabel != nil}
-  /// Clears the value of `groupLabel`. Subsequent reads from it will return its default value.
-  public mutating func clearGroupLabel() {self._groupLabel = nil}
-
   public var rows: [PBQuotaRowView] = []
+
+  public var headerText: PBCoreText {
+    get {return _headerText ?? PBCoreText()}
+    set {_headerText = newValue}
+  }
+  /// Returns true if `headerText` has been explicitly set.
+  public var hasHeaderText: Bool {return self._headerText != nil}
+  /// Clears the value of `headerText`. Subsequent reads from it will return its default value.
+  public mutating func clearHeaderText() {self._headerText = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _groupLabel: PBCoreText? = nil
+  fileprivate var _headerText: PBCoreText? = nil
 }
 
 public struct PBQuotaAccountGroupView: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
-
-  public var account: String {
-    get {return _storage._account}
-    set {_uniqueStorage()._account = newValue}
-  }
-
-  public var plan: String {
-    get {return _storage._plan}
-    set {_uniqueStorage()._plan = newValue}
-  }
-
-  public var state: PBQuotaSectionState {
-    get {return _storage._state}
-    set {_uniqueStorage()._state = newValue}
-  }
-
-  public var lastRecord: Bool {
-    get {return _storage._lastRecord}
-    set {_uniqueStorage()._lastRecord = newValue}
-  }
 
   public var statusText: PBCoreText {
     get {return _storage._statusText ?? PBCoreText()}
@@ -1760,18 +1643,36 @@ public struct PBQuotaAccountGroupView: @unchecked Sendable {
     set {_uniqueStorage()._groups = newValue}
   }
 
-  public var usageHint: PBCoreText {
-    get {return _storage._usageHint ?? PBCoreText()}
-    set {_uniqueStorage()._usageHint = newValue}
+  public var headerText: PBCoreText {
+    get {return _storage._headerText ?? PBCoreText()}
+    set {_uniqueStorage()._headerText = newValue}
   }
-  /// Returns true if `usageHint` has been explicitly set.
-  public var hasUsageHint: Bool {return _storage._usageHint != nil}
-  /// Clears the value of `usageHint`. Subsequent reads from it will return its default value.
-  public mutating func clearUsageHint() {_uniqueStorage()._usageHint = nil}
+  /// Returns true if `headerText` has been explicitly set.
+  public var hasHeaderText: Bool {return _storage._headerText != nil}
+  /// Clears the value of `headerText`. Subsequent reads from it will return its default value.
+  public mutating func clearHeaderText() {_uniqueStorage()._headerText = nil}
 
-  public var isSubscriptionLogin: Bool {
-    get {return _storage._isSubscriptionLogin}
-    set {_uniqueStorage()._isSubscriptionLogin = newValue}
+  public var emptyTitle: PBCoreText {
+    get {return _storage._emptyTitle ?? PBCoreText()}
+    set {_uniqueStorage()._emptyTitle = newValue}
+  }
+  /// Returns true if `emptyTitle` has been explicitly set.
+  public var hasEmptyTitle: Bool {return _storage._emptyTitle != nil}
+  /// Clears the value of `emptyTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearEmptyTitle() {_uniqueStorage()._emptyTitle = nil}
+
+  public var emptyDetail: PBCoreText {
+    get {return _storage._emptyDetail ?? PBCoreText()}
+    set {_uniqueStorage()._emptyDetail = newValue}
+  }
+  /// Returns true if `emptyDetail` has been explicitly set.
+  public var hasEmptyDetail: Bool {return _storage._emptyDetail != nil}
+  /// Clears the value of `emptyDetail`. Subsequent reads from it will return its default value.
+  public mutating func clearEmptyDetail() {_uniqueStorage()._emptyDetail = nil}
+
+  public var emptyIsError: Bool {
+    get {return _storage._emptyIsError}
+    set {_uniqueStorage()._emptyIsError = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1796,70 +1697,10 @@ public struct PBQuotaCliSection: @unchecked Sendable {
     set {_uniqueStorage()._agentName = newValue}
   }
 
-  public var state: PBQuotaSectionState {
-    get {return _storage._state}
-    set {_uniqueStorage()._state = newValue}
-  }
-
-  public var unsupported: Bool {
-    get {return _storage._unsupported}
-    set {_uniqueStorage()._unsupported = newValue}
-  }
-
   public var accounts: [PBQuotaAccountGroupView] {
     get {return _storage._accounts}
     set {_uniqueStorage()._accounts = newValue}
   }
-
-  public var emptyOrErrorText: PBCoreText {
-    get {return _storage._emptyOrErrorText ?? PBCoreText()}
-    set {_uniqueStorage()._emptyOrErrorText = newValue}
-  }
-  /// Returns true if `emptyOrErrorText` has been explicitly set.
-  public var hasEmptyOrErrorText: Bool {return _storage._emptyOrErrorText != nil}
-  /// Clears the value of `emptyOrErrorText`. Subsequent reads from it will return its default value.
-  public mutating func clearEmptyOrErrorText() {_uniqueStorage()._emptyOrErrorText = nil}
-
-  public var usageHint: PBCoreText {
-    get {return _storage._usageHint ?? PBCoreText()}
-    set {_uniqueStorage()._usageHint = newValue}
-  }
-  /// Returns true if `usageHint` has been explicitly set.
-  public var hasUsageHint: Bool {return _storage._usageHint != nil}
-  /// Clears the value of `usageHint`. Subsequent reads from it will return its default value.
-  public mutating func clearUsageHint() {_uniqueStorage()._usageHint = nil}
-
-  public var summaryRow: PBQuotaRowView {
-    get {return _storage._summaryRow ?? PBQuotaRowView()}
-    set {_uniqueStorage()._summaryRow = newValue}
-  }
-  /// Returns true if `summaryRow` has been explicitly set.
-  public var hasSummaryRow: Bool {return _storage._summaryRow != nil}
-  /// Clears the value of `summaryRow`. Subsequent reads from it will return its default value.
-  public mutating func clearSummaryRow() {_uniqueStorage()._summaryRow = nil}
-
-  public var summaryLine: PBCoreText {
-    get {return _storage._summaryLine ?? PBCoreText()}
-    set {_uniqueStorage()._summaryLine = newValue}
-  }
-  /// Returns true if `summaryLine` has been explicitly set.
-  public var hasSummaryLine: Bool {return _storage._summaryLine != nil}
-  /// Clears the value of `summaryLine`. Subsequent reads from it will return its default value.
-  public mutating func clearSummaryLine() {_uniqueStorage()._summaryLine = nil}
-
-  public var summaryTone: PBQuotaTone {
-    get {return _storage._summaryTone}
-    set {_uniqueStorage()._summaryTone = newValue}
-  }
-
-  public var summaryMeta: PBCoreText {
-    get {return _storage._summaryMeta ?? PBCoreText()}
-    set {_uniqueStorage()._summaryMeta = newValue}
-  }
-  /// Returns true if `summaryMeta` has been explicitly set.
-  public var hasSummaryMeta: Bool {return _storage._summaryMeta != nil}
-  /// Clears the value of `summaryMeta`. Subsequent reads from it will return its default value.
-  public mutating func clearSummaryMeta() {_uniqueStorage()._summaryMeta = nil}
 
   public var summaryPrimaryText: PBCoreText {
     get {return _storage._summaryPrimaryText ?? PBCoreText()}
@@ -1911,26 +1752,6 @@ public struct PBQuotaViewModel: @unchecked Sendable {
     set {_uniqueStorage()._found = newValue}
   }
 
-  public var reachable: Bool {
-    get {return _storage._reachable}
-    set {_uniqueStorage()._reachable = newValue}
-  }
-
-  public var unlinked: Bool {
-    get {return _storage._unlinked}
-    set {_uniqueStorage()._unlinked = newValue}
-  }
-
-  public var member: Bool {
-    get {return _storage._member}
-    set {_uniqueStorage()._member = newValue}
-  }
-
-  public var hasAgentsReported_p: Bool {
-    get {return _storage._hasAgentsReported_p}
-    set {_uniqueStorage()._hasAgentsReported_p = newValue}
-  }
-
   public var offlineNotice: PBCoreText {
     get {return _storage._offlineNotice ?? PBCoreText()}
     set {_uniqueStorage()._offlineNotice = newValue}
@@ -1976,6 +1797,15 @@ public struct PBQuotaViewModel: @unchecked Sendable {
     get {return _storage._loading}
     set {_uniqueStorage()._loading = newValue}
   }
+
+  public var subtitle: PBCoreText {
+    get {return _storage._subtitle ?? PBCoreText()}
+    set {_uniqueStorage()._subtitle = newValue}
+  }
+  /// Returns true if `subtitle` has been explicitly set.
+  public var hasSubtitle: Bool {return _storage._subtitle != nil}
+  /// Clears the value of `subtitle`. Subsequent reads from it will return its default value.
+  public mutating func clearSubtitle() {_uniqueStorage()._subtitle = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2166,10 +1996,6 @@ extension PBMachineRingTone: SwiftProtobuf._ProtoNameProviding {
 
 extension PBQuotaTone: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0QUOTA_TONE_UNSPECIFIED\0\u{1}QUOTA_TONE_NORMAL\0\u{1}QUOTA_TONE_WARN\0\u{1}QUOTA_TONE_FULL\0\u{1}QUOTA_TONE_STALE\0")
-}
-
-extension PBQuotaSectionState: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0QUOTA_SECTION_STATE_UNSPECIFIED\0\u{1}QUOTA_SECTION_STATE_OK\0\u{1}QUOTA_SECTION_STATE_WAITING\0\u{1}QUOTA_SECTION_STATE_FAILED\0\u{1}QUOTA_SECTION_STATE_UNSUPPORTED\0\u{1}QUOTA_SECTION_STATE_MISSING\0")
 }
 
 extension PBQuotaBannerSeverity: SwiftProtobuf._ProtoNameProviding {
@@ -3902,23 +3728,16 @@ extension PBQuotaBannerView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".QuotaRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_name\0\u{1}label\0\u{3}pool_name\0\u{3}has_percent\0\u{3}used_percent\0\u{3}remaining_percent\0\u{1}exhausted\0\u{3}past_reset\0\u{1}stale\0\u{1}tone\0\u{3}remaining_text\0\u{3}reset_text\0\u{3}reset_clock_text\0\u{1}footnote\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}window_name\0\u{1}label\0\u{4}\u{2}has_percent\0\u{4}\u{2}remaining_percent\0\u{2}\u{4}tone\0\u{3}remaining_text\0\u{4}\u{4}meta_text\0\u{b}pool_name\0\u{b}used_percent\0\u{b}exhausted\0\u{b}past_reset\0\u{b}stale\0\u{b}reset_text\0\u{b}reset_clock_text\0\u{b}footnote\0\u{c}\u{3}\u{1}\u{c}\u{5}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{e}\u{1}")
 
   fileprivate class _StorageClass {
     var _windowName: String = String()
     var _label: PBCoreText? = nil
-    var _poolName: PBCoreText? = nil
     var _hasPercent_p: Bool = false
-    var _usedPercent: Int32 = 0
     var _remainingPercent: Int32 = 0
-    var _exhausted: Bool = false
-    var _pastReset: Bool = false
-    var _stale: Bool = false
     var _tone: PBQuotaTone = .unspecified
     var _remainingText: PBCoreText? = nil
-    var _resetText: PBCoreText? = nil
-    var _resetClockText: PBCoreText? = nil
-    var _footnote: PBCoreText? = nil
+    var _metaText: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3931,18 +3750,11 @@ extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
     init(copying source: _StorageClass) {
       _windowName = source._windowName
       _label = source._label
-      _poolName = source._poolName
       _hasPercent_p = source._hasPercent_p
-      _usedPercent = source._usedPercent
       _remainingPercent = source._remainingPercent
-      _exhausted = source._exhausted
-      _pastReset = source._pastReset
-      _stale = source._stale
       _tone = source._tone
       _remainingText = source._remainingText
-      _resetText = source._resetText
-      _resetClockText = source._resetClockText
-      _footnote = source._footnote
+      _metaText = source._metaText
     }
   }
 
@@ -3963,18 +3775,11 @@ extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._windowName) }()
         case 2: try { try decoder.decodeSingularMessageField(value: &_storage._label) }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._poolName) }()
         case 4: try { try decoder.decodeSingularBoolField(value: &_storage._hasPercent_p) }()
-        case 5: try { try decoder.decodeSingularInt32Field(value: &_storage._usedPercent) }()
         case 6: try { try decoder.decodeSingularInt32Field(value: &_storage._remainingPercent) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._exhausted) }()
-        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._pastReset) }()
-        case 9: try { try decoder.decodeSingularBoolField(value: &_storage._stale) }()
         case 10: try { try decoder.decodeSingularEnumField(value: &_storage._tone) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._remainingText) }()
-        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._resetText) }()
-        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._resetClockText) }()
-        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._footnote) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._metaText) }()
         default: break
         }
       }
@@ -3993,26 +3798,11 @@ extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       try { if let v = _storage._label {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
       } }()
-      try { if let v = _storage._poolName {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
       if _storage._hasPercent_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasPercent_p, fieldNumber: 4)
       }
-      if _storage._usedPercent != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._usedPercent, fieldNumber: 5)
-      }
       if _storage._remainingPercent != 0 {
         try visitor.visitSingularInt32Field(value: _storage._remainingPercent, fieldNumber: 6)
-      }
-      if _storage._exhausted != false {
-        try visitor.visitSingularBoolField(value: _storage._exhausted, fieldNumber: 7)
-      }
-      if _storage._pastReset != false {
-        try visitor.visitSingularBoolField(value: _storage._pastReset, fieldNumber: 8)
-      }
-      if _storage._stale != false {
-        try visitor.visitSingularBoolField(value: _storage._stale, fieldNumber: 9)
       }
       if _storage._tone != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._tone, fieldNumber: 10)
@@ -4020,14 +3810,8 @@ extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
       try { if let v = _storage._remainingText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
-      try { if let v = _storage._resetText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
-      } }()
-      try { if let v = _storage._resetClockText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
-      } }()
-      try { if let v = _storage._footnote {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      try { if let v = _storage._metaText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
       } }()
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -4040,18 +3824,11 @@ extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
         let rhs_storage = _args.1
         if _storage._windowName != rhs_storage._windowName {return false}
         if _storage._label != rhs_storage._label {return false}
-        if _storage._poolName != rhs_storage._poolName {return false}
         if _storage._hasPercent_p != rhs_storage._hasPercent_p {return false}
-        if _storage._usedPercent != rhs_storage._usedPercent {return false}
         if _storage._remainingPercent != rhs_storage._remainingPercent {return false}
-        if _storage._exhausted != rhs_storage._exhausted {return false}
-        if _storage._pastReset != rhs_storage._pastReset {return false}
-        if _storage._stale != rhs_storage._stale {return false}
         if _storage._tone != rhs_storage._tone {return false}
         if _storage._remainingText != rhs_storage._remainingText {return false}
-        if _storage._resetText != rhs_storage._resetText {return false}
-        if _storage._resetClockText != rhs_storage._resetClockText {return false}
-        if _storage._footnote != rhs_storage._footnote {return false}
+        if _storage._metaText != rhs_storage._metaText {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4063,7 +3840,7 @@ extension PBQuotaRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplement
 
 extension PBQuotaWindowGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".QuotaWindowGroupView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}group_label\0\u{1}rows\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\u{2}rows\0\u{3}header_text\0\u{b}group_label\0\u{c}\u{1}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4071,8 +3848,8 @@ extension PBQuotaWindowGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
       // allocates stack space for every case branch when no optimizations are
       // enabled. https://github.com/apple/swift-protobuf/issues/1034
       switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._groupLabel) }()
       case 2: try { try decoder.decodeRepeatedMessageField(value: &self.rows) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._headerText) }()
       default: break
       }
     }
@@ -4083,18 +3860,18 @@ extension PBQuotaWindowGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
     // allocates stack space for every if/case branch local when no optimizations
     // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
     // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._groupLabel {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
     if !self.rows.isEmpty {
       try visitor.visitRepeatedMessageField(value: self.rows, fieldNumber: 2)
     }
+    try { if let v = self._headerText {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: PBQuotaWindowGroupView, rhs: PBQuotaWindowGroupView) -> Bool {
-    if lhs._groupLabel != rhs._groupLabel {return false}
     if lhs.rows != rhs.rows {return false}
+    if lhs._headerText != rhs._headerText {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4102,19 +3879,17 @@ extension PBQuotaWindowGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 
 extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".QuotaAccountGroupView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}account\0\u{1}plan\0\u{1}state\0\u{3}last_record\0\u{3}status_text\0\u{3}freshness_text\0\u{3}error_text\0\u{1}groups\0\u{3}usage_hint\0\u{3}is_subscription_login\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{5}status_text\0\u{3}freshness_text\0\u{3}error_text\0\u{1}groups\0\u{4}\u{3}header_text\0\u{3}empty_title\0\u{3}empty_detail\0\u{3}empty_is_error\0\u{b}account\0\u{b}plan\0\u{b}state\0\u{b}last_record\0\u{b}usage_hint\0\u{b}is_subscription_login\0\u{c}\u{1}\u{1}\u{c}\u{2}\u{1}\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}")
 
   fileprivate class _StorageClass {
-    var _account: String = String()
-    var _plan: String = String()
-    var _state: PBQuotaSectionState = .unspecified
-    var _lastRecord: Bool = false
     var _statusText: PBCoreText? = nil
     var _freshnessText: PBCoreText? = nil
     var _errorText: PBCoreText? = nil
     var _groups: [PBQuotaWindowGroupView] = []
-    var _usageHint: PBCoreText? = nil
-    var _isSubscriptionLogin: Bool = false
+    var _headerText: PBCoreText? = nil
+    var _emptyTitle: PBCoreText? = nil
+    var _emptyDetail: PBCoreText? = nil
+    var _emptyIsError: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4125,16 +3900,14 @@ extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._Message
     private init() {}
 
     init(copying source: _StorageClass) {
-      _account = source._account
-      _plan = source._plan
-      _state = source._state
-      _lastRecord = source._lastRecord
       _statusText = source._statusText
       _freshnessText = source._freshnessText
       _errorText = source._errorText
       _groups = source._groups
-      _usageHint = source._usageHint
-      _isSubscriptionLogin = source._isSubscriptionLogin
+      _headerText = source._headerText
+      _emptyTitle = source._emptyTitle
+      _emptyDetail = source._emptyDetail
+      _emptyIsError = source._emptyIsError
     }
   }
 
@@ -4153,16 +3926,14 @@ extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._Message
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularStringField(value: &_storage._account) }()
-        case 2: try { try decoder.decodeSingularStringField(value: &_storage._plan) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._lastRecord) }()
         case 5: try { try decoder.decodeSingularMessageField(value: &_storage._statusText) }()
         case 6: try { try decoder.decodeSingularMessageField(value: &_storage._freshnessText) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
         case 8: try { try decoder.decodeRepeatedMessageField(value: &_storage._groups) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._usageHint) }()
-        case 10: try { try decoder.decodeSingularBoolField(value: &_storage._isSubscriptionLogin) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._headerText) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._emptyTitle) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._emptyDetail) }()
+        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._emptyIsError) }()
         default: break
         }
       }
@@ -4175,18 +3946,6 @@ extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._Message
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      if !_storage._account.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._account, fieldNumber: 1)
-      }
-      if !_storage._plan.isEmpty {
-        try visitor.visitSingularStringField(value: _storage._plan, fieldNumber: 2)
-      }
-      if _storage._state != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._state, fieldNumber: 3)
-      }
-      if _storage._lastRecord != false {
-        try visitor.visitSingularBoolField(value: _storage._lastRecord, fieldNumber: 4)
-      }
       try { if let v = _storage._statusText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
       } }()
@@ -4199,11 +3958,17 @@ extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if !_storage._groups.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._groups, fieldNumber: 8)
       }
-      try { if let v = _storage._usageHint {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      try { if let v = _storage._headerText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
-      if _storage._isSubscriptionLogin != false {
-        try visitor.visitSingularBoolField(value: _storage._isSubscriptionLogin, fieldNumber: 10)
+      try { if let v = _storage._emptyTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
+      try { if let v = _storage._emptyDetail {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      } }()
+      if _storage._emptyIsError != false {
+        try visitor.visitSingularBoolField(value: _storage._emptyIsError, fieldNumber: 14)
       }
     }
     try unknownFields.traverse(visitor: &visitor)
@@ -4214,16 +3979,14 @@ extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._Message
       let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
         let _storage = _args.0
         let rhs_storage = _args.1
-        if _storage._account != rhs_storage._account {return false}
-        if _storage._plan != rhs_storage._plan {return false}
-        if _storage._state != rhs_storage._state {return false}
-        if _storage._lastRecord != rhs_storage._lastRecord {return false}
         if _storage._statusText != rhs_storage._statusText {return false}
         if _storage._freshnessText != rhs_storage._freshnessText {return false}
         if _storage._errorText != rhs_storage._errorText {return false}
         if _storage._groups != rhs_storage._groups {return false}
-        if _storage._usageHint != rhs_storage._usageHint {return false}
-        if _storage._isSubscriptionLogin != rhs_storage._isSubscriptionLogin {return false}
+        if _storage._headerText != rhs_storage._headerText {return false}
+        if _storage._emptyTitle != rhs_storage._emptyTitle {return false}
+        if _storage._emptyDetail != rhs_storage._emptyDetail {return false}
+        if _storage._emptyIsError != rhs_storage._emptyIsError {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -4235,20 +3998,12 @@ extension PBQuotaAccountGroupView: SwiftProtobuf.Message, SwiftProtobuf._Message
 
 extension PBQuotaCliSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".QuotaCliSection"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{1}state\0\u{1}unsupported\0\u{1}accounts\0\u{3}empty_or_error_text\0\u{3}usage_hint\0\u{3}summary_row\0\u{3}summary_line\0\u{3}summary_tone\0\u{3}summary_meta\0\u{3}summary_primary_text\0\u{3}summary_primary_warn\0\u{3}summary_window_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{2}\u{3}accounts\0\u{4}\u{7}summary_primary_text\0\u{3}summary_primary_warn\0\u{3}summary_window_text\0\u{b}state\0\u{b}unsupported\0\u{b}empty_or_error_text\0\u{b}usage_hint\0\u{b}summary_row\0\u{b}summary_line\0\u{b}summary_tone\0\u{b}summary_meta\0\u{c}\u{3}\u{1}\u{c}\u{4}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{8}\u{1}\u{c}\u{9}\u{1}\u{c}\u{a}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
     var _agentName: String = String()
-    var _state: PBQuotaSectionState = .unspecified
-    var _unsupported: Bool = false
     var _accounts: [PBQuotaAccountGroupView] = []
-    var _emptyOrErrorText: PBCoreText? = nil
-    var _usageHint: PBCoreText? = nil
-    var _summaryRow: PBQuotaRowView? = nil
-    var _summaryLine: PBCoreText? = nil
-    var _summaryTone: PBQuotaTone = .unspecified
-    var _summaryMeta: PBCoreText? = nil
     var _summaryPrimaryText: PBCoreText? = nil
     var _summaryPrimaryWarn: Bool = false
     var _summaryWindowText: PBCoreText? = nil
@@ -4264,15 +4019,7 @@ extension PBQuotaCliSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     init(copying source: _StorageClass) {
       _agent = source._agent
       _agentName = source._agentName
-      _state = source._state
-      _unsupported = source._unsupported
       _accounts = source._accounts
-      _emptyOrErrorText = source._emptyOrErrorText
-      _usageHint = source._usageHint
-      _summaryRow = source._summaryRow
-      _summaryLine = source._summaryLine
-      _summaryTone = source._summaryTone
-      _summaryMeta = source._summaryMeta
       _summaryPrimaryText = source._summaryPrimaryText
       _summaryPrimaryWarn = source._summaryPrimaryWarn
       _summaryWindowText = source._summaryWindowText
@@ -4296,15 +4043,7 @@ extension PBQuotaCliSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         switch fieldNumber {
         case 1: try { try decoder.decodeSingularEnumField(value: &_storage._agent) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._agentName) }()
-        case 3: try { try decoder.decodeSingularEnumField(value: &_storage._state) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._unsupported) }()
         case 5: try { try decoder.decodeRepeatedMessageField(value: &_storage._accounts) }()
-        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._emptyOrErrorText) }()
-        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._usageHint) }()
-        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._summaryRow) }()
-        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._summaryLine) }()
-        case 10: try { try decoder.decodeSingularEnumField(value: &_storage._summaryTone) }()
-        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._summaryMeta) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._summaryPrimaryText) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._summaryPrimaryWarn) }()
         case 14: try { try decoder.decodeSingularMessageField(value: &_storage._summaryWindowText) }()
@@ -4326,33 +4065,9 @@ extension PBQuotaCliSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       if !_storage._agentName.isEmpty {
         try visitor.visitSingularStringField(value: _storage._agentName, fieldNumber: 2)
       }
-      if _storage._state != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._state, fieldNumber: 3)
-      }
-      if _storage._unsupported != false {
-        try visitor.visitSingularBoolField(value: _storage._unsupported, fieldNumber: 4)
-      }
       if !_storage._accounts.isEmpty {
         try visitor.visitRepeatedMessageField(value: _storage._accounts, fieldNumber: 5)
       }
-      try { if let v = _storage._emptyOrErrorText {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
-      } }()
-      try { if let v = _storage._usageHint {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
-      } }()
-      try { if let v = _storage._summaryRow {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
-      } }()
-      try { if let v = _storage._summaryLine {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
-      } }()
-      if _storage._summaryTone != .unspecified {
-        try visitor.visitSingularEnumField(value: _storage._summaryTone, fieldNumber: 10)
-      }
-      try { if let v = _storage._summaryMeta {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
-      } }()
       try { if let v = _storage._summaryPrimaryText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
       } }()
@@ -4373,15 +4088,7 @@ extension PBQuotaCliSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         let rhs_storage = _args.1
         if _storage._agent != rhs_storage._agent {return false}
         if _storage._agentName != rhs_storage._agentName {return false}
-        if _storage._state != rhs_storage._state {return false}
-        if _storage._unsupported != rhs_storage._unsupported {return false}
         if _storage._accounts != rhs_storage._accounts {return false}
-        if _storage._emptyOrErrorText != rhs_storage._emptyOrErrorText {return false}
-        if _storage._usageHint != rhs_storage._usageHint {return false}
-        if _storage._summaryRow != rhs_storage._summaryRow {return false}
-        if _storage._summaryLine != rhs_storage._summaryLine {return false}
-        if _storage._summaryTone != rhs_storage._summaryTone {return false}
-        if _storage._summaryMeta != rhs_storage._summaryMeta {return false}
         if _storage._summaryPrimaryText != rhs_storage._summaryPrimaryText {return false}
         if _storage._summaryPrimaryWarn != rhs_storage._summaryPrimaryWarn {return false}
         if _storage._summaryWindowText != rhs_storage._summaryWindowText {return false}
@@ -4396,22 +4103,19 @@ extension PBQuotaCliSection: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
 
 extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".QuotaViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}reachable\0\u{1}unlinked\0\u{1}member\0\u{3}has_agents_reported\0\u{3}offline_notice\0\u{1}banner\0\u{1}sections\0\u{3}footer_note\0\u{3}empty_text\0\u{1}loading\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{4}\u{5}offline_notice\0\u{1}banner\0\u{1}sections\0\u{3}footer_note\0\u{3}empty_text\0\u{1}loading\0\u{1}subtitle\0\u{b}reachable\0\u{b}unlinked\0\u{b}member\0\u{b}has_agents_reported\0\u{c}\u{4}\u{1}\u{c}\u{5}\u{1}\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
     var _machineName: String = String()
     var _found: Bool = false
-    var _reachable: Bool = false
-    var _unlinked: Bool = false
-    var _member: Bool = false
-    var _hasAgentsReported_p: Bool = false
     var _offlineNotice: PBCoreText? = nil
     var _banner: PBQuotaBannerView? = nil
     var _sections: [PBQuotaCliSection] = []
     var _footerNote: PBCoreText? = nil
     var _emptyText: PBCoreText? = nil
     var _loading: Bool = false
+    var _subtitle: PBCoreText? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -4425,16 +4129,13 @@ extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       _machineID = source._machineID
       _machineName = source._machineName
       _found = source._found
-      _reachable = source._reachable
-      _unlinked = source._unlinked
-      _member = source._member
-      _hasAgentsReported_p = source._hasAgentsReported_p
       _offlineNotice = source._offlineNotice
       _banner = source._banner
       _sections = source._sections
       _footerNote = source._footerNote
       _emptyText = source._emptyText
       _loading = source._loading
+      _subtitle = source._subtitle
     }
   }
 
@@ -4456,16 +4157,13 @@ extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         case 1: try { try decoder.decodeSingularStringField(value: &_storage._machineID) }()
         case 2: try { try decoder.decodeSingularStringField(value: &_storage._machineName) }()
         case 3: try { try decoder.decodeSingularBoolField(value: &_storage._found) }()
-        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._reachable) }()
-        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._unlinked) }()
-        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._member) }()
-        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._hasAgentsReported_p) }()
         case 8: try { try decoder.decodeSingularMessageField(value: &_storage._offlineNotice) }()
         case 9: try { try decoder.decodeSingularMessageField(value: &_storage._banner) }()
         case 10: try { try decoder.decodeRepeatedMessageField(value: &_storage._sections) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._footerNote) }()
         case 12: try { try decoder.decodeSingularMessageField(value: &_storage._emptyText) }()
         case 13: try { try decoder.decodeSingularBoolField(value: &_storage._loading) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._subtitle) }()
         default: break
         }
       }
@@ -4487,18 +4185,6 @@ extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._found != false {
         try visitor.visitSingularBoolField(value: _storage._found, fieldNumber: 3)
       }
-      if _storage._reachable != false {
-        try visitor.visitSingularBoolField(value: _storage._reachable, fieldNumber: 4)
-      }
-      if _storage._unlinked != false {
-        try visitor.visitSingularBoolField(value: _storage._unlinked, fieldNumber: 5)
-      }
-      if _storage._member != false {
-        try visitor.visitSingularBoolField(value: _storage._member, fieldNumber: 6)
-      }
-      if _storage._hasAgentsReported_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasAgentsReported_p, fieldNumber: 7)
-      }
       try { if let v = _storage._offlineNotice {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
       } }()
@@ -4517,6 +4203,9 @@ extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
       if _storage._loading != false {
         try visitor.visitSingularBoolField(value: _storage._loading, fieldNumber: 13)
       }
+      try { if let v = _storage._subtitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -4529,16 +4218,13 @@ extension PBQuotaViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpleme
         if _storage._machineID != rhs_storage._machineID {return false}
         if _storage._machineName != rhs_storage._machineName {return false}
         if _storage._found != rhs_storage._found {return false}
-        if _storage._reachable != rhs_storage._reachable {return false}
-        if _storage._unlinked != rhs_storage._unlinked {return false}
-        if _storage._member != rhs_storage._member {return false}
-        if _storage._hasAgentsReported_p != rhs_storage._hasAgentsReported_p {return false}
         if _storage._offlineNotice != rhs_storage._offlineNotice {return false}
         if _storage._banner != rhs_storage._banner {return false}
         if _storage._sections != rhs_storage._sections {return false}
         if _storage._footerNote != rhs_storage._footerNote {return false}
         if _storage._emptyText != rhs_storage._emptyText {return false}
         if _storage._loading != rhs_storage._loading {return false}
+        if _storage._subtitle != rhs_storage._subtitle {return false}
         return true
       }
       if !storagesAreEqual {return false}

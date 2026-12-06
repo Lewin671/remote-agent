@@ -813,7 +813,6 @@ public enum L10n {
     public static func quotaFailure(detail: String, name: String, locale: String = MessageLocale.current) -> String { f("quota_failure", locale, [detail, name]) }
     public static func quotaFailureNoReason(name: String, locale: String = MessageLocale.current) -> String { f("quota_failure_no_reason", locale, [name]) }
     public static func quotaHr(count: Int, locale: String = MessageLocale.current) -> String { f("quota_hr", locale, [Int64(count)]) }
-    public static func quotaIosThisComputerWasRemoved(locale: String = MessageLocale.current) -> String { f("quota_ios_this_computer_was_removed", locale) }
     public static func quotaLastReading(locale: String = MessageLocale.current) -> String { f("quota_last_reading", locale) }
     public static func quotaLeft(value: String, locale: String = MessageLocale.current) -> String { f("quota_left", locale, [value]) }
     public static func quotaMin(count: Int, locale: String = MessageLocale.current) -> String { f("quota_min", locale, [Int64(count)]) }
@@ -2897,7 +2896,6 @@ public enum L10nMessage {
     public static func quotaFailure(detail: String, name: String) -> LocalizedMessage { .init(key: "quota_failure", arguments: [.string(detail), .string(name)]) }
     public static func quotaFailureNoReason(name: String) -> LocalizedMessage { .init(key: "quota_failure_no_reason", arguments: [.string(name)]) }
     public static func quotaHr(count: Int) -> LocalizedMessage { .init(key: "quota_hr", arguments: [.integer(Int64(count))]) }
-    public static func quotaIosThisComputerWasRemoved() -> LocalizedMessage { .init(key: "quota_ios_this_computer_was_removed") }
     public static func quotaLastReading() -> LocalizedMessage { .init(key: "quota_last_reading") }
     public static func quotaLeft(value: String) -> LocalizedMessage { .init(key: "quota_left", arguments: [.string(value)]) }
     public static func quotaMin(count: Int) -> LocalizedMessage { .init(key: "quota_min", arguments: [.integer(Int64(count))]) }
@@ -4474,11 +4472,11 @@ projects.unpin,queue.android_scheduled,queue.cancel_all,queue.cancel_failed,queu
 queue.collapse,queue.group_failed,queue.group_paused,queue.group_queue,queue.group_steer,queue.group_unsure
 queue.group_wait_answer,queue.ignore,queue.ios_message,queue.other_message,queue.paused,queue.resume_failed
 queue.resuming,queue.send_now,queue.unconfirmed_reason,queue.undo,quota.agy_waiting,quota.awaiting_update
-quota.exhausted_quota,quota.ios_this_computer_was_removed,quota.last_reading,quota.no_data_received_for_this_quota
-quota.quota_lookup_is_not_supported_yet,quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models
-quota.third_party_models_claude_gpt_oss,quota.unknown_time,schedule.after_a_run_count
-schedule.android_agent_notification,schedule.android_agent_notification_completion_notification
-schedule.android_cannot_request_notification,schedule.android_choose_a_project,schedule.android_choose_a_time_type
+quota.exhausted_quota,quota.last_reading,quota.no_data_received_for_this_quota,quota.quota_lookup_is_not_supported_yet
+quota.quota_not_available_yet,quota.resetting_soon,quota.third_party_models,quota.third_party_models_claude_gpt_oss
+quota.unknown_time,schedule.after_a_run_count,schedule.android_agent_notification
+schedule.android_agent_notification_completion_notification,schedule.android_cannot_request_notification
+schedule.android_choose_a_project,schedule.android_choose_a_time_type
 schedule.android_computer_offline_tasks_cannot_be_edited,schedule.android_follow_conversation
 schedule.android_new_result,schedule.android_run_once_now_does_not_count_toward_automatic_runs_or
 schedule.android_saving,schedule.android_task,schedule.android_the_end_date_is_in_the_past,schedule.android_unknown_time

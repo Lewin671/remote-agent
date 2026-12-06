@@ -399,7 +399,6 @@ func BuildQuota(st *State, syncView *world.SyncState, machineID string, filterAg
 	unlinked := removed || syncView.Unlinked || lists.WorldUnlinked(&st.World)
 	vm := &corev1.QuotaViewModel{
 		MachineId:  machineID,
-		Unlinked:   unlinked,
 		FooterNote: text.Msg(text.KeySettingsTimesAreShownInBeijingTimeQuotasBelongTo),
 	}
 	if m == nil {
@@ -417,17 +416,18 @@ func BuildQuota(st *State, syncView *world.SyncState, machineID string, filterAg
 	}
 
 	vm.Found = true
-	vm.Member = !m.Archived && !removed
 	vm.MachineName = lists.MachineName(m, machineID)
-	vm.Reachable = lists.MachineReachable(m)
-	if m.Meta != nil && (len(m.Meta.Agents) > 0 || len(m.Meta.Quotas) > 0) {
-		vm.HasAgentsReported = true
+	reachable := lists.MachineReachable(m)
+	connText := text.Msg(text.KeySettingsOffline)
+	if reachable {
+		connText = text.Msg(text.KeyCommonOnline)
 	}
+	vm.Subtitle = text.JoinLiteral(" · ", text.Plain(vm.MachineName), connText)
 
-	if !vm.Reachable {
+	if !reachable {
 		vm.OfflineNotice = text.Msg(text.KeySettingsComputerOfflineShowingTheLastReading)
 	}
-	if !vm.HasAgentsReported {
+	if m.Meta == nil || (len(m.Meta.Agents) == 0 && len(m.Meta.Quotas) == 0) {
 		vm.EmptyText = text.Msg(text.KeyQuotaQuotaNotAvailableYet)
 		return vm
 	}

@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.QuotaBannerSeverity
 import io.github.lewin671.remoteagent.core.proto.QuotaRowView
-import io.github.lewin671.remoteagent.core.proto.QuotaSectionState
 import io.github.lewin671.remoteagent.core.proto.QuotaTone
 import io.github.lewin671.remoteagent.core.proto.QuotaViewModel
 
@@ -31,18 +30,10 @@ private fun QuotaRowItem(r: QuotaRowView) {
     val p = pal
     val label = uiText(r.label)
     val left = uiText(r.remainingText)
-    val reset = uiText(r.resetText)
-    val clock = uiText(r.resetClockText)
-    val footnote = uiText(r.footnote)
-    val pool = uiText(r.poolName)
+    val meta = uiText(r.metaText)
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(label, style = T.s15, color = p.ink)
-                if (pool.isNotEmpty() && pool != label) {
-                    Text(pool, style = T.s12, color = p.ink2)
-                }
-            }
+            Text(label, style = T.s15, color = p.ink, modifier = Modifier.weight(1f))
             Text(
                 left,
                 style = T.s13,
@@ -78,9 +69,8 @@ private fun QuotaRowItem(r: QuotaRowView) {
                 )
             }
         }
-        val sub = listOf(reset, clock, footnote).filter { it.isNotEmpty() }.joinToString(" · ")
-        if (sub.isNotEmpty()) {
-            Text(sub, style = T.s12, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
+        if (meta.isNotEmpty()) {
+            Text(meta, style = T.s12, color = p.ink2, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -102,17 +92,14 @@ fun QuotaScreen(id: String) {
 internal fun QuotaScreenContent(view: QuotaViewModel) {
     val copy = uiText()
     val p = pal
-    val subtitle = if (view.found) {
-        val conn = if (view.reachable) copy(UiMessages.settingsAndroidOnlineB90866()) else copy(UiMessages.settingsOffline())
-        if (view.machineName.isNotEmpty()) "${view.machineName} · $conn" else conn
-    } else null
+    val subtitle = if (view.found) uiText(view.subtitle).ifEmpty { null } else null
     PageScaffold(
         copy(UiMessages.settingsAccountQuota()),
         subtitle = subtitle,
         readable = true,
     ) {
         if (!view.found) {
-            PageNote(uiText(view.emptyText).ifEmpty { copy(UiMessages.settingsAndroidThisMachineHasBeenRemoved()) })
+            PageNote(uiText(view.emptyText))
             return@PageScaffold
         }
         Column(Modifier.verticalScrollFaded()) {
@@ -142,71 +129,61 @@ internal fun QuotaScreenContent(view: QuotaViewModel) {
                 PageNote(emptyTop)
             }
             for (sec in view.sectionsList) {
-                val emptyOrError = uiText(sec.emptyOrErrorText)
-                val hint = uiText(sec.usageHint)
-                if (sec.accountsList.isEmpty()) {
-                    GLabel(sec.agentName)
-                    if (sec.state == QuotaSectionState.QUOTA_SECTION_STATE_FAILED && emptyOrError.isNotEmpty()) {
-                        Text(
-                            emptyOrError,
-                            style = T.s13,
-                            color = p.red,
-                            modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp),
-                        )
-                    } else if (emptyOrError.isNotEmpty() || hint.isNotEmpty()) {
-                        Group(
-                            rows = listOf {
-                                Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                    if (emptyOrError.isNotEmpty()) {
-                                        Text(emptyOrError, style = T.s15b, color = p.ink)
-                                    }
-                                    if (hint.isNotEmpty()) {
-                                        Text(hint, style = T.s12, color = p.ink2)
-                                    }
-                                }
-                            },
-                        )
-                    }
-                    continue
-                }
                 for (acct in sec.accountsList) {
-                    val acctErr = uiText(acct.errorText)
-                    if (acctErr.isNotEmpty()) {
-                        Text(
-                            acctErr,
-                            style = T.s13,
-                            color = p.red,
-                            modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp),
-                        )
-                    }
-                    val headerBase = listOf(sec.agentName, acct.account, acct.plan).filter { it.isNotEmpty() }.joinToString(" · ")
                     if (acct.groupsList.isEmpty()) {
-                        GLabel(headerBase + if (acct.lastRecord) copy(UiMessages.quotaLastReading()) else "")
+                        GLabel(uiText(acct.headerText))
+                        val title = uiText(acct.emptyTitle)
+                        val detail = uiText(acct.emptyDetail)
+                        if (title.isNotEmpty() || detail.isNotEmpty()) {
+                            Group(
+                                rows = listOf {
+                                    Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                        if (title.isNotEmpty()) {
+                                            Text(title, style = T.s15b, color = if (acct.emptyIsError) p.red else p.ink)
+                                        }
+                                        if (detail.isNotEmpty()) {
+                                            Text(detail, style = T.s12, color = p.ink2)
+                                        }
+                                    }
+                                },
+                            )
+                        }
                     } else {
-                        for (wg in acct.groupsList) {
-                            val wgTitle = uiText(wg.groupLabel).ifEmpty { headerBase + if (acct.lastRecord) copy(UiMessages.quotaLastReading()) else "" }
-                            GLabel(wgTitle)
+                        val acctErr = uiText(acct.errorText)
+                        for ((idx, wg) in acct.groupsList.withIndex()) {
+                            GLabel(uiText(wg.headerText))
+                            if (idx == 0 && acctErr.isNotEmpty()) {
+                                Text(
+                                    acctErr,
+                                    style = T.s13,
+                                    color = p.red,
+                                    modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp),
+                                )
+                            }
                             if (wg.rowsList.isNotEmpty()) {
                                 Group(rows = wg.rowsList.map { r -> @Composable { QuotaRowItem(r) } })
                             }
                         }
                     }
-                    val statusLine = uiText(acct.statusText)
                     val freshnessLine = uiText(acct.freshnessText)
                     if (freshnessLine.isNotEmpty()) {
                         Text(freshnessLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 6.dp))
                     }
+                    val statusLine = uiText(acct.statusText)
                     if (statusLine.isNotEmpty()) {
                         Text(statusLine, style = T.s12, color = p.ink2, modifier = Modifier.padding(start = 30.dp, end = 30.dp, bottom = 10.dp))
                     }
                 }
             }
-            Text(
-                uiText(view.footerNote),
-                style = T.s13,
-                color = p.ink2,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            val footer = uiText(view.footerNote)
+            if (footer.isNotEmpty()) {
+                Text(
+                    footer,
+                    style = T.s13,
+                    color = p.ink2,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
         }
     }
 }

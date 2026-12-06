@@ -79,7 +79,7 @@ private class UiMessageSpec(
 )
 
 private val plainUiMessages: HashMap<String, Int> by lazy {
-    HashMap<String, Int>(2133).apply {
+    HashMap<String, Int>(2130).apply {
         registerPlainUiMessages0(this)
         registerPlainUiMessages1(this)
         registerPlainUiMessages2(this)
@@ -1212,7 +1212,6 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.android_new_computer"] = R.string.settings_android_new_computer
     m["settings.android_new_device"] = R.string.settings_android_new_device
     m["settings.android_new_device_joined"] = R.string.settings_android_new_device_joined
-    m["settings.android_online_b90866"] = R.string.settings_android_online_b90866
     m["settings.android_only_affects_system_notifications_while_the_app_is_in_the"] = R.string.settings_android_only_affects_system_notifications_while_the_app_is_in_the
     m["settings.android_open_source_licenses"] = R.string.settings_android_open_source_licenses
     m["settings.android_pairing_qr_code"] = R.string.settings_android_pairing_qr_code
@@ -1234,7 +1233,6 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.android_the_system_could_not_install_this_package"] = R.string.settings_android_the_system_could_not_install_this_package
     m["settings.android_the_system_will_confirm_installation_after_downloading_the_first_time"] = R.string.settings_android_the_system_will_confirm_installation_after_downloading_the_first_time
     m["settings.android_this_computer_is_outside_the_current_trusted_directory_check_the"] = R.string.settings_android_this_computer_is_outside_the_current_trusted_directory_check_the
-    m["settings.android_this_machine_has_been_removed"] = R.string.settings_android_this_machine_has_been_removed
     m["settings.android_this_release_changes_the_protocol_after_installing_also_update_remote"] = R.string.settings_android_this_release_changes_the_protocol_after_installing_also_update_remote
     m["settings.android_to_resume_a_removed_computer_s_sessions_open_its_retained"] = R.string.settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained
     m["settings.android_unknown"] = R.string.settings_android_unknown
@@ -1325,11 +1323,11 @@ private fun registerPlainUiMessages7(m: HashMap<String, Int>) {
     m["settings.notifications_group_privacy"] = R.string.settings_notifications_group_privacy
     m["settings.notifications_on_this_client"] = R.string.settings_notifications_on_this_client
     m["settings.notifications_scheduled_results_desc"] = R.string.settings_notifications_scheduled_results_desc
+    m["settings.notifications_security_footer"] = R.string.settings_notifications_security_footer
+    m["settings.notifications_show_content_desc"] = R.string.settings_notifications_show_content_desc
 }
 
 private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
-    m["settings.notifications_security_footer"] = R.string.settings_notifications_security_footer
-    m["settings.notifications_show_content_desc"] = R.string.settings_notifications_show_content_desc
     m["settings.notifications_show_content_title"] = R.string.settings_notifications_show_content_title
     m["settings.notifications_subtitle"] = R.string.settings_notifications_subtitle
     m["settings.notifications_summary_off"] = R.string.settings_notifications_summary_off
@@ -1478,11 +1476,11 @@ private fun registerPlainUiMessages8(m: HashMap<String, Int>) {
     m["terminal.history_expired"] = R.string.terminal_history_expired
     m["terminal.history_start"] = R.string.terminal_history_start
     m["terminal.keyboard"] = R.string.terminal_keyboard
+    m["terminal.left"] = R.string.terminal_left
+    m["terminal.live"] = R.string.terminal_live
 }
 
 private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
-    m["terminal.left"] = R.string.terminal_left
-    m["terminal.live"] = R.string.terminal_live
     m["terminal.read_failed"] = R.string.terminal_read_failed
     m["terminal.reading"] = R.string.terminal_reading
     m["terminal.readonly"] = R.string.terminal_readonly
@@ -1631,11 +1629,11 @@ private fun registerPlainUiMessages9(m: HashMap<String, Int>) {
     m["transport.diag_use_file"] = R.string.transport_diag_use_file
     m["transport.diag_use_read"] = R.string.transport_diag_use_read
     m["transport.diag_verdict_all_failed"] = R.string.transport_diag_verdict_all_failed
+    m["transport.diag_verdict_budget"] = R.string.transport_diag_verdict_budget
+    m["transport.diag_verdict_cancelled"] = R.string.transport_diag_verdict_cancelled
 }
 
 private fun registerPlainUiMessages10(m: HashMap<String, Int>) {
-    m["transport.diag_verdict_budget"] = R.string.transport_diag_verdict_budget
-    m["transport.diag_verdict_cancelled"] = R.string.transport_diag_verdict_cancelled
     m["transport.diag_verdict_channel"] = R.string.transport_diag_verdict_channel
     m["transport.diag_verdict_confirm"] = R.string.transport_diag_verdict_confirm
     m["transport.diag_verdict_connected"] = R.string.transport_diag_verdict_connected

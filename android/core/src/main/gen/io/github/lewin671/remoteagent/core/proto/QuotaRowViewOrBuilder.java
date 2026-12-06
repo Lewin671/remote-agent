@@ -34,51 +34,16 @@ public interface QuotaRowViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getLabel();
 
   /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   * @return Whether the poolName field is set.
-   */
-  boolean hasPoolName();
-  /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   * @return The poolName.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getPoolName();
-
-  /**
    * <code>bool has_percent = 4 [json_name = "hasPercent"];</code>
    * @return The hasPercent.
    */
   boolean getHasPercent();
 
   /**
-   * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-   * @return The usedPercent.
-   */
-  int getUsedPercent();
-
-  /**
    * <code>int32 remaining_percent = 6 [json_name = "remainingPercent"];</code>
    * @return The remainingPercent.
    */
   int getRemainingPercent();
-
-  /**
-   * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-   * @return The exhausted.
-   */
-  boolean getExhausted();
-
-  /**
-   * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-   * @return The pastReset.
-   */
-  boolean getPastReset();
-
-  /**
-   * <code>bool stale = 9 [json_name = "stale"];</code>
-   * @return The stale.
-   */
-  boolean getStale();
 
   /**
    * <code>.remoteagent.core.v1.QuotaTone tone = 10 [json_name = "tone"];</code>
@@ -103,35 +68,13 @@ public interface QuotaRowViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getRemainingText();
 
   /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   * @return Whether the resetText field is set.
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   * @return Whether the metaText field is set.
    */
-  boolean hasResetText();
+  boolean hasMetaText();
   /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   * @return The resetText.
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   * @return The metaText.
    */
-  io.github.lewin671.remoteagent.core.proto.Text getResetText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   * @return Whether the resetClockText field is set.
-   */
-  boolean hasResetClockText();
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   * @return The resetClockText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getResetClockText();
-
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   * @return Whether the footnote field is set.
-   */
-  boolean hasFootnote();
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   * @return The footnote.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getFootnote();
+  io.github.lewin671.remoteagent.core.proto.Text getMetaText();
 }

@@ -10,7 +10,6 @@ import { ApprovalMode, Agent } from "../gen/remoteagent/v1/event_pb";
 import {
   MachineStatusDot,
   QuotaCliSectionSchema,
-  QuotaSectionState,
 } from "../gen/remoteagent/core/v1/machine_view_pb";
 import { ManageProjectsViewSchema } from "../gen/remoteagent/core/v1/project_view_pb";
 import {
@@ -443,7 +442,6 @@ describe("Computer Page 4 core modules + Archive Fix + Storage Page + Filtered P
         create(QuotaCliSectionSchema, {
           agent: Agent.CODEX,
           agentName: "Codex",
-          state: QuotaSectionState.OK,
           summaryPrimaryText: create(TextSchema, { literal: "剩 18%" }),
           summaryPrimaryWarn: true,
           summaryWindowText: create(TextSchema, { literal: "5 小时" }),

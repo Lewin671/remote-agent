@@ -756,10 +756,7 @@ export function MachineSettingsScreenView({
             <div className="label">{l10n.t("settings.section_quota_and_usage")}</div>
             <div className="grp">
               {vm.quotaRows.map((sec) => {
-                const primary =
-                  renderText(sec.summaryPrimaryText) ||
-                  renderText(sec.summaryLine) ||
-                  renderText(sec.emptyOrErrorText);
+                const primary = renderText(sec.summaryPrimaryText);
                 const win = renderText(sec.summaryWindowText);
                 return (
                   <button

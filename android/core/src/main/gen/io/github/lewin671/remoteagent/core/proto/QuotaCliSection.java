@@ -109,74 +109,6 @@ public  final class QuotaCliSection extends
 
   }
 
-  public static final int STATE_FIELD_NUMBER = 3;
-  private int state_;
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @return The enum numeric value on the wire for state.
-   */
-  @java.lang.Override
-  public int getStateValue() {
-    return state_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @return The state.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.QuotaSectionState getState() {
-    io.github.lewin671.remoteagent.core.proto.QuotaSectionState result = io.github.lewin671.remoteagent.core.proto.QuotaSectionState.forNumber(state_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.QuotaSectionState.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @param value The enum numeric value on the wire for state to set.
-   */
-  private void setStateValue(int value) {
-      state_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   * @param value The state to set.
-   */
-  private void setState(io.github.lewin671.remoteagent.core.proto.QuotaSectionState value) {
-    state_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-   */
-  private void clearState() {
-
-    state_ = 0;
-  }
-
-  public static final int UNSUPPORTED_FIELD_NUMBER = 4;
-  private boolean unsupported_;
-  /**
-   * <code>bool unsupported = 4 [json_name = "unsupported"];</code>
-   * @return The unsupported.
-   */
-  @java.lang.Override
-  public boolean getUnsupported() {
-    return unsupported_;
-  }
-  /**
-   * <code>bool unsupported = 4 [json_name = "unsupported"];</code>
-   * @param value The unsupported to set.
-   */
-  private void setUnsupported(boolean value) {
-    
-    unsupported_ = value;
-  }
-  /**
-   * <code>bool unsupported = 4 [json_name = "unsupported"];</code>
-   */
-  private void clearUnsupported() {
-
-    unsupported_ = false;
-  }
-
   public static final int ACCOUNTS_FIELD_NUMBER = 5;
   private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.QuotaAccountGroupView> accounts_;
   /**
@@ -274,288 +206,6 @@ public  final class QuotaCliSection extends
     accounts_.remove(index);
   }
 
-  public static final int EMPTY_OR_ERROR_TEXT_FIELD_NUMBER = 6;
-  private io.github.lewin671.remoteagent.core.proto.Text emptyOrErrorText_;
-  /**
-   * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasEmptyOrErrorText() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getEmptyOrErrorText() {
-    return emptyOrErrorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : emptyOrErrorText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setEmptyOrErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    emptyOrErrorText_ = value;
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeEmptyOrErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (emptyOrErrorText_ != null &&
-        emptyOrErrorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      emptyOrErrorText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(emptyOrErrorText_).mergeFrom(value).buildPartial();
-    } else {
-      emptyOrErrorText_ = value;
-    }
-    bitField0_ |= 0x00000001;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-   */
-  private void clearEmptyOrErrorText() {
-    emptyOrErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int USAGE_HINT_FIELD_NUMBER = 7;
-  private io.github.lewin671.remoteagent.core.proto.Text usageHint_;
-  /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-   */
-  @java.lang.Override
-  public boolean hasUsageHint() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getUsageHint() {
-    return usageHint_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : usageHint_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    usageHint_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (usageHint_ != null &&
-        usageHint_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      usageHint_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(usageHint_).mergeFrom(value).buildPartial();
-    } else {
-      usageHint_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-   */
-  private void clearUsageHint() {
-    usageHint_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
-  public static final int SUMMARY_ROW_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.QuotaRowView summaryRow_;
-  /**
-   * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSummaryRow() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.QuotaRowView getSummaryRow() {
-    return summaryRow_ == null ? io.github.lewin671.remoteagent.core.proto.QuotaRowView.getDefaultInstance() : summaryRow_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSummaryRow(io.github.lewin671.remoteagent.core.proto.QuotaRowView value) {
-    value.getClass();  // minimal bytecode null check
-    summaryRow_ = value;
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSummaryRow(io.github.lewin671.remoteagent.core.proto.QuotaRowView value) {
-    value.getClass();  // minimal bytecode null check
-    if (summaryRow_ != null &&
-        summaryRow_ != io.github.lewin671.remoteagent.core.proto.QuotaRowView.getDefaultInstance()) {
-      summaryRow_ =
-        io.github.lewin671.remoteagent.core.proto.QuotaRowView.newBuilder(summaryRow_).mergeFrom(value).buildPartial();
-    } else {
-      summaryRow_ = value;
-    }
-    bitField0_ |= 0x00000004;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-   */
-  private void clearSummaryRow() {
-    summaryRow_ = null;
-    bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int SUMMARY_LINE_FIELD_NUMBER = 9;
-  private io.github.lewin671.remoteagent.core.proto.Text summaryLine_;
-  /**
-   * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSummaryLine() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSummaryLine() {
-    return summaryLine_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : summaryLine_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSummaryLine(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    summaryLine_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSummaryLine(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (summaryLine_ != null &&
-        summaryLine_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      summaryLine_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(summaryLine_).mergeFrom(value).buildPartial();
-    } else {
-      summaryLine_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-   */
-  private void clearSummaryLine() {
-    summaryLine_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int SUMMARY_TONE_FIELD_NUMBER = 10;
-  private int summaryTone_;
-  /**
-   * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-   * @return The enum numeric value on the wire for summaryTone.
-   */
-  @java.lang.Override
-  public int getSummaryToneValue() {
-    return summaryTone_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-   * @return The summaryTone.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.QuotaTone getSummaryTone() {
-    io.github.lewin671.remoteagent.core.proto.QuotaTone result = io.github.lewin671.remoteagent.core.proto.QuotaTone.forNumber(summaryTone_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.QuotaTone.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-   * @param value The enum numeric value on the wire for summaryTone to set.
-   */
-  private void setSummaryToneValue(int value) {
-      summaryTone_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-   * @param value The summaryTone to set.
-   */
-  private void setSummaryTone(io.github.lewin671.remoteagent.core.proto.QuotaTone value) {
-    summaryTone_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-   */
-  private void clearSummaryTone() {
-
-    summaryTone_ = 0;
-  }
-
-  public static final int SUMMARY_META_FIELD_NUMBER = 11;
-  private io.github.lewin671.remoteagent.core.proto.Text summaryMeta_;
-  /**
-   * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-   */
-  @java.lang.Override
-  public boolean hasSummaryMeta() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getSummaryMeta() {
-    return summaryMeta_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : summaryMeta_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSummaryMeta(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    summaryMeta_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeSummaryMeta(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (summaryMeta_ != null &&
-        summaryMeta_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      summaryMeta_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(summaryMeta_).mergeFrom(value).buildPartial();
-    } else {
-      summaryMeta_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-   */
-  private void clearSummaryMeta() {
-    summaryMeta_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int SUMMARY_PRIMARY_TEXT_FIELD_NUMBER = 12;
   private io.github.lewin671.remoteagent.core.proto.Text summaryPrimaryText_;
   /**
@@ -563,7 +213,7 @@ public  final class QuotaCliSection extends
    */
   @java.lang.Override
   public boolean hasSummaryPrimaryText() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_primary_text = 12 [json_name = "summaryPrimaryText"];</code>
@@ -579,7 +229,7 @@ public  final class QuotaCliSection extends
   private void setSummaryPrimaryText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     summaryPrimaryText_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_primary_text = 12 [json_name = "summaryPrimaryText"];</code>
@@ -594,14 +244,14 @@ public  final class QuotaCliSection extends
     } else {
       summaryPrimaryText_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000001;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_primary_text = 12 [json_name = "summaryPrimaryText"];</code>
    */
   private void clearSummaryPrimaryText() {
     summaryPrimaryText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000001);
   }
 
   public static final int SUMMARY_PRIMARY_WARN_FIELD_NUMBER = 13;
@@ -637,7 +287,7 @@ public  final class QuotaCliSection extends
    */
   @java.lang.Override
   public boolean hasSummaryWindowText() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_window_text = 14 [json_name = "summaryWindowText"];</code>
@@ -653,7 +303,7 @@ public  final class QuotaCliSection extends
   private void setSummaryWindowText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     summaryWindowText_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_window_text = 14 [json_name = "summaryWindowText"];</code>
@@ -668,14 +318,14 @@ public  final class QuotaCliSection extends
     } else {
       summaryWindowText_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text summary_window_text = 14 [json_name = "summaryWindowText"];</code>
    */
   private void clearSummaryWindowText() {
     summaryWindowText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000002);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.QuotaCliSection parseFrom(
@@ -871,80 +521,6 @@ public  final class QuotaCliSection extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @return The enum numeric value on the wire for state.
-     */
-    @java.lang.Override
-    public int getStateValue() {
-      return instance.getStateValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @param value The state to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStateValue(int value) {
-      copyOnWrite();
-      instance.setStateValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @return The state.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.QuotaSectionState getState() {
-      return instance.getState();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @param value The enum numeric value on the wire for state to set.
-     * @return This builder for chaining.
-     */
-    public Builder setState(io.github.lewin671.remoteagent.core.proto.QuotaSectionState value) {
-      copyOnWrite();
-      instance.setState(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaSectionState state = 3 [json_name = "state"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearState() {
-      copyOnWrite();
-      instance.clearState();
-      return this;
-    }
-
-    /**
-     * <code>bool unsupported = 4 [json_name = "unsupported"];</code>
-     * @return The unsupported.
-     */
-    @java.lang.Override
-    public boolean getUnsupported() {
-      return instance.getUnsupported();
-    }
-    /**
-     * <code>bool unsupported = 4 [json_name = "unsupported"];</code>
-     * @param value The unsupported to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnsupported(boolean value) {
-      copyOnWrite();
-      instance.setUnsupported(value);
-      return this;
-    }
-    /**
-     * <code>bool unsupported = 4 [json_name = "unsupported"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnsupported() {
-      copyOnWrite();
-      instance.clearUnsupported();
-      return this;
-    }
-
-    /**
      * <code>repeated .remoteagent.core.v1.QuotaAccountGroupView accounts = 5 [json_name = "accounts"];</code>
      */
     @java.lang.Override
@@ -1043,287 +619,6 @@ public  final class QuotaCliSection extends
     public Builder removeAccounts(int index) {
       copyOnWrite();
       instance.removeAccounts(index);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasEmptyOrErrorText() {
-      return instance.hasEmptyOrErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getEmptyOrErrorText() {
-      return instance.getEmptyOrErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-     */
-    public Builder setEmptyOrErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setEmptyOrErrorText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-     */
-    public Builder setEmptyOrErrorText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setEmptyOrErrorText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-     */
-    public Builder mergeEmptyOrErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeEmptyOrErrorText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text empty_or_error_text = 6 [json_name = "emptyOrErrorText"];</code>
-     */
-    public Builder clearEmptyOrErrorText() {  copyOnWrite();
-      instance.clearEmptyOrErrorText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-     */
-    @java.lang.Override
-    public boolean hasUsageHint() {
-      return instance.hasUsageHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getUsageHint() {
-      return instance.getUsageHint();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-     */
-    public Builder setUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setUsageHint(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-     */
-    public Builder setUsageHint(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setUsageHint(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-     */
-    public Builder mergeUsageHint(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeUsageHint(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text usage_hint = 7 [json_name = "usageHint"];</code>
-     */
-    public Builder clearUsageHint() {  copyOnWrite();
-      instance.clearUsageHint();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSummaryRow() {
-      return instance.hasSummaryRow();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.QuotaRowView getSummaryRow() {
-      return instance.getSummaryRow();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-     */
-    public Builder setSummaryRow(io.github.lewin671.remoteagent.core.proto.QuotaRowView value) {
-      copyOnWrite();
-      instance.setSummaryRow(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-     */
-    public Builder setSummaryRow(
-        io.github.lewin671.remoteagent.core.proto.QuotaRowView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSummaryRow(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-     */
-    public Builder mergeSummaryRow(io.github.lewin671.remoteagent.core.proto.QuotaRowView value) {
-      copyOnWrite();
-      instance.mergeSummaryRow(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaRowView summary_row = 8 [json_name = "summaryRow"];</code>
-     */
-    public Builder clearSummaryRow() {  copyOnWrite();
-      instance.clearSummaryRow();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSummaryLine() {
-      return instance.hasSummaryLine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSummaryLine() {
-      return instance.getSummaryLine();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-     */
-    public Builder setSummaryLine(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSummaryLine(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-     */
-    public Builder setSummaryLine(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSummaryLine(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-     */
-    public Builder mergeSummaryLine(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSummaryLine(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_line = 9 [json_name = "summaryLine"];</code>
-     */
-    public Builder clearSummaryLine() {  copyOnWrite();
-      instance.clearSummaryLine();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-     * @return The enum numeric value on the wire for summaryTone.
-     */
-    @java.lang.Override
-    public int getSummaryToneValue() {
-      return instance.getSummaryToneValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-     * @param value The summaryTone to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSummaryToneValue(int value) {
-      copyOnWrite();
-      instance.setSummaryToneValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-     * @return The summaryTone.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.QuotaTone getSummaryTone() {
-      return instance.getSummaryTone();
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-     * @param value The enum numeric value on the wire for summaryTone to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSummaryTone(io.github.lewin671.remoteagent.core.proto.QuotaTone value) {
-      copyOnWrite();
-      instance.setSummaryTone(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.QuotaTone summary_tone = 10 [json_name = "summaryTone"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSummaryTone() {
-      copyOnWrite();
-      instance.clearSummaryTone();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-     */
-    @java.lang.Override
-    public boolean hasSummaryMeta() {
-      return instance.hasSummaryMeta();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getSummaryMeta() {
-      return instance.getSummaryMeta();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-     */
-    public Builder setSummaryMeta(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setSummaryMeta(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-     */
-    public Builder setSummaryMeta(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSummaryMeta(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-     */
-    public Builder mergeSummaryMeta(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeSummaryMeta(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text summary_meta = 11 [json_name = "summaryMeta"];</code>
-     */
-    public Builder clearSummaryMeta() {  copyOnWrite();
-      instance.clearSummaryMeta();
       return this;
     }
 
@@ -1468,24 +763,15 @@ public  final class QuotaCliSection extends
             "bitField0_",
             "agent_",
             "agentName_",
-            "state_",
-            "unsupported_",
             "accounts_",
             io.github.lewin671.remoteagent.core.proto.QuotaAccountGroupView.class,
-            "emptyOrErrorText_",
-            "usageHint_",
-            "summaryRow_",
-            "summaryLine_",
-            "summaryTone_",
-            "summaryMeta_",
             "summaryPrimaryText_",
             "summaryPrimaryWarn_",
             "summaryWindowText_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0001\u0000\u0001\f\u0002\u0208" +
-              "\u0003\f\u0004\u0007\u0005\u001b\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009\u0002" +
-              "\t\u1009\u0003\n\f\u000b\u1009\u0004\f\u1009\u0005\r\u0007\u000e\u1009\u0006";
+              "\u0000\u0006\u0000\u0001\u0001\u000e\u0006\u0000\u0001\u0000\u0001\f\u0002\u0208" +
+              "\u0005\u001b\f\u1009\u0000\r\u0007\u000e\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

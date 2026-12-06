@@ -4,11 +4,13 @@ import (
 	"math"
 	"strconv"
 
+	"slices"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/text"
 	corev1 "github.com/Lewin671/remote-agent/gen/remoteagent/core/v1"
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
-	"slices"
+	"google.golang.org/protobuf/proto"
 )
 
 // BeijingOffsetMinutes is UTC+8 (no DST). All displayed quota times use Beijing time.
@@ -202,8 +204,39 @@ func usageHintForAgent(agent v1.Agent) *corev1.Text {
 	return nil
 }
 
-// BuildWindow builds a QuotaRowView for a single raw QuotaWindow.
-func BuildWindow(agent v1.Agent, w *v1.QuotaWindow, nowMs int64, stale bool) *corev1.QuotaRowView {
+type windowInfo struct {
+	row         *corev1.QuotaRowView
+	groupLabel  *corev1.Text
+	poolName    *corev1.Text
+	resetText   *corev1.Text
+	usedPercent int32
+	exhausted   bool
+	pastReset   bool
+	stale       bool
+}
+
+type cliData struct {
+	section *corev1.QuotaCliSection
+	rows    []*windowInfo
+	tight   *windowInfo
+}
+
+func failureText(agentName, detail string) *corev1.Text {
+	if detail != "" {
+		return text.Msg(text.KeyQuotaFailure, text.Str("name", agentName), text.Str("detail", detail))
+	}
+	return text.Msg(text.KeyQuotaFailureNoReason, text.Str("name", agentName))
+}
+
+func buildGroupHeader(lead *corev1.Text, account, plan string, lastRecord bool) *corev1.Text {
+	base := text.JoinLiteral(" · ", lead, text.Plain(account), text.Plain(plan))
+	if lastRecord {
+		return text.JoinLiteral("", base, text.Msg(text.KeyQuotaLastReading))
+	}
+	return base
+}
+
+func buildWindowInfo(agent v1.Agent, w *v1.QuotaWindow, nowMs int64, stale bool) *windowInfo {
 	if w == nil {
 		return nil
 	}
@@ -211,11 +244,15 @@ func BuildWindow(agent v1.Agent, w *v1.QuotaWindow, nowMs int64, stale bool) *co
 	row := &corev1.QuotaRowView{
 		WindowName: w.Name,
 		Label:      desc.Label,
-		PoolName:   desc.PoolName,
 	}
 	if w.UsedPercent == nil {
 		row.Tone = corev1.QuotaTone_QUOTA_TONE_STALE
-		return row
+		return &windowInfo{
+			row:        row,
+			groupLabel: desc.GroupLabel,
+			poolName:   desc.PoolName,
+			stale:      true,
+		}
 	}
 	used := int32(math.Round(*w.UsedPercent))
 	if used < 0 {
@@ -227,16 +264,13 @@ func BuildWindow(agent v1.Agent, w *v1.QuotaWindow, nowMs int64, stale bool) *co
 	rem := 100 - used
 	exhausted := rem <= 0
 	pastReset := w.ResetsAtMs > 0 && w.ResetsAtMs <= nowMs
+	rowStale := stale || pastReset
 
 	row.HasPercent = true
-	row.UsedPercent = used
 	row.RemainingPercent = rem
-	row.Exhausted = exhausted
-	row.PastReset = pastReset
-	row.Stale = stale || pastReset
 
 	switch {
-	case stale || pastReset:
+	case rowStale:
 		row.Tone = corev1.QuotaTone_QUOTA_TONE_STALE
 	case exhausted:
 		row.Tone = corev1.QuotaTone_QUOTA_TONE_FULL
@@ -246,35 +280,52 @@ func BuildWindow(agent v1.Agent, w *v1.QuotaWindow, nowMs int64, stale bool) *co
 		row.Tone = corev1.QuotaTone_QUOTA_TONE_NORMAL
 	}
 
+	var leftText *corev1.Text
+	if exhausted {
+		leftText = text.Msg(text.KeyQuotaExhaustedQuota)
+	} else {
+		leftText = text.Msg(text.KeyQuotaLeft, text.Str("value", strconv.FormatInt(int64(rem), 10)))
+	}
+
+	var resetText, resetClockText, footnote *corev1.Text
 	if pastReset {
 		row.RemainingText = text.Msg(text.KeyQuotaAwaitingUpdate)
-		row.ResetText = text.Msg(text.KeyQuotaAwaitingUpdate)
+		resetText = text.Msg(text.KeyQuotaAwaitingUpdate)
 		if !stale {
-			row.Footnote = text.Msg(
+			footnote = text.Msg(
 				text.KeyQuotaPreviouslyResetTimePassedButQuotaRecoveryIsUnconfirmed,
-				text.ArgText("value", text.Msg(text.KeyQuotaLastReading)),
+				text.ArgText("value", leftText),
 			)
 		}
-	} else if exhausted {
-		row.RemainingText = text.Msg(text.KeyQuotaExhaustedQuota)
 	} else {
-		row.RemainingText = text.Msg(text.KeyQuotaLeft, text.Str("value", strconv.FormatInt(int64(rem), 10)))
+		row.RemainingText = leftText
 	}
 	if !pastReset && w.ResetsAtMs > nowMs {
-		row.ResetText = ResetRelative(w.ResetsAtMs, nowMs)
-		row.ResetClockText = ResetClock(w.ResetsAtMs, nowMs)
+		resetText = ResetRelative(w.ResetsAtMs, nowMs)
+		resetClockText = ResetClock(w.ResetsAtMs, nowMs)
 	}
-	if stale {
-		valText := row.RemainingText
-		if valText != nil {
-			row.RemainingText = text.Msg(text.KeyQuotaPreviously, text.ArgText("value", valText))
-		}
+	if stale && row.RemainingText != nil {
+		row.RemainingText = text.Msg(text.KeyQuotaPreviously, text.ArgText("value", row.RemainingText))
 	}
-	return row
+	var poolPart *corev1.Text
+	if desc.PoolName != nil && !proto.Equal(desc.PoolName, desc.Label) {
+		poolPart = desc.PoolName
+	}
+	row.MetaText = text.JoinLiteral(" · ", poolPart, resetText, resetClockText, footnote)
+
+	return &windowInfo{
+		row:         row,
+		groupLabel:  desc.GroupLabel,
+		poolName:    desc.PoolName,
+		resetText:   resetText,
+		usedPercent: used,
+		exhausted:   exhausted,
+		pastReset:   pastReset,
+		stale:       rowStale,
+	}
 }
 
-// OrderedWindows builds and orders rows, omitting missing/nil percentages cleanly.
-func OrderedWindows(agent v1.Agent, windows []*v1.QuotaWindow, nowMs int64, stale bool) []*corev1.QuotaRowView {
+func orderedWindows(agent v1.Agent, windows []*v1.QuotaWindow, nowMs int64, stale bool) []*windowInfo {
 	if len(windows) == 0 {
 		return nil
 	}
@@ -290,12 +341,12 @@ func OrderedWindows(agent v1.Agent, windows []*v1.QuotaWindow, nowMs int64, stal
 
 	known := KnownWindows(agent)
 	seen := make(map[string]bool, len(byName))
-	var out []*corev1.QuotaRowView
+	var out []*windowInfo
 	for _, name := range known {
 		if w, ok := byName[name]; ok {
 			seen[name] = true
-			if row := BuildWindow(agent, w, nowMs, stale); row != nil {
-				out = append(out, row)
+			if info := buildWindowInfo(agent, w, nowMs, stale); info != nil {
+				out = append(out, info)
 			}
 		}
 	}
@@ -307,36 +358,44 @@ func OrderedWindows(agent v1.Agent, windows []*v1.QuotaWindow, nowMs int64, stal
 	}
 	slices.Sort(extras)
 	for _, name := range extras {
-		if row := BuildWindow(agent, byName[name], nowMs, stale); row != nil {
-			out = append(out, row)
+		if info := buildWindowInfo(agent, byName[name], nowMs, stale); info != nil {
+			out = append(out, info)
 		}
 	}
 	return out
 }
 
-func groupWindowRows(agent v1.Agent, rows []*corev1.QuotaRowView) []*corev1.QuotaWindowGroupView {
+func groupWindowRows(agent v1.Agent, rows []*windowInfo, account, plan string, lastRecord bool) []*corev1.QuotaWindowGroupView {
 	if len(rows) == 0 {
 		return nil
 	}
+	agentLead := text.Plain(agentDisplayName(agent))
 	if agent != v1.Agent_AGENT_ANTIGRAVITY {
-		return []*corev1.QuotaWindowGroupView{{Rows: rows}}
+		out := make([]*corev1.QuotaRowView, len(rows))
+		for i, r := range rows {
+			out[i] = r.row
+		}
+		return []*corev1.QuotaWindowGroupView{{
+			HeaderText: buildGroupHeader(agentLead, account, plan, lastRecord),
+			Rows:       out,
+		}}
 	}
 	var groups []*corev1.QuotaWindowGroupView
 	index := make(map[string]int)
-	for _, row := range rows {
-		desc := WindowDescriptor(agent, row.WindowName)
-		key := ""
-		if desc.GroupLabel != nil {
-			key = textKeyOrLiteral(desc.GroupLabel)
-		}
+	for _, r := range rows {
+		key := textKeyOrLiteral(r.groupLabel)
 		if pos, ok := index[key]; ok {
-			groups[pos].Rows = append(groups[pos].Rows, row)
+			groups[pos].Rows = append(groups[pos].Rows, r.row)
 			continue
+		}
+		lead := r.groupLabel
+		if lead == nil {
+			lead = agentLead
 		}
 		index[key] = len(groups)
 		groups = append(groups, &corev1.QuotaWindowGroupView{
-			GroupLabel: desc.GroupLabel,
-			Rows:       []*corev1.QuotaRowView{row},
+			HeaderText: buildGroupHeader(lead, account, plan, lastRecord),
+			Rows:       []*corev1.QuotaRowView{r.row},
 		})
 	}
 	return groups
@@ -355,113 +414,87 @@ func textKeyOrLiteral(t *corev1.Text) string {
 	return ""
 }
 
-// TightestRow returns the most constrained window across rows (exhausted/highest used first).
-func TightestRow(rows []*corev1.QuotaRowView) *corev1.QuotaRowView {
-	var best *corev1.QuotaRowView
+func tightestWindow(rows []*windowInfo) *windowInfo {
+	var best *windowInfo
 	for _, r := range rows {
-		if r == nil || !r.HasPercent {
+		if r == nil || !r.row.HasPercent {
 			continue
 		}
-		if best == nil {
-			best = r
-			continue
-		}
-		// Prefer active warnings/full over stale; prefer higher used percent.
-		rScore := tightestScore(r)
-		bScore := tightestScore(best)
-		if rScore > bScore {
+		if best == nil || tightestScore(r) > tightestScore(best) {
 			best = r
 		}
 	}
 	return best
 }
 
-func tightestScore(r *corev1.QuotaRowView) int32 {
-	if r == nil || !r.HasPercent {
+func tightestScore(r *windowInfo) int32 {
+	if r == nil || !r.row.HasPercent {
 		return -1000
 	}
-	score := r.UsedPercent
-	if r.Stale {
-		// Still break ties if all rows are stale, but active rows outrank stale rows.
+	score := r.usedPercent
+	if r.stale {
 		return score - 200
 	}
-	if r.Exhausted {
+	if r.exhausted {
 		score += 500
-	} else if r.UsedPercent >= warningUsedPercent {
+	} else if r.usedPercent >= warningUsedPercent {
 		score += 200
 	}
 	return score
 }
 
-func buildAccountGroup(agent v1.Agent, q *v1.AgentQuota, reachable bool, nowMs int64) (*corev1.QuotaAccountGroupView, []*corev1.QuotaRowView) {
+func buildAccountGroup(agent v1.Agent, q *v1.AgentQuota, reachable bool, nowMs int64) (*corev1.QuotaAccountGroupView, []*windowInfo, *corev1.Text) {
 	freshness := Freshness(q.ObservedMs, nowMs)
 	failed := q.State == v1.QuotaState_QUOTA_STATE_FAILED
 	waiting := q.State == v1.QuotaState_QUOTA_STATE_WAITING
 	unsupported := q.State == v1.QuotaState_QUOTA_STATE_UNSUPPORTED
-	lastRecord := !reachable || failed || freshness != nil
+	stale := !reachable || failed || freshness != nil
+	plan := lists.PlanName(agent, q.Plan)
+	agentName := agentDisplayName(agent)
 
-	var sectionState corev1.QuotaSectionState
-	switch {
-	case unsupported:
-		sectionState = corev1.QuotaSectionState_QUOTA_SECTION_STATE_UNSUPPORTED
-	case failed:
-		sectionState = corev1.QuotaSectionState_QUOTA_SECTION_STATE_FAILED
-	case waiting:
-		sectionState = corev1.QuotaSectionState_QUOTA_SECTION_STATE_WAITING
-	case q.State == v1.QuotaState_QUOTA_STATE_OK:
-		sectionState = corev1.QuotaSectionState_QUOTA_SECTION_STATE_OK
-	default:
-		sectionState = corev1.QuotaSectionState_QUOTA_SECTION_STATE_MISSING
+	rows := orderedWindows(agent, q.Windows, nowMs, stale)
+	if len(rows) > 0 {
+		grp := &corev1.QuotaAccountGroupView{
+			Groups:        groupWindowRows(agent, rows, q.Account, plan, stale),
+			FreshnessText: freshness,
+			StatusText:    ReceivedAt(q.ObservedMs, nowMs, !failed && reachable && freshness == nil),
+		}
+		if failed {
+			grp.ErrorText = failureText(agentName, q.Detail)
+		}
+		return grp, rows, nil
 	}
 
-	rows := OrderedWindows(agent, q.Windows, nowMs, lastRecord)
 	grp := &corev1.QuotaAccountGroupView{
-		Account:             q.Account,
-		Plan:                lists.PlanName(agent, q.Plan),
-		State:               sectionState,
-		LastRecord:          lastRecord,
-		FreshnessText:       freshness,
-		IsSubscriptionLogin: q.Login == v1.QuotaLogin_QUOTA_LOGIN_SUBSCRIPTION,
-		Groups:              groupWindowRows(agent, rows),
+		HeaderText: buildGroupHeader(text.Plain(agentName), q.Account, plan, false),
 	}
-
-	if q.Detail != "" && !waiting {
-		grp.ErrorText = text.Plain(q.Detail)
-	}
+	var summaryFallback *corev1.Text
 	switch {
 	case unsupported:
-		grp.StatusText = text.Msg(text.KeyQuotaQuotaLookupIsNotSupportedYet)
-		grp.UsageHint = usageHintForAgent(agent)
+		grp.EmptyTitle = text.Msg(text.KeyQuotaQuotaLookupIsNotSupportedYet)
+		grp.EmptyDetail = text.JoinLiteral(" ", text.Plain(q.Detail), usageHintForAgent(agent))
+		summaryFallback = grp.EmptyTitle
 	case failed:
-		if q.ObservedMs > 0 && len(rows) > 0 {
-			grp.StatusText = text.Msg(text.KeyQuotaLastReading)
-		} else if q.Detail != "" {
-			grp.StatusText = text.Msg(text.KeyQuotaFailure, text.Str("name", agentDisplayName(agent)), text.Str("detail", q.Detail))
-		} else {
-			grp.StatusText = text.Msg(text.KeyQuotaFailureNoReason, text.Str("name", agentDisplayName(agent)))
-		}
-		grp.UsageHint = usageHintForAgent(agent)
+		grp.EmptyTitle = failureText(agentName, q.Detail)
+		grp.EmptyDetail = usageHintForAgent(agent)
+		grp.EmptyIsError = true
+		summaryFallback = grp.EmptyTitle
 	case waiting:
+		grp.EmptyTitle = text.Msg(text.KeyQuotaQuotaNotAvailableYet)
 		if q.Detail != "" {
-			grp.StatusText = text.Plain(q.Detail)
+			grp.EmptyDetail = text.Plain(q.Detail)
 		} else if agent == v1.Agent_AGENT_ANTIGRAVITY {
-			grp.StatusText = text.Msg(text.KeyQuotaAgyWaiting)
+			grp.EmptyDetail = text.Msg(text.KeyQuotaAgyWaiting)
 		} else {
-			grp.StatusText = text.Msg(text.KeyQuotaWaiting, text.Str("name", agentDisplayName(agent)))
+			grp.EmptyDetail = text.Msg(text.KeyQuotaWaiting, text.Str("name", agentName))
 		}
-	case !reachable:
-		if recv := ReceivedAt(q.ObservedMs, nowMs, false); recv != nil {
-			grp.StatusText = recv
-		} else {
-			grp.StatusText = text.Msg(text.KeyQuotaLastReading)
-		}
-	case len(rows) == 0:
-		grp.StatusText = text.Msg(text.KeyQuotaNoDataReceivedForThisQuota)
-		grp.UsageHint = usageHintForAgent(agent)
+		summaryFallback = grp.EmptyDetail
 	default:
-		grp.StatusText = ReceivedAt(q.ObservedMs, nowMs, freshness == nil)
+		grp.EmptyTitle = text.Msg(text.KeyQuotaNoDataReceivedForThisQuota)
+		grp.EmptyDetail = usageHintForAgent(agent)
+		summaryFallback = grp.EmptyTitle
 	}
-	return grp, rows
+	return grp, nil, summaryFallback
 }
 
 // MachineAgentOrder returns the ordered list of enabled CLIs installed/reported on a machine for quota display.
@@ -505,9 +538,7 @@ func agentDisplayName(a v1.Agent) string {
 	return strconv.Itoa(int(a))
 }
 
-// BuildCliSections computes quota sections for all relevant CLIs on a machine.
-// If filterAgent is specified, only that CLI is returned.
-func BuildCliSections(m *lists.Machine, filterAgent v1.Agent, nowMs int64) []*corev1.QuotaCliSection {
+func buildCliData(m *lists.Machine, filterAgent v1.Agent, nowMs int64) []cliData {
 	if m == nil || m.Meta == nil {
 		return nil
 	}
@@ -527,84 +558,99 @@ func BuildCliSections(m *lists.Machine, filterAgent v1.Agent, nowMs int64) []*co
 		agents = MachineAgentOrder(m.Meta)
 	}
 
-	sections := make([]*corev1.QuotaCliSection, 0, len(agents))
+	out := make([]cliData, 0, len(agents))
 	for _, agent := range agents {
 		entries := byAgent[agent]
+		agentName := agentDisplayName(agent)
 		sec := &corev1.QuotaCliSection{
 			Agent:     agent,
-			AgentName: agentDisplayName(agent),
+			AgentName: agentName,
 		}
 		if len(entries) == 0 {
-			sec.State = corev1.QuotaSectionState_QUOTA_SECTION_STATE_UNSUPPORTED
-			sec.Unsupported = true
-			sec.EmptyOrErrorText = text.Msg(text.KeyQuotaQuotaLookupIsNotSupportedYet)
-			sec.UsageHint = usageHintForAgent(agent)
-			sec.SummaryMeta = text.Msg(text.KeyQuotaQuotaLookupIsNotSupportedYet)
-			sec.SummaryTone = corev1.QuotaTone_QUOTA_TONE_STALE
-			sec.SummaryPrimaryText = text.Msg(text.KeyQuotaQuotaLookupIsNotSupportedYet)
-			sections = append(sections, sec)
+			title := text.Msg(text.KeyQuotaQuotaLookupIsNotSupportedYet)
+			sec.Accounts = []*corev1.QuotaAccountGroupView{{
+				HeaderText:  text.Plain(agentName),
+				EmptyTitle:  title,
+				EmptyDetail: usageHintForAgent(agent),
+			}}
+			sec.SummaryPrimaryText = title
+			out = append(out, cliData{section: sec})
 			continue
 		}
 
-		var allRows []*corev1.QuotaRowView
-		for _, q := range entries {
-			grp, rows := buildAccountGroup(agent, q, reachable, nowMs)
+		var allRows []*windowInfo
+		var firstFallback *corev1.Text
+		for i, q := range entries {
+			grp, rows, fallback := buildAccountGroup(agent, q, reachable, nowMs)
 			sec.Accounts = append(sec.Accounts, grp)
 			allRows = append(allRows, rows...)
+			if i == 0 {
+				firstFallback = fallback
+			}
 		}
 
-		first := sec.Accounts[0]
-		sec.State = first.State
-		sec.Unsupported = first.State == corev1.QuotaSectionState_QUOTA_SECTION_STATE_UNSUPPORTED
+		var tight *windowInfo
 		if len(allRows) > 0 {
-			tight := TightestRow(allRows)
-			sec.SummaryRow = tight
-			sec.SummaryTone = tight.Tone
-			lineLabel := tight.PoolName
+			tight = tightestWindow(allRows)
+			lineLabel := tight.poolName
 			if lineLabel == nil {
-				lineLabel = tight.Label
+				lineLabel = tight.row.Label
 			}
-			val := tight.RemainingText
-			if lineLabel != nil && val != nil {
-				sec.SummaryLine = text.Join(text.KeyCommonNoteSeparator, lineLabel, val)
-			} else if val != nil {
-				sec.SummaryLine = val
-			}
-			sec.SummaryPrimaryText = val
-			sec.SummaryPrimaryWarn = tight.Tone == corev1.QuotaTone_QUOTA_TONE_WARN || tight.Tone == corev1.QuotaTone_QUOTA_TONE_FULL
-			if tight.Exhausted && !tight.Stale && !tight.PastReset && tight.ResetText != nil {
-				sec.SummaryWindowText = tight.ResetText
+			sec.SummaryPrimaryText = tight.row.RemainingText
+			sec.SummaryPrimaryWarn = tight.row.Tone == corev1.QuotaTone_QUOTA_TONE_WARN || tight.row.Tone == corev1.QuotaTone_QUOTA_TONE_FULL
+			if tight.exhausted && !tight.stale && !tight.pastReset && tight.resetText != nil {
+				sec.SummaryWindowText = tight.resetText
 			} else {
 				sec.SummaryWindowText = lineLabel
 			}
 		} else {
-			sec.SummaryTone = corev1.QuotaTone_QUOTA_TONE_STALE
-			sec.EmptyOrErrorText = first.StatusText
-			sec.SummaryMeta = first.StatusText
-			sec.SummaryPrimaryText = first.StatusText
-			if first.ErrorText != nil && !text.IsEmpty(first.ErrorText) {
-				sec.EmptyOrErrorText = first.ErrorText
-			}
-			sec.UsageHint = first.UsageHint
+			sec.SummaryPrimaryText = firstFallback
 		}
-		if first.FreshnessText != nil && sec.SummaryMeta == nil {
-			sec.SummaryMeta = first.FreshnessText
-		}
-		sections = append(sections, sec)
+		out = append(out, cliData{section: sec, rows: allRows, tight: tight})
+	}
+	return out
+}
+
+// BuildCliSections computes quota sections for all relevant CLIs on a machine.
+// If filterAgent is specified, only that CLI is returned.
+func BuildCliSections(m *lists.Machine, filterAgent v1.Agent, nowMs int64) []*corev1.QuotaCliSection {
+	data := buildCliData(m, filterAgent, nowMs)
+	if len(data) == 0 {
+		return nil
+	}
+	sections := make([]*corev1.QuotaCliSection, len(data))
+	for i, d := range data {
+		sections[i] = d.section
 	}
 	return sections
 }
 
-// MachineCardSummaries returns compact quota sections for a machine card (only entries with a percentage).
-func MachineCardSummaries(m *lists.Machine, nowMs int64) []*corev1.QuotaCliSection {
-	sections := BuildCliSections(m, v1.Agent_AGENT_UNSPECIFIED, nowMs)
-	var out []*corev1.QuotaCliSection
-	for _, s := range sections {
-		if s.SummaryRow != nil && s.SummaryRow.HasPercent {
-			out = append(out, s)
+// MachineCardItems returns compact active quota items for a machine list card.
+func MachineCardItems(m *lists.Machine, nowMs int64) []*corev1.MachineCardQuotaItem {
+	var items []*corev1.MachineCardQuotaItem
+	for _, d := range buildCliData(m, v1.Agent_AGENT_UNSPECIFIED, nowMs) {
+		t := d.tight
+		if t == nil || !t.row.HasPercent || t.stale || t.pastReset {
+			continue
 		}
+		rem := t.row.RemainingPercent
+		var valTxt *corev1.Text
+		if t.exhausted {
+			rem = 0
+			valTxt = text.Msg(text.KeyQuotaExhaustedQuota)
+		} else {
+			valTxt = text.Msg(text.KeyQuotaLeft, text.Str("value", strconv.FormatInt(int64(rem), 10)))
+		}
+		items = append(items, &corev1.MachineCardQuotaItem{
+			Agent:            d.section.Agent,
+			AgentName:        d.section.AgentName,
+			RemainingPercent: rem,
+			Exhausted:        t.exhausted,
+			Warn:             t.row.Tone == corev1.QuotaTone_QUOTA_TONE_WARN || t.row.Tone == corev1.QuotaTone_QUOTA_TONE_FULL,
+			ValueText:        valTxt,
+		})
 	}
-	return out
+	return items
 }
 
 // Banner computes the global account quota warning/exhausted banner across machines.
@@ -619,42 +665,38 @@ func Banner(machines []*lists.Machine, nowMs int64) *corev1.QuotaBannerView {
 		if !lists.MachineReachable(m) {
 			continue
 		}
-		for _, s := range BuildCliSections(m, v1.Agent_AGENT_UNSPECIFIED, nowMs) {
-			for _, acct := range s.Accounts {
-				for _, wg := range acct.Groups {
-					for _, r := range wg.Rows {
-						if !r.HasPercent || r.Stale || r.UsedPercent < warningUsedPercent {
-							continue
-						}
-						sev := corev1.QuotaBannerSeverity_QUOTA_BANNER_SEVERITY_WARN
-						key := text.KeyQuotaWarning
-						score := r.UsedPercent
-						if r.Exhausted {
-							sev = corev1.QuotaBannerSeverity_QUOTA_BANNER_SEVERITY_FULL
-							key = text.KeyQuotaExhausted
-							score += 1000
-						}
-						winText := r.PoolName
-						if winText == nil {
-							winText = r.Label
-						}
-						msg := text.Msg(
-							key,
-							text.Str("name", s.AgentName),
-							text.ArgText("window", winText),
-						)
-						if best == nil || score > best.score {
-							best = &candidate{
-								score: score,
-								banner: &corev1.QuotaBannerView{
-									Severity:   sev,
-									Message:    msg,
-									MachineId:  m.ID,
-									Agent:      s.Agent,
-									WindowName: r.WindowName,
-								},
-							}
-						}
+		for _, d := range buildCliData(m, v1.Agent_AGENT_UNSPECIFIED, nowMs) {
+			for _, r := range d.rows {
+				if !r.row.HasPercent || r.stale || r.usedPercent < warningUsedPercent {
+					continue
+				}
+				sev := corev1.QuotaBannerSeverity_QUOTA_BANNER_SEVERITY_WARN
+				key := text.KeyQuotaWarning
+				score := r.usedPercent
+				if r.exhausted {
+					sev = corev1.QuotaBannerSeverity_QUOTA_BANNER_SEVERITY_FULL
+					key = text.KeyQuotaExhausted
+					score += 1000
+				}
+				winText := r.poolName
+				if winText == nil {
+					winText = r.row.Label
+				}
+				msg := text.Msg(
+					key,
+					text.Str("name", d.section.AgentName),
+					text.ArgText("window", winText),
+				)
+				if best == nil || score > best.score {
+					best = &candidate{
+						score: score,
+						banner: &corev1.QuotaBannerView{
+							Severity:   sev,
+							Message:    msg,
+							MachineId:  m.ID,
+							Agent:      d.section.Agent,
+							WindowName: r.row.WindowName,
+						},
 					}
 				}
 			}

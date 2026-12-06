@@ -142,110 +142,6 @@ public  final class QuotaViewModel extends
     found_ = false;
   }
 
-  public static final int REACHABLE_FIELD_NUMBER = 4;
-  private boolean reachable_;
-  /**
-   * <code>bool reachable = 4 [json_name = "reachable"];</code>
-   * @return The reachable.
-   */
-  @java.lang.Override
-  public boolean getReachable() {
-    return reachable_;
-  }
-  /**
-   * <code>bool reachable = 4 [json_name = "reachable"];</code>
-   * @param value The reachable to set.
-   */
-  private void setReachable(boolean value) {
-    
-    reachable_ = value;
-  }
-  /**
-   * <code>bool reachable = 4 [json_name = "reachable"];</code>
-   */
-  private void clearReachable() {
-
-    reachable_ = false;
-  }
-
-  public static final int UNLINKED_FIELD_NUMBER = 5;
-  private boolean unlinked_;
-  /**
-   * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-   * @return The unlinked.
-   */
-  @java.lang.Override
-  public boolean getUnlinked() {
-    return unlinked_;
-  }
-  /**
-   * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-   * @param value The unlinked to set.
-   */
-  private void setUnlinked(boolean value) {
-    
-    unlinked_ = value;
-  }
-  /**
-   * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-   */
-  private void clearUnlinked() {
-
-    unlinked_ = false;
-  }
-
-  public static final int MEMBER_FIELD_NUMBER = 6;
-  private boolean member_;
-  /**
-   * <code>bool member = 6 [json_name = "member"];</code>
-   * @return The member.
-   */
-  @java.lang.Override
-  public boolean getMember() {
-    return member_;
-  }
-  /**
-   * <code>bool member = 6 [json_name = "member"];</code>
-   * @param value The member to set.
-   */
-  private void setMember(boolean value) {
-    
-    member_ = value;
-  }
-  /**
-   * <code>bool member = 6 [json_name = "member"];</code>
-   */
-  private void clearMember() {
-
-    member_ = false;
-  }
-
-  public static final int HAS_AGENTS_REPORTED_FIELD_NUMBER = 7;
-  private boolean hasAgentsReported_;
-  /**
-   * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-   * @return The hasAgentsReported.
-   */
-  @java.lang.Override
-  public boolean getHasAgentsReported() {
-    return hasAgentsReported_;
-  }
-  /**
-   * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-   * @param value The hasAgentsReported to set.
-   */
-  private void setHasAgentsReported(boolean value) {
-    
-    hasAgentsReported_ = value;
-  }
-  /**
-   * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-   */
-  private void clearHasAgentsReported() {
-
-    hasAgentsReported_ = false;
-  }
-
   public static final int OFFLINE_NOTICE_FIELD_NUMBER = 8;
   private io.github.lewin671.remoteagent.core.proto.Text offlineNotice_;
   /**
@@ -561,6 +457,54 @@ public  final class QuotaViewModel extends
     loading_ = false;
   }
 
+  public static final int SUBTITLE_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.Text subtitle_;
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSubtitle() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSubtitle() {
+    return subtitle_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : subtitle_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    subtitle_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (subtitle_ != null &&
+        subtitle_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      subtitle_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(subtitle_).mergeFrom(value).buildPartial();
+    } else {
+      subtitle_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+   */
+  private void clearSubtitle() {
+    subtitle_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.QuotaViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -781,118 +725,6 @@ public  final class QuotaViewModel extends
     public Builder clearFound() {
       copyOnWrite();
       instance.clearFound();
-      return this;
-    }
-
-    /**
-     * <code>bool reachable = 4 [json_name = "reachable"];</code>
-     * @return The reachable.
-     */
-    @java.lang.Override
-    public boolean getReachable() {
-      return instance.getReachable();
-    }
-    /**
-     * <code>bool reachable = 4 [json_name = "reachable"];</code>
-     * @param value The reachable to set.
-     * @return This builder for chaining.
-     */
-    public Builder setReachable(boolean value) {
-      copyOnWrite();
-      instance.setReachable(value);
-      return this;
-    }
-    /**
-     * <code>bool reachable = 4 [json_name = "reachable"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearReachable() {
-      copyOnWrite();
-      instance.clearReachable();
-      return this;
-    }
-
-    /**
-     * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-     * @return The unlinked.
-     */
-    @java.lang.Override
-    public boolean getUnlinked() {
-      return instance.getUnlinked();
-    }
-    /**
-     * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-     * @param value The unlinked to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnlinked(boolean value) {
-      copyOnWrite();
-      instance.setUnlinked(value);
-      return this;
-    }
-    /**
-     * <code>bool unlinked = 5 [json_name = "unlinked"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnlinked() {
-      copyOnWrite();
-      instance.clearUnlinked();
-      return this;
-    }
-
-    /**
-     * <code>bool member = 6 [json_name = "member"];</code>
-     * @return The member.
-     */
-    @java.lang.Override
-    public boolean getMember() {
-      return instance.getMember();
-    }
-    /**
-     * <code>bool member = 6 [json_name = "member"];</code>
-     * @param value The member to set.
-     * @return This builder for chaining.
-     */
-    public Builder setMember(boolean value) {
-      copyOnWrite();
-      instance.setMember(value);
-      return this;
-    }
-    /**
-     * <code>bool member = 6 [json_name = "member"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearMember() {
-      copyOnWrite();
-      instance.clearMember();
-      return this;
-    }
-
-    /**
-     * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-     * @return The hasAgentsReported.
-     */
-    @java.lang.Override
-    public boolean getHasAgentsReported() {
-      return instance.getHasAgentsReported();
-    }
-    /**
-     * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-     * @param value The hasAgentsReported to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasAgentsReported(boolean value) {
-      copyOnWrite();
-      instance.setHasAgentsReported(value);
-      return this;
-    }
-    /**
-     * <code>bool has_agents_reported = 7 [json_name = "hasAgentsReported"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasAgentsReported() {
-      copyOnWrite();
-      instance.clearHasAgentsReported();
       return this;
     }
 
@@ -1214,6 +1046,53 @@ public  final class QuotaViewModel extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSubtitle() {
+      return instance.hasSubtitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSubtitle() {
+      return instance.getSubtitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+     */
+    public Builder setSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSubtitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+     */
+    public Builder setSubtitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSubtitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+     */
+    public Builder mergeSubtitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSubtitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text subtitle = 14 [json_name = "subtitle"];</code>
+     */
+    public Builder clearSubtitle() {  copyOnWrite();
+      instance.clearSubtitle();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.QuotaViewModel)
   }
   @java.lang.Override
@@ -1234,10 +1113,6 @@ public  final class QuotaViewModel extends
             "machineId_",
             "machineName_",
             "found_",
-            "reachable_",
-            "unlinked_",
-            "member_",
-            "hasAgentsReported_",
             "offlineNotice_",
             "banner_",
             "sections_",
@@ -1245,11 +1120,12 @@ public  final class QuotaViewModel extends
             "footerNote_",
             "emptyText_",
             "loading_",
+            "subtitle_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0007\b\u1009\u0000\t\u1009\u0001\n\u001b" +
-              "\u000b\u1009\u0002\f\u1009\u0003\r\u0007";
+              "\u0000\n\u0000\u0001\u0001\u000e\n\u0000\u0001\u0000\u0001\u0208\u0002\u0208\u0003" +
+              "\u0007\b\u1009\u0000\t\u1009\u0001\n\u001b\u000b\u1009\u0002\f\u1009\u0003\r\u0007" +
+              "\u000e\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

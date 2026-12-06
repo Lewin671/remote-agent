@@ -1072,10 +1072,12 @@ h1, h2, h3 { font-weight: var(--w7); }
    gray once the reading is old. */
 .bar { display: block; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; margin-top: 6px; }
 .bar i { display: block; height: 100%; background: var(--bar-fg); border-radius: 2px; }
-.qrow:is(.warn, .full) .bar i { background: var(--orange); }
+.qrow.warn .bar i { background: var(--orange); }
+.qrow.full .bar i { background: var(--red); }
 .qrow.stale .bar i { background: var(--faint); }
 .qrow.stale .n { color: var(--faint); }
-.qrow:is(.warn, .full) .n { color: var(--orange-ink); font-weight: var(--w6); }
+.qrow.warn .n { color: var(--orange-ink); font-weight: var(--w6); }
+.qrow.full .n { color: var(--red); font-weight: var(--w6); }
 /* Settings: banners under the title, a row's chevron after its value, a
    value that is a segmented control. */
 .set-banners { display: flex; flex-direction: column; gap: 8px; margin: 10px 16px 0; }

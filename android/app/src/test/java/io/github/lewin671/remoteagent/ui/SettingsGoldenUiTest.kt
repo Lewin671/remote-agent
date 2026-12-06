@@ -227,7 +227,7 @@ class SettingsGoldenUiTest {
                 io.github.lewin671.remoteagent.core.proto.QuotaCliSection.newBuilder()
                     .setAgent(Agent.AGENT_CLAUDE)
                     .setAgentName("Claude Code")
-                    .setEmptyOrErrorText(
+                    .setSummaryPrimaryText(
                         io.github.lewin671.remoteagent.core.proto.Text.newBuilder()
                             .setLiteral(longMsg)
                             .build(),

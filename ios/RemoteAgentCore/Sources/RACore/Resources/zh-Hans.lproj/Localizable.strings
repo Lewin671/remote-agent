@@ -712,7 +712,6 @@
 "quota_exhausted_quota" = "已用尽";
 "quota_failure" = "没能读取 %2$@ 额度：%1$@";
 "quota_failure_no_reason" = "没能读取 %1$@ 额度";
-"quota_ios_this_computer_was_removed" = "这台电脑已经移除了";
 "quota_last_reading" = " · 上次记录";
 "quota_left" = "剩 %1$@%%";
 "quota_no_data_received_for_this_quota" = "没有收到这项额度数据";

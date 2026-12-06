@@ -712,7 +712,6 @@
 "quota_exhausted_quota" = "Exhausted";
 "quota_failure" = "Could not read %2$@ quota: %1$@";
 "quota_failure_no_reason" = "Could not read %1$@ quota";
-"quota_ios_this_computer_was_removed" = "This computer was removed";
 "quota_last_reading" = " · Last reading";
 "quota_left" = "%1$@%% left";
 "quota_no_data_received_for_this_quota" = "No data received for this quota";

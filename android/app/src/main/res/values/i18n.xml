@@ -1619,7 +1619,6 @@
     <string name="settings_android_new_device_joined" formatted="false">"设备已加入"</string>
     <string name="settings_android_new_version_value1">"新版本 %1$s"</string>
     <string name="settings_android_new_version_value1_available">"有新版本 %1$s"</string>
-    <string name="settings_android_online_b90866" formatted="false">"在线"</string>
     <string name="settings_android_only_affects_system_notifications_while_the_app_is_in_the" formatted="false">"\n仅影响 App 在后台时的系统通知，不影响聊天和审批"</string>
     <string name="settings_android_open_source_licenses" formatted="false">"开源许可"</string>
     <string name="settings_android_pairing_qr_code" formatted="false">"配对二维码"</string>
@@ -1642,7 +1641,6 @@
     <string name="settings_android_the_system_could_not_install_this_package" formatted="false">"系统没能安装这个包。"</string>
     <string name="settings_android_the_system_will_confirm_installation_after_downloading_the_first_time" formatted="false">"下载后由系统确认安装。第一次会请你允许 remote-agent 安装应用。"</string>
     <string name="settings_android_this_computer_is_outside_the_current_trusted_directory_check_the" formatted="false">"这台电脑不在当前可信目录中，撤销状态以回执为准"</string>
-    <string name="settings_android_this_machine_has_been_removed" formatted="false">"这台电脑已经移除了"</string>
     <string name="settings_android_this_release_changes_the_protocol_after_installing_also_update_remote" formatted="false">"这一版换了协议版本：装好后，电脑上的 remote-agent 也要升级才能继续用。"</string>
     <string name="settings_android_to_resume_a_removed_computer_s_sessions_open_its_retained" formatted="false">"已移除的电脑要接续原会话，请从那台电脑的保留档案进入“重新加入并接续会话”。"</string>
     <string name="settings_android_unknown" formatted="false">"未知"</string>

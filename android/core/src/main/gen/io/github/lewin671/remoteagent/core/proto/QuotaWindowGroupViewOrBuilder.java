@@ -11,17 +11,6 @@ public interface QuotaWindowGroupViewOrBuilder extends
     com.google.protobuf.MessageLiteOrBuilder {
 
   /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   * @return Whether the groupLabel field is set.
-   */
-  boolean hasGroupLabel();
-  /**
-   * <code>.remoteagent.core.v1.Text group_label = 1 [json_name = "groupLabel"];</code>
-   * @return The groupLabel.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getGroupLabel();
-
-  /**
    * <code>repeated .remoteagent.core.v1.QuotaRowView rows = 2 [json_name = "rows"];</code>
    */
   java.util.List<io.github.lewin671.remoteagent.core.proto.QuotaRowView> 
@@ -34,4 +23,15 @@ public interface QuotaWindowGroupViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.QuotaRowView rows = 2 [json_name = "rows"];</code>
    */
   int getRowsCount();
+
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   * @return Whether the headerText field is set.
+   */
+  boolean hasHeaderText();
+  /**
+   * <code>.remoteagent.core.v1.Text header_text = 3 [json_name = "headerText"];</code>
+   * @return The headerText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getHeaderText();
 }

@@ -114,54 +114,6 @@ public  final class QuotaRowView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int POOL_NAME_FIELD_NUMBER = 3;
-  private io.github.lewin671.remoteagent.core.proto.Text poolName_;
-  /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   */
-  @java.lang.Override
-  public boolean hasPoolName() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getPoolName() {
-    return poolName_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : poolName_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setPoolName(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    poolName_ = value;
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergePoolName(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (poolName_ != null &&
-        poolName_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      poolName_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(poolName_).mergeFrom(value).buildPartial();
-    } else {
-      poolName_ = value;
-    }
-    bitField0_ |= 0x00000002;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-   */
-  private void clearPoolName() {
-    poolName_ = null;
-    bitField0_ = (bitField0_ & ~0x00000002);
-  }
-
   public static final int HAS_PERCENT_FIELD_NUMBER = 4;
   private boolean hasPercent_;
   /**
@@ -188,32 +140,6 @@ public  final class QuotaRowView extends
     hasPercent_ = false;
   }
 
-  public static final int USED_PERCENT_FIELD_NUMBER = 5;
-  private int usedPercent_;
-  /**
-   * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-   * @return The usedPercent.
-   */
-  @java.lang.Override
-  public int getUsedPercent() {
-    return usedPercent_;
-  }
-  /**
-   * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-   * @param value The usedPercent to set.
-   */
-  private void setUsedPercent(int value) {
-    
-    usedPercent_ = value;
-  }
-  /**
-   * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-   */
-  private void clearUsedPercent() {
-
-    usedPercent_ = 0;
-  }
-
   public static final int REMAINING_PERCENT_FIELD_NUMBER = 6;
   private int remainingPercent_;
   /**
@@ -238,84 +164,6 @@ public  final class QuotaRowView extends
   private void clearRemainingPercent() {
 
     remainingPercent_ = 0;
-  }
-
-  public static final int EXHAUSTED_FIELD_NUMBER = 7;
-  private boolean exhausted_;
-  /**
-   * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-   * @return The exhausted.
-   */
-  @java.lang.Override
-  public boolean getExhausted() {
-    return exhausted_;
-  }
-  /**
-   * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-   * @param value The exhausted to set.
-   */
-  private void setExhausted(boolean value) {
-    
-    exhausted_ = value;
-  }
-  /**
-   * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-   */
-  private void clearExhausted() {
-
-    exhausted_ = false;
-  }
-
-  public static final int PAST_RESET_FIELD_NUMBER = 8;
-  private boolean pastReset_;
-  /**
-   * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-   * @return The pastReset.
-   */
-  @java.lang.Override
-  public boolean getPastReset() {
-    return pastReset_;
-  }
-  /**
-   * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-   * @param value The pastReset to set.
-   */
-  private void setPastReset(boolean value) {
-    
-    pastReset_ = value;
-  }
-  /**
-   * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-   */
-  private void clearPastReset() {
-
-    pastReset_ = false;
-  }
-
-  public static final int STALE_FIELD_NUMBER = 9;
-  private boolean stale_;
-  /**
-   * <code>bool stale = 9 [json_name = "stale"];</code>
-   * @return The stale.
-   */
-  @java.lang.Override
-  public boolean getStale() {
-    return stale_;
-  }
-  /**
-   * <code>bool stale = 9 [json_name = "stale"];</code>
-   * @param value The stale to set.
-   */
-  private void setStale(boolean value) {
-    
-    stale_ = value;
-  }
-  /**
-   * <code>bool stale = 9 [json_name = "stale"];</code>
-   */
-  private void clearStale() {
-
-    stale_ = false;
   }
 
   public static final int TONE_FIELD_NUMBER = 10;
@@ -367,7 +215,7 @@ public  final class QuotaRowView extends
    */
   @java.lang.Override
   public boolean hasRemainingText() {
-    return ((bitField0_ & 0x00000004) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text remaining_text = 11 [json_name = "remainingText"];</code>
@@ -383,7 +231,7 @@ public  final class QuotaRowView extends
   private void setRemainingText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     remainingText_ = value;
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text remaining_text = 11 [json_name = "remainingText"];</code>
@@ -398,158 +246,62 @@ public  final class QuotaRowView extends
     } else {
       remainingText_ = value;
     }
-    bitField0_ |= 0x00000004;
+    bitField0_ |= 0x00000002;
   }
   /**
    * <code>.remoteagent.core.v1.Text remaining_text = 11 [json_name = "remainingText"];</code>
    */
   private void clearRemainingText() {
     remainingText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int META_TEXT_FIELD_NUMBER = 15;
+  private io.github.lewin671.remoteagent.core.proto.Text metaText_;
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasMetaText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getMetaText() {
+    return metaText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : metaText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    metaText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (metaText_ != null &&
+        metaText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      metaText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(metaText_).mergeFrom(value).buildPartial();
+    } else {
+      metaText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
+   */
+  private void clearMetaText() {
+    metaText_ = null;
     bitField0_ = (bitField0_ & ~0x00000004);
-  }
-
-  public static final int RESET_TEXT_FIELD_NUMBER = 12;
-  private io.github.lewin671.remoteagent.core.proto.Text resetText_;
-  /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasResetText() {
-    return ((bitField0_ & 0x00000008) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getResetText() {
-    return resetText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : resetText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setResetText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    resetText_ = value;
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeResetText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (resetText_ != null &&
-        resetText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      resetText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(resetText_).mergeFrom(value).buildPartial();
-    } else {
-      resetText_ = value;
-    }
-    bitField0_ |= 0x00000008;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
-   */
-  private void clearResetText() {
-    resetText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000008);
-  }
-
-  public static final int RESET_CLOCK_TEXT_FIELD_NUMBER = 13;
-  private io.github.lewin671.remoteagent.core.proto.Text resetClockText_;
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   */
-  @java.lang.Override
-  public boolean hasResetClockText() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getResetClockText() {
-    return resetClockText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : resetClockText_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setResetClockText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    resetClockText_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeResetClockText(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (resetClockText_ != null &&
-        resetClockText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      resetClockText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(resetClockText_).mergeFrom(value).buildPartial();
-    } else {
-      resetClockText_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-   */
-  private void clearResetClockText() {
-    resetClockText_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int FOOTNOTE_FIELD_NUMBER = 14;
-  private io.github.lewin671.remoteagent.core.proto.Text footnote_;
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFootnote() {
-    return ((bitField0_ & 0x00000020) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getFootnote() {
-    return footnote_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : footnote_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFootnote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    footnote_ = value;
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeFootnote(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (footnote_ != null &&
-        footnote_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      footnote_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(footnote_).mergeFrom(value).buildPartial();
-    } else {
-      footnote_ = value;
-    }
-    bitField0_ |= 0x00000020;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-   */
-  private void clearFootnote() {
-    footnote_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.QuotaRowView parseFrom(
@@ -746,53 +498,6 @@ public  final class QuotaRowView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-     */
-    @java.lang.Override
-    public boolean hasPoolName() {
-      return instance.hasPoolName();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getPoolName() {
-      return instance.getPoolName();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-     */
-    public Builder setPoolName(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setPoolName(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-     */
-    public Builder setPoolName(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setPoolName(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-     */
-    public Builder mergePoolName(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergePoolName(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text pool_name = 3 [json_name = "poolName"];</code>
-     */
-    public Builder clearPoolName() {  copyOnWrite();
-      instance.clearPoolName();
-      return this;
-    }
-
-    /**
      * <code>bool has_percent = 4 [json_name = "hasPercent"];</code>
      * @return The hasPercent.
      */
@@ -821,34 +526,6 @@ public  final class QuotaRowView extends
     }
 
     /**
-     * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-     * @return The usedPercent.
-     */
-    @java.lang.Override
-    public int getUsedPercent() {
-      return instance.getUsedPercent();
-    }
-    /**
-     * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-     * @param value The usedPercent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUsedPercent(int value) {
-      copyOnWrite();
-      instance.setUsedPercent(value);
-      return this;
-    }
-    /**
-     * <code>int32 used_percent = 5 [json_name = "usedPercent"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUsedPercent() {
-      copyOnWrite();
-      instance.clearUsedPercent();
-      return this;
-    }
-
-    /**
      * <code>int32 remaining_percent = 6 [json_name = "remainingPercent"];</code>
      * @return The remainingPercent.
      */
@@ -873,90 +550,6 @@ public  final class QuotaRowView extends
     public Builder clearRemainingPercent() {
       copyOnWrite();
       instance.clearRemainingPercent();
-      return this;
-    }
-
-    /**
-     * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-     * @return The exhausted.
-     */
-    @java.lang.Override
-    public boolean getExhausted() {
-      return instance.getExhausted();
-    }
-    /**
-     * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-     * @param value The exhausted to set.
-     * @return This builder for chaining.
-     */
-    public Builder setExhausted(boolean value) {
-      copyOnWrite();
-      instance.setExhausted(value);
-      return this;
-    }
-    /**
-     * <code>bool exhausted = 7 [json_name = "exhausted"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearExhausted() {
-      copyOnWrite();
-      instance.clearExhausted();
-      return this;
-    }
-
-    /**
-     * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-     * @return The pastReset.
-     */
-    @java.lang.Override
-    public boolean getPastReset() {
-      return instance.getPastReset();
-    }
-    /**
-     * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-     * @param value The pastReset to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPastReset(boolean value) {
-      copyOnWrite();
-      instance.setPastReset(value);
-      return this;
-    }
-    /**
-     * <code>bool past_reset = 8 [json_name = "pastReset"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPastReset() {
-      copyOnWrite();
-      instance.clearPastReset();
-      return this;
-    }
-
-    /**
-     * <code>bool stale = 9 [json_name = "stale"];</code>
-     * @return The stale.
-     */
-    @java.lang.Override
-    public boolean getStale() {
-      return instance.getStale();
-    }
-    /**
-     * <code>bool stale = 9 [json_name = "stale"];</code>
-     * @param value The stale to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStale(boolean value) {
-      copyOnWrite();
-      instance.setStale(value);
-      return this;
-    }
-    /**
-     * <code>bool stale = 9 [json_name = "stale"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStale() {
-      copyOnWrite();
-      instance.clearStale();
       return this;
     }
 
@@ -1054,143 +647,49 @@ public  final class QuotaRowView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
+     * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
      */
     @java.lang.Override
-    public boolean hasResetText() {
-      return instance.hasResetText();
+    public boolean hasMetaText() {
+      return instance.hasMetaText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
+     * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
      */
     @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getResetText() {
-      return instance.getResetText();
+    public io.github.lewin671.remoteagent.core.proto.Text getMetaText() {
+      return instance.getMetaText();
     }
     /**
-     * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
+     * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
      */
-    public Builder setResetText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.setResetText(value);
+      instance.setMetaText(value);
       return this;
       }
     /**
-     * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
+     * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
      */
-    public Builder setResetText(
+    public Builder setMetaText(
         io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
       copyOnWrite();
-      instance.setResetText(builderForValue.build());
+      instance.setMetaText(builderForValue.build());
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
+     * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
      */
-    public Builder mergeResetText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder mergeMetaText(io.github.lewin671.remoteagent.core.proto.Text value) {
       copyOnWrite();
-      instance.mergeResetText(value);
+      instance.mergeMetaText(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text reset_text = 12 [json_name = "resetText"];</code>
+     * <code>.remoteagent.core.v1.Text meta_text = 15 [json_name = "metaText"];</code>
      */
-    public Builder clearResetText() {  copyOnWrite();
-      instance.clearResetText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-     */
-    @java.lang.Override
-    public boolean hasResetClockText() {
-      return instance.hasResetClockText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getResetClockText() {
-      return instance.getResetClockText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-     */
-    public Builder setResetClockText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setResetClockText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-     */
-    public Builder setResetClockText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setResetClockText(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-     */
-    public Builder mergeResetClockText(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeResetClockText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text reset_clock_text = 13 [json_name = "resetClockText"];</code>
-     */
-    public Builder clearResetClockText() {  copyOnWrite();
-      instance.clearResetClockText();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFootnote() {
-      return instance.hasFootnote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getFootnote() {
-      return instance.getFootnote();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-     */
-    public Builder setFootnote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setFootnote(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-     */
-    public Builder setFootnote(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFootnote(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-     */
-    public Builder mergeFootnote(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeFootnote(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text footnote = 14 [json_name = "footnote"];</code>
-     */
-    public Builder clearFootnote() {  copyOnWrite();
-      instance.clearFootnote();
+    public Builder clearMetaText() {  copyOnWrite();
+      instance.clearMetaText();
       return this;
     }
 
@@ -1213,23 +712,15 @@ public  final class QuotaRowView extends
             "bitField0_",
             "windowName_",
             "label_",
-            "poolName_",
             "hasPercent_",
-            "usedPercent_",
             "remainingPercent_",
-            "exhausted_",
-            "pastReset_",
-            "stale_",
             "tone_",
             "remainingText_",
-            "resetText_",
-            "resetClockText_",
-            "footnote_",
+            "metaText_",
           };
           java.lang.String info =
-              "\u0000\u000e\u0000\u0001\u0001\u000e\u000e\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
-              "\u0000\u0003\u1009\u0001\u0004\u0007\u0005\u0004\u0006\u0004\u0007\u0007\b\u0007" +
-              "\t\u0007\n\f\u000b\u1009\u0002\f\u1009\u0003\r\u1009\u0004\u000e\u1009\u0005";
+              "\u0000\u0007\u0000\u0001\u0001\u000f\u0007\u0000\u0000\u0000\u0001\u0208\u0002\u1009" +
+              "\u0000\u0004\u0007\u0006\u0004\n\f\u000b\u1009\u0001\u000f\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

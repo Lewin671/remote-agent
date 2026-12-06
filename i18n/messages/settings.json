@@ -628,20 +628,6 @@
     }
   },
   {
-    "key": "settings.android_online_b90866",
-    "zh-CN": "在线",
-    "en": "Online",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_only_affects_system_notifications_while_the_app_is_in_the",
     "zh-CN": "\n仅影响 App 在后台时的系统通知，不影响聊天和审批",
     "en": "\nOnly affects system notifications while the app is in the background; chat and approvals are unaffected",
@@ -944,20 +930,6 @@
     "key": "settings.android_this_computer_is_outside_the_current_trusted_directory_check_the",
     "zh-CN": "这台电脑不在当前可信目录中，撤销状态以回执为准",
     "en": "This computer is outside the current trusted directory. Check the receipt for its revocation status",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_this_machine_has_been_removed",
-    "zh-CN": "这台电脑已经移除了",
-    "en": "This machine has been removed",
     "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [

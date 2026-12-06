@@ -545,64 +545,6 @@ func (QuotaTone) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{9}
 }
 
-type QuotaSectionState int32
-
-const (
-	QuotaSectionState_QUOTA_SECTION_STATE_UNSPECIFIED QuotaSectionState = 0
-	QuotaSectionState_QUOTA_SECTION_STATE_OK          QuotaSectionState = 1
-	QuotaSectionState_QUOTA_SECTION_STATE_WAITING     QuotaSectionState = 2
-	QuotaSectionState_QUOTA_SECTION_STATE_FAILED      QuotaSectionState = 3
-	QuotaSectionState_QUOTA_SECTION_STATE_UNSUPPORTED QuotaSectionState = 4
-	QuotaSectionState_QUOTA_SECTION_STATE_MISSING     QuotaSectionState = 5
-)
-
-// Enum value maps for QuotaSectionState.
-var (
-	QuotaSectionState_name = map[int32]string{
-		0: "QUOTA_SECTION_STATE_UNSPECIFIED",
-		1: "QUOTA_SECTION_STATE_OK",
-		2: "QUOTA_SECTION_STATE_WAITING",
-		3: "QUOTA_SECTION_STATE_FAILED",
-		4: "QUOTA_SECTION_STATE_UNSUPPORTED",
-		5: "QUOTA_SECTION_STATE_MISSING",
-	}
-	QuotaSectionState_value = map[string]int32{
-		"QUOTA_SECTION_STATE_UNSPECIFIED": 0,
-		"QUOTA_SECTION_STATE_OK":          1,
-		"QUOTA_SECTION_STATE_WAITING":     2,
-		"QUOTA_SECTION_STATE_FAILED":      3,
-		"QUOTA_SECTION_STATE_UNSUPPORTED": 4,
-		"QUOTA_SECTION_STATE_MISSING":     5,
-	}
-)
-
-func (x QuotaSectionState) Enum() *QuotaSectionState {
-	p := new(QuotaSectionState)
-	*p = x
-	return p
-}
-
-func (x QuotaSectionState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (QuotaSectionState) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[10].Descriptor()
-}
-
-func (QuotaSectionState) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[10]
-}
-
-func (x QuotaSectionState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use QuotaSectionState.Descriptor instead.
-func (QuotaSectionState) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{10}
-}
-
 type QuotaBannerSeverity int32
 
 const (
@@ -636,11 +578,11 @@ func (x QuotaBannerSeverity) String() string {
 }
 
 func (QuotaBannerSeverity) Descriptor() protoreflect.EnumDescriptor {
-	return file_remoteagent_core_v1_machine_view_proto_enumTypes[11].Descriptor()
+	return file_remoteagent_core_v1_machine_view_proto_enumTypes[10].Descriptor()
 }
 
 func (QuotaBannerSeverity) Type() protoreflect.EnumType {
-	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[11]
+	return &file_remoteagent_core_v1_machine_view_proto_enumTypes[10]
 }
 
 func (x QuotaBannerSeverity) Number() protoreflect.EnumNumber {
@@ -649,7 +591,7 @@ func (x QuotaBannerSeverity) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use QuotaBannerSeverity.Descriptor instead.
 func (QuotaBannerSeverity) EnumDescriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{10}
 }
 
 type MachineStatusScreenRequest struct {
@@ -2328,18 +2270,11 @@ type QuotaRowView struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	WindowName       string                 `protobuf:"bytes,1,opt,name=window_name,json=windowName,proto3" json:"window_name,omitempty"`
 	Label            *Text                  `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
-	PoolName         *Text                  `protobuf:"bytes,3,opt,name=pool_name,json=poolName,proto3" json:"pool_name,omitempty"`
 	HasPercent       bool                   `protobuf:"varint,4,opt,name=has_percent,json=hasPercent,proto3" json:"has_percent,omitempty"`
-	UsedPercent      int32                  `protobuf:"varint,5,opt,name=used_percent,json=usedPercent,proto3" json:"used_percent,omitempty"`
 	RemainingPercent int32                  `protobuf:"varint,6,opt,name=remaining_percent,json=remainingPercent,proto3" json:"remaining_percent,omitempty"`
-	Exhausted        bool                   `protobuf:"varint,7,opt,name=exhausted,proto3" json:"exhausted,omitempty"`
-	PastReset        bool                   `protobuf:"varint,8,opt,name=past_reset,json=pastReset,proto3" json:"past_reset,omitempty"`
-	Stale            bool                   `protobuf:"varint,9,opt,name=stale,proto3" json:"stale,omitempty"`
 	Tone             QuotaTone              `protobuf:"varint,10,opt,name=tone,proto3,enum=remoteagent.core.v1.QuotaTone" json:"tone,omitempty"`
 	RemainingText    *Text                  `protobuf:"bytes,11,opt,name=remaining_text,json=remainingText,proto3" json:"remaining_text,omitempty"`
-	ResetText        *Text                  `protobuf:"bytes,12,opt,name=reset_text,json=resetText,proto3" json:"reset_text,omitempty"`
-	ResetClockText   *Text                  `protobuf:"bytes,13,opt,name=reset_clock_text,json=resetClockText,proto3" json:"reset_clock_text,omitempty"`
-	Footnote         *Text                  `protobuf:"bytes,14,opt,name=footnote,proto3" json:"footnote,omitempty"`
+	MetaText         *Text                  `protobuf:"bytes,15,opt,name=meta_text,json=metaText,proto3" json:"meta_text,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -2388,13 +2323,6 @@ func (x *QuotaRowView) GetLabel() *Text {
 	return nil
 }
 
-func (x *QuotaRowView) GetPoolName() *Text {
-	if x != nil {
-		return x.PoolName
-	}
-	return nil
-}
-
 func (x *QuotaRowView) GetHasPercent() bool {
 	if x != nil {
 		return x.HasPercent
@@ -2402,39 +2330,11 @@ func (x *QuotaRowView) GetHasPercent() bool {
 	return false
 }
 
-func (x *QuotaRowView) GetUsedPercent() int32 {
-	if x != nil {
-		return x.UsedPercent
-	}
-	return 0
-}
-
 func (x *QuotaRowView) GetRemainingPercent() int32 {
 	if x != nil {
 		return x.RemainingPercent
 	}
 	return 0
-}
-
-func (x *QuotaRowView) GetExhausted() bool {
-	if x != nil {
-		return x.Exhausted
-	}
-	return false
-}
-
-func (x *QuotaRowView) GetPastReset() bool {
-	if x != nil {
-		return x.PastReset
-	}
-	return false
-}
-
-func (x *QuotaRowView) GetStale() bool {
-	if x != nil {
-		return x.Stale
-	}
-	return false
 }
 
 func (x *QuotaRowView) GetTone() QuotaTone {
@@ -2451,31 +2351,17 @@ func (x *QuotaRowView) GetRemainingText() *Text {
 	return nil
 }
 
-func (x *QuotaRowView) GetResetText() *Text {
+func (x *QuotaRowView) GetMetaText() *Text {
 	if x != nil {
-		return x.ResetText
-	}
-	return nil
-}
-
-func (x *QuotaRowView) GetResetClockText() *Text {
-	if x != nil {
-		return x.ResetClockText
-	}
-	return nil
-}
-
-func (x *QuotaRowView) GetFootnote() *Text {
-	if x != nil {
-		return x.Footnote
+		return x.MetaText
 	}
 	return nil
 }
 
 type QuotaWindowGroupView struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	GroupLabel    *Text                  `protobuf:"bytes,1,opt,name=group_label,json=groupLabel,proto3" json:"group_label,omitempty"`
 	Rows          []*QuotaRowView        `protobuf:"bytes,2,rep,name=rows,proto3" json:"rows,omitempty"`
+	HeaderText    *Text                  `protobuf:"bytes,3,opt,name=header_text,json=headerText,proto3" json:"header_text,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2510,13 +2396,6 @@ func (*QuotaWindowGroupView) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{16}
 }
 
-func (x *QuotaWindowGroupView) GetGroupLabel() *Text {
-	if x != nil {
-		return x.GroupLabel
-	}
-	return nil
-}
-
 func (x *QuotaWindowGroupView) GetRows() []*QuotaRowView {
 	if x != nil {
 		return x.Rows
@@ -2524,20 +2403,25 @@ func (x *QuotaWindowGroupView) GetRows() []*QuotaRowView {
 	return nil
 }
 
+func (x *QuotaWindowGroupView) GetHeaderText() *Text {
+	if x != nil {
+		return x.HeaderText
+	}
+	return nil
+}
+
 type QuotaAccountGroupView struct {
-	state               protoimpl.MessageState  `protogen:"open.v1"`
-	Account             string                  `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
-	Plan                string                  `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"`
-	State               QuotaSectionState       `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.QuotaSectionState" json:"state,omitempty"`
-	LastRecord          bool                    `protobuf:"varint,4,opt,name=last_record,json=lastRecord,proto3" json:"last_record,omitempty"`
-	StatusText          *Text                   `protobuf:"bytes,5,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
-	FreshnessText       *Text                   `protobuf:"bytes,6,opt,name=freshness_text,json=freshnessText,proto3" json:"freshness_text,omitempty"`
-	ErrorText           *Text                   `protobuf:"bytes,7,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
-	Groups              []*QuotaWindowGroupView `protobuf:"bytes,8,rep,name=groups,proto3" json:"groups,omitempty"`
-	UsageHint           *Text                   `protobuf:"bytes,9,opt,name=usage_hint,json=usageHint,proto3" json:"usage_hint,omitempty"`
-	IsSubscriptionLogin bool                    `protobuf:"varint,10,opt,name=is_subscription_login,json=isSubscriptionLogin,proto3" json:"is_subscription_login,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	StatusText    *Text                   `protobuf:"bytes,5,opt,name=status_text,json=statusText,proto3" json:"status_text,omitempty"`
+	FreshnessText *Text                   `protobuf:"bytes,6,opt,name=freshness_text,json=freshnessText,proto3" json:"freshness_text,omitempty"`
+	ErrorText     *Text                   `protobuf:"bytes,7,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
+	Groups        []*QuotaWindowGroupView `protobuf:"bytes,8,rep,name=groups,proto3" json:"groups,omitempty"`
+	HeaderText    *Text                   `protobuf:"bytes,11,opt,name=header_text,json=headerText,proto3" json:"header_text,omitempty"`
+	EmptyTitle    *Text                   `protobuf:"bytes,12,opt,name=empty_title,json=emptyTitle,proto3" json:"empty_title,omitempty"`
+	EmptyDetail   *Text                   `protobuf:"bytes,13,opt,name=empty_detail,json=emptyDetail,proto3" json:"empty_detail,omitempty"`
+	EmptyIsError  bool                    `protobuf:"varint,14,opt,name=empty_is_error,json=emptyIsError,proto3" json:"empty_is_error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QuotaAccountGroupView) Reset() {
@@ -2570,34 +2454,6 @@ func (*QuotaAccountGroupView) Descriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_machine_view_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *QuotaAccountGroupView) GetAccount() string {
-	if x != nil {
-		return x.Account
-	}
-	return ""
-}
-
-func (x *QuotaAccountGroupView) GetPlan() string {
-	if x != nil {
-		return x.Plan
-	}
-	return ""
-}
-
-func (x *QuotaAccountGroupView) GetState() QuotaSectionState {
-	if x != nil {
-		return x.State
-	}
-	return QuotaSectionState_QUOTA_SECTION_STATE_UNSPECIFIED
-}
-
-func (x *QuotaAccountGroupView) GetLastRecord() bool {
-	if x != nil {
-		return x.LastRecord
-	}
-	return false
-}
-
 func (x *QuotaAccountGroupView) GetStatusText() *Text {
 	if x != nil {
 		return x.StatusText
@@ -2626,16 +2482,30 @@ func (x *QuotaAccountGroupView) GetGroups() []*QuotaWindowGroupView {
 	return nil
 }
 
-func (x *QuotaAccountGroupView) GetUsageHint() *Text {
+func (x *QuotaAccountGroupView) GetHeaderText() *Text {
 	if x != nil {
-		return x.UsageHint
+		return x.HeaderText
 	}
 	return nil
 }
 
-func (x *QuotaAccountGroupView) GetIsSubscriptionLogin() bool {
+func (x *QuotaAccountGroupView) GetEmptyTitle() *Text {
 	if x != nil {
-		return x.IsSubscriptionLogin
+		return x.EmptyTitle
+	}
+	return nil
+}
+
+func (x *QuotaAccountGroupView) GetEmptyDetail() *Text {
+	if x != nil {
+		return x.EmptyDetail
+	}
+	return nil
+}
+
+func (x *QuotaAccountGroupView) GetEmptyIsError() bool {
+	if x != nil {
+		return x.EmptyIsError
 	}
 	return false
 }
@@ -2644,15 +2514,7 @@ type QuotaCliSection struct {
 	state              protoimpl.MessageState   `protogen:"open.v1"`
 	Agent              v1.Agent                 `protobuf:"varint,1,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
 	AgentName          string                   `protobuf:"bytes,2,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
-	State              QuotaSectionState        `protobuf:"varint,3,opt,name=state,proto3,enum=remoteagent.core.v1.QuotaSectionState" json:"state,omitempty"`
-	Unsupported        bool                     `protobuf:"varint,4,opt,name=unsupported,proto3" json:"unsupported,omitempty"`
 	Accounts           []*QuotaAccountGroupView `protobuf:"bytes,5,rep,name=accounts,proto3" json:"accounts,omitempty"`
-	EmptyOrErrorText   *Text                    `protobuf:"bytes,6,opt,name=empty_or_error_text,json=emptyOrErrorText,proto3" json:"empty_or_error_text,omitempty"`
-	UsageHint          *Text                    `protobuf:"bytes,7,opt,name=usage_hint,json=usageHint,proto3" json:"usage_hint,omitempty"`
-	SummaryRow         *QuotaRowView            `protobuf:"bytes,8,opt,name=summary_row,json=summaryRow,proto3" json:"summary_row,omitempty"`
-	SummaryLine        *Text                    `protobuf:"bytes,9,opt,name=summary_line,json=summaryLine,proto3" json:"summary_line,omitempty"`
-	SummaryTone        QuotaTone                `protobuf:"varint,10,opt,name=summary_tone,json=summaryTone,proto3,enum=remoteagent.core.v1.QuotaTone" json:"summary_tone,omitempty"`
-	SummaryMeta        *Text                    `protobuf:"bytes,11,opt,name=summary_meta,json=summaryMeta,proto3" json:"summary_meta,omitempty"`
 	SummaryPrimaryText *Text                    `protobuf:"bytes,12,opt,name=summary_primary_text,json=summaryPrimaryText,proto3" json:"summary_primary_text,omitempty"`
 	SummaryPrimaryWarn bool                     `protobuf:"varint,13,opt,name=summary_primary_warn,json=summaryPrimaryWarn,proto3" json:"summary_primary_warn,omitempty"`
 	SummaryWindowText  *Text                    `protobuf:"bytes,14,opt,name=summary_window_text,json=summaryWindowText,proto3" json:"summary_window_text,omitempty"`
@@ -2704,65 +2566,9 @@ func (x *QuotaCliSection) GetAgentName() string {
 	return ""
 }
 
-func (x *QuotaCliSection) GetState() QuotaSectionState {
-	if x != nil {
-		return x.State
-	}
-	return QuotaSectionState_QUOTA_SECTION_STATE_UNSPECIFIED
-}
-
-func (x *QuotaCliSection) GetUnsupported() bool {
-	if x != nil {
-		return x.Unsupported
-	}
-	return false
-}
-
 func (x *QuotaCliSection) GetAccounts() []*QuotaAccountGroupView {
 	if x != nil {
 		return x.Accounts
-	}
-	return nil
-}
-
-func (x *QuotaCliSection) GetEmptyOrErrorText() *Text {
-	if x != nil {
-		return x.EmptyOrErrorText
-	}
-	return nil
-}
-
-func (x *QuotaCliSection) GetUsageHint() *Text {
-	if x != nil {
-		return x.UsageHint
-	}
-	return nil
-}
-
-func (x *QuotaCliSection) GetSummaryRow() *QuotaRowView {
-	if x != nil {
-		return x.SummaryRow
-	}
-	return nil
-}
-
-func (x *QuotaCliSection) GetSummaryLine() *Text {
-	if x != nil {
-		return x.SummaryLine
-	}
-	return nil
-}
-
-func (x *QuotaCliSection) GetSummaryTone() QuotaTone {
-	if x != nil {
-		return x.SummaryTone
-	}
-	return QuotaTone_QUOTA_TONE_UNSPECIFIED
-}
-
-func (x *QuotaCliSection) GetSummaryMeta() *Text {
-	if x != nil {
-		return x.SummaryMeta
 	}
 	return nil
 }
@@ -2789,22 +2595,19 @@ func (x *QuotaCliSection) GetSummaryWindowText() *Text {
 }
 
 type QuotaViewModel struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	MachineId         string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	MachineName       string                 `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	Found             bool                   `protobuf:"varint,3,opt,name=found,proto3" json:"found,omitempty"`
-	Reachable         bool                   `protobuf:"varint,4,opt,name=reachable,proto3" json:"reachable,omitempty"`
-	Unlinked          bool                   `protobuf:"varint,5,opt,name=unlinked,proto3" json:"unlinked,omitempty"`
-	Member            bool                   `protobuf:"varint,6,opt,name=member,proto3" json:"member,omitempty"`
-	HasAgentsReported bool                   `protobuf:"varint,7,opt,name=has_agents_reported,json=hasAgentsReported,proto3" json:"has_agents_reported,omitempty"`
-	OfflineNotice     *Text                  `protobuf:"bytes,8,opt,name=offline_notice,json=offlineNotice,proto3" json:"offline_notice,omitempty"`
-	Banner            *QuotaBannerView       `protobuf:"bytes,9,opt,name=banner,proto3" json:"banner,omitempty"`
-	Sections          []*QuotaCliSection     `protobuf:"bytes,10,rep,name=sections,proto3" json:"sections,omitempty"`
-	FooterNote        *Text                  `protobuf:"bytes,11,opt,name=footer_note,json=footerNote,proto3" json:"footer_note,omitempty"`
-	EmptyText         *Text                  `protobuf:"bytes,12,opt,name=empty_text,json=emptyText,proto3" json:"empty_text,omitempty"`
-	Loading           bool                   `protobuf:"varint,13,opt,name=loading,proto3" json:"loading,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	MachineName   string                 `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Found         bool                   `protobuf:"varint,3,opt,name=found,proto3" json:"found,omitempty"`
+	OfflineNotice *Text                  `protobuf:"bytes,8,opt,name=offline_notice,json=offlineNotice,proto3" json:"offline_notice,omitempty"`
+	Banner        *QuotaBannerView       `protobuf:"bytes,9,opt,name=banner,proto3" json:"banner,omitempty"`
+	Sections      []*QuotaCliSection     `protobuf:"bytes,10,rep,name=sections,proto3" json:"sections,omitempty"`
+	FooterNote    *Text                  `protobuf:"bytes,11,opt,name=footer_note,json=footerNote,proto3" json:"footer_note,omitempty"`
+	EmptyText     *Text                  `protobuf:"bytes,12,opt,name=empty_text,json=emptyText,proto3" json:"empty_text,omitempty"`
+	Loading       bool                   `protobuf:"varint,13,opt,name=loading,proto3" json:"loading,omitempty"`
+	Subtitle      *Text                  `protobuf:"bytes,14,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QuotaViewModel) Reset() {
@@ -2858,34 +2661,6 @@ func (x *QuotaViewModel) GetFound() bool {
 	return false
 }
 
-func (x *QuotaViewModel) GetReachable() bool {
-	if x != nil {
-		return x.Reachable
-	}
-	return false
-}
-
-func (x *QuotaViewModel) GetUnlinked() bool {
-	if x != nil {
-		return x.Unlinked
-	}
-	return false
-}
-
-func (x *QuotaViewModel) GetMember() bool {
-	if x != nil {
-		return x.Member
-	}
-	return false
-}
-
-func (x *QuotaViewModel) GetHasAgentsReported() bool {
-	if x != nil {
-		return x.HasAgentsReported
-	}
-	return false
-}
-
 func (x *QuotaViewModel) GetOfflineNotice() *Text {
 	if x != nil {
 		return x.OfflineNotice
@@ -2926,6 +2701,13 @@ func (x *QuotaViewModel) GetLoading() bool {
 		return x.Loading
 	}
 	return false
+}
+
+func (x *QuotaViewModel) GetSubtitle() *Text {
+	if x != nil {
+		return x.Subtitle
+	}
+	return nil
 }
 
 type MachineStatusWatchEvent struct {
@@ -3606,75 +3388,57 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"machine_id\x18\x03 \x01(\tR\tmachineId\x12+\n" +
 	"\x05agent\x18\x04 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x1f\n" +
 	"\vwindow_name\x18\x05 \x01(\tR\n" +
-	"windowName\"\x88\x05\n" +
+	"windowName\"\xeb\x03\n" +
 	"\fQuotaRowView\x12\x1f\n" +
 	"\vwindow_name\x18\x01 \x01(\tR\n" +
 	"windowName\x12/\n" +
-	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x126\n" +
-	"\tpool_name\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\bpoolName\x12\x1f\n" +
+	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12\x1f\n" +
 	"\vhas_percent\x18\x04 \x01(\bR\n" +
-	"hasPercent\x12!\n" +
-	"\fused_percent\x18\x05 \x01(\x05R\vusedPercent\x12+\n" +
-	"\x11remaining_percent\x18\x06 \x01(\x05R\x10remainingPercent\x12\x1c\n" +
-	"\texhausted\x18\a \x01(\bR\texhausted\x12\x1d\n" +
-	"\n" +
-	"past_reset\x18\b \x01(\bR\tpastReset\x12\x14\n" +
-	"\x05stale\x18\t \x01(\bR\x05stale\x122\n" +
+	"hasPercent\x12+\n" +
+	"\x11remaining_percent\x18\x06 \x01(\x05R\x10remainingPercent\x122\n" +
 	"\x04tone\x18\n" +
 	" \x01(\x0e2\x1e.remoteagent.core.v1.QuotaToneR\x04tone\x12@\n" +
-	"\x0eremaining_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\rremainingText\x128\n" +
-	"\n" +
-	"reset_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\tresetText\x12C\n" +
-	"\x10reset_clock_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x0eresetClockText\x125\n" +
-	"\bfootnote\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\bfootnote\"\x89\x01\n" +
-	"\x14QuotaWindowGroupView\x12:\n" +
-	"\vgroup_label\x18\x01 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"groupLabel\x125\n" +
-	"\x04rows\x18\x02 \x03(\v2!.remoteagent.core.v1.QuotaRowViewR\x04rows\"\x8d\x04\n" +
-	"\x15QuotaAccountGroupView\x12\x18\n" +
-	"\aaccount\x18\x01 \x01(\tR\aaccount\x12\x12\n" +
-	"\x04plan\x18\x02 \x01(\tR\x04plan\x12<\n" +
-	"\x05state\x18\x03 \x01(\x0e2&.remoteagent.core.v1.QuotaSectionStateR\x05state\x12\x1f\n" +
-	"\vlast_record\x18\x04 \x01(\bR\n" +
-	"lastRecord\x12:\n" +
+	"\x0eremaining_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\rremainingText\x126\n" +
+	"\tmeta_text\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\bmetaTextJ\x04\b\x03\x10\x04J\x04\b\x05\x10\x06J\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"J\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fR\tpool_nameR\fused_percentR\texhaustedR\n" +
+	"past_resetR\x05staleR\n" +
+	"reset_textR\x10reset_clock_textR\bfootnote\"\x9c\x01\n" +
+	"\x14QuotaWindowGroupView\x125\n" +
+	"\x04rows\x18\x02 \x03(\v2!.remoteagent.core.v1.QuotaRowViewR\x04rows\x12:\n" +
+	"\vheader_text\x18\x03 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"headerTextJ\x04\b\x01\x10\x02R\vgroup_label\"\xd8\x04\n" +
+	"\x15QuotaAccountGroupView\x12:\n" +
 	"\vstatus_text\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
 	"statusText\x12@\n" +
 	"\x0efreshness_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\rfreshnessText\x128\n" +
 	"\n" +
 	"error_text\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x12A\n" +
-	"\x06groups\x18\b \x03(\v2).remoteagent.core.v1.QuotaWindowGroupViewR\x06groups\x128\n" +
-	"\n" +
-	"usage_hint\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\tusageHint\x122\n" +
-	"\x15is_subscription_login\x18\n" +
-	" \x01(\bR\x13isSubscriptionLogin\"\xd6\x06\n" +
+	"\x06groups\x18\b \x03(\v2).remoteagent.core.v1.QuotaWindowGroupViewR\x06groups\x12:\n" +
+	"\vheader_text\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"headerText\x12:\n" +
+	"\vempty_title\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
+	"emptyTitle\x12<\n" +
+	"\fempty_detail\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\vemptyDetail\x12$\n" +
+	"\x0eempty_is_error\x18\x0e \x01(\bR\femptyIsErrorJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vR\aaccountR\x04planR\x05stateR\vlast_recordR\n" +
+	"usage_hintR\x15is_subscription_login\"\x8b\x04\n" +
 	"\x0fQuotaCliSection\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x1d\n" +
 	"\n" +
-	"agent_name\x18\x02 \x01(\tR\tagentName\x12<\n" +
-	"\x05state\x18\x03 \x01(\x0e2&.remoteagent.core.v1.QuotaSectionStateR\x05state\x12 \n" +
-	"\vunsupported\x18\x04 \x01(\bR\vunsupported\x12F\n" +
-	"\baccounts\x18\x05 \x03(\v2*.remoteagent.core.v1.QuotaAccountGroupViewR\baccounts\x12H\n" +
-	"\x13empty_or_error_text\x18\x06 \x01(\v2\x19.remoteagent.core.v1.TextR\x10emptyOrErrorText\x128\n" +
-	"\n" +
-	"usage_hint\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\tusageHint\x12B\n" +
-	"\vsummary_row\x18\b \x01(\v2!.remoteagent.core.v1.QuotaRowViewR\n" +
-	"summaryRow\x12<\n" +
-	"\fsummary_line\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\vsummaryLine\x12A\n" +
-	"\fsummary_tone\x18\n" +
-	" \x01(\x0e2\x1e.remoteagent.core.v1.QuotaToneR\vsummaryTone\x12<\n" +
-	"\fsummary_meta\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\vsummaryMeta\x12K\n" +
+	"agent_name\x18\x02 \x01(\tR\tagentName\x12F\n" +
+	"\baccounts\x18\x05 \x03(\v2*.remoteagent.core.v1.QuotaAccountGroupViewR\baccounts\x12K\n" +
 	"\x14summary_primary_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\x12summaryPrimaryText\x120\n" +
 	"\x14summary_primary_warn\x18\r \x01(\bR\x12summaryPrimaryWarn\x12I\n" +
-	"\x13summary_window_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x11summaryWindowText\"\xbc\x04\n" +
+	"\x13summary_window_text\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x11summaryWindowTextJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"J\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\x05stateR\vunsupportedR\x13empty_or_error_textR\n" +
+	"usage_hintR\vsummary_rowR\fsummary_lineR\fsummary_toneR\fsummary_meta\"\xbb\x04\n" +
 	"\x0eQuotaViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
 	"\fmachine_name\x18\x02 \x01(\tR\vmachineName\x12\x14\n" +
-	"\x05found\x18\x03 \x01(\bR\x05found\x12\x1c\n" +
-	"\treachable\x18\x04 \x01(\bR\treachable\x12\x1a\n" +
-	"\bunlinked\x18\x05 \x01(\bR\bunlinked\x12\x16\n" +
-	"\x06member\x18\x06 \x01(\bR\x06member\x12.\n" +
-	"\x13has_agents_reported\x18\a \x01(\bR\x11hasAgentsReported\x12@\n" +
+	"\x05found\x18\x03 \x01(\bR\x05found\x12@\n" +
 	"\x0eoffline_notice\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\rofflineNotice\x12<\n" +
 	"\x06banner\x18\t \x01(\v2$.remoteagent.core.v1.QuotaBannerViewR\x06banner\x12@\n" +
 	"\bsections\x18\n" +
@@ -3683,7 +3447,8 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"footerNote\x128\n" +
 	"\n" +
 	"empty_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\temptyText\x12\x18\n" +
-	"\aloading\x18\r \x01(\bR\aloading\"\xab\x01\n" +
+	"\aloading\x18\r \x01(\bR\aloading\x125\n" +
+	"\bsubtitle\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\bsubtitleJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bR\treachableR\bunlinkedR\x06memberR\x13has_agents_reported\"\xab\x01\n" +
 	"\x17MachineStatusWatchEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12\x18\n" +
@@ -3781,14 +3546,7 @@ const file_remoteagent_core_v1_machine_view_proto_rawDesc = "" +
 	"\x11QUOTA_TONE_NORMAL\x10\x01\x12\x13\n" +
 	"\x0fQUOTA_TONE_WARN\x10\x02\x12\x13\n" +
 	"\x0fQUOTA_TONE_FULL\x10\x03\x12\x14\n" +
-	"\x10QUOTA_TONE_STALE\x10\x04*\xdb\x01\n" +
-	"\x11QuotaSectionState\x12#\n" +
-	"\x1fQUOTA_SECTION_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16QUOTA_SECTION_STATE_OK\x10\x01\x12\x1f\n" +
-	"\x1bQUOTA_SECTION_STATE_WAITING\x10\x02\x12\x1e\n" +
-	"\x1aQUOTA_SECTION_STATE_FAILED\x10\x03\x12#\n" +
-	"\x1fQUOTA_SECTION_STATE_UNSUPPORTED\x10\x04\x12\x1f\n" +
-	"\x1bQUOTA_SECTION_STATE_MISSING\x10\x05*|\n" +
+	"\x10QUOTA_TONE_STALE\x10\x04*|\n" +
 	"\x13QuotaBannerSeverity\x12%\n" +
 	"!QUOTA_BANNER_SEVERITY_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aQUOTA_BANNER_SEVERITY_WARN\x10\x01\x12\x1e\n" +
@@ -3807,7 +3565,7 @@ func file_remoteagent_core_v1_machine_view_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_machine_view_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_machine_view_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
+var file_remoteagent_core_v1_machine_view_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
 var file_remoteagent_core_v1_machine_view_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_remoteagent_core_v1_machine_view_proto_goTypes = []any{
 	(MachinePollState)(0),               // 0: remoteagent.core.v1.MachinePollState
@@ -3820,144 +3578,135 @@ var file_remoteagent_core_v1_machine_view_proto_goTypes = []any{
 	(MachineRingKind)(0),                // 7: remoteagent.core.v1.MachineRingKind
 	(MachineRingTone)(0),                // 8: remoteagent.core.v1.MachineRingTone
 	(QuotaTone)(0),                      // 9: remoteagent.core.v1.QuotaTone
-	(QuotaSectionState)(0),              // 10: remoteagent.core.v1.QuotaSectionState
-	(QuotaBannerSeverity)(0),            // 11: remoteagent.core.v1.QuotaBannerSeverity
-	(*MachineStatusScreenRequest)(nil),  // 12: remoteagent.core.v1.MachineStatusScreenRequest
-	(*MachineRingView)(nil),             // 13: remoteagent.core.v1.MachineRingView
-	(*MachineChartPoint)(nil),           // 14: remoteagent.core.v1.MachineChartPoint
-	(*MachineChartView)(nil),            // 15: remoteagent.core.v1.MachineChartView
-	(*MachineCpuSection)(nil),           // 16: remoteagent.core.v1.MachineCpuSection
-	(*MachineMemorySection)(nil),        // 17: remoteagent.core.v1.MachineMemorySection
-	(*MachineDiskSection)(nil),          // 18: remoteagent.core.v1.MachineDiskSection
-	(*MachineUsageRow)(nil),             // 19: remoteagent.core.v1.MachineUsageRow
-	(*MachineTopUsageSection)(nil),      // 20: remoteagent.core.v1.MachineTopUsageSection
-	(*MachineModelUsageRow)(nil),        // 21: remoteagent.core.v1.MachineModelUsageRow
-	(*MachineModelUsagePreview)(nil),    // 22: remoteagent.core.v1.MachineModelUsagePreview
-	(*MachineStatusViewModel)(nil),      // 23: remoteagent.core.v1.MachineStatusViewModel
-	(*DiskReminderView)(nil),            // 24: remoteagent.core.v1.DiskReminderView
-	(*QuotaScreenRequest)(nil),          // 25: remoteagent.core.v1.QuotaScreenRequest
-	(*QuotaBannerView)(nil),             // 26: remoteagent.core.v1.QuotaBannerView
-	(*QuotaRowView)(nil),                // 27: remoteagent.core.v1.QuotaRowView
-	(*QuotaWindowGroupView)(nil),        // 28: remoteagent.core.v1.QuotaWindowGroupView
-	(*QuotaAccountGroupView)(nil),       // 29: remoteagent.core.v1.QuotaAccountGroupView
-	(*QuotaCliSection)(nil),             // 30: remoteagent.core.v1.QuotaCliSection
-	(*QuotaViewModel)(nil),              // 31: remoteagent.core.v1.QuotaViewModel
-	(*MachineStatusWatchEvent)(nil),     // 32: remoteagent.core.v1.MachineStatusWatchEvent
-	(*MachineStatusRetryEvent)(nil),     // 33: remoteagent.core.v1.MachineStatusRetryEvent
-	(*MachineStatusTabEvent)(nil),       // 34: remoteagent.core.v1.MachineStatusTabEvent
-	(*MachineStatusScrubEvent)(nil),     // 35: remoteagent.core.v1.MachineStatusScrubEvent
-	(*MachineStatusCleanupEvent)(nil),   // 36: remoteagent.core.v1.MachineStatusCleanupEvent
-	(*MachineStatusPollTickEvent)(nil),  // 37: remoteagent.core.v1.MachineStatusPollTickEvent
-	(*ScheduleMachinePollEffect)(nil),   // 38: remoteagent.core.v1.ScheduleMachinePollEffect
-	(*PrepareCleanupSessionEffect)(nil), // 39: remoteagent.core.v1.PrepareCleanupSessionEffect
-	(*Text)(nil),                        // 40: remoteagent.core.v1.Text
-	(v1.Agent)(0),                       // 41: remoteagent.v1.Agent
+	(QuotaBannerSeverity)(0),            // 10: remoteagent.core.v1.QuotaBannerSeverity
+	(*MachineStatusScreenRequest)(nil),  // 11: remoteagent.core.v1.MachineStatusScreenRequest
+	(*MachineRingView)(nil),             // 12: remoteagent.core.v1.MachineRingView
+	(*MachineChartPoint)(nil),           // 13: remoteagent.core.v1.MachineChartPoint
+	(*MachineChartView)(nil),            // 14: remoteagent.core.v1.MachineChartView
+	(*MachineCpuSection)(nil),           // 15: remoteagent.core.v1.MachineCpuSection
+	(*MachineMemorySection)(nil),        // 16: remoteagent.core.v1.MachineMemorySection
+	(*MachineDiskSection)(nil),          // 17: remoteagent.core.v1.MachineDiskSection
+	(*MachineUsageRow)(nil),             // 18: remoteagent.core.v1.MachineUsageRow
+	(*MachineTopUsageSection)(nil),      // 19: remoteagent.core.v1.MachineTopUsageSection
+	(*MachineModelUsageRow)(nil),        // 20: remoteagent.core.v1.MachineModelUsageRow
+	(*MachineModelUsagePreview)(nil),    // 21: remoteagent.core.v1.MachineModelUsagePreview
+	(*MachineStatusViewModel)(nil),      // 22: remoteagent.core.v1.MachineStatusViewModel
+	(*DiskReminderView)(nil),            // 23: remoteagent.core.v1.DiskReminderView
+	(*QuotaScreenRequest)(nil),          // 24: remoteagent.core.v1.QuotaScreenRequest
+	(*QuotaBannerView)(nil),             // 25: remoteagent.core.v1.QuotaBannerView
+	(*QuotaRowView)(nil),                // 26: remoteagent.core.v1.QuotaRowView
+	(*QuotaWindowGroupView)(nil),        // 27: remoteagent.core.v1.QuotaWindowGroupView
+	(*QuotaAccountGroupView)(nil),       // 28: remoteagent.core.v1.QuotaAccountGroupView
+	(*QuotaCliSection)(nil),             // 29: remoteagent.core.v1.QuotaCliSection
+	(*QuotaViewModel)(nil),              // 30: remoteagent.core.v1.QuotaViewModel
+	(*MachineStatusWatchEvent)(nil),     // 31: remoteagent.core.v1.MachineStatusWatchEvent
+	(*MachineStatusRetryEvent)(nil),     // 32: remoteagent.core.v1.MachineStatusRetryEvent
+	(*MachineStatusTabEvent)(nil),       // 33: remoteagent.core.v1.MachineStatusTabEvent
+	(*MachineStatusScrubEvent)(nil),     // 34: remoteagent.core.v1.MachineStatusScrubEvent
+	(*MachineStatusCleanupEvent)(nil),   // 35: remoteagent.core.v1.MachineStatusCleanupEvent
+	(*MachineStatusPollTickEvent)(nil),  // 36: remoteagent.core.v1.MachineStatusPollTickEvent
+	(*ScheduleMachinePollEffect)(nil),   // 37: remoteagent.core.v1.ScheduleMachinePollEffect
+	(*PrepareCleanupSessionEffect)(nil), // 38: remoteagent.core.v1.PrepareCleanupSessionEffect
+	(*Text)(nil),                        // 39: remoteagent.core.v1.Text
+	(v1.Agent)(0),                       // 40: remoteagent.v1.Agent
 }
 var file_remoteagent_core_v1_machine_view_proto_depIdxs = []int32{
 	7,  // 0: remoteagent.core.v1.MachineRingView.kind:type_name -> remoteagent.core.v1.MachineRingKind
-	40, // 1: remoteagent.core.v1.MachineRingView.label:type_name -> remoteagent.core.v1.Text
-	40, // 2: remoteagent.core.v1.MachineRingView.value_text:type_name -> remoteagent.core.v1.Text
+	39, // 1: remoteagent.core.v1.MachineRingView.label:type_name -> remoteagent.core.v1.Text
+	39, // 2: remoteagent.core.v1.MachineRingView.value_text:type_name -> remoteagent.core.v1.Text
 	8,  // 3: remoteagent.core.v1.MachineRingView.tone:type_name -> remoteagent.core.v1.MachineRingTone
-	40, // 4: remoteagent.core.v1.MachineRingView.a11y_label:type_name -> remoteagent.core.v1.Text
-	14, // 5: remoteagent.core.v1.MachineChartView.points:type_name -> remoteagent.core.v1.MachineChartPoint
-	40, // 6: remoteagent.core.v1.MachineChartView.scrub_age:type_name -> remoteagent.core.v1.Text
-	40, // 7: remoteagent.core.v1.MachineChartView.a11y_summary:type_name -> remoteagent.core.v1.Text
-	40, // 8: remoteagent.core.v1.MachineChartView.scrub_a11y_value:type_name -> remoteagent.core.v1.Text
-	40, // 9: remoteagent.core.v1.MachineCpuSection.detail:type_name -> remoteagent.core.v1.Text
-	40, // 10: remoteagent.core.v1.MachineCpuSection.detail2:type_name -> remoteagent.core.v1.Text
-	40, // 11: remoteagent.core.v1.MachineCpuSection.a11y_label:type_name -> remoteagent.core.v1.Text
-	15, // 12: remoteagent.core.v1.MachineCpuSection.chart:type_name -> remoteagent.core.v1.MachineChartView
-	40, // 13: remoteagent.core.v1.MachineMemorySection.caption:type_name -> remoteagent.core.v1.Text
+	39, // 4: remoteagent.core.v1.MachineRingView.a11y_label:type_name -> remoteagent.core.v1.Text
+	13, // 5: remoteagent.core.v1.MachineChartView.points:type_name -> remoteagent.core.v1.MachineChartPoint
+	39, // 6: remoteagent.core.v1.MachineChartView.scrub_age:type_name -> remoteagent.core.v1.Text
+	39, // 7: remoteagent.core.v1.MachineChartView.a11y_summary:type_name -> remoteagent.core.v1.Text
+	39, // 8: remoteagent.core.v1.MachineChartView.scrub_a11y_value:type_name -> remoteagent.core.v1.Text
+	39, // 9: remoteagent.core.v1.MachineCpuSection.detail:type_name -> remoteagent.core.v1.Text
+	39, // 10: remoteagent.core.v1.MachineCpuSection.detail2:type_name -> remoteagent.core.v1.Text
+	39, // 11: remoteagent.core.v1.MachineCpuSection.a11y_label:type_name -> remoteagent.core.v1.Text
+	14, // 12: remoteagent.core.v1.MachineCpuSection.chart:type_name -> remoteagent.core.v1.MachineChartView
+	39, // 13: remoteagent.core.v1.MachineMemorySection.caption:type_name -> remoteagent.core.v1.Text
 	3,  // 14: remoteagent.core.v1.MachineMemorySection.pressure:type_name -> remoteagent.core.v1.MachinePressureTone
-	40, // 15: remoteagent.core.v1.MachineMemorySection.pressure_text:type_name -> remoteagent.core.v1.Text
-	40, // 16: remoteagent.core.v1.MachineMemorySection.total_text:type_name -> remoteagent.core.v1.Text
-	40, // 17: remoteagent.core.v1.MachineMemorySection.swap_text:type_name -> remoteagent.core.v1.Text
-	40, // 18: remoteagent.core.v1.MachineMemorySection.a11y_label:type_name -> remoteagent.core.v1.Text
-	15, // 19: remoteagent.core.v1.MachineMemorySection.chart:type_name -> remoteagent.core.v1.MachineChartView
-	40, // 20: remoteagent.core.v1.MachineDiskSection.caption:type_name -> remoteagent.core.v1.Text
+	39, // 15: remoteagent.core.v1.MachineMemorySection.pressure_text:type_name -> remoteagent.core.v1.Text
+	39, // 16: remoteagent.core.v1.MachineMemorySection.total_text:type_name -> remoteagent.core.v1.Text
+	39, // 17: remoteagent.core.v1.MachineMemorySection.swap_text:type_name -> remoteagent.core.v1.Text
+	39, // 18: remoteagent.core.v1.MachineMemorySection.a11y_label:type_name -> remoteagent.core.v1.Text
+	14, // 19: remoteagent.core.v1.MachineMemorySection.chart:type_name -> remoteagent.core.v1.MachineChartView
+	39, // 20: remoteagent.core.v1.MachineDiskSection.caption:type_name -> remoteagent.core.v1.Text
 	4,  // 21: remoteagent.core.v1.MachineDiskSection.state:type_name -> remoteagent.core.v1.DiskPressureState
-	40, // 22: remoteagent.core.v1.MachineDiskSection.state_badge:type_name -> remoteagent.core.v1.Text
-	40, // 23: remoteagent.core.v1.MachineDiskSection.detail:type_name -> remoteagent.core.v1.Text
-	40, // 24: remoteagent.core.v1.MachineDiskSection.detail2:type_name -> remoteagent.core.v1.Text
-	40, // 25: remoteagent.core.v1.MachineDiskSection.cleanup_action_label:type_name -> remoteagent.core.v1.Text
-	40, // 26: remoteagent.core.v1.MachineDiskSection.agent_usage_label:type_name -> remoteagent.core.v1.Text
-	40, // 27: remoteagent.core.v1.MachineDiskSection.agent_usage_value:type_name -> remoteagent.core.v1.Text
-	40, // 28: remoteagent.core.v1.MachineDiskSection.a11y_label:type_name -> remoteagent.core.v1.Text
-	40, // 29: remoteagent.core.v1.MachineUsageRow.title:type_name -> remoteagent.core.v1.Text
-	40, // 30: remoteagent.core.v1.MachineUsageRow.secondary:type_name -> remoteagent.core.v1.Text
-	41, // 31: remoteagent.core.v1.MachineUsageRow.agent:type_name -> remoteagent.v1.Agent
-	40, // 32: remoteagent.core.v1.MachineUsageRow.cpu_value_text:type_name -> remoteagent.core.v1.Text
-	40, // 33: remoteagent.core.v1.MachineUsageRow.memory_value_text:type_name -> remoteagent.core.v1.Text
+	39, // 22: remoteagent.core.v1.MachineDiskSection.state_badge:type_name -> remoteagent.core.v1.Text
+	39, // 23: remoteagent.core.v1.MachineDiskSection.detail:type_name -> remoteagent.core.v1.Text
+	39, // 24: remoteagent.core.v1.MachineDiskSection.detail2:type_name -> remoteagent.core.v1.Text
+	39, // 25: remoteagent.core.v1.MachineDiskSection.cleanup_action_label:type_name -> remoteagent.core.v1.Text
+	39, // 26: remoteagent.core.v1.MachineDiskSection.agent_usage_label:type_name -> remoteagent.core.v1.Text
+	39, // 27: remoteagent.core.v1.MachineDiskSection.agent_usage_value:type_name -> remoteagent.core.v1.Text
+	39, // 28: remoteagent.core.v1.MachineDiskSection.a11y_label:type_name -> remoteagent.core.v1.Text
+	39, // 29: remoteagent.core.v1.MachineUsageRow.title:type_name -> remoteagent.core.v1.Text
+	39, // 30: remoteagent.core.v1.MachineUsageRow.secondary:type_name -> remoteagent.core.v1.Text
+	40, // 31: remoteagent.core.v1.MachineUsageRow.agent:type_name -> remoteagent.v1.Agent
+	39, // 32: remoteagent.core.v1.MachineUsageRow.cpu_value_text:type_name -> remoteagent.core.v1.Text
+	39, // 33: remoteagent.core.v1.MachineUsageRow.memory_value_text:type_name -> remoteagent.core.v1.Text
 	5,  // 34: remoteagent.core.v1.MachineTopUsageSection.selected_tab:type_name -> remoteagent.core.v1.MachineUsageTab
-	19, // 35: remoteagent.core.v1.MachineTopUsageSection.rows:type_name -> remoteagent.core.v1.MachineUsageRow
-	40, // 36: remoteagent.core.v1.MachineTopUsageSection.empty_text:type_name -> remoteagent.core.v1.Text
-	41, // 37: remoteagent.core.v1.MachineModelUsageRow.agent:type_name -> remoteagent.v1.Agent
-	40, // 38: remoteagent.core.v1.MachineModelUsageRow.title_text:type_name -> remoteagent.core.v1.Text
-	40, // 39: remoteagent.core.v1.MachineModelUsageRow.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	40, // 40: remoteagent.core.v1.MachineModelUsageRow.meta_text:type_name -> remoteagent.core.v1.Text
-	21, // 41: remoteagent.core.v1.MachineModelUsagePreview.rows:type_name -> remoteagent.core.v1.MachineModelUsageRow
-	40, // 42: remoteagent.core.v1.MachineModelUsagePreview.unsupported_footnote:type_name -> remoteagent.core.v1.Text
-	40, // 43: remoteagent.core.v1.MachineModelUsagePreview.empty_text:type_name -> remoteagent.core.v1.Text
-	40, // 44: remoteagent.core.v1.MachineModelUsagePreview.window_label:type_name -> remoteagent.core.v1.Text
+	18, // 35: remoteagent.core.v1.MachineTopUsageSection.rows:type_name -> remoteagent.core.v1.MachineUsageRow
+	39, // 36: remoteagent.core.v1.MachineTopUsageSection.empty_text:type_name -> remoteagent.core.v1.Text
+	40, // 37: remoteagent.core.v1.MachineModelUsageRow.agent:type_name -> remoteagent.v1.Agent
+	39, // 38: remoteagent.core.v1.MachineModelUsageRow.title_text:type_name -> remoteagent.core.v1.Text
+	39, // 39: remoteagent.core.v1.MachineModelUsageRow.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	39, // 40: remoteagent.core.v1.MachineModelUsageRow.meta_text:type_name -> remoteagent.core.v1.Text
+	20, // 41: remoteagent.core.v1.MachineModelUsagePreview.rows:type_name -> remoteagent.core.v1.MachineModelUsageRow
+	39, // 42: remoteagent.core.v1.MachineModelUsagePreview.unsupported_footnote:type_name -> remoteagent.core.v1.Text
+	39, // 43: remoteagent.core.v1.MachineModelUsagePreview.empty_text:type_name -> remoteagent.core.v1.Text
+	39, // 44: remoteagent.core.v1.MachineModelUsagePreview.window_label:type_name -> remoteagent.core.v1.Text
 	0,  // 45: remoteagent.core.v1.MachineStatusViewModel.poll_state:type_name -> remoteagent.core.v1.MachinePollState
 	2,  // 46: remoteagent.core.v1.MachineStatusViewModel.status_dot:type_name -> remoteagent.core.v1.MachineStatusDot
-	40, // 47: remoteagent.core.v1.MachineStatusViewModel.status_badge:type_name -> remoteagent.core.v1.Text
-	40, // 48: remoteagent.core.v1.MachineStatusViewModel.unavailable_title:type_name -> remoteagent.core.v1.Text
-	13, // 49: remoteagent.core.v1.MachineStatusViewModel.rings:type_name -> remoteagent.core.v1.MachineRingView
-	16, // 50: remoteagent.core.v1.MachineStatusViewModel.cpu:type_name -> remoteagent.core.v1.MachineCpuSection
-	17, // 51: remoteagent.core.v1.MachineStatusViewModel.memory:type_name -> remoteagent.core.v1.MachineMemorySection
-	18, // 52: remoteagent.core.v1.MachineStatusViewModel.disk:type_name -> remoteagent.core.v1.MachineDiskSection
-	20, // 53: remoteagent.core.v1.MachineStatusViewModel.top_usage:type_name -> remoteagent.core.v1.MachineTopUsageSection
-	40, // 54: remoteagent.core.v1.MachineStatusViewModel.uptime_text:type_name -> remoteagent.core.v1.Text
-	40, // 55: remoteagent.core.v1.MachineStatusViewModel.battery_text:type_name -> remoteagent.core.v1.Text
-	22, // 56: remoteagent.core.v1.MachineStatusViewModel.model_usage:type_name -> remoteagent.core.v1.MachineModelUsagePreview
-	40, // 57: remoteagent.core.v1.DiskReminderView.title:type_name -> remoteagent.core.v1.Text
-	40, // 58: remoteagent.core.v1.DiskReminderView.detail:type_name -> remoteagent.core.v1.Text
-	40, // 59: remoteagent.core.v1.DiskReminderView.action_label:type_name -> remoteagent.core.v1.Text
-	41, // 60: remoteagent.core.v1.QuotaScreenRequest.filter_agent:type_name -> remoteagent.v1.Agent
-	11, // 61: remoteagent.core.v1.QuotaBannerView.severity:type_name -> remoteagent.core.v1.QuotaBannerSeverity
-	40, // 62: remoteagent.core.v1.QuotaBannerView.message:type_name -> remoteagent.core.v1.Text
-	41, // 63: remoteagent.core.v1.QuotaBannerView.agent:type_name -> remoteagent.v1.Agent
-	40, // 64: remoteagent.core.v1.QuotaRowView.label:type_name -> remoteagent.core.v1.Text
-	40, // 65: remoteagent.core.v1.QuotaRowView.pool_name:type_name -> remoteagent.core.v1.Text
-	9,  // 66: remoteagent.core.v1.QuotaRowView.tone:type_name -> remoteagent.core.v1.QuotaTone
-	40, // 67: remoteagent.core.v1.QuotaRowView.remaining_text:type_name -> remoteagent.core.v1.Text
-	40, // 68: remoteagent.core.v1.QuotaRowView.reset_text:type_name -> remoteagent.core.v1.Text
-	40, // 69: remoteagent.core.v1.QuotaRowView.reset_clock_text:type_name -> remoteagent.core.v1.Text
-	40, // 70: remoteagent.core.v1.QuotaRowView.footnote:type_name -> remoteagent.core.v1.Text
-	40, // 71: remoteagent.core.v1.QuotaWindowGroupView.group_label:type_name -> remoteagent.core.v1.Text
-	27, // 72: remoteagent.core.v1.QuotaWindowGroupView.rows:type_name -> remoteagent.core.v1.QuotaRowView
-	10, // 73: remoteagent.core.v1.QuotaAccountGroupView.state:type_name -> remoteagent.core.v1.QuotaSectionState
-	40, // 74: remoteagent.core.v1.QuotaAccountGroupView.status_text:type_name -> remoteagent.core.v1.Text
-	40, // 75: remoteagent.core.v1.QuotaAccountGroupView.freshness_text:type_name -> remoteagent.core.v1.Text
-	40, // 76: remoteagent.core.v1.QuotaAccountGroupView.error_text:type_name -> remoteagent.core.v1.Text
-	28, // 77: remoteagent.core.v1.QuotaAccountGroupView.groups:type_name -> remoteagent.core.v1.QuotaWindowGroupView
-	40, // 78: remoteagent.core.v1.QuotaAccountGroupView.usage_hint:type_name -> remoteagent.core.v1.Text
-	41, // 79: remoteagent.core.v1.QuotaCliSection.agent:type_name -> remoteagent.v1.Agent
-	10, // 80: remoteagent.core.v1.QuotaCliSection.state:type_name -> remoteagent.core.v1.QuotaSectionState
-	29, // 81: remoteagent.core.v1.QuotaCliSection.accounts:type_name -> remoteagent.core.v1.QuotaAccountGroupView
-	40, // 82: remoteagent.core.v1.QuotaCliSection.empty_or_error_text:type_name -> remoteagent.core.v1.Text
-	40, // 83: remoteagent.core.v1.QuotaCliSection.usage_hint:type_name -> remoteagent.core.v1.Text
-	27, // 84: remoteagent.core.v1.QuotaCliSection.summary_row:type_name -> remoteagent.core.v1.QuotaRowView
-	40, // 85: remoteagent.core.v1.QuotaCliSection.summary_line:type_name -> remoteagent.core.v1.Text
-	9,  // 86: remoteagent.core.v1.QuotaCliSection.summary_tone:type_name -> remoteagent.core.v1.QuotaTone
-	40, // 87: remoteagent.core.v1.QuotaCliSection.summary_meta:type_name -> remoteagent.core.v1.Text
-	40, // 88: remoteagent.core.v1.QuotaCliSection.summary_primary_text:type_name -> remoteagent.core.v1.Text
-	40, // 89: remoteagent.core.v1.QuotaCliSection.summary_window_text:type_name -> remoteagent.core.v1.Text
-	40, // 90: remoteagent.core.v1.QuotaViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
-	26, // 91: remoteagent.core.v1.QuotaViewModel.banner:type_name -> remoteagent.core.v1.QuotaBannerView
-	30, // 92: remoteagent.core.v1.QuotaViewModel.sections:type_name -> remoteagent.core.v1.QuotaCliSection
-	40, // 93: remoteagent.core.v1.QuotaViewModel.footer_note:type_name -> remoteagent.core.v1.Text
-	40, // 94: remoteagent.core.v1.QuotaViewModel.empty_text:type_name -> remoteagent.core.v1.Text
-	1,  // 95: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
-	5,  // 96: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
-	6,  // 97: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
-	40, // 98: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
-	99, // [99:99] is the sub-list for method output_type
-	99, // [99:99] is the sub-list for method input_type
-	99, // [99:99] is the sub-list for extension type_name
-	99, // [99:99] is the sub-list for extension extendee
-	0,  // [0:99] is the sub-list for field type_name
+	39, // 47: remoteagent.core.v1.MachineStatusViewModel.status_badge:type_name -> remoteagent.core.v1.Text
+	39, // 48: remoteagent.core.v1.MachineStatusViewModel.unavailable_title:type_name -> remoteagent.core.v1.Text
+	12, // 49: remoteagent.core.v1.MachineStatusViewModel.rings:type_name -> remoteagent.core.v1.MachineRingView
+	15, // 50: remoteagent.core.v1.MachineStatusViewModel.cpu:type_name -> remoteagent.core.v1.MachineCpuSection
+	16, // 51: remoteagent.core.v1.MachineStatusViewModel.memory:type_name -> remoteagent.core.v1.MachineMemorySection
+	17, // 52: remoteagent.core.v1.MachineStatusViewModel.disk:type_name -> remoteagent.core.v1.MachineDiskSection
+	19, // 53: remoteagent.core.v1.MachineStatusViewModel.top_usage:type_name -> remoteagent.core.v1.MachineTopUsageSection
+	39, // 54: remoteagent.core.v1.MachineStatusViewModel.uptime_text:type_name -> remoteagent.core.v1.Text
+	39, // 55: remoteagent.core.v1.MachineStatusViewModel.battery_text:type_name -> remoteagent.core.v1.Text
+	21, // 56: remoteagent.core.v1.MachineStatusViewModel.model_usage:type_name -> remoteagent.core.v1.MachineModelUsagePreview
+	39, // 57: remoteagent.core.v1.DiskReminderView.title:type_name -> remoteagent.core.v1.Text
+	39, // 58: remoteagent.core.v1.DiskReminderView.detail:type_name -> remoteagent.core.v1.Text
+	39, // 59: remoteagent.core.v1.DiskReminderView.action_label:type_name -> remoteagent.core.v1.Text
+	40, // 60: remoteagent.core.v1.QuotaScreenRequest.filter_agent:type_name -> remoteagent.v1.Agent
+	10, // 61: remoteagent.core.v1.QuotaBannerView.severity:type_name -> remoteagent.core.v1.QuotaBannerSeverity
+	39, // 62: remoteagent.core.v1.QuotaBannerView.message:type_name -> remoteagent.core.v1.Text
+	40, // 63: remoteagent.core.v1.QuotaBannerView.agent:type_name -> remoteagent.v1.Agent
+	39, // 64: remoteagent.core.v1.QuotaRowView.label:type_name -> remoteagent.core.v1.Text
+	9,  // 65: remoteagent.core.v1.QuotaRowView.tone:type_name -> remoteagent.core.v1.QuotaTone
+	39, // 66: remoteagent.core.v1.QuotaRowView.remaining_text:type_name -> remoteagent.core.v1.Text
+	39, // 67: remoteagent.core.v1.QuotaRowView.meta_text:type_name -> remoteagent.core.v1.Text
+	26, // 68: remoteagent.core.v1.QuotaWindowGroupView.rows:type_name -> remoteagent.core.v1.QuotaRowView
+	39, // 69: remoteagent.core.v1.QuotaWindowGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	39, // 70: remoteagent.core.v1.QuotaAccountGroupView.status_text:type_name -> remoteagent.core.v1.Text
+	39, // 71: remoteagent.core.v1.QuotaAccountGroupView.freshness_text:type_name -> remoteagent.core.v1.Text
+	39, // 72: remoteagent.core.v1.QuotaAccountGroupView.error_text:type_name -> remoteagent.core.v1.Text
+	27, // 73: remoteagent.core.v1.QuotaAccountGroupView.groups:type_name -> remoteagent.core.v1.QuotaWindowGroupView
+	39, // 74: remoteagent.core.v1.QuotaAccountGroupView.header_text:type_name -> remoteagent.core.v1.Text
+	39, // 75: remoteagent.core.v1.QuotaAccountGroupView.empty_title:type_name -> remoteagent.core.v1.Text
+	39, // 76: remoteagent.core.v1.QuotaAccountGroupView.empty_detail:type_name -> remoteagent.core.v1.Text
+	40, // 77: remoteagent.core.v1.QuotaCliSection.agent:type_name -> remoteagent.v1.Agent
+	28, // 78: remoteagent.core.v1.QuotaCliSection.accounts:type_name -> remoteagent.core.v1.QuotaAccountGroupView
+	39, // 79: remoteagent.core.v1.QuotaCliSection.summary_primary_text:type_name -> remoteagent.core.v1.Text
+	39, // 80: remoteagent.core.v1.QuotaCliSection.summary_window_text:type_name -> remoteagent.core.v1.Text
+	39, // 81: remoteagent.core.v1.QuotaViewModel.offline_notice:type_name -> remoteagent.core.v1.Text
+	25, // 82: remoteagent.core.v1.QuotaViewModel.banner:type_name -> remoteagent.core.v1.QuotaBannerView
+	29, // 83: remoteagent.core.v1.QuotaViewModel.sections:type_name -> remoteagent.core.v1.QuotaCliSection
+	39, // 84: remoteagent.core.v1.QuotaViewModel.footer_note:type_name -> remoteagent.core.v1.Text
+	39, // 85: remoteagent.core.v1.QuotaViewModel.empty_text:type_name -> remoteagent.core.v1.Text
+	39, // 86: remoteagent.core.v1.QuotaViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	1,  // 87: remoteagent.core.v1.MachineStatusWatchEvent.mode:type_name -> remoteagent.core.v1.MachinePollMode
+	5,  // 88: remoteagent.core.v1.MachineStatusTabEvent.tab:type_name -> remoteagent.core.v1.MachineUsageTab
+	6,  // 89: remoteagent.core.v1.MachineStatusScrubEvent.kind:type_name -> remoteagent.core.v1.MachineChartKind
+	39, // 90: remoteagent.core.v1.PrepareCleanupSessionEffect.prompt_text:type_name -> remoteagent.core.v1.Text
+	91, // [91:91] is the sub-list for method output_type
+	91, // [91:91] is the sub-list for method input_type
+	91, // [91:91] is the sub-list for extension type_name
+	91, // [91:91] is the sub-list for extension extendee
+	0,  // [0:91] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_machine_view_proto_init() }
@@ -3971,7 +3720,7 @@ func file_remoteagent_core_v1_machine_view_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_machine_view_proto_rawDesc), len(file_remoteagent_core_v1_machine_view_proto_rawDesc)),
-			NumEnums:      12,
+			NumEnums:      11,
 			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   0,

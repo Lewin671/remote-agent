@@ -1569,3 +1569,30 @@ func TestBuildClientRowsSubtitleAndTrailing(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildQuotaSubtitleAndOfflineNotice(t *testing.T) {
+	st := NewState(nil)
+	st.World.MachinesListed = true
+	online := true
+	offline := false
+	st.World.Machines = []*lists.Machine{
+		{ID: "m-on", Online: true, Reachable: &online, Meta: &v1.MachineMeta{Hostname: "MacStudio"}},
+		{ID: "m-off", Online: false, Reachable: &offline, Meta: &v1.MachineMeta{Hostname: "Laptop"}},
+	}
+
+	onVM := BuildQuota(st, nil, "m-on", 0)
+	if !onVM.Found || onVM.OfflineNotice != nil || onVM.GetEmptyText().GetKey() != text.KeyQuotaQuotaNotAvailableYet {
+		t.Fatalf("unexpected online empty quota vm: %+v", onVM)
+	}
+	if len(onVM.GetSubtitle().GetJoin()) != 2 || onVM.Subtitle.Join[0].GetLiteral() != "MacStudio" || onVM.Subtitle.Join[1].GetKey() != text.KeyCommonOnline {
+		t.Fatalf("unexpected online subtitle: %+v", onVM.Subtitle)
+	}
+
+	offVM := BuildQuota(st, nil, "m-off", 0)
+	if !offVM.Found || offVM.GetOfflineNotice().GetKey() != text.KeySettingsComputerOfflineShowingTheLastReading {
+		t.Fatalf("expected offline notice, got %+v", offVM.OfflineNotice)
+	}
+	if len(offVM.GetSubtitle().GetJoin()) != 2 || offVM.Subtitle.Join[0].GetLiteral() != "Laptop" || offVM.Subtitle.Join[1].GetKey() != text.KeySettingsOffline {
+		t.Fatalf("unexpected offline subtitle: %+v", offVM.Subtitle)
+	}
+}

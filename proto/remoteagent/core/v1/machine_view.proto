@@ -78,15 +78,6 @@ enum QuotaTone {
   QUOTA_TONE_STALE = 4;
 }
 
-enum QuotaSectionState {
-  QUOTA_SECTION_STATE_UNSPECIFIED = 0;
-  QUOTA_SECTION_STATE_OK = 1;
-  QUOTA_SECTION_STATE_WAITING = 2;
-  QUOTA_SECTION_STATE_FAILED = 3;
-  QUOTA_SECTION_STATE_UNSUPPORTED = 4;
-  QUOTA_SECTION_STATE_MISSING = 5;
-}
-
 enum QuotaBannerSeverity {
   QUOTA_BANNER_SEVERITY_UNSPECIFIED = 0;
   QUOTA_BANNER_SEVERITY_WARN = 1;
@@ -296,71 +287,61 @@ message QuotaBannerView {
 }
 
 message QuotaRowView {
+  reserved 3, 5, 7, 8, 9, 12, 13, 14;
+  reserved "pool_name", "used_percent", "exhausted", "past_reset", "stale", "reset_text", "reset_clock_text", "footnote";
   string window_name = 1;
   Text label = 2;
-  Text pool_name = 3;
   bool has_percent = 4;
-  int32 used_percent = 5;
   int32 remaining_percent = 6;
-  bool exhausted = 7;
-  bool past_reset = 8;
-  bool stale = 9;
   QuotaTone tone = 10;
   Text remaining_text = 11;
-  Text reset_text = 12;
-  Text reset_clock_text = 13;
-  Text footnote = 14;
+  Text meta_text = 15;
 }
 
 message QuotaWindowGroupView {
-  Text group_label = 1;
+  reserved 1;
+  reserved "group_label";
   repeated QuotaRowView rows = 2;
+  Text header_text = 3;
 }
 
 message QuotaAccountGroupView {
-  string account = 1;
-  string plan = 2;
-  QuotaSectionState state = 3;
-  bool last_record = 4;
+  reserved 1, 2, 3, 4, 9, 10;
+  reserved "account", "plan", "state", "last_record", "usage_hint", "is_subscription_login";
   Text status_text = 5;
   Text freshness_text = 6;
   Text error_text = 7;
   repeated QuotaWindowGroupView groups = 8;
-  Text usage_hint = 9;
-  bool is_subscription_login = 10;
+  Text header_text = 11;
+  Text empty_title = 12;
+  Text empty_detail = 13;
+  bool empty_is_error = 14;
 }
 
 message QuotaCliSection {
+  reserved 3, 4, 6, 7, 8, 9, 10, 11;
+  reserved "state", "unsupported", "empty_or_error_text", "usage_hint", "summary_row", "summary_line", "summary_tone", "summary_meta";
   remoteagent.v1.Agent agent = 1;
   string agent_name = 2;
-  QuotaSectionState state = 3;
-  bool unsupported = 4;
   repeated QuotaAccountGroupView accounts = 5;
-  Text empty_or_error_text = 6;
-  Text usage_hint = 7;
-  QuotaRowView summary_row = 8;
-  Text summary_line = 9;
-  QuotaTone summary_tone = 10;
-  Text summary_meta = 11;
   Text summary_primary_text = 12;
   bool summary_primary_warn = 13;
   Text summary_window_text = 14;
 }
 
 message QuotaViewModel {
+  reserved 4, 5, 6, 7;
+  reserved "reachable", "unlinked", "member", "has_agents_reported";
   string machine_id = 1;
   string machine_name = 2;
   bool found = 3;
-  bool reachable = 4;
-  bool unlinked = 5;
-  bool member = 6;
-  bool has_agents_reported = 7;
   Text offline_notice = 8;
   QuotaBannerView banner = 9;
   repeated QuotaCliSection sections = 10;
   Text footer_note = 11;
   Text empty_text = 12;
   bool loading = 13;
+  Text subtitle = 14;
 }
 
 // ---- Events & Effects (Machine Status) ----

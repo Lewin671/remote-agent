@@ -192,9 +192,8 @@ internal fun DeviceScreenContent(
                         add {
                             val primary = uiText(sec.summaryPrimaryText)
                             val window = uiText(sec.summaryWindowText)
-                            val fallback = uiText(sec.emptyOrErrorText)
-                            val trailingText = when {
-                                primary.isNotEmpty() -> buildAnnotatedString {
+                            val trailingText = if (primary.isNotEmpty()) {
+                                buildAnnotatedString {
                                     withStyle(
                                         SpanStyle(
                                             color = if (sec.summaryPrimaryWarn) p.orangeInk else p.ink2,
@@ -205,11 +204,7 @@ internal fun DeviceScreenContent(
                                         withStyle(SpanStyle(color = p.ink2)) { append(" · "); append(window) }
                                     }
                                 }
-                                fallback.isNotEmpty() -> buildAnnotatedString {
-                                    withStyle(SpanStyle(color = p.ink2)) { append(fallback) }
-                                }
-                                else -> AnnotatedString("")
-                            }
+                            } else AnnotatedString("")
                             AlignedNavRow(
                                 onClick = onOpenQuota,
                                 leading = { AgentMarks.of(sec.agent)?.let { Icon(it, null, Modifier.size(20.dp), p.ink2) } },

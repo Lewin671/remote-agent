@@ -19,18 +19,20 @@ struct QuotaScreenContent: View {
     let vm: PBQuotaViewModel
 
     var body: some View {
+        let subtitle = vm.found ? vm.subtitle.rendered() : ""
         SettingsPage {
             if !vm.found {
-                PageNote(L10n.quotaIosThisComputerWasRemoved())
+                let empty = vm.emptyText.rendered()
+                if !empty.isEmpty {
+                    PageNote(empty)
+                }
             } else {
                 content(vm)
             }
         }
         .navBar(
             L10n.settingsAccountQuota(),
-            subtitle: vm.found
-                ? vm.machineName + " · " + (vm.reachable ? L10n.commonIosOnline() : L10n.commonIosOffline())
-                : nil
+            subtitle: subtitle.isEmpty ? nil : subtitle
         )
     }
 
@@ -46,10 +48,12 @@ struct QuotaScreenContent: View {
             }
         }
         ForEach(Array(vm.sections.enumerated()), id: \.offset) { _, section in
-            sectionView(section)
+            ForEach(Array(section.accounts.enumerated()), id: \.offset) { _, acct in
+                accountView(acct)
+            }
         }
         let emptyText = vm.emptyText.rendered()
-        if !emptyText.isEmpty {
+        if vm.sections.isEmpty && !emptyText.isEmpty {
             GroupNote(emptyText)
         }
         let footer = vm.footerNote.rendered()
@@ -58,45 +62,12 @@ struct QuotaScreenContent: View {
         }
     }
 
-    @ViewBuilder private func sectionView(_ section: PBQuotaCliSection) -> some View {
-        if !section.accounts.isEmpty {
-            ForEach(Array(section.accounts.enumerated()), id: \.offset) { _, acct in
-                accountView(section, acct)
-            }
-        } else {
-            GroupLabel(section.agentName)
-            let errText = section.emptyOrErrorText.rendered()
-            if section.state == .failed && !errText.isEmpty {
-                GroupNote(errText, color: DS.red)
-            } else if section.state == .waiting || section.state == .unsupported {
-                GroupCard {
-                    QuotaState(
-                        section.state == .unsupported
-                            ? L10n.quotaQuotaLookupIsNotSupportedYet()
-                            : L10n.quotaQuotaNotAvailableYet(),
-                        errText.or(section.usageHint.rendered())
-                    )
-                }
-            } else if !errText.isEmpty {
-                GroupNote(errText)
-            }
-        }
-    }
-
-    @ViewBuilder private func accountView(_ section: PBQuotaCliSection, _ acct: PBQuotaAccountGroupView) -> some View {
-        let headerBase = acct.account.isEmpty ? section.agentName : section.agentName + " · " + acct.account
-        let titleSuffix = acct.lastRecord ? L10n.quotaLastReading() : ""
-        let status = acct.statusText.rendered()
-        let error = acct.errorText.rendered()
-        let hint = acct.usageHint.rendered()
-        let freshness = acct.freshnessText.rendered()
-
+    @ViewBuilder private func accountView(_ acct: PBQuotaAccountGroupView) -> some View {
         if !acct.groups.isEmpty {
+            let error = acct.errorText.rendered()
             ForEach(Array(acct.groups.enumerated()), id: \.offset) { idx, group in
-                let label = group.groupLabel.rendered()
-                let base = label.isEmpty ? headerBase : (acct.account.isEmpty ? label : label + " · " + acct.account)
-                GroupLabel(base + (idx == 0 ? titleSuffix : ""))
-                if idx == 0 && acct.state == .failed && !error.isEmpty {
+                GroupLabel(group.headerText.rendered())
+                if idx == 0 && !error.isEmpty {
                     GroupNote(error, color: DS.red)
                 }
                 GroupCard {
@@ -106,47 +77,41 @@ struct QuotaScreenContent: View {
                 }
             }
         } else {
-            GroupLabel(headerBase + titleSuffix)
-            if acct.state == .failed && !error.isEmpty {
-                GroupNote(error, color: DS.red)
-            }
-            if acct.state == .unsupported || acct.state == .waiting {
-                GroupCard {
-                    QuotaState(
-                        acct.state == .unsupported
-                            ? L10n.quotaQuotaLookupIsNotSupportedYet()
-                            : L10n.quotaQuotaNotAvailableYet(),
-                        [status, hint].filter { !$0.isEmpty }.joined(separator: " ")
-                    )
-                }
-            } else if !status.isEmpty && acct.state != .failed {
-                GroupNote(status, color: acct.state == .ok ? DS.ink2 : DS.orangeInk)
+            GroupLabel(acct.headerText.rendered())
+            GroupCard {
+                QuotaState(acct.emptyTitle.rendered(), acct.emptyDetail.rendered(), isError: acct.emptyIsError)
             }
         }
 
-        if !status.isEmpty && !acct.groups.isEmpty {
-            GroupNote(status, color: DS.orangeInk)
-        }
-        if !freshness.isEmpty && !acct.groups.isEmpty {
+        let freshness = acct.freshnessText.rendered()
+        if !freshness.isEmpty {
             GroupNote(freshness)
+        }
+        let status = acct.statusText.rendered()
+        if !status.isEmpty {
+            GroupNote(status)
         }
     }
 }
 
-/// What a group says instead of windows: not supported, or not heard yet.
+/// What a group says instead of windows: not supported, waiting, or failed.
 private struct QuotaState: View {
     private let title: String
-    private let text: String
+    private let detail: String
+    private let isError: Bool
 
-    init(_ title: String, _ text: String) {
+    init(_ title: String, _ detail: String, isError: Bool) {
         self.title = title
-        self.text = text
+        self.detail = detail
+        self.isError = isError
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.body.weight(.semibold)).ink(DS.ink)
-            Text(text).font(.footnote).ink(DS.ink2)
+            Text(title).font(.body.weight(.semibold)).ink(isError ? DS.red : DS.ink)
+            if !detail.isEmpty {
+                Text(detail).font(.footnote).ink(DS.ink2)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14).padding(.vertical, 10)
@@ -160,13 +125,19 @@ private struct QuotaWindow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let ink = row.tone == .full || row.tone == .warn ? DS.orangeInk : row.tone == .stale ? DS.ink3 : DS.ink2
-        let fill: Color = switch row.tone {
+        let ink: Color = switch row.tone {
+        case .full: DS.red
+        case .warn: DS.orangeInk
         case .stale: DS.ink3
-        case .normal: DS.ink
-        default: DS.orange
+        default: DS.ink2
         }
-        let sub = [row.resetText.rendered(), row.footnote.rendered()].filter { !$0.isEmpty }.joined(separator: " · ")
+        let fill: Color = switch row.tone {
+        case .full: DS.red
+        case .warn: DS.orange
+        case .stale: DS.ink3
+        default: DS.ink
+        }
+        let meta = row.metaText.rendered()
         let head = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: 8))
@@ -187,7 +158,7 @@ private struct QuotaWindow: View {
                 .padding(.top, 6)
                 .accessibilityHidden(true)
             }
-            if !sub.isEmpty { Text(sub).font(.footnote).ink(DS.ink2).padding(.top, 8) }
+            if !meta.isEmpty { Text(meta).font(.footnote).ink(DS.ink2).padding(.top, 8) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 14).padding(.vertical, 10)
