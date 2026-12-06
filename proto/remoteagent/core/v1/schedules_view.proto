@@ -439,6 +439,8 @@ message ScheduleTimingDraftView {
   repeated ScheduleJitterOptionView jitter_options = 21;
   Text jitter_label = 22;
   Text jitter_hint = 23;
+  int64 at_ms = 24;
+  uint64 timing_revision = 25;
 }
 
 message ScheduleProjectOptionView {
@@ -727,6 +729,7 @@ message ScheduleFormUpdateTimingAction {
   bool apply = 19;
   bool reset_draft = 20;
   optional int64 jitter_minutes = 21;
+  optional uint64 expected_revision = 22;
 }
 
 message ScheduleWriteCacheEffect {

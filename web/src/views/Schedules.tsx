@@ -349,11 +349,28 @@ export function TimingSheetView({ draft, formError, onUpdate, onApplied, onClose
   draft: ScheduleTimingDraftView; formError?: string; onUpdate: (patch: TimingUpdatePatch) => void; onApplied?: () => void; onClose: () => void;
 }) {
   const [zoneValid, setZoneValid] = useState(() => isValidZone(draft.zone));
+  const [onceLocal, setOnceLocal] = useState(() =>
+    draft.atMs > 0n && isValidZone(draft.zone)
+      ? formatZonedDatetimeLocal(draft.atMs, draft.zone)
+      : draft.date && draft.time
+        ? `${draft.date}T${draft.time}`
+        : draft.date || "",
+  );
+  const [atDirty, setAtDirty] = useState(false);
   const [untilLocal, setUntilLocal] = useState(() => draft.untilMs > 0n ? formatZonedDatetimeLocal(draft.untilMs, draft.zone) : draft.untilDate ? `${draft.untilDate}T23:59` : "");
   const [untilDirty, setUntilDirty] = useState(false);
   const [waitingApply, setWaitingApply] = useState(false);
+  const [appliedRev, setAppliedRev] = useState<bigint | null>(null);
 
   useEffect(() => { setZoneValid(isValidZone(draft.zone)); }, [draft.zone]);
+  useEffect(() => {
+    if (draft.atMs > 0n && isValidZone(draft.zone)) {
+      setOnceLocal(formatZonedDatetimeLocal(draft.atMs, draft.zone));
+      setAtDirty(false);
+    } else if (draft.date || draft.time) {
+      setOnceLocal(draft.date && draft.time ? `${draft.date}T${draft.time}` : draft.date || "");
+    }
+  }, [draft.atMs, draft.date, draft.time, draft.zone]);
   useEffect(() => {
     if (draft.untilMs > 0n && isValidZone(draft.zone)) {
       setUntilLocal(formatZonedDatetimeLocal(draft.untilMs, draft.zone));
@@ -362,16 +379,17 @@ export function TimingSheetView({ draft, formError, onUpdate, onApplied, onClose
   }, [draft.untilMs, draft.zone]);
   useEffect(() => {
     if (!waitingApply) return;
-    if (draft.timingError) setWaitingApply(false);
-    else if (draft.timingApplied) { setWaitingApply(false); onApplied?.(); }
-  }, [waitingApply, draft.timingApplied, draft.timingError, onApplied]);
+    if (draft.timingError) { setWaitingApply(false); setAppliedRev(null); }
+    else if (draft.timingApplied) { setWaitingApply(false); setAppliedRev(null); onApplied?.(); }
+    else if (appliedRev !== null && draft.timingRevision !== appliedRev) { setWaitingApply(false); setAppliedRev(null); }
+  }, [waitingApply, appliedRev, draft.timingRevision, draft.timingApplied, draft.timingError, onApplied]);
 
   const kind = draft.kind || ScheduleTimingKind.DAILY;
-  const onceValue = draft.date && draft.time ? `${draft.date}T${draft.time}` : draft.date || "";
   const errText = formError || renderText(draft.timingError);
   const changeZone = (nextZone: string) => {
     const ok = isValidZone(nextZone);
     setZoneValid(ok);
+    if (ok && draft.atMs > 0n && !atDirty) { setOnceLocal(formatZonedDatetimeLocal(draft.atMs, nextZone)); }
     const resolvedDate = ok && draft.end === ScheduleTimingEnd.DATE && draft.untilMs > 0n ? formatZonedDate(draft.untilMs, nextZone) : undefined;
     if (resolvedDate) { setUntilLocal(formatZonedDatetimeLocal(draft.untilMs, nextZone)); setUntilDirty(false); }
     onUpdate({ zone: nextZone, ...(resolvedDate ? { untilDate: resolvedDate, untilMs: draft.untilMs } : {}) });
@@ -379,7 +397,18 @@ export function TimingSheetView({ draft, formError, onUpdate, onApplied, onClose
   const apply = () => {
     const validZone = isValidZone(draft.zone);
     setZoneValid(validZone);
-    const atRes = kind === ScheduleTimingKind.ONCE ? resolveZonedWall(draft.date, draft.time, draft.zone) : undefined;
+    let atMs: bigint | undefined;
+    let atDstGap = false;
+    if (kind === ScheduleTimingKind.ONCE) {
+      if (!atDirty && draft.atMs > 0n) {
+        atMs = draft.atMs;
+      } else {
+        const [oDate = "", oTime = ""] = onceLocal.split("T");
+        const atRes = resolveZonedWall(oDate, oTime, draft.zone);
+        atMs = atRes.ms;
+        atDstGap = !!atRes.gap;
+      }
+    }
     let untilMs: bigint | undefined = draft.untilMs > 0n ? draft.untilMs : undefined;
     let untilDstGap = false;
     if (kind !== ScheduleTimingKind.ONCE && draft.end === ScheduleTimingEnd.DATE && (untilDirty || !untilMs)) {
@@ -389,10 +418,12 @@ export function TimingSheetView({ draft, formError, onUpdate, onApplied, onClose
       untilMs = res.ms;
     }
     setWaitingApply(true);
+    setAppliedRev(draft.timingRevision);
     onUpdate({
-      zoneValid: validZone,
-      ...(atRes?.ms !== undefined ? { atMs: atRes.ms } : {}),
-      atDstGap: !!atRes?.gap,
+      expectedRevision: draft.timingRevision,
+      ...(kind !== ScheduleTimingKind.INTERVAL || draft.end === ScheduleTimingEnd.DATE ? { zoneValid: validZone } : {}),
+      ...(atMs !== undefined ? { atMs } : {}),
+      atDstGap,
       ...(untilMs !== undefined ? { untilMs } : {}),
       untilDstGap,
       apply: true,
@@ -412,7 +443,7 @@ export function TimingSheetView({ draft, formError, onUpdate, onApplied, onClose
 
   const selectedJitter = draft.jitterOptions.find((o) => o.selected) ?? draft.jitterOptions[0];
   const timingSnap = JSON.stringify({
-    k: kind, d: draft.date, tm: draft.time, w: draft.weekdays, iv: draft.interval,
+    k: kind, d: draft.date, tm: draft.time, am: String(draft.atMs), ol: onceLocal, w: draft.weekdays, iv: draft.interval,
     u: draft.unit, z: draft.zone, wd: draft.workdays, e: draft.end, ud: draft.untilDate,
     um: String(draft.untilMs), mc: draft.count, jm: String(selectedJitter?.minutes ?? 0n),
   });
@@ -424,7 +455,13 @@ export function TimingSheetView({ draft, formError, onUpdate, onApplied, onClose
       <Segmented className="full" label={t("schedule.frequency")} value={String(kind)} onChange={(v) => onUpdate({ kind: Number(v) as ScheduleTimingKind })} options={kindOptions} />
       <div className="schedule-inputs">
         {kind === ScheduleTimingKind.ONCE && (
-          <label>{t("schedule.date_and_time")}<input type="datetime-local" value={onceValue} onChange={(e) => { const [d = "", tm = ""] = e.target.value.split("T"); onUpdate({ date: d, time: tm }); }} /></label>
+          <label>{t("schedule.date_and_time")}<input type="datetime-local" value={onceLocal} onChange={(e) => {
+            const v = e.target.value;
+            setOnceLocal(v);
+            setAtDirty(true);
+            const [d = "", tm = ""] = v.split("T");
+            onUpdate({ date: d, time: tm });
+          }} /></label>
         )}
         {(kind === ScheduleTimingKind.DAILY || kind === ScheduleTimingKind.WEEKLY) && (
           <label>{t("schedule.time")}<input type="time" value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>

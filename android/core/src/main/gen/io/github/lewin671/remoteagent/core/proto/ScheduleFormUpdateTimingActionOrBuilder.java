@@ -283,4 +283,15 @@ public interface ScheduleFormUpdateTimingActionOrBuilder extends
    * @return The jitterMinutes.
    */
   long getJitterMinutes();
+
+  /**
+   * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+   * @return Whether the expectedRevision field is set.
+   */
+  boolean hasExpectedRevision();
+  /**
+   * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+   * @return The expectedRevision.
+   */
+  long getExpectedRevision();
 }

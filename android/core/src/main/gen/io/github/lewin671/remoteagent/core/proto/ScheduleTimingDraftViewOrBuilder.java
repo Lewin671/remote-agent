@@ -242,4 +242,16 @@ public interface ScheduleTimingDraftViewOrBuilder extends
    * @return The jitterHint.
    */
   io.github.lewin671.remoteagent.core.proto.Text getJitterHint();
+
+  /**
+   * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+   * @return The atMs.
+   */
+  long getAtMs();
+
+  /**
+   * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+   * @return The timingRevision.
+   */
+  long getTimingRevision();
 }

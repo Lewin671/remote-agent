@@ -946,6 +946,40 @@ public  final class ScheduleFormUpdateTimingAction extends
     jitterMinutes_ = 0L;
   }
 
+  public static final int EXPECTED_REVISION_FIELD_NUMBER = 22;
+  private long expectedRevision_;
+  /**
+   * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+   * @return Whether the expectedRevision field is set.
+   */
+  @java.lang.Override
+  public boolean hasExpectedRevision() {
+    return ((bitField0_ & 0x00010000) != 0);
+  }
+  /**
+   * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+   * @return The expectedRevision.
+   */
+  @java.lang.Override
+  public long getExpectedRevision() {
+    return expectedRevision_;
+  }
+  /**
+   * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+   * @param value The expectedRevision to set.
+   */
+  private void setExpectedRevision(long value) {
+    bitField0_ |= 0x00010000;
+    expectedRevision_ = value;
+  }
+  /**
+   * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+   */
+  private void clearExpectedRevision() {
+    bitField0_ = (bitField0_ & ~0x00010000);
+    expectedRevision_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleFormUpdateTimingAction parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2001,6 +2035,42 @@ public  final class ScheduleFormUpdateTimingAction extends
       return this;
     }
 
+    /**
+     * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+     * @return Whether the expectedRevision field is set.
+     */
+    @java.lang.Override
+    public boolean hasExpectedRevision() {
+      return instance.hasExpectedRevision();
+    }
+    /**
+     * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+     * @return The expectedRevision.
+     */
+    @java.lang.Override
+    public long getExpectedRevision() {
+      return instance.getExpectedRevision();
+    }
+    /**
+     * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+     * @param value The expectedRevision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setExpectedRevision(long value) {
+      copyOnWrite();
+      instance.setExpectedRevision(value);
+      return this;
+    }
+    /**
+     * <code>optional uint64 expected_revision = 22 [json_name = "expectedRevision"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearExpectedRevision() {
+      copyOnWrite();
+      instance.clearExpectedRevision();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleFormUpdateTimingAction)
   }
   @java.lang.Override
@@ -2039,13 +2109,14 @@ public  final class ScheduleFormUpdateTimingAction extends
             "apply_",
             "resetDraft_",
             "jitterMinutes_",
+            "expectedRevision_",
           };
           java.lang.String info =
-              "\u0000\u0015\u0000\u0001\u0001\u0015\u0015\u0000\u0001\u0000\u0001\u0208\u0002\u100c" +
+              "\u0000\u0016\u0000\u0001\u0001\u0016\u0016\u0000\u0001\u0000\u0001\u0208\u0002\u100c" +
               "\u0000\u0003\u1208\u0001\u0004\u1208\u0002\u0005\u1208\u0003\u0006\u1007\u0004\u0007" +
               "\u0007\b\'\t\u1208\u0005\n\u100c\u0006\u000b\u100c\u0007\f\u1208\b\r\u1208\t\u000e" +
               "\u1002\n\u000f\u1002\u000b\u0010\u1007\f\u0011\u1007\r\u0012\u1007\u000e\u0013\u0007" +
-              "\u0014\u0007\u0015\u1002\u000f";
+              "\u0014\u0007\u0015\u1002\u000f\u0016\u1003\u0010";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

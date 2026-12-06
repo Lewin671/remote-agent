@@ -1029,6 +1029,58 @@ public  final class ScheduleTimingDraftView extends
     bitField0_ = (bitField0_ & ~0x00000010);
   }
 
+  public static final int AT_MS_FIELD_NUMBER = 24;
+  private long atMs_;
+  /**
+   * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+   * @return The atMs.
+   */
+  @java.lang.Override
+  public long getAtMs() {
+    return atMs_;
+  }
+  /**
+   * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+   * @param value The atMs to set.
+   */
+  private void setAtMs(long value) {
+    
+    atMs_ = value;
+  }
+  /**
+   * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+   */
+  private void clearAtMs() {
+
+    atMs_ = 0L;
+  }
+
+  public static final int TIMING_REVISION_FIELD_NUMBER = 25;
+  private long timingRevision_;
+  /**
+   * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+   * @return The timingRevision.
+   */
+  @java.lang.Override
+  public long getTimingRevision() {
+    return timingRevision_;
+  }
+  /**
+   * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+   * @param value The timingRevision to set.
+   */
+  private void setTimingRevision(long value) {
+    
+    timingRevision_ = value;
+  }
+  /**
+   * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+   */
+  private void clearTimingRevision() {
+
+    timingRevision_ = 0L;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.ScheduleTimingDraftView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -2160,6 +2212,62 @@ public  final class ScheduleTimingDraftView extends
       return this;
     }
 
+    /**
+     * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+     * @return The atMs.
+     */
+    @java.lang.Override
+    public long getAtMs() {
+      return instance.getAtMs();
+    }
+    /**
+     * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+     * @param value The atMs to set.
+     * @return This builder for chaining.
+     */
+    public Builder setAtMs(long value) {
+      copyOnWrite();
+      instance.setAtMs(value);
+      return this;
+    }
+    /**
+     * <code>int64 at_ms = 24 [json_name = "atMs"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearAtMs() {
+      copyOnWrite();
+      instance.clearAtMs();
+      return this;
+    }
+
+    /**
+     * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+     * @return The timingRevision.
+     */
+    @java.lang.Override
+    public long getTimingRevision() {
+      return instance.getTimingRevision();
+    }
+    /**
+     * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+     * @param value The timingRevision to set.
+     * @return This builder for chaining.
+     */
+    public Builder setTimingRevision(long value) {
+      copyOnWrite();
+      instance.setTimingRevision(value);
+      return this;
+    }
+    /**
+     * <code>uint64 timing_revision = 25 [json_name = "timingRevision"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearTimingRevision() {
+      copyOnWrite();
+      instance.clearTimingRevision();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.ScheduleTimingDraftView)
   }
   @java.lang.Override
@@ -2201,13 +2309,15 @@ public  final class ScheduleTimingDraftView extends
             io.github.lewin671.remoteagent.core.proto.ScheduleJitterOptionView.class,
             "jitterLabel_",
             "jitterHint_",
+            "atMs_",
+            "timingRevision_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001\u0017\u0017\u0000\u0002\u0000\u0001\f\u0002\u0007" +
+              "\u0000\u0019\u0000\u0001\u0001\u0019\u0019\u0000\u0002\u0000\u0001\f\u0002\u0007" +
               "\u0003\u1009\u0000\u0004\u0208\u0005\u0208\u0006\u0208\u0007\u0007\b\'\t\u0208\n" +
               "\f\u000b\f\f\u0208\r\u0208\u000e\u0002\u000f\u0007\u0010\u1009\u0001\u0011\u1009" +
               "\u0002\u0012\u0007\u0013\u0007\u0014\u0007\u0015\u001b\u0016\u1009\u0003\u0017\u1009" +
-              "\u0004";
+              "\u0004\u0018\u0002\u0019\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

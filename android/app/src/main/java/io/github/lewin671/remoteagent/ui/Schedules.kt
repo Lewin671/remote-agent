@@ -51,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleStartEffect
+import io.github.lewin671.remoteagent.core.ScheduleZones
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.*
 import io.github.lewin671.remoteagent.core.proto.Event as CoreEvent
@@ -1014,16 +1015,32 @@ internal fun ScheduleTimeSheet(
     var intervalInput by remember { mutableStateOf(draft.interval) }
     var countInput by remember { mutableStateOf(draft.count) }
     var zoneInput by remember { mutableStateOf(draft.zone) }
+    var atDirty by remember(formKey) { mutableStateOf(false) }
+    var untilDirty by remember(formKey) { mutableStateOf(false) }
+    var lastValidOnceDate by remember(formKey) { mutableStateOf("") }
+    var lastValidOnceTime by remember(formKey) { mutableStateOf("") }
+    var lastValidUntilDate by remember(formKey) { mutableStateOf("") }
     var pendingApply by remember { mutableStateOf(false) }
+    var pendingApplyRevision by remember(formKey) { mutableStateOf<Long?>(null) }
     var pickingJitter by remember { mutableStateOf(false) }
 
     LaunchedEffect(draft.interval) { if (!pendingApply && draft.interval != intervalInput) intervalInput = draft.interval }
     LaunchedEffect(draft.count) { if (!pendingApply && draft.count != countInput) countInput = draft.count }
     LaunchedEffect(draft.zone) { if (!pendingApply && draft.zone != zoneInput) zoneInput = draft.zone }
-    LaunchedEffect(pendingApply, draft.timingApplied, draft.timingError) {
+    LaunchedEffect(draft.atMs) { if (draft.atMs > 0L) atDirty = false }
+    LaunchedEffect(pendingApply, draft.timingApplied, draft.timingError, draft.timingRevision) {
         if (!pendingApply) return@LaunchedEffect
-        if (draft.timingError.isCoreTextNotEmpty()) pendingApply = false
-        else if (draft.timingApplied) { pendingApply = false; onAppliedSubmit() }
+        if (draft.timingError.isCoreTextNotEmpty()) {
+            pendingApply = false
+            pendingApplyRevision = null
+        } else if (draft.timingApplied) {
+            pendingApply = false
+            pendingApplyRevision = null
+            onAppliedSubmit()
+        } else if (pendingApplyRevision != null && draft.timingRevision != pendingApplyRevision) {
+            pendingApply = false
+            pendingApplyRevision = null
+        }
     }
     fun update(build: ScheduleFormUpdateTimingAction.Builder.() -> Unit) = onEvent {
         setScheduleFormUpdateTiming(ScheduleFormUpdateTimingAction.newBuilder().setFormKey(formKey).apply(build))
@@ -1031,6 +1048,59 @@ internal fun ScheduleTimeSheet(
     fun pickDate(current: String, picked: (String) -> Unit) {
         val d = runCatching { LocalDate.parse(current) }.getOrElse { LocalDate.now() }
         android.app.DatePickerDialog(context, { _, y, m, day -> picked(LocalDate.of(y, m + 1, day).toString()) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+    }
+
+    val effectiveZone = zoneInput.trim()
+    val formattedOnce = if (!atDirty && draft.atMs > 0L) ScheduleZones.formatDateTime(draft.atMs, effectiveZone) else null
+    LaunchedEffect(formattedOnce) {
+        if (formattedOnce != null) {
+            lastValidOnceDate = formattedOnce.first
+            lastValidOnceTime = formattedOnce.second
+        }
+    }
+    val displayedOnceDate = when {
+        atDirty || draft.atMs <= 0L -> draft.date
+        formattedOnce != null -> formattedOnce.first
+        lastValidOnceDate.isNotEmpty() -> lastValidOnceDate
+        else -> draft.date
+    }
+    val displayedOnceTime = when {
+        draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE -> draft.time
+        atDirty || draft.atMs <= 0L -> draft.time
+        formattedOnce != null -> formattedOnce.second
+        lastValidOnceTime.isNotEmpty() -> lastValidOnceTime
+        else -> draft.time
+    }
+    val formattedUntil = if (!untilDirty && draft.untilMs > 0L) ScheduleZones.formatDate(draft.untilMs, effectiveZone) else null
+    LaunchedEffect(formattedUntil) {
+        if (formattedUntil != null) lastValidUntilDate = formattedUntil
+    }
+    val displayedUntilDate = when {
+        untilDirty || draft.untilMs <= 0L -> draft.untilDate
+        formattedUntil != null -> formattedUntil
+        lastValidUntilDate.isNotEmpty() -> lastValidUntilDate
+        else -> draft.untilDate
+    }
+
+    fun changeZone(nextRaw: String) {
+        zoneInput = nextRaw
+        val nextZone = nextRaw.trim()
+        if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
+            val anchorMs = if (draft.untilMs > 0L) {
+                draft.untilMs
+            } else {
+                ScheduleZones.resolveEndOfDay(displayedUntilDate, draft.zone).ms
+            }
+            val convertedDate = if (anchorMs != null) ScheduleZones.formatDate(anchorMs, nextZone) else null
+            if (convertedDate != null) untilDirty = false
+            update {
+                setZone(nextZone)
+                if (anchorMs != null) setUntilMs(anchorMs)
+                if (convertedDate != null) setUntilDate(convertedDate)
+            }
+        } else {
+            update { setZone(nextZone) }
+        }
     }
 
     val kindSegs = listOf(ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE, ScheduleTimingKind.SCHEDULE_TIMING_KIND_DAILY,
@@ -1051,9 +1121,48 @@ internal fun ScheduleTimeSheet(
     fun applyNow() {
         if (!sheetEnabled) return
         if (draft.afterTurnUnselected) { close(); return }
+        val zone = zoneInput.trim()
+        val zoneValid = ScheduleZones.isValidZone(zone)
+        var resolvedAtMs: Long? = null
+        var atDstGap = false
+        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
+            if (!atDirty && draft.atMs > 0L) {
+                resolvedAtMs = draft.atMs
+            } else {
+                val atRes = ScheduleZones.resolveWall(displayedOnceDate, displayedOnceTime, 0, zone)
+                resolvedAtMs = atRes.ms
+                atDstGap = atRes.gap
+            }
+        }
+        var resolvedUntilMs: Long? = null
+        var untilDstGap = false
+        var resolvedUntilDate: String? = null
+        if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE && draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
+            if (untilDirty || draft.untilMs <= 0L) {
+                val res = ScheduleZones.resolveEndOfDay(displayedUntilDate, zone)
+                untilDstGap = res.gap
+                resolvedUntilMs = res.ms
+            } else {
+                resolvedUntilMs = draft.untilMs
+                if (zoneValid && zone != draft.zone) {
+                    resolvedUntilDate = ScheduleZones.formatDate(draft.untilMs, zone)
+                }
+            }
+        }
         pendingApply = true
+        pendingApplyRevision = draft.timingRevision
         update {
-            setZone(zoneInput.trim()).setApply(true)
+            setExpectedRevision(draft.timingRevision)
+            if (zone != draft.zone) setZone(zone)
+            if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL || draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
+                setZoneValid(zoneValid)
+            }
+            if (resolvedAtMs != null) setAtMs(resolvedAtMs)
+            setAtDstGap(atDstGap)
+            if (resolvedUntilDate != null) setUntilDate(resolvedUntilDate)
+            if (resolvedUntilMs != null) setUntilMs(resolvedUntilMs)
+            setUntilDstGap(untilDstGap)
+            setApply(true)
             if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) setInterval(intervalInput)
             if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_COUNT) setCount(countInput)
         }
@@ -1072,12 +1181,31 @@ internal fun ScheduleTimeSheet(
         } else {
             if (draft.timingError.isCoreTextNotEmpty()) Notice(uiText(draft.timingError), tone = NoticeTone.ERROR)
             if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
-                ScheduleSetting(copy(UiMessages.scheduleAndroidDate()), draft.date, sheetEnabled) { pickDate(draft.date) { d -> update { setDate(d) } } }
+                ScheduleSetting(copy(UiMessages.scheduleAndroidDate()), displayedOnceDate, sheetEnabled) {
+                    pickDate(displayedOnceDate) { d ->
+                        atDirty = true
+                        update {
+                            setDate(d)
+                            if (displayedOnceTime.isNotEmpty()) setTime(displayedOnceTime)
+                        }
+                    }
+                }
             }
             if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) {
-                ScheduleSetting(copy(UiMessages.scheduleTime()), draft.time, sheetEnabled) {
-                    val t = runCatching { LocalTime.parse(draft.time) }.getOrElse { LocalTime.of(8, 0) }
-                    android.app.TimePickerDialog(context, { _, h, m -> update { setTime("%02d:%02d".format(h, m)) } }, t.hour, t.minute, true).show()
+                ScheduleSetting(copy(UiMessages.scheduleTime()), displayedOnceTime, sheetEnabled) {
+                    val t = runCatching { LocalTime.parse(displayedOnceTime) }.getOrElse { LocalTime.of(8, 0) }
+                    android.app.TimePickerDialog(context, { _, h, m ->
+                        val nextTime = "%02d:%02d".format(h, m)
+                        if (draft.kind == ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE) {
+                            atDirty = true
+                            update {
+                                if (displayedOnceDate.isNotEmpty()) setDate(displayedOnceDate)
+                                setTime(nextTime)
+                            }
+                        } else {
+                            update { setTime(nextTime) }
+                        }
+                    }, t.hour, t.minute, true).show()
                 }
             } else {
                 FieldLabel(copy(UiMessages.scheduleAndroidInterval()))
@@ -1123,12 +1251,21 @@ internal fun ScheduleTimeSheet(
                     InputField(countInput, { if (sheetEnabled) { countInput = it; update { setCount(it) } } }, copy(UiMessages.scheduleAndroidAutomaticRunCount()))
                 }
                 if (draft.end == ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE) {
-                    ScheduleSetting(copy(UiMessages.scheduleAndroidEndDate()), draft.untilDate, sheetEnabled) { pickDate(draft.untilDate) { d -> update { setUntilDate(d) } } }
+                    ScheduleSetting(copy(UiMessages.scheduleAndroidEndDate()), displayedUntilDate, sheetEnabled) {
+                        pickDate(displayedUntilDate) { d ->
+                            untilDirty = true
+                            val res = ScheduleZones.resolveEndOfDay(d, effectiveZone)
+                            update {
+                                setUntilDate(d)
+                                setUntilMs(res.ms ?: 0L)
+                            }
+                        }
+                    }
                 }
             }
             if (draft.kind != ScheduleTimingKind.SCHEDULE_TIMING_KIND_INTERVAL) {
                 FieldLabel(copy(UiMessages.scheduleTimeZone()))
-                InputField(zoneInput, { if (sheetEnabled) { zoneInput = it; update { setZone(it.trim()) } } }, copy(UiMessages.scheduleAndroidForExampleAsiaShanghai()))
+                InputField(zoneInput, { if (sheetEnabled) changeZone(it) }, copy(UiMessages.scheduleAndroidForExampleAsiaShanghai()))
             } else if (draft.showIntervalHint && draft.intervalHint.isCoreTextNotEmpty()) {
                 Hint(uiText(draft.intervalHint))
             }

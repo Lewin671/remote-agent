@@ -3220,6 +3220,8 @@ type ScheduleTimingDraftView struct {
 	JitterOptions       []*ScheduleJitterOptionView `protobuf:"bytes,21,rep,name=jitter_options,json=jitterOptions,proto3" json:"jitter_options,omitempty"`
 	JitterLabel         *Text                       `protobuf:"bytes,22,opt,name=jitter_label,json=jitterLabel,proto3" json:"jitter_label,omitempty"`
 	JitterHint          *Text                       `protobuf:"bytes,23,opt,name=jitter_hint,json=jitterHint,proto3" json:"jitter_hint,omitempty"`
+	AtMs                int64                       `protobuf:"varint,24,opt,name=at_ms,json=atMs,proto3" json:"at_ms,omitempty"`
+	TimingRevision      uint64                      `protobuf:"varint,25,opt,name=timing_revision,json=timingRevision,proto3" json:"timing_revision,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -3413,6 +3415,20 @@ func (x *ScheduleTimingDraftView) GetJitterHint() *Text {
 		return x.JitterHint
 	}
 	return nil
+}
+
+func (x *ScheduleTimingDraftView) GetAtMs() int64 {
+	if x != nil {
+		return x.AtMs
+	}
+	return 0
+}
+
+func (x *ScheduleTimingDraftView) GetTimingRevision() uint64 {
+	if x != nil {
+		return x.TimingRevision
+	}
+	return 0
 }
 
 type ScheduleProjectOptionView struct {
@@ -5869,30 +5885,31 @@ func (x *ScheduleFormSelectModelAction) GetMode() v1.ApprovalMode {
 }
 
 type ScheduleFormUpdateTimingAction struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	FormKey         string                 `protobuf:"bytes,1,opt,name=form_key,json=formKey,proto3" json:"form_key,omitempty"`
-	Kind            *ScheduleTimingKind    `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.ScheduleTimingKind,oneof" json:"kind,omitempty"`
-	Date            *string                `protobuf:"bytes,3,opt,name=date,proto3,oneof" json:"date,omitempty"`
-	Time            *string                `protobuf:"bytes,4,opt,name=time,proto3,oneof" json:"time,omitempty"`
-	Zone            *string                `protobuf:"bytes,5,opt,name=zone,proto3,oneof" json:"zone,omitempty"`
-	Workdays        *bool                  `protobuf:"varint,6,opt,name=workdays,proto3,oneof" json:"workdays,omitempty"`
-	ReplaceWeekdays bool                   `protobuf:"varint,7,opt,name=replace_weekdays,json=replaceWeekdays,proto3" json:"replace_weekdays,omitempty"`
-	Weekdays        []int32                `protobuf:"varint,8,rep,packed,name=weekdays,proto3" json:"weekdays,omitempty"`
-	Interval        *string                `protobuf:"bytes,9,opt,name=interval,proto3,oneof" json:"interval,omitempty"`
-	Unit            *ScheduleIntervalUnit  `protobuf:"varint,10,opt,name=unit,proto3,enum=remoteagent.core.v1.ScheduleIntervalUnit,oneof" json:"unit,omitempty"`
-	End             *ScheduleTimingEnd     `protobuf:"varint,11,opt,name=end,proto3,enum=remoteagent.core.v1.ScheduleTimingEnd,oneof" json:"end,omitempty"`
-	Count           *string                `protobuf:"bytes,12,opt,name=count,proto3,oneof" json:"count,omitempty"`
-	UntilDate       *string                `protobuf:"bytes,13,opt,name=until_date,json=untilDate,proto3,oneof" json:"until_date,omitempty"`
-	UntilMs         *int64                 `protobuf:"varint,14,opt,name=until_ms,json=untilMs,proto3,oneof" json:"until_ms,omitempty"`
-	AtMs            *int64                 `protobuf:"varint,15,opt,name=at_ms,json=atMs,proto3,oneof" json:"at_ms,omitempty"`
-	ZoneValid       *bool                  `protobuf:"varint,16,opt,name=zone_valid,json=zoneValid,proto3,oneof" json:"zone_valid,omitempty"`
-	AtDstGap        *bool                  `protobuf:"varint,17,opt,name=at_dst_gap,json=atDstGap,proto3,oneof" json:"at_dst_gap,omitempty"`
-	UntilDstGap     *bool                  `protobuf:"varint,18,opt,name=until_dst_gap,json=untilDstGap,proto3,oneof" json:"until_dst_gap,omitempty"`
-	Apply           bool                   `protobuf:"varint,19,opt,name=apply,proto3" json:"apply,omitempty"`
-	ResetDraft      bool                   `protobuf:"varint,20,opt,name=reset_draft,json=resetDraft,proto3" json:"reset_draft,omitempty"`
-	JitterMinutes   *int64                 `protobuf:"varint,21,opt,name=jitter_minutes,json=jitterMinutes,proto3,oneof" json:"jitter_minutes,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	FormKey          string                 `protobuf:"bytes,1,opt,name=form_key,json=formKey,proto3" json:"form_key,omitempty"`
+	Kind             *ScheduleTimingKind    `protobuf:"varint,2,opt,name=kind,proto3,enum=remoteagent.core.v1.ScheduleTimingKind,oneof" json:"kind,omitempty"`
+	Date             *string                `protobuf:"bytes,3,opt,name=date,proto3,oneof" json:"date,omitempty"`
+	Time             *string                `protobuf:"bytes,4,opt,name=time,proto3,oneof" json:"time,omitempty"`
+	Zone             *string                `protobuf:"bytes,5,opt,name=zone,proto3,oneof" json:"zone,omitempty"`
+	Workdays         *bool                  `protobuf:"varint,6,opt,name=workdays,proto3,oneof" json:"workdays,omitempty"`
+	ReplaceWeekdays  bool                   `protobuf:"varint,7,opt,name=replace_weekdays,json=replaceWeekdays,proto3" json:"replace_weekdays,omitempty"`
+	Weekdays         []int32                `protobuf:"varint,8,rep,packed,name=weekdays,proto3" json:"weekdays,omitempty"`
+	Interval         *string                `protobuf:"bytes,9,opt,name=interval,proto3,oneof" json:"interval,omitempty"`
+	Unit             *ScheduleIntervalUnit  `protobuf:"varint,10,opt,name=unit,proto3,enum=remoteagent.core.v1.ScheduleIntervalUnit,oneof" json:"unit,omitempty"`
+	End              *ScheduleTimingEnd     `protobuf:"varint,11,opt,name=end,proto3,enum=remoteagent.core.v1.ScheduleTimingEnd,oneof" json:"end,omitempty"`
+	Count            *string                `protobuf:"bytes,12,opt,name=count,proto3,oneof" json:"count,omitempty"`
+	UntilDate        *string                `protobuf:"bytes,13,opt,name=until_date,json=untilDate,proto3,oneof" json:"until_date,omitempty"`
+	UntilMs          *int64                 `protobuf:"varint,14,opt,name=until_ms,json=untilMs,proto3,oneof" json:"until_ms,omitempty"`
+	AtMs             *int64                 `protobuf:"varint,15,opt,name=at_ms,json=atMs,proto3,oneof" json:"at_ms,omitempty"`
+	ZoneValid        *bool                  `protobuf:"varint,16,opt,name=zone_valid,json=zoneValid,proto3,oneof" json:"zone_valid,omitempty"`
+	AtDstGap         *bool                  `protobuf:"varint,17,opt,name=at_dst_gap,json=atDstGap,proto3,oneof" json:"at_dst_gap,omitempty"`
+	UntilDstGap      *bool                  `protobuf:"varint,18,opt,name=until_dst_gap,json=untilDstGap,proto3,oneof" json:"until_dst_gap,omitempty"`
+	Apply            bool                   `protobuf:"varint,19,opt,name=apply,proto3" json:"apply,omitempty"`
+	ResetDraft       bool                   `protobuf:"varint,20,opt,name=reset_draft,json=resetDraft,proto3" json:"reset_draft,omitempty"`
+	JitterMinutes    *int64                 `protobuf:"varint,21,opt,name=jitter_minutes,json=jitterMinutes,proto3,oneof" json:"jitter_minutes,omitempty"`
+	ExpectedRevision *uint64                `protobuf:"varint,22,opt,name=expected_revision,json=expectedRevision,proto3,oneof" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ScheduleFormUpdateTimingAction) Reset() {
@@ -6068,6 +6085,13 @@ func (x *ScheduleFormUpdateTimingAction) GetResetDraft() bool {
 func (x *ScheduleFormUpdateTimingAction) GetJitterMinutes() int64 {
 	if x != nil && x.JitterMinutes != nil {
 		return *x.JitterMinutes
+	}
+	return 0
+}
+
+func (x *ScheduleFormUpdateTimingAction) GetExpectedRevision() uint64 {
+	if x != nil && x.ExpectedRevision != nil {
+		return *x.ExpectedRevision
 	}
 	return 0
 }
@@ -6429,7 +6453,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x18ScheduleJitterOptionView\x12\x18\n" +
 	"\aminutes\x18\x01 \x01(\x03R\aminutes\x12/\n" +
 	"\x05label\x18\x02 \x01(\v2\x19.remoteagent.core.v1.TextR\x05label\x12\x1a\n" +
-	"\bselected\x18\x03 \x01(\bR\bselected\"\x9a\b\n" +
+	"\bselected\x18\x03 \x01(\bR\bselected\"\xd8\b\n" +
 	"\x17ScheduleTimingDraftView\x12;\n" +
 	"\x04kind\x18\x01 \x01(\x0e2'.remoteagent.core.v1.ScheduleTimingKindR\x04kind\x122\n" +
 	"\x15after_turn_unselected\x18\x02 \x01(\bR\x13afterTurnUnselected\x12A\n" +
@@ -6457,7 +6481,9 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x0ejitter_options\x18\x15 \x03(\v2-.remoteagent.core.v1.ScheduleJitterOptionViewR\rjitterOptions\x12<\n" +
 	"\fjitter_label\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\vjitterLabel\x12:\n" +
 	"\vjitter_hint\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\n" +
-	"jitterHint\"\xa6\x01\n" +
+	"jitterHint\x12\x13\n" +
+	"\x05at_ms\x18\x18 \x01(\x03R\x04atMs\x12'\n" +
+	"\x0ftiming_revision\x18\x19 \x01(\x04R\x0etimingRevision\"\xa6\x01\n" +
 	"\x19ScheduleProjectOptionView\x12\x1f\n" +
 	"\vproject_key\x18\x01 \x01(\tR\n" +
 	"projectKey\x12-\n" +
@@ -6688,7 +6714,7 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x16\n" +
 	"\x06effort\x18\x03 \x01(\tR\x06effort\x125\n" +
 	"\x04mode\x18\x04 \x01(\x0e2\x1c.remoteagent.v1.ApprovalModeH\x00R\x04mode\x88\x01\x01B\a\n" +
-	"\x05_mode\"\xe2\a\n" +
+	"\x05_mode\"\xaa\b\n" +
 	"\x1eScheduleFormUpdateTimingAction\x12\x19\n" +
 	"\bform_key\x18\x01 \x01(\tR\aformKey\x12@\n" +
 	"\x04kind\x18\x02 \x01(\x0e2'.remoteagent.core.v1.ScheduleTimingKindH\x00R\x04kind\x88\x01\x01\x12\x17\n" +
@@ -6716,7 +6742,8 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\x05apply\x18\x13 \x01(\bR\x05apply\x12\x1f\n" +
 	"\vreset_draft\x18\x14 \x01(\bR\n" +
 	"resetDraft\x12*\n" +
-	"\x0ejitter_minutes\x18\x15 \x01(\x03H\x0fR\rjitterMinutes\x88\x01\x01B\a\n" +
+	"\x0ejitter_minutes\x18\x15 \x01(\x03H\x0fR\rjitterMinutes\x88\x01\x01\x120\n" +
+	"\x11expected_revision\x18\x16 \x01(\x04H\x10R\x10expectedRevision\x88\x01\x01B\a\n" +
 	"\x05_kindB\a\n" +
 	"\x05_dateB\a\n" +
 	"\x05_timeB\a\n" +
@@ -6732,7 +6759,8 @@ const file_remoteagent_core_v1_schedules_view_proto_rawDesc = "" +
 	"\v_zone_validB\r\n" +
 	"\v_at_dst_gapB\x10\n" +
 	"\x0e_until_dst_gapB\x11\n" +
-	"\x0f_jitter_minutes\"\x80\x01\n" +
+	"\x0f_jitter_minutesB\x14\n" +
+	"\x12_expected_revision\"\x80\x01\n" +
 	"\x18ScheduleWriteCacheEffect\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x02 \x01(\tR\tmachineId\x12\x12\n" +

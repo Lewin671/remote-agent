@@ -35,6 +35,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 			strings.HasPrefix(imp, "database/") ||
 			imp == "plugin" ||
 			imp == "testing" ||
+			imp == "time/tzdata" ||
 			imp == "log" ||
 			strings.HasPrefix(imp, "log/") ||
 			strings.HasPrefix(imp, "runtime/") ||
@@ -50,7 +51,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 	// Direct imports forbidden in non-test clientcore/** (excluding the thin
 	// cmd/corewasm JS bridge) and shared/** packages.
 	directForbidden := map[string]bool{
-		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true,
+		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true, "time/tzdata": true,
 		"net": true, "regexp": true, "context": true, "reflect": true,
 		"sync": true, "sync/atomic": true, "unsafe": true,
 		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
@@ -151,14 +152,10 @@ func TestCoreWasmDependencies(t *testing.T) {
 					}
 				}
 				if isNeverInCoreClosure(imp) {
-					// Go 1.26 crypto/internal/fips140/check (native) or time/tzdata may be checked below;
-					// corebind/schedule gateways must never pull forbidden networking/DB/logging packages.
-					if !(allowNativeCorebind && pkg == "time/tzdata" && imp == "syscall") {
-						t.Errorf("%s dependency %s imports forbidden package %s", label, pkg, imp)
-					}
+					t.Errorf("%s dependency %s imports forbidden package %s", label, pkg, imp)
 				}
 				if isCoreSansIOPkg(pkg) {
-					if (imp == "time" || (allowNativeCorebind && imp == "time/tzdata")) && timeGateways[pkg] {
+					if imp == "time" && timeGateways[pkg] {
 						continue
 					}
 					if imp == "sync" && syncGateways[pkg] {
@@ -204,7 +201,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 				if flateGateways[s.pkg] && imp == "compress/flate" {
 					continue
 				}
-				if timeGateways[s.pkg] && (imp == "time" || (allowNativeCorebind && imp == "time/tzdata")) {
+				if timeGateways[s.pkg] && imp == "time" {
 					continue
 				}
 				if allowNativeCorebind && ecdhGateways[s.pkg] && imp == "crypto/ecdh" {
@@ -238,6 +235,12 @@ func TestCoreWasmDependencies(t *testing.T) {
 	t.Run("native", func(t *testing.T) {
 		checkClosure(t, "core native", nil, []string{"./corebind", "./app", "./sync", "./transport", "./security", "./screens", "./domain/...", "./text"}, true)
 	})
+	t.Run("android", func(t *testing.T) {
+		checkClosure(t, "core android", []string{"GOOS=android", "GOARCH=arm64", "CGO_ENABLED=0"}, []string{"./corebind"}, true)
+	})
+	t.Run("ios", func(t *testing.T) {
+		checkClosure(t, "core ios", []string{"GOOS=ios", "GOARCH=arm64", "CGO_ENABLED=0"}, []string{"./corebind"}, true)
+	})
 }
 
 // checkSansIOFile checks a single non-test Go AST from clientcore/ or shared/
@@ -245,7 +248,7 @@ func TestCoreWasmDependencies(t *testing.T) {
 func checkSansIOFile(slash string, f *ast.File) []string {
 	const coreModule = "github.com/Lewin671/remote-agent/"
 	forbidden := map[string]bool{
-		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true,
+		"os": true, "os/exec": true, "path/filepath": true, "syscall": true, "time": true, "time/tzdata": true,
 		"net": true, "regexp": true, "context": true, "reflect": true,
 		"sync": true, "sync/atomic": true, "unsafe": true,
 		"crypto/rand": true, "crypto/ecdh": true, "crypto/hpke": true,
@@ -288,7 +291,6 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 			errs = append(errs, slash+" uses forbidden dot-import for "+strconv.Quote(imp))
 		}
 		allowedGateway := (imp == "time" && strings.HasPrefix(slash, "../domain/schedule/")) ||
-			(imp == "time/tzdata" && slash == "../domain/schedule/zone_load_native.go") ||
 			imp == "crypto/ecdh" && slash == "../corebind/crypto.go" ||
 			imp == "sync" && slash == "../corebind/core.go"
 		if !allowedGateway && (forbidden[imp] ||
@@ -334,9 +336,6 @@ func checkSansIOFile(slash string, f *ast.File) []string {
 		case *ast.SelectorExpr:
 			if x, ok := node.X.(*ast.Ident); ok {
 				imp := names[x.Name]
-				if imp == "time" && node.Sel.Name == "LoadLocation" && slash == "../domain/schedule/zone_load_native.go" {
-					break
-				}
 				for _, bad := range disallowedCalls[imp] {
 					if node.Sel.Name == bad {
 						reason := disallowedReasons[imp]
@@ -487,10 +486,16 @@ func TestSansIOGuardrailRejectsViolations(t *testing.T) {
 			wantSub: "forbidden package \"github.com/pion/webrtc/v4\"",
 		},
 		{
-			name:    "time_load_location_outside_gateway",
-			slash:   "../domain/schedule/bad.go",
+			name:    "time_load_location_forbidden",
+			slash:   "../domain/schedule/zone_load_native.go",
 			src:     "package p\nimport \"time\"\nfunc f() { _, _ = time.LoadLocation(\"UTC\") }\n",
 			wantSub: "time.LoadLocation",
+		},
+		{
+			name:    "time_tzdata_forbidden",
+			slash:   "../domain/schedule/zone_load_native.go",
+			src:     "package p\nimport _ \"time/tzdata\"\n",
+			wantSub: "forbidden package \"time/tzdata\"",
 		},
 		{
 			name:    "chan_receive_expr",

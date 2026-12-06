@@ -316,6 +316,133 @@ class ScheduleComponentsTest {
         assertTrue(updates.any { it.apply })
     }
 
+    @Test fun timingSheetDelegatesDstGapFoldAndCrossZoneConversionToShell() {
+        var draft by mutableStateOf(
+            ScheduleTimingDraftView.newBuilder()
+                .setKind(ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE)
+                .setDate("2026-03-08")
+                .setTime("02:30")
+                .setZone("America/New_York")
+                .setTimingDoneEnabled(true)
+                .build(),
+        )
+        val updates = mutableListOf<ScheduleFormUpdateTimingAction>()
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                ScheduleTimeSheet(
+                    draft = draft,
+                    formKey = "f-dst",
+                    enabled = true,
+                    submitOnApply = false,
+                    onEvent = { block ->
+                        val ev = ScheduleEvent.newBuilder().apply(block).build()
+                        if (!ev.hasScheduleFormUpdateTiming()) return@ScheduleTimeSheet
+                        updates += ev.scheduleFormUpdateTiming
+                    },
+                )
+            }
+        }
+        // Spring-forward DST gap sends zoneValid=true, atDstGap=true, no atMs.
+        ui.onNodeWithText("完成").performClick()
+        ui.runOnIdle {
+            val gapAct = updates.last()
+            assertTrue(gapAct.apply && gapAct.hasZoneValid() && gapAct.zoneValid)
+            assertTrue(gapAct.hasAtDstGap() && gapAct.atDstGap)
+            assertFalse(gapAct.hasAtMs())
+        }
+
+        // Fall-back DST fold sends earliest occurrence atMs and atDstGap=false.
+        ui.runOnIdle {
+            draft = draft.toBuilder().setDate("2026-11-01").setTime("01:30").build()
+        }
+        ui.onNodeWithText("完成").performClick()
+        ui.runOnIdle {
+            val foldAct = updates.last()
+            assertTrue(foldAct.apply && foldAct.zoneValid && !foldAct.atDstGap)
+            assertEquals(java.time.Instant.parse("2026-11-01T05:30:00Z").toEpochMilli(), foldAct.atMs)
+        }
+
+        // Cross-zone cutoff switch preserves absolute untilMs and converts untilDate.
+        val shanghaiCutoff = java.time.Instant.parse("2027-10-30T00:15:29Z").toEpochMilli()
+        ui.runOnIdle {
+            draft = ScheduleTimingDraftView.newBuilder()
+                .setKind(ScheduleTimingKind.SCHEDULE_TIMING_KIND_DAILY)
+                .setTime("08:00")
+                .setZone("Asia/Shanghai")
+                .setEnd(ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE)
+                .setUntilDate("2027-10-30")
+                .setUntilMs(shanghaiCutoff)
+                .setTimingDoneEnabled(true)
+                .build()
+        }
+        ui.onNode(hasSetTextAction()).performTextReplacement("America/Los_Angeles")
+        ui.runOnIdle {
+            val zoneAct = updates.last()
+            assertEquals("America/Los_Angeles", zoneAct.zone)
+            assertEquals(shanghaiCutoff, zoneAct.untilMs)
+            assertEquals("2027-10-29", zoneAct.untilDate)
+        }
+    }
+
+    @Test fun timingSheetFormatsAtMsAcrossDstKeepsLastValidDateOnInvalidZoneAndSendsRevision() {
+        val summerAtMs = java.time.Instant.parse("2027-07-01T16:00:00Z").toEpochMilli() // 09:00 PDT
+        var draft by mutableStateOf(
+            ScheduleTimingDraftView.newBuilder()
+                .setKind(ScheduleTimingKind.SCHEDULE_TIMING_KIND_ONCE)
+                .setDate("")
+                .setTime("")
+                .setAtMs(summerAtMs)
+                .setZone("America/Los_Angeles")
+                .setTimingRevision(9L)
+                .setTimingDoneEnabled(true)
+                .build(),
+        )
+        val updates = mutableListOf<ScheduleFormUpdateTimingAction>()
+        ui.setContent {
+            RaTheme(ThemeMode.LIGHT) {
+                ScheduleTimeSheet(
+                    draft = draft,
+                    formKey = "f-atms",
+                    enabled = true,
+                    submitOnApply = false,
+                    onEvent = { block ->
+                        val ev = ScheduleEvent.newBuilder().apply(block).build()
+                        if (!ev.hasScheduleFormUpdateTiming()) return@ScheduleTimeSheet
+                        updates += ev.scheduleFormUpdateTiming
+                    },
+                )
+            }
+        }
+        // Displays 2027-07-01 and 09:00 (PDT), not 08:00 (PST), and preserves atMs + expectedRevision on Done.
+        ui.onNodeWithText("2027-07-01", substring = true).assertExists()
+        ui.onNodeWithText("09:00", substring = true).assertExists()
+        ui.onNodeWithText("完成").performClick()
+        ui.runOnIdle {
+            val act = updates.last()
+            assertTrue(act.apply && act.hasExpectedRevision() && act.expectedRevision == 9L)
+            assertEquals(summerAtMs, act.atMs)
+            assertFalse(act.atDstGap)
+        }
+
+        // Cross-zone until_ms with empty draft.untilDate displays LA date 2027-10-10 and retains it while typing invalid zone.
+        val laUntilMs = java.time.Instant.parse("2027-10-11T06:59:59Z").toEpochMilli()
+        ui.runOnIdle {
+            draft = ScheduleTimingDraftView.newBuilder()
+                .setKind(ScheduleTimingKind.SCHEDULE_TIMING_KIND_DAILY)
+                .setTime("08:00")
+                .setZone("America/Los_Angeles")
+                .setEnd(ScheduleTimingEnd.SCHEDULE_TIMING_END_DATE)
+                .setUntilDate("")
+                .setUntilMs(laUntilMs)
+                .setTimingRevision(10L)
+                .setTimingDoneEnabled(true)
+                .build()
+        }
+        ui.onNodeWithText("2027-10-10", substring = true).assertExists()
+        ui.onNode(hasSetTextAction()).performTextReplacement("America/Los_An")
+        ui.onNodeWithText("2027-10-10", substring = true).assertExists()
+    }
+
     @Test fun descriptionFoldsInPlaceAndEditorConfirmsDiscard() {
         val long = (1..12).joinToString("\n") { "第 $it 行，检查项目并报告结果。" }
         ui.setContent { RaTheme(ThemeMode.LIGHT) { ScheduleDescription(long) } }

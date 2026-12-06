@@ -11,6 +11,7 @@ import {
   ScheduleCacheLoadedEventSchema,
   ScheduleFormMode,
   ScheduleOperationKind,
+  ScheduleTimingDraftViewSchema,
   ScheduleTimingKind,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
@@ -526,6 +527,38 @@ it.each(["at", "cutoff"])("rejects a DST gap and saves the first repeated time f
   await click(message("common.done"));
   const savedTrigger = JSON.parse(new TextDecoder().decode(scheduleCalls(r, "update")[0].kind.value.specJson)).trigger;
   expect(savedTrigger[field === "at" ? "at" : "until"]).toBe("2027-10-31T00:30:00Z");
+});
+
+it("formats a summer PDT one-shot task via draft.atMs and sends expectedRevision on apply", async () => {
+  const summerAt = "2027-07-01T16:00:00Z"; // 09:00 PDT (-07:00), NOT 08:00 PST (-08:00)
+  const summerAtMs = BigInt(Date.parse(summerAt));
+  const patches: Array<Record<string, unknown>> = [];
+  const draft = create(ScheduleTimingDraftViewSchema, {
+    kind: ScheduleTimingKind.ONCE,
+    date: "",
+    time: "",
+    atMs: summerAtMs,
+    zone: "America/Los_Angeles",
+    timingDoneEnabled: true,
+    timingRevision: 7n,
+  });
+  await mount(
+    <TimingSheetView
+      draft={draft}
+      onUpdate={(patch) => patches.push(patch as Record<string, unknown>)}
+      onClose={() => {}}
+    />,
+  );
+  const local = host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  expect(local.value).toBe("2027-07-01T09:00");
+  await click(message("common.done"));
+  expect(patches.at(-1)).toMatchObject({
+    expectedRevision: 7n,
+    zoneValid: true,
+    atMs: summerAtMs,
+    atDstGap: false,
+    apply: true,
+  });
 });
 
 it("creates with the new computer's displayed defaults after switching without editing", async () => {

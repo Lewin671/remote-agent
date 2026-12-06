@@ -79,6 +79,7 @@ type ScheduleFormState struct {
 	NotifyOnFinish    bool
 	Trigger           schedule.Trigger
 	Timing            schedule.TimingDraft
+	TimingRevision    uint64
 	TimingError       *corev1.Text
 	TimingApplied     bool
 	BaseTask          *schedule.Task
@@ -1303,7 +1304,7 @@ func BuildScheduleDetail(st *State, machineID, taskID string, earlierLimit int) 
 	}
 }
 
-func buildTimingDraftView(d schedule.TimingDraft, errTxt *corev1.Text, applied bool) *corev1.ScheduleTimingDraftView {
+func buildTimingDraftView(d schedule.TimingDraft, revision uint64, errTxt *corev1.Text, applied bool) *corev1.ScheduleTimingDraftView {
 	var afterHint, intervalHint *corev1.Text
 	if d.AfterTurnUnselected && d.Original != nil {
 		afterHint = text.Msg(text.KeyScheduleAndroidCurrentlyValue1FinishingDirectlyPreservesTheOriginalRuleChooseA,
@@ -1368,6 +1369,8 @@ func buildTimingDraftView(d schedule.TimingDraft, errTxt *corev1.Text, applied b
 		JitterOptions:       jitterOptions,
 		JitterLabel:         jitterLabel,
 		JitterHint:          jitterHint,
+		AtMs:                d.AtMs,
+		TimingRevision:      revision,
 	}
 }
 
@@ -1816,7 +1819,7 @@ func BuildScheduleForm(st *State, formKey string) *corev1.ScheduleFormViewModel 
 		AutoTitle:                 autoTitle,
 		NotifyOnFinish:            form.NotifyOnFinish,
 		TimingSummary:             schedule.TimingText(form.Trigger, bounds),
-		Timing:                    buildTimingDraftView(form.Timing, form.TimingError, form.TimingApplied),
+		Timing:                    buildTimingDraftView(form.Timing, form.TimingRevision, form.TimingError, form.TimingApplied),
 		ProjectName:               projectNameTxt,
 		ProjectShortPath:          projectShortPath,
 		HasProject:                form.ProjectKey != "",

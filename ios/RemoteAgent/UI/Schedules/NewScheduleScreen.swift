@@ -77,12 +77,12 @@ struct NewScheduleScreen: View {
             let targetKey = context.core.scheduleForm.formKey
             let fallbackMachine = context.core.scheduleForm.machineID.isEmpty ? (context.core.scheduleForm.machineChoices.first?.machineID ?? "") : ""
             let message = HomeLaunch.value("-scheduleMessage"), name = HomeLaunch.value("-scheduleName")
-            let atTiming: (date: String, time: String, zone: String)? = HomeLaunch.value("-scheduleAt").flatMap { raw in
+            let atTiming: (date: String, time: String, zone: String, ms: Int64)? = HomeLaunch.value("-scheduleAt").flatMap { raw in
                 guard let parsed = ISO8601DateFormatter().date(from: raw) else { return nil }
                 let tz = TimeZone.current, df = DateFormatter(), tf = DateFormatter()
                 df.locale = Locale(identifier: "en_US_POSIX"); df.timeZone = tz; df.dateFormat = "yyyy-MM-dd"
                 tf.locale = Locale(identifier: "en_US_POSIX"); tf.timeZone = tz; tf.dateFormat = "HH:mm"
-                return (df.string(from: parsed), tf.string(from: parsed), tz.identifier)
+                return (df.string(from: parsed), tf.string(from: parsed), tz.identifier, Int64((parsed.timeIntervalSince1970 * 1000).rounded()))
             }
             let host = context.coreHost
             Task {
@@ -91,7 +91,12 @@ struct NewScheduleScreen: View {
                 if let name { await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSetTitle = .with { $0.formKey = targetKey; $0.value = name } } }
                 if let atTiming {
                     await host.dispatch { @Sendable ev in
-                        ev.schedules.scheduleFormUpdateTiming = .with { $0.formKey = targetKey; $0.kind = .once; $0.date = atTiming.date; $0.time = atTiming.time; $0.zone = atTiming.zone; $0.apply = true }
+                        ev.schedules.scheduleFormUpdateTiming = .with {
+                            $0.formKey = targetKey; $0.kind = .once
+                            $0.date = atTiming.date; $0.time = atTiming.time; $0.zone = atTiming.zone
+                            $0.zoneValid = true; $0.atMs = atTiming.ms; $0.atDstGap = false
+                            $0.apply = true
+                        }
                     }
                 }
                 await host.dispatch { @Sendable ev in ev.schedules.scheduleFormSubmit = .with { $0.formKey = targetKey; $0.value = true } }

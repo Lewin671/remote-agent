@@ -48,6 +48,8 @@ type TimingDraft struct {
 	AfterTurnUnselected bool
 	Date                string // YYYY-MM-DD
 	Time                string // HH:MM
+	AtMs                int64
+	AtEdited            bool
 	Zone                string // IANA zone ID
 	Workdays            bool
 	Weekdays            []int // 1..7
@@ -60,6 +62,8 @@ type TimingDraft struct {
 	UntilEdited         bool
 	JitterMinutes       int64
 	Original            *Trigger
+	InitialAtMs         int64
+	InitialZone         string
 	InitialEnd          TimingEnd
 	InitialCount        string
 	InitialUntilDate    string
@@ -103,15 +107,27 @@ func formatYMD(yr, mo, day int) string {
 	return y + "-" + twoDigits(mo) + "-" + twoDigits(day)
 }
 
-func civilDateStr(ms int64, zone string, bounds CalendarBounds) (dateStr, timeStr string) {
+// utcCivilDateStr formats ms as (YYYY-MM-DD, HH:MM) only when zone is UTC/GMT.
+// Non-UTC civil formatting is performed by the host shell using its platform timezone database.
+func utcCivilDateStr(ms int64, zone string) (dateStr, timeStr string, ok bool) {
+	if ms <= 0 || zone == "" || zone == zoneLocal {
+		return "", "", false
+	}
+	canon := CanonicalZone(zone)
+	if canon != zoneEtcUTC && canon != zoneEtcGMT {
+		return "", "", false
+	}
+	t := time.UnixMilli(ms).UTC()
+	return t.Format("2006-01-02"), t.Format("15:04"), true
+}
+
+// defaultCivilDateStr formats a suggested default date for brand-new drafts (no trigger instant).
+func defaultCivilDateStr(ms int64, zone string, bounds CalendarBounds) (dateStr, timeStr string) {
 	if ms <= 0 {
 		return "", ""
 	}
-	if zone != "" && zone != "Local" {
-		if loc, err := loadIANALocation(zone); err == nil && loc != nil {
-			t := time.UnixMilli(ms).In(loc)
-			return t.Format("2006-01-02"), t.Format("15:04")
-		}
+	if ds, ts, ok := utcCivilDateStr(ms, zone); ok {
+		return ds, ts
 	}
 	yr, mo, day, _, hr, min := lists.CivilFromUnixMs(ms, bounds.EffectiveOffsetMinutes())
 	return formatYMD(yr, mo, day), twoDigits(hr) + ":" + twoDigits(min)
@@ -153,11 +169,11 @@ func NewTimingDraft(nowMs int64, localZone string, bounds CalendarBounds) Timing
 	if nowMs == 0 {
 		tomorrowMs = bounds.Cal.NowMs + 86_400_000
 	}
-	dateStr, _ := civilDateStr(tomorrowMs, z, bounds)
+	dateStr, _ := defaultCivilDateStr(tomorrowMs, z, bounds)
 	if dateStr == "" {
 		dateStr = "2026-01-02"
 	}
-	untilDateStr, _ := civilDateStr(tomorrowMs+29*86_400_000, z, bounds)
+	untilDateStr, _ := defaultCivilDateStr(tomorrowMs+29*86_400_000, z, bounds)
 	if untilDateStr == "" {
 		untilDateStr = dateStr
 	}
@@ -190,10 +206,18 @@ func TimingDraftFromTrigger(tr Trigger, nowMs int64, localZone string, bounds Ca
 
 	atMs := ParseRFC3339Ms(tr.At)
 	if atMs > 0 {
-		if ds, ts := civilDateStr(atMs, d.Zone, bounds); ds != "" {
+		d.AtMs = atMs
+		if ds, ts, ok := utcCivilDateStr(atMs, d.Zone); ok {
 			d.Date = ds
 			if tr.Time == "" {
 				d.Time = ts
+			}
+		} else {
+			// Non-UTC zone: defer civil date/time formatting of atMs to the host shell
+			// so DST offsets at atMs are never approximated with today's fixed offset.
+			d.Date = ""
+			if tr.Time == "" {
+				d.Time = ""
 			}
 		}
 	}
@@ -253,14 +277,19 @@ func TimingDraftFromTrigger(tr Trigger, nowMs int64, localZone string, bounds Ca
 		d.End = EndDate
 		if ms := ParseRFC3339Ms(tr.Until); ms > 0 {
 			d.UntilMs = ms
-			if ds, _ := civilDateStr(ms, d.Zone, bounds); ds != "" {
+			if ds, _, ok := utcCivilDateStr(ms, d.Zone); ok {
 				d.UntilDate = ds
+			} else {
+				// Non-UTC zone: shell formats UntilMs in d.Zone.
+				d.UntilDate = ""
 			}
 		}
 	} else {
 		d.End = EndNever
 	}
 
+	d.InitialAtMs = d.AtMs
+	d.InitialZone = d.Zone
 	d.InitialEnd = d.End
 	d.InitialCount = d.Count
 	d.InitialUntilDate = d.UntilDate
@@ -269,8 +298,9 @@ func TimingDraftFromTrigger(tr Trigger, nowMs int64, localZone string, bounds Ca
 }
 
 // InZone updates the draft's timezone while preserving any tracked cutoff instant.
+// Non-UTC timezone conversion is supplied by the host shell via resolvedUntilDate/resolvedUntilMs.
 func (d TimingDraft) InZone(nextZone string, resolvedUntilDate string, resolvedUntilMs int64, bounds CalendarBounds) TimingDraft {
-	if d.End == EndDate && resolvedUntilMs == 0 && d.UntilMs == 0 && d.UntilDate != "" && hasNativeTZData() {
+	if d.End == EndDate && resolvedUntilMs == 0 && d.UntilMs == 0 && d.UntilDate != "" {
 		if y, mo, day, ok := parseYMD(d.UntilDate); ok {
 			if ms, gap, avail, err := resolveLocalZoned(y, mo, day, 23, 59, 59, d.Zone); err == nil && avail && !gap {
 				d.UntilMs = ms
@@ -283,8 +313,8 @@ func (d TimingDraft) InZone(nextZone string, resolvedUntilDate string, resolvedU
 	}
 	if resolvedUntilDate != "" {
 		d.UntilDate = resolvedUntilDate
-	} else if d.UntilMs > 0 && d.Zone != "" && d.Zone != "Local" {
-		if ds, _ := civilDateStr(d.UntilMs, d.Zone, bounds); ds != "" {
+	} else if d.UntilMs > 0 {
+		if ds, _, ok := utcCivilDateStr(d.UntilMs, d.Zone); ok {
 			d.UntilDate = ds
 		}
 	}
@@ -327,38 +357,21 @@ const (
 	zoneEtcGMT = "Etc/GMT"
 )
 
-// resolveLocalZoned attempts native Go zone resolution when available (non-WASM hosts or UTC).
+// resolveLocalZoned resolves UTC/GMT wall times directly in core; all other IANA
+// timezones are deferred to the host shell (Web Intl, Android java.time.ZoneId,
+// iOS Foundation.TimeZone) so clientcore never links time/tzdata.
 func resolveLocalZoned(y int, m time.Month, d, hr, min, sec int, zone string) (unixMs int64, dstGap bool, tzAvailable bool, err error) {
 	if zone == "" || zone == zoneLocal {
 		return 0, false, true, errInvalidZone
 	}
 	canon := CanonicalZone(zone)
-	var loc *time.Location
 	if canon == zoneEtcUTC || canon == zoneEtcGMT {
-		loc = time.UTC
-	} else {
-		var loadErr error
-		loc, loadErr = loadIANALocation(canon)
-		if loadErr != nil {
-			// On WASM without tzdata, LoadLocation fails for IANA zones; caller relies on shell resolution.
-			if !hasNativeTZData() && strings.Contains(zone, "/") {
-				return 0, false, false, nil
-			}
-			return 0, false, true, loadErr
-		}
+		return time.Date(y, m, d, hr, min, sec, 0, time.UTC).UnixMilli(), false, true, nil
 	}
-	// Scan a 36h window around UTC nominal date so we match the earliest occurrence on fall-back
-	// and detect nonexistent wall times on spring-forward (same rule as internal/schedule.CalendarOn).
-	base := time.Date(y, m, d, hr, min, sec, 0, loc)
-	if base.Year() == y && base.Month() == m && base.Day() == d && base.Hour() == hr && base.Minute() == min && base.Second() == sec {
-		// Check 1 hour earlier for DST fall-back fold so we always pick the earlier occurrence.
-		earlier := base.Add(-time.Hour)
-		if earlier.Year() == y && earlier.Month() == m && earlier.Day() == d && earlier.Hour() == hr && earlier.Minute() == min && earlier.Second() == sec {
-			return earlier.UnixMilli(), false, true, nil
-		}
-		return base.UnixMilli(), false, true, nil
+	if strings.Contains(zone, "/") {
+		return 0, false, false, nil
 	}
-	return 0, true, true, nil
+	return 0, false, true, errInvalidZone
 }
 
 // BuildTrigger validates TimingDraft and produces a Trigger JSON model or a localizable error Text.
@@ -369,15 +382,13 @@ func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
 		return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
 	}
 	if d.Kind != TimingInterval && d.Kind != TimingAfterTurn {
-		if zone == "" || zone == "Local" {
+		if zone == "" || zone == zoneLocal {
 			return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
 		}
 		if in.ZoneValid == nil {
 			canon := CanonicalZone(zone)
-			if canon != "Etc/UTC" && canon != "Etc/GMT" {
-				if _, err := loadIANALocation(canon); err != nil && (hasNativeTZData() || !strings.Contains(zone, "/")) {
-					return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
-				}
+			if canon != zoneEtcUTC && canon != zoneEtcGMT && !strings.Contains(zone, "/") {
+				return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
 			}
 		}
 	}
@@ -385,6 +396,38 @@ func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
 	var out Trigger
 	switch d.Kind {
 	case TimingOnce:
+		atUnchanged := d.Original != nil && d.Original.Type == "at" && d.Original.At != "" &&
+			!d.AtEdited && strings.TrimSpace(d.Zone) == strings.TrimSpace(d.InitialZone)
+		if atUnchanged {
+			origMs := d.InitialAtMs
+			if origMs <= 0 {
+				origMs = ParseRFC3339Ms(d.Original.At)
+			}
+			if origMs > 0 {
+				if in.NowMs > 0 && origMs <= in.NowMs {
+					return Trigger{}, text.Msg(text.KeyScheduleSelectAFutureTime)
+				}
+				return Trigger{
+					Type: "at",
+					At:   d.Original.At,
+				}, nil
+			}
+		}
+		if in.AtDSTGap {
+			return Trigger{}, text.Msg(text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected)
+		}
+		// When editing an existing non-UTC "at" trigger and only changing zone without touching
+		// date/time, the shell supplies in.AtMs directly while d.Date/d.Time stay empty.
+		if !d.AtEdited && d.AtMs > 0 && d.Date == "" && d.Time == "" && in.AtMs != nil {
+			atMs := *in.AtMs
+			if in.NowMs > 0 && atMs <= in.NowMs {
+				return Trigger{}, text.Msg(text.KeyScheduleSelectAFutureTime)
+			}
+			return Trigger{
+				Type: "at",
+				At:   FormatRFC3339Ms(atMs),
+			}, nil
+		}
 		hr, min, okTime := parseHHMM(d.Time)
 		if !okTime {
 			return Trigger{}, text.Msg(text.KeyScheduleSelectATime)
@@ -392,9 +435,6 @@ func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
 		y, mo, day, okDate := parseYMD(d.Date)
 		if !okDate {
 			return Trigger{}, text.Msg(text.KeyScheduleChooseAValidDateAndTime)
-		}
-		if in.AtDSTGap {
-			return Trigger{}, text.Msg(text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected)
 		}
 		var atMs int64
 		if in.AtMs != nil {

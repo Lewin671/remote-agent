@@ -52,6 +52,8 @@ struct ScheduleTimingContent: View {
     @State private var countInput = ""
     @State private var zoneSearch = ""
     @State private var pickingZone = false
+    @State private var atDirty = false
+    @State private var untilDirty = false
 
     private static let kinds: [PBScheduleTimingKind] = [.once, .daily, .weekly, .interval]
     private static let units: [PBScheduleIntervalUnit] = [.minutes, .hours, .days, .seconds]
@@ -80,10 +82,15 @@ struct ScheduleTimingContent: View {
                         Hint(draft.afterTurnHint.rendered())
                     } else {
                         if draft.kind == .once {
+                            let once = displayedOnce
                             GroupCard {
                                 DatePicker(L10n.scheduleWhen(), selection: Binding(
-                                    get: { parse("\(draft.date) \(draft.time)", format: "yyyy-MM-dd HH:mm") },
-                                    set: { let (d, t) = (format($0, "yyyy-MM-dd"), format($0, "HH:mm")); onUpdate { $0.date = d; $0.time = t } }
+                                    get: { parse("\(once.date) \(once.time)", format: "yyyy-MM-dd HH:mm") },
+                                    set: {
+                                        let (d, t) = (format($0, "yyyy-MM-dd"), format($0, "HH:mm"))
+                                        atDirty = true
+                                        onUpdate { $0.date = d; $0.time = t }
+                                    }
                                 ), displayedComponents: [.date, .hourAndMinute])
                                     .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.vertical, 8).disabled(!sheetEnabled)
                             }
@@ -137,11 +144,26 @@ struct ScheduleTimingContent: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(submitOnApply && busy ? L10n.commonIosSaving() : L10n.commonDone()) {
                         let iv = intervalInput, ct = countInput, kind = draft.kind, end = draft.end
-                        onApply { if kind == .interval { $0.interval = iv }; if kind != .once && end == .count { $0.count = ct } }
+                        let onceDirty = atDirty, once = displayedOnce
+                        let dirty = untilDirty, shownUntil = displayedUntilDate, snap = draft
+                        onApply {
+                            ScheduleZones.fillApply(
+                                draft: snap,
+                                atDirty: onceDirty,
+                                displayedOnceDate: once.date,
+                                displayedOnceTime: once.time,
+                                untilDirty: dirty,
+                                displayedUntilDate: shownUntil,
+                                action: &$0
+                            )
+                            if kind == .interval { $0.interval = iv }
+                            if kind != .once && end == .count { $0.count = ct }
+                        }
                     }.fontWeight(.semibold).disabled(!(sheetEnabled && draft.timingDoneEnabled))
                 }
             }
             .kitSheet(isPresented: $pickingZone, size: .large) { zonePickerSheet }
+            .onChange(of: draft.atMs) { _, val in if val > 0 { atDirty = false } }
             .onChange(of: draft.interval, initial: true) { _, val in if intervalInput != val { intervalInput = val } }
             .onChange(of: draft.count, initial: true) { _, val in if countInput != val { countInput = val } }
         }
@@ -200,8 +222,16 @@ struct ScheduleTimingContent: View {
                 }.padding(.horizontal, 14).padding(.bottom, 12)
             } else if draft.end == .date {
                 DatePicker(L10n.scheduleEndDate(), selection: Binding(
-                    get: { parse(draft.untilDate, format: "yyyy-MM-dd") },
-                    set: { let d = format($0, "yyyy-MM-dd"); onUpdate { $0.untilDate = d } }
+                    get: { parse(displayedUntilDate, format: "yyyy-MM-dd") },
+                    set: {
+                        let d = format($0, "yyyy-MM-dd")
+                        untilDirty = true
+                        let res = ScheduleZones.resolveEndOfDay(date: d, zone: draft.zone)
+                        onUpdate {
+                            $0.untilDate = d
+                            $0.untilMs = res.ms ?? 0
+                        }
+                    }
                 ), displayedComponents: .date)
                     .environment(\.timeZone, activeTimeZone).padding(.horizontal, 14).padding(.bottom, 12).disabled(!enabled)
             }
@@ -215,7 +245,18 @@ struct ScheduleTimingContent: View {
         let filtered = query.isEmpty ? all : all.filter { $0.lowercased().contains(query) || zoneLabel($0).lowercased().contains(query) }
         return NavigationStack {
             List(filtered, id: \.self) { id in
-                ListItem(zoneLabel(id), desc: id, checked: id == draft.zone) { onUpdate { $0.zone = id }; pickingZone = false }
+                ListItem(zoneLabel(id), desc: id, checked: id == draft.zone) {
+                    var patch = PBScheduleFormUpdateTimingAction()
+                    let converted = ScheduleZones.fillZoneChange(draft: draft, nextZone: id, action: &patch)
+                    let finalPatch = patch
+                    onUpdate {
+                        $0.zone = finalPatch.zone
+                        if finalPatch.hasUntilMs { $0.untilMs = finalPatch.untilMs }
+                        if finalPatch.hasUntilDate { $0.untilDate = finalPatch.untilDate }
+                    }
+                    if converted { untilDirty = false }
+                    pickingZone = false
+                }
             }
             .listStyle(.plain).searchable(text: $zoneSearch)
             .navigationTitle(L10n.scheduleTimeZone()).navigationBarTitleDisplayMode(.inline)
@@ -223,7 +264,9 @@ struct ScheduleTimingContent: View {
         }
     }
 
-    private var activeTimeZone: TimeZone { TimeZone(identifier: draft.zone) ?? .current }
+    private var displayedOnce: (date: String, time: String) { ScheduleZones.displayedOnceDateTime(draft: draft, atDirty: atDirty) }
+    private var displayedUntilDate: String { ScheduleZones.displayedUntilDate(draft: draft, untilDirty: untilDirty) }
+    private var activeTimeZone: TimeZone { ScheduleZones.resolveTimeZone(draft.zone) ?? .current }
     private func zoneLabel(_ id: String) -> String { id == Self.commonZoneIDs[0] ? L10n.scheduleBeijingTime() : id == Self.commonZoneIDs[1] ? L10n.scheduleTokyoTime() : id }
     private func formatter(_ fmt: String) -> DateFormatter { let f = DateFormatter(); f.locale = Self.posix; f.timeZone = activeTimeZone; f.dateFormat = fmt; return f }
     private func parse(_ text: String, format: String) -> Date { formatter(format).date(from: text) ?? Date() }

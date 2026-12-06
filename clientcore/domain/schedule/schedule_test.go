@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/text"
@@ -467,20 +468,315 @@ func timestamppbNow(ms int64) *timestamppb.Timestamp {
 	return &timestamppb.Timestamp{Seconds: ms / 1000, Nanos: int32((ms % 1000) * 1_000_000)}
 }
 
-func TestNativeTimingResolutionInZoneAndDST(t *testing.T) {
+// testOracleResolveWall mimics the shell-side timezone resolver using Go's test-only
+// time/tzdata oracle (matching internal/schedule.CalendarOn and pre-change native core):
+// nonexistent spring-forward wall times report gap=true; repeated fall-back wall times
+// pick the earlier occurrence.
+func testOracleResolveWall(t *testing.T, dateStr, timeStr string, sec int, zone string) (zoneValid bool, ms *int64, dstGap bool) {
+	t.Helper()
+	z := strings.TrimSpace(zone)
+	if z == "" || z == zoneLocal {
+		return false, nil, false
+	}
+	loc, err := time.LoadLocation(CanonicalZone(z))
+	if err != nil {
+		return false, nil, false
+	}
+	y, mo, day, okDate := parseYMD(dateStr)
+	hr, mn, okTime := parseHHMM(timeStr)
+	if !okDate || !okTime {
+		return true, nil, false
+	}
+	base := time.Date(y, mo, day, hr, mn, sec, 0, loc)
+	if base.Year() != y || base.Month() != mo || base.Day() != day || base.Hour() != hr || base.Minute() != mn || base.Second() != sec {
+		return true, nil, true
+	}
+	best := base
+	for _, delta := range []time.Duration{time.Hour, 30 * time.Minute} {
+		earlier := best.Add(-delta)
+		if earlier.Year() == y && earlier.Month() == mo && earlier.Day() == day && earlier.Hour() == hr && earlier.Minute() == mn && earlier.Second() == sec && earlier.Before(best) {
+			best = earlier
+		}
+	}
+	v := best.UnixMilli()
+	return true, &v, false
+}
+
+func testOracleFormatDate(t *testing.T, ms int64, zone string) string {
+	t.Helper()
+	loc, err := time.LoadLocation(CanonicalZone(zone))
+	if err != nil {
+		t.Fatalf("LoadLocation(%q): %v", zone, err)
+	}
+	return time.UnixMilli(ms).In(loc).Format("2006-01-02")
+}
+
+func TestShellDelegatedTimingResolutionInZoneAndDST(t *testing.T) {
 	b := testBounds()
-	// Invalid IANA zone containing '/' must fail natively even without ZoneValid hint from shell.
-	if _, errTxt := (TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Asia/NoSuchCity"}).BuildTrigger(TimingBuildInput{}); errTxt == nil || errTxt.Key != text.KeyScheduleIosChooseAValidIanaTimeZone {
-		t.Fatalf("invalid zoned daily BuildTrigger = %+v, want %q", errTxt, text.KeyScheduleIosChooseAValidIanaTimeZone)
-	}
-	// Spring-forward DST gap in America/New_York (2026-03-08 02:30) detected natively without shell AtDstGap.
-	if _, errTxt := (TimingDraft{Kind: TimingOnce, Date: "2026-03-08", Time: "02:30", Zone: "America/New_York"}).BuildTrigger(TimingBuildInput{}); errTxt == nil || errTxt.Key != text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected {
-		t.Fatalf("DST gap BuildTrigger = %+v, want %q", errTxt, text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected)
-	}
-	// InZone preserves default/edited UntilDate instant across zones natively when shell omits resolvedUntilMs.
-	d := TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2026-10-10"}
-	moved := d.InZone("Asia/Tokyo", "", 0, b)
-	if moved.UntilMs == 0 || moved.UntilDate != "2026-10-11" {
-		t.Fatalf("InZone moved = (UntilMs=%d, UntilDate=%q), want non-zero and 2026-10-11", moved.UntilMs, moved.UntilDate)
-	}
+	nowMs := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
+	boolPtr := func(v bool) *bool { return &v }
+	int64Ptr := func(v int64) *int64 { return &v }
+
+	t.Run("BuildTrigger_DST_and_zone_table", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			draft       TimingDraft
+			useOracle   bool
+			explicitIn  *TimingBuildInput
+			wantErrKey  string
+			wantAt      string
+			wantUntil   string
+			wantZoneOut string
+		}{
+			{
+				name:      "spring_forward_gap_once_NY",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-03-08", Time: "02:30", Zone: "America/New_York"},
+				useOracle: true,
+				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
+			},
+			{
+				name:      "spring_forward_gap_once_LA",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2027-03-14", Time: "02:30", Zone: "America/Los_Angeles"},
+				useOracle: true,
+				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
+			},
+			{
+				name:      "spring_forward_gap_once_Berlin",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-03-29", Time: "02:30", Zone: "Europe/Berlin"},
+				useOracle: true,
+				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
+			},
+			{
+				name:      "spring_forward_30m_gap_Lord_Howe",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-10-04", Time: "02:15", Zone: "Australia/Lord_Howe"},
+				useOracle: true,
+				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
+			},
+			{
+				name:      "fall_back_fold_picks_earlier_NY",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-11-01", Time: "01:30", Zone: "America/New_York"},
+				useOracle: true,
+				wantAt:    "2026-11-01T05:30:00Z", // EDT (-04:00), earlier occurrence
+			},
+			{
+				name:      "fall_back_fold_picks_earlier_Berlin",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2027-10-31", Time: "02:30", Zone: "Europe/Berlin"},
+				useOracle: true,
+				wantAt:    "2027-10-31T00:30:00Z", // CEST (+02:00), earlier occurrence
+			},
+			{
+				name:      "fall_back_30m_fold_picks_earlier_Lord_Howe",
+				draft:     TimingDraft{Kind: TimingOnce, Date: "2026-04-05", Time: "01:45", Zone: "Australia/Lord_Howe"},
+				useOracle: true,
+				wantAt:    "2026-04-04T14:45:00Z", // LHDT (+11:00), earlier occurrence
+			},
+			{
+				name:        "cross_zone_daily_with_end_date_LA_PDT",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2026-10-10"},
+				useOracle:   true,
+				wantUntil:   "2026-10-11T06:59:59Z",
+				wantZoneOut: "America/Los_Angeles",
+			},
+			{
+				name:        "cross_zone_daily_with_end_date_Shanghai",
+				draft:       TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Asia/Shanghai", End: EndDate, UntilDate: "2026-10-10"},
+				useOracle:   true,
+				wantUntil:   "2026-10-10T15:59:59Z",
+				wantZoneOut: "Asia/Shanghai",
+			},
+			{
+				name:       "until_dst_gap_rejected",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2027-03-14"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true), UntilDSTGap: true},
+				wantErrKey: text.KeyScheduleDaylightSavingTimeSkipsThisTimeInTheSelected,
+			},
+			{
+				name:      "invalid_iana_zone_with_slash_rejected_by_shell",
+				draft:     TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Asia/NoSuchCity"},
+				useOracle: true,
+				wantErrKey: text.KeyScheduleIosChooseAValidIanaTimeZone,
+			},
+			{
+				name:       "invalid_local_zone_rejected_even_if_shell_omits_zone_valid",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Local"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs},
+				wantErrKey: text.KeyScheduleIosChooseAValidIanaTimeZone,
+			},
+			{
+				name:       "invalid_empty_zone_rejected",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "   "},
+				explicitIn: &TimingBuildInput{NowMs: nowMs},
+				wantErrKey: text.KeyScheduleIosChooseAValidIanaTimeZone,
+			},
+			{
+				name:       "invalid_non_slash_zone_rejected_without_shell_hint",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "GMT+8"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs},
+				wantErrKey: text.KeyScheduleIosChooseAValidIanaTimeZone,
+			},
+			{
+				name:       "non_utc_once_without_shell_at_ms_errors_cleanly",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2026-10-10", Time: "08:00", Zone: "America/New_York"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true)},
+				wantErrKey: text.KeyScheduleChooseAValidDateAndTime,
+			},
+			{
+				name:       "non_utc_end_date_without_shell_until_ms_errors_cleanly",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/New_York", End: EndDate, UntilDate: "2026-10-10"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true)},
+				wantErrKey: text.KeyScheduleChooseAValidDateAndTime,
+			},
+			{
+				name:       "utc_once_resolves_without_shell_at_ms",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2026-10-10", Time: "08:00", Zone: "UTC"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs},
+				wantAt:     "2026-10-10T08:00:00Z",
+			},
+			{
+				name:       "utc_end_date_resolves_without_shell_until_ms",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "Etc/GMT", End: EndDate, UntilDate: "2026-10-10"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs},
+				wantUntil:  "2026-10-10T23:59:59Z",
+				wantZoneOut: "Etc/GMT",
+			},
+			{
+				name:       "past_at_ms_rejected",
+				draft:      TimingDraft{Kind: TimingOnce, Date: "2025-12-31", Time: "23:00", Zone: "America/New_York"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true), AtMs: int64Ptr(nowMs - 3600_000)},
+				wantErrKey: text.KeyScheduleSelectAFutureTime,
+			},
+			{
+				name:       "past_until_ms_rejected",
+				draft:      TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/New_York", End: EndDate, UntilDate: "2025-12-31"},
+				explicitIn: &TimingBuildInput{NowMs: nowMs, ZoneValid: boolPtr(true), UntilMs: int64Ptr(nowMs - 1000)},
+				wantErrKey: text.KeyScheduleAndroidTheEndDateIsInThePast,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				var in TimingBuildInput
+				if tc.explicitIn != nil {
+					in = *tc.explicitIn
+				} else if tc.useOracle {
+					in.NowMs = nowMs
+					if tc.draft.Kind == TimingOnce {
+						zv, ms, gap := testOracleResolveWall(t, tc.draft.Date, tc.draft.Time, 0, tc.draft.Zone)
+						in.ZoneValid = &zv
+						in.AtMs = ms
+						in.AtDSTGap = gap
+					} else if tc.draft.End == EndDate {
+						zv, ms, gap := testOracleResolveWall(t, tc.draft.UntilDate, "23:59", 59, tc.draft.Zone)
+						in.ZoneValid = &zv
+						in.UntilMs = ms
+						in.UntilDSTGap = gap
+					} else {
+						zv, _, _ := testOracleResolveWall(t, "2026-10-10", "08:00", 0, tc.draft.Zone)
+						in.ZoneValid = &zv
+					}
+				}
+				tr, errTxt := tc.draft.BuildTrigger(in)
+				if tc.wantErrKey != "" {
+					if errTxt == nil || errTxt.GetKey() != tc.wantErrKey {
+						t.Fatalf("BuildTrigger = (%+v, %+v), want err %q", tr, errTxt, tc.wantErrKey)
+					}
+					return
+				}
+				if errTxt != nil {
+					t.Fatalf("unexpected error: %+v", errTxt)
+				}
+				if tc.wantAt != "" && tr.At != tc.wantAt {
+					t.Fatalf("At = %q, want %q", tr.At, tc.wantAt)
+				}
+				if tc.wantUntil != "" && tr.Until != tc.wantUntil {
+					t.Fatalf("Until = %q, want %q", tr.Until, tc.wantUntil)
+				}
+				if tc.wantZoneOut != "" && tr.Timezone != tc.wantZoneOut {
+					t.Fatalf("Timezone = %q, want %q", tr.Timezone, tc.wantZoneOut)
+				}
+			})
+		}
+	})
+
+	t.Run("InZone_preserves_cutoff_instant_across_zones", func(t *testing.T) {
+		// Shell resolves old zone's default UntilDate (2026-10-10 23:59:59 America/Los_Angeles)
+		// to 2026-10-11T06:59:59Z and formats it in Asia/Tokyo -> 2026-10-11.
+		_, laMs, gap := testOracleResolveWall(t, "2026-10-10", "23:59", 59, "America/Los_Angeles")
+		if laMs == nil || gap {
+			t.Fatalf("expected LA cutoff resolved")
+		}
+		tokyoDate := testOracleFormatDate(t, *laMs, "Asia/Tokyo")
+		d := TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "America/Los_Angeles", End: EndDate, UntilDate: "2026-10-10"}
+		moved := d.InZone("Asia/Tokyo", tokyoDate, *laMs, b)
+		if moved.UntilMs != *laMs || moved.UntilDate != "2026-10-11" || moved.Zone != "Asia/Tokyo" {
+			t.Fatalf("InZone moved = (Zone=%q, UntilMs=%d, UntilDate=%q), want (Asia/Tokyo, %d, 2026-10-11)", moved.Zone, moved.UntilMs, moved.UntilDate, *laMs)
+		}
+
+		// Moving from a non-UTC zone to UTC computes UTC date natively even if shell omits resolvedUntilDate.
+		toUTC := moved.InZone("UTC", "", 0, b)
+		if toUTC.UntilMs != *laMs || toUTC.UntilDate != "2026-10-11" {
+			t.Fatalf("InZone to UTC = (UntilMs=%d, UntilDate=%q), want (%d, 2026-10-11)", toUTC.UntilMs, toUTC.UntilDate, *laMs)
+		}
+
+		// Moving from UTC with UntilMs=0 captures UTC 23:59:59 before switching.
+		utcDraft := TimingDraft{Kind: TimingDaily, Time: "08:00", Zone: "UTC", End: EndDate, UntilDate: "2026-10-10"}
+		nyDate := testOracleFormatDate(t, time.Date(2026, 10, 10, 23, 59, 59, 0, time.UTC).UnixMilli(), "America/New_York")
+		movedNY := utcDraft.InZone("America/New_York", nyDate, 0, b)
+		wantUTCMs := time.Date(2026, 10, 10, 23, 59, 59, 0, time.UTC).UnixMilli()
+		if movedNY.UntilMs != wantUTCMs || movedNY.UntilDate != "2026-10-10" {
+			t.Fatalf("InZone UTC->NY = (UntilMs=%d, UntilDate=%q), want (%d, 2026-10-10)", movedNY.UntilMs, movedNY.UntilDate, wantUTCMs)
+		}
+	})
+
+	t.Run("Editing_cross_DST_once_and_cross_zone_until_defers_civil_formatting_and_preserves_at", func(t *testing.T) {
+		// Device in America/Los_Angeles during winter PST (-480), editing a summer PDT one-shot task.
+		winterNowMs := time.Date(2026, 12, 6, 18, 0, 0, 0, time.UTC).UnixMilli()
+		pstBounds := CalendarBounds{
+			Cal:           lists.Calendar{NowMs: winterNowMs, UTCOffsetMinutes: -480, NowYear: 2026},
+			LocalTimezone: "America/Los_Angeles",
+		}
+		summerAt := "2027-07-01T16:00:00Z" // 09:00 PDT (-07:00), NOT 08:00 PST (-08:00)
+		summerAtMs := ParseRFC3339Ms(summerAt)
+		onceDraft := TimingDraftFromTrigger(Trigger{Type: "at", At: summerAt}, winterNowMs, "America/Los_Angeles", pstBounds)
+		if onceDraft.AtMs != summerAtMs || onceDraft.Zone != "America/Los_Angeles" {
+			t.Fatalf("onceDraft = (AtMs=%d, Zone=%q), want (%d, America/Los_Angeles)", onceDraft.AtMs, onceDraft.Zone, summerAtMs)
+		}
+		if onceDraft.Date != "" || onceDraft.Time != "" {
+			t.Fatalf("non-UTC onceDraft must defer civil formatting to shell, got Date=%q Time=%q", onceDraft.Date, onceDraft.Time)
+		}
+		// Double-safety: untouched date/time/zone preserves original tr.At even if caller omits or shifts AtMs.
+		wrongShiftedMs := summerAtMs - 3600_000
+		tr, errTxt := onceDraft.BuildTrigger(TimingBuildInput{NowMs: winterNowMs, ZoneValid: boolPtr(true), AtMs: &wrongShiftedMs})
+		if errTxt != nil || tr.Type != "at" || tr.At != summerAt {
+			t.Fatalf("untouched cross-DST BuildTrigger = (%+v, %+v), want At=%q", tr, errTxt, summerAt)
+		}
+
+		// Device in Asia/Shanghai (+480), editing a calendar task in America/Los_Angeles with until=2027-10-11T06:59:59Z (2027-10-10 in LA).
+		shanghaiBounds := CalendarBounds{
+			Cal:           lists.Calendar{NowMs: winterNowMs, UTCOffsetMinutes: 480, NowYear: 2026},
+			LocalTimezone: "Asia/Shanghai",
+		}
+		laUntil := "2027-10-11T06:59:59Z"
+		laUntilMs := ParseRFC3339Ms(laUntil)
+		calDraft := TimingDraftFromTrigger(
+			Trigger{Type: "calendar", Time: "08:00", Timezone: "America/Los_Angeles", Until: laUntil},
+			winterNowMs, "Asia/Shanghai", shanghaiBounds,
+		)
+		if calDraft.UntilMs != laUntilMs {
+			t.Fatalf("calDraft.UntilMs = %d, want %d", calDraft.UntilMs, laUntilMs)
+		}
+		if calDraft.UntilDate != "" {
+			t.Fatalf("non-UTC calDraft must not compute UntilDate from local offset, got %q", calDraft.UntilDate)
+		}
+
+		// UTC triggers still format Date/Time/UntilDate directly in core.
+		utcOnce := TimingDraftFromTrigger(Trigger{Type: "at", At: summerAt}, winterNowMs, "UTC", pstBounds)
+		if utcOnce.Date != "2027-07-01" || utcOnce.Time != "16:00" || utcOnce.AtMs != summerAtMs {
+			t.Fatalf("utcOnce = (%q, %q, %d), want (2027-07-01, 16:00, %d)", utcOnce.Date, utcOnce.Time, utcOnce.AtMs, summerAtMs)
+		}
+		utcCal := TimingDraftFromTrigger(Trigger{Type: "calendar", Time: "08:00", Timezone: "UTC", Until: laUntil}, winterNowMs, "Asia/Shanghai", shanghaiBounds)
+		if utcCal.UntilDate != "2027-10-11" || utcCal.UntilMs != laUntilMs {
+			t.Fatalf("utcCal = (%q, %d), want (2027-10-11, %d)", utcCal.UntilDate, utcCal.UntilMs, laUntilMs)
+		}
+	})
 }

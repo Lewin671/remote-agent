@@ -1019,3 +1019,141 @@ func TestScheduleSeenLoadedDiscardsStaleAndMismatchedOpID(t *testing.T) {
 		t.Fatalf("expected new account's unseen task in Fresh after op2=%d, got fresh=%d others=%d", op2, len(vm.Fresh), len(vm.Others))
 	}
 }
+
+func TestScheduleFormTimingRevisionRejectsStaleApplyAndPreservesCrossDSTOnce(t *testing.T) {
+	c, batch := bootConnectedScheduleHost(t, true, 1, v1.ApprovalMode_APPROVAL_MODE_ASK)
+	defer c.Close()
+
+	// Seed a one-shot task scheduled during summer PDT (2027-07-01T16:00:00Z = 09:00 PDT).
+	const summerAt = "2027-07-01T16:00:00Z"
+	const summerAtMs int64 = 1814457600000
+	listDC := findScheduleDispatches(batch, "list")[0]
+	listJSON := []byte(`{"tasks":[{"id":"t-once","revision":1,"status":"active","source":"client","created_at":"2026-12-06T08:00:00Z","updated_at":"2026-12-06T08:00:00Z","spec":{"title":"Summer Once","message":"msg","trigger":{"type":"at","at":"` + summerAt + `"},"target":{"type":"new_session","cwd":"/Users/me/app","agent":"codex","mode":"ask"}}}]}`)
+	settleScheduleCommand(t, c, listDC, 1791633600050, listJSON, "", "")
+
+	// Set winter PST local calendar (-480 min) in America/Los_Angeles.
+	winterNowMs := int64(1796580000000) // 2026-12-06T18:00:00Z
+	c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_ClockUpdated{
+			ClockUpdated: &corev1.LocalCalendar{
+				NowMs:           winterNowMs,
+				Timezone:        "America/Los_Angeles",
+				TzOffsetMinutes: -480,
+				HasTzOffset:     true,
+				NowYear:         2026,
+			},
+		}}},
+	})
+	c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormOpen{
+			ScheduleFormOpen: &corev1.ScheduleFormOpenAction{
+				Mode:          corev1.ScheduleFormMode_SCHEDULE_FORM_MODE_EDIT_TIMING,
+				MachineId:     "m-1",
+				TaskId:        "t-once",
+				LocalTimezone: "America/Los_Angeles",
+			},
+		}}},
+	})
+	fvm := viewFormVM(t, c, "")
+	if fvm.Timing.AtMs != summerAtMs || fvm.Timing.Zone != "America/Los_Angeles" || fvm.Timing.TimingRevision == 0 {
+		t.Fatalf("opened timing = (AtMs=%d, Zone=%q, Rev=%d), want (%d, America/Los_Angeles, >0)", fvm.Timing.AtMs, fvm.Timing.Zone, fvm.Timing.TimingRevision, summerAtMs)
+	}
+	if fvm.Timing.Date != "" || fvm.Timing.Time != "" {
+		t.Fatalf("non-UTC opened once draft must defer civil formatting to shell, got Date=%q Time=%q", fvm.Timing.Date, fvm.Timing.Time)
+	}
+
+	// Opening and immediately applying preserves original summerAt without shifting by 1 hour.
+	rev1 := fvm.Timing.TimingRevision
+	zvTrue := true
+	atMsVal := summerAtMs
+	c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs + 10,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:          fvm.FormKey,
+				ZoneValid:        &zvTrue,
+				AtMs:             &atMsVal,
+				ExpectedRevision: &rev1,
+				Apply:            true,
+			},
+		}}},
+	})
+	afterSame := viewFormVM(t, c, fvm.FormKey)
+	if !afterSame.Timing.TimingApplied || afterSame.Timing.TimingError != nil {
+		t.Fatalf("untouched apply failed: applied=%v err=%+v", afterSame.Timing.TimingApplied, afterSame.Timing.TimingError)
+	}
+	form := c.m.state.Schedules.Forms[fvm.FormKey]
+	if form.Trigger.At != summerAt {
+		t.Fatalf("untouched apply shifted trigger.At = %q, want %q", form.Trigger.At, summerAt)
+	}
+
+	// Simulate race: user changes time to 10:00 (advancing timing_revision), then a stale apply
+	// carrying the previous revision and old AtMs arrives -> must be rejected and re-rendered.
+	staleRev := afterSame.Timing.TimingRevision
+	newDate, newTime := "2027-07-01", "10:00"
+	c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs + 20,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey: fvm.FormKey,
+				Date:    &newDate,
+				Time:    &newTime,
+			},
+		}}},
+	})
+	editedVM := viewFormVM(t, c, fvm.FormKey)
+	if editedVM.Timing.TimingRevision <= staleRev {
+		t.Fatalf("expected timing_revision to advance on edit: got %d <= %d", editedVM.Timing.TimingRevision, staleRev)
+	}
+	staleBatch := c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs + 30,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:          fvm.FormKey,
+				ZoneValid:        &zvTrue,
+				AtMs:             &atMsVal,
+				ExpectedRevision: &staleRev,
+				Apply:            true,
+			},
+		}}},
+	})
+	afterStale := viewFormVM(t, c, fvm.FormKey)
+	if afterStale.Timing.TimingApplied {
+		t.Fatalf("expected stale apply (expected_revision=%d != %d) to be rejected", staleRev, editedVM.Timing.TimingRevision)
+	}
+	renderedForm := false
+	for _, eff := range staleBatch.GetEffects() {
+		if r := eff.GetLifecycle().GetRender(); r != nil {
+			for _, sc := range r.Screens {
+				if sc == corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM {
+					renderedForm = true
+				}
+			}
+		}
+	}
+	if !renderedForm {
+		t.Fatalf("expected stale apply rejection to trigger SCHEDULE_FORM re-render")
+	}
+
+	// Applying with the current revision and new AtMs (17:00Z = 10:00 PDT) succeeds.
+	freshRev := afterStale.Timing.TimingRevision
+	newAtMs := summerAtMs + 3600_000
+	c.Dispatch(&corev1.Event{
+		NowMs: winterNowMs + 40,
+		Domain: &corev1.Event_Schedules{Schedules: &corev1.ScheduleEvent{Event: &corev1.ScheduleEvent_ScheduleFormUpdateTiming{
+			ScheduleFormUpdateTiming: &corev1.ScheduleFormUpdateTimingAction{
+				FormKey:          fvm.FormKey,
+				ZoneValid:        &zvTrue,
+				AtMs:             &newAtMs,
+				ExpectedRevision: &freshRev,
+				Apply:            true,
+			},
+		}}},
+	})
+	afterFresh := viewFormVM(t, c, fvm.FormKey)
+	if !afterFresh.Timing.TimingApplied || form.Trigger.At != "2027-07-01T17:00:00Z" {
+		t.Fatalf("fresh apply = (applied=%v, At=%q), want (true, 2027-07-01T17:00:00Z)", afterFresh.Timing.TimingApplied, form.Trigger.At)
+	}
+}

@@ -1857,6 +1857,7 @@ func (c *Core) openEditFormForTask(ctx *sync.StepContext, mode corev1.ScheduleFo
 		NotifyOnFinish: task.Spec.NotifyOnFinish(),
 		Trigger:        task.Spec.Trigger,
 		Timing:         td,
+		TimingRevision: 1,
 		BaseTask:       schedule.CloneTask(task),
 	}
 	if task.Spec.Target.Type == "resume_session" {
@@ -1927,9 +1928,10 @@ func (c *Core) handleScheduleFormOpen(ctx *sync.StepContext, act *corev1.Schedul
 			Open:        true,
 			MachineID:   act.MachineId,
 			ProjectKey:  projKey,
-			Trigger:     tr,
-			Timing:      td,
-			CreationKey: formKey,
+			Trigger:        tr,
+			Timing:         td,
+			TimingRevision: 1,
+			CreationKey:    formKey,
 		}
 		if projKey != "" {
 			psr := lists.ResolveProjectStart(&st.World, projKey, act.MachineId, 0, nil, false)
@@ -1977,9 +1979,10 @@ func (c *Core) handleScheduleFormOpen(ctx *sync.StepContext, act *corev1.Schedul
 			Open:        true,
 			MachineID:   mid,
 			SessionID:   act.SessionId,
-			Trigger:     tr,
-			Timing:      td,
-			CreationKey: formKey,
+			Trigger:        tr,
+			Timing:         td,
+			TimingRevision: 1,
+			CreationKey:    formKey,
 		}
 		ss.Forms[formKey] = form
 		ss.ActiveFormKey = formKey
@@ -2155,7 +2158,13 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 			form.Timing = schedule.NewTimingDraft(nowMs, ss.LocalTimezone, bounds)
 			form.TimingApplied = false
 		}
+		form.TimingRevision++
 		form.TimingError = nil
+		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
+		return
+	}
+	if act.Apply && act.ExpectedRevision != nil && *act.ExpectedRevision != form.TimingRevision {
+		form.TimingApplied = false
 		c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)
 		return
 	}
@@ -2169,7 +2178,7 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 			} else if d.Kind != k {
 				d.AfterTurnUnselected = false
 			}
-			if k == schedule.TimingOnce && d.Kind != schedule.TimingOnce && d.Date == "" {
+			if k == schedule.TimingOnce && d.Kind != schedule.TimingOnce && d.Date == "" && d.AtMs == 0 {
 				def := schedule.NewTimingDraft(nowMs, d.Zone, bounds)
 				d.Date = def.Date
 				if d.Time == "" {
@@ -2182,10 +2191,16 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 	}
 	if act.Date != nil {
 		d.Date = *act.Date
+		d.AtEdited = true
+		d.AtMs = 0
 		fieldEdited = true
 	}
 	if act.Time != nil {
 		d.Time = *act.Time
+		if d.Kind == schedule.TimingOnce {
+			d.AtEdited = true
+			d.AtMs = 0
+		}
 		fieldEdited = true
 	}
 	if act.Zone != nil {
@@ -2254,9 +2269,12 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 		fieldEdited = true
 	}
 
-	if fieldEdited && !act.Apply {
-		form.TimingError = nil
-		form.TimingApplied = false
+	if fieldEdited {
+		form.TimingRevision++
+		if !act.Apply {
+			form.TimingError = nil
+			form.TimingApplied = false
+		}
 	}
 	form.Timing = d
 
@@ -2277,6 +2295,7 @@ func (c *Core) handleScheduleFormUpdateTiming(ctx *sync.StepContext, act *corev1
 			form.TimingError = nil
 			form.TimingApplied = true
 			form.Dirty = true
+			form.TimingRevision++
 		}
 	}
 	c.m.markScheduleDirty(corev1.ScreenTarget_SCREEN_TARGET_SCHEDULE_FORM)

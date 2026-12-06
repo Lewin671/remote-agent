@@ -2374,6 +2374,16 @@ public struct PBScheduleTimingDraftView: @unchecked Sendable {
   /// Clears the value of `jitterHint`. Subsequent reads from it will return its default value.
   public mutating func clearJitterHint() {_uniqueStorage()._jitterHint = nil}
 
+  public var atMs: Int64 {
+    get {return _storage._atMs}
+    set {_uniqueStorage()._atMs = newValue}
+  }
+
+  public var timingRevision: UInt64 {
+    get {return _storage._timingRevision}
+    set {_uniqueStorage()._timingRevision = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -3536,6 +3546,15 @@ public struct PBScheduleFormUpdateTimingAction: @unchecked Sendable {
   public var hasJitterMinutes: Bool {return _storage._jitterMinutes != nil}
   /// Clears the value of `jitterMinutes`. Subsequent reads from it will return its default value.
   public mutating func clearJitterMinutes() {_uniqueStorage()._jitterMinutes = nil}
+
+  public var expectedRevision: UInt64 {
+    get {return _storage._expectedRevision ?? 0}
+    set {_uniqueStorage()._expectedRevision = newValue}
+  }
+  /// Returns true if `expectedRevision` has been explicitly set.
+  public var hasExpectedRevision: Bool {return _storage._expectedRevision != nil}
+  /// Clears the value of `expectedRevision`. Subsequent reads from it will return its default value.
+  public mutating func clearExpectedRevision() {_uniqueStorage()._expectedRevision = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -5808,7 +5827,7 @@ extension PBScheduleJitterOptionView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleTimingDraftView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{3}timing_applied\0\u{3}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{3}after_turn_unselected\0\u{3}after_turn_hint\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}show_interval_hint\0\u{3}interval_hint\0\u{3}timing_error\0\u{3}timing_done_enabled\0\u{3}timing_applied\0\u{3}show_jitter\0\u{3}jitter_options\0\u{3}jitter_label\0\u{3}jitter_hint\0\u{3}at_ms\0\u{3}timing_revision\0")
 
   fileprivate class _StorageClass {
     var _kind: PBScheduleTimingKind = .unspecified
@@ -5834,6 +5853,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
     var _jitterOptions: [PBScheduleJitterOptionView] = []
     var _jitterLabel: PBCoreText? = nil
     var _jitterHint: PBCoreText? = nil
+    var _atMs: Int64 = 0
+    var _timingRevision: UInt64 = 0
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5867,6 +5888,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       _jitterOptions = source._jitterOptions
       _jitterLabel = source._jitterLabel
       _jitterHint = source._jitterHint
+      _atMs = source._atMs
+      _timingRevision = source._timingRevision
     }
   }
 
@@ -5908,6 +5931,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         case 21: try { try decoder.decodeRepeatedMessageField(value: &_storage._jitterOptions) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._jitterLabel) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._jitterHint) }()
+        case 24: try { try decoder.decodeSingularInt64Field(value: &_storage._atMs) }()
+        case 25: try { try decoder.decodeSingularUInt64Field(value: &_storage._timingRevision) }()
         default: break
         }
       }
@@ -5989,6 +6014,12 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
       try { if let v = _storage._jitterHint {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 23)
       } }()
+      if _storage._atMs != 0 {
+        try visitor.visitSingularInt64Field(value: _storage._atMs, fieldNumber: 24)
+      }
+      if _storage._timingRevision != 0 {
+        try visitor.visitSingularUInt64Field(value: _storage._timingRevision, fieldNumber: 25)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -6021,6 +6052,8 @@ extension PBScheduleTimingDraftView: SwiftProtobuf.Message, SwiftProtobuf._Messa
         if _storage._jitterOptions != rhs_storage._jitterOptions {return false}
         if _storage._jitterLabel != rhs_storage._jitterLabel {return false}
         if _storage._jitterHint != rhs_storage._jitterHint {return false}
+        if _storage._atMs != rhs_storage._atMs {return false}
+        if _storage._timingRevision != rhs_storage._timingRevision {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -7957,7 +7990,7 @@ extension PBScheduleFormSelectModelAction: SwiftProtobuf.Message, SwiftProtobuf.
 
 extension PBScheduleFormUpdateTimingAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ScheduleFormUpdateTimingAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}kind\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{3}replace_weekdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}at_ms\0\u{3}zone_valid\0\u{3}at_dst_gap\0\u{3}until_dst_gap\0\u{1}apply\0\u{3}reset_draft\0\u{3}jitter_minutes\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}form_key\0\u{1}kind\0\u{1}date\0\u{1}time\0\u{1}zone\0\u{1}workdays\0\u{3}replace_weekdays\0\u{1}weekdays\0\u{1}interval\0\u{1}unit\0\u{1}end\0\u{1}count\0\u{3}until_date\0\u{3}until_ms\0\u{3}at_ms\0\u{3}zone_valid\0\u{3}at_dst_gap\0\u{3}until_dst_gap\0\u{1}apply\0\u{3}reset_draft\0\u{3}jitter_minutes\0\u{3}expected_revision\0")
 
   fileprivate class _StorageClass {
     var _formKey: String = String()
@@ -7981,6 +8014,7 @@ extension PBScheduleFormUpdateTimingAction: SwiftProtobuf.Message, SwiftProtobuf
     var _apply: Bool = false
     var _resetDraft: Bool = false
     var _jitterMinutes: Int64? = nil
+    var _expectedRevision: UInt64? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -8012,6 +8046,7 @@ extension PBScheduleFormUpdateTimingAction: SwiftProtobuf.Message, SwiftProtobuf
       _apply = source._apply
       _resetDraft = source._resetDraft
       _jitterMinutes = source._jitterMinutes
+      _expectedRevision = source._expectedRevision
     }
   }
 
@@ -8051,6 +8086,7 @@ extension PBScheduleFormUpdateTimingAction: SwiftProtobuf.Message, SwiftProtobuf
         case 19: try { try decoder.decodeSingularBoolField(value: &_storage._apply) }()
         case 20: try { try decoder.decodeSingularBoolField(value: &_storage._resetDraft) }()
         case 21: try { try decoder.decodeSingularInt64Field(value: &_storage._jitterMinutes) }()
+        case 22: try { try decoder.decodeSingularUInt64Field(value: &_storage._expectedRevision) }()
         default: break
         }
       }
@@ -8126,6 +8162,9 @@ extension PBScheduleFormUpdateTimingAction: SwiftProtobuf.Message, SwiftProtobuf
       try { if let v = _storage._jitterMinutes {
         try visitor.visitSingularInt64Field(value: v, fieldNumber: 21)
       } }()
+      try { if let v = _storage._expectedRevision {
+        try visitor.visitSingularUInt64Field(value: v, fieldNumber: 22)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -8156,6 +8195,7 @@ extension PBScheduleFormUpdateTimingAction: SwiftProtobuf.Message, SwiftProtobuf
         if _storage._apply != rhs_storage._apply {return false}
         if _storage._resetDraft != rhs_storage._resetDraft {return false}
         if _storage._jitterMinutes != rhs_storage._jitterMinutes {return false}
+        if _storage._expectedRevision != rhs_storage._expectedRevision {return false}
         return true
       }
       if !storagesAreEqual {return false}
