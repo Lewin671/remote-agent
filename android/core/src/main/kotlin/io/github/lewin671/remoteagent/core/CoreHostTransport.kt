@@ -294,6 +294,10 @@ sealed interface CoreHostTransportOps {
         setSettings(SettingsEvent.newBuilder().setConnCheckStop(ConnCheckStopEvent.getDefaultInstance()))
     }
 
+    fun resetConnectionQuality() = host.send {
+        setSettings(SettingsEvent.newBuilder().setConnectionQualityReset(ConnectionQualityResetAction.getDefaultInstance()))
+    }
+
     // --- WebRTC Direct Transport Actions ---
 
     fun updateDirectPreference(machineId: String, enabled: Boolean) = host.send {

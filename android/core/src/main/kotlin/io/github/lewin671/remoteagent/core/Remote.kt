@@ -110,6 +110,7 @@ class Remote(
     private val frameQueue: Int = 1024,
     internal val securityStore: SecurityStoreV4 = MemorySecurityStoreV4(),
     private val scheduleSeenStore: ScheduleSeenStore? = null,
+    private val connectionQualityStore: ConnectionQualityStore? = null,
     private val onDismissScheduleNotifications: (List<ScheduleNotificationRef>) -> Unit = {},
     dispatcher: kotlinx.coroutines.CoroutineDispatcher? = null,
     private val socketFactory: WebSocket.Factory? = null,
@@ -571,6 +572,39 @@ class Remote(
                         if (bytes.isNotEmpty()) {
                             coreHost.deliverUsageCacheLoadedRaw(mid, preset, bytes)
                         }
+                    }
+                }
+            }
+        }
+        coreHost.onConnectionQualityStore = { eff ->
+            when (eff.op) {
+                1 -> {
+                    val store = connectionQualityStore
+                    if (store == null) {
+                        coreHost.deliverConnectionQualityLoaded(ByteArray(0))
+                    } else {
+                        enqueueCacheOp(onDrop = { coreHost.deliverConnectionQualityLoaded(ByteArray(0)) }) {
+                            val payload = try {
+                                store.load() ?: ByteArray(0)
+                            } catch (e: Exception) {
+                                if (e is CancellationException) throw e
+                                ByteArray(0)
+                            }
+                            coreHost.deliverConnectionQualityLoaded(payload)
+                        }
+                    }
+                }
+                2 -> {
+                    val store = connectionQualityStore
+                    if (store != null && !eff.payload.isEmpty) {
+                        val bytes = eff.payload.toByteArray()
+                        enqueueCacheOp { store.save(bytes) }
+                    }
+                }
+                3 -> {
+                    val store = connectionQualityStore
+                    if (store != null) {
+                        enqueueCacheOp { store.delete() }
                     }
                 }
             }

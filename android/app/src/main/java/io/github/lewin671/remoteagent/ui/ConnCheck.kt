@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package io.github.lewin671.remoteagent.ui
 
 import androidx.compose.foundation.background
@@ -23,9 +25,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,6 +58,7 @@ fun ConnCheckSheet(onClose: () -> Unit) {
         reconnectNow = { remote.reconnectNow() },
         onStartCheck = { remote.coreHost.startConnCheck() },
         onStopCheck = { remote.coreHost.stopConnCheck() },
+        onResetQuality = { remote.coreHost.resetConnectionQuality() },
     )
 }
 
@@ -66,6 +71,7 @@ internal fun ConnCheckSheet(
     clock: () -> Long = System::currentTimeMillis,
     onStartCheck: () -> Unit = {},
     onStopCheck: () -> Unit = {},
+    onResetQuality: () -> Unit = {},
 ) {
     val copy = uiText()
     val p = pal
@@ -92,6 +98,15 @@ internal fun ConnCheckSheet(
     }
     val busy = cc.serverState == ConnProbeState.CONN_PROBE_STATE_CHECKING || cc.machinesBusy
     val largeFont = LocalDensity.current.fontScale >= 1.8f
+    val clipboard = LocalClipboardManager.current
+    var copyFeedback by remember { mutableStateOf(0) }
+    var confirmClearQuality by remember { mutableStateOf(false) }
+    LaunchedEffect(copyFeedback) {
+        if (copyFeedback != 0) {
+            delay(if (copyFeedback < 0) 2500L else 1500L)
+            copyFeedback = 0
+        }
+    }
 
     @Composable
     fun dotted(color: Color, text: String, ink: Color = p.ink2) =
@@ -378,8 +393,82 @@ internal fun ConnCheckSheet(
                 enabled = !busy,
             )
         }
+        if (cc.qualityGroupsCount > 0) {
+            val renderedGroups = cc.qualityGroupsList.map { g ->
+                uiText(g.titleText) to g.rowsList.map { r -> uiText(r.labelText) to uiText(r.valueText) }
+            }
+            for ((title, rows) in renderedGroups) {
+                if (title.isNotEmpty()) FieldLabel(title, Modifier.padding(top = 6.dp))
+                if (rows.isNotEmpty()) {
+                    SheetList {
+                        rows.forEachIndexed { idx, (rowLabel, rowValue) ->
+                            if (idx > 0) HorizontalDivider(Modifier.padding(start = 18.dp), thickness = 0.5.dp, color = p.sep)
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .padding(start = 18.dp, end = 16.dp, top = 11.dp, bottom = 11.dp)
+                                    .semantics(mergeDescendants = true) {},
+                            ) {
+                                Text(rowLabel, style = T.s15, color = p.ink)
+                                if (rowValue.isNotEmpty()) {
+                                    Text(
+                                        rowValue,
+                                        style = T.s13.digits(),
+                                        color = p.ink2,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Btns(Modifier.padding(top = 12.dp)) {
+                PillButton(
+                    when (copyFeedback) {
+                        1 -> copy(UiMessages.commonCopied())
+                        -1 -> copy(UiMessages.transportDiagCopyPermission())
+                        else -> copy(UiMessages.connectionQualityCopy())
+                    },
+                    {
+                        runCatching { clipboard.setText(AnnotatedString(formatQualitySummary(renderedGroups))) }
+                            .onSuccess { copyFeedback = 1 }
+                            .onFailure { copyFeedback = -1 }
+                    },
+                    Modifier.weight(1f),
+                    kind = ButtonKind.SECONDARY,
+                )
+                PillButton(
+                    copy(UiMessages.connectionQualityClear()),
+                    { confirmClearQuality = true },
+                    Modifier.weight(1f),
+                    kind = ButtonKind.SECONDARY,
+                )
+            }
+        }
+    }
+    if (confirmClearQuality) {
+        Alert(
+            title = copy(UiMessages.connectionQualityClearConfirm()),
+            text = "",
+            confirm = copy(UiMessages.connectionQualityClear()),
+            danger = true,
+            onDismiss = { confirmClearQuality = false },
+            onConfirm = {
+                confirmClearQuality = false
+                onResetQuality()
+            },
+        )
     }
 }
+
+private fun formatQualitySummary(groups: List<Pair<String, List<Pair<String, String>>>>): String =
+    buildString {
+        groups.forEachIndexed { idx, (title, rows) ->
+            if (idx > 0) appendLine()
+            if (title.isNotEmpty()) appendLine(title)
+            for ((k, v) in rows) appendLine(if (v.isNotEmpty()) "$k: $v" else k)
+        }
+    }.trim()
 
 private fun formatLatencyMs(ms: Long): String =
     NumberFormat.getIntegerInstance(Locale.US).format(ms)

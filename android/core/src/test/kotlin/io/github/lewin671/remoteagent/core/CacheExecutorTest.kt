@@ -11,6 +11,10 @@ import io.github.lewin671.remoteagent.core.proto.CacheWriteEffect
 import io.github.lewin671.remoteagent.core.proto.CacheWriteMachine
 import io.github.lewin671.remoteagent.core.proto.CacheWriteSession
 import io.github.lewin671.remoteagent.core.proto.CacheWriteStoredEvents
+import io.github.lewin671.remoteagent.core.proto.ConnectionQualityStoreEffect
+import java.io.File
+import java.io.IOException
+import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -497,6 +501,115 @@ class CacheExecutorTest {
             assertArrayEquals(expectedEnv, memory.image("s1/img-fast"))
         } finally {
             releaseWrite.complete(Unit)
+            remote.close()
+            sharedHost.close()
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun fileConnectionQualityStoreAtomicSaveLoadDelete() {
+        val dir = Files.createTempDirectory("ra-cq-store-").toFile()
+        try {
+            val target = File(File(dir, "diagnostics"), "connection-quality.json")
+            val store = FileConnectionQualityStore(target)
+            assertNull(store.load())
+
+            val v1 = """{"v":1,"days":[{"d":20792}]}""".toByteArray()
+            store.save(v1)
+            assertTrue(target.isFile)
+            assertArrayEquals(v1, store.load())
+            assertEquals(listOf("connection-quality.json"), target.parentFile!!.list()?.toList())
+
+            val v2 = """{"v":1,"days":[{"d":20793}]}""".toByteArray()
+            store.save(v2)
+            assertArrayEquals(v2, store.load())
+
+            val orphanTmp = File(target.parentFile, "connection-quality.json.stale.tmp").apply { writeText("tmp") }
+            store.delete()
+            assertFalse(target.exists())
+            assertFalse(orphanTmp.exists())
+            assertNull(store.load())
+            store.delete()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun connectionQualityStoreExecutorHandlesLoadSaveDeleteAndErrorReplies() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val sharedHost = CoreHost(workerDispatcher = dispatcher)
+        var stored: ByteArray? = null
+        var failLoad = false
+        val store = object : ConnectionQualityStore {
+            override fun load(): ByteArray? {
+                if (failLoad) throw IOException("disk read error")
+                return stored?.copyOf()
+            }
+
+            override fun save(payload: ByteArray) {
+                stored = payload.copyOf()
+            }
+
+            override fun delete() {
+                stored = null
+            }
+        }
+        val remote = Remote(
+            account = Account("http://127.0.0.1:1", "dev-1"),
+            http = Api.defaultHttp(),
+            dispatcher = dispatcher,
+            sharedCoreHost = sharedHost,
+            connectionQualityStore = store,
+        )
+        val loadedPayloads = mutableListOf<ByteArray>()
+        sharedHost.debugEventObserverForTest = { ev ->
+            if (ev.hasSettings() && ev.settings.hasConnectionQualityLoaded()) {
+                loadedPayloads += ev.settings.connectionQualityLoaded.payload.toByteArray()
+            }
+        }
+        try {
+            val handler = sharedHost.onConnectionQualityStore!!
+
+            // op=1 LOAD when missing -> empty payload reply.
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(1).build())
+            runCurrent()
+            assertEquals(1, loadedPayloads.size)
+            assertEquals(0, loadedPayloads[0].size)
+
+            // op=2 SAVE -> persists bytes; subsequent op=1 LOAD returns exact bytes.
+            val payload = """{"v":1,"days":[]}""".toByteArray()
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(2).setPayload(ByteString.copyFrom(payload)).build())
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(1).build())
+            runCurrent()
+            assertArrayEquals(payload, stored)
+            assertEquals(2, loadedPayloads.size)
+            assertArrayEquals(payload, loadedPayloads[1])
+
+            // op=1 LOAD when store throws -> still replies empty payload.
+            failLoad = true
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(1).build())
+            runCurrent()
+            assertEquals(3, loadedPayloads.size)
+            assertEquals(0, loadedPayloads[2].size)
+            failLoad = false
+
+            // op=3 DELETE -> removes stored payload; subsequent op=1 LOAD returns empty.
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(3).build())
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(1).build())
+            runCurrent()
+            assertNull(stored)
+            assertEquals(4, loadedPayloads.size)
+            assertEquals(0, loadedPayloads[3].size)
+
+            // Dropped op=1 after remote.close() still replies empty while sharedHost is open.
+            remote.close()
+            handler(ConnectionQualityStoreEffect.newBuilder().setOp(1).build())
+            runCurrent()
+            assertEquals(5, loadedPayloads.size)
+            assertEquals(0, loadedPayloads[4].size)
+        } finally {
             remote.close()
             sharedHost.close()
             runCurrent()

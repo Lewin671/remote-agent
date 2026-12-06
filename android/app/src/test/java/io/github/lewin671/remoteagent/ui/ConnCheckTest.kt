@@ -16,11 +16,14 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import io.github.lewin671.remoteagent.core.proto.ConnCheckSummaryView
 import io.github.lewin671.remoteagent.core.proto.ConnProbeState
 import io.github.lewin671.remoteagent.core.proto.ConnState as CoreConnState
+import io.github.lewin671.remoteagent.core.proto.DiagGroupView
+import io.github.lewin671.remoteagent.core.proto.DiagRowView
 import io.github.lewin671.remoteagent.core.proto.MachineLatencyState
 import io.github.lewin671.remoteagent.core.proto.MachineLatencyView
 import io.github.lewin671.remoteagent.core.proto.MachineListCardView
 import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
+import io.github.lewin671.remoteagent.core.proto.TextArg as CoreTextArg
 import io.github.lewin671.remoteagent.data.ThemeMode
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -454,5 +457,150 @@ class ConnCheckTest {
             ui.onNodeWithText("连接检测").performScrollTo()
             capture("conncheck-slow-server-measuring-light.png")
         }
+    }
+
+    @Suppress("DEPRECATION")
+    @Test fun rendersQualityGroupsCopiesSummaryAndConfirmsClear() {
+        fun msg(key: String, vararg args: Pair<String, Any>): CoreText {
+            val b = CoreText.newBuilder().setKey(key)
+            for ((k, v) in args) {
+                val arg = CoreTextArg.newBuilder().setName(k)
+                when (v) {
+                    is Int -> arg.setIntValue(v.toLong())
+                    is Long -> arg.setIntValue(v)
+                    else -> arg.setStrValue(v.toString())
+                }
+                b.addArgs(arg)
+            }
+            return b.build()
+        }
+        fun row(labelKey: String, value: CoreText) =
+            DiagRowView.newBuilder().setLabelText(msg(labelKey)).setValueText(value).build()
+
+        val qualityGroup = DiagGroupView.newBuilder()
+            .setTitleText(msg("connection.quality_window", "days" to 6))
+            .addRows(row("connection.quality_relay_drops", msg("connection.quality_drops_val", "count" to 5, "suspect" to "2")))
+            .addRows(row("connection.quality_relay_reasons", lit("timeout ×3, disconnected ×2")))
+            .addRows(row("connection.quality_relay_recovery", msg("connection.quality_count_hist", "count" to "5", "lat" to "0.5-1s / 2-5s / 3.4s")))
+            .addRows(row("connection.quality_fg_resume", msg("connection.quality_fg_val", "total" to "10", "instant" to "6", "lat" to "0.5-1s / 2-5s / 2.1s")))
+            .addRows(row("connection.quality_net_recovery", msg("connection.quality_count_hist", "count" to "4", "lat" to "0.5-1s / 2-5s / 4.2s")))
+            .addRows(row("connection.quality_direct_attempts", msg("connection.quality_direct_rate", "ratio" to "8/10 (80%)", "lost" to "1", "lat" to "0.5-1s / 2-5s")))
+            .addRows(row("connection.quality_direct_pairs", lit("srflx_v4->host_v4 ×6, host_v6->host_v6 ×2")))
+            .addRows(row("connection.quality_direct_fails", lit("nat_ice ×1, no_reply ×1")))
+            .addRows(row("connection.quality_approval_routes", msg("connection.quality_approval_val", "total" to "12", "dist" to "8/3/1/0", "lat" to "<=200ms / 0.5-1s")))
+            .build()
+
+        val emptyVm = settingsVm(connState = CoreConnState.CONN_STATE_CONNECTED)
+        val populatedVm = emptyVm.toBuilder()
+            .setConnCheck(emptyVm.connCheck.toBuilder().addQualityGroups(qualityGroup))
+            .build()
+
+        var vm by mutableStateOf(emptyVm)
+        var theme by mutableStateOf(ThemeMode.LIGHT)
+        var locale by mutableStateOf("zh-CN")
+        var resetCalls = 0
+        var copiedText: String? = null
+        val fakeClipboard = object : androidx.compose.ui.platform.ClipboardManager {
+            override fun setText(annotatedString: androidx.compose.ui.text.AnnotatedString) {
+                copiedText = annotatedString.text
+            }
+
+            override fun getText(): androidx.compose.ui.text.AnnotatedString? =
+                copiedText?.let { androidx.compose.ui.text.AnnotatedString(it) }
+        }
+
+        ui.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalMessageLocale provides locale,
+                androidx.compose.ui.platform.LocalClipboardManager provides fakeClipboard,
+            ) {
+                RaTheme(theme) {
+                    Box(Modifier.fillMaxSize().background(pal.paper)) {
+                        ConnCheckSheet(
+                            settingsView = vm,
+                            onClose = {},
+                            serverAddress = "https://relay.example.com",
+                            reconnectNow = {},
+                            clock = { clockMs },
+                            onResetQuality = { resetCalls++ },
+                        )
+                    }
+                }
+            }
+        }
+        ui.waitForIdle()
+
+        // Empty qualityGroups renders neither group nor actions.
+        ui.onNodeWithText("复制摘要").assertDoesNotExist()
+        ui.onNodeWithText("清除记录").assertDoesNotExist()
+
+        // Populated qualityGroups renders group title, rows, and actions.
+        ui.runOnIdle { vm = populatedVm }
+        ui.onNodeWithText("近 14 天（记录 6 天）").performScrollTo().assertExists()
+        ui.onNodeWithText("意外断开").performScrollTo().assertExists()
+        ui.onNodeWithText("5 次（含活性探测 2）").assertExists()
+        ui.onNodeWithText("选定路径").performScrollTo().assertExists()
+        ui.onNodeWithText("srflx_v4->host_v4 ×6, host_v6->host_v6 ×2").assertExists()
+        ui.onNodeWithText("审批操作").performScrollTo().assertExists()
+
+        val shotDir = System.getenv("RA_CQ_SHOTS")
+        if (!shotDir.isNullOrEmpty()) {
+            fun capture(fileName: String) {
+                ui.waitForIdle()
+                ui.runOnIdle {
+                    val view = WindowInspector.getGlobalWindowViews().last()
+                    val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                    view.draw(Canvas(bitmap))
+                    File(shotDir, fileName).apply { parentFile!!.mkdirs() }.outputStream().use {
+                        assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                }
+            }
+            ui.onNodeWithText("复制摘要").performScrollTo()
+            capture("conncheck-quality-light-zh.png")
+            ui.runOnIdle { theme = ThemeMode.DARK }
+            ui.onNodeWithText("复制摘要").performScrollTo()
+            capture("conncheck-quality-dark-zh.png")
+            ui.runOnIdle {
+                theme = ThemeMode.LIGHT
+                locale = "en"
+            }
+            ui.onNodeWithText("Copy summary").performScrollTo()
+            capture("conncheck-quality-light-en.png")
+            ui.runOnIdle { locale = "zh-CN" }
+        }
+
+        // Copy summary copies rendered title + "label: value" lines.
+        ui.onNodeWithText("复制摘要").performScrollTo().performClick()
+        ui.waitForIdle()
+        val expected = listOf(
+            "近 14 天（记录 6 天）",
+            "意外断开: 5 次（含活性探测 2）",
+            "断开原因: timeout ×3, disconnected ×2",
+            "恢复耗时: 5 次 · 中位/P95/最长 0.5-1s / 2-5s / 3.4s",
+            "切回前台恢复: 10 次（即连 6）· 中位/P95/最长 0.5-1s / 2-5s / 2.1s",
+            "切换网络恢复: 4 次 · 中位/P95/最长 0.5-1s / 2-5s / 4.2s",
+            "直连建立: 8/10 (80%) · 掉线 1 · 中位/P95 0.5-1s / 2-5s",
+            "选定路径: srflx_v4->host_v4 ×6, host_v6->host_v6 ×2",
+            "失败原因: nat_ice ×1, no_reply ×1",
+            "审批操作: 12 次（直连/中继/失败/未知 8/3/1/0）· 中位/P95 <=200ms / 0.5-1s",
+        ).joinToString("\n")
+        assertEquals(expected, copiedText)
+        ui.onNodeWithText("已复制").assertExists()
+
+        // Clear record requires confirmation before invoking onResetQuality.
+        ui.onNodeWithText("清除记录").performScrollTo().performClick()
+        ui.onNodeWithText("清除本机记录的连接质量数据？").assertExists()
+        assertEquals(0, resetCalls)
+        ui.onNodeWithText("取消").performClick()
+        ui.onNodeWithText("清除本机记录的连接质量数据？").assertDoesNotExist()
+        assertEquals(0, resetCalls)
+
+        ui.onNodeWithText("清除记录").performScrollTo().performClick()
+        ui.onNodeWithText("清除本机记录的连接质量数据？").assertExists()
+        ui.onAllNodesWithText("清除记录").onLast().performClick()
+        ui.waitForIdle()
+        assertEquals(1, resetCalls)
+        ui.onNodeWithText("清除本机记录的连接质量数据？").assertDoesNotExist()
     }
 }

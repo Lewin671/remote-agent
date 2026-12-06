@@ -176,6 +176,7 @@ class CoreHost(
     @Volatile var onScheduleDismissNotifications: (ScheduleDismissNotificationsEffect) -> Unit = {}
     @Volatile var onUsageCacheWrite: (UsageCacheWriteEffect) -> Unit = {}
     @Volatile var onHydrateUsageCache: (String) -> Unit = {}
+    @Volatile var onConnectionQualityStore: ((ConnectionQualityStoreEffect) -> Unit)? = null
     var onSharedFileScanLocal: (SharedFileScanLocalEffect) -> Unit = {}
     var onSharedFileInspectDisk: (SharedFileInspectDiskEffect) -> Unit = {}
     var onSharedFileWriteChunk: (SharedFileWriteChunkEffect) -> Unit = {}

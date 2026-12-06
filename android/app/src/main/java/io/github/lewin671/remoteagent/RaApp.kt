@@ -98,6 +98,11 @@ class RaApp : Application() {
     val attachments by lazy { io.github.lewin671.remoteagent.data.AttachmentManager(this) { _remote.value } }
     val imageEnvelopes by lazy { io.github.lewin671.remoteagent.data.ImageEnvelopes(this) }
     val sharedFiles by lazy { io.github.lewin671.remoteagent.data.SharedFileManager(this) { _remote.value } }
+    internal val connectionQualityStore by lazy {
+        io.github.lewin671.remoteagent.core.FileConnectionQualityStore(
+            java.io.File(java.io.File(filesDir, "diagnostics"), "connection-quality.json"),
+        )
+    }
 
     private val coreHostLock = Any()
     @Volatile private var _coreHost: CoreHost? = null
@@ -398,6 +403,7 @@ class RaApp : Application() {
         runCatching { directPrefs.clear() }
         runCatching { io.github.lewin671.remoteagent.ui.HomeScopes.clear(this@RaApp) }
         runCatching { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() }
+        runCatching { connectionQualityStore.delete() }
     }
 
     private fun clearNonSettingsCaches() {
@@ -496,6 +502,7 @@ class RaApp : Application() {
                         { prefs.clear() },
                         { directPrefs.clear() },
                         { getSharedPreferences("schedule-seen", MODE_PRIVATE).edit().clear().commit() },
+                        { connectionQualityStore.delete() },
                     )
                 }
                 erasePending = false
@@ -583,6 +590,7 @@ class RaApp : Application() {
                 onDismissScheduleNotifications = { runs ->
                     io.github.lewin671.remoteagent.push.Notifier.dismissScheduled(this@RaApp, runs)
                 },
+                connectionQualityStore = connectionQualityStore,
                 log = { Log.i(TAG, it) },
                 rtcFactory = testRtcFactory ?: rtcFactory,
                 directPrefs = directPrefs,

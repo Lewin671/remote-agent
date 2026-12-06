@@ -310,6 +310,10 @@ class AccountLogoutTest {
             awaitFlow(host.appRootView) { it.stage == AppRootStage.APP_ROOT_STAGE_READY }
             awaitFlow(app.remote) { it != null }
 
+            val cqFile = java.io.File(java.io.File(app.filesDir, "diagnostics"), "connection-quality.json")
+            app.connectionQualityStore.save("""{"v":1,"days":[]}""".toByteArray())
+            assertTrue("connection-quality.json must exist before logout", cqFile.isFile)
+
             val capturedCacheWrite = host.onCacheWrite
             capturedCacheWrite(
                 CacheWriteEffect.newBuilder()
@@ -349,6 +353,7 @@ class AccountLogoutTest {
             assertEquals(listOf("m-in-flight"), writtenMachineIds.toList())
             assertTrue("CacheDb machines table must be empty after logout", remainingMachines.isEmpty())
             assertTrue("EventAccess must be empty after logout", app.eventAccess.times().isEmpty())
+            assertFalse("connection-quality.json must be deleted on logout", cqFile.exists())
         } finally {
             releaseWrite.complete(Unit)
             app.testCacheDaoDecorator = null
@@ -368,6 +373,7 @@ class AccountLogoutTest {
 
             val usageKey = CacheBlobKeys.usage("m-old", CacheBlobKeys.usagePresets.first())
             val scheduleSeen = app.getSharedPreferences("schedule-seen", android.content.Context.MODE_PRIVATE)
+            val cqFile = java.io.File(java.io.File(app.filesDir, "diagnostics"), "connection-quality.json")
             runAwaitingMainLooper {
                 app.db.dao().put(MachineRow("m-old", byteArrayOf(1, 2, 3)))
                 app.db.dao().put(SessionRow("s-old", "m-old", byteArrayOf(4, 5, 6), listed = true))
@@ -375,8 +381,10 @@ class AccountLogoutTest {
                 app.db.dao().put(BlobRow(usageKey, "plaintext-usage-old".toByteArray()))
                 app.eventAccess.opened("s-old", 1234L)
                 app.imageEnvelopes.put("img-old", byteArrayOf(10, 11))
+                app.connectionQualityStore.save("""{"v":1,"days":[]}""".toByteArray())
                 assertTrue(scheduleSeen.edit().putString("ra-schedule-seen:old", "[\"t1\"]").commit())
             }
+            assertTrue("connection-quality.json must exist before account switch", cqFile.isFile)
 
             // Switch directly to a different account without ClearAccountCachesEffect (or after a crash window).
             host.onAccountRuntimeChanged(
@@ -403,6 +411,7 @@ class AccountLogoutTest {
             assertTrue("Old account EventAccess leaked to new account", app.eventAccess.times().isEmpty())
             assertEquals("Old account image envelope leaked to new account", null, app.imageEnvelopes.get("img-old"))
             assertTrue("Old account schedule-seen leaked to new account", scheduleSeen.all.isEmpty())
+            assertFalse("Old account connection-quality.json leaked to new account", cqFile.exists())
 
             // Writing Account B data and re-attaching Account B (same account) preserves it.
             val usageKeyB = CacheBlobKeys.usage("m-b", CacheBlobKeys.usagePresets.first())
@@ -437,6 +446,7 @@ class AccountLogoutTest {
         val app = appFixture.app
         val usageKey = CacheBlobKeys.usage("m-crash", CacheBlobKeys.usagePresets.first())
         val scheduleSeen = app.getSharedPreferences("schedule-seen", android.content.Context.MODE_PRIVATE)
+        val cqFile = java.io.File(java.io.File(app.filesDir, "diagnostics"), "connection-quality.json")
         runAwaitingMainLooper {
             app.db.ensureAccountOwner("https://example.com\ndev-a\nacct-a")
             app.db.dao().put(MachineRow("m-crash", byteArrayOf(1, 2, 3)))
@@ -445,8 +455,10 @@ class AccountLogoutTest {
             app.db.dao().put(BlobRow(usageKey, "plaintext-usage-crash".toByteArray()))
             app.eventAccess.opened("s-crash", 5678L)
             app.imageEnvelopes.put("img-crash", byteArrayOf(12, 13))
+            app.connectionQualityStore.save("""{"v":1,"days":[]}""".toByteArray())
             assertTrue(scheduleSeen.edit().putString("ra-schedule-seen:crash", "[\"t2\"]").commit())
         }
+        assertTrue("connection-quality.json must exist before vault CLEAR_ALL", cqFile.isFile)
 
         // Simulate crash immediately after Vault CLEAR_ALL (before ClearAccountCachesEffect runs).
         val testVault = app.createVault(deleteSecretKeysOverride = {}, syncDirectoryOverride = {})
@@ -468,6 +480,7 @@ class AccountLogoutTest {
         assertEquals("Vault CLEAR_ALL must wipe plaintext usage:* blob immediately", null, usageBlob)
         assertTrue("Vault CLEAR_ALL must wipe EventAccess immediately", app.eventAccess.times().isEmpty())
         assertEquals("Vault CLEAR_ALL must wipe image envelopes immediately", null, app.imageEnvelopes.get("img-crash"))
+        assertFalse("Vault CLEAR_ALL must wipe connection-quality.json immediately", cqFile.exists())
         assertTrue("Vault CLEAR_ALL must wipe schedule-seen immediately", scheduleSeen.all.isEmpty())
     }
 }

@@ -101,6 +101,7 @@ sealed interface CoreHostSecurityOps {
         h.onScheduleLoadSeen = {}
         h.onScheduleSaveSeen = {}
         h.onScheduleDismissNotifications = {}
+        h.onConnectionQualityStore = null
         h.clearMachinePollTimers()
     }
 

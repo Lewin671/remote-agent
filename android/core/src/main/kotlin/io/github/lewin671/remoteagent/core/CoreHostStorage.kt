@@ -21,6 +21,26 @@ interface ScheduleSeenStore {
     fun delete(machineId: String)
 }
 
+interface ConnectionQualityStore {
+    fun load(): ByteArray?
+    fun save(payload: ByteArray)
+    fun delete()
+}
+
+class FileConnectionQualityStore(private val file: java.io.File) : ConnectionQualityStore {
+    override fun load(): ByteArray? = if (file.isFile) file.readBytes() else null
+
+    override fun save(payload: ByteArray) {
+        writeFileAtomic(file, sync = true) { it.write(payload) }
+    }
+
+    override fun delete() {
+        file.delete()
+        file.parentFile?.listFiles { f -> f.name.startsWith("${file.name}.") && f.name.endsWith(".tmp") }
+            ?.forEach { it.delete() }
+    }
+}
+
 fun buildScheduleLocalContext(nowMs: Long, zone: ZoneId = ZoneId.systemDefault()): ScheduleLocalContextEvent {
     val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
     val tomorrowStartMs = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -640,6 +660,14 @@ sealed interface CoreHostStorageOps {
     fun sendSchedules(block: ScheduleEvent.Builder.() -> Unit) =
         host.send { setSchedules(ScheduleEvent.newBuilder().apply(block)) }
 
+    fun deliverConnectionQualityLoaded(payload: ByteArray) = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setConnectionQualityLoaded(
+                ConnectionQualityLoadedEvent.newBuilder().setPayload(ByteString.copyFrom(payload)),
+            ),
+        )
+    }
+
     fun openScheduleDetail(machineId: String, taskId: String) = host.dispatchAction {
         host.scheduleDetailMachineId = machineId
         host.scheduleDetailTaskId = taskId
@@ -699,15 +727,11 @@ internal fun CoreHost.handleStorageEffect(effect: StorageEffect): Boolean {
         StorageEffect.EffectCase.USAGE_CACHE_REQUEST -> onUsageCacheRequest(effect.usageCacheRequest)
         StorageEffect.EffectCase.SYNC_PUSH_SUBSCRIPTION -> onSyncPushSubscription()
         StorageEffect.EffectCase.CONNECTION_QUALITY_STORE -> {
-            // Batch 1 placeholder: op 1=LOAD replies empty so Core completes hydration; real persistence lands in Batch 2b.
-            if (effect.connectionQualityStore.op == 1) {
-                send {
-                    setSettings(
-                        SettingsEvent.newBuilder().setConnectionQualityLoaded(
-                            ConnectionQualityLoadedEvent.getDefaultInstance(),
-                        ),
-                    )
-                }
+            val handler = onConnectionQualityStore
+            if (handler != null) {
+                handler(effect.connectionQualityStore)
+            } else if (effect.connectionQualityStore.op == 1) {
+                deliverConnectionQualityLoaded(ByteArray(0))
             }
         }
         StorageEffect.EffectCase.EFFECT_NOT_SET, null -> return false
