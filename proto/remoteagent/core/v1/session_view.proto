@@ -441,27 +441,19 @@ enum SessionTrayTone {
   SESSION_TRAY_TONE_ORANGE = 3;
 }
 
-enum SessionTrayRowActivity {
-  SESSION_TRAY_ROW_ACTIVITY_UNSPECIFIED = 0;
-  SESSION_TRAY_ROW_ACTIVITY_IDLE = 1;
-  SESSION_TRAY_ROW_ACTIVITY_SENDING = 2;
-  SESSION_TRAY_ROW_ACTIVITY_CANCELING = 3;
-}
-
 message SessionTrayItemView {
+  reserved 5, 12, 13, 37;
+  reserved "activity", "image_count", "file_count", "ignore_disabled";
   string request_id = 1;
   string slot_key = 2;
   SessionTrayGroupKind group = 3;
   SessionTrayTone tone = 4;
-  SessionTrayRowActivity activity = 5;
   int32 queue_number = 6;
   bool show_spinner = 7;
   string text = 8;
   Text source_label = 9;
   bool foreign_dimmed = 10;
   int32 attachment_count = 11;
-  int32 image_count = 12;
-  int32 file_count = 13;
   repeated string image_ids = 14;
   repeated string file_ids = 15;
   remoteagent.v1.SendMode mode = 16;
@@ -478,6 +470,15 @@ message SessionTrayItemView {
   bool is_skeleton = 27;
   repeated OutboxAttachmentSummary local_attachments = 28;
   bool restored_from_crash = 29;
+  Text body_text = 30;
+  Text activity_text = 31;
+  bool has_expand_actions = 32;
+  bool cancel_disabled = 33;
+  bool resume_disabled = 34;
+  bool retry_disabled = 35;
+  bool open_terminal_disabled = 36;
+  bool promote_disabled = 38;
+  bool restore_disabled = 39;
 }
 
 message SessionTrayGroupView {
@@ -488,6 +489,7 @@ message SessionTrayGroupView {
   int32 total_count = 5;
   bool can_cancel_all = 6;
   repeated SessionTrayItemView items = 7;
+  bool cancel_all_disabled = 8;
 }
 
 message SessionTrayUndoView {
@@ -504,6 +506,7 @@ message SessionPendingTrayView {
   int32 failed_count = 4;
   bool offline = 5;
   SessionTrayUndoView undo = 6;
+  int32 collapsed_visible_count = 7;
 }
 
 message SessionComposerView {

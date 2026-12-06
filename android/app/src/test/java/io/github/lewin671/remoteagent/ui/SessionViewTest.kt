@@ -38,7 +38,6 @@ import io.github.lewin671.remoteagent.core.proto.SessionTimelineView
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView
 import io.github.lewin671.remoteagent.core.proto.SessionTrayItemView
-import io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity
 import io.github.lewin671.remoteagent.core.proto.SessionTrayTone
 import io.github.lewin671.remoteagent.core.proto.SessionUserMessageItem
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
@@ -154,13 +153,14 @@ class SessionViewTest {
             .setRequestId("req-1")
             .setGroup(SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
             .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-            .setActivity(SessionTrayRowActivity.SESSION_TRAY_ROW_ACTIVITY_IDLE)
             .setShowSpinner(true)
             .setText("hi")
+            .setBodyText(Text.newBuilder().setLiteral("hi"))
             .setMode(SendMode.SEND_MODE_STEER)
             .setSourceLabel(origin)
             .setCanCancel(true)
             .setCanRestore(true)
+            .setHasExpandActions(true)
             .build()
         val tray = SessionPendingTrayView.newBuilder()
             .setTotalCount(1)

@@ -1,6 +1,8 @@
 package screens
 
 import (
+	"strings"
+
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/projection"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -133,18 +135,25 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 			kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE {
 			tray.FailedCount += int32(len(items))
 		}
+		canCancelAll := kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED && len(items) > 1
 		tray.Groups = append(tray.Groups, &corev1.SessionTrayGroupView{
-			Kind:         kind,
-			Tone:         tone,
-			Title:        title,
-			HeaderText:   headerText,
-			TotalCount:   int32(len(items)),
-			CanCancelAll: kind == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED && len(items) > 1,
-			Items:        items,
+			Kind:              kind,
+			Tone:              tone,
+			Title:             title,
+			HeaderText:        headerText,
+			TotalCount:        int32(len(items)),
+			CanCancelAll:      canCancelAll,
+			CancelAllDisabled: canCancelAll && !p.onlineReady,
+			Items:             items,
 		})
 		tray.OrderedItems = append(tray.OrderedItems, items...)
 	}
 	tray.TotalCount = int32(len(tray.OrderedItems))
+	if tray.TotalCount > 3 {
+		tray.CollapsedVisibleCount = 2
+	} else {
+		tray.CollapsedVisibleCount = tray.TotalCount
+	}
 
 	if p.ui != nil && p.ui.Undo != nil && len(p.ui.Undo.Items) > 0 {
 		n := int32(len(p.ui.Undo.Items))
@@ -158,17 +167,25 @@ func buildSessionPendingTray(p trayBuildParams) *corev1.SessionPendingTrayView {
 	return tray
 }
 
+type trayRowActivity uint8
+
+const (
+	trayActivityIdle trayRowActivity = iota
+	trayActivitySending
+	trayActivityCanceling
+)
+
 func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, ip *projection.InputProjection) (*corev1.SessionTrayItemView, bool) {
 	cancelSlot := "cancel_input:" + p.sid + ":" + pi.RequestId
 	resumeSlot := "resume_input:" + p.sid + ":" + pi.RequestId
 	cancelState := commandSlotState(p.ui, cancelSlot, nil, nil)
 	resumeState := commandSlotState(p.ui, resumeSlot, nil, nil)
 
-	activity := corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_IDLE
+	activity := trayActivityIdle
 	if cancelState != nil && cancelState.Busy {
-		activity = corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_CANCELING
+		activity = trayActivityCanceling
 	} else if resumeState != nil && resumeState.Busy {
-		activity = corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_SENDING
+		activity = trayActivitySending
 	}
 
 	mode := pi.Mode
@@ -209,24 +226,21 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 		reasonText = text.Msg(text.KeyQueueResumeFailed)
 	}
 
-	idle := activity == corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_IDLE
+	idle := activity == trayActivityIdle
 	var localAtts []*corev1.OutboxAttachmentSummary
 	if local != nil && len(local.LocalAttachments) > 0 {
 		localAtts = local.LocalAttachments
 	}
-	return &corev1.SessionTrayItemView{
+	return finalizeTrayItem(&corev1.SessionTrayItemView{
 		RequestId:              pi.RequestId,
 		SlotKey:                "send:" + p.sid + ":" + pi.RequestId,
 		Group:                  group,
 		Tone:                   trayGroupTone(group),
-		Activity:               activity,
 		ShowSpinner:            group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER || !idle,
 		Text:                   itemText,
 		SourceLabel:            traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
 		ForeignDimmed:          foreignDimmed,
 		AttachmentCount:        imgCount + fileCount,
-		ImageCount:             imgCount,
-		FileCount:              fileCount,
 		ImageIds:               imgIDs,
 		FileIds:                fileIDs,
 		Mode:                   mode,
@@ -239,7 +253,7 @@ func buildPendingInputTrayItem(p trayBuildParams, pi *projection.PendingInput, i
 		ServerBacked:           true,
 		IsSkeleton:             projection.IsSkeletonText(pi.RequestId) || projection.IsSkeletonText(itemText),
 		LocalAttachments:       localAtts,
-	}, true
+	}, activity, imgCount, fileCount), true
 }
 
 func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjection, og *SessionOutgoingRecord) (*corev1.SessionTrayItemView, bool) {
@@ -351,19 +365,16 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 	} else if og != nil && len(og.LocalAttachments) > 0 {
 		localAtts = og.LocalAttachments
 	}
-	return &corev1.SessionTrayItemView{
+	return finalizeTrayItem(&corev1.SessionTrayItemView{
 		RequestId:              ip.RequestId,
 		SlotKey:                "send:" + p.sid + ":" + ip.RequestId,
 		Group:                  group,
 		Tone:                   trayGroupTone(group),
-		Activity:               corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_IDLE,
 		ShowSpinner:            false,
 		Text:                   itemText,
 		SourceLabel:            traySourceLabel(origin, acceptedMs, p.st, p.in.DeviceNames, p.in.ThisDeviceID, p.lm),
 		ForeignDimmed:          foreignDimmed,
 		AttachmentCount:        imgCount + fileCount,
-		ImageCount:             imgCount,
-		FileCount:              fileCount,
 		ImageIds:               imgIDs,
 		FileIds:                fileIDs,
 		Mode:                   mode,
@@ -378,7 +389,7 @@ func buildTerminalInputTrayItem(p trayBuildParams, ip *projection.InputProjectio
 		IsSkeleton:             projection.IsSkeletonText(ip.RequestId) || projection.IsSkeletonText(itemText),
 		LocalAttachments:       localAtts,
 		RestoredFromCrash:      og != nil && og.RestoredFromCrash,
-	}, true
+	}, trayActivityIdle, imgCount, fileCount), true
 }
 
 func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*corev1.SessionTrayItemView, bool) {
@@ -393,8 +404,6 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 		SlotKey:                og.SlotKey,
 		Text:                   og.Text,
 		AttachmentCount:        imgCount + fileCount,
-		ImageCount:             imgCount,
-		FileCount:              fileCount,
 		ImageIds:               append([]string(nil), og.ImageIDs...),
 		FileIds:                append([]string(nil), og.FileIDs...),
 		Mode:                   mode,
@@ -408,39 +417,36 @@ func buildLocalOutgoingTrayItem(p trayBuildParams, og *SessionOutgoingRecord) (*
 	switch og.State {
 	case OutgoingSending, OutgoingSent:
 		group := trayPendingGroup(false, mode, p.starting, p.waitingAnswer)
-		if shouldHideCodexSteerGrace(p, og.RequestID, group, corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_SENDING) ||
+		if shouldHideCodexSteerGrace(p, og.RequestID, group, trayActivitySending) ||
 			(p.caps.Agent == v1.Agent_AGENT_CODEX && group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER && p.nowMs > 0 && og.VisibleAfterMs > p.nowMs) {
 			return nil, false
 		}
 		item.Group = group
 		item.Tone = trayGroupTone(group)
-		item.Activity = corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_SENDING
 		item.ShowSpinner = true
 		if og.State == OutgoingSending && og.Resending {
 			item.CanCancel = true
 			item.CanRestore = true
 		}
-		return item, true
+		return finalizeTrayItem(item, trayActivitySending, imgCount, fileCount), true
 
 	case OutgoingFailed:
 		item.Group = corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED
 		item.Tone = corev1.SessionTrayTone_SESSION_TRAY_TONE_RED
-		item.Activity = corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_IDLE
 		item.ReasonText = trayFailureReasonText(p.caps.Name, og.ErrorCode, og.ErrorText)
 		item.CanRetry = !og.Expired
 		item.CanCancel = true
 		item.CanRestore = true
-		return item, true
+		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount), true
 
 	case OutgoingUnknown:
 		item.Group = corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_UNSURE
 		item.Tone = corev1.SessionTrayTone_SESSION_TRAY_TONE_ORANGE
-		item.Activity = corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_IDLE
 		item.ReasonText = trayUnsureReasonText(og)
 		item.CanOpenTerminal = true
 		item.CanIgnore = true
 		item.CanRestore = true
-		return item, true
+		return finalizeTrayItem(item, trayActivityIdle, imgCount, fileCount), true
 	}
 	return nil, false
 }
@@ -466,32 +472,69 @@ func buildStartPromptTrayItem(p trayBuildParams) *corev1.SessionTrayItemView {
 	}
 	imgCount := p.ui.PendingStartPrompt.ImageCount
 	fileCount := p.ui.PendingStartPrompt.FileCount
-	return &corev1.SessionTrayItemView{
+	return finalizeTrayItem(&corev1.SessionTrayItemView{
 		RequestId:              reqID,
 		SlotKey:                "send:" + p.sid + ":" + reqID,
 		Group:                  corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_WAIT_READY,
 		Tone:                   corev1.SessionTrayTone_SESSION_TRAY_TONE_NEUTRAL,
-		Activity:               corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_IDLE,
 		Text:                   p.ui.PendingStartPrompt.Text,
 		AttachmentCount:        imgCount + fileCount,
-		ImageCount:             imgCount,
-		FileCount:              fileCount,
 		Mode:                   v1.SendMode_SEND_MODE_STEER,
 		NetworkActionsDisabled: !p.onlineReady,
 		ServerBacked:           false,
 		IsSkeleton:             projection.IsSkeletonText(reqID) || projection.IsSkeletonText(p.ui.PendingStartPrompt.Text),
+	}, trayActivityIdle, imgCount, fileCount)
+}
+
+func finalizeTrayItem(it *corev1.SessionTrayItemView, activity trayRowActivity, imgCount, fileCount int32) *corev1.SessionTrayItemView {
+	switch {
+	case it.IsSkeleton:
+		it.BodyText = text.Msg(text.KeySessionSkeleton)
+	case strings.TrimSpace(it.Text) != "":
+		it.BodyText = text.Plain(it.Text)
+	case it.ForeignDimmed:
+		it.BodyText = text.Msg(text.KeyQueueOtherMessage)
+	case imgCount > 0:
+		it.BodyText = text.Msg(text.KeyImageCount, text.Int("count", int64(imgCount)))
+	case fileCount > 0:
+		// File-only items rely on the attachment paperclip badge.
+	default:
+		it.BodyText = text.Msg(text.KeyQueueOtherMessage)
 	}
+	switch activity {
+	case trayActivityCanceling:
+		it.ActivityText = text.Msg(text.KeyQueueCanceling)
+		it.CanCancel = false
+		it.CanResume = false
+		it.CanRetry = false
+		it.CanOpenTerminal = false
+		it.CanIgnore = false
+		it.CanPromote = false
+		it.CanRestore = false
+	case trayActivitySending:
+		it.ActivityText = text.Msg(text.KeyQueueResuming)
+	}
+	it.HasExpandActions = it.CanPromote || it.CanRestore
+	netOff := it.NetworkActionsDisabled
+	serverOff := it.ServerBacked && netOff
+	it.CancelDisabled = serverOff
+	it.RestoreDisabled = serverOff
+	it.ResumeDisabled = netOff
+	it.RetryDisabled = netOff
+	it.OpenTerminalDisabled = netOff
+	it.PromoteDisabled = netOff
+	return it
 }
 
 func shouldHideCodexSteerGrace(
 	p trayBuildParams,
 	reqID string,
 	group corev1.SessionTrayGroupKind,
-	activity corev1.SessionTrayRowActivity,
+	activity trayRowActivity,
 ) bool {
 	if p.caps.Agent != v1.Agent_AGENT_CODEX ||
 		group != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER ||
-		activity == corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_CANCELING ||
+		activity == trayActivityCanceling ||
 		p.ui == nil || p.nowMs <= 0 {
 		return false
 	}

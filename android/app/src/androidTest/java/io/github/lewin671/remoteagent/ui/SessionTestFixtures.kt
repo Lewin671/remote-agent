@@ -33,7 +33,6 @@ import io.github.lewin671.remoteagent.core.proto.SessionToolStatus
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupKind
 import io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView
 import io.github.lewin671.remoteagent.core.proto.SessionTrayItemView
-import io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity
 import io.github.lewin671.remoteagent.core.proto.SessionTrayTone
 import io.github.lewin671.remoteagent.core.proto.SessionTurnEndItem
 import io.github.lewin671.remoteagent.core.proto.SessionUserMessageItem
@@ -200,18 +199,23 @@ internal fun sessionFixtureVm(
                     val group = if (ip.paused) SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_PAUSED
                     else if (ip.mode == io.github.lewin671.remoteagent.proto.SendMode.SEND_MODE_QUEUE) SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE
                     else SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER
+                    val itemText = ip.text.ifEmpty { prev?.text.orEmpty() }
                     pendingByReq[ip.requestId] = SessionTrayItemView.newBuilder()
                         .setRequestId(ip.requestId)
                         .setGroup(group)
                         .setTone(SessionTrayTone.SESSION_TRAY_TONE_NEUTRAL)
-                        .setActivity(SessionTrayRowActivity.SESSION_TRAY_ROW_ACTIVITY_IDLE)
                         .setShowSpinner(group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_STEER)
-                        .setText(ip.text.ifEmpty { prev?.text.orEmpty() })
+                        .setText(itemText)
+                        .apply {
+                            if (itemText.isNotBlank()) setBodyText(Text.newBuilder().setLiteral(itemText))
+                            else setBodyText(Text.newBuilder().setKey(UiMessages.queueOtherMessage().key))
+                        }
                         .setMode(ip.mode)
                         .setCanCancel(true)
                         .setCanResume(ip.paused)
                         .setCanPromote(group == SessionTrayGroupKind.SESSION_TRAY_GROUP_KIND_QUEUE)
                         .setCanRestore(true)
+                        .setHasExpandActions(true)
                         .setServerBacked(true)
                         .apply {
                             if (scheduled && e.hasTime()) setSourceLabel(Text.newBuilder().setLiteral("定时 15:00"))
@@ -388,7 +392,9 @@ internal fun sessionFixtureVm(
                                     .addAllItems(items),
                             )
                         }
-                        trayB.addAllOrderedItems(ordered).setTotalCount(ordered.size)
+                        trayB.addAllOrderedItems(ordered)
+                            .setTotalCount(ordered.size)
+                            .setCollapsedVisibleCount(if (ordered.size > 3) 2 else ordered.size)
                         setPendingTray(trayB)
                     }
                 },

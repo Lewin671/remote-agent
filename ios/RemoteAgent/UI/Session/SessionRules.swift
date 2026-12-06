@@ -1,6 +1,6 @@
 // Shell-level session rules that stay outside Go Core: scroll-to-bottom
-// tracking (`ChatScroll`), slash-command warning, queue folding
-// (`shownPending`), and VoiceOver arrival announcements (`LiveAnnouncer`).
+// tracking (`ChatScroll`), slash-command warning, and VoiceOver arrival
+// announcements (`LiveAnnouncer`).
 import Foundation
 import RACore
 import RAProto
@@ -35,10 +35,6 @@ struct ChatScroll: Equatable, Sendable {
     }
 
     func fresh(rows: Int) -> Int { atBottom ? 0 : max(0, rows - seen) }
-}
-
-func shownPending<T>(_ all: [T], expanded: Bool) -> [T] {
-    all.count > 3 && !expanded ? Array(all.prefix(2)) : all
 }
 
 // MARK: The message box

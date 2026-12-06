@@ -203,48 +203,6 @@ public  final class SessionTrayItemView extends
     tone_ = 0;
   }
 
-  public static final int ACTIVITY_FIELD_NUMBER = 5;
-  private int activity_;
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   * @return The enum numeric value on the wire for activity.
-   */
-  @java.lang.Override
-  public int getActivityValue() {
-    return activity_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   * @return The activity.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity getActivity() {
-    io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity result = io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity.forNumber(activity_);
-    return result == null ? io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   * @param value The enum numeric value on the wire for activity to set.
-   */
-  private void setActivityValue(int value) {
-      activity_ = value;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   * @param value The activity to set.
-   */
-  private void setActivity(io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity value) {
-    activity_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   */
-  private void clearActivity() {
-
-    activity_ = 0;
-  }
-
   public static final int QUEUE_NUMBER_FIELD_NUMBER = 6;
   private int queueNumber_;
   /**
@@ -443,58 +401,6 @@ public  final class SessionTrayItemView extends
   private void clearAttachmentCount() {
 
     attachmentCount_ = 0;
-  }
-
-  public static final int IMAGE_COUNT_FIELD_NUMBER = 12;
-  private int imageCount_;
-  /**
-   * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-   * @return The imageCount.
-   */
-  @java.lang.Override
-  public int getImageCount() {
-    return imageCount_;
-  }
-  /**
-   * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-   * @param value The imageCount to set.
-   */
-  private void setImageCount(int value) {
-    
-    imageCount_ = value;
-  }
-  /**
-   * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-   */
-  private void clearImageCount() {
-
-    imageCount_ = 0;
-  }
-
-  public static final int FILE_COUNT_FIELD_NUMBER = 13;
-  private int fileCount_;
-  /**
-   * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-   * @return The fileCount.
-   */
-  @java.lang.Override
-  public int getFileCount() {
-    return fileCount_;
-  }
-  /**
-   * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-   * @param value The fileCount to set.
-   */
-  private void setFileCount(int value) {
-    
-    fileCount_ = value;
-  }
-  /**
-   * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-   */
-  private void clearFileCount() {
-
-    fileCount_ = 0;
   }
 
   public static final int IMAGE_IDS_FIELD_NUMBER = 14;
@@ -1160,6 +1066,284 @@ public  final class SessionTrayItemView extends
     restoredFromCrash_ = false;
   }
 
+  public static final int BODY_TEXT_FIELD_NUMBER = 30;
+  private io.github.lewin671.remoteagent.core.proto.Text bodyText_;
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBodyText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getBodyText() {
+    return bodyText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : bodyText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    bodyText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (bodyText_ != null &&
+        bodyText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      bodyText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(bodyText_).mergeFrom(value).buildPartial();
+    } else {
+      bodyText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   */
+  private void clearBodyText() {
+    bodyText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int ACTIVITY_TEXT_FIELD_NUMBER = 31;
+  private io.github.lewin671.remoteagent.core.proto.Text activityText_;
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasActivityText() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getActivityText() {
+    return activityText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : activityText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    activityText_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (activityText_ != null &&
+        activityText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      activityText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(activityText_).mergeFrom(value).buildPartial();
+    } else {
+      activityText_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   */
+  private void clearActivityText() {
+    activityText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int HAS_EXPAND_ACTIONS_FIELD_NUMBER = 32;
+  private boolean hasExpandActions_;
+  /**
+   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+   * @return The hasExpandActions.
+   */
+  @java.lang.Override
+  public boolean getHasExpandActions() {
+    return hasExpandActions_;
+  }
+  /**
+   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+   * @param value The hasExpandActions to set.
+   */
+  private void setHasExpandActions(boolean value) {
+    
+    hasExpandActions_ = value;
+  }
+  /**
+   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+   */
+  private void clearHasExpandActions() {
+
+    hasExpandActions_ = false;
+  }
+
+  public static final int CANCEL_DISABLED_FIELD_NUMBER = 33;
+  private boolean cancelDisabled_;
+  /**
+   * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+   * @return The cancelDisabled.
+   */
+  @java.lang.Override
+  public boolean getCancelDisabled() {
+    return cancelDisabled_;
+  }
+  /**
+   * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+   * @param value The cancelDisabled to set.
+   */
+  private void setCancelDisabled(boolean value) {
+    
+    cancelDisabled_ = value;
+  }
+  /**
+   * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+   */
+  private void clearCancelDisabled() {
+
+    cancelDisabled_ = false;
+  }
+
+  public static final int RESUME_DISABLED_FIELD_NUMBER = 34;
+  private boolean resumeDisabled_;
+  /**
+   * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+   * @return The resumeDisabled.
+   */
+  @java.lang.Override
+  public boolean getResumeDisabled() {
+    return resumeDisabled_;
+  }
+  /**
+   * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+   * @param value The resumeDisabled to set.
+   */
+  private void setResumeDisabled(boolean value) {
+    
+    resumeDisabled_ = value;
+  }
+  /**
+   * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+   */
+  private void clearResumeDisabled() {
+
+    resumeDisabled_ = false;
+  }
+
+  public static final int RETRY_DISABLED_FIELD_NUMBER = 35;
+  private boolean retryDisabled_;
+  /**
+   * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+   * @return The retryDisabled.
+   */
+  @java.lang.Override
+  public boolean getRetryDisabled() {
+    return retryDisabled_;
+  }
+  /**
+   * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+   * @param value The retryDisabled to set.
+   */
+  private void setRetryDisabled(boolean value) {
+    
+    retryDisabled_ = value;
+  }
+  /**
+   * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+   */
+  private void clearRetryDisabled() {
+
+    retryDisabled_ = false;
+  }
+
+  public static final int OPEN_TERMINAL_DISABLED_FIELD_NUMBER = 36;
+  private boolean openTerminalDisabled_;
+  /**
+   * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+   * @return The openTerminalDisabled.
+   */
+  @java.lang.Override
+  public boolean getOpenTerminalDisabled() {
+    return openTerminalDisabled_;
+  }
+  /**
+   * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+   * @param value The openTerminalDisabled to set.
+   */
+  private void setOpenTerminalDisabled(boolean value) {
+    
+    openTerminalDisabled_ = value;
+  }
+  /**
+   * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+   */
+  private void clearOpenTerminalDisabled() {
+
+    openTerminalDisabled_ = false;
+  }
+
+  public static final int PROMOTE_DISABLED_FIELD_NUMBER = 38;
+  private boolean promoteDisabled_;
+  /**
+   * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+   * @return The promoteDisabled.
+   */
+  @java.lang.Override
+  public boolean getPromoteDisabled() {
+    return promoteDisabled_;
+  }
+  /**
+   * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+   * @param value The promoteDisabled to set.
+   */
+  private void setPromoteDisabled(boolean value) {
+    
+    promoteDisabled_ = value;
+  }
+  /**
+   * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+   */
+  private void clearPromoteDisabled() {
+
+    promoteDisabled_ = false;
+  }
+
+  public static final int RESTORE_DISABLED_FIELD_NUMBER = 39;
+  private boolean restoreDisabled_;
+  /**
+   * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+   * @return The restoreDisabled.
+   */
+  @java.lang.Override
+  public boolean getRestoreDisabled() {
+    return restoreDisabled_;
+  }
+  /**
+   * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+   * @param value The restoreDisabled to set.
+   */
+  private void setRestoreDisabled(boolean value) {
+    
+    restoreDisabled_ = value;
+  }
+  /**
+   * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+   */
+  private void clearRestoreDisabled() {
+
+    restoreDisabled_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionTrayItemView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1448,52 +1632,6 @@ public  final class SessionTrayItemView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-     * @return The enum numeric value on the wire for activity.
-     */
-    @java.lang.Override
-    public int getActivityValue() {
-      return instance.getActivityValue();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-     * @param value The activity to set.
-     * @return This builder for chaining.
-     */
-    public Builder setActivityValue(int value) {
-      copyOnWrite();
-      instance.setActivityValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-     * @return The activity.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity getActivity() {
-      return instance.getActivity();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-     * @param value The enum numeric value on the wire for activity to set.
-     * @return This builder for chaining.
-     */
-    public Builder setActivity(io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity value) {
-      copyOnWrite();
-      instance.setActivity(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearActivity() {
-      copyOnWrite();
-      instance.clearActivity();
-      return this;
-    }
-
-    /**
      * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
      * @return The queueNumber.
      */
@@ -1698,62 +1836,6 @@ public  final class SessionTrayItemView extends
     public Builder clearAttachmentCount() {
       copyOnWrite();
       instance.clearAttachmentCount();
-      return this;
-    }
-
-    /**
-     * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-     * @return The imageCount.
-     */
-    @java.lang.Override
-    public int getImageCount() {
-      return instance.getImageCount();
-    }
-    /**
-     * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-     * @param value The imageCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setImageCount(int value) {
-      copyOnWrite();
-      instance.setImageCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearImageCount() {
-      copyOnWrite();
-      instance.clearImageCount();
-      return this;
-    }
-
-    /**
-     * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-     * @return The fileCount.
-     */
-    @java.lang.Override
-    public int getFileCount() {
-      return instance.getFileCount();
-    }
-    /**
-     * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-     * @param value The fileCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFileCount(int value) {
-      copyOnWrite();
-      instance.setFileCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFileCount() {
-      copyOnWrite();
-      instance.clearFileCount();
       return this;
     }
 
@@ -2444,6 +2526,296 @@ public  final class SessionTrayItemView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBodyText() {
+      return instance.hasBodyText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getBodyText() {
+      return instance.getBodyText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+     */
+    public Builder setBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setBodyText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+     */
+    public Builder setBodyText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBodyText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+     */
+    public Builder mergeBodyText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeBodyText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+     */
+    public Builder clearBodyText() {  copyOnWrite();
+      instance.clearBodyText();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasActivityText() {
+      return instance.hasActivityText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getActivityText() {
+      return instance.getActivityText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     */
+    public Builder setActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setActivityText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     */
+    public Builder setActivityText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setActivityText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     */
+    public Builder mergeActivityText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeActivityText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+     */
+    public Builder clearActivityText() {  copyOnWrite();
+      instance.clearActivityText();
+      return this;
+    }
+
+    /**
+     * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+     * @return The hasExpandActions.
+     */
+    @java.lang.Override
+    public boolean getHasExpandActions() {
+      return instance.getHasExpandActions();
+    }
+    /**
+     * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+     * @param value The hasExpandActions to set.
+     * @return This builder for chaining.
+     */
+    public Builder setHasExpandActions(boolean value) {
+      copyOnWrite();
+      instance.setHasExpandActions(value);
+      return this;
+    }
+    /**
+     * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearHasExpandActions() {
+      copyOnWrite();
+      instance.clearHasExpandActions();
+      return this;
+    }
+
+    /**
+     * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+     * @return The cancelDisabled.
+     */
+    @java.lang.Override
+    public boolean getCancelDisabled() {
+      return instance.getCancelDisabled();
+    }
+    /**
+     * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+     * @param value The cancelDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCancelDisabled(boolean value) {
+      copyOnWrite();
+      instance.setCancelDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCancelDisabled() {
+      copyOnWrite();
+      instance.clearCancelDisabled();
+      return this;
+    }
+
+    /**
+     * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+     * @return The resumeDisabled.
+     */
+    @java.lang.Override
+    public boolean getResumeDisabled() {
+      return instance.getResumeDisabled();
+    }
+    /**
+     * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+     * @param value The resumeDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setResumeDisabled(boolean value) {
+      copyOnWrite();
+      instance.setResumeDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearResumeDisabled() {
+      copyOnWrite();
+      instance.clearResumeDisabled();
+      return this;
+    }
+
+    /**
+     * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+     * @return The retryDisabled.
+     */
+    @java.lang.Override
+    public boolean getRetryDisabled() {
+      return instance.getRetryDisabled();
+    }
+    /**
+     * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+     * @param value The retryDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRetryDisabled(boolean value) {
+      copyOnWrite();
+      instance.setRetryDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRetryDisabled() {
+      copyOnWrite();
+      instance.clearRetryDisabled();
+      return this;
+    }
+
+    /**
+     * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+     * @return The openTerminalDisabled.
+     */
+    @java.lang.Override
+    public boolean getOpenTerminalDisabled() {
+      return instance.getOpenTerminalDisabled();
+    }
+    /**
+     * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+     * @param value The openTerminalDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setOpenTerminalDisabled(boolean value) {
+      copyOnWrite();
+      instance.setOpenTerminalDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearOpenTerminalDisabled() {
+      copyOnWrite();
+      instance.clearOpenTerminalDisabled();
+      return this;
+    }
+
+    /**
+     * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+     * @return The promoteDisabled.
+     */
+    @java.lang.Override
+    public boolean getPromoteDisabled() {
+      return instance.getPromoteDisabled();
+    }
+    /**
+     * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+     * @param value The promoteDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPromoteDisabled(boolean value) {
+      copyOnWrite();
+      instance.setPromoteDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPromoteDisabled() {
+      copyOnWrite();
+      instance.clearPromoteDisabled();
+      return this;
+    }
+
+    /**
+     * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+     * @return The restoreDisabled.
+     */
+    @java.lang.Override
+    public boolean getRestoreDisabled() {
+      return instance.getRestoreDisabled();
+    }
+    /**
+     * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+     * @param value The restoreDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRestoreDisabled(boolean value) {
+      copyOnWrite();
+      instance.setRestoreDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRestoreDisabled() {
+      copyOnWrite();
+      instance.clearRestoreDisabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTrayItemView)
   }
   @java.lang.Override
@@ -2465,15 +2837,12 @@ public  final class SessionTrayItemView extends
             "slotKey_",
             "group_",
             "tone_",
-            "activity_",
             "queueNumber_",
             "showSpinner_",
             "text_",
             "sourceLabel_",
             "foreignDimmed_",
             "attachmentCount_",
-            "imageCount_",
-            "fileCount_",
             "imageIds_",
             "fileIds_",
             "mode_",
@@ -2491,13 +2860,23 @@ public  final class SessionTrayItemView extends
             "localAttachments_",
             io.github.lewin671.remoteagent.core.proto.OutboxAttachmentSummary.class,
             "restoredFromCrash_",
+            "bodyText_",
+            "activityText_",
+            "hasExpandActions_",
+            "cancelDisabled_",
+            "resumeDisabled_",
+            "retryDisabled_",
+            "openTerminalDisabled_",
+            "promoteDisabled_",
+            "restoreDisabled_",
           };
           java.lang.String info =
-              "\u0000\u001d\u0000\u0001\u0001\u001d\u001d\u0000\u0003\u0000\u0001\u0208\u0002\u0208" +
-              "\u0003\f\u0004\f\u0005\f\u0006\u0004\u0007\u0007\b\u0208\t\u1009\u0000\n\u0007\u000b" +
-              "\u0004\f\u0004\r\u0004\u000e\u021a\u000f\u021a\u0010\f\u0011\u1009\u0001\u0012\u0007" +
-              "\u0013\u0007\u0014\u0007\u0015\u0007\u0016\u0007\u0017\u0007\u0018\u0007\u0019\u0007" +
-              "\u001a\u0007\u001b\u0007\u001c\u001b\u001d\u0007";
+              "\u0000#\u0000\u0001\u0001\'#\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\f\u0004" +
+              "\f\u0006\u0004\u0007\u0007\b\u0208\t\u1009\u0000\n\u0007\u000b\u0004\u000e\u021a" +
+              "\u000f\u021a\u0010\f\u0011\u1009\u0001\u0012\u0007\u0013\u0007\u0014\u0007\u0015" +
+              "\u0007\u0016\u0007\u0017\u0007\u0018\u0007\u0019\u0007\u001a\u0007\u001b\u0007\u001c" +
+              "\u001b\u001d\u0007\u001e\u1009\u0002\u001f\u1009\u0003 \u0007!\u0007\"\u0007#\u0007" +
+              "$\u0007&\u0007\'\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

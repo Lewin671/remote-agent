@@ -1980,7 +1980,7 @@ func TestAttachments_ResendWithMissingLocalItem_FailsCleanlyInsteadOfHanging(t *
 		if it.Group == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_FAILED {
 			sawFailed = true
 		}
-		if it.Activity == corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_SENDING {
+		if it.GetActivityText().GetKey() == text.KeyQueueResuming {
 			t.Fatalf("resend with missing local item must NOT stay stuck in SENDING: %+v", it)
 		}
 	}

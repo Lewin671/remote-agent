@@ -79,4 +79,10 @@ public interface SessionTrayGroupViewOrBuilder extends
    * <code>repeated .remoteagent.core.v1.SessionTrayItemView items = 7 [json_name = "items"];</code>
    */
   int getItemsCount();
+
+  /**
+   * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+   * @return The cancelAllDisabled.
+   */
+  boolean getCancelAllDisabled();
 }

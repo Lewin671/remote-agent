@@ -21,6 +21,11 @@ struct PendingTrayView: View {
     private var hasItems: Bool { tray.totalCount > 0 }
     private var showUndo: Bool { tray.hasUndo && tray.undo.visible }
     private var compact: Bool { keyboardOpen && hasItems && !forceExpanded }
+    private var collapsedLimit: Int {
+        let n = Int(tray.collapsedVisibleCount)
+        return n > 0 ? n : tray.orderedItems.count
+    }
+    private var collapsible: Bool { collapsedLimit < tray.orderedItems.count }
 
     var body: some View {
         Group {
@@ -69,21 +74,21 @@ struct PendingTrayView: View {
                 openID = nil
             }
         }
-        .onChange(of: tray.totalCount) { _, count in
-            if count <= 3 { showAll = false }
+        .onChange(of: collapsible) { _, canCollapse in
+            if !canCollapse { showAll = false }
         }
         .debugSignal("session.cancel") {
-            if let target = tray.orderedItems.first(where: { $0.canCancel && !$0.networkActionsDisabled }) {
+            if let target = tray.orderedItems.first(where: { $0.canCancel && !$0.cancelDisabled }) {
                 Task { await context.coreHost.cancelTrayItem(sessionID: sessionID, requestID: target.requestID) }
             }
         }
         .debugSignal("session.resume") {
-            if let target = tray.orderedItems.first(where: { $0.canResume && !$0.networkActionsDisabled }) {
+            if let target = tray.orderedItems.first(where: { $0.canResume && !$0.resumeDisabled }) {
                 Task { await context.coreHost.resumeTrayItem(sessionID: sessionID, requestID: target.requestID) }
             }
         }
         .debugSignal("session.expand") {
-            if let target = tray.orderedItems.last(where: { $0.canPromote || $0.canRestore }) {
+            if let target = tray.orderedItems.last(where: \.hasExpandActions_p) {
                 openID = openID == target.requestID ? nil : target.requestID
             }
         }
@@ -120,9 +125,9 @@ struct PendingTrayView: View {
 
     private var groupsContent: some View {
         let ordered = tray.orderedItems
-        let shown = showAll ? ordered : shownPending(ordered, expanded: false)
-        let shownIDs = Set(shown.map(\.requestID))
-        let hiddenCount = ordered.count - shown.count
+        let limit = collapsible && !showAll ? collapsedLimit : ordered.count
+        let shownIDs = Set(ordered.prefix(limit).map(\.requestID))
+        let hiddenCount = ordered.count - limit
 
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(tray.groups.enumerated()), id: \.offset) { _, group in
@@ -153,7 +158,7 @@ struct PendingTrayView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("pending-tray-more")
-            } else if showAll && ordered.count > 3 {
+            } else if showAll && collapsible {
                 Button {
                     withAnimation(Motion.enter()) { showAll = false }
                 } label: {
@@ -198,8 +203,8 @@ struct PendingTrayView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(tray.offline)
-                .opacity(tray.offline ? 0.35 : 1)
+                .disabled(group.cancelAllDisabled)
+                .opacity(group.cancelAllDisabled ? 0.35 : 1)
                 .accessibilityIdentifier("pending-tray-cancel-all")
             }
         }
@@ -213,7 +218,7 @@ struct PendingTrayView: View {
         if item.isSkeleton {
             HStack(alignment: .center, spacing: 8) {
                 Color.clear.frame(width: 18, height: 1)
-                Text(L10n.sessionSkeleton())
+                Text(item.hasBodyText ? item.bodyText.rendered() : L10n.sessionSkeleton())
                     .font(.subheadline)
                     .foregroundStyle(DS.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,7 +237,6 @@ struct PendingTrayView: View {
         let expanded = openID == item.requestID
         let reasonText = item.hasReasonText ? item.reasonText.rendered() : ""
         let rColor = toneColor(item.tone)
-        let actionsDisabled = item.networkActionsDisabled
 
         return HStack(alignment: expanded || !reasonText.isEmpty ? .top : .center, spacing: 8) {
             leadSlot(item)
@@ -268,40 +272,19 @@ struct PendingTrayView: View {
                     .padding(.top, 6)
                 }
 
-                if expanded && (item.canPromote || item.canRestore) {
+                if expanded && item.hasExpandActions_p {
                     HStack(spacing: 18) {
                         if item.canPromote {
-                            Button {
+                            trayActionButton(L10n.queueSendNow(), disabled: item.promoteDisabled, hPad: 0, vPad: 6) {
                                 SessionHaptics.tap()
                                 Task { await context.coreHost.promoteTrayItem(sessionID: sessionID, requestID: item.requestID) }
-                            } label: {
-                                Text(L10n.queueSendNow())
-                                    .font(.subheadline)
-                                    .foregroundStyle(DS.blue)
-                                    .padding(.vertical, 6)
-                                    .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
-                            .disabled(actionsDisabled)
-                            .opacity(actionsDisabled ? 0.35 : 1)
                         }
                         if item.canRestore {
-                            let restoreDisabled = item.serverBacked && actionsDisabled
-                            Button {
+                            trayActionButton(L10n.composerRestore(), disabled: item.restoreDisabled, hPad: 0, vPad: 6) {
                                 SessionHaptics.tap()
-                                Task {
-                                    await context.coreHost.restoreTrayItem(sessionID: sessionID, requestID: item.requestID)
-                                }
-                            } label: {
-                                Text(L10n.composerRestore())
-                                    .font(.subheadline)
-                                    .foregroundStyle(DS.blue)
-                                    .padding(.vertical, 6)
-                                    .contentShape(Rectangle())
+                                Task { await context.coreHost.restoreTrayItem(sessionID: sessionID, requestID: item.requestID) }
                             }
-                            .buttonStyle(.plain)
-                            .disabled(restoreDisabled)
-                            .opacity(restoreDisabled ? 0.35 : 1)
                         }
                     }
                     .padding(.top, 4)
@@ -336,26 +319,23 @@ struct PendingTrayView: View {
 
     private func rowTitle(_ item: PBSessionTrayItemView, expanded: Bool) -> some View {
         let sourceText = item.hasSourceLabel ? item.sourceLabel.rendered() : ""
-        let trimmedText = item.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bodyWord: String = {
-            if !trimmedText.isEmpty { return item.text }
-            if item.imageCount > 0 { return L10n.imageCount(count: Int(item.imageCount)) }
-            return L10n.queueOtherMessage()
-        }()
+        let bodyWord = item.hasBodyText ? item.bodyText.rendered() : ""
         let textColor = item.foreignDimmed ? DS.ink2 : DS.ink
 
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Group {
-                if !sourceText.isEmpty {
-                    Text(sourceText + " · ").foregroundStyle(DS.ink2) + Text(bodyWord).foregroundStyle(textColor)
-                } else {
-                    Text(bodyWord).foregroundStyle(textColor)
+            if !sourceText.isEmpty || !bodyWord.isEmpty {
+                Group {
+                    if !sourceText.isEmpty {
+                        Text(sourceText + (bodyWord.isEmpty ? "" : " · ")).foregroundStyle(DS.ink2) + Text(bodyWord).foregroundStyle(textColor)
+                    } else {
+                        Text(bodyWord).foregroundStyle(textColor)
+                    }
                 }
+                .font(.subheadline)
+                .lineLimit(expanded ? 6 : 1)
+                .truncationMode(.tail)
+                .multilineTextAlignment(.leading)
             }
-            .font(.subheadline)
-            .lineLimit(expanded ? 6 : 1)
-            .truncationMode(.tail)
-            .multilineTextAlignment(.leading)
 
             if item.attachmentCount > 0 {
                 HStack(spacing: 2) {
@@ -371,107 +351,69 @@ struct PendingTrayView: View {
         }
     }
 
+    private func trayActionButton(_ title: String, disabled: Bool = false, hPad: CGFloat = 6, vPad: CGFloat = 8, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(DS.blue)
+                .padding(.horizontal, hPad)
+                .padding(.vertical, vPad)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(disabled)
+        .opacity(disabled ? 0.35 : 1)
+    }
+
     @ViewBuilder
     private func trailingActions(_ item: PBSessionTrayItemView, expanded: Bool) -> some View {
-        let disabled = item.networkActionsDisabled
-        switch item.activity {
-        case .canceling:
-            HStack(spacing: 4) {
-                ProgressView().controlSize(.mini).tint(DS.ink2)
-                Text(L10n.queueCanceling())
-                    .font(.caption)
-                    .foregroundStyle(DS.ink2)
-                    .lineLimit(1)
+        let activityText = item.hasActivityText ? item.activityText.rendered() : ""
+        HStack(spacing: 0) {
+            if !activityText.isEmpty {
+                HStack(spacing: 4) {
+                    ProgressView().controlSize(.mini).tint(DS.ink2)
+                    Text(activityText)
+                        .font(.caption)
+                        .foregroundStyle(DS.ink2)
+                        .lineLimit(1)
+                }
+                .padding(.horizontal, 8)
             }
-            .padding(.horizontal, 8)
-        case .sending:
-            HStack(spacing: 4) {
-                ProgressView().controlSize(.mini).tint(DS.ink2)
-                Text(L10n.queueResuming())
-                    .font(.caption)
-                    .foregroundStyle(DS.ink2)
-                    .lineLimit(1)
+            if item.canOpenTerminal {
+                trayActionButton(L10n.sessionGoTerminal(), disabled: item.openTerminalDisabled, action: onTerminal)
             }
-            .padding(.horizontal, 8)
-        case .unspecified, .idle, .UNRECOGNIZED:
-            HStack(spacing: 0) {
-                if item.canOpenTerminal {
-                    Button {
-                        onTerminal()
-                    } label: {
-                        Text(L10n.sessionGoTerminal())
-                            .font(.subheadline)
-                            .foregroundStyle(DS.blue)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+            if item.canIgnore {
+                trayActionButton(L10n.queueIgnore()) {
+                    Task { await context.coreHost.ignoreTrayItem(sessionID: sessionID, requestID: item.requestID) }
                 }
-                if item.canIgnore {
-                    Button {
-                        Task { await context.coreHost.ignoreTrayItem(sessionID: sessionID, requestID: item.requestID) }
-                    } label: {
-                        Text(L10n.queueIgnore())
-                            .font(.subheadline)
-                            .foregroundStyle(DS.blue)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(disabled)
-                    .opacity(disabled ? 0.35 : 1)
+            }
+            if item.canResume {
+                trayActionButton(L10n.composerSend(), disabled: item.resumeDisabled) {
+                    SessionHaptics.tap()
+                    Task { await context.coreHost.resumeTrayItem(sessionID: sessionID, requestID: item.requestID) }
                 }
-                if item.canResume {
-                    Button {
-                        SessionHaptics.tap()
-                        Task { await context.coreHost.resumeTrayItem(sessionID: sessionID, requestID: item.requestID) }
-                    } label: {
-                        Text(L10n.composerSend())
-                            .font(.subheadline)
-                            .foregroundStyle(DS.blue)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(disabled)
-                    .opacity(disabled ? 0.35 : 1)
+            }
+            if item.canRetry {
+                trayActionButton(L10n.commonRetry(), disabled: item.retryDisabled) {
+                    SessionHaptics.tap()
+                    Task { await context.coreHost.retryTrayItem(sessionID: sessionID, requestID: item.requestID) }
                 }
-                if item.canRetry {
-                    Button {
-                        SessionHaptics.tap()
-                        Task { await context.coreHost.retryTrayItem(sessionID: sessionID, requestID: item.requestID) }
-                    } label: {
-                        Text(L10n.commonRetry())
-                            .font(.subheadline)
-                            .foregroundStyle(DS.blue)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 8)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(disabled)
-                    .opacity(disabled ? 0.35 : 1)
+            }
+            if item.canCancel {
+                Button {
+                    SessionHaptics.tap()
+                    Task { await context.coreHost.cancelTrayItem(sessionID: sessionID, requestID: item.requestID) }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(DS.ink2)
+                        .frame(width: 36, height: expanded ? 28 : 38)
+                        .contentShape(Rectangle())
                 }
-                if item.canCancel {
-                    let cancelDisabled = item.serverBacked && disabled
-                    Button {
-                        SessionHaptics.tap()
-                        Task { await context.coreHost.cancelTrayItem(sessionID: sessionID, requestID: item.requestID) }
-                    } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DS.ink2)
-                            .frame(width: 36, height: expanded ? 28 : 38)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.commonCancel())
-                    .disabled(cancelDisabled)
-                    .opacity(cancelDisabled ? 0.35 : 1)
-                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.commonCancel())
+                .disabled(item.cancelDisabled)
+                .opacity(item.cancelDisabled ? 0.35 : 1)
             }
         }
     }

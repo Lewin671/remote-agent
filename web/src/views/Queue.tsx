@@ -6,10 +6,8 @@ import { useEffect, useState, type MouseEvent, type MutableRefObject, type Point
 import { renderText } from "../core/text";
 import {
   SessionTrayGroupKind,
-  SessionTrayRowActivity,
   SessionTrayTone,
   type SessionPendingTrayView,
-  type SessionTrayItemView,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import { ChevronDown, ChevronUp, LoaderCircle, Paperclip, X } from "../icons";
 import { useFresh } from "../motion";
@@ -37,14 +35,6 @@ function toneClass(tone: SessionTrayTone): string {
   if (tone === SessionTrayTone.RED) return " red";
   if (tone === SessionTrayTone.ORANGE) return " orange";
   return "";
-}
-
-function rowBodyText(it: SessionTrayItemView): string {
-  if (it.text) return it.text;
-  if (it.foreignDimmed) return i18n.t("queue.other_message");
-  if (it.imageCount > 0) return i18n.t("image.count", { count: it.imageCount });
-  if (it.fileCount > 0) return "";
-  return i18n.t("queue.other_message");
 }
 
 export function PendingTray({
@@ -110,7 +100,9 @@ export function PendingTray({
     );
   }
 
-  const limit = ordered.length > 3 && !all ? 2 : ordered.length;
+  const collapsedLimit = tray.collapsedVisibleCount || ordered.length;
+  const collapsible = collapsedLimit !== ordered.length && ordered.length > collapsedLimit;
+  const limit = collapsible && !all ? collapsedLimit : ordered.length;
   const visibleIDs = new Set(ordered.slice(0, limit).map((it) => it.requestId));
 
   return (
@@ -130,7 +122,7 @@ export function PendingTray({
               {group.canCancelAll && (
                 <button
                   type="button"
-                  disabled={tray.offline}
+                  disabled={group.cancelAllDisabled}
                   onPointerDown={keepFocus}
                   onClick={onCancelAllPaused}
                 >
@@ -144,19 +136,20 @@ export function PendingTray({
                 return (
                   <div className="ptray-row" key={id}>
                     <span className="ptray-lead" />
-                    <div className="ptray-body">{i18n.t("session.skeleton")}</div>
+                    <div className="ptray-body">{renderText(it.bodyText) || i18n.t("session.skeleton")}</div>
                   </div>
                 );
               }
               const isOpen = openID === id;
               const rTone = toneClass(it.tone);
               const src = renderText(it.sourceLabel);
+              const body = renderText(it.bodyText);
               const reason = renderText(it.reasonText);
-              const toggleOpen = () => setOpenID((prev) => (prev === id ? null : id));
-              const hasExpandOpts =
-                isOpen &&
-                it.activity === SessionTrayRowActivity.IDLE &&
-                (it.canPromote || it.canRestore);
+              const activityText = renderText(it.activityText);
+              const toggleOpen = () => {
+                setOpenID((prev) => (prev === id ? null : id));
+              };
+              const hasExpandOpts = isOpen && it.hasExpandActions;
 
               return (
                 <div
@@ -193,8 +186,8 @@ export function PendingTray({
                       }}
                     >
                       <div className={"ptray-t" + (it.foreignDimmed ? " dimtxt" : "")}>
-                        {src && <span className="src">{src + " · "}</span>}
-                        {rowBodyText(it)}
+                        {src && <span className="src">{body ? src + " · " : src}</span>}
+                        {body}
                         {it.attachmentCount > 0 && (
                           <span
                             className="clip"
@@ -212,7 +205,7 @@ export function PendingTray({
                         {it.canPromote && (
                           <button
                             type="button"
-                            disabled={it.networkActionsDisabled}
+                            disabled={it.promoteDisabled}
                             onPointerDown={keepFocus}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -226,7 +219,7 @@ export function PendingTray({
                         {it.canRestore && (
                           <button
                             type="button"
-                            disabled={it.serverBacked && it.networkActionsDisabled}
+                            disabled={it.restoreDisabled}
                             onPointerDown={keepFocus}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -241,80 +234,72 @@ export function PendingTray({
                     )}
                   </div>
                   <div className="ptray-acts">
-                    {it.activity === SessionTrayRowActivity.CANCELING ? (
-                      <em>{i18n.t("queue.canceling")}</em>
-                    ) : it.activity === SessionTrayRowActivity.SENDING ? (
-                      <em>{i18n.t("queue.resuming")}</em>
-                    ) : it.canIgnore ? (
-                      <>
-                        {onTerminal && (
-                          <button
-                            type="button"
-                            disabled={it.networkActionsDisabled}
-                            onPointerDown={keepFocus}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onTerminal();
-                            }}
-                          >
-                            {i18n.t("session.go_terminal")}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onPointerDown={keepFocus}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onIgnoreItem(id);
-                          }}
-                        >
-                          {i18n.t("queue.ignore")}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        {it.canResume && (
-                          <button
-                            type="button"
-                            disabled={it.networkActionsDisabled}
-                            onPointerDown={keepFocus}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onResumeItem(id);
-                            }}
-                          >
-                            {i18n.t("composer.send")}
-                          </button>
-                        )}
-                        {it.canRetry && (
-                          <button
-                            type="button"
-                            disabled={it.networkActionsDisabled}
-                            onPointerDown={keepFocus}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onRetryItem(id);
-                            }}
-                          >
-                            {i18n.t("common.retry")}
-                          </button>
-                        )}
-                        {it.canCancel && (
-                          <button
-                            type="button"
-                            className="x"
-                            aria-label={i18n.t("common.cancel")}
-                            disabled={it.serverBacked && it.networkActionsDisabled}
-                            onPointerDown={keepFocus}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onCancelItem(id);
-                            }}
-                          >
-                            <X />
-                          </button>
-                        )}
-                      </>
+                    {activityText && <em>{activityText}</em>}
+                    {it.canOpenTerminal && onTerminal && (
+                      <button
+                        type="button"
+                        disabled={it.openTerminalDisabled}
+                        onPointerDown={keepFocus}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTerminal();
+                        }}
+                      >
+                        {i18n.t("session.go_terminal")}
+                      </button>
+                    )}
+                    {it.canIgnore && (
+                      <button
+                        type="button"
+                        onPointerDown={keepFocus}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onIgnoreItem(id);
+                        }}
+                      >
+                        {i18n.t("queue.ignore")}
+                      </button>
+                    )}
+                    {it.canResume && (
+                      <button
+                        type="button"
+                        disabled={it.resumeDisabled}
+                        onPointerDown={keepFocus}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onResumeItem(id);
+                        }}
+                      >
+                        {i18n.t("composer.send")}
+                      </button>
+                    )}
+                    {it.canRetry && (
+                      <button
+                        type="button"
+                        disabled={it.retryDisabled}
+                        onPointerDown={keepFocus}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRetryItem(id);
+                        }}
+                      >
+                        {i18n.t("common.retry")}
+                      </button>
+                    )}
+                    {it.canCancel && (
+                      <button
+                        type="button"
+                        className="x"
+                        aria-label={i18n.t("common.cancel")}
+                        disabled={it.cancelDisabled}
+                        onPointerDown={keepFocus}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onCancelItem(id);
+                        }}
+                      >
+                        <X />
+                      </button>
                     )}
                   </div>
                 </div>
@@ -334,7 +319,7 @@ export function PendingTray({
           <ChevronDown />
         </button>
       )}
-      {all && ordered.length > 3 && (
+      {all && collapsible && (
         <button
           type="button"
           className="ptray-more"

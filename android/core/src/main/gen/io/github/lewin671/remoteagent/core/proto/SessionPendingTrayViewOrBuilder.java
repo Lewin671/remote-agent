@@ -66,4 +66,10 @@ public interface SessionPendingTrayViewOrBuilder extends
    * @return The undo.
    */
   io.github.lewin671.remoteagent.core.proto.SessionTrayUndoView getUndo();
+
+  /**
+   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+   * @return The collapsedVisibleCount.
+   */
+  int getCollapsedVisibleCount();
 }

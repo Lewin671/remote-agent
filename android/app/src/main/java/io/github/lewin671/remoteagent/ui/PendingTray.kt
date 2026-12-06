@@ -42,24 +42,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView
-import io.github.lewin671.remoteagent.core.proto.SessionTrayItemView
-import io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity
 import io.github.lewin671.remoteagent.core.proto.SessionTrayTone
 
 private fun trayToneColor(tone: SessionTrayTone, p: Palette): Color = when (tone) {
     SessionTrayTone.SESSION_TRAY_TONE_RED -> p.red
     SessionTrayTone.SESSION_TRAY_TONE_ORANGE -> p.orangeInk
     else -> p.ink2
-}
-
-@Composable
-private fun trayRowBodyText(it: SessionTrayItemView): String {
-    if (it.isSkeleton) return uiText(UiMessages.sessionSkeleton())
-    if (it.text.isNotEmpty()) return it.text
-    if (it.foreignDimmed) return uiText(UiMessages.queueOtherMessage())
-    if (it.imageCount > 0) return uiText(UiMessages.imageCount(count = it.imageCount))
-    if (it.fileCount > 0) return ""
-    return uiText(UiMessages.queueOtherMessage())
 }
 
 @Composable
@@ -143,7 +131,9 @@ internal fun PendingTray(
         }
 
         val ordered = tray.orderedItemsList
-        val limit = if (ordered.size > 3 && !expandedAll) 2 else ordered.size
+        val collapsedLimit = if (tray.collapsedVisibleCount > 0) tray.collapsedVisibleCount else ordered.size
+        val collapsible = collapsedLimit < ordered.size
+        val limit = if (collapsible && !expandedAll) collapsedLimit else ordered.size
         val visibleIds = ordered.take(limit).map { it.requestId }.toSet()
 
         for (group in tray.groupsList) {
@@ -168,8 +158,8 @@ internal fun PendingTray(
                         style = T.s12,
                         color = p.blue,
                         modifier = Modifier
-                            .alpha(if (tray.offline) 0.35f else 1f)
-                            .clickable(enabled = !tray.offline, role = Role.Button) { onCancelAllPaused() }
+                            .alpha(if (group.cancelAllDisabled) 0.35f else 1f)
+                            .clickable(enabled = !group.cancelAllDisabled, role = Role.Button) { onCancelAllPaused() }
                             .padding(horizontal = 4.dp, vertical = 2.dp),
                     )
                 }
@@ -181,8 +171,9 @@ internal fun PendingTray(
                 val reason = if (it.hasReasonText()) uiText(it.reasonText) else ""
                 val src = if (it.hasSourceLabel()) uiText(it.sourceLabel) else ""
                 val rColor = trayToneColor(it.tone, p)
-                val body = trayRowBodyText(it)
-                val hasExpandOpts = isOpen && it.activity != SessionTrayRowActivity.SESSION_TRAY_ROW_ACTIVITY_CANCELING && (it.canPromote || it.canRestore)
+                val body = if (it.hasBodyText()) uiText(it.bodyText) else ""
+                val activityText = if (it.hasActivityText()) uiText(it.activityText) else ""
+                val hasExpandOpts = isOpen && it.hasExpandActions
                 val bodyStyle = T.s15.copy(fontSize = 14.5.sp, lineHeight = 19.6.sp)
 
                 Row(
@@ -226,7 +217,7 @@ internal fun PendingTray(
                                 Text(
                                     buildAnnotatedString {
                                         if (src.isNotEmpty()) {
-                                            withStyle(SpanStyle(color = p.ink2)) { append("$src · ") }
+                                            withStyle(SpanStyle(color = p.ink2)) { append(if (body.isNotEmpty()) "$src · " else src) }
                                         }
                                         withStyle(SpanStyle(color = if (it.foreignDimmed) p.ink2 else p.ink)) {
                                             append(body)
@@ -272,13 +263,13 @@ internal fun PendingTray(
                             ) {
                                 if (it.canPromote) TrayActionText(
                                     copy(UiMessages.queueSendNow()),
-                                    enabled = !it.networkActionsDisabled,
+                                    enabled = !it.promoteDisabled,
                                     horizontalPad = 0.dp,
                                     verticalPad = 4.dp,
                                 ) { openId = null; onPromoteItem(id) }
                                 if (it.canRestore) TrayActionText(
                                     copy(UiMessages.composerRestore()),
-                                    enabled = !(it.serverBacked && it.networkActionsDisabled),
+                                    enabled = !it.restoreDisabled,
                                     horizontalPad = 0.dp,
                                     verticalPad = 4.dp,
                                 ) { openId = null; onRestoreItem(id) }
@@ -287,40 +278,26 @@ internal fun PendingTray(
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        when (it.activity) {
-                            SessionTrayRowActivity.SESSION_TRAY_ROW_ACTIVITY_CANCELING -> {
-                                Text(
-                                    copy(UiMessages.queueCanceling()),
-                                    style = T.s12.copy(fontSize = 12.5.sp),
-                                    color = p.ink2,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(start = 4.dp, end = 10.dp),
-                                )
-                            }
-                            SessionTrayRowActivity.SESSION_TRAY_ROW_ACTIVITY_SENDING -> {
-                                Text(
-                                    copy(UiMessages.queueResuming()),
-                                    style = T.s12.copy(fontSize = 12.5.sp),
-                                    color = p.ink2,
-                                    maxLines = 1,
-                                    modifier = Modifier.padding(start = 4.dp, end = if (it.canCancel) 4.dp else 10.dp),
-                                )
-                                if (it.canCancel) TrayCancelButton(isOpen, !(it.serverBacked && it.networkActionsDisabled)) { onCancelItem(id) }
-                            }
-                            else -> {
-                                if (it.canOpenTerminal && onTerminal != null) TrayActionText(copy(UiMessages.sessionGoTerminal()), !it.networkActionsDisabled, onClick = onTerminal)
-                                if (it.canIgnore) TrayActionText(copy(UiMessages.queueIgnore()), onClick = { onIgnoreItem(id) })
-                                if (it.canResume) TrayActionText(copy(UiMessages.composerSend()), !it.networkActionsDisabled) { onResumeItem(id) }
-                                if (it.canRetry) TrayActionText(copy(UiMessages.commonRetry()), !it.networkActionsDisabled) { onRetryItem(id) }
-                                if (it.canCancel) TrayCancelButton(isOpen, !(it.serverBacked && it.networkActionsDisabled)) { onCancelItem(id) }
-                            }
+                        if (activityText.isNotEmpty()) {
+                            Text(
+                                activityText,
+                                style = T.s12.copy(fontSize = 12.5.sp),
+                                color = p.ink2,
+                                maxLines = 1,
+                                modifier = Modifier.padding(start = 4.dp, end = if (it.canCancel) 4.dp else 10.dp),
+                            )
                         }
+                        if (it.canOpenTerminal && onTerminal != null) TrayActionText(copy(UiMessages.sessionGoTerminal()), !it.openTerminalDisabled, onClick = onTerminal)
+                        if (it.canIgnore) TrayActionText(copy(UiMessages.queueIgnore())) { onIgnoreItem(id) }
+                        if (it.canResume) TrayActionText(copy(UiMessages.composerSend()), !it.resumeDisabled) { onResumeItem(id) }
+                        if (it.canRetry) TrayActionText(copy(UiMessages.commonRetry()), !it.retryDisabled) { onRetryItem(id) }
+                        if (it.canCancel) TrayCancelButton(isOpen, !it.cancelDisabled) { onCancelItem(id) }
                     }
                 }
             }
         }
 
-        if (limit < ordered.size || (expandedAll && ordered.size > 3)) {
+        if (collapsible) {
             val collapsing = limit >= ordered.size
             Row(
                 Modifier

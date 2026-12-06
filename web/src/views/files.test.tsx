@@ -16,7 +16,6 @@ import {
   SessionTrayGroupKind,
   SessionTrayGroupViewSchema,
   SessionTrayItemViewSchema,
-  SessionTrayRowActivity,
   SessionTrayTone,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
@@ -237,13 +236,13 @@ it.each([false, true])("renders attachment indicator in pending tray row (text=%
     requestId: "held",
     group: SessionTrayGroupKind.STEER,
     tone: SessionTrayTone.NEUTRAL,
-    activity: SessionTrayRowActivity.IDLE,
     showSpinner: true,
     text: text ? "inspect this" : "",
+    bodyText: text ? create(TextSchema, { literal: "inspect this" }) : undefined,
     attachmentCount: 1,
-    fileCount: 1,
     canCancel: true,
     canRestore: true,
+    hasExpandActions: true,
   });
   const trayView = create(SessionPendingTrayViewSchema, {
     totalCount: 1,

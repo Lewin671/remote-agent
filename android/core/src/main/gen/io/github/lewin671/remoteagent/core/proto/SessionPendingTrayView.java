@@ -339,6 +339,32 @@ public  final class SessionPendingTrayView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
+  public static final int COLLAPSED_VISIBLE_COUNT_FIELD_NUMBER = 7;
+  private int collapsedVisibleCount_;
+  /**
+   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+   * @return The collapsedVisibleCount.
+   */
+  @java.lang.Override
+  public int getCollapsedVisibleCount() {
+    return collapsedVisibleCount_;
+  }
+  /**
+   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+   * @param value The collapsedVisibleCount to set.
+   */
+  private void setCollapsedVisibleCount(int value) {
+    
+    collapsedVisibleCount_ = value;
+  }
+  /**
+   * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+   */
+  private void clearCollapsedVisibleCount() {
+
+    collapsedVisibleCount_ = 0;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionPendingTrayView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -771,6 +797,34 @@ public  final class SessionPendingTrayView extends
       return this;
     }
 
+    /**
+     * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+     * @return The collapsedVisibleCount.
+     */
+    @java.lang.Override
+    public int getCollapsedVisibleCount() {
+      return instance.getCollapsedVisibleCount();
+    }
+    /**
+     * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+     * @param value The collapsedVisibleCount to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCollapsedVisibleCount(int value) {
+      copyOnWrite();
+      instance.setCollapsedVisibleCount(value);
+      return this;
+    }
+    /**
+     * <code>int32 collapsed_visible_count = 7 [json_name = "collapsedVisibleCount"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCollapsedVisibleCount() {
+      copyOnWrite();
+      instance.clearCollapsedVisibleCount();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionPendingTrayView)
   }
   @java.lang.Override
@@ -796,10 +850,11 @@ public  final class SessionPendingTrayView extends
             "failedCount_",
             "offline_",
             "undo_",
+            "collapsedVisibleCount_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
-              "\u0003\u0004\u0004\u0004\u0005\u0007\u0006\u1009\u0000";
+              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0002\u0000\u0001\u001b\u0002\u001b" +
+              "\u0003\u0004\u0004\u0004\u0005\u0007\u0006\u1009\u0000\u0007\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -347,6 +347,32 @@ public  final class SessionTrayGroupView extends
     items_.remove(index);
   }
 
+  public static final int CANCEL_ALL_DISABLED_FIELD_NUMBER = 8;
+  private boolean cancelAllDisabled_;
+  /**
+   * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+   * @return The cancelAllDisabled.
+   */
+  @java.lang.Override
+  public boolean getCancelAllDisabled() {
+    return cancelAllDisabled_;
+  }
+  /**
+   * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+   * @param value The cancelAllDisabled to set.
+   */
+  private void setCancelAllDisabled(boolean value) {
+    
+    cancelAllDisabled_ = value;
+  }
+  /**
+   * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+   */
+  private void clearCancelAllDisabled() {
+
+    cancelAllDisabled_ = false;
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionTrayGroupView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -788,6 +814,34 @@ public  final class SessionTrayGroupView extends
       return this;
     }
 
+    /**
+     * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+     * @return The cancelAllDisabled.
+     */
+    @java.lang.Override
+    public boolean getCancelAllDisabled() {
+      return instance.getCancelAllDisabled();
+    }
+    /**
+     * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+     * @param value The cancelAllDisabled to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCancelAllDisabled(boolean value) {
+      copyOnWrite();
+      instance.setCancelAllDisabled(value);
+      return this;
+    }
+    /**
+     * <code>bool cancel_all_disabled = 8 [json_name = "cancelAllDisabled"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCancelAllDisabled() {
+      copyOnWrite();
+      instance.clearCancelAllDisabled();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionTrayGroupView)
   }
   @java.lang.Override
@@ -813,10 +867,11 @@ public  final class SessionTrayGroupView extends
             "canCancelAll_",
             "items_",
             io.github.lewin671.remoteagent.core.proto.SessionTrayItemView.class,
+            "cancelAllDisabled_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0001\u0000\u0001\f\u0002\f\u0003" +
-              "\u1009\u0000\u0004\u1009\u0001\u0005\u0004\u0006\u0007\u0007\u001b";
+              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0001\u0000\u0001\f\u0002\f\u0003\u1009\u0000" +
+              "\u0004\u1009\u0001\u0005\u0004\u0006\u0007\u0007\u001b\b\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

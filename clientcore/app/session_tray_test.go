@@ -425,7 +425,7 @@ func TestPromoteTrayItemThreeOutcomes(t *testing.T) {
 	// While canceling, row activity is CANCELING and actions disabled.
 	vmCanceling := viewSession(t, c, sessID)
 	rowC := vmCanceling.GetComposer().GetPendingTray().GetOrderedItems()[0]
-	if rowC.GetActivity() != corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_CANCELING || rowC.GetCanPromote() || rowC.GetCanCancel() {
+	if rowC.GetActivityText().GetKey() != text.KeyQueueCanceling || rowC.GetHasExpandActions() || rowC.GetCanPromote() || rowC.GetCanCancel() {
 		t.Fatalf("expected CANCELING row with locked actions, got %+v", rowC)
 	}
 	failCancelBatch := dispatchExecutedOutcome(c, 1_791_078_060_210, cancelCmds1[0], "already_submitted")
@@ -456,7 +456,7 @@ func TestPromoteTrayItemThreeOutcomes(t *testing.T) {
 	}
 	// While resend is in flight, row is in STEER with SENDING activity.
 	rowSending := viewSession(t, c, sessID).GetComposer().GetPendingTray().GetOrderedItems()[0]
-	if rowSending.GetGroup() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER || rowSending.GetActivity() != corev1.SessionTrayRowActivity_SESSION_TRAY_ROW_ACTIVITY_SENDING {
+	if rowSending.GetGroup() != corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_STEER || rowSending.GetActivityText().GetKey() != text.KeyQueueResuming {
 		t.Fatalf("expected STEER SENDING row after promote, got %+v", rowSending)
 	}
 
@@ -680,6 +680,132 @@ func TestForeignScheduledOfflineAndAntigravityConstraints(t *testing.T) {
 	if r2.GetSourceLabel().GetKey() != text.KeyQueueScheduledTime {
 		t.Fatalf("expected scheduled_time source label, got %+v", r2.GetSourceLabel())
 	}
+}
+
+func TestPendingTrayBodyCollapseAndActionAvailability(t *testing.T) {
+	makeSnap := func(online bool, pending []*projection.PendingInput, inputs []*projection.InputProjection, ui *screens.SessionUIState) *corev1.SessionPendingTrayView {
+		st := screens.NewState(nil)
+		conn := lists.ConnOffline
+		if online {
+			conn = lists.ConnConnected
+		}
+		st.World.Connection = conn
+		ls := &lists.Session{
+			ID:        "s-rules",
+			MachineID: "m1",
+			Info:      &v1.Session{Id: "s-rules", Agent: v1.Agent_AGENT_CLAUDE, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		}
+		in := world.SessionSnapshot{
+			Found:        true,
+			LiveLoaded:   true,
+			ThisDeviceID: "dev-self",
+			Conn:         conn,
+			Machine:      &lists.Machine{ID: "m1", Online: online, Meta: &v1.MachineMeta{Hostname: "Mac"}},
+			Session:      ls,
+			Projection:   &projection.State{Running: true, PendingInputs: pending, Inputs: inputs},
+		}
+		if ui == nil {
+			ui = screens.NewSessionUIState()
+		}
+		return screens.BuildSessionView(in, st, &corev1.SessionScreenRequest{SessionId: "s-rules"}, ui).GetComposer().GetPendingTray()
+	}
+
+	t.Run("body_text_and_collapse_threshold", func(t *testing.T) {
+		ui := screens.NewSessionUIState()
+		ui.Outgoing = []*screens.SessionOutgoingRecord{
+			{RequestID: "file-only", SlotKey: "send:s-rules:file-only", State: screens.OutgoingFailed, FileIDs: []string{"f1"}},
+			{RequestID: "img-only", SlotKey: "send:s-rules:img-only", State: screens.OutgoingFailed, ImageIDs: []string{"i1", "i2"}},
+		}
+		pending := []*projection.PendingInput{
+			{RequestId: "foreign-empty", Mode: v1.SendMode_SEND_MODE_QUEUE},
+			{RequestId: "text-1", Text: "hello world", Mode: v1.SendMode_SEND_MODE_QUEUE},
+		}
+		tray := makeSnap(true, pending, nil, ui)
+		if tray.GetTotalCount() != 4 || tray.GetCollapsedVisibleCount() != 2 {
+			t.Fatalf("expected 4 items collapsing to 2, got total=%d collapsed=%d", tray.GetTotalCount(), tray.GetCollapsedVisibleCount())
+		}
+		byID := map[string]*corev1.SessionTrayItemView{}
+		for _, it := range tray.GetOrderedItems() {
+			byID[it.GetRequestId()] = it
+		}
+		// File-only item leaves body_text empty (does not show "other message").
+		if byID["file-only"].GetBodyText() != nil {
+			t.Fatalf("expected nil BodyText for file-only item, got %+v", byID["file-only"].GetBodyText())
+		}
+		// Image-only item shows image.count.
+		if got := byID["img-only"].GetBodyText(); got.GetKey() != text.KeyImageCount || got.GetArgs()[0].GetIntValue() != 2 {
+			t.Fatalf("expected image.count(2), got %+v", got)
+		}
+		// Foreign empty item shows queue.other_message.
+		if got := byID["foreign-empty"].GetBodyText().GetKey(); got != text.KeyQueueOtherMessage {
+			t.Fatalf("expected queue.other_message for foreign empty, got %q", got)
+		}
+		// Plain text item preserves literal text.
+		if got := byID["text-1"].GetBodyText().GetLiteral(); got != "hello world" {
+			t.Fatalf("expected literal body, got %q", got)
+		}
+
+		// 3 items do not collapse.
+		tray3 := makeSnap(true, pending[:1], nil, ui)
+		if tray3.GetTotalCount() != 3 || tray3.GetCollapsedVisibleCount() != 3 {
+			t.Fatalf("expected 3 items not to collapse, got total=%d collapsed=%d", tray3.GetTotalCount(), tray3.GetCollapsedVisibleCount())
+		}
+	})
+
+	t.Run("offline_and_activity_action_gating", func(t *testing.T) {
+		ui := screens.NewSessionUIState()
+		ui.Outgoing = []*screens.SessionOutgoingRecord{
+			{RequestID: "local-fail", SlotKey: "send:s-rules:local-fail", State: screens.OutgoingFailed, Text: "retry me"},
+			{RequestID: "local-unsure", SlotKey: "send:s-rules:local-unsure", State: screens.OutgoingUnknown, Text: "maybe sent"},
+			{RequestID: "local-resend", SlotKey: "send:s-rules:local-resend", State: screens.OutgoingSending, Resending: true, Text: "uploading"},
+		}
+		ui.Commands["cancel_input:s-rules:srv-canceling"] = &screens.SessionCommandRecord{Busy: true}
+		pending := []*projection.PendingInput{
+			{RequestId: "srv-paused-1", Text: "p1", Paused: true, Mode: v1.SendMode_SEND_MODE_QUEUE},
+			{RequestId: "srv-paused-2", Text: "p2", Paused: true, Mode: v1.SendMode_SEND_MODE_QUEUE},
+			{RequestId: "srv-canceling", Text: "c1", Mode: v1.SendMode_SEND_MODE_QUEUE},
+		}
+		tray := makeSnap(false, pending, nil, ui)
+		byID := map[string]*corev1.SessionTrayItemView{}
+		for _, it := range tray.GetOrderedItems() {
+			byID[it.GetRequestId()] = it
+		}
+
+		// Unsure offline: open_terminal disabled, ignore stays visible (local dismiss), restore stays enabled (local).
+		unsure := byID["local-unsure"]
+		if !unsure.GetCanOpenTerminal() || !unsure.GetOpenTerminalDisabled() || !unsure.GetCanIgnore() || !unsure.GetHasExpandActions() || unsure.GetRestoreDisabled() {
+			t.Fatalf("unexpected offline unsure flags: %+v", unsure)
+		}
+		// Local failed offline: retry disabled, cancel & restore remain enabled.
+		fail := byID["local-fail"]
+		if !fail.GetCanRetry() || !fail.GetRetryDisabled() || !fail.GetCanCancel() || fail.GetCancelDisabled() || !fail.GetCanRestore() || fail.GetRestoreDisabled() {
+			t.Fatalf("unexpected offline failed flags: %+v", fail)
+		}
+		// Local resending: activity_text=queue.resuming, cancel & restore remain available.
+		resend := byID["local-resend"]
+		if resend.GetActivityText().GetKey() != text.KeyQueueResuming || !resend.GetCanCancel() || resend.GetCancelDisabled() || !resend.GetHasExpandActions() || resend.GetRestoreDisabled() {
+			t.Fatalf("unexpected resending flags: %+v", resend)
+		}
+		// Server canceling: activity_text=queue.canceling, no actions or expand options.
+		canceling := byID["srv-canceling"]
+		if canceling.GetActivityText().GetKey() != text.KeyQueueCanceling || canceling.GetHasExpandActions() || canceling.GetCanCancel() || canceling.GetCanRestore() {
+			t.Fatalf("unexpected canceling flags: %+v", canceling)
+		}
+		// Server paused offline: cancel, resume, restore, and group cancel_all all disabled.
+		paused := byID["srv-paused-1"]
+		if !paused.GetCanResume() || !paused.GetResumeDisabled() || !paused.GetCanCancel() || !paused.GetCancelDisabled() || !paused.GetRestoreDisabled() {
+			t.Fatalf("unexpected offline server paused flags: %+v", paused)
+		}
+		var pausedGroup *corev1.SessionTrayGroupView
+		for _, g := range tray.GetGroups() {
+			if g.GetKind() == corev1.SessionTrayGroupKind_SESSION_TRAY_GROUP_KIND_PAUSED {
+				pausedGroup = g
+			}
+		}
+		if pausedGroup == nil || !pausedGroup.GetCanCancelAll() || !pausedGroup.GetCancelAllDisabled() {
+			t.Fatalf("expected paused group cancel_all disabled offline, got %+v", pausedGroup)
+		}
+	})
 }
 
 func hasRestoreEffect(effs []*corev1.Effect) bool {

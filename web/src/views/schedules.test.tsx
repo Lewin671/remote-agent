@@ -18,7 +18,6 @@ import {
   SessionTrayGroupKind,
   SessionTrayGroupViewSchema,
   SessionTrayItemViewSchema,
-  SessionTrayRowActivity,
   SessionTrayTone,
 } from "../gen/remoteagent/core/v1/session_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
@@ -765,10 +764,10 @@ it("renders scheduled source metadata from Core pending tray and keeps cancellat
   const item = create(SessionTrayItemViewSchema, {
     requestId: "scheduled-input",
     text: "检查新回复",
+    bodyText: create(TextSchema, { literal: "检查新回复" }),
     sourceLabel: create(TextSchema, { literal: "定时 15:00" }),
     group: SessionTrayGroupKind.WAIT_ANSWER,
     tone: SessionTrayTone.NEUTRAL,
-    activity: SessionTrayRowActivity.IDLE,
     mode: SendMode.QUEUE,
     canCancel: true,
   });

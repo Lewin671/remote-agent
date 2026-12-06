@@ -57,17 +57,6 @@ public interface SessionTrayItemViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionTrayTone getTone();
 
   /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   * @return The enum numeric value on the wire for activity.
-   */
-  int getActivityValue();
-  /**
-   * <code>.remoteagent.core.v1.SessionTrayRowActivity activity = 5 [json_name = "activity"];</code>
-   * @return The activity.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionTrayRowActivity getActivity();
-
-  /**
    * <code>int32 queue_number = 6 [json_name = "queueNumber"];</code>
    * @return The queueNumber.
    */
@@ -113,18 +102,6 @@ public interface SessionTrayItemViewOrBuilder extends
    * @return The attachmentCount.
    */
   int getAttachmentCount();
-
-  /**
-   * <code>int32 image_count = 12 [json_name = "imageCount"];</code>
-   * @return The imageCount.
-   */
-  int getImageCount();
-
-  /**
-   * <code>int32 file_count = 13 [json_name = "fileCount"];</code>
-   * @return The fileCount.
-   */
-  int getFileCount();
 
   /**
    * <code>repeated string image_ids = 14 [json_name = "imageIds"];</code>
@@ -277,4 +254,68 @@ public interface SessionTrayItemViewOrBuilder extends
    * @return The restoredFromCrash.
    */
   boolean getRestoredFromCrash();
+
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   * @return Whether the bodyText field is set.
+   */
+  boolean hasBodyText();
+  /**
+   * <code>.remoteagent.core.v1.Text body_text = 30 [json_name = "bodyText"];</code>
+   * @return The bodyText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getBodyText();
+
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   * @return Whether the activityText field is set.
+   */
+  boolean hasActivityText();
+  /**
+   * <code>.remoteagent.core.v1.Text activity_text = 31 [json_name = "activityText"];</code>
+   * @return The activityText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getActivityText();
+
+  /**
+   * <code>bool has_expand_actions = 32 [json_name = "hasExpandActions"];</code>
+   * @return The hasExpandActions.
+   */
+  boolean getHasExpandActions();
+
+  /**
+   * <code>bool cancel_disabled = 33 [json_name = "cancelDisabled"];</code>
+   * @return The cancelDisabled.
+   */
+  boolean getCancelDisabled();
+
+  /**
+   * <code>bool resume_disabled = 34 [json_name = "resumeDisabled"];</code>
+   * @return The resumeDisabled.
+   */
+  boolean getResumeDisabled();
+
+  /**
+   * <code>bool retry_disabled = 35 [json_name = "retryDisabled"];</code>
+   * @return The retryDisabled.
+   */
+  boolean getRetryDisabled();
+
+  /**
+   * <code>bool open_terminal_disabled = 36 [json_name = "openTerminalDisabled"];</code>
+   * @return The openTerminalDisabled.
+   */
+  boolean getOpenTerminalDisabled();
+
+  /**
+   * <code>bool promote_disabled = 38 [json_name = "promoteDisabled"];</code>
+   * @return The promoteDisabled.
+   */
+  boolean getPromoteDisabled();
+
+  /**
+   * <code>bool restore_disabled = 39 [json_name = "restoreDisabled"];</code>
+   * @return The restoreDisabled.
+   */
+  boolean getRestoreDisabled();
 }
