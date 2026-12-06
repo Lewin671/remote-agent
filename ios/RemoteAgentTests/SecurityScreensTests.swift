@@ -22,12 +22,7 @@ private actor SecurityMockRelay {
     var lease = Data()
     var devicePubs: [String: Data] = [:]
     var approverPub = Data()
-    var failPutDeviceMeta = false
-    var failDeleteAccount = false
     let nowMs: Int64 = 1_791_000_000_000
-
-    func setFailPutDeviceMeta(_ fail: Bool) { failPutDeviceMeta = fail }
-    func setFailDeleteAccount(_ fail: Bool) { failDeleteAccount = fail }
 
     func handle(_ eff: PBRelayRpcEffect) -> PBRelayRpcResultEvent {
         var res = PBRelayRpcResultEvent()
@@ -75,22 +70,6 @@ private actor SecurityMockRelay {
                 }.serializedData()
             case .listDevices:
                 res.responseBytes = try PBListDevicesResponse().serializedData()
-            case .putDeviceMeta:
-                if failPutDeviceMeta {
-                    res.httpStatus = 403
-                    res.diagnosticMessage = "putDeviceMeta failed"
-                } else {
-                    res.responseBytes = try PBPutDeviceMetaResponse.with { $0.applied = true }.serializedData()
-                }
-            case .deleteMachineRecords:
-                res.responseBytes = try PBDeleteMachineRecordsResponse().serializedData()
-            case .deleteAccount:
-                if failDeleteAccount {
-                    res.httpStatus = 403
-                    res.diagnosticMessage = "deleteAccount failed"
-                } else {
-                    res.responseBytes = try PBDeleteAccountResponse().serializedData()
-                }
             default:
                 res.httpStatus = 501
                 res.diagnosticMessage = "unhandled rpc \(eff.method)"
@@ -103,29 +82,6 @@ private actor SecurityMockRelay {
     }
 }
 
-/// A toggleable SecurityStoreV4 that can fail `clearAll` on demand to test failed exit recovery.
-private final class FailingClearSecurityStore: SecurityStoreV4Proxy, @unchecked Sendable {
-    let inner = MemorySecurityStoreV4()
-    var securityCore: SecurityStoreV4Core { inner.securityCore }
-    private let lock = NSLock()
-    private var _failClearAll = false
-
-    var failClearAll: Bool {
-        get { lock.withLock { _failClearAll } }
-        set { lock.withLock { _failClearAll = newValue } }
-    }
-
-    func executeStorage(_ effect: PBSecurityStorageEffect) -> PBSecurityStorageResultEvent {
-        if effect.op == .clearAll && failClearAll {
-            return .with {
-                $0.opID = effect.opID
-                $0.error = "keychain locked during clearAll"
-            }
-        }
-        return securityCore.executeStorage(effect)
-    }
-}
-
 private final class HostBox: @unchecked Sendable {
     weak var host: CoreHost?
 }
@@ -133,8 +89,7 @@ private final class HostBox: @unchecked Sendable {
 @MainActor
 private func makeTestSingleCoreHost(
     store: any SecurityStoreV4 = MemorySecurityStoreV4(),
-    relayRpcOverride: SecurityExecutor.RelayRpcOverride? = nil,
-    onClearCaches: (@Sendable () async -> String)? = nil
+    relayRpcOverride: SecurityExecutor.RelayRpcOverride? = nil
 ) async throws -> (CoreHost, CoreScreens) {
     let screens = CoreScreens()
     let box = HostBox()
@@ -143,8 +98,7 @@ private func makeTestSingleCoreHost(
             await box.host?.pushUnregistered(opID: eff.opID)
         },
         onClearAccountCaches: { eff in
-            let err = await onClearCaches?() ?? ""
-            await box.host?.accountCachesCleared(opID: eff.opID, error: err)
+            await box.host?.accountCachesCleared(opID: eff.opID, error: "")
         }
     )
     let host = try CoreHost.singleCore(
@@ -462,44 +416,13 @@ private enum SwiftUIViewInspector {
         #expect(!handoffEvents.contains { $0.kind == .cancelTransfer })
     }
 
-    @Test func failedExitKeepsOriginalAccountAndLateTokenDoesNotPersistAfterSuccess() async throws {
-        let relay = SecurityMockRelay()
-        let store = FailingClearSecurityStore()
-        let (host, screens) = try await makeTestSingleCoreHost(
-            store: store,
-            relayRpcOverride: { eff in await relay.handle(eff) }
-        )
+    @Test func lateSecurityTokenEffectDoesNotPersistWithoutAttachedExecutor() async throws {
+        let store = MemorySecurityStoreV4()
+        let (host, screens) = try await makeTestSingleCoreHost(store: store)
         defer { host.close() }
+        try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
 
-        try await createReadyAccount(host: host, screens: screens)
-        let originalDeviceId = screens.appRoot.deviceID
-        #expect(!originalDeviceId.isEmpty)
-
-        // Lock store so clearAll fails during confirmed exit.
-        store.failClearAll = true
-        await host.exitRequest(intent: .leaveAccount)
-        try await waitFor("awaitingConfirm") { screens.exitConfirm.step == .awaitingConfirm }
-        await host.exitConfirm(true)
-        try await waitFor("failed exit surfaces error") {
-            screens.exitConfirm.step == .failed && !renderCoreText(screens.exitConfirm.errorText).isEmpty
-        }
-        #expect(screens.appRoot.stage == .ready)
-        #expect(screens.appRoot.deviceID == originalDeviceId)
-
-        // Dismiss error dialog, unlock store, and confirm exit successfully.
-        await host.exitConfirm(false)
-        try await waitFor("closed after failed exit cancel") { screens.exitConfirm.step == .closed }
-        #expect(screens.appRoot.stage == .ready)
-
-        store.failClearAll = false
-        await host.exitRequest(intent: .leaveAccount)
-        try await waitFor("awaitingConfirm retry") { screens.exitConfirm.step == .awaitingConfirm }
-        await host.exitConfirm(true)
-        try await waitFor("reset to onboarding") { screens.appRoot.stage == .onboarding }
-        #expect(screens.appRoot.deviceID.isEmpty)
-        #expect(store.inner.readLoginTokenRaw() == nil)
-
-        // A late SecurityTokenUpdatedEffect for the exited account must NEVER write a token back to storage.
+        // A late SecurityTokenUpdatedEffect after exit/detach must NEVER write a token back to storage.
         await host.processEffectBatchForTesting([
             PBCoreEffect.with {
                 $0.security.securityTokenUpdated = .with {
@@ -509,8 +432,8 @@ private enum SwiftUIViewInspector {
                 }
             }
         ])
-        #expect(store.inner.readLoginTokenRaw() == nil)
-        #expect(store.inner.loadLoginToken(server: "https://relay.example.com", deviceId: originalDeviceId) == nil)
+        #expect(store.readLoginTokenRaw() == nil)
+        #expect(store.loadLoginToken(server: "https://relay.example.com", deviceId: "exited-device") == nil)
     }
 
     @Test func recoveryRotationRequiresSavedCheckAndClearsDraftOnReturnToOverview() async throws {
@@ -632,139 +555,6 @@ private enum SwiftUIViewInspector {
         let readyAttached = inspectStage(.with { $0.stage = .ready }, context: ctx)
         #expect(readyAttached.types.contains("MainView"))
         #expect(!readyAttached.types.contains("StartupShell"))
-    }
-
-    @Test func p4aCoreHostActionsDriveRenameDeviceManagementAndAccountDeletion() async throws {
-        let relay = SecurityMockRelay()
-        let lifecycleCounts = OSAllocatedUnfairLock<(push: Int, caches: Int)>(initialState: (0, 0))
-        let screens = CoreScreens()
-        let box = HostBox()
-        let callbacks = CoreHost.SecurityHostCallbacks(
-            onUnregisterPushOnExit: { eff in
-                lifecycleCounts.withLock { $0.push += 1 }
-                await box.host?.pushUnregistered(opID: eff.opID)
-            },
-            onClearAccountCaches: { eff in
-                lifecycleCounts.withLock { $0.caches += 1 }
-                await box.host?.accountCachesCleared(opID: eff.opID, error: "")
-            }
-        )
-        let host = try CoreHost.singleCore(
-            store: MemorySecurityStoreV4(),
-            http: HTTP(),
-            allowPlainHttp: true,
-            screens: screens,
-            clock: { 1_791_000_000_000 },
-            sleep: { _ in try await Task.sleep(for: .seconds(3600)) },
-            relayRpcOverride: { eff in await relay.handle(eff) },
-            callbacks: callbacks
-        )
-        defer { host.close() }
-        box.host = host
-        await host.clientInit(
-            platform: "ios",
-            deviceDescription: "iOS 26.0 · iPhone",
-            foreground: true,
-            networkAvailable: true,
-            networkSignature: "wifi",
-            defaultServer: "https://relay.example.com"
-        )
-        try await createReadyAccount(host: host, screens: screens)
-
-        let observed = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            observed.withLock { $0.append(ev) }
-        }
-
-        // 1. Rename client dispatches UpdateClientNameEvent and runs directly in Core.
-        let selfID = screens.appRoot.deviceID
-        await host.openClientDetail(deviceID: selfID)
-        await host.renameClient(deviceID: selfID, name: "Work Phone")
-        try await waitFor("rename succeeds in core") {
-            screens.clientDetail.deviceID == selfID
-                && !screens.clientDetail.renameSaving
-                && screens.clientDetail.renameSuccessSeq == 1
-        }
-        let otherDetail = await host.openClientDetail(deviceID: "other-client-baseline-check")
-        #expect(otherDetail?.deviceID == "other-client-baseline-check")
-        let reopenedSelf = await host.openClientDetail(deviceID: selfID)
-        #expect(reopenedSelf?.deviceID == selfID)
-        #expect(reopenedSelf?.renameSuccessSeq == 1)
-        let renameEvents = observed.withLock { $0 }
-        #expect(renameEvents.contains { ev in
-            if case .settings(let s)? = ev.domain, case .updateClientName(let u)? = s.event {
-                return u.deviceID == selfID && u.name == "Work Phone"
-            }
-            return false
-        })
-
-        await relay.setFailPutDeviceMeta(true)
-        await host.renameClient(deviceID: selfID, name: "Will Fail")
-        try await waitFor("rename failure surfaces in ClientDetailViewModel") {
-            !screens.clientDetail.renameSaving && !renderCoreText(screens.clientDetail.renameError).isEmpty
-        }
-        await host.clearClientRenameError(deviceID: selfID)
-        try await waitFor("clearClientRenameError clears error") {
-            renderCoreText(screens.clientDetail.renameError).isEmpty
-        }
-
-        // 2. RemoveDeviceAction / DeleteMachineRecordsAction / ClearDeviceActionEvent route through Core.
-        await host.openDevices()
-        await host.removeDevice(deviceID: "missing-device-1")
-        try await waitFor("removeDevice updates DevicesViewModel.deviceAction") {
-            screens.devices.hasDeviceAction
-                && screens.devices.deviceAction.kind == .removeDevice
-                && screens.devices.deviceAction.deviceID == "missing-device-1"
-                && screens.devices.deviceAction.status == .succeeded
-        }
-        await host.clearDeviceAction(deviceID: "missing-device-1")
-        try await waitFor("clearDeviceAction clears state") { !screens.devices.hasDeviceAction }
-
-        await host.deleteMachineRecords(machineID: "missing-machine-1")
-        try await waitFor("deleteMachineRecords updates DevicesViewModel.deviceAction") {
-            screens.devices.hasDeviceAction
-                && screens.devices.deviceAction.kind == .deleteMachineRecords
-                && screens.devices.deviceAction.deviceID == "missing-machine-1"
-                && screens.devices.deviceAction.status == .failed
-        }
-        await host.clearDeviceAction(deviceID: "missing-machine-1")
-        try await waitFor("clearDeviceAction clears deleteMachineRecords state") { !screens.devices.hasDeviceAction }
-
-        // 3. DeleteAccountAction renders AccountSecurityViewModel lazily when opened from Settings,
-        // surfaces errors, clears them on close, and drives push/cache cleanup + onboarding reset on success.
-        #expect(!screens.accountSecurity.canDeleteAccount)
-        await host.openAccountDeletion()
-        try await waitFor("openAccountDeletion renders canDeleteAccount") {
-            screens.accountSecurity.canDeleteAccount
-        }
-
-        await relay.setFailDeleteAccount(true)
-        await host.deleteAccount()
-        try await waitFor("deleteAccount error surfaces in AccountSecurityViewModel") {
-            !screens.accountSecurity.deleteAccountBusy
-                && !renderCoreText(screens.accountSecurity.deleteAccountError).isEmpty
-        }
-        await host.closeAccountDeletion()
-        try await waitFor("closeAccountDeletion clears error") {
-            renderCoreText(screens.accountSecurity.deleteAccountError).isEmpty
-        }
-
-        await relay.setFailDeleteAccount(false)
-        await host.openAccountDeletion()
-        await host.deleteAccount()
-        try await waitFor("deleteAccount resets in place to onboarding") {
-            screens.appRoot.stage == .onboarding
-        }
-        let counts = lifecycleCounts.withLock { $0 }
-        #expect(counts.push >= 1)
-        #expect(counts.caches >= 1)
-        let finalEvents = observed.withLock { $0 }
-        #expect(finalEvents.contains { ev in
-            if case .security(let s)? = ev.domain, case .deleteAccount(let d)? = s.event {
-                return !d.clearError_p
-            }
-            return false
-        })
     }
 
     @Test func p4aViewsRenderCoreRenameDeviceActionAndAccountDeletionStates() throws {

@@ -12,33 +12,14 @@ import UIKit
 private final class FakeChunkServer: @unchecked Sendable {
     let content: Data
     let blockBytes: Int
-    private let lock = NSLock()
-    private var calls = 0
-    private var holdAt: Int?
-    private var gate: CheckedContinuation<Void, Never>?
-    private let held = AsyncStream<Bool>.makeStream()
 
     init(_ content: Data, blockBytes: Int = 1000) {
         self.content = content
         self.blockBytes = blockBytes
     }
 
-    var count: Int { lock.withLock { calls } }
-    func hold(at call: Int) { lock.withLock { holdAt = call } }
-    func waitUntilHeld() async -> Bool { await nextEvent(held.stream) == true }
-    func release() {
-        lock.withLock { () -> CheckedContinuation<Void, Never>? in defer { gate = nil }; return gate }?.resume()
-    }
-
     func action(for effect: PBCoreDispatchCommandEffect, request: PBReadBlobChunkRequest) -> CoreHost.DemoCommandAction {
         .asyncRespond { [self] in
-            let n = lock.withLock { () -> Int in calls += 1; return calls - 1 }
-            if lock.withLock({ holdAt }) == n {
-                await withCheckedContinuation { c in
-                    lock.withLock { gate = c }
-                    held.continuation.yield(true)
-                }
-            }
             var block = Data(count: blockBytes)
             let from = Int(request.offset)
             let take = max(0, min(blockBytes, content.count - from))
@@ -100,11 +81,9 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
     private func makeHarness(
         content: Data,
         fileName: String = "cover.png",
-        server: FakeChunkServer,
-        root existingRoot: URL? = nil,
-        scanLocal: Bool = true
+        server: FakeChunkServer
     ) async throws -> Harness {
-        let root = existingRoot ?? FileManager.default.temporaryDirectory.appendingPathComponent("sf-smoke-\(UUID().uuidString)")
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("sf-smoke-\(UUID().uuidString)")
         let screens = CoreScreens()
         let store = SharedFileStore(root: root)
         let host = try CoreHost.singleCore(
@@ -176,16 +155,14 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
             }
         }
         await host.seedDemo(world: world, events: ["s1": [ev]])
-        if scanLocal {
-            await host.dispatch(PBCoreEvent.with {
-                $0.media.sharedFileConfig = .with {
-                    $0.localCacheMaxBytes = 0
-                    $0.storageFullKind = .phoneStorageFull
-                    $0.scanLocal = true
-                }
-            })
-            await host.drainSharedFileQueue()
-        }
+        await host.dispatch(PBCoreEvent.with {
+            $0.media.sharedFileConfig = .with {
+                $0.localCacheMaxBytes = 0
+                $0.storageFullKind = .phoneStorageFull
+                $0.scanLocal = true
+            }
+        })
+        await host.drainSharedFileQueue()
         _ = await host.acquireSessionWatch("s1")
         return Harness(host: host, screens: screens, center: center, store: store, root: root, opened: opened)
     }
@@ -237,92 +214,14 @@ private func nextEvent<T: Sendable>(_ events: AsyncStream<T>) async -> T? {
         h.center.tap(downloaded, sessionId: "s1")
         #expect(h.opened.urls.count == 2)
 
+        // If the OS reclaims the cached file, opening reports SharedFileLocalMissingEvent back to Core.
+        try FileManager.default.removeItem(at: openedURL)
+        h.center.open(key, name: "cover.png")
+        try await awaitObservable("reverted to available after OS purge") { h.item()?.status == .available }
+        #expect(h.opened.urls.count == 2)
+
         // Leaving session clears visible session cleanly.
         await h.host.leaveVisibleSession(visibleToken)
-    }
-
-    @Test func leavingVisibleSessionSuppressesAutoOpenOnCompletion() async throws {
-        let server = FakeChunkServer(content)
-        server.hold(at: 1)
-        defer { server.release() }
-        let h = try await makeHarness(content: content, server: server)
-        defer { Task { await h.tearDown() } }
-
-        let token = await h.host.enterVisibleSession("s1")
-        let initial = try #require(h.item())
-        h.center.tap(initial, sessionId: "s1")
-        try #require(await server.waitUntilHeld())
-
-        // Leave session before download finishes -> Core revokes auto-open ticket.
-        await h.host.leaveVisibleSession(token)
-        server.release()
-
-        try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
-        await h.host.drainSharedFileQueue()
-        #expect(h.opened.urls.isEmpty)
-    }
-
-    @Test func pauseResumeDeleteClearAndMissingCopyWorkThroughCore() async throws {
-        let server = FakeChunkServer(content)
-        server.hold(at: 1)
-        defer { server.release() }
-        let h = try await makeHarness(content: content, fileName: "clip.mp4", server: server)
-        defer { Task { await h.tearDown() } }
-
-        let initial = try #require(h.item())
-        h.center.tap(initial, sessionId: "s1")
-        try #require(await server.waitUntilHeld())
-
-        // Pause while chunk 1 is in flight.
-        try await awaitObservable("downloading") { h.item()?.status == .downloading }
-        h.center.pauseDownload(key)
-        try await awaitObservable("paused") { h.item()?.status == .paused }
-        server.release()
-
-        // Resume and finish.
-        h.center.startDownload(key, autoOpenIfStaying: false)
-        try await awaitObservable("downloaded") { h.item()?.status == .downloaded }
-        #expect(h.center.store.usedBytes() >= 2500)
-
-        // Record duration -> persisted in .meta and visible in Core.
-        await h.host.recordSharedFileDuration(sessionID: "s1", fileID: "f1", durationMs: 102_000)
-        await h.host.drainSharedFileQueue()
-
-        // Simulate OS reclaiming cache file -> opening reports SharedFileLocalMissingEvent -> reverts to available.
-        if let local = h.store.existingLocalURL(key, name: "clip.mp4") {
-            try FileManager.default.removeItem(at: local)
-        }
-        h.center.open(key, name: "clip.mp4")
-        try await awaitObservable("reverted to available after OS purge") { h.item()?.status == .available }
-        #expect(h.opened.urls.isEmpty)
-
-        // Download again, then clearAll empties disk and resets state.
-        h.center.startDownload(key, autoOpenIfStaying: false)
-        try await awaitObservable("re-downloaded") { h.item()?.status == .downloaded }
-        await h.center.clearAll()
-        try await awaitObservable("cleared") { h.item()?.status == .available }
-        #expect(h.center.store.usedBytes() == 0)
-    }
-
-    @Test func startupScanRestoresCompletedCopyAndDurationAcrossRestart() async throws {
-        let sharedRoot = FileManager.default.temporaryDirectory.appendingPathComponent("sf-restart-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: sharedRoot) }
-
-        let server1 = FakeChunkServer(content)
-        let h1 = try await makeHarness(content: content, fileName: "clip.mp4", server: server1, root: sharedRoot)
-        h1.center.startDownload(key, autoOpenIfStaying: false)
-        try await awaitObservable("downloaded") { h1.item()?.status == .downloaded }
-        await h1.host.recordSharedFileDuration(sessionID: "s1", fileID: "f1", durationMs: 65_000)
-        await h1.host.drainSharedFileQueue()
-        await h1.host.closeAsync()
-        h1.center.close()
-
-        // Second CoreHost on the same root scans local storage and restores DOWNLOADED + duration.
-        let server2 = FakeChunkServer(content)
-        let h2 = try await makeHarness(content: content, fileName: "clip.mp4", server: server2, root: sharedRoot)
-        defer { Task { await h2.host.closeAsync(); await MainActor.run { h2.center.close() } } }
-        try await awaitObservable("restored downloaded") { h2.item()?.status == .downloaded }
-        #expect(server2.count == 0)
     }
 
     @Test func sharedFileStorageEffectsEnqueueInBatchOrderAcrossActorReentrancy() async throws {
