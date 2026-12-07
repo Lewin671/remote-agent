@@ -224,7 +224,7 @@ export function ScheduleItemRow({ item, layout, gut = false, selected: selectedP
   const dot = (attention || fresh) && <i className={"mark schedule-unread-dot " + (attention ? "wait attention-dot" : "unread")} role="img" aria-label={attention ? t("schedule.needs_your_attention") : t("home.ios_new_results")} />;
   const leadText = renderText(item.attentionLead), reasonText = renderText(item.attentionReason), previewText = renderText(item.preview);
   const row1 = <span className="row1">{card && dot}<b>{item.title}</b><span>{renderText(item.timeText)}</span></span>;
-  const pv = <span className="pv">{attention ? <><strong>{leadText}</strong>{reasonText ? ` · ${reasonText}` : ""}</> : item.previewIsPlaceholder ? <span className="none">{previewText}</span> : previewText}</span>;
+  const pv = <span className="pv">{attention ? <><strong>{leadText}</strong>{reasonText}</> : item.previewIsPlaceholder ? <span className="none">{previewText}</span> : previewText}</span>;
   const mc = <span className="mc">{item.inProgress && <><LoaderCircle className="spin" />{t("schedule.running_schedules")}</>}{renderText(item.metadata)}</span>;
   const flags = (fresh ? " unread" : "") + (attention ? " attention" : "") + (item.paused ? " paused" : "") + (item.machineOffline ? " off" : "") + (isSelected ? " sel" : "");
   const btnProps = {
@@ -294,7 +294,7 @@ export function SchedulesListView({ vm, sidebar = false, selected, actions }: {
       {vm.ended.length > 0 && (
         <section className="schedule-group">
           <button className="tail schedule-ended" aria-expanded={vm.endedExpanded} onClick={actions.onToggleEnded}>
-            <span>{renderText(vm.endedLabel) || t("schedule.ended")} ({vm.totalEnded})</span>
+            <span>{renderText(vm.endedLabel)}</span>
             <ChevronDown />
           </button>
           {vm.endedExpanded && renderRows(vm.ended, "row")}

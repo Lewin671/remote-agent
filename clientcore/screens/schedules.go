@@ -643,13 +643,17 @@ func buildTaskItemView(
 	disabledAgentName := disabledNewSessionAgentName(st, e)
 	if tg == schedule.GroupAttention {
 		attentionLead = schedule.AttentionLeadText(t)
+		var rawReason *corev1.Text
 		if disabledAgentName != "" && strings.HasPrefix(t.Reason, "agent_disabled:") {
 			mac := findMachine(st, e.MachineID)
-			attentionReason = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", lists.MachineName(mac, e.MachineID)), text.Str("agent", disabledAgentName))
+			rawReason = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", lists.MachineName(mac, e.MachineID)), text.Str("agent", disabledAgentName))
 		} else {
-			attentionReason = schedule.ReasonText(t.Reason, true)
+			rawReason = schedule.ReasonText(t.Reason, true)
 		}
-		preview = text.JoinLiteral(" · ", attentionLead, attentionReason)
+		preview = text.JoinLiteral(" · ", attentionLead, rawReason)
+		if !text.IsEmpty(rawReason) {
+			attentionReason = text.JoinLiteral("", text.Plain(" · "), rawReason)
+		}
 	} else if disabledAgentName != "" {
 		mac := findMachine(st, e.MachineID)
 		attentionReason = text.Msg(text.KeyScheduleAgentDisabledListNote, text.Str("machine", lists.MachineName(mac, e.MachineID)), text.Str("agent", disabledAgentName))

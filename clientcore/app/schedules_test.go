@@ -340,6 +340,16 @@ func TestScheduleInboxDetailPinnedResultAndFinalAnswer(t *testing.T) {
 	if len(vm.Attention) != 1 || len(vm.Fresh) != 1 || len(vm.Ended) != 1 {
 		t.Fatalf("inbox groups = attention:%d fresh:%d ended:%d", len(vm.Attention), len(vm.Fresh), len(vm.Ended))
 	}
+	att := vm.Attention[0]
+	if att.AttentionLead.GetKey() != text.KeyScheduleCouldNotRun {
+		t.Fatalf("attention_lead = %v, want %q", att.AttentionLead, text.KeyScheduleCouldNotRun)
+	}
+	if len(att.AttentionReason.GetJoin()) != 2 || att.AttentionReason.GetJoin()[0].GetLiteral() != " · " || att.AttentionReason.GetSeparatorLiteral() != "" {
+		t.Fatalf("attention_reason should carry leading \" · \" separator from Core, got %+v", att.AttentionReason)
+	}
+	if att.Preview.GetSeparatorLiteral() != " · " || len(att.Preview.GetJoin()) != 2 || att.Preview.GetJoin()[1].GetLiteral() == " · " {
+		t.Fatalf("preview should join lead and raw reason with single \" · \", got %+v", att.Preview)
+	}
 
 	// SessionStrip for s-resume shows t1!
 	stripVM, err := c.View(&corev1.Screen{Screen: &corev1.Screen_ScheduleSessionStrip{ScheduleSessionStrip: &corev1.ScheduleSessionStripScreenRequest{SessionId: "s-resume"}}})

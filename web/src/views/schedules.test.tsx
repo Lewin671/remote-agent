@@ -716,6 +716,7 @@ it("leaves new-schedule to the bottom row and remembers the ended group on this 
   expect(host.querySelector(".large button")).toBeNull();
   expect(host.querySelector(".task-new")).toBeNull();
   expect(host.querySelectorAll(".schedule-line")).toHaveLength(0);
+  expect(host.querySelector(".schedule-ended span")?.textContent).toBe("已结束 1");
   await click(/已结束/);
   expect(host.querySelectorAll(".schedule-line")).toHaveLength(1);
   expect(localStorage.getItem("schedule-ended-open")).toBe("true");
