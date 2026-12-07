@@ -174,6 +174,12 @@ it("keeps the terminal prompt at the bottom when its pane shrinks, without resiz
   const screen = host.querySelector<HTMLElement>(".tpan > div")!;
   await act(async () => state.layout(600, 300, 700));
   expect(screen.style.marginTop).toBe("-400px");
+  // When disconnected into framed FAILED, keep row 1 anchored at the top so the
+  // failure strip / expanded details never clip the top row under .tpan.
+  await act(async () => { state.end("protocol mismatch", TerminalStateReason.PROTOCOL_MISMATCH); });
+  expect(screen.style.marginTop).toBe("0px");
+  await act(async () => state.layout(600, 260, 700));
+  expect(screen.style.marginTop).toBe("0px");
   await act(async () => state.layout(600, 800, 700));
   expect(screen.style.marginTop).toBe("0px");
   await act(async () => vi.advanceTimersByTimeAsync(200));

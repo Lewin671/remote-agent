@@ -84,6 +84,7 @@ export function TerminalView({
   const conn = useRef<TermConn | null>(null);
   const size = useRef({ cols: 80, rows: 24 });
   const viewport = useRef<{ width: number; height: number }>(undefined);
+  const resizeRef = useRef(() => {});
   const [draftCopied, setDraftCopied] = useState(false);
   const terminalIdRef = useRef("");
   if (!terminalIdRef.current) terminalIdRef.current = `term-${++nextTerminalStreamId}`;
@@ -194,9 +195,12 @@ export function TerminalView({
       scale();
       // A screen taller than the pane (a shorter pane than the window, or
       // an open keyboard) shows its bottom rows, where the prompt is.
+      // When not live, keep row 1 anchored at the top so a taller status
+      // strip or expanded details panel never clips top rows under .tpan.
       const screen = host.current;
       if (screen) {
-        const margin = `${Math.min(0, paneHeight - screenHeight)}px`;
+        const isLive = historyRef.current.ui?.phase === TerminalUiPhase.LIVE;
+        const margin = isLive ? `${Math.min(0, paneHeight - screenHeight)}px` : "0px";
         if (screen.style.marginTop !== margin) screen.style.marginTop = margin;
       }
       const now = viewport.current?.width ?? width;
@@ -216,11 +220,13 @@ export function TerminalView({
       // before paint; do not force that layout synchronously to align it.
       resize();
     });
+    resizeRef.current = resize;
     document.addEventListener("visibilitychange", resize);
     sized.observe(box.current!);
     sized.observe(host.current!);
     sized.observe(pan.current!);
     return () => {
+      resizeRef.current = () => {};
       typed.dispose();
       sized.disconnect();
       document.removeEventListener("visibilitychange", resize);
@@ -228,7 +234,12 @@ export function TerminalView({
       t.dispose();
       term.current = null;
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    resizeRef.current();
+  }, [phase]);
 
   // A scroll-up gesture on the live terminal opens the reader. It never
   // reaches the CLI: the wheel handler above already stops xterm, and a
@@ -511,10 +522,17 @@ export function TerminalView({
     if (document.hidden) return;
     const el = box.current;
     if (!el) return;
-    // At a readable size, how much fits here.
+    // At a readable size, how much fits here. Read live clientWidth/clientHeight
+    // first because .ttool mounts when entering LIVE before ResizeObserver fires,
+    // and use the live xterm cell height so fitted rows never exceed the pane.
     const fs = 12;
-    const cols = Math.floor(((viewport.current?.width ?? el.clientWidth) - 12) / (fs * charRatio()));
-    const rows = Math.floor(((viewport.current?.height ?? el.clientHeight) - 12) / (fs * 1.2));
+    const t = term.current;
+    const measured = t ? cellHeight(t) * (fs / (t.options.fontSize ?? fs)) : fs * 1.2;
+    const rowH = Math.max(fs * 1.2, measured);
+    const w = el.clientWidth || viewport.current?.width || 0;
+    const h = el.clientHeight || viewport.current?.height || 0;
+    const cols = Math.floor((w - 12) / (fs * charRatio()));
+    const rows = Math.floor((h - 12) / rowH);
     if (cols < 20 || rows < 5) return;
     if (cols === size.current.cols && rows === size.current.rows && historyRef.current.ui?.fitted) return;
     conn.current?.sendResize(cols, rows, true);
