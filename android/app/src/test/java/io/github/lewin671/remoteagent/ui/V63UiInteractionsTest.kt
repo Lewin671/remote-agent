@@ -508,6 +508,49 @@ class V63UiInteractionsTest {
     }
 
     @Test
+    fun approvalDockAllowsShortCommandWithoutScrollGate() {
+        DockFolds.clear()
+        val vm = SessionViewModel.newBuilder()
+            .setSessionId("s-short-ok")
+            .setDock(
+                SessionDockView.newBuilder()
+                    .setHasItem(true)
+                    .setKind(SessionDockKind.SESSION_DOCK_KIND_APPROVAL)
+                    .setItemId("a-short-ok")
+                    .setFoldKey("s-short-ok|approval|a-short-ok")
+                    .setTitle(coreLit("审批"))
+                    .setApproval(
+                        SessionApprovalDockView.newBuilder()
+                            .setApprovalId("a-short-ok")
+                            .setToolName("Bash")
+                            .setCommandPreview("echo ok")
+                            .setBody("echo ok")
+                            .setCanAlwaysAllow(true)
+                            .setAlwaysLabel(coreLit("总是允许"))
+                            .setDenyReasonPlaceholder(coreLit("原因")),
+                    ),
+            )
+            .build()
+        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
+        try {
+            ui.setContent {
+                RaTheme(ThemeMode.LIGHT) {
+                    CompositionLocalProvider(LocalRemote provides remote, LocalDockMax provides 240.dp) {
+                        ApprovalDock(sid = "s-short-ok", vm = vm, onFull = {})
+                    }
+                }
+            }
+            ui.waitForIdle()
+            ui.onNodeWithText("允许").assertIsDisplayed()
+            ui.onNodeWithText("总是允许").assertIsDisplayed()
+            ui.onAllNodesWithText("往下看完整命令").assertCountEquals(0)
+            ui.onAllNodesWithText("展开全文").assertCountEquals(0)
+        } finally {
+            remote.close()
+        }
+    }
+
+    @Test
     fun timelineInputStateRendersCoreTerminalAndRestoreActions() {
         val needsTerminalItem = SessionTimelineItem.newBuilder()
             .setId("is:nt1")
