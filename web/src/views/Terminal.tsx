@@ -337,11 +337,7 @@ export function TerminalView({
     const allowOpen = attempt !== 0 && allowedAttemptRef.current >= attempt;
     if (attempt === allowedAttemptRef.current) allowedAttemptRef.current = 0;
     const curUi = historyRef.current.ui;
-    if (curUi?.phase === TerminalUiPhase.ENDED) {
-      setLinked(false);
-      return;
-    }
-    if (!curUi?.online && !allowOpen) {
+    if (!allowOpen || curUi?.phase === TerminalUiPhase.ENDED) {
       setLinked(false);
       return;
     }
@@ -570,14 +566,47 @@ export function TerminalView({
     setDraftCopied(false);
     uiOp(TerminalUiOp.DRAFTS);
   };
+  const showTopCapsule = !reading && (
+    phase === TerminalUiPhase.RECONNECTING ||
+    (frameReceived && (phase === TerminalUiPhase.WAITING_MACHINE || phase === TerminalUiPhase.ENDED))
+  );
+  const showTopFailedBar = !reading && phase === TerminalUiPhase.FAILED && frameReceived;
   return (
     <div className={"termview" + (compact ? " compact" : "")}>
-      {/* The size capsule, dark glass over the terminal in either theme (LIVE or history reader only). */}
+      {/* Top toolbar strip outside the terminal viewport: LIVE/history size bar, or non-blocking status capsule / failed bar. */}
       {(toolbarText || fitLabel) && (
         <div className="ttool">
           <div className="tchip glass">
             <span>{toolbarText}</span>
             {fitLabel && <button onClick={toggleFit}>{ui?.fitted ? fitLabel : <><Maximize2 /> {fitLabel}</>}</button>}
+          </div>
+        </div>
+      )}
+      {!toolbarText && !fitLabel && showTopCapsule && (
+        <div className="ttool tstrip">
+          <div className="tcap glass" role="status">
+            {phase === TerminalUiPhase.RECONNECTING ? <LoaderCircle /> : <i className="tdot" aria-hidden />}
+            <span>{fmt(ui?.statusMessage)}</span>
+          </div>
+        </div>
+      )}
+      {!toolbarText && !fitLabel && showTopFailedBar && (
+        <div className="ttool tstrip-bar">
+          <div className="tfbar-wrap glass" role="status">
+            <div className="tfbar">
+              <span className="tfbar-msg">{fmt(ui?.statusMessage)}</span>
+              {detailsToggle && (
+                <button className="tfbar-det-btn" onClick={() => uiOp(TerminalUiOp.TOGGLE_DETAILS)}>
+                  {detailsToggle}
+                </button>
+              )}
+              <button className="btn pri sm" disabled={!actionEnabled} onClick={retryConnection}>
+                {i18n.t("common.retry")}
+              </button>
+            </div>
+            {ui?.detailsOpen && ui?.detailsText && (
+              <div className="tfbar-det mono">{fmt(ui.detailsText)}</div>
+            )}
           </div>
         </div>
       )}
@@ -607,36 +636,16 @@ export function TerminalView({
             <span>{fmt(ui?.statusMessage)}</span>
           </div>
         )}
-        {!reading && phase === TerminalUiPhase.WAITING_MACHINE && (
-          frameReceived ? (
-            <div className="tcap glass" role="status">
-              <i className="tdot" aria-hidden />
-              <span>{fmt(ui?.statusMessage)}</span>
-            </div>
-          ) : (
-            <div className="tcenter" role="status">
-              <CloudOff className="tempty-ic" />
-              <span>{fmt(ui?.statusMessage)}</span>
-            </div>
-          )
-        )}
-        {!reading && phase === TerminalUiPhase.RECONNECTING && (
-          <div className="tcap glass" role="status">
-            <LoaderCircle />
+        {!reading && phase === TerminalUiPhase.WAITING_MACHINE && !frameReceived && (
+          <div className="tcenter" role="status">
+            <CloudOff className="tempty-ic" />
             <span>{fmt(ui?.statusMessage)}</span>
           </div>
         )}
-        {!reading && phase === TerminalUiPhase.ENDED && (
-          frameReceived ? (
-            <div className="tcap glass" role="status">
-              <i className="tdot" aria-hidden />
-              <span>{fmt(ui?.statusMessage)}</span>
-            </div>
-          ) : (
-            <div className="tcenter" role="status">
-              <span>{fmt(ui?.statusMessage)}</span>
-            </div>
-          )
+        {!reading && phase === TerminalUiPhase.ENDED && !frameReceived && (
+          <div className="tcenter" role="status">
+            <span>{fmt(ui?.statusMessage)}</span>
+          </div>
         )}
         {!reading && phase === TerminalUiPhase.CONFIRM_REBUILD && (
           <div className="tstate glass">
@@ -662,32 +671,23 @@ export function TerminalView({
             </div>
           </div>
         )}
-        {!reading && phase === TerminalUiPhase.FAILED && (
-          frameReceived ? (
-            <div className="tfbar glass" role="status">
-              <span className="tfbar-msg">{fmt(ui?.statusMessage)}</span>
-              <button className="btn pri sm" disabled={!actionEnabled} onClick={retryConnection}>
-                {i18n.t("common.retry")}
-              </button>
-            </div>
-          ) : (
-            <div className="tempty" role="status">
-              <TerminalIcon className="tempty-ic" />
-              <b>{fmt(ui?.statusTitle)}</b>
-              <p>{fmt(ui?.statusMessage)}</p>
-              <button className="btn pri tretry" disabled={!actionEnabled} onClick={retryConnection}>
-                {i18n.t("common.retry")}
-              </button>
-              {detailsToggle && (
-                <>
-                  <button className="tdet-btn" onClick={() => uiOp(TerminalUiOp.TOGGLE_DETAILS)}>
-                    {detailsToggle}
-                  </button>
-                  {ui?.detailsOpen && <div className="tdet-box mono">{fmt(ui?.detailsText)}</div>}
-                </>
-              )}
-            </div>
-          )
+        {!reading && phase === TerminalUiPhase.FAILED && !frameReceived && (
+          <div className="tempty" role="status">
+            <TerminalIcon className="tempty-ic" />
+            <b>{fmt(ui?.statusTitle)}</b>
+            <p>{fmt(ui?.statusMessage)}</p>
+            <button className="btn pri tretry" disabled={!actionEnabled} onClick={retryConnection}>
+              {i18n.t("common.retry")}
+            </button>
+            {detailsToggle && (
+              <>
+                <button className="tdet-btn" onClick={() => uiOp(TerminalUiOp.TOGGLE_DETAILS)}>
+                  {detailsToggle}
+                </button>
+                {ui?.detailsOpen && <div className="tdet-box mono">{fmt(ui?.detailsText)}</div>}
+              </>
+            )}
+          </div>
         )}
       </div>
       {/* A wide window with a mouse has a keyboard: the bar is for touch. */}

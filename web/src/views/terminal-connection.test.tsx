@@ -279,12 +279,17 @@ it("renders failed empty state without frame, details toggle, retry, and compact
   expect(host.querySelector(".tchip")).not.toBeNull();
   expect(host.querySelector(".tempty")).toBeNull();
 
-  // Non-retryable close after frame received -> compact bottom bar, no empty state, frame stays visible & dimmed.
-  await act(async () => { end("the terminal closed", TerminalStateReason.TERMINAL_CLOSED); });
+  // Non-retryable close after frame received -> compact top strip outside .term, with Retry + Details, frame stays dimmed.
+  await act(async () => { end("protocol mismatch detail", TerminalStateReason.PROTOCOL_MISMATCH); });
   expect(host.querySelector(".tchip")).toBeNull();
   expect(host.querySelector(".tempty")).toBeNull();
+  expect(host.querySelector(".term .tfbar")).toBeNull();
   expect(host.querySelector(".tfbar")).not.toBeNull();
-  expect(host.querySelector(".tfbar button")?.textContent).toBe("重试");
+  const framedDetBtn = host.querySelector<HTMLButtonElement>(".tfbar-det-btn")!;
+  expect(framedDetBtn.textContent).toBe("详情");
+  await act(async () => { framedDetBtn.click(); });
+  expect(host.querySelector(".tfbar-det")?.textContent).toContain("protocol mismatch detail");
+  expect(host.querySelector(".tfbar .btn.pri.sm")?.textContent).toBe("重试");
   expect(host.querySelector(".tpan > div")?.classList.contains("stale")).toBe(true);
 });
 
@@ -311,7 +316,7 @@ it("keeps terminal in connecting state during cold-start reachability unknown, o
   expect(open).toHaveBeenCalledTimes(0);
   expect(host.querySelector(".tstate")).toBeNull();
   expect(host.querySelector(".tempty")).toBeNull();
-  expect(host.querySelector(".tcenter")?.textContent).toContain("电脑离线，恢复后自动连上");
+  expect(host.querySelector(".tcenter")?.textContent).toContain("连接中断，恢复后自动连上");
 
   // Cold-start connecting -> main comes online -> automatically opens terminal.
   act(() => root!.unmount());
@@ -446,7 +451,8 @@ it("updates active DirectPath terminal immediately on relay disconnect without s
     getCoreHost(vm.remote).fireActiveTimer(TimerKind.LINK_GRACE, "display");
   });
   expect(vm.close).toHaveBeenCalledTimes(1);
-  expect(host.querySelector(".tcap")?.textContent).toContain("电脑离线，恢复后自动连上");
+  expect(host.querySelector(".term .tcap")).toBeNull();
+  expect(host.querySelector(".tcap")?.textContent).toContain("连接中断，恢复后自动连上");
   expect(host.querySelector(".tpan > div")?.classList.contains("stale")).toBe(true);
 
   await act(async () => {
@@ -586,7 +592,8 @@ it("shows waiting-machine capsule with no button when offline and disables Confi
   });
   const cap = host.querySelector(".tcap")!;
   expect(cap).not.toBeNull();
-  expect(cap.textContent).toContain("电脑离线，恢复后自动连上");
+  expect(host.querySelector(".term .tcap")).toBeNull();
+  expect(cap.textContent).toContain("连接中断，恢复后自动连上");
   expect(host.querySelector(".tstate")).toBeNull();
   expect(host.querySelector(".tfbar")).toBeNull();
 
