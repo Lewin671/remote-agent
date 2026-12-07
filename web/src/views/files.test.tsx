@@ -286,63 +286,67 @@ it("draws a video among images with Core duration and falls back to filename on 
     store,
     onEvent: () => undefined,
   });
-  const imgRef = executor.stagePickedBlob(new File(["png"], "shot.png", { type: "image/png" }));
-  const vidRef = executor.stagePickedBlob(new File(["mov"], "clip.mov", { type: "video/quicktime" }));
-  const imgItem = create(AttachmentDraftItemViewSchema, {
-    itemId: "att-1",
-    kind: AttachmentItemKind.IMAGE,
-    state: AttachmentItemState.READY,
-    displayName: "shot.png",
-    sourceRef: imgRef,
-    thumbRef: imgRef,
-    imageIndex: 0,
-    canRemove: true,
-  });
-  const vidItem = create(AttachmentDraftItemViewSchema, {
-    itemId: "att-2",
-    kind: AttachmentItemKind.FILE,
-    isVideo: true,
-    state: AttachmentItemState.READY,
-    displayName: "clip.mov",
-    durationText: "1:15",
-    sourceRef: vidRef,
-    canRemove: true,
-  });
-  const csvItem = create(AttachmentDraftItemViewSchema, {
-    itemId: "att-3",
-    kind: AttachmentItemKind.FILE,
-    isVideo: false,
-    state: AttachmentItemState.READY,
-    displayName: "data.csv",
-    nameHead: "data",
-    nameTail: ".csv",
-    sizeText: create(TextSchema, { literal: "3 B" }),
-    canRemove: true,
-  });
-  const draft = makeDraft({
-    original: true,
-    originalTotalSizeText: create(TextSchema, { literal: " (1.2 MB)" }),
-    imageCount: 1,
-    fileCount: 2,
-    imageCountText: create(TextSchema, { literal: "1 / 6" }),
-    items: [imgItem, vidItem, csvItem],
-    images: [imgItem],
-    files: [vidItem, csvItem],
-  });
-  mount(<TrayView draft={draft} attachments={executor} />);
-  await waitForDom(() => expect(host.querySelector(".att-tray .video video")).toBeTruthy());
-  const thumbs = [...host.querySelectorAll(".att-tray .pic")];
-  expect(thumbs).toHaveLength(2);
-  expect(thumbs[1].classList.contains("video")).toBe(true);
-  expect(thumbs[1].querySelector(".dur")?.textContent).toBe("1:15");
-  expect(host.querySelector(".orig")?.textContent).toContain("(1.2 MB)");
-  expect([...host.querySelectorAll(".file-chip")].map((c) => c.querySelector(".file-name")?.getAttribute("aria-label"))).toEqual([
-    "data.csv",
-  ]);
-  await act(async () => thumbs[1].querySelector("video")!.dispatchEvent(new Event("error")));
-  expect(thumbs[1].querySelector("video")).toBeNull();
-  expect(thumbs[1].querySelector(".vname")?.textContent).toBe("clip.mov");
-  expect(thumbs[1].querySelector(".dur")).toBeNull();
+  try {
+    const imgRef = executor.stagePickedBlob(new File(["png"], "shot.png", { type: "image/png" }));
+    const vidRef = executor.stagePickedBlob(new File(["mov"], "clip.mov", { type: "video/quicktime" }));
+    const imgItem = create(AttachmentDraftItemViewSchema, {
+      itemId: "att-1",
+      kind: AttachmentItemKind.IMAGE,
+      state: AttachmentItemState.READY,
+      displayName: "shot.png",
+      sourceRef: imgRef,
+      thumbRef: imgRef,
+      imageIndex: 0,
+      canRemove: true,
+    });
+    const vidItem = create(AttachmentDraftItemViewSchema, {
+      itemId: "att-2",
+      kind: AttachmentItemKind.FILE,
+      isVideo: true,
+      state: AttachmentItemState.READY,
+      displayName: "clip.mov",
+      durationText: "1:15",
+      sourceRef: vidRef,
+      canRemove: true,
+    });
+    const csvItem = create(AttachmentDraftItemViewSchema, {
+      itemId: "att-3",
+      kind: AttachmentItemKind.FILE,
+      isVideo: false,
+      state: AttachmentItemState.READY,
+      displayName: "data.csv",
+      nameHead: "data",
+      nameTail: ".csv",
+      sizeText: create(TextSchema, { literal: "3 B" }),
+      canRemove: true,
+    });
+    const draft = makeDraft({
+      original: true,
+      originalTotalSizeText: create(TextSchema, { literal: " (1.2 MB)" }),
+      imageCount: 1,
+      fileCount: 2,
+      imageCountText: create(TextSchema, { literal: "1 / 6" }),
+      items: [imgItem, vidItem, csvItem],
+      images: [imgItem],
+      files: [vidItem, csvItem],
+    });
+    mount(<TrayView draft={draft} attachments={executor} />);
+    await waitForDom(() => expect(host.querySelector(".att-tray .video video")).toBeTruthy());
+    const thumbs = [...host.querySelectorAll(".att-tray .pic")];
+    expect(thumbs).toHaveLength(2);
+    expect(thumbs[1].classList.contains("video")).toBe(true);
+    expect(thumbs[1].querySelector(".dur")?.textContent).toBe("1:15");
+    expect(host.querySelector(".orig")?.textContent).toContain("(1.2 MB)");
+    expect([...host.querySelectorAll(".file-chip")].map((c) => c.querySelector(".file-name")?.getAttribute("aria-label"))).toEqual([
+      "data.csv",
+    ]);
+    await act(async () => thumbs[1].querySelector("video")!.dispatchEvent(new Event("error")));
+    expect(thumbs[1].querySelector("video")).toBeNull();
+    expect(thumbs[1].querySelector(".vname")?.textContent).toBe("clip.mov");
+    expect(thumbs[1].querySelector(".dur")).toBeNull();
+  } finally {
+    await executor.drainAndClear(true);
+  }
 });
 
 it.each(["same button", "outside", "textarea", "typing", "escape", "choice"])(

@@ -29,8 +29,9 @@ let activeRemote: DemoRemote | undefined;
 afterEach(async () => {
   if (root) await act(async () => root!.unmount());
   root = undefined;
-  activeRemote?.stop();
+  activeRemote?.dispose();
   activeRemote = undefined;
+  mediaListeners.clear();
   host?.remove();
   localStorage.clear();
   history.replaceState(null, "", "/");

@@ -20,9 +20,12 @@ afterEach(() => {
   host?.remove();
   root = undefined;
   sessionStorage.clear();
+  vi.useRealTimers();
 });
 
 it("shows a way to reload when a page's file is gone and the page has just started over", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
   // It started over a moment ago: not again.
   sessionStorage.setItem("ra-reloaded", String(Date.now()));
   const { SettingsPage } = await import("./pages");

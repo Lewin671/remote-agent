@@ -776,7 +776,7 @@ it("keeps an answer of unknown outcome unknown when its retry finds the machine 
 
 describe("an unknown session start", () => {
   it("gives way to a different start, even once it expired", async () => {
-    const baseNow = Date.now();
+    const baseNow = Date.UTC(2026, 10, 15, 10, 0, 0);
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(baseNow);
     try {
       const r = demo();
@@ -1033,37 +1033,49 @@ describe("a new-session draft", () => {
     });
 
   it("keeps the project it was begun in on the wide home", async () => {
-    const r = demo();
-    demoSessions(r).get("s-run")!.info!.createdAt = timestampFromMs(Date.now() + 86_400_000);
-    const sent = capture(r);
-    mount(<WideHome remote={r} go={() => undefined} />);
-    await waitForDom(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
-    const before = startProject();
-    await type("加限流");
-    // Another project gets a newer session meanwhile.
-    act(() => { demoSessions(r).get("s-plan")!.info!.createdAt = timestampFromMs(Date.now() + 172_800_000); });
-    bump(r, "s-plan");
-    expect(startProject()).toBe(before);
-    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toHaveLength(1));
-    expect(sent[0].cwd).toBe("/Users/me/Code/foo");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+    try {
+      const r = demo();
+      demoSessions(r).get("s-run")!.info!.createdAt = timestampFromMs(Date.now() + 86_400_000);
+      const sent = capture(r);
+      mount(<WideHome remote={r} go={() => undefined} />);
+      await waitForDom(() => expect(host.querySelector(".wstart .sent")).not.toBeNull());
+      const before = startProject();
+      await type("加限流");
+      // Another project gets a newer session meanwhile.
+      act(() => { demoSessions(r).get("s-plan")!.info!.createdAt = timestampFromMs(Date.now() + 172_800_000); });
+      bump(r, "s-plan");
+      expect(startProject()).toBe(before);
+      await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
+      await click(sendButton());
+      await waitForDom(() => expect(sent).toHaveLength(1));
+      expect(sent[0].cwd).toBe("/Users/me/Code/foo");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the launch settings it was begun with", async () => {
-    const r = demo();
-    const sent = capture(r);
-    mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
-    await type("加限流");
-    // The project's Claude Code session becomes its latest meanwhile.
-    bump(r, "s-claude");
-    await fromMenu("新会话设置");
-    expect(setting(message("new_session.cli_picker_label", {}, "zh-CN"))).not.toContain("Claude Code");
-    await click(button(message("common.done", {}, "zh-CN"), document));
-    await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
-    await click(sendButton());
-    await waitForDom(() => expect(sent).toHaveLength(1));
-    expect(sent[0].agent).toBe(Agent.CODEX);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+    try {
+      const r = demo();
+      const sent = capture(r);
+      mount(<ProjectPage remote={r} pkey="/Users/me/Code/foo" go={() => undefined} onBack={() => undefined} />);
+      await type("加限流");
+      // The project's Claude Code session becomes its latest meanwhile.
+      bump(r, "s-claude");
+      await fromMenu("新会话设置");
+      expect(setting(message("new_session.cli_picker_label", {}, "zh-CN"))).not.toContain("Claude Code");
+      await click(button(message("common.done", {}, "zh-CN"), document));
+      await waitForDom(() => expect(sendButton()?.disabled).toBe(false));
+      await click(sendButton());
+      await waitForDom(() => expect(sent).toHaveLength(1));
+      expect(sent[0].agent).toBe(Agent.CODEX);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves the mode to the machine's default, full access included, and says none", async () => {
@@ -2280,18 +2292,24 @@ it("shows 默认 for an unchosen effort, then sends the explicitly selected leve
 });
 
 it("keeps a named quota warning next to its card before the received time", async () => {
-  const r = demo();
-  const { AgentQuotaSchema, QuotaState } = await import("../gen/remoteagent/v1/remote_pb");
-  const now = Date.now();
-  demoMachines(r).get("mac")!.meta!.quotas = [create(AgentQuotaSchema, { agent: Agent.CLAUDE, state: QuotaState.OK, observedMs: BigInt(now), windows: [{ name: "seven_day", usedPercent: 97, windowMinutes: 10080n, resetsAtMs: BigInt(now + 3_600_000) }] })];
-  const { patchSyncState } = await import("../test/remote-fixture");
-  patchSyncState(r, { machines: new Map(demoMachines(r)) });
-  const { QuotaPage } = await import("./Settings");
-  mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
-  const text = host.textContent!;
-  expect(text).toContain(message("quota.warning", {"name":"Claude Code","window":message("quota.days", { count: 7 })}));
-  expect(text.indexOf("Claude Code · 7 天额度即将用尽")).toBeLessThan(text.indexOf("最近成功收到"));
-  expect(host.querySelector(".qrow.warn .bar i")?.getAttribute("style")).toContain("3%");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  try {
+    const r = demo();
+    const { AgentQuotaSchema, QuotaState } = await import("../gen/remoteagent/v1/remote_pb");
+    const now = Date.now();
+    demoMachines(r).get("mac")!.meta!.quotas = [create(AgentQuotaSchema, { agent: Agent.CLAUDE, state: QuotaState.OK, observedMs: BigInt(now), windows: [{ name: "seven_day", usedPercent: 97, windowMinutes: 10080n, resetsAtMs: BigInt(now + 3_600_000) }] })];
+    const { patchSyncState } = await import("../test/remote-fixture");
+    patchSyncState(r, { machines: new Map(demoMachines(r)) });
+    const { QuotaPage } = await import("./Settings");
+    mount(<QuotaPage remote={r} id="mac" onBack={() => undefined} />);
+    const text = host.textContent!;
+    expect(text).toContain(message("quota.warning", {"name":"Claude Code","window":message("quota.days", { count: 7 })}));
+    expect(text.indexOf("Claude Code · 7 天额度即将用尽")).toBeLessThan(text.indexOf("最近成功收到"));
+    expect(host.querySelector(".qrow.warn .bar i")?.getAttribute("style")).toContain("3%");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("blocks opening pickers at the image and file limits", async () => {

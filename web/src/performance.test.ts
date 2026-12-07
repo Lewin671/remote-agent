@@ -62,37 +62,41 @@ async function probe(opts?: { seedDefaultSession?: boolean }) {
 }
 
 it("does not open a stale main socket when stopped during login", async () => {
-  vi.stubGlobal("WebSocket", Socket);
-  const r = await probe();
-  const status = await getCoreHost(r).securityClient.getStatus();
-  vi.spyOn((r as unknown as { ensureHost(): { securityClient: { syncNow: () => Promise<unknown> } } }).ensureHost().securityClient, "syncNow").mockResolvedValue(status);
-  let finish!: () => void;
-  let loginEntered = deferred<void>();
-  (r as unknown as { api: object }).api = {
-    login: () =>
-      new Promise<{ token: string; expiresMs: bigint }>((resolve) => {
-        finish = () => resolve({ token: "tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) });
-        loginEntered.resolve();
-      }),
-  };
-  const settle = async () => {
-    for (let i = 0; i < 50; i++) await Promise.resolve();
-  };
-  r.start();
-  await loginEntered.promise;
-  r.stop();
-  finish();
-  await settle();
-  expect(Socket.all).toHaveLength(0);
-  finish = undefined as never;
-  loginEntered = deferred<void>();
-  r.start();
-  await loginEntered.promise;
-  await waitForScreen(getCoreHost(r), ScreenTarget.CONNECTION, () => remoteConnState(r) === "connecting");
-  await settle();
-  finish();
-  await Socket.waitFor(() => Socket.all.length === 1);
-  r.stop();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  try {
+    vi.stubGlobal("WebSocket", Socket);
+    const r = await probe();
+    const status = await getCoreHost(r).securityClient.getStatus();
+    vi.spyOn((r as unknown as { ensureHost(): { securityClient: { syncNow: () => Promise<unknown> } } }).ensureHost().securityClient, "syncNow").mockResolvedValue(status);
+    let finish!: () => void;
+    let loginEntered = deferred<void>();
+    (r as unknown as { api: object }).api = {
+      login: () =>
+        new Promise<{ token: string; expiresMs: bigint }>((resolve) => {
+          finish = () => resolve({ token: "tok", expiresMs: BigInt(Date.now() + 7 * 86_400_000) });
+          loginEntered.resolve();
+        }),
+    };
+    const flushTurn = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+    r.start();
+    await loginEntered.promise;
+    r.stop();
+    finish();
+    await flushTurn();
+    expect(Socket.all).toHaveLength(0);
+    finish = undefined as never;
+    loginEntered = deferred<void>();
+    r.start();
+    await loginEntered.promise;
+    await waitForScreen(getCoreHost(r), ScreenTarget.CONNECTION, () => remoteConnState(r) === "connecting");
+    await flushTurn();
+    finish();
+    await Socket.waitFor(() => Socket.all.length === 1);
+    r.stop();
+  } finally {
+    vi.useRealTimers();
+  }
 }, 15000);
 async function mockOpenTerminalForward(r: SyntheticRemote, onStreamId?: (sid: string) => void) {
   const { fromBinary } = await import("@bufbuild/protobuf");

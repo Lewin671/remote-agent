@@ -75,5 +75,5 @@ test.skipIf(!process.env.RA_TRANSPORT_WEB)("serve the real Web Remote RPC path",
  await new Promise<void>(resolve=>server.listen(0,"127.0.0.1",resolve));
  const address=server.address();if(!address||typeof address==="string")throw Error("listener missing");
  writeFileSync(root+"/web-client-url",`http://127.0.0.1:${address.port}`,{mode:0o600});
- try {await stopped;}finally{remote.stop();await new Promise<void>(resolve=>server.close(()=>resolve()));unlinkSync(root+"/web-client-url");}
+ try {await stopped;}finally{remote.dispose();await new Promise<void>(resolve=>server.close(()=>resolve()));unlinkSync(root+"/web-client-url");}
 },7_200_000);

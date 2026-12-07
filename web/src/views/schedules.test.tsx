@@ -997,24 +997,30 @@ it("marks the selected wide row unread through its context menu and exits the de
 });
 
 it("re-arms a cancelled one-shot from the wide row menu with a new time before submitting", async () => {
-  const t = task({
-    status: "cancelled",
-    reason: "message_cancelled",
-    spec: { ...task().spec, trigger: { type: "at", at: new Date(Date.now() + 3600_000).toISOString() } },
-  });
-  const r = remote([t]);
-  vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
-  await mount(<SchedulesPage remote={r} go={() => {}} sidebar />);
-  await act(async () => host.querySelector(".schedule-line")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
-  await click(message("schedule.resume"));
-  expect(scheduleCalls(r, "update")).toHaveLength(0);
-  expect(host.querySelector('[role="dialog"]')?.textContent).toContain(message("schedule.when"));
-  await click(message("common.done"));
-  const updates = scheduleCalls(r, "update");
-  expect(updates).toHaveLength(1);
-  expect(updates[0].kind.value.expectedRevision).toBe(BigInt(t.revision));
-  const spec = JSON.parse(new TextDecoder().decode(updates[0].kind.value.specJson));
-  expect(spec.trigger.type).toBe("at");
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-11-15T10:00:00Z"));
+  try {
+    const t = task({
+      status: "cancelled",
+      reason: "message_cancelled",
+      spec: { ...task().spec, trigger: { type: "at", at: new Date(Date.now() + 3600_000).toISOString() } },
+    });
+    const r = remote([t]);
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    await mount(<SchedulesPage remote={r} go={() => {}} sidebar />);
+    await act(async () => host.querySelector(".schedule-line")!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })));
+    await click(message("schedule.resume"));
+    expect(scheduleCalls(r, "update")).toHaveLength(0);
+    expect(host.querySelector('[role="dialog"]')?.textContent).toContain(message("schedule.when"));
+    await click(message("common.done"));
+    const updates = scheduleCalls(r, "update");
+    expect(updates).toHaveLength(1);
+    expect(updates[0].kind.value.expectedRevision).toBe(BigInt(t.revision));
+    const spec = JSON.parse(new TextDecoder().decode(updates[0].kind.value.specJson));
+    expect(spec.trigger.type).toBe("at");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("protects a name-only schedule draft after leaving the creation form", async () => {

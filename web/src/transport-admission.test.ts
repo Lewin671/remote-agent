@@ -14,7 +14,7 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
   expect(new URL(config.server).hostname).toBe("127.0.0.1");
   const seed = Uint8Array.from(Buffer.from(config.seed, "base64"));
   const { store, record } = await createTestSecurityStore(config.record, seed, config.server);
-  const settled = new Map<string, () => void>();
+  const settled = new Map<string, { resolve: () => void; cancel: () => void }>();
   class MeasurementRemote extends Remote {
     constructor() { super({ server: config.server, deviceId: record.memberID, accountId: record.pin.account }, undefined, undefined, store); }
   }
@@ -24,11 +24,11 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
     expect(response.ok).toBe(true); return await response.json();
   };
   const host = getCoreHost(remote);
-  host.subscribe(ScreenTarget.SESSION, () => {
+  const unsub = host.subscribe(ScreenTarget.SESSION, () => {
     const dock = host.viewSession("flow-web").dock;
     const activeId = dock?.detail.case === "approval" ? dock.detail.value.approvalId : "";
-    for (const [key, resolve] of [...settled]) {
-      if (activeId !== key) { settled.delete(key); resolve(); }
+    for (const [key, entry] of [...settled]) {
+      if (activeId !== key) { settled.delete(key); entry.resolve(); }
     }
   });
   const until = (condition: () => boolean) =>
@@ -37,7 +37,10 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
   const resolveApproval = (i: number, timeoutMs = 1500) => new Promise<void>((resolve, reject) => {
     const approvalId = `${sid}-approval-${String(i).padStart(3, "0")}`;
     const timer = setTimeout(() => { settled.delete(approvalId); reject(Error("approval timed out")); }, timeoutMs);
-    settled.set(approvalId, () => { clearTimeout(timer); resolve(); });
+    settled.set(approvalId, {
+      resolve: () => { clearTimeout(timer); resolve(); },
+      cancel: () => { clearTimeout(timer); },
+    });
     host.sessionResolveApproval(sid, approvalId, true, false);
   });
   let loaded = false;
@@ -68,5 +71,11 @@ test.skipIf(!process.env.RA_1B_FLOW_ROOT)("full snapshot and approval flow under
     expect(counters.flood_calls).toBeGreaterThan(0);
     expect(counters.snapshot_calls).toBeGreaterThanOrEqual(100); expect(counters.approval_calls).toBe(100);
     expect(q(.99)).toBeLessThanOrEqual(100);
-  } finally { if (loaded) await control("stop"); remote.stop(); }
+  } finally {
+    for (const entry of settled.values()) entry.cancel();
+    settled.clear();
+    unsub();
+    if (loaded) await control("stop");
+    remote.dispose();
+  }
 }, 120_000);

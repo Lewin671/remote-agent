@@ -71,6 +71,15 @@ function createEventLog() {
 }
 
 describe("WebSecurityExecutor", () => {
+  const executors: WebSecurityExecutor[] = [];
+  const track = (exec: WebSecurityExecutor) => {
+    executors.push(exec);
+    return exec;
+  };
+  afterEach(() => {
+    while (executors.length) executors.pop()!.close();
+  });
+
   it("signs payloads with devicePrivate and reports missing signing key", async () => {
     const seed = fromHex(vectors.phone_seed);
     const pkcs8Signer = await crypto.subtle.importKey(
@@ -85,11 +94,11 @@ describe("WebSecurityExecutor", () => {
 
     const log = createEventLog();
     let currentKey: CryptoKey | undefined = pkcs8Signer;
-    const exec = new WebSecurityExecutor({
+    const exec = track(new WebSecurityExecutor({
       devicePrivate: () => currentKey,
       xPrivate: () => undefined,
       emit: log.emit,
-    });
+    }));
 
     const msg = utf8("test-sign-payload");
     await exec.keySign(create(SecurityKeySignEffectSchema, {
@@ -130,11 +139,11 @@ describe("WebSecurityExecutor", () => {
 
     const log = createEventLog();
     let currentX: CryptoKey | undefined = alice.privateKey;
-    const exec = new WebSecurityExecutor({
+    const exec = track(new WebSecurityExecutor({
       devicePrivate: () => undefined,
       xPrivate: () => currentX,
       emit: log.emit,
-    });
+    }));
 
     await exec.keyAgree(create(SecurityKeyAgreeEffectSchema, {
       opId: 10n,
@@ -182,11 +191,11 @@ describe("WebSecurityExecutor", () => {
     const expectedSha = new Uint8Array(await crypto.subtle.digest("SHA-256", shaIn));
 
     const log = createEventLog();
-    const exec = new WebSecurityExecutor({
+    const exec = track(new WebSecurityExecutor({
       devicePrivate: () => undefined,
       xPrivate: () => undefined,
       emit: log.emit,
-    });
+    }));
 
     await exec.cryptoBatch(create(SecurityCryptoBatchEffectSchema, {
       opId: 20n,
@@ -255,7 +264,7 @@ describe("WebSecurityExecutor", () => {
     });
 
     const log = createEventLog();
-    const exec = new WebSecurityExecutor({
+    const exec = track(new WebSecurityExecutor({
       devicePrivate: () => undefined,
       xPrivate: () => undefined,
       emit: log.emit,
@@ -264,7 +273,7 @@ describe("WebSecurityExecutor", () => {
           status: 412,
           headers: { "Content-Type": "application/json", "Remote-Agent-Relay-Epoch": "ep-1" },
         }),
-    });
+    }));
 
     await exec.relayRpc(
       create(RelayRpcEffectSchema, {
@@ -372,7 +381,7 @@ describe("WebSecurityExecutor", () => {
     // 3) relayRpcCancel aborts the in-flight request without emitting a redundant RelayRpcResultEvent.
     const emitted: CoreEvent[] = [];
     let aborted = false;
-    const exec = new WebSecurityExecutor({
+    const exec = track(new WebSecurityExecutor({
       emit: (ev) => emitted.push(ev),
       fetch: (_url, init) =>
         new Promise<Response>((_resolve, reject) => {
@@ -381,7 +390,7 @@ describe("WebSecurityExecutor", () => {
             reject(new DOMException("aborted", "AbortError"));
           }, { once: true });
         }),
-    });
+    }));
     const p = exec.relayRpc(
       create(RelayRpcEffectSchema, {
         opId: 203n,
