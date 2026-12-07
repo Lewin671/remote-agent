@@ -144,10 +144,16 @@ internal fun DevicesScreenContent(
             }
 
             if (vm.unfinishedPairingsList.isNotEmpty()) {
+                SectionLabel(copy(UiMessages.settingsUnfinishedPairing()))
                 ClientsAlignedCard(
                     rows = vm.unfinishedPairingsList.map { u ->
                         @Composable { DeviceClientRow(u, onClick = { onClientClick(u.deviceId) }) }
                     },
+                )
+                Hint(
+                    copy(UiMessages.securityAfterRemovingThisUnfinishedPairingGenerateANewCode()),
+                    Modifier.padding(bottom = 8.dp),
+                    inset = 32.dp,
                 )
             }
 
@@ -304,14 +310,16 @@ internal fun ClientScreenContent(
             Group(
                 rows =
                     listOfNotNull<@Composable () -> Unit>(
-                        {
-                            GRow(
-                                copy(UiMessages.settingsName()),
-                                vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
-                                onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
-                                chevron = vm.canRename,
-                            )
-                        },
+                        if (!vm.pairingIncomplete) {
+                            {
+                                GRow(
+                                    copy(UiMessages.settingsName()),
+                                    vm.customName.ifEmpty { copy(UiMessages.settingsUnnamed()) },
+                                    onClick = if (vm.canRename && !renameBusy) ({ onClearRenameError(); editing = true }) else null,
+                                    chevron = vm.canRename,
+                                )
+                            }
+                        } else null,
                         if (vm.canRestoreDefault) {
                             {
                                 GRow(
@@ -347,8 +355,11 @@ internal fun ClientScreenContent(
                     NoticeTone.ERROR,
                 )
             Text(
-                if (vm.isSelf) copy(UiMessages.securityAndroidNameChangesSyncToOtherClientsSetNotificationsOnThis())
-                else copy(UiMessages.securityAndroidOnlyThisClientCanChangeItsNameNotificationSettingsMust()),
+                when {
+                    vm.pairingIncomplete -> copy(UiMessages.securityAfterRemovingThisUnfinishedPairingGenerateANewCode())
+                    vm.isSelf -> copy(UiMessages.securityAndroidNameChangesSyncToOtherClientsSetNotificationsOnThis())
+                    else -> copy(UiMessages.securityAndroidOnlyThisClientCanChangeItsNameNotificationSettingsMust())
+                },
                 style = T.s13,
                 color = p.ink2,
                 modifier = Modifier.padding(horizontal = 16.dp),
