@@ -895,13 +895,13 @@ func TestBuildHomeEndedAutoLoadTokenProgressionAndProjectTail(t *testing.T) {
 
 func TestBuildHomeQuestionCardFailureAndHighlight(t *testing.T) {
 	cases := []struct {
-		name              string
-		rec               *SessionCommandRecord
-		wantPhase         corev1.HomeFocusPhase
-		wantErrKey        string
-		wantReasonKey     string
-		wantCanRetry      bool
-		wantHighlightOpt  int32
+		name             string
+		rec              *SessionCommandRecord
+		wantPhase        corev1.HomeFocusPhase
+		wantErrKey       string
+		wantReasonKey    string
+		wantCanRetry     bool
+		wantHighlightOpt int32
 	}{
 		{
 			name:             "idle_no_highlight_no_error",
@@ -1016,18 +1016,18 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 	}
 
 	blockedCases := []struct {
-		name      string
-		mutate    func(*State)
-		wantEdit  bool
-		wantKey   string
-		wantAlert bool
+		name     string
+		mutate   func(*State)
+		wantEdit bool
+		wantKey  string
+		wantKind string
 	}{
 		{
-			name:      "disconnected",
-			mutate:    func(st *State) { st.World.Connection = lists.ConnOffline },
-			wantEdit:  false,
-			wantKey:   text.KeyProjectsConnectToEdit,
-			wantAlert: true,
+			name:     "disconnected",
+			mutate:   func(st *State) { st.World.Connection = lists.ConnOffline },
+			wantEdit: false,
+			wantKey:  text.KeyProjectsConnectToEdit,
+			wantKind: "blocked",
 		},
 		{
 			name: "clock_skewed_while_connected",
@@ -1035,9 +1035,9 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 				st.World.Connection = lists.ConnConnected
 				st.World.AccountClockSkewed = true
 			},
-			wantEdit:  false,
-			wantKey:   text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote,
-			wantAlert: true,
+			wantEdit: false,
+			wantKey:  text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote,
+			wantKind: "clock_skew",
 		},
 		{
 			name: "control_lost_while_connected",
@@ -1045,9 +1045,9 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 				st.World.Connection = lists.ConnConnected
 				st.World.AccountControlLost = true
 			},
-			wantEdit:  false,
-			wantKey:   text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew,
-			wantAlert: true,
+			wantEdit: false,
+			wantKey:  text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew,
+			wantKind: "blocked",
 		},
 		{
 			name:     "connected_and_ready",
@@ -1064,12 +1064,16 @@ func TestManageProjectsBlockedReasonBannersAndSearch(t *testing.T) {
 			if vm.GetCanEdit() != tc.wantEdit || vm.GetBlockedReason().GetKey() != tc.wantKey {
 				t.Fatalf("canEdit=%v blocked=%+v, want canEdit=%v key=%q", vm.GetCanEdit(), vm.GetBlockedReason(), tc.wantEdit, tc.wantKey)
 			}
-			b := findBanner(vm, "blocked")
-			if tc.wantAlert && (b == nil || b.GetText().GetKey() != tc.wantKey) {
-				t.Fatalf("expected BLOCKED banner with key %q, got %+v", tc.wantKey, b)
-			}
-			if !tc.wantAlert && b != nil {
-				t.Fatalf("expected no BLOCKED banner, got %+v", b)
+			if tc.wantKind != "" {
+				b := findBanner(vm, tc.wantKind)
+				if b == nil || b.GetText().GetKey() != tc.wantKey {
+					t.Fatalf("expected %q banner with key %q, got %+v (all=%+v)", tc.wantKind, tc.wantKey, b, vm.GetBanners())
+				}
+				if tc.wantKind == "clock_skew" && (!b.GetWarnTone() || findBanner(vm, "blocked") != nil) {
+					t.Fatalf("expected clock_skew warn banner without blocked duplicate, got %+v", vm.GetBanners())
+				}
+			} else if findBanner(vm, "blocked") != nil || findBanner(vm, "clock_skew") != nil {
+				t.Fatalf("expected no blocked/clock_skew banner, got %+v", vm.GetBanners())
 			}
 		})
 	}

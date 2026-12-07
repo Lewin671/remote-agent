@@ -165,10 +165,9 @@ struct ManageProjectsContent: View {
     @Environment(AccountContext.self) private var context: AccountContext?
 
     private var visibleBanners: [PBCoreBannerView] {
-        let conn = context?.core.connection
-        let globalClockSkew = conn?.hasBanner == true && conn?.banner.visible == true && conn?.banner.kind == .clockSkew
-        if !globalClockSkew { return manage.banners }
-        return manage.banners.filter { $0.kind != "blocked" }
+        // When ConnectionBar is active, it owns clock-skew display; filter strictly by kind == "clock_skew".
+        guard context != nil else { return manage.banners }
+        return manage.banners.filter { $0.kind != "clock_skew" }
     }
 
     var body: some View {

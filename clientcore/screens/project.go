@@ -122,21 +122,21 @@ func buildProjectDetailView(st *State, key string, endedLimit int) *corev1.Proje
 	canEdit := st.World.Connection == lists.ConnConnected && !st.World.AccountControlLost && !st.World.AccountClockSkewed
 
 	return &corev1.ProjectDetailView{
-		Key:            key,
-		Name:           nameText,
-		ShortPath:      page.ShortPath,
-		Subtitle:       subtitle,
-		MachineIds:     page.MachineIDs,
-		MachineNames:   page.MachineNames,
-		AnyOnline:      page.AnyOnline,
-		ActiveCount:    int32(len(page.Active)),
-		EndedTotal:     page.EndedTotal,
-		Active:         activeRows,
-		Ended:          endedRows,
-		Tail:           tail,
-		EmptyNote:      emptyNote,
-		IsHidden:       page.IsHidden,
-		IsPinned:       page.IsPinned,
+		Key:          key,
+		Name:         nameText,
+		ShortPath:    page.ShortPath,
+		Subtitle:     subtitle,
+		MachineIds:   page.MachineIDs,
+		MachineNames: page.MachineNames,
+		AnyOnline:    page.AnyOnline,
+		ActiveCount:  int32(len(page.Active)),
+		EndedTotal:   page.EndedTotal,
+		Active:       activeRows,
+		Ended:        endedRows,
+		Tail:         tail,
+		EmptyNote:    emptyNote,
+		IsHidden:     page.IsHidden,
+		IsPinned:     page.IsPinned,
 		HiddenNotice: &corev1.HiddenProjectNoticeView{
 			Active:        page.IsHidden,
 			Text:          noticeText,
@@ -188,9 +188,13 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	res = filterProjectsByMachine(res, filterMachineID)
 	canEdit := st.World.Connection == lists.ConnConnected && !st.World.AccountControlLost && !st.World.AccountClockSkewed
 	var blocked *corev1.Text
+	bannerKind := bannerBlocked
+	warnTone := false
 	switch {
 	case st.World.AccountClockSkewed:
 		blocked = text.Msg(text.KeyErrorsThisDeviceSClockIsBehindTheAccountStateRemote)
+		bannerKind = bannerClockSkew
+		warnTone = true
 	case st.World.AccountControlLost:
 		blocked = text.Msg(text.KeyErrorsRemoteControlExpiredSavingChangesSessionControlAndNew)
 	case st.World.Connection != lists.ConnConnected:
@@ -198,7 +202,7 @@ func buildManageProjectsView(st *State, filterMachineID, pickerKey string) *core
 	}
 	var banners []*corev1.BannerView
 	if !canEdit && !text.IsEmpty(blocked) {
-		banners = append(banners, bannerView(bannerBlocked, false, false, false, blocked, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED))
+		banners = append(banners, bannerView(bannerKind, warnTone, false, false, blocked, nil, corev1.BannerAction_BANNER_ACTION_UNSPECIFIED))
 	}
 	if errTxt := ReasonText(st.PrefsGlobalError); !text.IsEmpty(errTxt) {
 		var retry *corev1.Text
