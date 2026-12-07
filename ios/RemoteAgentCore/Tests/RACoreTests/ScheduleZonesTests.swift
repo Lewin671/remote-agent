@@ -129,4 +129,20 @@ struct ScheduleZonesTests {
         }
         #expect(ScheduleZones.displayedUntilDate(draft: crossZoneUntilDraft, untilDirty: false) == "2027-10-10")
     }
+
+    @Test func resolvesEndOfDayAcrossDstTransitionsAndRejectsGapSeconds() {
+        let cases: [(String, String, String)] = [
+            ("2027-03-13", "America/Los_Angeles", "2027-03-14T07:59:59Z"),
+            ("2027-03-14", "America/Los_Angeles", "2027-03-15T06:59:59Z"),
+            ("2027-11-06", "America/Los_Angeles", "2027-11-07T06:59:59Z"),
+            ("2027-11-07", "America/Los_Angeles", "2027-11-08T07:59:59Z"),
+            ("2026-04-04", "America/Santiago", "2026-04-05T02:59:59Z"),
+        ]
+        for (date, zone, wantIso) in cases {
+            let res = ScheduleZones.resolveWall(date: date, time: "23:59", second: 59, zone: zone)
+            #expect(res == ZonedWallResolution(valid: true, ms: Self.isoMs(wantIso), gap: false), "\(zone) \(date)")
+        }
+        let gap = ScheduleZones.resolveWall(date: "2027-03-14", time: "02:30", second: 59, zone: "America/Los_Angeles")
+        #expect(gap == ZonedWallResolution(valid: true, ms: nil, gap: true))
+    }
 }

@@ -409,10 +409,10 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     if (ok && draft.atMs > 0n && !atDirty) { setOnceLocal(formatZonedDatetimeLocal(draft.atMs, nextZone)); }
     const anchorMs = draft.untilMs > 0n
       ? draft.untilMs
-      : draft.end === ScheduleTimingEnd.DATE && draft.untilDate && draft.untilDefaultTime
+      : !untilDirty && draft.end === ScheduleTimingEnd.DATE && draft.untilDate && draft.untilDefaultTime
         ? resolveZonedWall(draft.untilDate, draft.untilDefaultTime, draft.zone, draft.untilDefaultSecond).ms
         : undefined;
-    const resolvedDate = ok && draft.end === ScheduleTimingEnd.DATE && anchorMs !== undefined ? formatZonedDate(anchorMs, nextZone) : undefined;
+    const resolvedDate = ok && !untilDirty && draft.end === ScheduleTimingEnd.DATE && anchorMs !== undefined ? formatZonedDate(anchorMs, nextZone) : undefined;
     if (resolvedDate && anchorMs !== undefined) { setUntilLocal(formatZonedDatetimeLocal(anchorMs, nextZone)); setUntilDirty(false); }
     onUpdate({ zone: nextZone, ...(resolvedDate && anchorMs !== undefined ? { untilDate: resolvedDate, untilMs: anchorMs } : {}) });
   };
@@ -436,7 +436,7 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
     if (kind !== ScheduleTimingKind.ONCE && draft.end === ScheduleTimingEnd.DATE && (untilDirty || !untilMs)) {
       const [uDate = "", rawTime = ""] = untilLocal.split("T");
       const uTime = rawTime || draft.untilDefaultTime;
-      const uSec = !rawTime || uTime === draft.untilDefaultTime ? draft.untilDefaultSecond : 0;
+      const uSec = !rawTime || (!untilDirty && !untilMs) ? draft.untilDefaultSecond : 0;
       const res = resolveZonedWall(uDate, uTime, draft.zone, uSec);
       untilDstGap = !!res.gap;
       untilMs = res.ms;
@@ -543,7 +543,7 @@ export function TimingSheetView({ draft, mutation, editable = true, onUpdate, on
                     setUntilLocal(v); setUntilDirty(true);
                     const [d = "", rawTime = ""] = v.split("T");
                     const tm = rawTime || draft.untilDefaultTime;
-                    const sec = !rawTime || tm === draft.untilDefaultTime ? draft.untilDefaultSecond : 0;
+                    const sec = !rawTime ? draft.untilDefaultSecond : 0;
                     const res = resolveZonedWall(d, tm, draft.zone, sec);
                     onUpdate({ untilDate: d, ...(res.ms !== undefined ? { untilMs: res.ms } : {}) });
                   }} />

@@ -14,6 +14,7 @@ import {
   ScheduleMutationViewSchema,
   ScheduleOperationKind,
   ScheduleTimingDraftViewSchema,
+  ScheduleTimingEnd,
   ScheduleTimingKind,
 } from "../gen/remoteagent/core/v1/schedules_view_pb";
 import {
@@ -40,6 +41,7 @@ import {
   ScheduleStrip,
   SchedulesPage,
   TimingSheetView,
+  resolveZonedWall,
 } from "./Schedules";
 import { SessionPage } from "./Session";
 
@@ -601,6 +603,77 @@ it("formats a summer PDT one-shot task via draft.atMs and sends expectedRevision
     atDstGap: false,
     apply: true,
   });
+});
+
+it("resolves 23:59:59 across DST transition days and keeps explicit 23:59 at 0s and dirty gap input across zone switches", async () => {
+  expect(resolveZonedWall("2027-03-13", "23:59", "America/Los_Angeles", 59)).toEqual({
+    valid: true, ms: BigInt(Date.parse("2027-03-14T07:59:59Z")), gap: false,
+  });
+  expect(resolveZonedWall("2027-03-14", "23:59", "America/Los_Angeles", 59)).toEqual({
+    valid: true, ms: BigInt(Date.parse("2027-03-15T06:59:59Z")), gap: false,
+  });
+  expect(resolveZonedWall("2027-11-06", "23:59", "America/Los_Angeles", 59)).toEqual({
+    valid: true, ms: BigInt(Date.parse("2027-11-07T06:59:59Z")), gap: false,
+  });
+  expect(resolveZonedWall("2027-11-07", "23:59", "America/Los_Angeles", 59)).toEqual({
+    valid: true, ms: BigInt(Date.parse("2027-11-08T07:59:59Z")), gap: false,
+  });
+  expect(resolveZonedWall("2026-04-04", "23:59", "America/Santiago", 59)).toEqual({
+    valid: true, ms: BigInt(Date.parse("2026-04-05T02:59:59Z")), gap: false,
+  });
+  expect(resolveZonedWall("2027-03-14", "02:30", "America/Los_Angeles", 59)).toEqual({
+    valid: true, gap: true,
+  });
+
+  const patches: Array<Record<string, unknown>> = [];
+  const draft = create(ScheduleTimingDraftViewSchema, {
+    kind: ScheduleTimingKind.DAILY,
+    time: "08:00",
+    zone: "America/Los_Angeles",
+    end: ScheduleTimingEnd.DATE,
+    untilDate: "2027-03-14",
+    untilMs: 0n,
+    untilDefaultTime: "23:59",
+    untilDefaultSecond: 59,
+    timingDoneEnabled: true,
+    timingRevision: 3n,
+    showTimezone: true,
+    doneLabel: create(TextSchema, { key: "common.done" }),
+  });
+  await mount(
+    <TimingSheetView
+      draft={draft}
+      onUpdate={(patch) => patches.push(patch as Record<string, unknown>)}
+      onClose={() => {}}
+    />,
+  );
+  const local = host.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+  const zone = host.querySelector<HTMLInputElement>('input[aria-label="时区"]')!;
+  expect(local.value).toBe("2027-03-14T23:59");
+  // Untouched default cutoff resolves with Core's default second (59).
+  await click(message("common.done"));
+  expect(patches.at(-1)).toMatchObject({
+    untilMs: BigInt(Date.parse("2027-03-15T06:59:59Z")),
+    untilDstGap: false,
+    apply: true,
+  });
+  // Explicit input of 23:59 uses 0 seconds (matching 23:58).
+  await input(local, "2027-11-07T23:59");
+  expect(patches.at(-1)).toMatchObject({
+    untilDate: "2027-11-07",
+    untilMs: BigInt(Date.parse("2027-11-08T07:59:00Z")),
+  });
+  await click(message("common.done"));
+  expect(patches.at(-1)).toMatchObject({
+    untilMs: BigInt(Date.parse("2027-11-08T07:59:00Z")),
+    untilDstGap: false,
+    apply: true,
+  });
+  // Entering a DST gap time with untilMs == 0 and switching zone preserves user input.
+  await input(local, "2027-03-14T02:30");
+  await input(zone, "Europe/Berlin");
+  expect(local.value).toBe("2027-03-14T02:30");
+  expect(patches.at(-1)).toEqual({ zone: "Europe/Berlin" });
 });
 
 it("creates with the new computer's displayed defaults after switching without editing", async () => {

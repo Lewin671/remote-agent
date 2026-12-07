@@ -302,7 +302,7 @@ func TimingDraftFromTrigger(tr Trigger, nowMs int64, localZone string, bounds Ca
 func (d TimingDraft) InZone(nextZone string, resolvedUntilDate string, resolvedUntilMs int64, bounds CalendarBounds) TimingDraft {
 	if d.End == EndDate && resolvedUntilMs == 0 && d.UntilMs == 0 && d.UntilDate != "" {
 		if y, mo, day, ok := parseYMD(d.UntilDate); ok {
-			if ms, gap, avail, err := resolveLocalZoned(y, mo, day, DefaultUntilHour, DefaultUntilMinute, DefaultUntilSecond, d.Zone); err == nil && avail && !gap {
+			if ms, gap, avail, err := resolveLocalZoned(y, mo, day, defaultUntilHour, defaultUntilMinute, defaultUntilSecond, d.Zone); err == nil && avail && !gap {
 				d.UntilMs = ms
 			}
 		}
@@ -355,10 +355,9 @@ const (
 	zoneLocal          = "Local"
 	zoneEtcUTC         = "Etc/UTC"
 	zoneEtcGMT         = "Etc/GMT"
-	DefaultUntilTime   = "23:59"
-	DefaultUntilHour   = 23
-	DefaultUntilMinute = 59
-	DefaultUntilSecond = 59
+	defaultUntilHour   = 23
+	defaultUntilMinute = 59
+	defaultUntilSecond = 59
 )
 
 // resolveLocalZoned resolves UTC/GMT wall times directly in core; all other IANA
@@ -384,7 +383,7 @@ func (d TimingDraft) DefaultUntilWall() (string, int32) {
 	if d.AfterTurnUnselected || d.Kind == TimingOnce || d.Kind == TimingAfterTurn || d.End != EndDate {
 		return "", 0
 	}
-	return DefaultUntilTime, DefaultUntilSecond
+	return twoDigits(defaultUntilHour) + ":" + twoDigits(defaultUntilMinute), defaultUntilSecond
 }
 
 // NeedsZone reports whether the current timing draft evaluates wall clock dates/times
@@ -661,7 +660,7 @@ func (d TimingDraft) BuildTrigger(in TimingBuildInput) (Trigger, *corev1.Text) {
 				if !okDate {
 					return Trigger{}, text.Msg(text.KeyScheduleChooseAValidDateAndTime)
 				}
-				ms, gap, avail, err := resolveLocalZoned(y, mo, day, DefaultUntilHour, DefaultUntilMinute, DefaultUntilSecond, zone)
+				ms, gap, avail, err := resolveLocalZoned(y, mo, day, defaultUntilHour, defaultUntilMinute, defaultUntilSecond, zone)
 				if err != nil {
 					return Trigger{}, text.Msg(text.KeyScheduleIosChooseAValidIanaTimeZone)
 				}

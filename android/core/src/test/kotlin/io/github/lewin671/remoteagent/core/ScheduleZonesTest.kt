@@ -57,4 +57,22 @@ class ScheduleZonesTest {
         assertEquals("2027-07-01" to "09:00", ScheduleZones.formatDateTime(summerPdtMs, "America/Los_Angeles"))
         assertNull(ScheduleZones.formatDateTime(summerPdtMs, "Asia/NoSuchCity"))
     }
+
+    @Test fun resolvesEndOfDayAcrossDstTransitionsAndRejectsGapSeconds() {
+        val cases = listOf(
+            Triple("2027-03-13", "America/Los_Angeles", "2027-03-14T07:59:59Z"),
+            Triple("2027-03-14", "America/Los_Angeles", "2027-03-15T06:59:59Z"),
+            Triple("2027-11-06", "America/Los_Angeles", "2027-11-07T06:59:59Z"),
+            Triple("2027-11-07", "America/Los_Angeles", "2027-11-08T07:59:59Z"),
+            Triple("2026-04-04", "America/Santiago", "2026-04-05T02:59:59Z"),
+        )
+        for ((date, zone, wantIso) in cases) {
+            val res = ScheduleZones.resolveWall(date, "23:59", 59, zone)
+            assertTrue("$zone $date valid", res.valid && !res.gap)
+            assertEquals("$zone $date", Instant.parse(wantIso).toEpochMilli(), res.ms)
+        }
+        val gap = ScheduleZones.resolveWall("2027-03-14", "02:30", 59, "America/Los_Angeles")
+        assertTrue(gap.valid && gap.gap)
+        assertNull(gap.ms)
+    }
 }
