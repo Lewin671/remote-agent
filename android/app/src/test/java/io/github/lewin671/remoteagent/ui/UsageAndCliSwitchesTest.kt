@@ -384,7 +384,6 @@ class UsageAndCliSwitchesTest {
                             SessionUsageEntryView.newBuilder()
                                 .setVisible(true)
                                 .setSupported(true)
-                                .setHasData(true)
                                 .setSubtitle(coreLit("最近 7 天"))
                                 .setValueText(coreLit("12.5万 · 82% · 68 tok/s"))
                                 .setFootnote(coreLit("统计所有本地对话")),

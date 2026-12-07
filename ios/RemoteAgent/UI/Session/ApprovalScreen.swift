@@ -56,7 +56,7 @@ struct ApprovalScreen: View {
                                 }
                             }
                         }
-                    } else if header?.absentKind == .missing {
+                    } else if header?.absentStage == .missing {
                         PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
                     } else if vm?.timeline.loaded == true || (dock != nil && vm?.timeline.loading == false) {
                         handled

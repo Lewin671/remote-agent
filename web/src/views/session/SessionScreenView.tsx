@@ -5,8 +5,8 @@ import { renderText } from "../../core/text";
 import type { AttachmentDraftView, OutboxAttachmentSummary } from "../../gen/remoteagent/core/v1/attachments_pb";
 import { SessionCommandStatus } from "../../gen/remoteagent/core/v1/home_view_pb";
 import {
-  SessionAbsentKind,
   SessionDockKind,
+  SessionOpeningStage,
   SessionSimpleCommandKind,
   SharedFileWebPreviewKind,
   type SessionSharedFileItem,
@@ -190,7 +190,7 @@ export function SessionScreenView({
     (vm.timeline?.items.length ?? 0) > 0 ||
     (vm.composer?.pendingTray?.totalCount ?? 0) > 0 ||
     !!vm.composer?.pendingTray?.undo?.visible;
-  const pending = (!header || header.absentKind === SessionAbsentKind.LOADING) && !hasContent;
+  const pending = (!header || (!header.found && header.absentStage !== SessionOpeningStage.MISSING && header.absentStage !== SessionOpeningStage.LOOKUP_FAILED)) && !hasContent;
   const exited = !!header?.exited;
   const showEndCard = !!vm.bottomCard?.visible;
   const currentApprovalId = dock?.hasItem && dock.kind === SessionDockKind.APPROVAL && dock.detail.case === "approval" ? dock.detail.value.approvalId : "";
@@ -348,8 +348,8 @@ export function SessionScreenView({
   }, [composer?.pendingTray?.orderedItems]);
 
   if (
-    header?.absentKind === SessionAbsentKind.MISSING ||
-    (header?.absentKind === SessionAbsentKind.LOOKUP_FAILED && !hasContent)
+    header?.absentStage === SessionOpeningStage.MISSING ||
+    (header?.absentStage === SessionOpeningStage.LOOKUP_FAILED && !hasContent)
   ) {
     return <SessionAbsentPage header={header} onBack={onBack} onRetrySession={onRetrySession} />;
   }

@@ -1308,18 +1308,6 @@ public struct PBCoreSessionWatchEvent: Sendable {
   public init() {}
 }
 
-public struct PBCoreFetchSessionAction: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var sessionID: String = String()
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBCoreHomeSetScopeAction: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1983,14 +1971,6 @@ public struct PBCoreSessionEvent: Sendable {
     set {event = .sessionWatch(newValue)}
   }
 
-  public var fetchSession: PBCoreFetchSessionAction {
-    get {
-      if case .fetchSession(let v)? = event {return v}
-      return PBCoreFetchSessionAction()
-    }
-    set {event = .fetchSession(newValue)}
-  }
-
   public var sessionAbandonCommand: PBSessionSlotAction {
     get {
       if case .sessionAbandonCommand(let v)? = event {return v}
@@ -2219,7 +2199,6 @@ public struct PBCoreSessionEvent: Sendable {
 
   public enum OneOf_Event: Equatable, Sendable {
     case sessionWatch(PBCoreSessionWatchEvent)
-    case fetchSession(PBCoreFetchSessionAction)
     case sessionAbandonCommand(PBSessionSlotAction)
     case sessionOpen(PBSessionOpenAction)
     case sessionSetQuestionIndex(PBSessionQuestionStepAction)
@@ -7124,36 +7103,6 @@ extension PBCoreSessionWatchEvent: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 }
 
-extension PBCoreFetchSessionAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".FetchSessionAction"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.sessionID.isEmpty {
-      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreFetchSessionAction, rhs: PBCoreFetchSessionAction) -> Bool {
-    if lhs.sessionID != rhs.sessionID {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBCoreHomeSetScopeAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HomeSetScopeAction"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}scope_key\0")
@@ -8474,7 +8423,7 @@ extension PBCoreNavigationEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageIm
 
 extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{3}fetch_session\0\u{3}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_edit_approval_deny\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{3}set_visible_session\0\u{3}session_set_dock_fold\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_watch\0\u{4}\u{2}session_abandon_command\0\u{3}session_open\0\u{3}session_set_question_index\0\u{3}session_load_earlier\0\u{3}session_cancel_tray_item\0\u{3}session_ignore_tray_item\0\u{3}session_promote_tray_item\0\u{3}session_restore_tray_item\0\u{3}session_retry_tray_item\0\u{3}session_resume_tray_item\0\u{3}session_cancel_all_paused\0\u{3}session_undo_cancel\0\u{3}session_retry_load\0\u{3}session_image_viewer_open\0\u{3}session_image_viewer_navigate\0\u{3}session_image_viewer_close\0\u{3}session_edit_approval_deny\0\u{3}session_resolve_approval\0\u{3}session_toggle_question_option\0\u{3}session_answer_question\0\u{3}session_answer_plan\0\u{3}session_simple_command\0\u{3}session_rename\0\u{3}session_set_approval_mode\0\u{3}session_set_model\0\u{3}session_retry_command\0\u{3}set_visible_session\0\u{3}session_set_dock_fold\0\u{b}fetch_session\0\u{c}\u{2}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8493,19 +8442,6 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.event = .sessionWatch(v)
-        }
-      }()
-      case 2: try {
-        var v: PBCoreFetchSessionAction?
-        var hadOneofValue = false
-        if let current = self.event {
-          hadOneofValue = true
-          if case .fetchSession(let m) = current {v = m}
-        }
-        try decoder.decodeSingularMessageField(value: &v)
-        if let v = v {
-          if hadOneofValue {try decoder.handleConflictingOneOf()}
-          self.event = .fetchSession(v)
         }
       }()
       case 3: try {
@@ -8886,10 +8822,6 @@ extension PBCoreSessionEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImple
     case .sessionWatch?: try {
       guard case .sessionWatch(let v)? = self.event else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    }()
-    case .fetchSession?: try {
-      guard case .fetchSession(let v)? = self.event else { preconditionFailure() }
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
     }()
     case .sessionAbandonCommand?: try {
       guard case .sessionAbandonCommand(let v)? = self.event else { preconditionFailure() }

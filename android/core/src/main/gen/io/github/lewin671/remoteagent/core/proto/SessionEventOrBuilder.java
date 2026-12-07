@@ -22,17 +22,6 @@ public interface SessionEventOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionWatchEvent getSessionWatch();
 
   /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   * @return Whether the fetchSession field is set.
-   */
-  boolean hasFetchSession();
-  /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   * @return The fetchSession.
-   */
-  io.github.lewin671.remoteagent.core.proto.FetchSessionAction getFetchSession();
-
-  /**
    * <code>.remoteagent.core.v1.SessionSlotAction session_abandon_command = 3 [json_name = "sessionAbandonCommand"];</code>
    * @return Whether the sessionAbandonCommand field is set.
    */

@@ -96,7 +96,6 @@ internal fun sessionFixtureVm(
                 .setToolGroup(
                     SessionToolGroupItem.newBuilder()
                         .setSummary(Text.newBuilder().setLiteral("运行了 $n 条命令"))
-                        .setCommandCount(n)
                         .addAllCalls(completedCalls),
                 )
                 .build()
@@ -150,7 +149,7 @@ internal fun sessionFixtureVm(
                     .setCallId(tc.callId)
                     .setToolKind(tc.kind)
                     .setTitle(tc.title)
-                    .setRawInput(tc.input)
+                    .setCommandText(tc.input)
                     .setDetail(tc.output)
                     .setStatus(status)
                     .build()
@@ -171,9 +170,8 @@ internal fun sessionFixtureVm(
                             .setCallId(ts.callId)
                             .setToolKind(ts.kind)
                             .setTitle(ts.title)
-                            .setRawInput(ts.input)
-                            .setStatus(SessionToolStatus.SESSION_TOOL_STATUS_RUNNING)
-                            .setSinceMs(System.currentTimeMillis()),
+                            .setCommandText(ts.input)
+                            .setStatus(SessionToolStatus.SESSION_TOOL_STATUS_RUNNING),
                     )
                     .build()
             }
@@ -308,7 +306,6 @@ internal fun sessionFixtureVm(
         .setHeader(
             SessionHeaderView.newBuilder()
                 .setFound(info != null)
-                .setSessionsListed(true)
                 .setLiveLoaded(true)
                 .setTitle(Text.newBuilder().setLiteral(titleText))
                 .setProjectName(Text.newBuilder().setLiteral(info?.cwd?.substringAfterLast('/').orEmpty()))
@@ -342,8 +339,6 @@ internal fun sessionFixtureVm(
         .setActions(
             SessionActionsView.newBuilder()
                 .setCanRename(true)
-                .setCanFork(!exited)
-                .setCanEnd(!exited)
                 .setCanSwitchModel(!exited && !running)
                 .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_ASK).setLabel(Text.newBuilder().setKey(UiMessages.modesAsk().key)).setNote(Text.newBuilder().setKey(UiMessages.modesAskDesc().key)).setEnabled(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_ASK))
                 .addModeChoices(SessionModeChoiceView.newBuilder().setMode(ApprovalMode.APPROVAL_MODE_AUTO).setLabel(Text.newBuilder().setKey(UiMessages.modesAuto().key)).setNote(Text.newBuilder().setKey(UiMessages.modesAutoDesc(agent = "").key).addArgs(TextArg.newBuilder().setName("agent").setStrValue("CLI"))).setEnabled(true).setSelected(info?.mode == ApprovalMode.APPROVAL_MODE_AUTO))

@@ -66,7 +66,6 @@ class I18nBatchBTest(private val locale: String) {
         .setHeader(
             SessionHeaderView.newBuilder()
                 .setFound(true)
-                .setSessionsListed(true)
                 .setLiveLoaded(true)
                 .setTitle(Text.newBuilder().setLiteral("Example task"))
                 .setProjectName(Text.newBuilder().setLiteral("demo"))
@@ -112,8 +111,6 @@ class I18nBatchBTest(private val locale: String) {
         .setActions(
             SessionActionsView.newBuilder()
                 .setCanRename(true)
-                .setCanFork(true)
-                .setCanEnd(!exited)
                 .setCanSwitchModel(canSwitchModel)
                 .setModelSheetState(
                     if (modelsLoading) SessionModelSheetState.SESSION_MODEL_SHEET_STATE_LOADING
@@ -147,7 +144,6 @@ class I18nBatchBTest(private val locale: String) {
         tl(3, "e3") {
             toolGroup = SessionToolGroupItem.newBuilder()
                 .setSummary(Text.newBuilder().setKey(UiMessages.toolsCompletedCommands(2).key).addArgs(TextArg.newBuilder().setName("count").setIntValue(2)))
-                .setCommandCount(2)
                 .addCalls(SessionToolCallItem.newBuilder().setCallId("c1").setToolKind(ToolKind.TOOL_KIND_COMMAND).setTitle("git status --short").setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK))
                 .addCalls(SessionToolCallItem.newBuilder().setCallId("c2").setToolKind(ToolKind.TOOL_KIND_COMMAND).setTitle("git diff --stat").setStatus(SessionToolStatus.SESSION_TOOL_STATUS_OK))
                 .build()

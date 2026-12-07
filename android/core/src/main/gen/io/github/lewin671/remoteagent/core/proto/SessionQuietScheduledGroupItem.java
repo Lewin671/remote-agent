@@ -17,7 +17,6 @@ public  final class SessionQuietScheduledGroupItem extends
   private SessionQuietScheduledGroupItem() {
     groupId_ = "";
     scheduledTaskId_ = "";
-    runTimesMs_ = emptyLongList();
     runIds_ = com.google.protobuf.GeneratedMessageLite.emptyProtobufList();
     items_ = emptyProtobufList();
   }
@@ -142,77 +141,6 @@ public  final class SessionQuietScheduledGroupItem extends
   private void clearRunCount() {
 
     runCount_ = 0;
-  }
-
-  public static final int RUN_TIMES_MS_FIELD_NUMBER = 4;
-  private com.google.protobuf.Internal.LongList runTimesMs_;
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @return A list containing the runTimesMs.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.Long>
-      getRunTimesMsList() {
-    return runTimesMs_;
-  }
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @return The count of runTimesMs.
-   */
-  @java.lang.Override
-  public int getRunTimesMsCount() {
-    return runTimesMs_.size();
-  }
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @param index The index of the element to return.
-   * @return The runTimesMs at the given index.
-   */
-  @java.lang.Override
-  public long getRunTimesMs(int index) {
-    return runTimesMs_.getLong(index);
-  }
-  private int runTimesMsMemoizedSerializedSize = -1;
-  private void ensureRunTimesMsIsMutable() {
-    com.google.protobuf.Internal.LongList tmp = runTimesMs_;
-    if (!tmp.isModifiable()) {
-      runTimesMs_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @param index The index to set the value at.
-   * @param value The runTimesMs to set.
-   */
-  private void setRunTimesMs(
-      int index, long value) {
-    ensureRunTimesMsIsMutable();
-    runTimesMs_.setLong(index, value);
-  }
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @param value The runTimesMs to add.
-   */
-  private void addRunTimesMs(long value) {
-    ensureRunTimesMsIsMutable();
-    runTimesMs_.addLong(value);
-  }
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @param values The runTimesMs to add.
-   */
-  private void addAllRunTimesMs(
-      java.lang.Iterable<? extends java.lang.Long> values) {
-    ensureRunTimesMsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, runTimesMs_);
-  }
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   */
-  private void clearRunTimesMs() {
-    runTimesMs_ = emptyLongList();
   }
 
   public static final int RUN_IDS_FIELD_NUMBER = 5;
@@ -705,75 +633,6 @@ public  final class SessionQuietScheduledGroupItem extends
     }
 
     /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @return A list containing the runTimesMs.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.Long>
-        getRunTimesMsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getRunTimesMsList());
-    }
-    /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @return The count of runTimesMs.
-     */
-    @java.lang.Override
-    public int getRunTimesMsCount() {
-      return instance.getRunTimesMsCount();
-    }
-    /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @param index The index of the element to return.
-     * @return The runTimesMs at the given index.
-     */
-    @java.lang.Override
-    public long getRunTimesMs(int index) {
-      return instance.getRunTimesMs(index);
-    }
-    /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @param value The runTimesMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRunTimesMs(
-        int index, long value) {
-      copyOnWrite();
-      instance.setRunTimesMs(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @param value The runTimesMs to add.
-     * @return This builder for chaining.
-     */
-    public Builder addRunTimesMs(long value) {
-      copyOnWrite();
-      instance.addRunTimesMs(value);
-      return this;
-    }
-    /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @param values The runTimesMs to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllRunTimesMs(
-        java.lang.Iterable<? extends java.lang.Long> values) {
-      copyOnWrite();
-      instance.addAllRunTimesMs(values);
-      return this;
-    }
-    /**
-     * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRunTimesMs() {
-      copyOnWrite();
-      instance.clearRunTimesMs();
-      return this;
-    }
-
-    /**
      * <code>repeated string run_ids = 5 [json_name = "runIds"];</code>
      * @return A list containing the runIds.
      */
@@ -1062,7 +921,6 @@ public  final class SessionQuietScheduledGroupItem extends
             "groupId_",
             "scheduledTaskId_",
             "runCount_",
-            "runTimesMs_",
             "runIds_",
             "title_",
             "expanded_",
@@ -1070,8 +928,8 @@ public  final class SessionQuietScheduledGroupItem extends
             io.github.lewin671.remoteagent.core.proto.SessionTimelineItem.class,
           };
           java.lang.String info =
-              "\u0000\b\u0000\u0001\u0001\b\b\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0004" +
-              "\u0004%\u0005\u021a\u0006\u1009\u0000\u0007\u0007\b\u001b";
+              "\u0000\u0007\u0000\u0001\u0001\b\u0007\u0000\u0002\u0000\u0001\u0208\u0002\u0208" +
+              "\u0003\u0004\u0005\u021a\u0006\u1009\u0000\u0007\u0007\b\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

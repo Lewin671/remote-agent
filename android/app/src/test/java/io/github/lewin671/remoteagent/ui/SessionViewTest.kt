@@ -173,7 +173,6 @@ class SessionViewTest {
             .setHeader(
                 SessionHeaderView.newBuilder()
                     .setFound(true)
-                    .setSessionsListed(true)
                     .setLiveLoaded(true)
                     .setTitle(Text.newBuilder().setLiteral("Pending test"))
                     .setAgent(Agent.AGENT_ANTIGRAVITY)
@@ -270,7 +269,6 @@ class SessionViewTest {
                 .setHeader(
                     SessionHeaderView.newBuilder()
                         .setFound(true)
-                        .setSessionsListed(true)
                         .setLiveLoaded(true)
                         .setTitle(Text.newBuilder().setLiteral("Auto earlier"))
                         .setAgent(Agent.AGENT_CODEX)

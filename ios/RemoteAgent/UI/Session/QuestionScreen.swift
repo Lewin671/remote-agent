@@ -55,7 +55,7 @@ struct QuestionScreen: View {
                     .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 8)
                     .readableColumn()
                     .topLine()
-                } else if header?.absentKind == .missing {
+                } else if header?.absentStage == .missing {
                     PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
                 } else if vm?.timeline.loaded == true {
                     PageNote(L10n.dockIosQuestionAnswered())

@@ -41,23 +41,6 @@ public interface SessionQuietScheduledGroupItemOrBuilder extends
   int getRunCount();
 
   /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @return A list containing the runTimesMs.
-   */
-  java.util.List<java.lang.Long> getRunTimesMsList();
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @return The count of runTimesMs.
-   */
-  int getRunTimesMsCount();
-  /**
-   * <code>repeated int64 run_times_ms = 4 [json_name = "runTimesMs"];</code>
-   * @param index The index of the element to return.
-   * @return The runTimesMs at the given index.
-   */
-  long getRunTimesMs(int index);
-
-  /**
    * <code>repeated string run_ids = 5 [json_name = "runIds"];</code>
    * @return A list containing the runIds.
    */

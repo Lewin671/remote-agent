@@ -648,7 +648,7 @@ private struct ToolGroupRow: View {
     @Environment(ChatOpen.self) private var open
     @Environment(\.chatActions) private var actions
 
-    private var groupMark: (StatusKind, Color) {
+    private var groupMark: (ChatToolMark, Color) {
         switch group.status {
         case .error, .denied: (.failed, DS.red)
         case .running, .unconfirmed, .background: (.running, DS.ink3)

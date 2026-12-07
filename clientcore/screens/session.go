@@ -165,8 +165,7 @@ type SessionUIState struct {
 	ApprovalUrgentTargetMs               int64
 	OpeningWaiting                       bool
 	OpeningStage                         corev1.SessionOpeningStage
-	DockChosen                           map[string]bool
-	DockFoldedOnArrival                  map[string]bool
+	DockFolded                           map[string]bool
 	Undo                                 *SessionUndoBatch
 	QuestionIndexByID                    map[string]int32
 	PendingStartPrompt                   *PendingStartPrompt
@@ -231,8 +230,7 @@ func NewSessionUIState() *SessionUIState {
 		LastApprovalSeq:        make(map[string]uint64),
 		LastQuestionSeq:        make(map[string]uint64),
 		SharedFiles:            make(map[string]*sharedfiles.LocalState),
-		DockChosen:             make(map[string]bool),
-		DockFoldedOnArrival:    make(map[string]bool),
+		DockFolded:             make(map[string]bool),
 	}
 }
 
@@ -283,7 +281,9 @@ func BuildSessionView(
 		if stage == corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW {
 			timeline.OpeningSlowText = text.Msg(text.KeySessionOpeningSlow)
 		}
-		if header.AbsentKind == corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING {
+		if !header.Found && header.AbsentStage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_MISSING &&
+			header.AbsentStage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_LOOKUP_FAILED {
+			header.AbsentStage = stage
 			switch stage {
 			case corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW:
 				header.AbsentBody = timeline.OpeningSlowText

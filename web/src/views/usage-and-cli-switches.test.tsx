@@ -295,7 +295,6 @@ describe("Per-machine CLI switches and entry points", () => {
           usageEntry: create(SessionUsageEntryViewSchema, {
             visible: true,
             supported: true,
-            hasData: true,
             subtitle: create(TextSchema, { literal: "Codex · gpt-6-astra · 近 7 天" }),
             valueText: create(TextSchema, { literal: "118 tok/s" }),
           }),
@@ -463,11 +462,6 @@ describe("Usage & Output Speed screen", () => {
           usageEntry: create(SessionUsageEntryViewSchema, {
             visible: true,
             supported: true,
-            hasData: true,
-            totalTokens: 110_000n,
-            hasCacheHit: true,
-            cacheHitRate: 0.7,
-            hasSpeed: false,
             valueText: create(TextSchema, { literal: "11万" }),
             subtitle: create(TextSchema, {
               key: "usage.entry_no_speed",

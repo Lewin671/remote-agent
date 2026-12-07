@@ -18,9 +18,7 @@ public  final class SessionToolCallItem extends
     callId_ = "";
     itemType_ = "";
     title_ = "";
-    rawInput_ = "";
     detail_ = "";
-    backgroundId_ = "";
     imageViews_ = emptyProtobufList();
     commandText_ = "";
   }
@@ -211,54 +209,6 @@ public  final class SessionToolCallItem extends
 
   }
 
-  public static final int RAW_INPUT_FIELD_NUMBER = 5;
-  private java.lang.String rawInput_;
-  /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   * @return The rawInput.
-   */
-  @java.lang.Override
-  public java.lang.String getRawInput() {
-    return rawInput_;
-  }
-  /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   * @return The bytes for rawInput.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getRawInputBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(rawInput_);
-  }
-  /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   * @param value The rawInput to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setRawInput(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    rawInput_ = value;
-  }
-  /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   */
-  private void clearRawInput() {
-
-    rawInput_ = getDefaultInstance().getRawInput();
-  }
-  /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   * @param value The bytes for rawInput to set.
-   */
-  private void setRawInputBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    rawInput_ = value.toStringUtf8();
-
-  }
-
   public static final int DETAIL_FIELD_NUMBER = 6;
   private java.lang.String detail_;
   /**
@@ -349,136 +299,6 @@ public  final class SessionToolCallItem extends
     status_ = 0;
   }
 
-  public static final int EXIT_CODE_FIELD_NUMBER = 8;
-  private int exitCode_;
-  /**
-   * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-   * @return The exitCode.
-   */
-  @java.lang.Override
-  public int getExitCode() {
-    return exitCode_;
-  }
-  /**
-   * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-   * @param value The exitCode to set.
-   */
-  private void setExitCode(int value) {
-    
-    exitCode_ = value;
-  }
-  /**
-   * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-   */
-  private void clearExitCode() {
-
-    exitCode_ = 0;
-  }
-
-  public static final int HAS_EXIT_CODE_FIELD_NUMBER = 9;
-  private boolean hasExitCode_;
-  /**
-   * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-   * @return The hasExitCode.
-   */
-  @java.lang.Override
-  public boolean getHasExitCode() {
-    return hasExitCode_;
-  }
-  /**
-   * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-   * @param value The hasExitCode to set.
-   */
-  private void setHasExitCode(boolean value) {
-    
-    hasExitCode_ = value;
-  }
-  /**
-   * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-   */
-  private void clearHasExitCode() {
-
-    hasExitCode_ = false;
-  }
-
-  public static final int ELAPSED_MS_FIELD_NUMBER = 10;
-  private long elapsedMs_;
-  /**
-   * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-   * @return The elapsedMs.
-   */
-  @java.lang.Override
-  public long getElapsedMs() {
-    return elapsedMs_;
-  }
-  /**
-   * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-   * @param value The elapsedMs to set.
-   */
-  private void setElapsedMs(long value) {
-    
-    elapsedMs_ = value;
-  }
-  /**
-   * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-   */
-  private void clearElapsedMs() {
-
-    elapsedMs_ = 0L;
-  }
-
-  public static final int SINCE_MS_FIELD_NUMBER = 11;
-  private long sinceMs_;
-  /**
-   * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-   * @return The sinceMs.
-   */
-  @java.lang.Override
-  public long getSinceMs() {
-    return sinceMs_;
-  }
-  /**
-   * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-   * @param value The sinceMs to set.
-   */
-  private void setSinceMs(long value) {
-    
-    sinceMs_ = value;
-  }
-  /**
-   * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-   */
-  private void clearSinceMs() {
-
-    sinceMs_ = 0L;
-  }
-
-  public static final int FROZEN_AT_MS_FIELD_NUMBER = 12;
-  private long frozenAtMs_;
-  /**
-   * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-   * @return The frozenAtMs.
-   */
-  @java.lang.Override
-  public long getFrozenAtMs() {
-    return frozenAtMs_;
-  }
-  /**
-   * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-   * @param value The frozenAtMs to set.
-   */
-  private void setFrozenAtMs(long value) {
-    
-    frozenAtMs_ = value;
-  }
-  /**
-   * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-   */
-  private void clearFrozenAtMs() {
-
-    frozenAtMs_ = 0L;
-  }
-
   public static final int IS_BACKGROUND_FIELD_NUMBER = 13;
   private boolean isBackground_;
   /**
@@ -503,96 +323,6 @@ public  final class SessionToolCallItem extends
   private void clearIsBackground() {
 
     isBackground_ = false;
-  }
-
-  public static final int BACKGROUND_KIND_FIELD_NUMBER = 20;
-  private int backgroundKind_;
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   * @return The enum numeric value on the wire for backgroundKind.
-   */
-  @java.lang.Override
-  public int getBackgroundKindValue() {
-    return backgroundKind_;
-  }
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   * @return The backgroundKind.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.ToolBackground getBackgroundKind() {
-    io.github.lewin671.remoteagent.proto.ToolBackground result = io.github.lewin671.remoteagent.proto.ToolBackground.forNumber(backgroundKind_);
-    return result == null ? io.github.lewin671.remoteagent.proto.ToolBackground.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   * @param value The enum numeric value on the wire for backgroundKind to set.
-   */
-  private void setBackgroundKindValue(int value) {
-      backgroundKind_ = value;
-  }
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   * @param value The backgroundKind to set.
-   */
-  private void setBackgroundKind(io.github.lewin671.remoteagent.proto.ToolBackground value) {
-    backgroundKind_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   */
-  private void clearBackgroundKind() {
-
-    backgroundKind_ = 0;
-  }
-
-  public static final int BACKGROUND_ID_FIELD_NUMBER = 21;
-  private java.lang.String backgroundId_;
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   * @return The backgroundId.
-   */
-  @java.lang.Override
-  public java.lang.String getBackgroundId() {
-    return backgroundId_;
-  }
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   * @return The bytes for backgroundId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getBackgroundIdBytes() {
-    return com.google.protobuf.ByteString.copyFromUtf8(backgroundId_);
-  }
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   * @param value The backgroundId to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setBackgroundId(
-      java.lang.String value) {
-    value.getClass();  // minimal bytecode null check
-
-    backgroundId_ = value;
-  }
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   */
-  private void clearBackgroundId() {
-
-    backgroundId_ = getDefaultInstance().getBackgroundId();
-  }
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   * @param value The bytes for backgroundId to set.
-   */
-  private void setBackgroundIdBytes(
-      com.google.protobuf.ByteString value) {
-    checkByteStringIsUtf8(value);
-    backgroundId_ = value.toStringUtf8();
-
   }
 
   public static final int BACKGROUND_LABEL_FIELD_NUMBER = 14;
@@ -641,58 +371,6 @@ public  final class SessionToolCallItem extends
   private void clearBackgroundLabel() {
     backgroundLabel_ = null;
     bitField0_ = (bitField0_ & ~0x00000001);
-  }
-
-  public static final int UNCONFIRMED_FIELD_NUMBER = 15;
-  private boolean unconfirmed_;
-  /**
-   * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-   * @return The unconfirmed.
-   */
-  @java.lang.Override
-  public boolean getUnconfirmed() {
-    return unconfirmed_;
-  }
-  /**
-   * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-   * @param value The unconfirmed to set.
-   */
-  private void setUnconfirmed(boolean value) {
-    
-    unconfirmed_ = value;
-  }
-  /**
-   * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-   */
-  private void clearUnconfirmed() {
-
-    unconfirmed_ = false;
-  }
-
-  public static final int NO_RESULT_FIELD_NUMBER = 16;
-  private boolean noResult_;
-  /**
-   * <code>bool no_result = 16 [json_name = "noResult"];</code>
-   * @return The noResult.
-   */
-  @java.lang.Override
-  public boolean getNoResult() {
-    return noResult_;
-  }
-  /**
-   * <code>bool no_result = 16 [json_name = "noResult"];</code>
-   * @param value The noResult to set.
-   */
-  private void setNoResult(boolean value) {
-    
-    noResult_ = value;
-  }
-  /**
-   * <code>bool no_result = 16 [json_name = "noResult"];</code>
-   */
-  private void clearNoResult() {
-
-    noResult_ = false;
   }
 
   public static final int DECISION_LABEL_FIELD_NUMBER = 17;
@@ -1449,55 +1127,6 @@ public  final class SessionToolCallItem extends
     }
 
     /**
-     * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-     * @return The rawInput.
-     */
-    @java.lang.Override
-    public java.lang.String getRawInput() {
-      return instance.getRawInput();
-    }
-    /**
-     * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-     * @return The bytes for rawInput.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getRawInputBytes() {
-      return instance.getRawInputBytes();
-    }
-    /**
-     * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-     * @param value The rawInput to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawInput(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setRawInput(value);
-      return this;
-    }
-    /**
-     * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearRawInput() {
-      copyOnWrite();
-      instance.clearRawInput();
-      return this;
-    }
-    /**
-     * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-     * @param value The bytes for rawInput to set.
-     * @return This builder for chaining.
-     */
-    public Builder setRawInputBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setRawInputBytes(value);
-      return this;
-    }
-
-    /**
      * <code>string detail = 6 [json_name = "detail"];</code>
      * @return The detail.
      */
@@ -1593,146 +1222,6 @@ public  final class SessionToolCallItem extends
     }
 
     /**
-     * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-     * @return The exitCode.
-     */
-    @java.lang.Override
-    public int getExitCode() {
-      return instance.getExitCode();
-    }
-    /**
-     * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-     * @param value The exitCode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setExitCode(int value) {
-      copyOnWrite();
-      instance.setExitCode(value);
-      return this;
-    }
-    /**
-     * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearExitCode() {
-      copyOnWrite();
-      instance.clearExitCode();
-      return this;
-    }
-
-    /**
-     * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-     * @return The hasExitCode.
-     */
-    @java.lang.Override
-    public boolean getHasExitCode() {
-      return instance.getHasExitCode();
-    }
-    /**
-     * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-     * @param value The hasExitCode to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasExitCode(boolean value) {
-      copyOnWrite();
-      instance.setHasExitCode(value);
-      return this;
-    }
-    /**
-     * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasExitCode() {
-      copyOnWrite();
-      instance.clearHasExitCode();
-      return this;
-    }
-
-    /**
-     * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-     * @return The elapsedMs.
-     */
-    @java.lang.Override
-    public long getElapsedMs() {
-      return instance.getElapsedMs();
-    }
-    /**
-     * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-     * @param value The elapsedMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setElapsedMs(long value) {
-      copyOnWrite();
-      instance.setElapsedMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearElapsedMs() {
-      copyOnWrite();
-      instance.clearElapsedMs();
-      return this;
-    }
-
-    /**
-     * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-     * @return The sinceMs.
-     */
-    @java.lang.Override
-    public long getSinceMs() {
-      return instance.getSinceMs();
-    }
-    /**
-     * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-     * @param value The sinceMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSinceMs(long value) {
-      copyOnWrite();
-      instance.setSinceMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSinceMs() {
-      copyOnWrite();
-      instance.clearSinceMs();
-      return this;
-    }
-
-    /**
-     * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-     * @return The frozenAtMs.
-     */
-    @java.lang.Override
-    public long getFrozenAtMs() {
-      return instance.getFrozenAtMs();
-    }
-    /**
-     * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-     * @param value The frozenAtMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setFrozenAtMs(long value) {
-      copyOnWrite();
-      instance.setFrozenAtMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearFrozenAtMs() {
-      copyOnWrite();
-      instance.clearFrozenAtMs();
-      return this;
-    }
-
-    /**
      * <code>bool is_background = 13 [json_name = "isBackground"];</code>
      * @return The isBackground.
      */
@@ -1757,101 +1246,6 @@ public  final class SessionToolCallItem extends
     public Builder clearIsBackground() {
       copyOnWrite();
       instance.clearIsBackground();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-     * @return The enum numeric value on the wire for backgroundKind.
-     */
-    @java.lang.Override
-    public int getBackgroundKindValue() {
-      return instance.getBackgroundKindValue();
-    }
-    /**
-     * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-     * @param value The backgroundKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackgroundKindValue(int value) {
-      copyOnWrite();
-      instance.setBackgroundKindValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-     * @return The backgroundKind.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.ToolBackground getBackgroundKind() {
-      return instance.getBackgroundKind();
-    }
-    /**
-     * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-     * @param value The enum numeric value on the wire for backgroundKind to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackgroundKind(io.github.lewin671.remoteagent.proto.ToolBackground value) {
-      copyOnWrite();
-      instance.setBackgroundKind(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackgroundKind() {
-      copyOnWrite();
-      instance.clearBackgroundKind();
-      return this;
-    }
-
-    /**
-     * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-     * @return The backgroundId.
-     */
-    @java.lang.Override
-    public java.lang.String getBackgroundId() {
-      return instance.getBackgroundId();
-    }
-    /**
-     * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-     * @return The bytes for backgroundId.
-     */
-    @java.lang.Override
-    public com.google.protobuf.ByteString
-        getBackgroundIdBytes() {
-      return instance.getBackgroundIdBytes();
-    }
-    /**
-     * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-     * @param value The backgroundId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackgroundId(
-        java.lang.String value) {
-      copyOnWrite();
-      instance.setBackgroundId(value);
-      return this;
-    }
-    /**
-     * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackgroundId() {
-      copyOnWrite();
-      instance.clearBackgroundId();
-      return this;
-    }
-    /**
-     * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-     * @param value The bytes for backgroundId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackgroundIdBytes(
-        com.google.protobuf.ByteString value) {
-      copyOnWrite();
-      instance.setBackgroundIdBytes(value);
       return this;
     }
 
@@ -1899,62 +1293,6 @@ public  final class SessionToolCallItem extends
      */
     public Builder clearBackgroundLabel() {  copyOnWrite();
       instance.clearBackgroundLabel();
-      return this;
-    }
-
-    /**
-     * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-     * @return The unconfirmed.
-     */
-    @java.lang.Override
-    public boolean getUnconfirmed() {
-      return instance.getUnconfirmed();
-    }
-    /**
-     * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-     * @param value The unconfirmed to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUnconfirmed(boolean value) {
-      copyOnWrite();
-      instance.setUnconfirmed(value);
-      return this;
-    }
-    /**
-     * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUnconfirmed() {
-      copyOnWrite();
-      instance.clearUnconfirmed();
-      return this;
-    }
-
-    /**
-     * <code>bool no_result = 16 [json_name = "noResult"];</code>
-     * @return The noResult.
-     */
-    @java.lang.Override
-    public boolean getNoResult() {
-      return instance.getNoResult();
-    }
-    /**
-     * <code>bool no_result = 16 [json_name = "noResult"];</code>
-     * @param value The noResult to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNoResult(boolean value) {
-      copyOnWrite();
-      instance.setNoResult(value);
-      return this;
-    }
-    /**
-     * <code>bool no_result = 16 [json_name = "noResult"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearNoResult() {
-      copyOnWrite();
-      instance.clearNoResult();
       return this;
     }
 
@@ -2449,22 +1787,12 @@ public  final class SessionToolCallItem extends
             "toolKind_",
             "itemType_",
             "title_",
-            "rawInput_",
             "detail_",
             "status_",
-            "exitCode_",
-            "hasExitCode_",
-            "elapsedMs_",
-            "sinceMs_",
-            "frozenAtMs_",
             "isBackground_",
             "backgroundLabel_",
-            "unconfirmed_",
-            "noResult_",
             "decisionLabel_",
             "decisionAllowed_",
-            "backgroundKind_",
-            "backgroundId_",
             "seq_",
             "imageViews_",
             io.github.lewin671.remoteagent.core.proto.SessionImageView.class,
@@ -2476,11 +1804,10 @@ public  final class SessionToolCallItem extends
             "runningFrozen_",
           };
           java.lang.String info =
-              "\u0000\u001c\u0000\u0001\u0001\u001d\u001c\u0000\u0001\u0000\u0001\u0208\u0002\f" +
-              "\u0003\u0208\u0004\u0208\u0005\u0208\u0006\u0208\u0007\f\b\u0004\t\u0007\n\u0002" +
-              "\u000b\u0002\f\u0002\r\u0007\u000e\u1009\u0000\u000f\u0007\u0010\u0007\u0011\u1009" +
-              "\u0001\u0012\u0007\u0014\f\u0015\u0208\u0016\u0003\u0017\u001b\u0018\u1009\u0002" +
-              "\u0019\u0208\u001a\u1009\u0003\u001b\u1009\u0004\u001c\u1009\u0005\u001d\u0007";
+              "\u0000\u0012\u0000\u0001\u0001\u001d\u0012\u0000\u0001\u0000\u0001\u0208\u0002\f" +
+              "\u0003\u0208\u0004\u0208\u0006\u0208\u0007\f\r\u0007\u000e\u1009\u0000\u0011\u1009" +
+              "\u0001\u0012\u0007\u0016\u0003\u0017\u001b\u0018\u1009\u0002\u0019\u0208\u001a\u1009" +
+              "\u0003\u001b\u1009\u0004\u001c\u1009\u0005\u001d\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

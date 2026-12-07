@@ -20,7 +20,6 @@ public  final class SessionEvent extends
   private java.lang.Object event_;
   public enum EventCase {
     SESSION_WATCH(1),
-    FETCH_SESSION(2),
     SESSION_ABANDON_COMMAND(3),
     SESSION_OPEN(4),
     SESSION_SET_QUESTION_INDEX(5),
@@ -65,7 +64,6 @@ public  final class SessionEvent extends
     public static EventCase forNumber(int value) {
       switch (value) {
         case 1: return SESSION_WATCH;
-        case 2: return FETCH_SESSION;
         case 3: return SESSION_ABANDON_COMMAND;
         case 4: return SESSION_OPEN;
         case 5: return SESSION_SET_QUESTION_INDEX;
@@ -162,58 +160,6 @@ public  final class SessionEvent extends
    */
   private void clearSessionWatch() {
     if (eventCase_ == 1) {
-      eventCase_ = 0;
-      event_ = null;
-    }
-  }
-
-  public static final int FETCH_SESSION_FIELD_NUMBER = 2;
-  /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   */
-  @java.lang.Override
-  public boolean hasFetchSession() {
-    return eventCase_ == 2;
-  }
-  /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.FetchSessionAction getFetchSession() {
-    if (eventCase_ == 2) {
-       return (io.github.lewin671.remoteagent.core.proto.FetchSessionAction) event_;
-    }
-    return io.github.lewin671.remoteagent.core.proto.FetchSessionAction.getDefaultInstance();
-  }
-  /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setFetchSession(io.github.lewin671.remoteagent.core.proto.FetchSessionAction value) {
-    value.getClass();  // minimal bytecode null check
-    event_ = value;
-    eventCase_ = 2;
-  }
-  /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void mergeFetchSession(io.github.lewin671.remoteagent.core.proto.FetchSessionAction value) {
-    value.getClass();  // minimal bytecode null check
-    if (eventCase_ == 2 &&
-        event_ != io.github.lewin671.remoteagent.core.proto.FetchSessionAction.getDefaultInstance()) {
-      event_ = io.github.lewin671.remoteagent.core.proto.FetchSessionAction.newBuilder((io.github.lewin671.remoteagent.core.proto.FetchSessionAction) event_)
-          .mergeFrom(value).buildPartial();
-    } else {
-      event_ = value;
-    }
-    eventCase_ = 2;
-  }
-  /**
-   * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-   */
-  private void clearFetchSession() {
-    if (eventCase_ == 2) {
       eventCase_ = 0;
       event_ = null;
     }
@@ -1833,54 +1779,6 @@ public  final class SessionEvent extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-     */
-    @java.lang.Override
-    public boolean hasFetchSession() {
-      return instance.hasFetchSession();
-    }
-    /**
-     * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.FetchSessionAction getFetchSession() {
-      return instance.getFetchSession();
-    }
-    /**
-     * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-     */
-    public Builder setFetchSession(io.github.lewin671.remoteagent.core.proto.FetchSessionAction value) {
-      copyOnWrite();
-      instance.setFetchSession(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-     */
-    public Builder setFetchSession(
-        io.github.lewin671.remoteagent.core.proto.FetchSessionAction.Builder builderForValue) {
-      copyOnWrite();
-      instance.setFetchSession(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-     */
-    public Builder mergeFetchSession(io.github.lewin671.remoteagent.core.proto.FetchSessionAction value) {
-      copyOnWrite();
-      instance.mergeFetchSession(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.FetchSessionAction fetch_session = 2 [json_name = "fetchSession"];</code>
-     */
-    public Builder clearFetchSession() {
-      copyOnWrite();
-      instance.clearFetchSession();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionSlotAction session_abandon_command = 3 [json_name = "sessionAbandonCommand"];</code>
      */
     @java.lang.Override
@@ -3243,7 +3141,6 @@ public  final class SessionEvent extends
             "event_",
             "eventCase_",
             io.github.lewin671.remoteagent.core.proto.SessionWatchEvent.class,
-            io.github.lewin671.remoteagent.core.proto.FetchSessionAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionSlotAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionOpenAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionQuestionStepAction.class,
@@ -3274,12 +3171,12 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction.class,
           };
           java.lang.String info =
-              "\u0000\u001e\u0001\u0000\u0001\u001e\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
-              "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
-              "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
-              "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
-              "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d" +
-              "<\u0000\u001e<\u0000";
+              "\u0000\u001d\u0001\u0000\u0001\u001e\u001d\u0000\u0000\u0000\u0001<\u0000\u0003<" +
+              "\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000" +
+              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
+              "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000\u0018" +
+              "<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

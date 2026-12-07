@@ -116,7 +116,7 @@ struct SessionScreen: View {
             if let vm, header.found {
                 sessionBody(vm: vm, header: header)
             } else {
-                SessionAbsent(header: header, openingStage: vm?.timeline.openingStage ?? .unspecified) {
+                SessionAbsent(header: header) {
                     Task {
                         await context.coreHost.retryLoadSession(id)
                     }
@@ -471,7 +471,6 @@ struct SessionScreen: View {
 /// Shown while a session is loading or missing from Core.
 private struct SessionAbsent: View {
     let header: PBSessionHeaderView
-    let openingStage: PBSessionOpeningStage
     let onRetry: () -> Void
     @Environment(Navigator.self) private var nav
 
@@ -480,7 +479,7 @@ private struct SessionAbsent: View {
             VStack(spacing: 0) {
                 ConnectionBar()
                 Spacer(minLength: 24)
-                switch header.absentKind {
+                switch header.absentStage {
                 case .missing, .lookupFailed:
                     Text(header.absentTitle.rendered()).font(.headline).ink(DS.ink).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
                     if header.hasAbsentBody {
@@ -490,21 +489,16 @@ private struct SessionAbsent: View {
                         TextAction(L10n.commonRetry(), alignment: .center, action: onRetry)
                     }
                     TextAction(L10n.commonBack(), alignment: .center) { nav.back() }
-                case .loading:
-                    switch openingStage {
-                    case .placeholder:
-                        Mark(Mark.progress, color: DS.ink2, size: 22, relativeTo: .body)
-                        if header.hasAbsentBody {
-                            Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).padding(.top, 12)
-                                .multilineTextAlignment(.center)
-                        }
-                    case .slow:
-                        Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
-                        TextAction(L10n.commonRetry(), alignment: .center, action: onRetry)
-                        TextAction(L10n.commonBack(), alignment: .center) { nav.back() }
-                    default:
-                        EmptyView()
+                case .placeholder:
+                    Mark(Mark.progress, color: DS.ink2, size: 22, relativeTo: .body)
+                    if header.hasAbsentBody {
+                        Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).padding(.top, 12)
+                            .multilineTextAlignment(.center)
                     }
+                case .slow:
+                    Text(header.absentBody.rendered()).font(.subheadline).ink(DS.ink2).multilineTextAlignment(.center)
+                    TextAction(L10n.commonRetry(), alignment: .center, action: onRetry)
+                    TextAction(L10n.commonBack(), alignment: .center) { nav.back() }
                 default:
                     EmptyView()
                 }

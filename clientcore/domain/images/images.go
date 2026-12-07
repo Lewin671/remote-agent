@@ -529,7 +529,7 @@ func BuildViewerView(
 		TotalCount: total,
 	}
 	if total == 0 {
-		if header != nil && !header.Found && header.AbsentKind == corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING {
+		if header != nil && !header.Found && header.AbsentStage == corev1.SessionOpeningStage_SESSION_OPENING_STAGE_MISSING {
 			if header.AbsentTitle != nil {
 				out.EmptyText = header.AbsentTitle
 			} else {

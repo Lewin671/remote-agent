@@ -28,12 +28,6 @@ public interface SessionActionsViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionCommandState getInterrupt();
 
   /**
-   * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-   * @return The canEnd.
-   */
-  boolean getCanEnd();
-
-  /**
    * <code>.remoteagent.core.v1.SessionCommandState end = 4 [json_name = "end"];</code>
    * @return Whether the end field is set.
    */
@@ -71,23 +65,6 @@ public interface SessionActionsViewOrBuilder extends
    * @return The rename.
    */
   io.github.lewin671.remoteagent.core.proto.SessionCommandState getRename();
-
-  /**
-   * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-   * @return The canFork.
-   */
-  boolean getCanFork();
-
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   * @return Whether the forkBlockedReason field is set.
-   */
-  boolean hasForkBlockedReason();
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   * @return The forkBlockedReason.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getForkBlockedReason();
 
   /**
    * <code>.remoteagent.core.v1.SessionCommandState fork = 13 [json_name = "fork"];</code>
@@ -208,17 +185,6 @@ public interface SessionActionsViewOrBuilder extends
    * @return The usageEntry.
    */
   io.github.lewin671.remoteagent.core.proto.SessionUsageEntryView getUsageEntry();
-
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   * @return Whether the forkAction field is set.
-   */
-  boolean hasForkAction();
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   * @return The forkAction.
-   */
-  io.github.lewin671.remoteagent.core.proto.SessionForkActionView getForkAction();
 
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>

@@ -355,7 +355,7 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		false,
+		false, false, false, false, nil,
 	)
 	if !hasInterrupt(unknownItems) {
 		t.Fatalf("expected INTERRUPT menu item when ComputerReachability == UNKNOWN")
@@ -371,7 +371,7 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_OFFLINE,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		false,
+		false, false, false, false, nil,
 	)
 	if hasInterrupt(offlineItems) {
 		t.Fatalf("expected INTERRUPT menu item omitted when ComputerReachability == OFFLINE")
@@ -386,7 +386,7 @@ func TestBuildSessionMenuInterruptReachabilityUnknown(t *testing.T) {
 			ComputerReachability: corev1.ComputerReachability_COMPUTER_REACHABILITY_UNKNOWN,
 		},
 		&corev1.SessionActionsView{CanInterrupt: false},
-		false,
+		false, false, false, false, nil,
 	)
 	if hasInterrupt(exitedItems) {
 		t.Fatalf("expected INTERRUPT menu item omitted for exited session")
@@ -451,13 +451,13 @@ func TestBuildTimelineToolCallStatusAndFolding(t *testing.T) {
 		t.Fatalf("item[0] = %+v, want 2-call completed ToolGroup", items[0])
 	}
 	failed := items[1].GetToolCall()
-	if failed == nil || failed.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR || !failed.HasExitCode || failed.ExitCode != 2 {
+	if failed == nil || failed.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR || failed.GetCompletedMetaText().GetKey() != text.KeyToolsExitCode {
 		t.Fatalf("item[1] = %+v, want ERROR with exit code 2", items[1])
 	}
 	for i, wantID := range []string{"c4", "c5"} {
 		it := items[i+2].GetToolCall()
-		if it == nil || it.CallId != wantID || it.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED || !it.Unconfirmed || it.NoResult {
-			t.Fatalf("item[%d] = %+v, want UNCONFIRMED (Unconfirmed=true, NoResult=false) for %s", i+2, items[i+2], wantID)
+		if it == nil || it.CallId != wantID || it.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED {
+			t.Fatalf("item[%d] = %+v, want UNCONFIRMED for %s", i+2, items[i+2], wantID)
 		}
 		if it.GetStatusLabel().GetKey() != text.KeyToolsStatusUnknown {
 			t.Fatalf("item[%d] StatusLabel = %+v, want key %q", i+2, it.GetStatusLabel(), text.KeyToolsStatusUnknown)
@@ -608,7 +608,7 @@ func TestToolCallDerivedFields(t *testing.T) {
 				item := buildToolCallView(&v1.Event{Seq: 1}, tc.tc, "", "", false, false, nil)
 				if tc.decision != nil {
 					item.DecisionLabel = tc.decision
-					item.CompletedMetaText = buildCompletedToolMeta(item)
+					item.CompletedMetaText = buildCompletedToolMeta(item.Status, tc.tc.ExitCode, tc.decision, tc.tc.DurationMs)
 				}
 				meta := item.GetCompletedMetaText()
 				if tc.wantParts > 0 {

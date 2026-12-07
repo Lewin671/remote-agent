@@ -345,7 +345,7 @@ func (r *timelineToolRun) add(tcCtx *timelineToolCtx, rawItems *[]*corev1.Sessio
 			r.flush(rawItems)
 			item.DecisionLabel = approvalDecisionText(ra.Decision, ra.Message, ra.Origin, tcCtx.st, tcCtx.in.DeviceNames, tcCtx.in.ThisDeviceID, tcCtx.machineName)
 			item.DecisionAllowed = ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW || ra.Decision == v1.ApprovalDecision_APPROVAL_DECISION_ALLOW_ALWAYS
-			item.CompletedMetaText = buildCompletedToolMeta(item)
+			item.CompletedMetaText = buildCompletedToolMeta(item.Status, tc.ExitCode, item.DecisionLabel, tc.DurationMs)
 			*rawItems = append(*rawItems, &corev1.SessionTimelineItem{
 				Id:          eventItemID(e.Seq),
 				Seq:         e.Seq,
@@ -508,7 +508,7 @@ func buildSessionTimeline(
 				hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
 				finalizeTimelineStatus(out, in, hasLocalEarlier)
 				populateTimelineMarkdown(st, out.Items)
-				populateRunningToolMeta(out.Items, header, in.Projection != nil && len(in.Projection.Approvals) > 0, st.Cal.NowMs)
+				populateRunningToolMeta(out.Items, header, in.Projection, st.Cal.NowMs)
 				var headerTitle *corev1.Text
 				if header != nil && header.Found {
 					headerTitle = header.Title
@@ -1029,7 +1029,6 @@ func buildSessionTimeline(
 						TurnEnd: &corev1.SessionTurnEndItem{
 							Outcome:     t.Outcome,
 							DurationMs:  t.DurationMs,
-							TurnTokens:  turnTokens,
 							Label:       turnDurationText(t.DurationMs, turnTokens),
 							Interrupted: t.Outcome == v1.TurnOutcome_TURN_OUTCOME_ABORTED,
 						},
@@ -1149,7 +1148,7 @@ func buildSessionTimeline(
 	hasLocalEarlier := applyTimelineWindow(out, folded, win, ui, in.EventRev)
 	finalizeTimelineStatus(out, in, hasLocalEarlier)
 	populateTimelineMarkdown(st, out.Items)
-	populateRunningToolMeta(out.Items, header, in.Projection != nil && len(in.Projection.Approvals) > 0, st.Cal.NowMs)
+	populateRunningToolMeta(out.Items, header, in.Projection, st.Cal.NowMs)
 	var headerTitle *corev1.Text
 	if header != nil && header.Found {
 		headerTitle = header.Title
@@ -1313,7 +1312,6 @@ func buildToolCallView(
 	bg *projection.BackgroundTool,
 ) *corev1.SessionToolCallItem {
 	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
-	unconfirmed := noResult
 	var statusLabel *corev1.Text
 	if toolFailed(tc) {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_ERROR
@@ -1322,28 +1320,15 @@ func buildToolCallView(
 		statusLabel = text.Msg(text.KeyToolsWaitingSync)
 	} else if toolUnknown(tc) {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
-		unconfirmed = true
 		statusLabel = text.Msg(text.KeyToolsStatusUnknown)
 	}
 	if wentBg {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND
 		statusLabel = nil
 	}
-	var exitCode int32
-	var hasExit bool
-	if tc.ExitCode != nil {
-		exitCode = *tc.ExitCode
-		hasExit = true
-	}
 	bgKind := tc.Background
-	bgID := tc.BackgroundId
-	if bg != nil {
-		if bg.Background != v1.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED {
-			bgKind = bg.Background
-		}
-		if bg.BackgroundId != "" {
-			bgID = bg.BackgroundId
-		}
+	if bg != nil && bg.Background != v1.ToolBackground_TOOL_BACKGROUND_UNSPECIFIED {
+		bgKind = bg.Background
 	}
 	title := toolDisplayTitle(tc.Kind, tc.Title, tc.ItemType, cwd, home)
 	cmdText := extractToolCommandText(tc.Kind, title, tc.Input)
@@ -1356,53 +1341,39 @@ func buildToolCallView(
 		bgLabel = backgroundToolText(bgKind, bg != nil && bg.Returned, title)
 	}
 	item := &corev1.SessionToolCallItem{
-		CallId:          tc.CallId,
-		ToolKind:        tc.Kind,
-		ItemType:        tc.ItemType,
-		Title:           title,
-		RawInput:        tc.Input,
-		Detail:          tc.Output,
-		Status:          status,
-		ExitCode:        exitCode,
-		HasExitCode:     hasExit,
-		ElapsedMs:       tc.DurationMs,
-		IsBackground:    wentBg,
-		BackgroundKind:  bgKind,
-		BackgroundId:    bgID,
-		BackgroundLabel: bgLabel,
-		NoResult:        noResult,
-		Unconfirmed:     unconfirmed,
-		ImageViews:      images.BuildImageViews(tc.Images),
-		Seq:             e.Seq,
-		StatusLabel:     statusLabel,
-		CommandText:     cmdText,
-		RunningPreview:  runningPreview,
+		CallId:            tc.CallId,
+		ToolKind:          tc.Kind,
+		ItemType:          tc.ItemType,
+		Title:             title,
+		Detail:            tc.Output,
+		Status:            status,
+		IsBackground:      wentBg,
+		BackgroundLabel:   bgLabel,
+		ImageViews:        images.BuildImageViews(tc.Images),
+		Seq:               e.Seq,
+		StatusLabel:       statusLabel,
+		CommandText:       cmdText,
+		RunningPreview:    runningPreview,
+		CompletedMetaText: buildCompletedToolMeta(status, tc.ExitCode, nil, tc.DurationMs),
 	}
-	item.CompletedMetaText = buildCompletedToolMeta(item)
 	return item
 }
 
-func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home string, unfinished bool, endedAtMs int64) *corev1.SessionToolCallItem {
+func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home string, unfinished bool, _ int64) *corev1.SessionToolCallItem {
 	var title, callID, itemType, input string
 	var kind v1.ToolKind
-	var sinceMs int64
 	if rt != nil {
 		title = toolDisplayTitle(rt.Kind, rt.Title, rt.ItemType, cwd, home)
 		callID = rt.CallId
 		itemType = rt.ItemType
 		kind = rt.Kind
-		sinceMs = rt.SinceMs
 		input = rt.Input
 	}
 	status := corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING
-	var frozenAtMs int64
 	var statusLabel *corev1.Text
 	if unfinished {
 		status = corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED
 		statusLabel = text.Msg(text.KeyToolsWaitingSync)
-		if endedAtMs > 0 {
-			frozenAtMs = endedAtMs
-		}
 	}
 	cmdText := extractToolCommandText(kind, title, input)
 	return &corev1.SessionToolCallItem{
@@ -1410,11 +1381,7 @@ func buildRunningToolView(e *v1.Event, rt *projection.RunningTool, cwd, home str
 		ToolKind:       kind,
 		ItemType:       itemType,
 		Title:          title,
-		RawInput:       input,
 		Status:         status,
-		SinceMs:        sinceMs,
-		FrozenAtMs:     frozenAtMs,
-		Unconfirmed:    unfinished,
 		Seq:            e.Seq,
 		StatusLabel:    statusLabel,
 		CommandText:    cmdText,
@@ -1469,80 +1436,74 @@ func toolRunningPreview(kind v1.ToolKind, title, itemType, commandText string) *
 	return text.Msg(text.KeyToolsTool)
 }
 
-func buildCompletedToolMeta(item *corev1.SessionToolCallItem) *corev1.Text {
-	if item == nil {
-		return nil
-	}
-	switch item.Status {
+func buildCompletedToolMeta(status corev1.SessionToolStatus, exitCode *int32, decisionLabel *corev1.Text, elapsedMs int64) *corev1.Text {
+	switch status {
 	case corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING,
 		corev1.SessionToolStatus_SESSION_TOOL_STATUS_BACKGROUND,
 		corev1.SessionToolStatus_SESSION_TOOL_STATUS_UNCONFIRMED:
 		return nil
 	}
-	ok := item.Status == corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK
 	var parts []*corev1.Text
-	if !ok && item.HasExitCode && item.ExitCode != 0 {
-		parts = append(parts, text.Msg(text.KeyToolsExitCode, text.Str("code", strconv.Itoa(int(item.ExitCode)))))
+	if status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_OK && exitCode != nil && *exitCode != 0 {
+		parts = append(parts, text.Msg(text.KeyToolsExitCode, text.Str("code", strconv.Itoa(int(*exitCode)))))
 	}
-	if !text.IsEmpty(item.DecisionLabel) {
-		parts = append(parts, item.DecisionLabel)
+	if !text.IsEmpty(decisionLabel) {
+		parts = append(parts, decisionLabel)
 	}
 	if len(parts) > 0 {
 		return text.JoinLiteral(" · ", parts...)
 	}
-	if item.ElapsedMs >= 1000 {
-		return text.Plain(strconv.FormatInt(item.ElapsedMs/1000, 10) + "s")
+	if elapsedMs >= 1000 {
+		return text.Plain(strconv.FormatInt(elapsedMs/1000, 10) + "s")
 	}
 	return nil
 }
 
 func formatToolClock(ms int64) string {
-	s := ms / 1000
-	if s < 0 {
-		s = 0
-	}
-	pad2 := func(n int64) string {
-		if n < 10 {
-			return "0" + strconv.FormatInt(n, 10)
-		}
-		return strconv.FormatInt(n, 10)
+	s := max(0, ms/1000)
+	sec := strconv.FormatInt(s%60, 10)
+	if s%60 < 10 {
+		sec = "0" + sec
 	}
 	if s >= 3600 {
-		return strconv.FormatInt(s/3600, 10) + ":" + pad2((s%3600)/60) + ":" + pad2(s%60)
+		min := strconv.FormatInt((s%3600)/60, 10)
+		if (s%3600)/60 < 10 {
+			min = "0" + min
+		}
+		return strconv.FormatInt(s/3600, 10) + ":" + min + ":" + sec
 	}
-	return strconv.FormatInt(s/60, 10) + ":" + pad2(s%60)
+	return strconv.FormatInt(s/60, 10) + ":" + sec
 }
 
-func populateRunningToolMeta(items []*corev1.SessionTimelineItem, header *corev1.SessionHeaderView, awaitingApproval bool, nowMs int64) {
+func populateRunningToolMeta(items []*corev1.SessionTimelineItem, header *corev1.SessionHeaderView, proj *projection.State, nowMs int64) {
 	online := header == nil || header.ComputerOnline
+	awaitingApproval := proj != nil && len(proj.Approvals) > 0
+	var freezeAt int64
+	if !online && header != nil {
+		freezeAt = header.FrozenAtMs
+	}
+	frozen := freezeAt > 0 || !online
 	for i, it := range items {
 		tc := it.GetToolCall()
 		if tc == nil || tc.Status != corev1.SessionToolStatus_SESSION_TOOL_STATUS_RUNNING {
 			continue
 		}
-		freezeAt := tc.FrozenAtMs
-		if freezeAt <= 0 && !online && header != nil && header.FrozenAtMs > 0 {
-			freezeAt = header.FrozenAtMs
+		var sinceMs int64
+		if proj != nil {
+			for _, rt := range proj.Tools {
+				if rt != nil && rt.Seq == tc.Seq {
+					sinceMs = rt.SinceMs
+					break
+				}
+			}
 		}
-		frozen := freezeAt > 0 || !online
-		var elapsedMs int64
-		hasElapsed := false
-		if tc.SinceMs > 0 && (freezeAt > 0 || nowMs > 0) {
+		var ran *corev1.Text
+		if sinceMs > 0 && (freezeAt > 0 || nowMs > 0) {
 			end := nowMs
 			if freezeAt > 0 {
 				end = freezeAt
 			}
-			if end > tc.SinceMs {
-				elapsedMs = end - tc.SinceMs
-			}
-			hasElapsed = true
-		} else if tc.ElapsedMs > 0 {
-			elapsedMs = tc.ElapsedMs
-			hasElapsed = true
-		}
-		var ran *corev1.Text
-		if hasElapsed {
-			ran = text.Msg(text.KeyToolsElapsed, text.Str("duration", formatToolClock(elapsedMs)))
+			ran = text.Msg(text.KeyToolsElapsed, text.Str("duration", formatToolClock(max(0, end-sinceMs))))
 		}
 		var meta *corev1.Text
 		switch {
@@ -1606,13 +1567,10 @@ func buildToolGroupItem(calls []*corev1.SessionToolCallItem) *corev1.SessionTool
 		summary = text.Msg(text.KeyToolsCompletedCalls, text.Int("count", n))
 	}
 	return &corev1.SessionToolGroupItem{
-		Calls:        calls,
-		Summary:      summary,
-		CommandCount: cmdCount,
-		EditCount:    editCount,
-		OtherCount:   otherCount,
-		ImageCount:   imgCount,
-		Status:       status,
+		Calls:      calls,
+		Summary:    summary,
+		ImageCount: imgCount,
+		Status:     status,
 	}
 }
 
@@ -2264,7 +2222,6 @@ func foldQuietScheduledItemsWithSpans(
 						GroupId:         groupID,
 						ScheduledTaskId: sp.taskID,
 						RunCount:        int32(len(times)),
-						RunTimesMs:      times,
 						RunIds:          runIDs,
 						Title:           title,
 						Expanded:        expanded,

@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
 	"github.com/Lewin671/remote-agent/clientcore/domain/connquality"
+	"github.com/Lewin671/remote-agent/clientcore/domain/entropy"
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
 	"github.com/Lewin671/remote-agent/clientcore/domain/outcome"
 	"github.com/Lewin671/remote-agent/clientcore/domain/world"
@@ -580,17 +580,17 @@ type Engine struct {
 	nextPushSeq  uint64
 	nextEventRev uint64
 
-	budget                linkcore.Budget
-	recovery              linkcore.Recovery
-	liveness              *linkcore.Liveness
-	timers                map[timerKey]timerEntry
-	everReady             bool
+	budget                 linkcore.Budget
+	recovery               linkcore.Recovery
+	liveness               *linkcore.Liveness
+	timers                 map[timerKey]timerEntry
+	everReady              bool
 	displayGraceUntilMs    int64
 	coldStartGraceUntilMs  int64
 	coldStartGraceExpired  bool
 	coldStartConnectFailed bool
 	connecting             bool
-	wantedConn            bool
+	wantedConn             bool
 
 	activeTokenOpID   uint64
 	activeSecOpID     uint64
@@ -675,13 +675,13 @@ type Engine struct {
 	directEventGateGen       uint64
 	directPrefs              map[string]bool
 	directPersistOpID        uint64
-	demoDirectReports      map[string]*corev1.DemoDirectReport
-	directEngineAt         int64
-	directEngineScheduled  bool
-	directSessionAt        int64
-	directSessionScheduled bool
-	directTermAt           int64
-	directTermScheduled    bool
+	demoDirectReports        map[string]*corev1.DemoDirectReport
+	directEngineAt           int64
+	directEngineScheduled    bool
+	directSessionAt          int64
+	directSessionScheduled   bool
+	directTermAt             int64
+	directTermScheduled      bool
 
 	selfPlatform               string
 	selfDescription            string
@@ -1029,10 +1029,6 @@ func (e *Engine) handleEvent(ev *corev1.Event) (consumed bool, res StepResult) {
 		switch k := d.Session.GetEvent().(type) {
 		case *corev1.SessionEvent_SessionWatch:
 			e.handleSessionWatch(ctx, k.SessionWatch)
-		case *corev1.SessionEvent_FetchSession:
-			if k.FetchSession != nil {
-				e.fetchSessionByID(ctx, k.FetchSession.SessionId)
-			}
 		default:
 			consumed = false
 		}

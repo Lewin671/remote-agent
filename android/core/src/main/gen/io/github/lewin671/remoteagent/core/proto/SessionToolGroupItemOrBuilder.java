@@ -36,24 +36,6 @@ public interface SessionToolGroupItemOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getSummary();
 
   /**
-   * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-   * @return The commandCount.
-   */
-  int getCommandCount();
-
-  /**
-   * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-   * @return The editCount.
-   */
-  int getEditCount();
-
-  /**
-   * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-   * @return The otherCount.
-   */
-  int getOtherCount();
-
-  /**
    * <code>int32 image_count = 6 [json_name = "imageCount"];</code>
    * @return The imageCount.
    */

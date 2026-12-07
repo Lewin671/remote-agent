@@ -2620,9 +2620,9 @@ func TestSessionAbsentAndOpeningTimers(t *testing.T) {
 		t.Fatalf("expected 300ms anti-flash opening timer, got %+v", t300)
 	}
 	vm0, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
-	if vm0.GetSession().GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING ||
+	if vm0.GetSession().GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN ||
 		vm0.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN {
-		t.Fatalf("0..300ms must be HIDDEN, got absent=%v stage=%v", vm0.GetSession().GetHeader().GetAbsentKind(), vm0.GetSession().GetTimeline().GetOpeningStage())
+		t.Fatalf("0..300ms must be HIDDEN, got absent=%v stage=%v", vm0.GetSession().GetHeader().GetAbsentStage(), vm0.GetSession().GetTimeline().GetOpeningStage())
 	}
 
 	// Fire 300ms timer -> PLACEHOLDER + schedules 4700ms slow timer.
@@ -2640,10 +2640,11 @@ func TestSessionAbsentAndOpeningTimers(t *testing.T) {
 		t.Fatalf("expected 4700ms slow opening timer, got %+v", tSlow)
 	}
 	vm300, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
-	if vm300.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER ||
+	if vm300.GetSession().GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER ||
+		vm300.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_PLACEHOLDER ||
 		vm300.GetSession().GetHeader().GetAbsentCanRetry() {
-		t.Fatalf("300ms..5000ms must be PLACEHOLDER without retry, got stage=%v canRetry=%v",
-			vm300.GetSession().GetTimeline().GetOpeningStage(), vm300.GetSession().GetHeader().GetAbsentCanRetry())
+		t.Fatalf("300ms..5000ms must be PLACEHOLDER without retry, got absent=%v stage=%v canRetry=%v",
+			vm300.GetSession().GetHeader().GetAbsentStage(), vm300.GetSession().GetTimeline().GetOpeningStage(), vm300.GetSession().GetHeader().GetAbsentCanRetry())
 	}
 
 	// Fire 5000ms timer while connected -> SLOW + opening_slow text + canRetry=true.
@@ -2657,11 +2658,12 @@ func TestSessionAbsentAndOpeningTimers(t *testing.T) {
 		t.Fatalf("expected SCREEN_TARGET_SESSION render at 5000ms")
 	}
 	vmSlow, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-wait"}}})
-	if vmSlow.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW ||
+	if vmSlow.GetSession().GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW ||
+		vmSlow.GetSession().GetTimeline().GetOpeningStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_SLOW ||
 		vmSlow.GetSession().GetTimeline().GetOpeningSlowText().GetKey() != text.KeySessionOpeningSlow ||
 		!vmSlow.GetSession().GetHeader().GetAbsentCanRetry() {
-		t.Fatalf("5000ms connected must be SLOW with opening_slow & canRetry=true, got stage=%v slow=%+v canRetry=%v",
-			vmSlow.GetSession().GetTimeline().GetOpeningStage(), vmSlow.GetSession().GetTimeline().GetOpeningSlowText(), vmSlow.GetSession().GetHeader().GetAbsentCanRetry())
+		t.Fatalf("5000ms connected must be SLOW with opening_slow & canRetry=true, got absent=%v stage=%v slow=%+v canRetry=%v",
+			vmSlow.GetSession().GetHeader().GetAbsentStage(), vmSlow.GetSession().GetTimeline().GetOpeningStage(), vmSlow.GetSession().GetTimeline().GetOpeningSlowText(), vmSlow.GetSession().GetHeader().GetAbsentCanRetry())
 	}
 
 	// Offline degrades SLOW back to PLACEHOLDER (leaves offline status to connection bar).

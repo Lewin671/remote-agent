@@ -96,32 +96,6 @@ public  final class SessionActionsView extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int CAN_END_FIELD_NUMBER = 3;
-  private boolean canEnd_;
-  /**
-   * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-   * @return The canEnd.
-   */
-  @java.lang.Override
-  public boolean getCanEnd() {
-    return canEnd_;
-  }
-  /**
-   * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-   * @param value The canEnd to set.
-   */
-  private void setCanEnd(boolean value) {
-    
-    canEnd_ = value;
-  }
-  /**
-   * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-   */
-  private void clearCanEnd() {
-
-    canEnd_ = false;
-  }
-
   public static final int END_FIELD_NUMBER = 4;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState end_;
   /**
@@ -292,80 +266,6 @@ public  final class SessionActionsView extends
     bitField0_ = (bitField0_ & ~0x00000008);
   }
 
-  public static final int CAN_FORK_FIELD_NUMBER = 11;
-  private boolean canFork_;
-  /**
-   * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-   * @return The canFork.
-   */
-  @java.lang.Override
-  public boolean getCanFork() {
-    return canFork_;
-  }
-  /**
-   * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-   * @param value The canFork to set.
-   */
-  private void setCanFork(boolean value) {
-    
-    canFork_ = value;
-  }
-  /**
-   * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-   */
-  private void clearCanFork() {
-
-    canFork_ = false;
-  }
-
-  public static final int FORK_BLOCKED_REASON_FIELD_NUMBER = 12;
-  private io.github.lewin671.remoteagent.core.proto.Text forkBlockedReason_;
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public boolean hasForkBlockedReason() {
-    return ((bitField0_ & 0x00000010) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getForkBlockedReason() {
-    return forkBlockedReason_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : forkBlockedReason_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setForkBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    forkBlockedReason_ = value;
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeForkBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    if (forkBlockedReason_ != null &&
-        forkBlockedReason_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      forkBlockedReason_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(forkBlockedReason_).mergeFrom(value).buildPartial();
-    } else {
-      forkBlockedReason_ = value;
-    }
-    bitField0_ |= 0x00000010;
-  }
-  /**
-   * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-   */
-  private void clearForkBlockedReason() {
-    forkBlockedReason_ = null;
-    bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
   public static final int FORK_FIELD_NUMBER = 13;
   private io.github.lewin671.remoteagent.core.proto.SessionCommandState fork_;
   /**
@@ -373,7 +273,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasFork() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000010) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState fork = 13 [json_name = "fork"];</code>
@@ -389,7 +289,7 @@ public  final class SessionActionsView extends
   private void setFork(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     fork_ = value;
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState fork = 13 [json_name = "fork"];</code>
@@ -404,14 +304,14 @@ public  final class SessionActionsView extends
     } else {
       fork_ = value;
     }
-    bitField0_ |= 0x00000020;
+    bitField0_ |= 0x00000010;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState fork = 13 [json_name = "fork"];</code>
    */
   private void clearFork() {
     fork_ = null;
-    bitField0_ = (bitField0_ & ~0x00000020);
+    bitField0_ = (bitField0_ & ~0x00000010);
   }
 
   public static final int CAN_COMPACT_FIELD_NUMBER = 14;
@@ -447,7 +347,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasCompact() {
-    return ((bitField0_ & 0x00000040) != 0);
+    return ((bitField0_ & 0x00000020) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
@@ -463,7 +363,7 @@ public  final class SessionActionsView extends
   private void setCompact(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     compact_ = value;
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
@@ -478,14 +378,14 @@ public  final class SessionActionsView extends
     } else {
       compact_ = value;
     }
-    bitField0_ |= 0x00000040;
+    bitField0_ |= 0x00000020;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState compact = 16 [json_name = "compact"];</code>
    */
   private void clearCompact() {
     compact_ = null;
-    bitField0_ = (bitField0_ & ~0x00000040);
+    bitField0_ = (bitField0_ & ~0x00000020);
   }
 
   public static final int CAN_SWITCH_MODEL_FIELD_NUMBER = 17;
@@ -521,7 +421,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasSetModel() {
-    return ((bitField0_ & 0x00000080) != 0);
+    return ((bitField0_ & 0x00000040) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
@@ -537,7 +437,7 @@ public  final class SessionActionsView extends
   private void setSetModel(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     setModel_ = value;
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
@@ -552,14 +452,14 @@ public  final class SessionActionsView extends
     } else {
       setModel_ = value;
     }
-    bitField0_ |= 0x00000080;
+    bitField0_ |= 0x00000040;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_model = 19 [json_name = "setModel"];</code>
    */
   private void clearSetModel() {
     setModel_ = null;
-    bitField0_ = (bitField0_ & ~0x00000080);
+    bitField0_ = (bitField0_ & ~0x00000040);
   }
 
   public static final int MODELS_ERROR_FIELD_NUMBER = 22;
@@ -569,7 +469,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModelsError() {
-    return ((bitField0_ & 0x00000100) != 0);
+    return ((bitField0_ & 0x00000080) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
@@ -585,7 +485,7 @@ public  final class SessionActionsView extends
   private void setModelsError(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelsError_ = value;
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
@@ -600,14 +500,14 @@ public  final class SessionActionsView extends
     } else {
       modelsError_ = value;
     }
-    bitField0_ |= 0x00000100;
+    bitField0_ |= 0x00000080;
   }
   /**
    * <code>.remoteagent.core.v1.Text models_error = 22 [json_name = "modelsError"];</code>
    */
   private void clearModelsError() {
     modelsError_ = null;
-    bitField0_ = (bitField0_ & ~0x00000100);
+    bitField0_ = (bitField0_ & ~0x00000080);
   }
 
   public static final int MODEL_CHOICES_FIELD_NUMBER = 23;
@@ -811,7 +711,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasSetMode() {
-    return ((bitField0_ & 0x00000200) != 0);
+    return ((bitField0_ & 0x00000100) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
@@ -827,7 +727,7 @@ public  final class SessionActionsView extends
   private void setSetMode(io.github.lewin671.remoteagent.core.proto.SessionCommandState value) {
     value.getClass();  // minimal bytecode null check
     setMode_ = value;
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
@@ -842,14 +742,14 @@ public  final class SessionActionsView extends
     } else {
       setMode_ = value;
     }
-    bitField0_ |= 0x00000200;
+    bitField0_ |= 0x00000100;
   }
   /**
    * <code>.remoteagent.core.v1.SessionCommandState set_mode = 27 [json_name = "setMode"];</code>
    */
   private void clearSetMode() {
     setMode_ = null;
-    bitField0_ = (bitField0_ & ~0x00000200);
+    bitField0_ = (bitField0_ & ~0x00000100);
   }
 
   public static final int MODE_CHOICES_FIELD_NUMBER = 28;
@@ -956,7 +856,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasUsageEntry() {
-    return ((bitField0_ & 0x00000400) != 0);
+    return ((bitField0_ & 0x00000200) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.SessionUsageEntryView usage_entry = 29 [json_name = "usageEntry"];</code>
@@ -972,7 +872,7 @@ public  final class SessionActionsView extends
   private void setUsageEntry(io.github.lewin671.remoteagent.core.proto.SessionUsageEntryView value) {
     value.getClass();  // minimal bytecode null check
     usageEntry_ = value;
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.SessionUsageEntryView usage_entry = 29 [json_name = "usageEntry"];</code>
@@ -987,62 +887,14 @@ public  final class SessionActionsView extends
     } else {
       usageEntry_ = value;
     }
-    bitField0_ |= 0x00000400;
+    bitField0_ |= 0x00000200;
   }
   /**
    * <code>.remoteagent.core.v1.SessionUsageEntryView usage_entry = 29 [json_name = "usageEntry"];</code>
    */
   private void clearUsageEntry() {
     usageEntry_ = null;
-    bitField0_ = (bitField0_ & ~0x00000400);
-  }
-
-  public static final int FORK_ACTION_FIELD_NUMBER = 30;
-  private io.github.lewin671.remoteagent.core.proto.SessionForkActionView forkAction_;
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   */
-  @java.lang.Override
-  public boolean hasForkAction() {
-    return ((bitField0_ & 0x00000800) != 0);
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.SessionForkActionView getForkAction() {
-    return forkAction_ == null ? io.github.lewin671.remoteagent.core.proto.SessionForkActionView.getDefaultInstance() : forkAction_;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setForkAction(io.github.lewin671.remoteagent.core.proto.SessionForkActionView value) {
-    value.getClass();  // minimal bytecode null check
-    forkAction_ = value;
-    bitField0_ |= 0x00000800;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   */
-  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeForkAction(io.github.lewin671.remoteagent.core.proto.SessionForkActionView value) {
-    value.getClass();  // minimal bytecode null check
-    if (forkAction_ != null &&
-        forkAction_ != io.github.lewin671.remoteagent.core.proto.SessionForkActionView.getDefaultInstance()) {
-      forkAction_ =
-        io.github.lewin671.remoteagent.core.proto.SessionForkActionView.newBuilder(forkAction_).mergeFrom(value).buildPartial();
-    } else {
-      forkAction_ = value;
-    }
-    bitField0_ |= 0x00000800;
-  }
-  /**
-   * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-   */
-  private void clearForkAction() {
-    forkAction_ = null;
-    bitField0_ = (bitField0_ & ~0x00000800);
+    bitField0_ = (bitField0_ & ~0x00000200);
   }
 
   public static final int MODE_PERMISSION_NOTICE_FIELD_NUMBER = 32;
@@ -1052,7 +904,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModePermissionNotice() {
-    return ((bitField0_ & 0x00001000) != 0);
+    return ((bitField0_ & 0x00000400) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
@@ -1068,7 +920,7 @@ public  final class SessionActionsView extends
   private void setModePermissionNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modePermissionNotice_ = value;
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
@@ -1083,14 +935,14 @@ public  final class SessionActionsView extends
     } else {
       modePermissionNotice_ = value;
     }
-    bitField0_ |= 0x00001000;
+    bitField0_ |= 0x00000400;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_permission_notice = 32 [json_name = "modePermissionNotice"];</code>
    */
   private void clearModePermissionNotice() {
     modePermissionNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00001000);
+    bitField0_ = (bitField0_ & ~0x00000400);
   }
 
   public static final int MENU_ITEMS_FIELD_NUMBER = 33;
@@ -1320,7 +1172,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModeTerminalNotice() {
-    return ((bitField0_ & 0x00002000) != 0);
+    return ((bitField0_ & 0x00000800) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
@@ -1336,7 +1188,7 @@ public  final class SessionActionsView extends
   private void setModeTerminalNotice(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modeTerminalNotice_ = value;
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
@@ -1351,14 +1203,14 @@ public  final class SessionActionsView extends
     } else {
       modeTerminalNotice_ = value;
     }
-    bitField0_ |= 0x00002000;
+    bitField0_ |= 0x00000800;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_terminal_notice = 36 [json_name = "modeTerminalNotice"];</code>
    */
   private void clearModeTerminalNotice() {
     modeTerminalNotice_ = null;
-    bitField0_ = (bitField0_ & ~0x00002000);
+    bitField0_ = (bitField0_ & ~0x00000800);
   }
 
   public static final int MODE_FOOTER_TEXT_FIELD_NUMBER = 37;
@@ -1368,7 +1220,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModeFooterText() {
-    return ((bitField0_ & 0x00004000) != 0);
+    return ((bitField0_ & 0x00001000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
@@ -1384,7 +1236,7 @@ public  final class SessionActionsView extends
   private void setModeFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modeFooterText_ = value;
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
@@ -1399,14 +1251,14 @@ public  final class SessionActionsView extends
     } else {
       modeFooterText_ = value;
     }
-    bitField0_ |= 0x00004000;
+    bitField0_ |= 0x00001000;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_footer_text = 37 [json_name = "modeFooterText"];</code>
    */
   private void clearModeFooterText() {
     modeFooterText_ = null;
-    bitField0_ = (bitField0_ & ~0x00004000);
+    bitField0_ = (bitField0_ & ~0x00001000);
   }
 
   public static final int MODE_ERROR_TEXT_FIELD_NUMBER = 38;
@@ -1416,7 +1268,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModeErrorText() {
-    return ((bitField0_ & 0x00008000) != 0);
+    return ((bitField0_ & 0x00002000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
@@ -1432,7 +1284,7 @@ public  final class SessionActionsView extends
   private void setModeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modeErrorText_ = value;
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
@@ -1447,14 +1299,14 @@ public  final class SessionActionsView extends
     } else {
       modeErrorText_ = value;
     }
-    bitField0_ |= 0x00008000;
+    bitField0_ |= 0x00002000;
   }
   /**
    * <code>.remoteagent.core.v1.Text mode_error_text = 38 [json_name = "modeErrorText"];</code>
    */
   private void clearModeErrorText() {
     modeErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00008000);
+    bitField0_ = (bitField0_ & ~0x00002000);
   }
 
   public static final int MODEL_SHEET_STATE_FIELD_NUMBER = 39;
@@ -1506,7 +1358,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasLockedModelLabel() {
-    return ((bitField0_ & 0x00010000) != 0);
+    return ((bitField0_ & 0x00004000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
@@ -1522,7 +1374,7 @@ public  final class SessionActionsView extends
   private void setLockedModelLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     lockedModelLabel_ = value;
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
@@ -1537,14 +1389,14 @@ public  final class SessionActionsView extends
     } else {
       lockedModelLabel_ = value;
     }
-    bitField0_ |= 0x00010000;
+    bitField0_ |= 0x00004000;
   }
   /**
    * <code>.remoteagent.core.v1.Text locked_model_label = 40 [json_name = "lockedModelLabel"];</code>
    */
   private void clearLockedModelLabel() {
     lockedModelLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00010000);
+    bitField0_ = (bitField0_ & ~0x00004000);
   }
 
   public static final int LOCKED_EFFORT_LABEL_FIELD_NUMBER = 41;
@@ -1554,7 +1406,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasLockedEffortLabel() {
-    return ((bitField0_ & 0x00020000) != 0);
+    return ((bitField0_ & 0x00008000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
@@ -1570,7 +1422,7 @@ public  final class SessionActionsView extends
   private void setLockedEffortLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     lockedEffortLabel_ = value;
-    bitField0_ |= 0x00020000;
+    bitField0_ |= 0x00008000;
   }
   /**
    * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
@@ -1585,14 +1437,14 @@ public  final class SessionActionsView extends
     } else {
       lockedEffortLabel_ = value;
     }
-    bitField0_ |= 0x00020000;
+    bitField0_ |= 0x00008000;
   }
   /**
    * <code>.remoteagent.core.v1.Text locked_effort_label = 41 [json_name = "lockedEffortLabel"];</code>
    */
   private void clearLockedEffortLabel() {
     lockedEffortLabel_ = null;
-    bitField0_ = (bitField0_ & ~0x00020000);
+    bitField0_ = (bitField0_ & ~0x00008000);
   }
 
   public static final int EFFORT_NOTE_FIELD_NUMBER = 42;
@@ -1602,7 +1454,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasEffortNote() {
-    return ((bitField0_ & 0x00040000) != 0);
+    return ((bitField0_ & 0x00010000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
@@ -1618,7 +1470,7 @@ public  final class SessionActionsView extends
   private void setEffortNote(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     effortNote_ = value;
-    bitField0_ |= 0x00040000;
+    bitField0_ |= 0x00010000;
   }
   /**
    * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
@@ -1633,14 +1485,14 @@ public  final class SessionActionsView extends
     } else {
       effortNote_ = value;
     }
-    bitField0_ |= 0x00040000;
+    bitField0_ |= 0x00010000;
   }
   /**
    * <code>.remoteagent.core.v1.Text effort_note = 42 [json_name = "effortNote"];</code>
    */
   private void clearEffortNote() {
     effortNote_ = null;
-    bitField0_ = (bitField0_ & ~0x00040000);
+    bitField0_ = (bitField0_ & ~0x00010000);
   }
 
   public static final int MODEL_FOOTER_TEXT_FIELD_NUMBER = 43;
@@ -1650,7 +1502,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModelFooterText() {
-    return ((bitField0_ & 0x00080000) != 0);
+    return ((bitField0_ & 0x00020000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
@@ -1666,7 +1518,7 @@ public  final class SessionActionsView extends
   private void setModelFooterText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelFooterText_ = value;
-    bitField0_ |= 0x00080000;
+    bitField0_ |= 0x00020000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
@@ -1681,14 +1533,14 @@ public  final class SessionActionsView extends
     } else {
       modelFooterText_ = value;
     }
-    bitField0_ |= 0x00080000;
+    bitField0_ |= 0x00020000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_footer_text = 43 [json_name = "modelFooterText"];</code>
    */
   private void clearModelFooterText() {
     modelFooterText_ = null;
-    bitField0_ = (bitField0_ & ~0x00080000);
+    bitField0_ = (bitField0_ & ~0x00020000);
   }
 
   public static final int MODEL_SWITCHING_TEXT_FIELD_NUMBER = 44;
@@ -1698,7 +1550,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModelSwitchingText() {
-    return ((bitField0_ & 0x00100000) != 0);
+    return ((bitField0_ & 0x00040000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
@@ -1714,7 +1566,7 @@ public  final class SessionActionsView extends
   private void setModelSwitchingText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelSwitchingText_ = value;
-    bitField0_ |= 0x00100000;
+    bitField0_ |= 0x00040000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
@@ -1729,14 +1581,14 @@ public  final class SessionActionsView extends
     } else {
       modelSwitchingText_ = value;
     }
-    bitField0_ |= 0x00100000;
+    bitField0_ |= 0x00040000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_switching_text = 44 [json_name = "modelSwitchingText"];</code>
    */
   private void clearModelSwitchingText() {
     modelSwitchingText_ = null;
-    bitField0_ = (bitField0_ & ~0x00100000);
+    bitField0_ = (bitField0_ & ~0x00040000);
   }
 
   public static final int MODEL_ERROR_TEXT_FIELD_NUMBER = 45;
@@ -1746,7 +1598,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasModelErrorText() {
-    return ((bitField0_ & 0x00200000) != 0);
+    return ((bitField0_ & 0x00080000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
@@ -1762,7 +1614,7 @@ public  final class SessionActionsView extends
   private void setModelErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     modelErrorText_ = value;
-    bitField0_ |= 0x00200000;
+    bitField0_ |= 0x00080000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
@@ -1777,14 +1629,14 @@ public  final class SessionActionsView extends
     } else {
       modelErrorText_ = value;
     }
-    bitField0_ |= 0x00200000;
+    bitField0_ |= 0x00080000;
   }
   /**
    * <code>.remoteagent.core.v1.Text model_error_text = 45 [json_name = "modelErrorText"];</code>
    */
   private void clearModelErrorText() {
     modelErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00200000);
+    bitField0_ = (bitField0_ & ~0x00080000);
   }
 
   public static final int COMPACT_ERROR_TEXT_FIELD_NUMBER = 46;
@@ -1794,7 +1646,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasCompactErrorText() {
-    return ((bitField0_ & 0x00400000) != 0);
+    return ((bitField0_ & 0x00100000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
@@ -1810,7 +1662,7 @@ public  final class SessionActionsView extends
   private void setCompactErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     compactErrorText_ = value;
-    bitField0_ |= 0x00400000;
+    bitField0_ |= 0x00100000;
   }
   /**
    * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
@@ -1825,14 +1677,14 @@ public  final class SessionActionsView extends
     } else {
       compactErrorText_ = value;
     }
-    bitField0_ |= 0x00400000;
+    bitField0_ |= 0x00100000;
   }
   /**
    * <code>.remoteagent.core.v1.Text compact_error_text = 46 [json_name = "compactErrorText"];</code>
    */
   private void clearCompactErrorText() {
     compactErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x00400000);
+    bitField0_ = (bitField0_ & ~0x00100000);
   }
 
   public static final int COMPACT_NOTE_TEXT_FIELD_NUMBER = 47;
@@ -1842,7 +1694,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasCompactNoteText() {
-    return ((bitField0_ & 0x00800000) != 0);
+    return ((bitField0_ & 0x00200000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
@@ -1858,7 +1710,7 @@ public  final class SessionActionsView extends
   private void setCompactNoteText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     compactNoteText_ = value;
-    bitField0_ |= 0x00800000;
+    bitField0_ |= 0x00200000;
   }
   /**
    * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
@@ -1873,14 +1725,14 @@ public  final class SessionActionsView extends
     } else {
       compactNoteText_ = value;
     }
-    bitField0_ |= 0x00800000;
+    bitField0_ |= 0x00200000;
   }
   /**
    * <code>.remoteagent.core.v1.Text compact_note_text = 47 [json_name = "compactNoteText"];</code>
    */
   private void clearCompactNoteText() {
     compactNoteText_ = null;
-    bitField0_ = (bitField0_ & ~0x00800000);
+    bitField0_ = (bitField0_ & ~0x00200000);
   }
 
   public static final int RENAME_MAX_CODE_POINTS_FIELD_NUMBER = 48;
@@ -1916,7 +1768,7 @@ public  final class SessionActionsView extends
    */
   @java.lang.Override
   public boolean hasRenameErrorText() {
-    return ((bitField0_ & 0x01000000) != 0);
+    return ((bitField0_ & 0x00400000) != 0);
   }
   /**
    * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
@@ -1932,7 +1784,7 @@ public  final class SessionActionsView extends
   private void setRenameErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
     renameErrorText_ = value;
-    bitField0_ |= 0x01000000;
+    bitField0_ |= 0x00400000;
   }
   /**
    * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
@@ -1947,14 +1799,14 @@ public  final class SessionActionsView extends
     } else {
       renameErrorText_ = value;
     }
-    bitField0_ |= 0x01000000;
+    bitField0_ |= 0x00400000;
   }
   /**
    * <code>.remoteagent.core.v1.Text rename_error_text = 49 [json_name = "renameErrorText"];</code>
    */
   private void clearRenameErrorText() {
     renameErrorText_ = null;
-    bitField0_ = (bitField0_ & ~0x01000000);
+    bitField0_ = (bitField0_ & ~0x00400000);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.SessionActionsView parseFrom(
@@ -2130,34 +1982,6 @@ public  final class SessionActionsView extends
     }
 
     /**
-     * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-     * @return The canEnd.
-     */
-    @java.lang.Override
-    public boolean getCanEnd() {
-      return instance.getCanEnd();
-    }
-    /**
-     * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-     * @param value The canEnd to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanEnd(boolean value) {
-      copyOnWrite();
-      instance.setCanEnd(value);
-      return this;
-    }
-    /**
-     * <code>bool can_end = 3 [json_name = "canEnd"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanEnd() {
-      copyOnWrite();
-      instance.clearCanEnd();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.SessionCommandState end = 4 [json_name = "end"];</code>
      */
     @java.lang.Override
@@ -2323,81 +2147,6 @@ public  final class SessionActionsView extends
      */
     public Builder clearRename() {  copyOnWrite();
       instance.clearRename();
-      return this;
-    }
-
-    /**
-     * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-     * @return The canFork.
-     */
-    @java.lang.Override
-    public boolean getCanFork() {
-      return instance.getCanFork();
-    }
-    /**
-     * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-     * @param value The canFork to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanFork(boolean value) {
-      copyOnWrite();
-      instance.setCanFork(value);
-      return this;
-    }
-    /**
-     * <code>bool can_fork = 11 [json_name = "canFork"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanFork() {
-      copyOnWrite();
-      instance.clearCanFork();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public boolean hasForkBlockedReason() {
-      return instance.hasForkBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getForkBlockedReason() {
-      return instance.getForkBlockedReason();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-     */
-    public Builder setForkBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.setForkBlockedReason(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-     */
-    public Builder setForkBlockedReason(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setForkBlockedReason(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-     */
-    public Builder mergeForkBlockedReason(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.mergeForkBlockedReason(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text fork_blocked_reason = 12 [json_name = "forkBlockedReason"];</code>
-     */
-    public Builder clearForkBlockedReason() {  copyOnWrite();
-      instance.clearForkBlockedReason();
       return this;
     }
 
@@ -3042,53 +2791,6 @@ public  final class SessionActionsView extends
      */
     public Builder clearUsageEntry() {  copyOnWrite();
       instance.clearUsageEntry();
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-     */
-    @java.lang.Override
-    public boolean hasForkAction() {
-      return instance.hasForkAction();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.SessionForkActionView getForkAction() {
-      return instance.getForkAction();
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-     */
-    public Builder setForkAction(io.github.lewin671.remoteagent.core.proto.SessionForkActionView value) {
-      copyOnWrite();
-      instance.setForkAction(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-     */
-    public Builder setForkAction(
-        io.github.lewin671.remoteagent.core.proto.SessionForkActionView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setForkAction(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-     */
-    public Builder mergeForkAction(io.github.lewin671.remoteagent.core.proto.SessionForkActionView value) {
-      copyOnWrite();
-      instance.mergeForkAction(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.SessionForkActionView fork_action = 30 [json_name = "forkAction"];</code>
-     */
-    public Builder clearForkAction() {  copyOnWrite();
-      instance.clearForkAction();
       return this;
     }
 
@@ -4028,13 +3730,10 @@ public  final class SessionActionsView extends
             "bitField0_",
             "canInterrupt_",
             "interrupt_",
-            "canEnd_",
             "end_",
             "endConfirmNote_",
             "canRename_",
             "rename_",
-            "canFork_",
-            "forkBlockedReason_",
             "fork_",
             "canCompact_",
             "compact_",
@@ -4049,7 +3748,6 @@ public  final class SessionActionsView extends
             "modeChoices_",
             io.github.lewin671.remoteagent.core.proto.SessionModeChoiceView.class,
             "usageEntry_",
-            "forkAction_",
             "modePermissionNotice_",
             "menuItems_",
             io.github.lewin671.remoteagent.core.proto.SessionMenuItemView.class,
@@ -4072,13 +3770,12 @@ public  final class SessionActionsView extends
             "renameErrorText_",
           };
           java.lang.String info =
-              "\u0000\'\u0000\u0001\u00011\'\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0003" +
-              "\u0007\u0004\u1009\u0001\u0005\u1009\u0002\t\u0007\n\u1009\u0003\u000b\u0007\f\u1009" +
-              "\u0004\r\u1009\u0005\u000e\u0007\u0010\u1009\u0006\u0011\u0007\u0013\u1009\u0007" +
-              "\u0016\u1009\b\u0017\u001b\u0018\u001b\u001b\u1009\t\u001c\u001b\u001d\u1009\n\u001e" +
-              "\u1009\u000b \u1009\f!\u001b\"\u001b#\u0007$\u1009\r%\u1009\u000e&\u1009\u000f\'" +
-              "\f(\u1009\u0010)\u1009\u0011*\u1009\u0012+\u1009\u0013,\u1009\u0014-\u1009\u0015" +
-              ".\u1009\u0016/\u1009\u00170\u00041\u1009\u0018";
+              "\u0000#\u0000\u0001\u00011#\u0000\u0005\u0000\u0001\u0007\u0002\u1009\u0000\u0004" +
+              "\u1009\u0001\u0005\u1009\u0002\t\u0007\n\u1009\u0003\r\u1009\u0004\u000e\u0007\u0010" +
+              "\u1009\u0005\u0011\u0007\u0013\u1009\u0006\u0016\u1009\u0007\u0017\u001b\u0018\u001b" +
+              "\u001b\u1009\b\u001c\u001b\u001d\u1009\t \u1009\n!\u001b\"\u001b#\u0007$\u1009\u000b" +
+              "%\u1009\f&\u1009\r\'\f(\u1009\u000e)\u1009\u000f*\u1009\u0010+\u1009\u0011,\u1009" +
+              "\u0012-\u1009\u0013.\u1009\u0014/\u1009\u00150\u00041\u1009\u0016";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

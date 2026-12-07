@@ -58,18 +58,6 @@ public interface SessionToolCallItemOrBuilder extends
       getTitleBytes();
 
   /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   * @return The rawInput.
-   */
-  java.lang.String getRawInput();
-  /**
-   * <code>string raw_input = 5 [json_name = "rawInput"];</code>
-   * @return The bytes for rawInput.
-   */
-  com.google.protobuf.ByteString
-      getRawInputBytes();
-
-  /**
    * <code>string detail = 6 [json_name = "detail"];</code>
    * @return The detail.
    */
@@ -93,63 +81,10 @@ public interface SessionToolCallItemOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.SessionToolStatus getStatus();
 
   /**
-   * <code>int32 exit_code = 8 [json_name = "exitCode"];</code>
-   * @return The exitCode.
-   */
-  int getExitCode();
-
-  /**
-   * <code>bool has_exit_code = 9 [json_name = "hasExitCode"];</code>
-   * @return The hasExitCode.
-   */
-  boolean getHasExitCode();
-
-  /**
-   * <code>int64 elapsed_ms = 10 [json_name = "elapsedMs"];</code>
-   * @return The elapsedMs.
-   */
-  long getElapsedMs();
-
-  /**
-   * <code>int64 since_ms = 11 [json_name = "sinceMs"];</code>
-   * @return The sinceMs.
-   */
-  long getSinceMs();
-
-  /**
-   * <code>int64 frozen_at_ms = 12 [json_name = "frozenAtMs"];</code>
-   * @return The frozenAtMs.
-   */
-  long getFrozenAtMs();
-
-  /**
    * <code>bool is_background = 13 [json_name = "isBackground"];</code>
    * @return The isBackground.
    */
   boolean getIsBackground();
-
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   * @return The enum numeric value on the wire for backgroundKind.
-   */
-  int getBackgroundKindValue();
-  /**
-   * <code>.remoteagent.v1.ToolBackground background_kind = 20 [json_name = "backgroundKind"];</code>
-   * @return The backgroundKind.
-   */
-  io.github.lewin671.remoteagent.proto.ToolBackground getBackgroundKind();
-
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   * @return The backgroundId.
-   */
-  java.lang.String getBackgroundId();
-  /**
-   * <code>string background_id = 21 [json_name = "backgroundId"];</code>
-   * @return The bytes for backgroundId.
-   */
-  com.google.protobuf.ByteString
-      getBackgroundIdBytes();
 
   /**
    * <code>.remoteagent.core.v1.Text background_label = 14 [json_name = "backgroundLabel"];</code>
@@ -161,18 +96,6 @@ public interface SessionToolCallItemOrBuilder extends
    * @return The backgroundLabel.
    */
   io.github.lewin671.remoteagent.core.proto.Text getBackgroundLabel();
-
-  /**
-   * <code>bool unconfirmed = 15 [json_name = "unconfirmed"];</code>
-   * @return The unconfirmed.
-   */
-  boolean getUnconfirmed();
-
-  /**
-   * <code>bool no_result = 16 [json_name = "noResult"];</code>
-   * @return The noResult.
-   */
-  boolean getNoResult();
 
   /**
    * <code>.remoteagent.core.v1.Text decision_label = 17 [json_name = "decisionLabel"];</code>

@@ -48,3 +48,5 @@ public func whenText(_ ms: Int64, now: Int64 = nowMs(), zone: TimeZone = .curren
     }
     return L10n.timeMonthDay(day: then.day ?? 1, month: then.month ?? 1)
 }
+
+private func pad2(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }

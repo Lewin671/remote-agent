@@ -248,8 +248,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 		c.m.stateDirty |= domAppRootDemo
 	}
 	c.reconcileMachineStaleTicks(&effects)
-	c.reconcileSessionToolTicks(&effects)
-	c.reconcileSessionOpeningTimers(&effects)
+	c.reconcileSessionTimers(&effects)
 	effects = c.appendRenderEffect(effects, stepRes.Dirty)
 	if c.m.sync.IsExitingAccount() {
 		effects = filterAccountCacheWritesForExit(effects)

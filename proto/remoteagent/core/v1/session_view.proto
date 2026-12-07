@@ -93,25 +93,19 @@ enum ComputerReachability {
   COMPUTER_REACHABILITY_UNKNOWN = 3;
 }
 
-enum SessionAbsentKind {
-  SESSION_ABSENT_KIND_UNSPECIFIED = 0;
-  SESSION_ABSENT_KIND_LOADING = 1;
-  SESSION_ABSENT_KIND_MISSING = 2;
-  SESSION_ABSENT_KIND_LOOKUP_FAILED = 3;
-}
-
 enum SessionOpeningStage {
   SESSION_OPENING_STAGE_UNSPECIFIED = 0;
   SESSION_OPENING_STAGE_HIDDEN = 1;
   SESSION_OPENING_STAGE_PLACEHOLDER = 2;
   SESSION_OPENING_STAGE_SLOW = 3;
+  SESSION_OPENING_STAGE_MISSING = 4;
+  SESSION_OPENING_STAGE_LOOKUP_FAILED = 5;
 }
 
 message SessionHeaderView {
-  reserved 4, 16, 18, 36, 44, 53, 57, 58;
-  reserved "missing", "approval_mode_raw", "terminal_mode_override", "offline_text", "ended_text", "missing_text", "lookup_failed", "lookup_error_text";
+  reserved 2, 4, 14, 16, 18, 24, 35, 36, 39, 40, 44, 45, 50, 51, 53, 57, 58;
+  reserved "sessions_listed", "missing", "live_summary", "approval_mode_raw", "terminal_mode_override", "model_unknown", "offline_since_ms", "offline_text", "daemon_protocol_version", "client_protocol_version", "ended_text", "idle_closed", "scheduled_title", "scheduled_closed", "missing_text", "lookup_failed", "lookup_error_text";
   bool found = 1;
-  bool sessions_listed = 2;
   bool live_loaded = 3;
 
   Text title = 5;
@@ -125,7 +119,6 @@ message SessionHeaderView {
   SessionDisplayStatus status = 11;
   SessionTone tone = 12;
   Text status_text = 13;
-  Text live_summary = 14;
 
   remoteagent.v1.ApprovalMode approval_mode = 15;
   Text approval_mode_label = 17;
@@ -135,7 +128,6 @@ message SessionHeaderView {
   string effort = 21;
   Text effort_label = 22;
   bool standard_context = 23;
-  bool model_unknown = 24;
 
   bool has_context = 25;
   int32 context_percent = 26;
@@ -148,25 +140,19 @@ message SessionHeaderView {
   Text computer_name = 32;
   bool computer_online = 33;
   bool computer_unlinked = 34;
-  int64 offline_since_ms = 35;
   ConnState conn_state = 37;
 
   bool protocol_mismatch = 38;
-  uint32 daemon_protocol_version = 39;
-  uint32 client_protocol_version = 40;
   Text protocol_mismatch_text = 41;
 
   bool exited = 42;
   int64 ended_at_ms = 43;
-  bool idle_closed = 45;
 
   string forked_from_id = 46;
   Text forked_from_title = 47;
 
   bool is_scheduled = 48;
   string scheduled_task_id = 49;
-  string scheduled_title = 50;
-  bool scheduled_closed = 51;
 
   SessionCapabilitiesView capabilities = 52;
   ComputerReachability computer_reachability = 54;
@@ -177,7 +163,7 @@ message SessionHeaderView {
   bool terminal_ready = 61;
   bool terminal_waiting = 62;
   int64 frozen_at_ms = 63;
-  SessionAbsentKind absent_kind = 64;
+  SessionOpeningStage absent_stage = 64;
   Text absent_title = 65;
   Text absent_body = 66;
   bool absent_can_retry = 67;
@@ -232,36 +218,14 @@ enum SessionModelSheetState {
 }
 
 message SessionUsageEntryView {
-  reserved 18, 19, 20, 21;
-  reserved "total_tokens_text", "cache_hit_text", "speed_text", "formatted_subtitle";
+  reserved 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 18, 19, 20, 21;
+  reserved "source_unavailable", "has_data", "fallback_thirty_days", "few_speed_samples", "backfilling", "total_tokens", "has_cache_hit", "cache_hit_rate", "has_speed", "recent10_speed_p50", "recent10_speed_count", "total_tokens_text", "cache_hit_text", "speed_text", "formatted_subtitle";
   bool visible = 1;
   bool supported = 2;
   bool loading = 3;
-  bool source_unavailable = 4;
-  bool has_data = 5;
-  bool fallback_thirty_days = 6;
-  bool few_speed_samples = 7;
-  bool backfilling = 8;
-  uint64 total_tokens = 9;
-  bool has_cache_hit = 10;
-  double cache_hit_rate = 11;
-  bool has_speed = 12;
-  double recent10_speed_p50 = 13;
-  uint64 recent10_speed_count = 14;
   Text subtitle = 15;
   Text value_text = 16;
   Text footnote = 17;
-}
-
-message SessionForkActionView {
-  bool visible = 1;
-  bool enabled = 2;
-  bool busy = 3;
-  bool abandons = 4;
-  bool can_abandon = 5;
-  bool note_error = 6;
-  Text label = 7;
-  Text note = 8;
 }
 
 enum SessionMenuItemKind {
@@ -293,20 +257,17 @@ message SessionMenuItemView {
 }
 
 message SessionActionsView {
-  reserved 6, 7, 8, 15, 18, 20, 21, 25, 26, 31;
-  reserved "can_resume", "resume", "resume_note", "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "mode_locked";
+  reserved 3, 6, 7, 8, 11, 12, 15, 18, 20, 21, 25, 26, 30, 31;
+  reserved "can_end", "can_resume", "resume", "resume_note", "can_fork", "fork_blocked_reason", "compact_blocked_reason", "model_switch_blocked_reason", "models_loading", "models_loaded", "can_switch_mode", "mode_switch_blocked_reason", "fork_action", "mode_locked";
   bool can_interrupt = 1;
   SessionCommandState interrupt = 2;
 
-  bool can_end = 3;
   SessionCommandState end = 4;
   Text end_confirm_note = 5;
 
   bool can_rename = 9;
   SessionCommandState rename = 10;
 
-  bool can_fork = 11;
-  Text fork_blocked_reason = 12;
   SessionCommandState fork = 13;
 
   bool can_compact = 14;
@@ -321,7 +282,6 @@ message SessionActionsView {
   SessionCommandState set_mode = 27;
   repeated SessionModeChoiceView mode_choices = 28;
   SessionUsageEntryView usage_entry = 29;
-  SessionForkActionView fork_action = 30;
   Text mode_permission_notice = 32;
   repeated SessionMenuItemView menu_items = 33;
   repeated SessionModelChoiceView folded_model_choices = 34;
@@ -458,10 +418,11 @@ message SessionPlanDockView {
 }
 
 message SessionTerminalPopupDockView {
+  reserved 4;
+  reserved "is_trust_folder";
   Text popup_title = 1;
   Text hint = 2;
   bool can_go_terminal = 3;
-  bool is_trust_folder = 4;
 }
 
 enum SessionTrayGroupKind {
@@ -718,26 +679,16 @@ enum SessionToolStatus {
 }
 
 message SessionToolCallItem {
-  reserved 19;
-  reserved "images";
+  reserved 5, 8, 9, 10, 11, 12, 15, 16, 19, 20, 21;
+  reserved "raw_input", "exit_code", "has_exit_code", "elapsed_ms", "since_ms", "frozen_at_ms", "unconfirmed", "no_result", "images", "background_kind", "background_id";
   string call_id = 1;
   remoteagent.v1.ToolKind tool_kind = 2;
   string item_type = 3;
   string title = 4;
-  string raw_input = 5;
   string detail = 6;
   SessionToolStatus status = 7;
-  int32 exit_code = 8;
-  bool has_exit_code = 9;
-  int64 elapsed_ms = 10;
-  int64 since_ms = 11;
-  int64 frozen_at_ms = 12;
   bool is_background = 13;
-  remoteagent.v1.ToolBackground background_kind = 20;
-  string background_id = 21;
   Text background_label = 14;
-  bool unconfirmed = 15;
-  bool no_result = 16;
   Text decision_label = 17;
   bool decision_allowed = 18;
   uint64 seq = 22;
@@ -751,11 +702,10 @@ message SessionToolCallItem {
 }
 
 message SessionToolGroupItem {
+  reserved 3, 4, 5;
+  reserved "command_count", "edit_count", "other_count";
   repeated SessionToolCallItem calls = 1;
   Text summary = 2;
-  int32 command_count = 3;
-  int32 edit_count = 4;
-  int32 other_count = 5;
   int32 image_count = 6;
   SessionToolStatus status = 7;
 }
@@ -992,9 +942,10 @@ message SessionNotifyReceiptItem {
 }
 
 message SessionTurnEndItem {
+  reserved 3;
+  reserved "turn_tokens";
   remoteagent.v1.TurnOutcome outcome = 1;
   int64 duration_ms = 2;
-  int64 turn_tokens = 3;
   Text label = 4;
   bool interrupted = 5;
   bool is_session_ended = 6;
@@ -1034,10 +985,11 @@ message SessionInputStateItem {
 }
 
 message SessionQuietScheduledGroupItem {
+  reserved 4;
+  reserved "run_times_ms";
   string group_id = 1;
   string scheduled_task_id = 2;
   int32 run_count = 3;
-  repeated int64 run_times_ms = 4;
   repeated string run_ids = 5;
   Text title = 6;
   bool expanded = 7;

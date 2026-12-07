@@ -17,12 +17,6 @@ public interface SessionHeaderViewOrBuilder extends
   boolean getFound();
 
   /**
-   * <code>bool sessions_listed = 2 [json_name = "sessionsListed"];</code>
-   * @return The sessionsListed.
-   */
-  boolean getSessionsListed();
-
-  /**
    * <code>bool live_loaded = 3 [json_name = "liveLoaded"];</code>
    * @return The liveLoaded.
    */
@@ -131,17 +125,6 @@ public interface SessionHeaderViewOrBuilder extends
   io.github.lewin671.remoteagent.core.proto.Text getStatusText();
 
   /**
-   * <code>.remoteagent.core.v1.Text live_summary = 14 [json_name = "liveSummary"];</code>
-   * @return Whether the liveSummary field is set.
-   */
-  boolean hasLiveSummary();
-  /**
-   * <code>.remoteagent.core.v1.Text live_summary = 14 [json_name = "liveSummary"];</code>
-   * @return The liveSummary.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getLiveSummary();
-
-  /**
    * <code>.remoteagent.v1.ApprovalMode approval_mode = 15 [json_name = "approvalMode"];</code>
    * @return The enum numeric value on the wire for approvalMode.
    */
@@ -215,12 +198,6 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The standardContext.
    */
   boolean getStandardContext();
-
-  /**
-   * <code>bool model_unknown = 24 [json_name = "modelUnknown"];</code>
-   * @return The modelUnknown.
-   */
-  boolean getModelUnknown();
 
   /**
    * <code>bool has_context = 25 [json_name = "hasContext"];</code>
@@ -299,12 +276,6 @@ public interface SessionHeaderViewOrBuilder extends
   boolean getComputerUnlinked();
 
   /**
-   * <code>int64 offline_since_ms = 35 [json_name = "offlineSinceMs"];</code>
-   * @return The offlineSinceMs.
-   */
-  long getOfflineSinceMs();
-
-  /**
    * <code>.remoteagent.core.v1.ConnState conn_state = 37 [json_name = "connState"];</code>
    * @return The enum numeric value on the wire for connState.
    */
@@ -320,18 +291,6 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The protocolMismatch.
    */
   boolean getProtocolMismatch();
-
-  /**
-   * <code>uint32 daemon_protocol_version = 39 [json_name = "daemonProtocolVersion"];</code>
-   * @return The daemonProtocolVersion.
-   */
-  int getDaemonProtocolVersion();
-
-  /**
-   * <code>uint32 client_protocol_version = 40 [json_name = "clientProtocolVersion"];</code>
-   * @return The clientProtocolVersion.
-   */
-  int getClientProtocolVersion();
 
   /**
    * <code>.remoteagent.core.v1.Text protocol_mismatch_text = 41 [json_name = "protocolMismatchText"];</code>
@@ -355,12 +314,6 @@ public interface SessionHeaderViewOrBuilder extends
    * @return The endedAtMs.
    */
   long getEndedAtMs();
-
-  /**
-   * <code>bool idle_closed = 45 [json_name = "idleClosed"];</code>
-   * @return The idleClosed.
-   */
-  boolean getIdleClosed();
 
   /**
    * <code>string forked_from_id = 46 [json_name = "forkedFromId"];</code>
@@ -402,24 +355,6 @@ public interface SessionHeaderViewOrBuilder extends
    */
   com.google.protobuf.ByteString
       getScheduledTaskIdBytes();
-
-  /**
-   * <code>string scheduled_title = 50 [json_name = "scheduledTitle"];</code>
-   * @return The scheduledTitle.
-   */
-  java.lang.String getScheduledTitle();
-  /**
-   * <code>string scheduled_title = 50 [json_name = "scheduledTitle"];</code>
-   * @return The bytes for scheduledTitle.
-   */
-  com.google.protobuf.ByteString
-      getScheduledTitleBytes();
-
-  /**
-   * <code>bool scheduled_closed = 51 [json_name = "scheduledClosed"];</code>
-   * @return The scheduledClosed.
-   */
-  boolean getScheduledClosed();
 
   /**
    * <code>.remoteagent.core.v1.SessionCapabilitiesView capabilities = 52 [json_name = "capabilities"];</code>
@@ -497,15 +432,15 @@ public interface SessionHeaderViewOrBuilder extends
   long getFrozenAtMs();
 
   /**
-   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
-   * @return The enum numeric value on the wire for absentKind.
+   * <code>.remoteagent.core.v1.SessionOpeningStage absent_stage = 64 [json_name = "absentStage"];</code>
+   * @return The enum numeric value on the wire for absentStage.
    */
-  int getAbsentKindValue();
+  int getAbsentStageValue();
   /**
-   * <code>.remoteagent.core.v1.SessionAbsentKind absent_kind = 64 [json_name = "absentKind"];</code>
-   * @return The absentKind.
+   * <code>.remoteagent.core.v1.SessionOpeningStage absent_stage = 64 [json_name = "absentStage"];</code>
+   * @return The absentStage.
    */
-  io.github.lewin671.remoteagent.core.proto.SessionAbsentKind getAbsentKind();
+  io.github.lewin671.remoteagent.core.proto.SessionOpeningStage getAbsentStage();
 
   /**
    * <code>.remoteagent.core.v1.Text absent_title = 65 [json_name = "absentTitle"];</code>

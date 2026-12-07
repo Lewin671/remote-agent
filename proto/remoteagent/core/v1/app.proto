@@ -284,10 +284,6 @@ message SessionWatchEvent {
   bool watched = 2;
 }
 
-message FetchSessionAction {
-  string session_id = 1;
-}
-
 message HomeSetScopeAction {
   string scope_key = 1;
 }
@@ -427,9 +423,10 @@ message NavigationEvent {
 }
 
 message SessionEvent {
+  reserved 2;
+  reserved "fetch_session";
   oneof event {
     SessionWatchEvent session_watch = 1;
-    FetchSessionAction fetch_session = 2;
     SessionSlotAction session_abandon_command = 3;
     SessionOpenAction session_open = 4;
     SessionQuestionStepAction session_set_question_index = 5;

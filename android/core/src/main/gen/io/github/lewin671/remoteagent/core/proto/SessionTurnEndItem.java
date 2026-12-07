@@ -85,32 +85,6 @@ public  final class SessionTurnEndItem extends
     durationMs_ = 0L;
   }
 
-  public static final int TURN_TOKENS_FIELD_NUMBER = 3;
-  private long turnTokens_;
-  /**
-   * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-   * @return The turnTokens.
-   */
-  @java.lang.Override
-  public long getTurnTokens() {
-    return turnTokens_;
-  }
-  /**
-   * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-   * @param value The turnTokens to set.
-   */
-  private void setTurnTokens(long value) {
-    
-    turnTokens_ = value;
-  }
-  /**
-   * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-   */
-  private void clearTurnTokens() {
-
-    turnTokens_ = 0L;
-  }
-
   public static final int LABEL_FIELD_NUMBER = 4;
   private io.github.lewin671.remoteagent.core.proto.Text label_;
   /**
@@ -383,34 +357,6 @@ public  final class SessionTurnEndItem extends
     }
 
     /**
-     * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-     * @return The turnTokens.
-     */
-    @java.lang.Override
-    public long getTurnTokens() {
-      return instance.getTurnTokens();
-    }
-    /**
-     * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-     * @param value The turnTokens to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTurnTokens(long value) {
-      copyOnWrite();
-      instance.setTurnTokens(value);
-      return this;
-    }
-    /**
-     * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTurnTokens() {
-      copyOnWrite();
-      instance.clearTurnTokens();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text label = 4 [json_name = "label"];</code>
      */
     @java.lang.Override
@@ -532,14 +478,13 @@ public  final class SessionTurnEndItem extends
             "bitField0_",
             "outcome_",
             "durationMs_",
-            "turnTokens_",
             "label_",
             "interrupted_",
             "isSessionEnded_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\u0006\u0006\u0000\u0000\u0000\u0001\f\u0002\u0002" +
-              "\u0003\u0002\u0004\u1009\u0000\u0005\u0007\u0006\u0007";
+              "\u0000\u0005\u0000\u0001\u0001\u0006\u0005\u0000\u0000\u0000\u0001\f\u0002\u0002" +
+              "\u0004\u1009\u0000\u0005\u0007\u0006\u0007";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

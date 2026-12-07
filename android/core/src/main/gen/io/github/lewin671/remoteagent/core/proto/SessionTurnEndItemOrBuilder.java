@@ -28,12 +28,6 @@ public interface SessionTurnEndItemOrBuilder extends
   long getDurationMs();
 
   /**
-   * <code>int64 turn_tokens = 3 [json_name = "turnTokens"];</code>
-   * @return The turnTokens.
-   */
-  long getTurnTokens();
-
-  /**
    * <code>.remoteagent.core.v1.Text label = 4 [json_name = "label"];</code>
    * @return Whether the label field is set.
    */

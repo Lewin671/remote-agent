@@ -1703,6 +1703,26 @@ func (c *Core) syncDeadlineTimer(ctx *sync.StepContext, key string, target *int6
 	}
 }
 
+func collectSessionIDs(store *sessionStore, includeDeadlines bool, extraMap map[string]bool) []string {
+	sids := make([]string, 0, len(store.opened)+len(store.watched)+len(extraMap))
+	for _, m := range []map[string]bool{store.opened, store.watched, extraMap} {
+		for sid := range m {
+			if !slices.Contains(sids, sid) {
+				sids = append(sids, sid)
+			}
+		}
+	}
+	if includeDeadlines {
+		for sid, ui := range store.uiBySession {
+			if ui != nil && (ui.ApprovalDeadlineTargetMs != 0 || ui.ApprovalUrgentTargetMs != 0) && !slices.Contains(sids, sid) {
+				sids = append(sids, sid)
+			}
+		}
+	}
+	sortStringsDet(sids)
+	return sids
+}
+
 func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 	nowMs := c.m.sync.NowMs()
 	if nowMs <= 0 {
@@ -1720,29 +1740,15 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 		return
 	}
 	store.deadlineWatchDirty = false
-	sids := make([]string, 0, len(store.opened)+len(store.watched))
-	for _, m := range []map[string]bool{store.opened, store.watched} {
-		for sid := range m {
-			if !slices.Contains(sids, sid) {
-				sids = append(sids, sid)
-			}
-		}
-	}
-	for sid, ui := range store.uiBySession {
-		if ui != nil && (ui.ApprovalDeadlineTargetMs != 0 || ui.ApprovalUrgentTargetMs != 0) && !slices.Contains(sids, sid) {
-			sids = append(sids, sid)
-		}
-	}
-	sortStringsDet(sids)
-	for _, sid := range sids {
+	for _, sid := range collectSessionIDs(store, true, nil) {
 		var dlMs int64
 		if store.isActive(sid) {
 			snap := c.m.sync.SessionSnapshot(sid)
 			if snap.Found {
 				if fk := screens.SessionDockFoldKey(sid, snap, c.m.state); fk != "" {
 					ui := store.ensureUI(sid)
-					if _, seen := ui.DockFoldedOnArrival[fk]; !seen {
-						ui.DockFoldedOnArrival[fk] = screens.SessionHasDraftContent(c.m.state, sid)
+					if _, seen := ui.DockFolded[fk]; !seen {
+						ui.DockFolded[fk] = screens.SessionHasDraftContent(c.m.state, sid)
 					}
 				}
 				if snap.Projection != nil && len(snap.Projection.Approvals) > 0 {
@@ -1786,77 +1792,51 @@ func (c *Core) sessionWantsToolTick(sid string) bool {
 	return false
 }
 
-func (c *Core) reconcileSessionToolTicks(effects *[]*corev1.Effect) {
-	wantSID := ""
-	if vis := c.effectiveVisibleSessionID(); vis != "" && c.sessionWantsToolTick(vis) {
-		wantSID = vis
-	}
-	prevSID := c.m.activeToolTickSID
-	needCancel := prevSID != "" && prevSID != wantSID
-	needSched := wantSID != "" && !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID)
-	if !needCancel && !needSched {
-		return
-	}
-	prevStep, ctx := c.m.sync.BeginStep()
-	if needCancel {
-		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+prevSID)
-		c.m.activeToolTickSID = ""
-	}
-	if needSched {
-		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID, sessionToolTickMs)
-		c.m.activeToolTickSID = wantSID
-	}
-	res := c.m.sync.EndStep(prevStep, ctx)
-	*effects = append(*effects, res.Effects...)
-}
-
-func (c *Core) reconcileSessionOpeningTimers(effects *[]*corev1.Effect) {
-	store := c.m.sessions
-	if store == nil {
-		return
-	}
-	sids := make([]string, 0, len(store.opened)+len(store.watched)+len(store.openingTimers))
-	for _, m := range []map[string]bool{store.opened, store.watched, store.openingTimers} {
-		for sid := range m {
-			if !slices.Contains(sids, sid) {
-				sids = append(sids, sid)
-			}
-		}
-	}
-	if len(sids) == 0 {
-		return
-	}
-	sortStringsDet(sids)
-	var prevStep *sync.StepContext
-	var ctx *sync.StepContext
+func (c *Core) reconcileSessionTimers(effects *[]*corev1.Effect) {
+	var prevStep, ctx *sync.StepContext
 	ensureStep := func() {
 		if ctx == nil {
 			prevStep, ctx = c.m.sync.BeginStep()
 		}
 	}
-	for _, sid := range sids {
-		key := sessionOpeningTimerPrefix + sid
-		ui := store.uiBySession[sid]
-		waiting := store.isActive(sid) && screens.SessionOpeningWaiting(c.m.sync.SessionSnapshot(sid), ui)
-		if !waiting {
-			delete(store.openingTimers, sid)
-			if ui != nil && (ui.OpeningWaiting || ui.OpeningStage != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED) {
-				ui.OpeningWaiting = false
-				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED
+	wantSID := ""
+	if vis := c.effectiveVisibleSessionID(); vis != "" && c.sessionWantsToolTick(vis) {
+		wantSID = vis
+	}
+	if prevSID := c.m.activeToolTickSID; prevSID != "" && prevSID != wantSID {
+		ensureStep()
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+prevSID)
+		c.m.activeToolTickSID = ""
+	}
+	if wantSID != "" && !c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID) {
+		ensureStep()
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, sessionToolTickPrefix+wantSID, sessionToolTickMs)
+		c.m.activeToolTickSID = wantSID
+	}
+	if store := c.m.sessions; store != nil {
+		for _, sid := range collectSessionIDs(store, false, store.openingTimers) {
+			key := sessionOpeningTimerPrefix + sid
+			ui := store.uiBySession[sid]
+			if !store.isActive(sid) || !screens.SessionOpeningWaiting(c.m.sync.SessionSnapshot(sid), ui) {
+				delete(store.openingTimers, sid)
+				if ui != nil {
+					ui.OpeningWaiting = false
+					ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED
+				}
+				if c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key) {
+					ensureStep()
+					c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+				}
+				continue
 			}
-			if c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key) {
+			ui = store.ensureUI(sid)
+			if !ui.OpeningWaiting {
+				ui.OpeningWaiting = true
+				ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN
+				store.openingTimers[sid] = true
 				ensureStep()
-				c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key)
+				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, sessionOpeningPlaceholderMs)
 			}
-			continue
-		}
-		ui = store.ensureUI(sid)
-		if !ui.OpeningWaiting {
-			ui.OpeningWaiting = true
-			ui.OpeningStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN
-			store.openingTimers[sid] = true
-			ensureStep()
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, key, sessionOpeningPlaceholderMs)
 		}
 	}
 	if ctx != nil {

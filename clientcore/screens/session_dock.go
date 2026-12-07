@@ -316,40 +316,24 @@ func buildSessionDock(
 	if hasPopup {
 		out.HasItem = true
 		out.Kind = corev1.SessionDockKind_SESSION_DOCK_KIND_TERMINAL_POPUP
-		detail := ""
-		if metaInfo != nil {
-			detail = metaInfo.StatusDetail
-		}
-		if detail == "" && ls != nil {
-			detail = ls.Pending.PopupPreview
-		}
-		out.ItemId = "terminal-popup"
-		if detail != "" {
-			out.ItemId = detail
-		}
-		var popupTitle *corev1.Text
+		detail, itemID, isTrustFolder, foldKey := popupDockMeta(sid, ls, metaInfo, caps.Agent)
+		out.ItemId = itemID
+		var popupTitle, hint *corev1.Text
 		if detail != "" {
 			popupTitle = text.Msg(text.KeyListStatePopup)
 		}
-		var hint *corev1.Text
-		isTrustFolder := caps.Agent == v1.Agent_AGENT_CLAUDE && detail == "trust folder"
 		if isTrustFolder {
 			hint = text.Msg(text.KeyDockTrustFolder)
 		}
 		out.Title = text.Msg(text.KeyListStatePopup)
 		out.Summary = popupTitle
 		out.Meta = text.Msg(text.KeyDockAgentWaiting, text.Str("agent", caps.Name))
-		out.FoldKey = sid + "|popup|" + out.ItemId
-		if isTrustFolder {
-			out.FoldKey += "|trust"
-		}
-		termAvail := metaInfo != nil && metaInfo.Status != v1.SessionStatus_SESSION_STATUS_EXITED
+		out.FoldKey = foldKey
 		out.Detail = &corev1.SessionDockView_TerminalPopup{
 			TerminalPopup: &corev1.SessionTerminalPopupDockView{
 				PopupTitle:    popupTitle,
 				Hint:          hint,
-				CanGoTerminal: termAvail,
-				IsTrustFolder: isTrustFolder,
+				CanGoTerminal: metaInfo != nil && metaInfo.Status != v1.SessionStatus_SESSION_STATUS_EXITED,
 			},
 		}
 		applyDockFold(out, st, ui, sid)
@@ -359,15 +343,28 @@ func buildSessionDock(
 	return out
 }
 
+func popupDockMeta(sid string, ls *lists.Session, meta *v1.Session, agent v1.Agent) (detail, itemID string, isTrust bool, foldKey string) {
+	if detail = meta.GetStatusDetail(); detail == "" && ls != nil {
+		detail = ls.Pending.PopupPreview
+	}
+	itemID = detail
+	if itemID == "" {
+		itemID = "terminal-popup"
+	}
+	isTrust = agent == v1.Agent_AGENT_CLAUDE && detail == "trust folder"
+	foldKey = sid + "|popup|" + itemID
+	if isTrust {
+		foldKey += "|trust"
+	}
+	return detail, itemID, isTrust, foldKey
+}
+
 // SessionHasDraftContent reports whether sid currently has unsaved text, attachments, or pending picks.
 func SessionHasDraftContent(st *State, sid string) bool {
 	if st == nil || st.DraftViewFn == nil || sid == "" {
 		return false
 	}
-	d := st.DraftViewFn(&corev1.DraftScope{
-		Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION,
-		Id:   sid,
-	})
+	d := st.DraftViewFn(&corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: sid})
 	return d != nil && (strings.TrimSpace(d.Text) != "" || len(d.Items) > 0 || d.HasPendingPicks)
 }
 
@@ -376,23 +373,18 @@ func applyDockFold(out *corev1.SessionDockView, st *State, ui *SessionUIState, s
 		return
 	}
 	if ui != nil {
-		if chosen, ok := ui.DockChosen[out.FoldKey]; ok {
-			out.Folded = chosen
+		if folded, ok := ui.DockFolded[out.FoldKey]; ok {
+			out.Folded = folded
 			return
 		}
-		if arrived, ok := ui.DockFoldedOnArrival[out.FoldKey]; ok {
-			out.Folded = arrived
-			return
+		if ui.DockFolded == nil {
+			ui.DockFolded = make(map[string]bool)
 		}
+		out.Folded = SessionHasDraftContent(st, sid)
+		ui.DockFolded[out.FoldKey] = out.Folded
+		return
 	}
-	drafting := SessionHasDraftContent(st, sid)
-	if ui != nil {
-		if ui.DockFoldedOnArrival == nil {
-			ui.DockFoldedOnArrival = make(map[string]bool)
-		}
-		ui.DockFoldedOnArrival[out.FoldKey] = drafting
-	}
-	out.Folded = drafting
+	out.Folded = SessionHasDraftContent(st, sid)
 }
 
 // SessionDockFoldKey computes the active dock fold_key for sid without building the full view.
@@ -417,19 +409,8 @@ func SessionDockFoldKey(sid string, in world.SessionSnapshot, st *State) string 
 	if (meta == nil || meta.Status != v1.SessionStatus_SESSION_STATUS_BLOCKED) && (ls == nil || !ls.Pending.HasPopup) {
 		return ""
 	}
-	detail := meta.GetStatusDetail()
-	if detail == "" && ls != nil {
-		detail = ls.Pending.PopupPreview
-	}
-	itemID := detail
-	if itemID == "" {
-		itemID = "terminal-popup"
-	}
-	key := sid + "|popup|" + itemID
-	if sessionEffectiveAgent(ls, in.Session) == v1.Agent_AGENT_CLAUDE && detail == "trust folder" {
-		key += "|trust"
-	}
-	return key
+	_, _, _, fk := popupDockMeta(sid, ls, meta, sessionEffectiveAgent(ls, in.Session))
+	return fk
 }
 
 func dockCommandState(

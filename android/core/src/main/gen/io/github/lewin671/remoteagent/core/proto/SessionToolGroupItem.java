@@ -163,84 +163,6 @@ public  final class SessionToolGroupItem extends
     bitField0_ = (bitField0_ & ~0x00000001);
   }
 
-  public static final int COMMAND_COUNT_FIELD_NUMBER = 3;
-  private int commandCount_;
-  /**
-   * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-   * @return The commandCount.
-   */
-  @java.lang.Override
-  public int getCommandCount() {
-    return commandCount_;
-  }
-  /**
-   * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-   * @param value The commandCount to set.
-   */
-  private void setCommandCount(int value) {
-    
-    commandCount_ = value;
-  }
-  /**
-   * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-   */
-  private void clearCommandCount() {
-
-    commandCount_ = 0;
-  }
-
-  public static final int EDIT_COUNT_FIELD_NUMBER = 4;
-  private int editCount_;
-  /**
-   * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-   * @return The editCount.
-   */
-  @java.lang.Override
-  public int getEditCount() {
-    return editCount_;
-  }
-  /**
-   * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-   * @param value The editCount to set.
-   */
-  private void setEditCount(int value) {
-    
-    editCount_ = value;
-  }
-  /**
-   * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-   */
-  private void clearEditCount() {
-
-    editCount_ = 0;
-  }
-
-  public static final int OTHER_COUNT_FIELD_NUMBER = 5;
-  private int otherCount_;
-  /**
-   * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-   * @return The otherCount.
-   */
-  @java.lang.Override
-  public int getOtherCount() {
-    return otherCount_;
-  }
-  /**
-   * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-   * @param value The otherCount to set.
-   */
-  private void setOtherCount(int value) {
-    
-    otherCount_ = value;
-  }
-  /**
-   * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-   */
-  private void clearOtherCount() {
-
-    otherCount_ = 0;
-  }
-
   public static final int IMAGE_COUNT_FIELD_NUMBER = 6;
   private int imageCount_;
   /**
@@ -556,90 +478,6 @@ public  final class SessionToolGroupItem extends
     }
 
     /**
-     * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-     * @return The commandCount.
-     */
-    @java.lang.Override
-    public int getCommandCount() {
-      return instance.getCommandCount();
-    }
-    /**
-     * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-     * @param value The commandCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCommandCount(int value) {
-      copyOnWrite();
-      instance.setCommandCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 command_count = 3 [json_name = "commandCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCommandCount() {
-      copyOnWrite();
-      instance.clearCommandCount();
-      return this;
-    }
-
-    /**
-     * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-     * @return The editCount.
-     */
-    @java.lang.Override
-    public int getEditCount() {
-      return instance.getEditCount();
-    }
-    /**
-     * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-     * @param value The editCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEditCount(int value) {
-      copyOnWrite();
-      instance.setEditCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 edit_count = 4 [json_name = "editCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEditCount() {
-      copyOnWrite();
-      instance.clearEditCount();
-      return this;
-    }
-
-    /**
-     * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-     * @return The otherCount.
-     */
-    @java.lang.Override
-    public int getOtherCount() {
-      return instance.getOtherCount();
-    }
-    /**
-     * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-     * @param value The otherCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setOtherCount(int value) {
-      copyOnWrite();
-      instance.setOtherCount(value);
-      return this;
-    }
-    /**
-     * <code>int32 other_count = 5 [json_name = "otherCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearOtherCount() {
-      copyOnWrite();
-      instance.clearOtherCount();
-      return this;
-    }
-
-    /**
      * <code>int32 image_count = 6 [json_name = "imageCount"];</code>
      * @return The imageCount.
      */
@@ -733,15 +571,12 @@ public  final class SessionToolGroupItem extends
             "calls_",
             io.github.lewin671.remoteagent.core.proto.SessionToolCallItem.class,
             "summary_",
-            "commandCount_",
-            "editCount_",
-            "otherCount_",
             "imageCount_",
             "status_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\u0007\u0007\u0000\u0001\u0000\u0001\u001b\u0002\u1009" +
-              "\u0000\u0003\u0004\u0004\u0004\u0005\u0004\u0006\u0004\u0007\f";
+              "\u0000\u0004\u0000\u0001\u0001\u0007\u0004\u0000\u0001\u0000\u0001\u001b\u0002\u1009" +
+              "\u0000\u0006\u0004\u0007\f";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

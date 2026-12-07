@@ -1356,11 +1356,11 @@ func (c *Core) dispatchSessionUI(ctx *sync.StepContext, ev *corev1.SessionEvent)
 			return nil
 		}
 		ui := store.ensureUI(act.SessionId)
-		if ui.DockChosen == nil {
-			ui.DockChosen = make(map[string]bool)
+		if ui.DockFolded == nil {
+			ui.DockFolded = make(map[string]bool)
 		}
-		if prev, ok := ui.DockChosen[act.FoldKey]; !ok || prev != act.Folded {
-			ui.DockChosen[act.FoldKey] = act.Folded
+		if prev, ok := ui.DockFolded[act.FoldKey]; !ok || prev != act.Folded {
+			ui.DockFolded[act.FoldKey] = act.Folded
 			store.pendingDirty = true
 		}
 		return nil

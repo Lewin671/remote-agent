@@ -45,7 +45,6 @@ class ToolCommandTest {
             .setToolGroup(
                 io.github.lewin671.remoteagent.core.proto.SessionToolGroupItem.newBuilder()
                     .setSummary(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("运行了 2 条命令"))
-                    .setCommandCount(2)
                     .addAllCalls(calls),
             )
             .build()

@@ -53,7 +53,7 @@ struct PlanScreen: View {
                         .readableColumn()
                         .topLine()
                     }
-                } else if header?.absentKind == .missing {
+                } else if header?.absentStage == .missing {
                     PageNote(header?.absentTitle.rendered() ?? L10n.commonCannotFindThisSession())
                 } else {
                     PageNote(L10n.projectsReadingDirectory())

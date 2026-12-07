@@ -106,8 +106,6 @@ it("renders tool one-liners and a folded run without output", async () => {
     toolKind: ToolKind.COMMAND,
     title: "ls -la",
     status: SessionToolStatus.ERROR,
-    hasExitCode: true,
-    exitCode: 1,
     completedMetaText: create(TextSchema, { key: "tools.exit_code", args: [{ name: "code", value: { case: "strValue", value: "1" } }] }),
   });
   const grp = create(SessionToolGroupItemSchema, {
@@ -165,7 +163,6 @@ it("renders unconfirmed tool statusLabel from core instead of success", async ()
     toolKind: ToolKind.COMMAND,
     title: "false",
     status: SessionToolStatus.UNCONFIRMED,
-    unconfirmed: true,
     statusLabel: create(TextSchema, { key: "tools.status_unknown" }),
   });
   await mount(<ToolCallView item={unknown} />);
@@ -177,8 +174,6 @@ it("renders unconfirmed tool statusLabel from core instead of success", async ()
     toolKind: ToolKind.COMMAND,
     title: "go test",
     status: SessionToolStatus.UNCONFIRMED,
-    unconfirmed: true,
-    sinceMs: BigInt(Date.now() - 5_000),
     statusLabel: create(TextSchema, { key: "tools.waiting_sync" }),
   });
   await act(async () => root!.render(<ToolCallView item={waiting} />));
@@ -309,7 +304,6 @@ it("does not collapse while selecting, and expands full paths and running/backgr
     commandText: "sleep 20\necho done",
     runningPreview: create(TextSchema, { literal: "sleep 20" }),
     status: SessionToolStatus.RUNNING,
-    sinceMs: BigInt(Date.now()),
   });
   const bgCall = create(SessionToolCallItemSchema, {
     callId: "background",
@@ -347,14 +341,14 @@ it("only renders the command being toggled within shared row state", async () =>
 
 it("does not synchronously measure tool rerenders or disclosures", async () => {
   const bounds = vi.spyOn(Element.prototype, "getBoundingClientRect");
-  const call = create(SessionToolCallItemSchema, { callId: "one", toolKind: ToolKind.COMMAND, title: "preview", rawInput: "long command\n".repeat(40), status: SessionToolStatus.OK });
+  const call = create(SessionToolCallItemSchema, { callId: "one", toolKind: ToolKind.COMMAND, title: "preview", commandText: "long command\n".repeat(40), status: SessionToolStatus.OK });
   const call2 = create(SessionToolCallItemSchema, { ...call, callId: "two" });
   const grp = create(SessionToolGroupItemSchema, { summary: create(TextSchema, { literal: "运行了 2 条命令" }), calls: [call, call2], status: SessionToolStatus.OK });
   const running = create(SessionToolCallItemSchema, {
     callId: "run",
     toolKind: ToolKind.COMMAND,
     title: "exec",
-    rawInput: "sleep 20",
+    commandText: "sleep 20",
     status: SessionToolStatus.RUNNING,
     runningMetaText: create(TextSchema, { literal: "已运行 0:01" }),
   });

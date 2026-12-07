@@ -27,6 +27,14 @@ public enum SessionOpeningStage
    * <code>SESSION_OPENING_STAGE_SLOW = 3;</code>
    */
   SESSION_OPENING_STAGE_SLOW(3),
+  /**
+   * <code>SESSION_OPENING_STAGE_MISSING = 4;</code>
+   */
+  SESSION_OPENING_STAGE_MISSING(4),
+  /**
+   * <code>SESSION_OPENING_STAGE_LOOKUP_FAILED = 5;</code>
+   */
+  SESSION_OPENING_STAGE_LOOKUP_FAILED(5),
   UNRECOGNIZED(-1),
   ;
 
@@ -46,6 +54,14 @@ public enum SessionOpeningStage
    * <code>SESSION_OPENING_STAGE_SLOW = 3;</code>
    */
   public static final int SESSION_OPENING_STAGE_SLOW_VALUE = 3;
+  /**
+   * <code>SESSION_OPENING_STAGE_MISSING = 4;</code>
+   */
+  public static final int SESSION_OPENING_STAGE_MISSING_VALUE = 4;
+  /**
+   * <code>SESSION_OPENING_STAGE_LOOKUP_FAILED = 5;</code>
+   */
+  public static final int SESSION_OPENING_STAGE_LOOKUP_FAILED_VALUE = 5;
 
 
   @java.lang.Override
@@ -73,6 +89,8 @@ public enum SessionOpeningStage
       case 1: return SESSION_OPENING_STAGE_HIDDEN;
       case 2: return SESSION_OPENING_STAGE_PLACEHOLDER;
       case 3: return SESSION_OPENING_STAGE_SLOW;
+      case 4: return SESSION_OPENING_STAGE_MISSING;
+      case 5: return SESSION_OPENING_STAGE_LOOKUP_FAILED;
       default: return null;
     }
   }

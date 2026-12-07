@@ -1474,8 +1474,8 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		t.Fatalf("View seeded session: %v", err)
 	}
 	hdr := vm.GetSession().GetHeader()
-	if !hdr.GetFound() || hdr.GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_UNSPECIFIED || hdr.GetAbsentTitle() != nil {
-		t.Fatalf("expected Found=true, AbsentKind=UNSPECIFIED, AbsentTitle=nil immediately after CreateSession, got found=%v absent=%v title=%+v", hdr.GetFound(), hdr.GetAbsentKind(), hdr.GetAbsentTitle())
+	if !hdr.GetFound() || hdr.GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_UNSPECIFIED || hdr.GetAbsentTitle() != nil {
+		t.Fatalf("expected Found=true, AbsentStage=UNSPECIFIED, AbsentTitle=nil immediately after CreateSession, got found=%v absent=%v title=%+v", hdr.GetFound(), hdr.GetAbsentStage(), hdr.GetAbsentTitle())
 	}
 	if items := vm.GetSession().GetTimeline().GetItems(); len(items) != 0 {
 		t.Fatalf("expected empty timeline immediately after CreateSession, got %+v", items)
@@ -1491,8 +1491,8 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		&corev1.SessionScreenRequest{SessionId: "s-unknown"},
 		screens.NewSessionUIState(),
 	)
-	if loadingVM.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING {
-		t.Fatalf("expected AbsentKind=LOADING while LookingUp=true, got %v", loadingVM.GetHeader().GetAbsentKind())
+	if loadingVM.GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN {
+		t.Fatalf("expected AbsentStage=HIDDEN while LookingUp=true, got %v", loadingVM.GetHeader().GetAbsentStage())
 	}
 	if loadingVM.GetHeader().GetAbsentCanRetry() {
 		t.Fatalf("expected AbsentCanRetry=false during initial loading")
@@ -1511,7 +1511,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		&corev1.SessionScreenRequest{SessionId: "s-err"},
 		screens.NewSessionUIState(),
 	)
-	if lookupErrVM.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOOKUP_FAILED ||
+	if lookupErrVM.GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_LOOKUP_FAILED ||
 		!lookupErrVM.GetHeader().GetAbsentCanRetry() ||
 		lookupErrVM.GetHeader().GetAbsentTitle().GetLiteral() != "rpc timeout" {
 		t.Fatalf("expected LOOKUP_FAILED with rpc timeout & canRetry=true, got %+v", lookupErrVM.GetHeader())
@@ -1527,7 +1527,7 @@ func TestCreateSessionSeedsSessionBeforeStreamUpdatedAndLoadingHidesMissingText(
 		&corev1.SessionScreenRequest{SessionId: "s-gone"},
 		screens.NewSessionUIState(),
 	)
-	if notFoundVM.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING ||
+	if notFoundVM.GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_MISSING ||
 		notFoundVM.GetHeader().GetAbsentCanRetry() ||
 		notFoundVM.GetHeader().GetAbsentTitle().GetKey() != text.KeyCommonCannotFindThisSession {
 		t.Fatalf("expected MISSING with AbsentCanRetry=false, got %+v", notFoundVM.GetHeader())
@@ -1678,7 +1678,7 @@ func TestSessionRetryLoadAction(t *testing.T) {
 		t.Fatalf("View failed: %v", err)
 	}
 	vmFail := vmFailW.GetSession()
-	if vmFail.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOOKUP_FAILED ||
+	if vmFail.GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_LOOKUP_FAILED ||
 		!vmFail.GetHeader().GetAbsentCanRetry() ||
 		vmFail.GetHeader().GetAbsentTitle().GetLiteral() != "rpc unavailable" {
 		t.Fatalf("expected LOOKUP_FAILED with rpc unavailable, got %+v", vmFail.GetHeader())
@@ -1719,8 +1719,8 @@ func TestSessionRetryLoadAction(t *testing.T) {
 		t.Fatalf("View loading failed: %v", err)
 	}
 	vmLoading := vmLoadingW.GetSession()
-	if vmLoading.GetHeader().GetAbsentKind() != corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING {
-		t.Fatalf("expected AbsentKind=LOADING while retry lookup is in flight, got %v", vmLoading.GetHeader().GetAbsentKind())
+	if vmLoading.GetHeader().GetAbsentStage() != corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN {
+		t.Fatalf("expected AbsentStage=HIDDEN while retry lookup is in flight, got %v", vmLoading.GetHeader().GetAbsentStage())
 	}
 
 	// 4. Succeed lookup with a session that has lastSeq=5, complete cache read, fail initial GetEvents, then retry via SessionRetryLoadAction.

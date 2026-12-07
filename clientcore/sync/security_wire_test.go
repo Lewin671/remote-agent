@@ -1541,10 +1541,9 @@ func TestSessionByIDDecryptFailureIsRetryableNotMissing(t *testing.T) {
 	})
 
 	fetchOp := func(sid string) uint64 {
-		_, res := e.HandleEvent(&corev1.Event{
-			NowMs:  nowMs + 40,
-			Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_FetchSession{FetchSession: &corev1.FetchSessionAction{SessionId: sid}}}},
-		})
+		prev, ctx := e.BeginStep()
+		e.LookupSessionIfMissing(ctx, sid)
+		res := e.EndStep(prev, ctx)
 		for _, ef := range res.Effects {
 			if rpc := ef.GetTransport().GetRelayRpc(); rpc != nil && rpc.Method == corev1.RelayRpcMethod_RELAY_RPC_METHOD_LIST_REMOTE_SESSIONS {
 				return rpc.OpId

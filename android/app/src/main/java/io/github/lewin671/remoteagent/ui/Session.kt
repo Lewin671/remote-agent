@@ -82,7 +82,6 @@ import androidx.compose.ui.window.PopupProperties
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.draftScopeStorageKey
 import io.github.lewin671.remoteagent.core.proto.AttachmentDraftView
-import io.github.lewin671.remoteagent.core.proto.SessionAbsentKind
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
 import io.github.lewin671.remoteagent.core.proto.SessionDisplayStatus
 import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
@@ -145,37 +144,33 @@ fun SessionScreen(sid: String) {
     }
 
     if (!header.found) {
-        val stage = vm.timeline.openingStage
         Column(
             Modifier.fillMaxSize().background(p.paper).windowInsetsPadding(WindowInsets.safeDrawing).padding(24.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            when (header.absentKind) {
-                SessionAbsentKind.SESSION_ABSENT_KIND_MISSING,
-                SessionAbsentKind.SESSION_ABSENT_KIND_LOOKUP_FAILED -> {
+            when (header.absentStage) {
+                SessionOpeningStage.SESSION_OPENING_STAGE_MISSING,
+                SessionOpeningStage.SESSION_OPENING_STAGE_LOOKUP_FAILED -> {
                     Text(uiText(header.absentTitle), style = T.s17b, color = p.ink, textAlign = TextAlign.Center)
                     if (header.hasAbsentBody()) {
-                        Text(uiText(header.absentBody), style = T.s14, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                        Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
                     }
                     if (header.absentCanRetry) {
                         PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
                     }
                     TextLink(uiText(UiMessages.commonBack()), nav.back)
                 }
-                SessionAbsentKind.SESSION_ABSENT_KIND_LOADING -> when (stage) {
-                    SessionOpeningStage.SESSION_OPENING_STAGE_PLACEHOLDER -> {
-                        Spinner(p.ink2, size = 24.dp)
-                        if (header.hasAbsentBody()) {
-                            Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
-                        }
+                SessionOpeningStage.SESSION_OPENING_STAGE_PLACEHOLDER -> {
+                    Spinner(p.ink2, size = 24.dp)
+                    if (header.hasAbsentBody()) {
+                        Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
                     }
-                    SessionOpeningStage.SESSION_OPENING_STAGE_SLOW -> {
-                        Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center)
-                        PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
-                        TextLink(uiText(UiMessages.commonBack()), nav.back)
-                    }
-                    else -> Unit
+                }
+                SessionOpeningStage.SESSION_OPENING_STAGE_SLOW -> {
+                    Text(uiText(header.absentBody), style = T.s15, color = p.ink2, textAlign = TextAlign.Center)
+                    PillButton(uiText(UiMessages.commonRetry()), { remote.retrySessionLoad(sid) }, Modifier.padding(top = 16.dp), ButtonKind.INK)
+                    TextLink(uiText(UiMessages.commonBack()), nav.back)
                 }
                 else -> Unit
             }

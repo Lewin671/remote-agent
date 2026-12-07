@@ -63,7 +63,7 @@ func buildSessionActions(
 	}
 
 	out.CanInterrupt = onlineReady && !exited && runningTurn && !slotBlocked(out.Interrupt)
-	out.CanEnd = onlineReady && !exited && !slotBlocked(out.End)
+	canEnd := onlineReady && !exited && !slotBlocked(out.End)
 	machineDisplay := lists.MachineName(lm, "")
 	if machineDisplay != "" {
 		out.EndConfirmNote = text.Msg(text.KeySessionEndNote, text.Str("agent", caps.Name), text.Str("name", machineDisplay))
@@ -74,18 +74,18 @@ func buildSessionActions(
 	}
 
 	// Fork rules: Claude/Codex only, idle, no pending inputs, online.
-	out.CanFork = caps.Forks && onlineReady && !runningTurn && !hasPendingInputs
+	canFork := caps.Forks && onlineReady && !runningTurn && !hasPendingInputs
+	var forkBlockedReason *corev1.Text
 	if caps.Forks {
 		switch {
 		case !onlineReady:
-			out.ForkBlockedReason = text.Msg(text.KeySessionAndroidForkConnected)
+			forkBlockedReason = text.Msg(text.KeySessionAndroidForkConnected)
 		case runningTurn:
-			out.ForkBlockedReason = text.Msg(text.KeySessionForkAfterTurn)
+			forkBlockedReason = text.Msg(text.KeySessionForkAfterTurn)
 		case hasPendingInputs:
-			out.ForkBlockedReason = text.Msg(text.KeySessionForkAfterPending)
+			forkBlockedReason = text.Msg(text.KeySessionForkAfterPending)
 		}
 	}
-	out.ForkAction = buildSessionForkAction(caps.Forks, header.ComputerOnline, header.ComputerUnlinked, out.CanFork, out.ForkBlockedReason, out.Fork)
 
 	compactBusy := isCommandBusy(out.Compact)
 	out.CanCompact = header.Capabilities.SupportsCompact && onlineReady && !exited && !runningTurn && !slotBlocked(out.Compact) && !compactBusy
@@ -285,7 +285,7 @@ func buildSessionActions(
 	}
 
 	out.UsageEntry = buildSessionUsageEntry(st, lm, caps, header.Model)
-	out.MenuItems = buildSessionMenuItems(in.Found, header, out, canSwitchMode)
+	out.MenuItems = buildSessionMenuItems(in.Found, header, out, canSwitchMode, canEnd, caps.Forks, canFork, forkBlockedReason)
 	return out
 }
 
@@ -427,7 +427,13 @@ func SessionSimpleCommandAllowed(
 	}
 }
 
-func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions *corev1.SessionActionsView, canSwitchMode bool) []*corev1.SessionMenuItemView {
+func buildSessionMenuItems(
+	found bool,
+	header *corev1.SessionHeaderView,
+	actions *corev1.SessionActionsView,
+	canSwitchMode, canEnd, supportsFork, canFork bool,
+	forkBlockedReason *corev1.Text,
+) []*corev1.SessionMenuItemView {
 	if header == nil || actions == nil {
 		return nil
 	}
@@ -503,47 +509,8 @@ func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions
 			Enabled: !forking,
 		})
 	}
-	if fa := actions.ForkAction; fa != nil && fa.Visible {
-		switch {
-		case fa.Busy:
-			items = append(items, &corev1.SessionMenuItemView{
-				Kind:         corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK,
-				Group:        1,
-				Label:        fa.Label,
-				Enabled:      false,
-				Busy:         true,
-				KeepMenuOpen: true,
-			})
-		case fa.Abandons:
-			items = append(items, &corev1.SessionMenuItemView{
-				Kind:         corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_ABANDON_FORK,
-				Group:        1,
-				Label:        fa.Label,
-				NoteText:     fa.Note,
-				NoteError:    fa.NoteError,
-				Enabled:      fa.Enabled && !forking,
-				KeepMenuOpen: true,
-			})
-		default:
-			items = append(items, &corev1.SessionMenuItemView{
-				Kind:         corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK,
-				Group:        1,
-				Label:        fa.Label,
-				NoteText:     fa.Note,
-				NoteError:    fa.NoteError,
-				Enabled:      fa.Enabled && !forking,
-				KeepMenuOpen: fa.Enabled,
-			})
-			if fa.CanAbandon {
-				items = append(items, &corev1.SessionMenuItemView{
-					Kind:         corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_ABANDON_FORK,
-					Group:        1,
-					Label:        text.Msg(text.KeySessionAbandonFork),
-					Enabled:      !forking,
-					KeepMenuOpen: true,
-				})
-			}
-		}
+	if supportsFork && header.ComputerOnline && !header.ComputerUnlinked {
+		items = append(items, buildForkMenuItems(canFork, forking, forkBlockedReason, actions.Fork)...)
 	}
 	if header.Capabilities != nil {
 		supportsSched := header.Capabilities.SupportsSchedule
@@ -580,7 +547,7 @@ func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions
 	}
 
 	// Group 2: End session.
-	if actions.CanEnd {
+	if canEnd {
 		items = append(items, &corev1.SessionMenuItemView{
 			Kind:    corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_END_SESSION,
 			Group:   2,
@@ -592,46 +559,48 @@ func buildSessionMenuItems(found bool, header *corev1.SessionHeaderView, actions
 	return items
 }
 
-func buildSessionForkAction(
-	supportsFork, computerOnline, computerUnlinked, canFork bool,
-	blockedReason *corev1.Text,
-	cmd *corev1.SessionCommandState,
-) *corev1.SessionForkActionView {
-	visible := supportsFork && computerOnline && !computerUnlinked
-	out := &corev1.SessionForkActionView{
-		Visible: visible,
-	}
-	if !supportsFork {
-		return out
-	}
+func buildForkMenuItems(canFork, forking bool, blockedReason *corev1.Text, cmd *corev1.SessionCommandState) []*corev1.SessionMenuItemView {
 	switch {
 	case cmd != nil && cmd.Busy:
-		out.Busy = true
-		out.Label = text.Msg(text.KeySessionForking)
+		return []*corev1.SessionMenuItemView{{
+			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
+			Label: text.Msg(text.KeySessionForking), Busy: true, KeepMenuOpen: true,
+		}}
 	case !canFork && blockedReason != nil:
-		out.Label = text.Msg(text.KeySessionFork)
-		out.Note = blockedReason
+		return []*corev1.SessionMenuItemView{{
+			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
+			Label: text.Msg(text.KeySessionFork), NoteText: blockedReason,
+		}}
 	case cmd != nil && cmd.Expired:
-		out.Enabled = true
-		out.Abandons = true
-		out.NoteError = true
-		out.Label = text.Msg(text.KeySessionAbandonFork)
-		out.Note = text.Msg(text.KeySessionForkExpired)
+		return []*corev1.SessionMenuItemView{{
+			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_ABANDON_FORK, Group: 1,
+			Label: text.Msg(text.KeySessionAbandonFork), NoteText: text.Msg(text.KeySessionForkExpired),
+			NoteError: true, Enabled: !forking, KeepMenuOpen: true,
+		}}
 	case cmd != nil && (cmd.Frozen || cmd.Status == corev1.SessionCommandStatus_SESSION_COMMAND_STATUS_UNKNOWN):
-		out.Enabled = canFork
-		out.CanAbandon = cmd.CanAbandon
-		out.NoteError = true
-		out.Label = text.Msg(text.KeySessionFork)
-		out.Note = text.Msg(text.KeySessionForkUnknown)
-	default:
-		out.Enabled = canFork
-		out.Label = text.Msg(text.KeySessionFork)
-		if cmd != nil && cmd.ErrorText != nil {
-			out.NoteError = true
-			out.Note = text.Msg(text.KeySessionForkFailed, text.ArgText("reason", cmd.ErrorText))
+		out := []*corev1.SessionMenuItemView{{
+			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
+			Label: text.Msg(text.KeySessionFork), NoteText: text.Msg(text.KeySessionForkUnknown),
+			NoteError: true, Enabled: canFork && !forking, KeepMenuOpen: canFork,
+		}}
+		if cmd.CanAbandon {
+			out = append(out, &corev1.SessionMenuItemView{
+				Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_ABANDON_FORK, Group: 1,
+				Label: text.Msg(text.KeySessionAbandonFork), Enabled: !forking, KeepMenuOpen: true,
+			})
 		}
+		return out
+	default:
+		item := &corev1.SessionMenuItemView{
+			Kind: corev1.SessionMenuItemKind_SESSION_MENU_ITEM_KIND_FORK, Group: 1,
+			Label: text.Msg(text.KeySessionFork), Enabled: canFork && !forking, KeepMenuOpen: canFork,
+		}
+		if cmd != nil && cmd.ErrorText != nil {
+			item.NoteError = true
+			item.NoteText = text.Msg(text.KeySessionForkFailed, text.ArgText("reason", cmd.ErrorText))
+		}
+		return []*corev1.SessionMenuItemView{item}
 	}
-	return out
 }
 
 func isAgentSourceUnavailable(snap *v1.UsageStatsResponse, agent v1.Agent) bool {
@@ -689,22 +658,21 @@ func buildSessionUsageEntry(st *State, lm *lists.Machine, caps lists.AgentCapabi
 		return entry
 	}
 	if isAgentSourceUnavailable(snap, caps.Agent) {
-		entry.SourceUnavailable = true
 		entry.Subtitle = text.Msg(text.KeySessionUsageEntryUnavailable, text.Str("agent", caps.Name))
 		return entry
 	}
+	fallbackThirtyDays := false
 	matched := matchSessionUsageSeries(snap, caps.Agent, model)
 	if matched == nil && !loading {
 		snap30, cachedOff30, cachedAt30, loading30 := lookupUsageSnapshot(st, lm.ID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS, 0, 0, online)
 		if isAgentSourceUnavailable(snap30, caps.Agent) {
-			entry.SourceUnavailable = true
 			entry.Subtitle = text.Msg(text.KeySessionUsageEntryUnavailable, text.Str("agent", caps.Name))
 			return entry
 		}
 		if m30 := matchSessionUsageSeries(snap30, caps.Agent, model); m30 != nil {
 			matched = m30
 			snap = snap30
-			entry.FallbackThirtyDays = true
+			fallbackThirtyDays = true
 			cachedOffline = cachedOff30
 			cachedAt = cachedAt30
 		}
@@ -730,51 +698,44 @@ func buildSessionUsageEntry(st *State, lm *lists.Machine, caps lists.AgentCapabi
 		return entry
 	}
 
-	entry.HasData = true
-	entry.Backfilling = snap != nil && snap.Backfilling
-	entry.TotalTokens = usage.TotalTokens(matched.Current)
-	entry.ValueText = usage.FormatTokensText(entry.TotalTokens, st.UILocale)
-	entry.HasCacheHit = matched.Current.HasCacheHitRate
-	entry.CacheHitRate = matched.Current.CacheHitRate
+	entry.ValueText = usage.FormatTokensText(usage.TotalTokens(matched.Current), st.UILocale)
 
+	var hasSpeed, fewSpeedSamples bool
+	var speedP50 float64
+	var speedCount uint64
 	if matched.Current.Recent10SpeedCount > 0 {
-		entry.HasSpeed = true
-		entry.Recent10SpeedP50 = matched.Current.Recent10SpeedP50
-		entry.Recent10SpeedCount = matched.Current.Recent10SpeedCount
-		entry.FewSpeedSamples = matched.Current.Recent10SpeedCount < usage.MinTrendRequests
+		hasSpeed = true
+		speedP50 = matched.Current.Recent10SpeedP50
+		speedCount = matched.Current.Recent10SpeedCount
+		fewSpeedSamples = speedCount < usage.MinTrendRequests
 	} else if matched.Current.HasSpeed {
-		entry.HasSpeed = true
-		entry.Recent10SpeedP50 = matched.Current.SpeedP50
-		entry.Recent10SpeedCount = matched.Current.SpeedRequestCount
-		entry.FewSpeedSamples = matched.Current.SpeedRequestCount < usage.MinTrendRequests
+		hasSpeed = true
+		speedP50 = matched.Current.SpeedP50
+		speedCount = matched.Current.SpeedRequestCount
+		fewSpeedSamples = speedCount < usage.MinTrendRequests
 	}
 
 	if cachedOffline && cachedAt > 0 {
 		entry.Subtitle = text.Msg(text.KeySessionUsageEntryOfflineCached, text.ArgTimestamp("time", cachedAt, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME))
 	} else {
-		var winLabel *corev1.Text
-		if entry.FallbackThirtyDays {
+		winLabel := text.Msg(text.KeyUsageEntryLast7D)
+		if fallbackThirtyDays {
 			winLabel = text.Msg(text.KeyUsageEntryLast30D)
-		} else {
-			winLabel = text.Msg(text.KeyUsageEntryLast7D)
 		}
-		var detailParts []*corev1.Text
-		detailParts = append(detailParts, winLabel)
-		if entry.HasCacheHit {
-			detailParts = append(detailParts, text.Msg(text.KeyUsageEntryCachePct, text.Str("pct", usage.FormatCacheHit(entry.CacheHitRate))))
+		detailParts := []*corev1.Text{winLabel}
+		if matched.Current.HasCacheHitRate {
+			detailParts = append(detailParts, text.Msg(text.KeyUsageEntryCachePct, text.Str("pct", usage.FormatCacheHit(matched.Current.CacheHitRate))))
 		}
-		if entry.HasSpeed {
-			speedPart := text.JoinLiteral(" ", text.Plain(usage.FormatSpeedValue(entry.Recent10SpeedP50)), text.Msg(text.KeyUsageKpiUnitToks))
-			detailParts = append(detailParts, speedPart)
+		if hasSpeed {
+			detailParts = append(detailParts, text.JoinLiteral(" ", text.Plain(usage.FormatSpeedValue(speedP50)), text.Msg(text.KeyUsageKpiUnitToks)))
 			joined := text.JoinLiteral(" · ", detailParts...)
-			if entry.FewSpeedSamples {
-				entry.Subtitle = text.Msg(text.KeyUsageEntryFewSamples, text.ArgText("detail", joined), text.Int("count", int64(entry.Recent10SpeedCount)))
+			if fewSpeedSamples {
+				entry.Subtitle = text.Msg(text.KeyUsageEntryFewSamples, text.ArgText("detail", joined), text.Int("count", int64(speedCount)))
 			} else {
 				entry.Subtitle = joined
 			}
 		} else {
-			joined := text.JoinLiteral(" · ", detailParts...)
-			entry.Subtitle = text.Msg(text.KeyUsageEntryNoSpeed, text.ArgText("detail", joined))
+			entry.Subtitle = text.Msg(text.KeyUsageEntryNoSpeed, text.ArgText("detail", text.JoinLiteral(" · ", detailParts...)))
 		}
 	}
 	return entry

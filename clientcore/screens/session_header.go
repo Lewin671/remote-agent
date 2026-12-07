@@ -21,15 +21,13 @@ func buildSessionHeader(
 	hasModels bool,
 ) *corev1.SessionHeaderView {
 	out := &corev1.SessionHeaderView{
-		Found:                 in.Found,
-		SessionsListed:        in.SessionsListed,
-		LiveLoaded:            in.LiveLoaded,
-		ConnState:             mapSessionConnState(in.Conn),
-		Agent:                 caps.Agent,
-		AgentName:             caps.Name,
-		ClientProtocolVersion: in.ProtocolVersion,
-		TerminalReady:         in.TerminalReady,
-		TerminalWaiting:       in.TerminalWaiting,
+		Found:           in.Found,
+		LiveLoaded:      in.LiveLoaded,
+		ConnState:       mapSessionConnState(in.Conn),
+		Agent:           caps.Agent,
+		AgentName:       caps.Name,
+		TerminalReady:   in.TerminalReady,
+		TerminalWaiting: in.TerminalWaiting,
 	}
 	if !in.Found && in.DisconnectedAtMs > 0 {
 		out.FrozenAtMs = in.DisconnectedAtMs
@@ -39,16 +37,16 @@ func buildSessionHeader(
 		lookupFailed := in.LookupFailed && !in.LookingUp
 		lookupErrTxt := ReasonText(in.LookupError)
 		if lookupFailed && lookupErrTxt != nil {
-			out.AbsentKind = corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOOKUP_FAILED
+			out.AbsentStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_LOOKUP_FAILED
 			out.AbsentTitle = lookupErrTxt
 			out.AbsentCanRetry = true
 			out.StatusText = lookupErrTxt
 		} else if (in.SessionsListed && !in.LookingUp) || lookupFailed {
-			out.AbsentKind = corev1.SessionAbsentKind_SESSION_ABSENT_KIND_MISSING
+			out.AbsentStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_MISSING
 			out.AbsentTitle = text.Msg(text.KeyCommonCannotFindThisSession)
 			out.AbsentBody = text.Msg(text.KeyErrorsItMayHaveBeenDeletedOrBelongToA)
 		} else {
-			out.AbsentKind = corev1.SessionAbsentKind_SESSION_ABSENT_KIND_LOADING
+			out.AbsentStage = corev1.SessionOpeningStage_SESSION_OPENING_STAGE_HIDDEN
 			out.StatusText = text.Msg(text.KeyCommonLoading)
 		}
 		out.Title = text.Msg(text.KeySessionTitle)
@@ -139,7 +137,6 @@ func buildSessionHeader(
 	out.Model = model
 	out.Effort = effort
 	out.StandardContext = stdCtx
-	out.ModelUnknown = model == ""
 	var modelSlice []*v1.ModelInfo
 	if modelsResp != nil {
 		modelSlice = modelsResp.Models
@@ -180,13 +177,13 @@ func buildSessionHeader(
 	}
 
 	out.MachineId = machineID
+	var offlineSinceMs int64
 	if lm != nil {
 		out.ComputerName = text.Plain(lists.MachineName(lm, machineID))
 		out.ComputerOnline = lists.MachineReachable(lm) || (st.DisplayGrace && lm.Online)
 		if !out.ComputerOnline && !reachabilityUnknown {
-			out.OfflineSinceMs = lm.LastSeenMs
+			offlineSinceMs = lm.LastSeenMs
 		}
-		out.DaemonProtocolVersion = lists.MachineProtocolVersion(lm)
 	} else {
 		out.ComputerName = text.Msg(text.KeyCommonUnknownComputer)
 	}
@@ -200,8 +197,8 @@ func buildSessionHeader(
 	}
 	out.ComputerUnlinked = unlinked
 	if !out.ComputerOnline {
-		if out.OfflineSinceMs > 0 {
-			out.FrozenAtMs = out.OfflineSinceMs
+		if offlineSinceMs > 0 {
+			out.FrozenAtMs = offlineSinceMs
 		} else if in.DisconnectedAtMs > 0 {
 			out.FrozenAtMs = in.DisconnectedAtMs
 		} else if st != nil && st.DisconnectedAtMs > 0 {
@@ -237,13 +234,6 @@ func buildSessionHeader(
 				out.ForkedFromTitle = text.Plain(title)
 			}
 		}
-	}
-	if ls != nil {
-		out.ScheduledTitle = ls.ScheduleName
-	}
-	if in.Projection != nil {
-		out.IdleClosed = in.Projection.IdleClosed
-		out.ScheduledClosed = in.Projection.ScheduledClosed
 	}
 
 	// Static + live capabilities on this computer and session.

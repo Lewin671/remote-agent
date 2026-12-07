@@ -421,7 +421,7 @@ func TestUsageScreenFetchCacheWriteAndSessionEntry(t *testing.T) {
 		t.Fatalf("View(Session): %v", err)
 	}
 	ue := sessVM.GetSession().GetActions().GetUsageEntry()
-	if ue == nil || !ue.GetVisible() || !ue.GetSupported() || !ue.GetHasData() || ue.GetTotalTokens() != 1_280_000 || !ue.GetFewSpeedSamples() {
+	if ue == nil || !ue.GetVisible() || !ue.GetSupported() || ue.GetValueText().GetLiteral() != "128万" || ue.GetSubtitle().GetKey() != "usage.entry_few_samples" {
 		t.Fatalf("unexpected Session UsageEntry: %+v", ue)
 	}
 }
@@ -629,11 +629,8 @@ func TestAntigravityUsageWithoutSpeedInUsageMachineAndSession(t *testing.T) {
 		t.Fatalf("View(Session): %v", err)
 	}
 	ue := sessVM.GetSession().GetActions().GetUsageEntry()
-	if ue == nil || ue.GetSourceUnavailable() || !ue.GetHasData() || ue.GetTotalTokens() != 110_000 || !ue.GetHasCacheHit() || ue.GetHasSpeed() {
-		t.Fatalf("unexpected Antigravity Session UsageEntry: %+v", ue)
-	}
-	if ue.GetValueText().GetLiteral() != "11万" || ue.GetSubtitle().GetKey() != "usage.entry_no_speed" {
-		t.Fatalf("unexpected formatted Session UsageEntry: val=%+v sub=%+v", ue.GetValueText(), ue.GetSubtitle())
+	if ue == nil || !ue.GetVisible() || !ue.GetSupported() || ue.GetValueText().GetLiteral() != "11万" || ue.GetSubtitle().GetKey() != "usage.entry_no_speed" {
+		t.Fatalf("unexpected formatted Session UsageEntry: %+v", ue)
 	}
 
 	// Sending the default locale "zh-CN" on startup is a no-op (no redundant RenderEffect).
