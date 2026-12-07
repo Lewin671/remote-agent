@@ -120,58 +120,59 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             sleep: { _ in },
             onNavigate: { eff in navRecorder.record(eff) }
         )
-        await host.setDemoCommandResponder { eff, cmd in
-            if case .createSession(let req)? = cmd.kind {
-                createdRequests.append(req)
-                return .respond(CoreHost.demoExecutedOutcome(for: eff) {
-                    $0.createSession = .with { $0.session.id = "sess-created" }
-                })
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            await host.setDemoCommandResponder { eff, cmd in
+                if case .createSession(let req)? = cmd.kind {
+                    createdRequests.append(req)
+                    return .respond(CoreHost.demoExecutedOutcome(for: eff) {
+                        $0.createSession = .with { $0.session.id = "sess-created" }
+                    })
+                }
+                return nil
             }
-            return nil
-        }
 
-        await host.seedDemo(world: makeHomeProjectDemoWorld())
-        await host.showHome()
+            await host.seedDemo(world: makeHomeProjectDemoWorld())
+            await host.showHome()
 
-        try await waitForObservation(label: "home populated") {
-            screens.home.canStart && screens.home.running.count == 1 && screens.home.scopeMenu.count >= 2
-        }
+            try await waitForObservation(label: "home populated") {
+                screens.home.canStart && screens.home.running.count == 1 && screens.home.scopeMenu.count >= 2
+            }
 
-        await host.dispatch(PBCoreEvent.with { $0.navigation.homeSetScope.scopeKey = "/Users/me/Code/foo" })
-        let expectedToken = "project:" + hmacSha256(key: key, Data("/Users/me/Code/foo".utf8)).hex
-        try await waitForObservation(label: "homeScopeToken saved") {
-            screens.home.scopeKey == "/Users/me/Code/foo"
-                && defaults.string(forKey: AccountDefaults.key("homeScopeToken")) == expectedToken
-        }
-        #expect(screens.home.scopeKey == "/Users/me/Code/foo")
+            await host.dispatch(PBCoreEvent.with { $0.navigation.homeSetScope.scopeKey = "/Users/me/Code/foo" })
+            let expectedToken = "project:" + hmacSha256(key: key, Data("/Users/me/Code/foo".utf8)).hex
+            try await waitForObservation(label: "homeScopeToken saved") {
+                screens.home.scopeKey == "/Users/me/Code/foo"
+                    && defaults.string(forKey: AccountDefaults.key("homeScopeToken")) == expectedToken
+            }
+            #expect(screens.home.scopeKey == "/Users/me/Code/foo")
 
-        await host.setManageActive(true)
-        await host.dispatch(PBCoreEvent.with { $0.navigation.projectTogglePin.projectKey = "/Users/me/Code/foo" })
-        try await waitForObservation(label: "project pinned in ManageProjectsViewModel") {
-            screens.manageProjects.listing.pinned.contains { $0.key == "/Users/me/Code/foo" }
-        }
+            await host.setManageActive(true)
+            await host.dispatch(PBCoreEvent.with { $0.navigation.projectTogglePin.projectKey = "/Users/me/Code/foo" })
+            try await waitForObservation(label: "project pinned in ManageProjectsViewModel") {
+                screens.manageProjects.listing.pinned.contains { $0.key == "/Users/me/Code/foo" }
+            }
 
-        await host.showNewSession(projectKey: "/Users/me/Code/foo")
-        try await waitForObservation(label: "newSession models loaded") { !screens.newSession.modelPanel.models.isEmpty }
-        #expect(screens.newSession.modelPanel.models.first?.slug == "gpt-5")
+            await host.showNewSession(projectKey: "/Users/me/Code/foo")
+            try await waitForObservation(label: "newSession models loaded") { !screens.newSession.modelPanel.models.isEmpty }
+            #expect(screens.newSession.modelPanel.models.first?.slug == "gpt-5")
 
-        await host.setDraftText(scope: .newSession("/Users/me/Code/foo"), text: "Run checks")
-        try await waitForObservation(label: "draft ready to send") {
-            screens.newSession.draft.text == "Run checks"
-                && screens.newSession.draft.canSend
-                && !screens.newSession.draft.restoring
+            await host.setDraftText(scope: .newSession("/Users/me/Code/foo"), text: "Run checks")
+            try await waitForObservation(label: "draft ready to send") {
+                screens.newSession.draft.text == "Run checks"
+                    && screens.newSession.draft.canSend
+                    && !screens.newSession.draft.restoring
+            }
+            await host.submitNewSession(
+                projectKey: "/Users/me/Code/foo",
+                autoModeSupported: false
+            )
+            try await createdRequests.waitFor("createSession request") { requests in
+                requests.contains { $0.prompt == "Run checks" && $0.cwd == "/Users/me/Code/foo" }
+            }
+            try await navRecorder.waitFor(label: "navigate to sess-created") { nav in
+                nav.contains { $0.route == .session && $0.sessionID == "sess-created" }
+            }
         }
-        await host.submitNewSession(
-            projectKey: "/Users/me/Code/foo",
-            autoModeSupported: false
-        )
-        try await createdRequests.waitFor("createSession request") { requests in
-            requests.contains { $0.prompt == "Run checks" && $0.cwd == "/Users/me/Code/foo" }
-        }
-        try await navRecorder.waitFor(label: "navigate to sess-created") { nav in
-            nav.contains { $0.route == .session && $0.sessionID == "sess-created" }
-        }
-        await host.closeAsync()
     }
 
     @Test func coreHostSmokeLifecycleConnectListsDisconnectAndReconnectCatchUp() async throws {
@@ -198,65 +199,68 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
             sleep: { _ in }
         )
 
-        await host.seedDemo(world: makeHomeProjectDemoWorld())
-        await host.showHome()
-        try await waitForObservation(label: "connected and s1 listed") {
-            screens.connection.state == .connected
-                && screens.connection.connected
-                && screens.home.running.contains { $0.sessionID == "s1" }
-        }
-
-        // Disconnect (streamClosed) -> state reflects offline/reconnecting.
-        await host.dispatch(PBCoreEvent.with {
-            $0.security.seedDemoWorld = .with { $0.holdConnecting = true }
-        })
-        await host.dispatch(PBCoreEvent.with {
-            $0.transport.streamClosed = .with {
-                $0.legID = 0
-                $0.reason = .disconnected
-                $0.diagnosticDetail = "server restarting"
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            await host.seedDemo(world: makeHomeProjectDemoWorld())
+            await host.showHome()
+            try await waitForObservation(label: "connected and s1 listed") {
+                screens.connection.state == .connected
+                    && screens.connection.connected
+                    && screens.home.running.contains { $0.sessionID == "s1" }
             }
-        })
-        try await waitForObservation(label: "disconnected") {
-            screens.connection.state != .connected && !screens.connection.connected
-        }
 
-        // Reconnect -> catch-up delivers newly added session s3.
-        let s3Meta = try PBSession.with {
-            $0.id = "s3"
-            $0.cwd = "/Users/me/Code/foo"
-            $0.title = "Catch-up task"
-            $0.agent = .claude
-            $0.status = .idle
-            $0.createdAt = .with { $0.seconds = 1_790_990_000 }
-        }.serializedData()
-        await host.dispatch(PBCoreEvent.with {
-            $0.security.seedDemoWorld = .with {
-                $0.holdConnecting = false
-                $0.sessions = [
-                    .with {
-                        $0.sessionID = "s3"
-                        $0.machineID = "mac"
-                        $0.updatedMs = 1_791_000_001_000
-                        $0.rawMeta = s3Meta
-                    }
-                ]
+            // Disconnect (streamClosed) -> state reflects offline/reconnecting.
+            await host.dispatch(PBCoreEvent.with {
+                $0.security.seedDemoWorld = .with { $0.holdConnecting = true }
+            })
+            await host.dispatch(PBCoreEvent.with {
+                $0.transport.streamClosed = .with {
+                    $0.legID = 0
+                    $0.reason = .disconnected
+                    $0.diagnosticDetail = "server restarting"
+                }
+            })
+            try await waitForObservation(label: "disconnected") {
+                screens.connection.state != .connected && !screens.connection.connected
             }
-        })
-        await host.dispatch(PBCoreEvent.with {
-            $0.lifecycle.syncLifecycle = .with { $0.kind = .reconnectNow }
-        })
-        try await waitForObservation(label: "reconnected and s3 caught up") {
-            screens.connection.state == .connected
-                && screens.home.running.contains { $0.sessionID == "s3" }
-        }
 
-        await host.closeAsync()
+            // Reconnect -> catch-up delivers newly added session s3.
+            let s3Meta = try PBSession.with {
+                $0.id = "s3"
+                $0.cwd = "/Users/me/Code/foo"
+                $0.title = "Catch-up task"
+                $0.agent = .claude
+                $0.status = .idle
+                $0.createdAt = .with { $0.seconds = 1_790_990_000 }
+            }.serializedData()
+            await host.dispatch(PBCoreEvent.with {
+                $0.security.seedDemoWorld = .with {
+                    $0.holdConnecting = false
+                    $0.sessions = [
+                        .with {
+                            $0.sessionID = "s3"
+                            $0.machineID = "mac"
+                            $0.updatedMs = 1_791_000_001_000
+                            $0.rawMeta = s3Meta
+                        }
+                    ]
+                }
+            })
+            await host.dispatch(PBCoreEvent.with {
+                $0.lifecycle.syncLifecycle = .with { $0.kind = .reconnectNow }
+            })
+            try await waitForObservation(label: "reconnected and s3 caught up") {
+                screens.connection.state == .connected
+                    && screens.home.running.contains { $0.sessionID == "s3" }
+            }
+        }
     }
 
     @Test func goldenViewModelsRenderHomeProjectManageAndNewSessionCleanly() {
         let context = AccountContext(account: Demo.account, remote: Demo.remote())
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "home-golden-" + UUID().uuidString)!)
+        let suiteName = "home-golden-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let nav = Navigator()
 
@@ -339,37 +343,41 @@ private func makeHomeProjectDemoWorld(nowMs: Int64 = 1_791_000_000_100) -> DemoW
     }
 
     @Test func concurrentDirPickersStayIsolatedByPickerKey() async throws {
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-dirpicker-\(UUID())")!)
+        let suiteName = "ra-dirpicker-\(UUID())"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let remote = Demo.remote()
         let initial = Demo.world(.everyday)
         model.setForeground(true)
         model.showDemo(account: Demo.account, remote: remote, world: initial)
-        defer { model.closeSyncForTest() }
-        let host = try #require(model.context?.coreHost)
-        let core = try #require(model.context?.core)
-        try await waitForObservation(label: "demo home hydrated") { !core.home.headline.title.rendered().isEmpty }
-        let t1 = await host.acquireDirPicker(key: "manage")
-        let t2 = await host.acquireDirPicker(key: "schedule-form")
-        await host.dispatch(PBCoreEvent.with {
-            $0.navigation.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Code"; $0.pickerKey = "manage" }
-        })
-        await host.dispatch(PBCoreEvent.with {
-            $0.navigation.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Docs"; $0.pickerKey = "schedule-form" }
-        })
-        try await waitForObservation(label: "concurrent dirPickers hydrated") {
-            !(core.dirPickers["manage"]?.currentPath ?? "").isEmpty
-                && !(core.dirPickers["schedule-form"]?.currentPath ?? "").isEmpty
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let host = try #require(model.context?.coreHost)
+            let core = try #require(model.context?.core)
+            try await waitForObservation(label: "demo home hydrated") { !core.home.headline.title.rendered().isEmpty }
+            let t1 = await host.acquireDirPicker(key: "manage")
+            let t2 = await host.acquireDirPicker(key: "schedule-form")
+            await host.dispatch(PBCoreEvent.with {
+                $0.navigation.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Code"; $0.pickerKey = "manage" }
+            })
+            await host.dispatch(PBCoreEvent.with {
+                $0.navigation.projectOpenDirPicker = .with { $0.machineID = "mac"; $0.path = "/Users/me/Docs"; $0.pickerKey = "schedule-form" }
+            })
+            try await waitForObservation(label: "concurrent dirPickers hydrated") {
+                !(core.dirPickers["manage"]?.currentPath ?? "").isEmpty
+                    && !(core.dirPickers["schedule-form"]?.currentPath ?? "").isEmpty
+            }
+            #expect(core.dirPickers["manage"]?.pickerKey == "manage")
+            #expect(core.dirPickers["schedule-form"]?.pickerKey == "schedule-form")
+            #expect(core.dirPickers["manage"]?.currentPath != core.dirPickers["schedule-form"]?.currentPath)
+            await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = "manage" } })
+            await host.releaseDirPicker(t1)
+            #expect(core.dirPickers["manage"] == nil)
+            #expect(core.dirPickers["schedule-form"]?.currentPath == "/Users/me/Docs")
+            await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = "schedule-form" } })
+            await host.releaseDirPicker(t2)
         }
-        #expect(core.dirPickers["manage"]?.pickerKey == "manage")
-        #expect(core.dirPickers["schedule-form"]?.pickerKey == "schedule-form")
-        #expect(core.dirPickers["manage"]?.currentPath != core.dirPickers["schedule-form"]?.currentPath)
-        await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = "manage" } })
-        await host.releaseDirPicker(t1)
-        #expect(core.dirPickers["manage"] == nil)
-        #expect(core.dirPickers["schedule-form"]?.currentPath == "/Users/me/Docs")
-        await host.dispatch(PBCoreEvent.with { $0.navigation.projectCloseDirPicker = .with { $0.pickerKey = "schedule-form" } })
-        await host.releaseDirPicker(t2)
     }
 
     @Test func scopeDefaultsStoresUsageCacheAsOpaqueBytes() {

@@ -795,7 +795,7 @@ final class AppModel {
             throw LoadTimeoutError.timedOut
         }
 
-        func closeSyncForTest() {
+        func closeAsyncForTest() async {
             generation += 1
             closeTerminals()
             let leavingContext = context
@@ -805,9 +805,17 @@ final class AppModel {
             let host = _coreHost
             _coreHost = nil
             clientInitDispatched = false
-            leavingContext?.coreHost.close()
-            host?.close()
-            if let leavingRemote { ImageCenter.remove(leavingRemote); SharedFileCenter.remove(leavingRemote) }
+            if let leavingHost = leavingContext?.coreHost {
+                await leavingHost.closeAsync()
+            }
+            if let host, host !== leavingContext?.coreHost {
+                await host.closeAsync()
+            }
+            if let leavingRemote {
+                await leavingRemote.closeAsync()
+                ImageCenter.remove(leavingRemote)
+                SharedFileCenter.remove(leavingRemote)
+            }
             try? cache?.close()
             cache = nil
         }

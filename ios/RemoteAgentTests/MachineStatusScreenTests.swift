@@ -26,54 +26,65 @@ import Testing
     }
 
     @Test func demoMachineSettingsPopulatesRings() async throws {
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-rings-\(UUID())")!)
+        let suite = "ra-rings-\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let remote = Demo.remote()
         let initial = Demo.world(.everyday)
         model.setForeground(true)
         model.showDemo(account: Demo.account, remote: remote, world: initial)
-        defer { model.closeSyncForTest() }
-        let host = try #require(model.context?.coreHost)
-        let screens = try #require(model.context?.core)
-        try await awaitObservable("demo home seeded") {
-            !screens.home.attention.isEmpty || !screens.home.running.isEmpty || !screens.home.endedGroups.isEmpty
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let host = try #require(model.context?.coreHost)
+            let screens = try #require(model.context?.core)
+            try await awaitObservable("demo home seeded") {
+                !screens.home.attention.isEmpty || !screens.home.running.isEmpty || !screens.home.endedGroups.isEmpty
+            }
+            await host.openMachineSettings(machineID: "mac")
+            try await awaitObservable("machineSettings found") { screens.machineSettings.found }
+            let token = await host.acquireMachineStatusWatch("mac", mode: .overview)
+            try await awaitObservable("status rings populated") {
+                let text = screens.machineSettings.statusRings.first?.valueText.rendered() ?? ""
+                return !text.isEmpty && text != "—"
+            }
+            let ms = screens.machineSettings
+            let labelsZh = ms.statusRings.map { $0.a11YLabel.rendered(locale: "zh-CN") }
+            await host.releaseMachineStatusWatch(token)
+            #expect(ms.found && ms.showStatusEntry)
+            #expect(labelsZh == ["CPU，23%", "内存，70%", "磁盘可用，42 GB"])
         }
-        await host.openMachineSettings(machineID: "mac")
-        try await awaitObservable("machineSettings found") { screens.machineSettings.found }
-        let token = await host.acquireMachineStatusWatch("mac", mode: .overview)
-        try await awaitObservable("status rings populated") {
-            let text = screens.machineSettings.statusRings.first?.valueText.rendered() ?? ""
-            return !text.isEmpty && text != "—"
-        }
-        let ms = screens.machineSettings
-        let labelsZh = ms.statusRings.map { $0.a11YLabel.rendered(locale: "zh-CN") }
-        await host.releaseMachineStatusWatch(token)
-        #expect(ms.found && ms.showStatusEntry)
-        #expect(labelsZh == ["CPU，23%", "内存，70%", "磁盘可用，42 GB"])
     }
 
     @Test func releasingLiveMachineStatusWatchClearsActiveMachineStatusID() async throws {
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-live-watch-\(UUID())")!)
+        let suite = "ra-live-watch-\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let remote = Demo.remote()
         model.setForeground(true)
         model.showDemo(account: Demo.account, remote: remote, world: Demo.world(.everyday))
-        defer { model.closeSyncForTest() }
-        let host = try #require(model.context?.coreHost)
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let host = try #require(model.context?.coreHost)
 
-        let t1 = await host.acquireMachineStatusWatch("mac", mode: .live)
-        let t2 = await host.acquireMachineStatusWatch("mac", mode: .live)
-        #expect(await host.activeMachineStatusID == "mac")
+            let t1 = await host.acquireMachineStatusWatch("mac", mode: .live)
+            let t2 = await host.acquireMachineStatusWatch("mac", mode: .live)
+            #expect(await host.activeMachineStatusID == "mac")
 
-        await host.releaseMachineStatusWatch(t1)
-        #expect(await host.activeMachineStatusID == "mac")
+            await host.releaseMachineStatusWatch(t1)
+            #expect(await host.activeMachineStatusID == "mac")
 
-        await host.releaseMachineStatusWatch(t2)
-        #expect(await host.activeMachineStatusID == "")
+            await host.releaseMachineStatusWatch(t2)
+            #expect(await host.activeMachineStatusID == "")
+        }
     }
 
     @Test func localeChangedEventUpdatesCoreFormattedNumbers() async throws {
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "ra-locale-\(UUID())")!)
+        let suite = "ra-locale-\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let remote = Demo.remote()
         let initial: DemoWorld = {
@@ -83,23 +94,24 @@ import Testing
         }()
         model.setForeground(true)
         model.showDemo(account: Demo.account, remote: remote, world: initial)
-        defer { model.closeSyncForTest() }
-        let host = try #require(model.context?.coreHost)
-        let screens = try #require(model.context?.core)
-        try await awaitObservable("demo home seeded") {
-            !screens.home.attention.isEmpty || !screens.home.running.isEmpty || !screens.home.endedGroups.isEmpty
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let host = try #require(model.context?.coreHost)
+            let screens = try #require(model.context?.core)
+            try await awaitObservable("demo home seeded") {
+                !screens.home.attention.isEmpty || !screens.home.running.isEmpty || !screens.home.endedGroups.isEmpty
+            }
+            await host.openMachineSettings(machineID: "mac")
+            try await awaitObservable("machineSettings found") { screens.machineSettings.found }
+            await host.openUsageScreen(machineID: "mac")
+            try await awaitObservable("usage hero populated") { screens.usageView.hero.totalTokens > 0 }
+            await host.setUILocale("zh-CN")
+            let zhText = model.context!.core.usageView.hero.totalTokensText.rendered(locale: "zh-CN")
+            await host.setUILocale("en")
+            let enText = model.context!.core.usageView.hero.totalTokensText.rendered(locale: "en")
+            #expect(zhText != enText)
+            #expect(zhText.contains("万") || zhText.contains("亿"))
+            #expect(enText.contains("k") || enText.contains("M") || enText.contains("B"))
         }
-        await host.openMachineSettings(machineID: "mac")
-        try await awaitObservable("machineSettings found") { screens.machineSettings.found }
-        await host.openUsageScreen(machineID: "mac")
-        try await awaitObservable("usage hero populated") { screens.usageView.hero.totalTokens > 0 }
-        await host.setUILocale("zh-CN")
-        let zhText = model.context!.core.usageView.hero.totalTokensText.rendered(locale: "zh-CN")
-        await host.setUILocale("en")
-        let enText = model.context!.core.usageView.hero.totalTokensText.rendered(locale: "en")
-        #expect(zhText != enText)
-        #expect(zhText.contains("万") || zhText.contains("亿"))
-        #expect(enText.contains("k") || enText.contains("M") || enText.contains("B"))
     }
 
     private func chartPoint(_ timeMs: Int64, _ value: Double) -> PBMachineChartPoint {

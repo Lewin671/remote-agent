@@ -435,7 +435,7 @@ public final actor Remote {
         }
     }
 
-    public nonisolated func close() {
+    private nonisolated func closeSyncPart() {
         closedLock.withLock { $0 = true }
         let pendingImages = imageWaiters.withLock { s -> [ContinuationWaiter<PBSessionImageLoadedEffect>] in
             let list = Array(s.waiters.values)
@@ -445,7 +445,16 @@ public final actor Remote {
         for w in pendingImages { w.resolve(.failure(CancellationError())) }
         deviceLink.closeStreams()
         directExecutor.close()
+    }
+
+    public nonisolated func close() {
+        closeSyncPart()
         Task { await self.closeActor() }
+    }
+
+    public func closeAsync() async {
+        closeSyncPart()
+        closeActor()
     }
 
     private func closeActor() {

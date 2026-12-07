@@ -81,131 +81,135 @@ private struct ApprovalDockHarnessView: View {
         #expect(!steps.isEmpty)
 
         let remote = Demo.remote()
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "session-golden-" + UUID().uuidString)!)
+        let suite = "session-golden-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let world = Demo.world(.everyday, now: 1_791_000_000_000)
         model.showDemo(account: Demo.account, remote: remote, world: world, events: [:])
-        defer { model.closeSyncForTest() }
-        guard let context = model.context else { Issue.record("missing context"); return }
-        let nav = Navigator()
+        await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            guard let context = model.context else { Issue.record("missing context"); return }
+            let nav = Navigator()
 
-        for vm in steps {
-            context.core.sessions[vm.sessionID] = vm
+            for vm in steps {
+                context.core.sessions[vm.sessionID] = vm
 
-            render(
-                ChatPane(
-                    sessionID: vm.sessionID,
-                    vm: vm,
-                    onTerminal: {},
-                    onLoadEarlier: { _, _ in },
-                    onToggleGroup: { _ in }
-                )
-                .environment(model)
-                .environment(context)
-                .environment(nav)
-            )
-
-            render(
-                ComposerWrapper(sessionID: vm.sessionID, vm: vm)
+                render(
+                    ChatPane(
+                        sessionID: vm.sessionID,
+                        vm: vm,
+                        onTerminal: {},
+                        onLoadEarlier: { _, _ in },
+                        onToggleGroup: { _ in }
+                    )
                     .environment(model)
                     .environment(context)
                     .environment(nav)
-            )
+                )
 
-            if vm.hasDock, vm.dock.hasItem_p {
-                switch vm.dock.kind {
-                case .approval:
-                    render(
-                        ApprovalDock(
-                            sessionID: vm.sessionID,
-                            dock: vm.dock,
-                            open: .constant(true),
-                            onOpen: {}
-                        )
+                render(
+                    ComposerWrapper(sessionID: vm.sessionID, vm: vm)
                         .environment(model)
                         .environment(context)
                         .environment(nav)
-                    )
+                )
+
+                if vm.hasDock, vm.dock.hasItem_p {
+                    switch vm.dock.kind {
+                    case .approval:
+                        render(
+                            ApprovalDock(
+                                sessionID: vm.sessionID,
+                                dock: vm.dock,
+                                open: .constant(true),
+                                onOpen: {}
+                            )
+                            .environment(model)
+                            .environment(context)
+                            .environment(nav)
+                        )
+                        render(
+                            ApprovalScreen(session: vm.sessionID, approval: vm.dock.approval.approvalID)
+                                .environment(model)
+                                .environment(context)
+                                .environment(nav)
+                        )
+                    case .question:
+                        render(
+                            QuestionDock(
+                                sessionID: vm.sessionID,
+                                dock: vm.dock,
+                                open: .constant(true),
+                                onOpen: {},
+                                onTerminal: {},
+                                onLong: {}
+                            )
+                            .environment(model)
+                            .environment(context)
+                            .environment(nav)
+                        )
+                        render(
+                            QuestionScreen(session: vm.sessionID, question: vm.dock.question.questionID)
+                                .environment(model)
+                                .environment(context)
+                                .environment(nav)
+                        )
+                    case .plan:
+                        render(
+                            PlanDock(
+                                sessionID: vm.sessionID,
+                                dock: vm.dock,
+                                open: .constant(true),
+                                onOpen: {},
+                                onFull: {}
+                            )
+                            .environment(model)
+                            .environment(context)
+                            .environment(nav)
+                        )
+                        render(
+                            PlanScreen(session: vm.sessionID)
+                                .environment(model)
+                                .environment(context)
+                                .environment(nav)
+                        )
+                    case .terminalPopup:
+                        render(
+                            PopupDock(
+                                dock: vm.dock,
+                                open: .constant(true),
+                                onOpen: {},
+                                onTerminal: {}
+                            )
+                            .environment(model)
+                            .environment(context)
+                            .environment(nav)
+                        )
+                    case .unspecified, .UNRECOGNIZED:
+                        break
+                    }
+                }
+
+                if !vm.actions.modeChoices.isEmpty {
                     render(
-                        ApprovalScreen(session: vm.sessionID, approval: vm.dock.approval.approvalID)
+                        SessionModeSheet(sessionID: vm.sessionID, onClose: {})
                             .environment(model)
                             .environment(context)
                             .environment(nav)
                     )
-                case .question:
+                }
+                if !vm.actions.modelChoices.isEmpty {
                     render(
-                        QuestionDock(
-                            sessionID: vm.sessionID,
-                            dock: vm.dock,
-                            open: .constant(true),
-                            onOpen: {},
-                            onTerminal: {},
-                            onLong: {}
-                        )
-                        .environment(model)
-                        .environment(context)
-                        .environment(nav)
-                    )
-                    render(
-                        QuestionScreen(session: vm.sessionID, question: vm.dock.question.questionID)
+                        SessionModelSheet(sessionID: vm.sessionID, onClose: {})
                             .environment(model)
                             .environment(context)
                             .environment(nav)
                     )
-                case .plan:
-                    render(
-                        PlanDock(
-                            sessionID: vm.sessionID,
-                            dock: vm.dock,
-                            open: .constant(true),
-                            onOpen: {},
-                            onFull: {}
-                        )
-                        .environment(model)
-                        .environment(context)
-                        .environment(nav)
-                    )
-                    render(
-                        PlanScreen(session: vm.sessionID)
-                            .environment(model)
-                            .environment(context)
-                            .environment(nav)
-                    )
-                case .terminalPopup:
-                    render(
-                        PopupDock(
-                            dock: vm.dock,
-                            open: .constant(true),
-                            onOpen: {},
-                            onTerminal: {}
-                        )
-                        .environment(model)
-                        .environment(context)
-                        .environment(nav)
-                    )
-                case .unspecified, .UNRECOGNIZED:
-                    break
                 }
             }
-
-            if !vm.actions.modeChoices.isEmpty {
-                render(
-                    SessionModeSheet(sessionID: vm.sessionID, onClose: {})
-                        .environment(model)
-                        .environment(context)
-                        .environment(nav)
-                )
-            }
-            if !vm.actions.modelChoices.isEmpty {
-                render(
-                    SessionModelSheet(sessionID: vm.sessionID, onClose: {})
-                        .environment(model)
-                        .environment(context)
-                        .environment(nav)
-                )
-            }
+            await model.logout()
         }
-        await model.logout()
     }
 
     @Test func goldenSessionContentsCaptureWindowDockRetryFoldAndErrorStates() {
@@ -670,75 +674,79 @@ private struct ApprovalDockHarnessView: View {
         }
 
         let remote = Demo.remote()
-        let settings = SettingsStore(defaults: UserDefaults(suiteName: "approval-gate-" + UUID().uuidString)!)
+        let suite = "approval-gate-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         let world = Demo.world(.everyday, now: 1_791_000_000_000)
         model.showDemo(account: Demo.account, remote: remote, world: world, events: [:])
-        defer { model.closeSyncForTest() }
-        let context = try #require(model.context)
-        let nav = Navigator()
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let context = try #require(model.context)
+            let nav = Navigator()
 
-        let harness = ApprovalDockHarnessState(dock: makeDock(id: "a1", body: "echo one"))
-        let host = UIHostingController(
-            rootView: ApprovalDockHarnessView(state: harness)
-                .environment(model)
-                .environment(context)
-                .environment(nav)
-        )
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
-        window.rootViewController = host
-        window.isHidden = false
-        defer { window.isHidden = true }
+            let harness = ApprovalDockHarnessState(dock: makeDock(id: "a1", body: "echo one"))
+            let host = UIHostingController(
+                rootView: ApprovalDockHarnessView(state: harness)
+                    .environment(model)
+                    .environment(context)
+                    .environment(nav)
+            )
+            let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true }
 
-        // 1. Short approval A measures and allows immediately.
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            return harness.measured && !harness.scrollToBottomNeeded
-        }
+            // 1. Short approval A measures and allows immediately.
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return harness.measured && !harness.scrollToBottomNeeded
+            }
 
-        // 2. Next approval B has identical height: must still re-measure and allow immediately (not stuck unmeasured).
-        harness.dock = makeDock(id: "a2", body: "echo two")
-        try await waitForDisplayFrames(3)
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            return harness.measured && !harness.scrollToBottomNeeded
-        }
+            // 2. Next approval B has identical height: must still re-measure and allow immediately (not stuck unmeasured).
+            harness.dock = makeDock(id: "a2", body: "echo two")
+            try await waitForDisplayFrames(3)
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return harness.measured && !harness.scrollToBottomNeeded
+            }
 
-        // 3. Long approval C requires scrolling; folding and reopening must re-measure back to scroll-gated.
-        let longBody = (1...40).map { "echo line-\($0) && ls -la /tmp/dir-\($0)" }.joined(separator: "\n")
-        harness.dock = makeDock(id: "a3", body: longBody)
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            return harness.measured && harness.scrollToBottomNeeded
-        }
-        harness.open = false
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            return !harness.measured
-        }
-        harness.open = true
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            return harness.measured && harness.scrollToBottomNeeded
-        }
+            // 3. Long approval C requires scrolling; folding and reopening must re-measure back to scroll-gated.
+            let longBody = (1...40).map { "echo line-\($0) && ls -la /tmp/dir-\($0)" }.joined(separator: "\n")
+            harness.dock = makeDock(id: "a3", body: longBody)
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return harness.measured && harness.scrollToBottomNeeded
+            }
+            harness.open = false
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return !harness.measured
+            }
+            harness.open = true
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return harness.measured && harness.scrollToBottomNeeded
+            }
 
-        // 4. Skeleton placeholder for a4 must NOT latch bottom; replacing a4 with long real body must still gate.
-        harness.dock = makeDock(id: "a4", body: "", isSkeleton: true)
-        var skelFrames = 0
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            skelFrames += 1
-            return skelFrames >= 3 && !harness.measured
-        }
-        harness.dock = makeDock(id: "a4", body: longBody, isSkeleton: false)
-        try await waitForLayout {
-            host.view.layoutIfNeeded()
-            return harness.measured && harness.scrollToBottomNeeded
-        }
+            // 4. Skeleton placeholder for a4 must NOT latch bottom; replacing a4 with long real body must still gate.
+            harness.dock = makeDock(id: "a4", body: "", isSkeleton: true)
+            var skelFrames = 0
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                skelFrames += 1
+                return skelFrames >= 3 && !harness.measured
+            }
+            harness.dock = makeDock(id: "a4", body: longBody, isSkeleton: false)
+            try await waitForLayout {
+                host.view.layoutIfNeeded()
+                return harness.measured && harness.scrollToBottomNeeded
+            }
 
-        await model.logout()
+            await model.logout()
+        }
     }
 }
 #endif

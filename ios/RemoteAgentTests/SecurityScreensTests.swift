@@ -175,58 +175,82 @@ private enum SwiftUIViewInspector {
         }
 
         let (host, screens) = try await makeTestSingleCoreHost()
-        defer { host.close() }
-        try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
-        await host.onboardingSetMode(.join)
-        try await waitFor("join mode") { screens.onboarding.mode == .join }
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
+            await host.onboardingSetMode(.join)
+            try await waitFor("join mode") { screens.onboarding.mode == .join }
 
-        var pendingEdits: [(raw: String, seq: UInt64)] = []
-        let onEdit: (String) -> UInt64 = { raw in
-            let seq = host.nextOnboardingEditSeq()
-            pendingEdits.append((raw, seq))
-            return seq
-        }
-        let representable = PairingCodeTextFieldRepresentable(
-            formattedCode: "",
-            settledEditSeq: 0,
-            placeholder: "code",
-            onEdit: onEdit,
-            onSubmit: {}
-        )
-        let coordinator = representable.makeCoordinator()
-        let tf = UITextField(frame: CGRect(x: 0, y: 0, width: 300, height: 44))
-        representable.configure(tf, coordinator: coordinator)
-        container.view.addSubview(tf)
-        container.view.layoutIfNeeded()
-        #expect(tf.becomeFirstResponder())
-        #expect(tf.isFirstResponder)
-        defer { tf.resignFirstResponder() }
-
-        // Type 8 digits one by one into the real UITextField, verifying the settledEditSeq guard
-        // blocks stale Core updates while an edit is in flight and maps the cursor after settling.
-        let digits = ["1", "2", "3", "4", "5", "6", "7", "8"]
-        for (idx, digit) in digits.enumerated() {
-            tf.insertText(digit)
-            let edit = try #require(pendingEdits.last)
-            #expect(coordinator.lastDispatchedSeq == edit.seq)
-
-            // Before Core settles `edit.seq`, a stale render update (settledEditSeq < lastDispatchedSeq)
-            // MUST NOT clobber the user's in-progress text in UITextField.
-            let textBeforeStale = tf.text ?? ""
-            PairingCodeTextFieldRepresentable(
-                formattedCode: "9999",
-                settledEditSeq: edit.seq - 1,
+            var pendingEdits: [(raw: String, seq: UInt64)] = []
+            let onEdit: (String) -> UInt64 = { raw in
+                let seq = host.nextOnboardingEditSeq()
+                pendingEdits.append((raw, seq))
+                return seq
+            }
+            let representable = PairingCodeTextFieldRepresentable(
+                formattedCode: "",
+                settledEditSeq: 0,
                 placeholder: "code",
                 onEdit: onEdit,
                 onSubmit: {}
-            ).applyCoreUpdate(tf, coordinator: coordinator)
-            #expect(tf.text == textBeforeStale)
+            )
+            let coordinator = representable.makeCoordinator()
+            let tf = UITextField(frame: CGRect(x: 0, y: 0, width: 300, height: 44))
+            representable.configure(tf, coordinator: coordinator)
+            container.view.addSubview(tf)
+            container.view.layoutIfNeeded()
+            #expect(tf.becomeFirstResponder())
+            #expect(tf.isFirstResponder)
+            defer { tf.resignFirstResponder() }
 
-            // Now dispatch through real Core and apply the settled formattedCode.
-            await host.onboardingJoinEdit(codeInput: edit.raw, seq: edit.seq)
-            try await waitFor("settled edit \(idx + 1)") {
-                screens.settledOnboardingEditSeq >= edit.seq
+            // Type 8 digits one by one into the real UITextField, verifying the settledEditSeq guard
+            // blocks stale Core updates while an edit is in flight and maps the cursor after settling.
+            let digits = ["1", "2", "3", "4", "5", "6", "7", "8"]
+            for (idx, digit) in digits.enumerated() {
+                tf.insertText(digit)
+                let edit = try #require(pendingEdits.last)
+                #expect(coordinator.lastDispatchedSeq == edit.seq)
+
+                // Before Core settles `edit.seq`, a stale render update (settledEditSeq < lastDispatchedSeq)
+                // MUST NOT clobber the user's in-progress text in UITextField.
+                let textBeforeStale = tf.text ?? ""
+                PairingCodeTextFieldRepresentable(
+                    formattedCode: "9999",
+                    settledEditSeq: edit.seq - 1,
+                    placeholder: "code",
+                    onEdit: onEdit,
+                    onSubmit: {}
+                ).applyCoreUpdate(tf, coordinator: coordinator)
+                #expect(tf.text == textBeforeStale)
+
+                // Now dispatch through real Core and apply the settled formattedCode.
+                await host.onboardingJoinEdit(codeInput: edit.raw, seq: edit.seq)
+                try await waitFor("settled edit \(idx + 1)") {
+                    screens.settledOnboardingEditSeq >= edit.seq
+                }
+                PairingCodeTextFieldRepresentable(
+                    formattedCode: screens.onboarding.join.formattedCode,
+                    settledEditSeq: screens.settledOnboardingEditSeq,
+                    placeholder: "code",
+                    onEdit: onEdit,
+                    onSubmit: {}
+                ).applyCoreUpdate(tf, coordinator: coordinator)
+
+                let expectedText = screens.onboarding.join.formattedCode
+                #expect(tf.text == expectedText)
+                let sel = try #require(tf.selectedTextRange)
+                let cursorOffset = tf.offset(from: tf.beginningOfDocument, to: sel.start)
+                #expect(cursorOffset == expectedText.utf16.count)
             }
+            #expect(tf.text == "1234 5678")
+            #expect(screens.onboarding.join.canSubmit)
+
+            // Verify mid-string insertion at digit 2 preserves digit count before the cursor across formatting.
+            let pos2 = try #require(tf.position(from: tf.beginningOfDocument, offset: 2))
+            tf.selectedTextRange = tf.textRange(from: pos2, to: pos2)
+            tf.insertText("0")
+            let midEdit = try #require(pendingEdits.last)
+            await host.onboardingJoinEdit(codeInput: midEdit.raw, seq: midEdit.seq)
+            try await waitFor("settled mid-edit") { screens.settledOnboardingEditSeq >= midEdit.seq }
             PairingCodeTextFieldRepresentable(
                 formattedCode: screens.onboarding.join.formattedCode,
                 settledEditSeq: screens.settledOnboardingEditSeq,
@@ -234,288 +258,269 @@ private enum SwiftUIViewInspector {
                 onEdit: onEdit,
                 onSubmit: {}
             ).applyCoreUpdate(tf, coordinator: coordinator)
-
-            let expectedText = screens.onboarding.join.formattedCode
-            #expect(tf.text == expectedText)
-            let sel = try #require(tf.selectedTextRange)
-            let cursorOffset = tf.offset(from: tf.beginningOfDocument, to: sel.start)
-            #expect(cursorOffset == expectedText.utf16.count)
+            let midSel = try #require(tf.selectedTextRange)
+            #expect(tf.offset(from: tf.beginningOfDocument, to: midSel.start) == 3)
+            #expect(tf.text == "1203 4567")
         }
-        #expect(tf.text == "1234 5678")
-        #expect(screens.onboarding.join.canSubmit)
-
-        // Verify mid-string insertion at digit 2 preserves digit count before the cursor across formatting.
-        let pos2 = try #require(tf.position(from: tf.beginningOfDocument, offset: 2))
-        tf.selectedTextRange = tf.textRange(from: pos2, to: pos2)
-        tf.insertText("0")
-        let midEdit = try #require(pendingEdits.last)
-        await host.onboardingJoinEdit(codeInput: midEdit.raw, seq: midEdit.seq)
-        try await waitFor("settled mid-edit") { screens.settledOnboardingEditSeq >= midEdit.seq }
-        PairingCodeTextFieldRepresentable(
-            formattedCode: screens.onboarding.join.formattedCode,
-            settledEditSeq: screens.settledOnboardingEditSeq,
-            placeholder: "code",
-            onEdit: onEdit,
-            onSubmit: {}
-        ).applyCoreUpdate(tf, coordinator: coordinator)
-        let midSel = try #require(tf.selectedTextRange)
-        #expect(tf.offset(from: tf.beginningOfDocument, to: midSel.start) == 3)
-        #expect(tf.text == "1203 4567")
     }
 
     @Test func coreDrivenConfirmDialogsOnlyFireConfirmAndNeverCancel() async throws {
         // 1. Render real ExitConfirmOverlay inside UIHostingController AND invoke the production
         //    confirm Btn closure built by Dialogs.swift; observe CoreHost events to verify ONLY
         //    exitConfirm(true) fires and ZERO exitConfirm(false) events are emitted.
-        let h = Harness(); defer { h.cleanUp() }
-        h.model.setForeground(true)
-        try await h.model.waitForLoadForTest()
-        let host = h.model.coreHost
-        let recorded = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
-        let exitDispatched = SignalCounter()
-        let handoffDispatched = SignalCounter()
-        await host.setDebugEventObserver { ev in
-            recorded.withLock { $0.append(ev) }
-            if case .exitConfirm(let c)? = ev.security.event, c.confirm {
-                exitDispatched.signal()
-            } else if case .handoffAction(let a)? = ev.security.event, a.kind == .confirmTransfer {
-                handoffDispatched.signal()
+        try await withHarness { h in
+            h.model.setForeground(true)
+            try await h.model.waitForLoadForTest()
+            let host = h.model.coreHost
+            let recorded = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
+            let exitDispatched = SignalCounter()
+            let handoffDispatched = SignalCounter()
+            await host.setDebugEventObserver { ev in
+                recorded.withLock { $0.append(ev) }
+                if case .exitConfirm(let c)? = ev.security.event, c.confirm {
+                    exitDispatched.signal()
+                } else if case .handoffAction(let a)? = ev.security.event, a.kind == .confirmTransfer {
+                    handoffDispatched.signal()
+                }
             }
-        }
-        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            let exitVM = PBExitConfirmView.with {
-                $0.step = .awaitingConfirm
-                $0.intent = .leaveAccount
-                $0.showDialog = true
-                $0.canConfirm = true
-                $0.canDismiss = true
-                $0.title = .with { $0.key = "security.exit_and_delete_local_keys" }
-                $0.confirmLabel = .with { $0.key = "security.exit" }
-                $0.warningBody = .with { $0.literal = "Sole manager warning" }
+            try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                let exitVM = PBExitConfirmView.with {
+                    $0.step = .awaitingConfirm
+                    $0.intent = .leaveAccount
+                    $0.showDialog = true
+                    $0.canConfirm = true
+                    $0.canDismiss = true
+                    $0.title = .with { $0.key = "security.exit_and_delete_local_keys" }
+                    $0.confirmLabel = .with { $0.key = "security.exit" }
+                    $0.warningBody = .with { $0.literal = "Sole manager warning" }
+                }
+                h.model.screens.exitConfirm = exitVM
+                let exitModified = ExitConfirmOverlay.apply(to: Color.clear, vm: exitVM, coreHost: host)
+                let exitHostVC = UIHostingController(rootView: exitModified)
+                exitHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+                exitHostVC.view.layoutIfNeeded()
+
+                let exitDialog = SwiftUIViewInspector.findConfirmButtons(in: exitModified)
+                #expect(exitDialog.isPresented)
+                let exitConfirmBtn = try #require(exitDialog.buttons.first(where: { $0.text == L10n.securityExit() }))
+                #expect(exitConfirmBtn.enabled)
+                exitConfirmBtn.action()
+
+                try await exitDispatched.wait(atLeast: 1)
+                await Task.yield()
+                let exitEvents = recorded.withLock { $0 }.compactMap { ev -> PBExitConfirmAction? in
+                    if case .exitConfirm(let c)? = ev.security.event { return c } else { return nil }
+                }
+                #expect(exitEvents.count == 1)
+                #expect(exitEvents.first?.confirm == true)
+
+                // 2. Render real HandoffScreen confirm modifier inside UIHostingController AND invoke its
+                //    production confirm Btn closure; verify ONLY confirmTransfer fires and ZERO cancelTransfer.
+                let handoffVM = PBHandoffViewModel.with {
+                    $0.role = .outgoingManager
+                    $0.confirmingTargetID = "successor-device-id"
+                    $0.confirmDialogBody = .with { $0.literal = "Confirm transfer to successor" }
+                }
+                recorded.withLock { $0.removeAll() }
+                let handoffModified = HandoffScreen.applyTransferConfirm(to: EmptyView(), vm: handoffVM, coreHost: host)
+                let handoffHostVC = UIHostingController(rootView: handoffModified)
+                handoffHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+                handoffHostVC.view.layoutIfNeeded()
+
+                let handoffDialog = SwiftUIViewInspector.findConfirmButtons(in: handoffModified)
+                #expect(handoffDialog.isPresented)
+                let handoffConfirmBtn = try #require(handoffDialog.buttons.first(where: { $0.text == L10n.securityConfirmTransfer() }))
+                #expect(handoffConfirmBtn.enabled)
+                handoffConfirmBtn.action()
+
+                try await handoffDispatched.wait(atLeast: 1)
+                await Task.yield()
+                let handoffEvents = recorded.withLock { $0 }.compactMap { ev -> PBHandoffAction? in
+                    if case .handoffAction(let a)? = ev.security.event { return a } else { return nil }
+                }
+                #expect(handoffEvents.contains { $0.kind == .confirmTransfer && $0.targetDeviceID == "successor-device-id" })
+                #expect(!handoffEvents.contains { $0.kind == .cancelTransfer })
             }
-            h.model.screens.exitConfirm = exitVM
-            let exitModified = ExitConfirmOverlay.apply(to: Color.clear, vm: exitVM, coreHost: host)
-            let exitHostVC = UIHostingController(rootView: exitModified)
-            exitHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-            exitHostVC.view.layoutIfNeeded()
-
-            let exitDialog = SwiftUIViewInspector.findConfirmButtons(in: exitModified)
-            #expect(exitDialog.isPresented)
-            let exitConfirmBtn = try #require(exitDialog.buttons.first(where: { $0.text == L10n.securityExit() }))
-            #expect(exitConfirmBtn.enabled)
-            exitConfirmBtn.action()
-
-            try await exitDispatched.wait(atLeast: 1)
-            await Task.yield()
-            let exitEvents = recorded.withLock { $0 }.compactMap { ev -> PBExitConfirmAction? in
-                if case .exitConfirm(let c)? = ev.security.event { return c } else { return nil }
-            }
-            #expect(exitEvents.count == 1)
-            #expect(exitEvents.first?.confirm == true)
-
-            // 2. Render real HandoffScreen confirm modifier inside UIHostingController AND invoke its
-            //    production confirm Btn closure; verify ONLY confirmTransfer fires and ZERO cancelTransfer.
-            let handoffVM = PBHandoffViewModel.with {
-                $0.role = .outgoingManager
-                $0.confirmingTargetID = "successor-device-id"
-                $0.confirmDialogBody = .with { $0.literal = "Confirm transfer to successor" }
-            }
-            recorded.withLock { $0.removeAll() }
-            let handoffModified = HandoffScreen.applyTransferConfirm(to: EmptyView(), vm: handoffVM, coreHost: host)
-            let handoffHostVC = UIHostingController(rootView: handoffModified)
-            handoffHostVC.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-            handoffHostVC.view.layoutIfNeeded()
-
-            let handoffDialog = SwiftUIViewInspector.findConfirmButtons(in: handoffModified)
-            #expect(handoffDialog.isPresented)
-            let handoffConfirmBtn = try #require(handoffDialog.buttons.first(where: { $0.text == L10n.securityConfirmTransfer() }))
-            #expect(handoffConfirmBtn.enabled)
-            handoffConfirmBtn.action()
-
-            try await handoffDispatched.wait(atLeast: 1)
-            await Task.yield()
-            let handoffEvents = recorded.withLock { $0 }.compactMap { ev -> PBHandoffAction? in
-                if case .handoffAction(let a)? = ev.security.event { return a } else { return nil }
-            }
-            #expect(handoffEvents.contains { $0.kind == .confirmTransfer && $0.targetDeviceID == "successor-device-id" })
-            #expect(!handoffEvents.contains { $0.kind == .cancelTransfer })
         }
     }
 
     @Test func lateSecurityTokenEffectDoesNotPersistWithoutAttachedExecutor() async throws {
         let store = MemorySecurityStoreV4()
         let (host, screens) = try await makeTestSingleCoreHost(store: store)
-        defer { host.close() }
-        try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
+        try await withAsyncCleanup({ await host.closeAsync() }) {
+            try await waitFor("onboarding entry") { screens.appRoot.stage == .onboarding }
 
-        // A late SecurityTokenUpdatedEffect after exit/detach must NEVER write a token back to storage.
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with {
-                $0.security.securityTokenUpdated = .with {
-                    $0.token = "late-stale-token"
-                    $0.expiresMs = 1_791_086_400_000
-                    $0.cleared = false
+            // A late SecurityTokenUpdatedEffect after exit/detach must NEVER write a token back to storage.
+            await host.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.security.securityTokenUpdated = .with {
+                        $0.token = "late-stale-token"
+                        $0.expiresMs = 1_791_086_400_000
+                        $0.cleared = false
+                    }
                 }
-            }
-        ])
-        #expect(store.readLoginTokenRaw() == nil)
-        #expect(store.loadLoginToken(server: "https://relay.example.com", deviceId: "exited-device") == nil)
+            ])
+            #expect(store.readLoginTokenRaw() == nil)
+            #expect(store.loadLoginToken(server: "https://relay.example.com", deviceId: "exited-device") == nil)
+        }
     }
 
     @Test func startupRoutingRendersActualScreenForEachAppRootStage() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        h.model.setForeground(true)
-        try await h.model.waitForLoadForTest()
-        let host = h.model.coreHost
+        try await withHarness { h in
+            h.model.setForeground(true)
+            try await h.model.waitForLoadForTest()
+            let host = h.model.coreHost
 
-        func inspectStage(_ root: PBAppRootViewModel, context: AccountContext? = nil) -> (types: [String], strings: [String]) {
-            h.model.screens.appRoot = root
-            let view = RootView.stageView(for: root, context: context, coreHost: host)
-            let vc = UIHostingController(rootView: RootView().environment(h.model))
-            vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-            vc.view.layoutIfNeeded()
-            return (
-                SwiftUIViewInspector.collectTypeNames(view),
-                SwiftUIViewInspector.collectStrings(view)
-            )
-        }
-
-        // 1. .loading renders StartupShell (and none of the other stage views).
-        let loading = inspectStage(.with { $0.stage = .loading })
-        #expect(loading.types.contains("StartupShell"))
-        #expect(!loading.types.contains("JoinScreen"))
-        #expect(!loading.types.contains("RemovedScreen"))
-        #expect(!loading.types.contains("MainView"))
-
-        // 2. .bootstrapError renders ErrorRow with the Core error message and reset button.
-        let bootErr = inspectStage(.with {
-            $0.stage = .bootstrapError
-            $0.bootstrapError = .with {
-                $0.message = .with { $0.literal = "Keychain locked sentinel" }
-                $0.canRetry = true
-                $0.canReset = true
+            func inspectStage(_ root: PBAppRootViewModel, context: AccountContext? = nil) -> (types: [String], strings: [String]) {
+                h.model.screens.appRoot = root
+                let view = RootView.stageView(for: root, context: context, coreHost: host)
+                let vc = UIHostingController(rootView: RootView().environment(h.model))
+                vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+                vc.view.layoutIfNeeded()
+                return (
+                    SwiftUIViewInspector.collectTypeNames(view),
+                    SwiftUIViewInspector.collectStrings(view)
+                )
             }
-        })
-        #expect(bootErr.types.contains("ErrorRow"))
-        #expect(bootErr.strings.contains("Keychain locked sentinel"))
-        #expect(!bootErr.types.contains("StartupShell"))
 
-        // 3. .onboarding renders JoinScreen.
-        let onboarding = inspectStage(.with { $0.stage = .onboarding })
-        #expect(onboarding.types.contains("JoinScreen"))
-        #expect(!onboarding.types.contains("StartupShell"))
+            // 1. .loading renders StartupShell (and none of the other stage views).
+            let loading = inspectStage(.with { $0.stage = .loading })
+            #expect(loading.types.contains("StartupShell"))
+            #expect(!loading.types.contains("JoinScreen"))
+            #expect(!loading.types.contains("RemovedScreen"))
+            #expect(!loading.types.contains("MainView"))
 
-        // 4. .retainedDenied renders RetainedIdentityDeniedScreen.
-        let retained = inspectStage(.with {
-            $0.stage = .retainedDenied
-            $0.retainedDenied = .with { $0.server = "https://relay.example.com" }
-        })
-        #expect(retained.types.contains("RetainedIdentityDeniedScreen"))
-        #expect(!retained.types.contains("RemovedScreen"))
+            // 2. .bootstrapError renders ErrorRow with the Core error message and reset button.
+            let bootErr = inspectStage(.with {
+                $0.stage = .bootstrapError
+                $0.bootstrapError = .with {
+                    $0.message = .with { $0.literal = "Keychain locked sentinel" }
+                    $0.canRetry = true
+                    $0.canReset = true
+                }
+            })
+            #expect(bootErr.types.contains("ErrorRow"))
+            #expect(bootErr.strings.contains("Keychain locked sentinel"))
+            #expect(!bootErr.types.contains("StartupShell"))
 
-        // 5. .removed renders RemovedScreen from Core-provided copy.
-        let removedVerified = PBRemovedDeviceView.with {
-            $0.removalVerified = true
-            $0.server = "https://relay.example.com"
-            $0.title = .with { $0.key = "settings.this_device_was_removed_from_the_account" }
-            $0.body = .with { $0.key = "settings.signed_account_state_confirms_this_device_was_removed_sessions" }
+            // 3. .onboarding renders JoinScreen.
+            let onboarding = inspectStage(.with { $0.stage = .onboarding })
+            #expect(onboarding.types.contains("JoinScreen"))
+            #expect(!onboarding.types.contains("StartupShell"))
+
+            // 4. .retainedDenied renders RetainedIdentityDeniedScreen.
+            let retained = inspectStage(.with {
+                $0.stage = .retainedDenied
+                $0.retainedDenied = .with { $0.server = "https://relay.example.com" }
+            })
+            #expect(retained.types.contains("RetainedIdentityDeniedScreen"))
+            #expect(!retained.types.contains("RemovedScreen"))
+
+            // 5. .removed renders RemovedScreen from Core-provided copy.
+            let removedVerified = PBRemovedDeviceView.with {
+                $0.removalVerified = true
+                $0.server = "https://relay.example.com"
+                $0.title = .with { $0.key = "settings.this_device_was_removed_from_the_account" }
+                $0.body = .with { $0.key = "settings.signed_account_state_confirms_this_device_was_removed_sessions" }
+            }
+            let removed = inspectStage(.with { $0.stage = .removed; $0.removed = removedVerified })
+            #expect(removed.types.contains("RemovedScreen"))
+
+            // 6. .ready without context falls back to StartupShell; with context renders MainView.
+            let readyPending = inspectStage(.with { $0.stage = .ready }, context: nil)
+            #expect(readyPending.types.contains("StartupShell"))
+            #expect(!readyPending.types.contains("MainView"))
+
+            h.model.screens.appRoot = .with { $0.stage = .onboarding }
+            try await h.activateSyntheticAccount()
+            let ctx = try #require(h.model.context)
+            let readyAttached = inspectStage(.with { $0.stage = .ready }, context: ctx)
+            #expect(readyAttached.types.contains("MainView"))
+            #expect(!readyAttached.types.contains("StartupShell"))
         }
-        let removed = inspectStage(.with { $0.stage = .removed; $0.removed = removedVerified })
-        #expect(removed.types.contains("RemovedScreen"))
-
-        // 6. .ready without context falls back to StartupShell; with context renders MainView.
-        let readyPending = inspectStage(.with { $0.stage = .ready }, context: nil)
-        #expect(readyPending.types.contains("StartupShell"))
-        #expect(!readyPending.types.contains("MainView"))
-
-        h.model.screens.appRoot = .with { $0.stage = .onboarding }
-        try await h.activateSyntheticAccount()
-        let ctx = try #require(h.model.context)
-        let readyAttached = inspectStage(.with { $0.stage = .ready }, context: ctx)
-        #expect(readyAttached.types.contains("MainView"))
-        #expect(!readyAttached.types.contains("StartupShell"))
     }
 
-    @Test func p4aViewsRenderCoreRenameDeviceActionAndAccountDeletionStates() throws {
+    @Test func p4aViewsRenderCoreRenameDeviceActionAndAccountDeletionStates() async throws {
         let suite = "p4a-views-\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = SettingsStore(defaults: defaults)
         let model = AppModel(settings: settings)
         model.showDemo(account: Demo.account, remote: Demo.remote(), world: Demo.world(.everyday))
-        defer { model.closeSyncForTest() }
-        let context = try #require(model.context)
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let context = try #require(model.context)
 
-        func hostAndCheck<V: View>(_ view: V) {
-            let vc = UIHostingController(
-                rootView: view
-                    .environment(model)
-                    .environment(context)
-                    .environment(settings)
-                    .environment(Navigator())
-            )
-            let size = vc.sizeThatFits(in: CGSize(width: 390, height: 2400))
-            #expect(size.width <= 390.5 && size.height > 0)
-            vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-            vc.view.setNeedsLayout()
-            vc.view.layoutIfNeeded()
-        }
+            func hostAndCheck<V: View>(_ view: V) {
+                let vc = UIHostingController(
+                    rootView: view
+                        .environment(model)
+                        .environment(context)
+                        .environment(settings)
+                        .environment(Navigator())
+                )
+                let size = vc.sizeThatFits(in: CGSize(width: 390, height: 2400))
+                #expect(size.width <= 390.5 && size.height > 0)
+                vc.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+                vc.view.setNeedsLayout()
+                vc.view.layoutIfNeeded()
+            }
 
-        // ClientScreen renders renameSaving and renameError from ClientDetailViewModel.
-        context.core.settings = .with {
-            $0.online = true
-            $0.security = .with { $0.isManager = true }
-            $0.machines = [.with { $0.machineID = "mac"; $0.inDeviceDirectory = false }]
-        }
-        context.core.clientDetail = .with {
-            $0.deviceID = context.me
-            $0.found = true
-            $0.isSelf = true
-            $0.canRename = true
-            $0.canRestoreDefault = true
-            $0.displayName = "iPhone"
-            $0.defaultName = "iPhone"
-            $0.renameSaving = true
-        }
-        hostAndCheck(ClientScreen(id: context.me))
-        context.core.clientDetail.renameSaving = false
-        context.core.clientDetail.renameError = .with { $0.literal = "rename failed" }
-        hostAndCheck(ClientScreen(id: context.me))
+            // ClientScreen renders renameSaving and renameError from ClientDetailViewModel.
+            context.core.settings = .with {
+                $0.online = true
+                $0.security = .with { $0.isManager = true }
+                $0.machines = [.with { $0.machineID = "mac"; $0.inDeviceDirectory = false }]
+            }
+            context.core.clientDetail = .with {
+                $0.deviceID = context.me
+                $0.found = true
+                $0.isSelf = true
+                $0.canRename = true
+                $0.canRestoreDefault = true
+                $0.displayName = "iPhone"
+                $0.defaultName = "iPhone"
+                $0.renameSaving = true
+            }
+            hostAndCheck(ClientScreen(id: context.me))
+            context.core.clientDetail.renameSaving = false
+            context.core.clientDetail.renameError = .with { $0.literal = "rename failed" }
+            hostAndCheck(ClientScreen(id: context.me))
 
-        // DeviceManagementActions renders failed & succeeded states from MachineSettingsViewModel.management.action.
-        context.core.machineSettings = .with {
-            $0.machineID = "mac"
-            $0.management = .with {
-                $0.action = .with {
-                    $0.errorText = .with { $0.literal = "delete failed" }
+            // DeviceManagementActions renders failed & succeeded states from MachineSettingsViewModel.management.action.
+            context.core.machineSettings = .with {
+                $0.machineID = "mac"
+                $0.management = .with {
+                    $0.action = .with {
+                        $0.errorText = .with { $0.literal = "delete failed" }
+                    }
                 }
             }
-        }
-        hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
-        context.core.machineSettings.management.action.clearErrorText()
-        context.core.machineSettings.management.action.succeededSeq = 1
-        context.core.machineSettings.management.action.succeededText = .with { $0.literal = "Computer records deleted." }
-        hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
+            hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
+            context.core.machineSettings.management.action.clearErrorText()
+            context.core.machineSettings.management.action.succeededSeq = 1
+            context.core.machineSettings.management.action.succeededText = .with { $0.literal = "Computer records deleted." }
+            hostAndCheck(DeviceManagementActions(id: "mac", machine: true))
 
-        // DevicesScreen renders failed deviceAction banner.
-        context.core.devices = .with {
-            $0.online = true
-            $0.isManager = true
-            $0.deviceAction = .with {
-                $0.errorText = .with { $0.literal = "remove failed" }
+            // DevicesScreen renders failed deviceAction banner.
+            context.core.devices = .with {
+                $0.online = true
+                $0.isManager = true
+                $0.deviceAction = .with {
+                    $0.errorText = .with { $0.literal = "remove failed" }
+                }
             }
-        }
-        hostAndCheck(DevicesScreen())
+            hostAndCheck(DevicesScreen())
 
-        // AccountDeletionScreen renders canDeleteAccount / busy / error states from AccountSecurityViewModel.
-        context.core.accountSecurity = .with {
-            $0.canDeleteAccount = true
-            $0.deleteAccountBusy = true
+            // AccountDeletionScreen renders canDeleteAccount / busy / error states from AccountSecurityViewModel.
+            context.core.accountSecurity = .with {
+                $0.canDeleteAccount = true
+                $0.deleteAccountBusy = true
+            }
+            hostAndCheck(AccountDeletionScreen())
+            context.core.accountSecurity.deleteAccountBusy = false
+            context.core.accountSecurity.deleteAccountError = .with { $0.literal = "delete account failed" }
+            hostAndCheck(AccountDeletionScreen())
         }
-        hostAndCheck(AccountDeletionScreen())
-        context.core.accountSecurity.deleteAccountBusy = false
-        context.core.accountSecurity.deleteAccountError = .with { $0.literal = "delete account failed" }
-        hostAndCheck(AccountDeletionScreen())
     }
 }
 #endif

@@ -129,29 +129,30 @@ import UIKit
         }
         model.setForeground(true)
         model.showDemo(account: Demo.account, remote: demoRemote, world: world, events: events)
-        defer { model.closeSyncForTest() }
-        let host = try #require(model.context?.coreHost)
-        let token = await host.acquireSessionWatch("s-view")
-        try await withAsyncCleanup({ await host.releaseSessionWatch(token) }) {
-            try await awaitObservable("viewer images seeded") {
-                (model.context?.core.sessions["s-view"]?.timeline.viewerImages.count ?? 0) == 2
-            }
+        try await withAsyncCleanup({ await model.closeAsyncForTest() }) {
+            let host = try #require(model.context?.coreHost)
+            let token = await host.acquireSessionWatch("s-view")
+            try await withAsyncCleanup({ await host.releaseSessionWatch(token) }) {
+                try await awaitObservable("viewer images seeded") {
+                    (model.context?.core.sessions["s-view"]?.timeline.viewerImages.count ?? 0) == 2
+                }
 
-            await host.openSessionImageViewer(sessionID: "s-view", seq: 1, imageIndex: 0)
-            try await awaitObservable("viewer opened at 0") {
-                let v = model.context?.core.sessions["s-view"]?.imageViewer
-                return v?.open == true && v?.currentIndex == 0 && v?.totalCount == 2 && v?.hasNext_p == true
-            }
+                await host.openSessionImageViewer(sessionID: "s-view", seq: 1, imageIndex: 0)
+                try await awaitObservable("viewer opened at 0") {
+                    let v = model.context?.core.sessions["s-view"]?.imageViewer
+                    return v?.open == true && v?.currentIndex == 0 && v?.totalCount == 2 && v?.hasNext_p == true
+                }
 
-            await host.navigateSessionImageViewer(sessionID: "s-view", delta: 1)
-            try await awaitObservable("viewer navigated to 1") {
-                let v = model.context?.core.sessions["s-view"]?.imageViewer
-                return v?.open == true && v?.currentIndex == 1 && v?.hasPrev_p == true && v?.hasNext_p == false
-            }
+                await host.navigateSessionImageViewer(sessionID: "s-view", delta: 1)
+                try await awaitObservable("viewer navigated to 1") {
+                    let v = model.context?.core.sessions["s-view"]?.imageViewer
+                    return v?.open == true && v?.currentIndex == 1 && v?.hasPrev_p == true && v?.hasNext_p == false
+                }
 
-            await host.closeSessionImageViewer(sessionID: "s-view")
-            try await awaitObservable("viewer closed") {
-                model.context?.core.sessions["s-view"]?.imageViewer.open == false
+                await host.closeSessionImageViewer(sessionID: "s-view")
+                try await awaitObservable("viewer closed") {
+                    model.context?.core.sessions["s-view"]?.imageViewer.open == false
+                }
             }
         }
     }

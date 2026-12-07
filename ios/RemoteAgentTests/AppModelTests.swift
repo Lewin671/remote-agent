@@ -184,7 +184,7 @@ final class RecordingExecutor: CoreHostExecutor, @unchecked Sendable {
     func close() async {
         onClose?()
         note("close")
-        remote.close()
+        await remote.closeAsync()
     }
 }
 
@@ -298,8 +298,8 @@ final class Harness {
         await host.setDebugEventObserver(nil)
     }
 
-    func cleanUp() {
-        model.closeSyncForTest()
+    func cleanUp() async {
+        await model.closeAsyncForTest()
         try? vault.clear()
         try? FileManager.default.removeItem(at: root)
         defaults.removePersistentDomain(forName: suite)
@@ -307,25 +307,38 @@ final class Harness {
 }
 
 @MainActor
+func withHarness<T>(
+    keychain: KeychainOps = .live,
+    _ body: (Harness) async throws -> T
+) async rethrows -> T {
+    let h = Harness(keychain: keychain)
+    return try await withAsyncCleanup({ await h.cleanUp() }) {
+        try await body(h)
+    }
+}
+
+@MainActor
 @Suite(.timeLimit(.minutes(1))) struct AppModelTests {
     @Test func withoutAnAccountOnboardingIsShownAndNoExecutorIsCreated() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        #expect(h.model.screens.appRoot.stage == .unspecified)
-        h.model.setForeground(true)
-        try await h.awaitLoaded()
-        #expect(h.model.screens.appRoot.stage == .onboarding)
-        #expect(h.model.screens.onboarding.mode == .entry)
-        #expect(h.model.context == nil)
-        #expect(h.executors.isEmpty)
+        try await withHarness { h in
+            #expect(h.model.screens.appRoot.stage == .unspecified)
+            h.model.setForeground(true)
+            try await h.awaitLoaded()
+            #expect(h.model.screens.appRoot.stage == .onboarding)
+            #expect(h.model.screens.onboarding.mode == .entry)
+            #expect(h.model.context == nil)
+            #expect(h.executors.isEmpty)
+        }
     }
 
     @Test func nothingIsReadInTheBackground() async {
-        let h = Harness(); defer { h.cleanUp() }
-        h.model.setForeground(false)
-        await Task.yield()
-        #expect(!h.model.hasCoreHostForTest)
-        #expect(h.model.screens.appRoot.stage == .unspecified)
-        #expect(h.executors.isEmpty)
+        await withHarness { h in
+            h.model.setForeground(false)
+            await Task.yield()
+            #expect(!h.model.hasCoreHostForTest)
+            #expect(h.model.screens.appRoot.stage == .unspecified)
+            #expect(h.executors.isEmpty)
+        }
     }
 
     @Test func theStoredAccountIsReadAndItsEngineStarted() async throws {
@@ -339,254 +352,262 @@ final class Harness {
             let clientXPub: Data
             let clientRecord: Data
         }
-        let h = Harness(); defer { h.cleanUp() }
-        let fixtureURL = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .appending(path: "testdata/home-project-v4.json")
-        let fix = try JSONDecoder().decode(GoFixture.self, from: Data(contentsOf: fixtureURL))
-        try h.vault.seedTestRecord(
-            edPrivate: fix.clientEdSeed,
-            edPublic: fix.clientEdPub,
-            xPrivate: fix.clientXPriv,
-            xPublic: fix.clientXPub,
-            recordBytes: fix.clientRecord
-        )
+        try await withHarness { h in
+            let fixtureURL = URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .appending(path: "testdata/home-project-v4.json")
+            let fix = try JSONDecoder().decode(GoFixture.self, from: Data(contentsOf: fixtureURL))
+            try h.vault.seedTestRecord(
+                edPrivate: fix.clientEdSeed,
+                edPublic: fix.clientEdPub,
+                xPrivate: fix.clientXPriv,
+                xPublic: fix.clientXPub,
+                recordBytes: fix.clientRecord
+            )
 
-        h.model.setForeground(true)
-        try await h.awaitLoaded()
-        #expect(h.model.screens.appRoot.stage == .ready)
-        #expect(h.model.account?.deviceId == fix.clientId)
-        #expect(h.model.account?.accountId == fix.accountId)
-        let ctx = try #require(h.model.context)
-        #expect(ctx.remote === h.executor.remote)
-        // Media centers must already be installed the instant `context` is published (no inert fallback).
-        #expect(ImageCenter.of(ctx).live)
-        #expect(!ctx.isUnloaded)
-        _ = SharedFileCenter.of(ctx)
-        let key = CipherStore.accountKey(server: fix.server, deviceId: fix.clientId)
-        #expect(FileManager.default.fileExists(atPath: h.root.appending(path: "cache/\(key)/cache.sqlite").path))
+            h.model.setForeground(true)
+            try await h.awaitLoaded()
+            #expect(h.model.screens.appRoot.stage == .ready)
+            #expect(h.model.account?.deviceId == fix.clientId)
+            #expect(h.model.account?.accountId == fix.accountId)
+            let ctx = try #require(h.model.context)
+            #expect(ctx.remote === h.executor.remote)
+            // Media centers must already be installed the instant `context` is published (no inert fallback).
+            #expect(ImageCenter.of(ctx).live)
+            #expect(!ctx.isUnloaded)
+            _ = SharedFileCenter.of(ctx)
+            let key = CipherStore.accountKey(server: fix.server, deviceId: fix.clientId)
+            #expect(FileManager.default.fileExists(atPath: h.root.appending(path: "cache/\(key)/cache.sqlite").path))
+        }
     }
 
     @Test func theBackgroundStopsTheStreamAndTheForegroundStartsItAgain() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let events = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
-        await host.setDebugEventObserver { ev in events.withLock { $0.append(ev) } }
-        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            h.model.scenePhase(.background)
-            #expect(!h.model.foreground)
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
             await host.lifecycleIdleForTesting()
-            #expect(events.withLock { list in
-                list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .stop } else { return false } }
-            })
-            // Inactive stays in the foreground: the app switcher does not drop the stream.
-            events.withLock { $0.removeAll() }
-            h.model.scenePhase(.inactive)
-            h.model.scenePhase(.active)
-            #expect(h.model.foreground)
-            await host.lifecycleIdleForTesting()
-            #expect(events.withLock { list in
-                list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .start } else { return false } }
-            })
-            #expect(h.executors.count == 1)
+            let events = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
+            await host.setDebugEventObserver { ev in events.withLock { $0.append(ev) } }
+            await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                h.model.scenePhase(.background)
+                #expect(!h.model.foreground)
+                await host.lifecycleIdleForTesting()
+                #expect(events.withLock { list in
+                    list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .stop } else { return false } }
+                })
+                // Inactive stays in the foreground: the app switcher does not drop the stream.
+                events.withLock { $0.removeAll() }
+                h.model.scenePhase(.inactive)
+                h.model.scenePhase(.active)
+                #expect(h.model.foreground)
+                await host.lifecycleIdleForTesting()
+                #expect(events.withLock { list in
+                    list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .start } else { return false } }
+                })
+                #expect(h.executors.count == 1)
+            }
         }
     }
 
     @Test func aNetworkThatComesOrChangesIsForwardedToCore() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.lifecycle.event {
-                netEvents.withLock { $0.append((n.available, n.signature)) }
-            }
-        }
-        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            let wifi = NetworkPath(available: true, interface: "en0")
-            let none = NetworkPath(available: false, interface: "")
-            let cell = NetworkPath(available: true, interface: "pdp_ip0")
-            h.model.networkChanged(wifi)
-            h.model.networkChanged(wifi) // forwarded to Core; clientcore/sync/connection.go deduplicates signatures
-            h.model.networkChanged(none)
-            h.model.networkChanged(cell)
-            h.model.networkChanged(wifi)
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
             await host.lifecycleIdleForTesting()
-            let recorded = netEvents.withLock { $0 }
-            #expect(recorded.map(\.0) == [true, true, false, true, true])
-            #expect(recorded.map(\.1) == [wifi.signature, wifi.signature, none.signature, cell.signature, wifi.signature])
+            let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                if case .networkChanged(let n)? = ev.lifecycle.event {
+                    netEvents.withLock { $0.append((n.available, n.signature)) }
+                }
+            }
+            await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                let wifi = NetworkPath(available: true, interface: "en0")
+                let none = NetworkPath(available: false, interface: "")
+                let cell = NetworkPath(available: true, interface: "pdp_ip0")
+                h.model.networkChanged(wifi)
+                h.model.networkChanged(wifi) // forwarded to Core; clientcore/sync/connection.go deduplicates signatures
+                h.model.networkChanged(none)
+                h.model.networkChanged(cell)
+                h.model.networkChanged(wifi)
+                await host.lifecycleIdleForTesting()
+                let recorded = netEvents.withLock { $0 }
+                #expect(recorded.map(\.0) == [true, true, false, true, true])
+                #expect(recorded.map(\.1) == [wifi.signature, wifi.signature, none.signature, cell.signature, wifi.signature])
+            }
         }
     }
 
     @Test func engineReceivesTheNetworkObservedBeforeAccountLoading() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        let wifi = NetworkPath(available: true, interface: "en0")
-        let cell = NetworkPath(available: true, interface: "pdp_ip0")
-        h.model.networkChanged(wifi)
-        h.model.setForeground(true)
-        try await h.awaitLoaded()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            switch ev.lifecycle.event {
-            case .networkChanged(let n)?:
-                trace.withLock { $0.append("net:\(n.available):\(n.signature)") }
-            case .syncLifecycle(let lc)? where lc.kind == .start:
-                trace.withLock { $0.append("start") }
-            default:
-                break
-            }
-        }
-        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            await host.processEffectBatchForTesting([
-                PBCoreEffect.with {
-                    $0.security.accountRuntimeChanged = .with {
-                        $0.active = true
-                        $0.server = h.account.server
-                        $0.deviceID = h.account.deviceId
-                        $0.accountID = h.account.accountId
-                    }
+        try await withHarness { h in
+            let wifi = NetworkPath(available: true, interface: "en0")
+            let cell = NetworkPath(available: true, interface: "pdp_ip0")
+            h.model.networkChanged(wifi)
+            h.model.setForeground(true)
+            try await h.awaitLoaded()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+            let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                switch ev.lifecycle.event {
+                case .networkChanged(let n)?:
+                    trace.withLock { $0.append("net:\(n.available):\(n.signature)") }
+                case .syncLifecycle(let lc)? where lc.kind == .start:
+                    trace.withLock { $0.append("start") }
+                default:
+                    break
                 }
-            ])
-            try await awaitObservation { h.model.context != nil }
-            await host.lifecycleIdleForTesting()
-            // Pre-load wifi must arrive strictly before syncLifecycle(.start).
-            let afterAttach = trace.withLock { $0 }
-            let wifiIdx = try #require(afterAttach.firstIndex(of: "net:true:\(wifi.signature)"))
-            let startIdx = try #require(afterAttach.firstIndex(of: "start"))
-            #expect(wifiIdx < startIdx)
+            }
+            try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with {
+                        $0.security.accountRuntimeChanged = .with {
+                            $0.active = true
+                            $0.server = h.account.server
+                            $0.deviceID = h.account.deviceId
+                            $0.accountID = h.account.accountId
+                        }
+                    }
+                ])
+                try await awaitObservation { h.model.context != nil }
+                await host.lifecycleIdleForTesting()
+                // Pre-load wifi must arrive strictly before syncLifecycle(.start).
+                let afterAttach = trace.withLock { $0 }
+                let wifiIdx = try #require(afterAttach.firstIndex(of: "net:true:\(wifi.signature)"))
+                let startIdx = try #require(afterAttach.firstIndex(of: "start"))
+                #expect(wifiIdx < startIdx)
 
-            h.model.networkChanged(cell)
-            await host.lifecycleIdleForTesting()
-            #expect(trace.withLock { $0 }.contains("net:true:\(cell.signature)"))
+                h.model.networkChanged(cell)
+                await host.lifecycleIdleForTesting()
+                #expect(trace.withLock { $0 }.contains("net:true:\(cell.signature)"))
+            }
         }
     }
 
     @Test func firstObservationAfterEngineAttachmentIsForwardedAsItsBaseline() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.lifecycle.event {
-                netEvents.withLock { $0.append((n.available, n.signature)) }
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+            let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                if case .networkChanged(let n)? = ev.lifecycle.event {
+                    netEvents.withLock { $0.append((n.available, n.signature)) }
+                }
             }
-        }
-        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            let wifi = NetworkPath(available: true, interface: "en0")
-            let cell = NetworkPath(available: true, interface: "pdp_ip0")
-            h.model.networkChanged(wifi)
-            await host.lifecycleIdleForTesting()
-            #expect(netEvents.withLock { $0.count == 1 && $0[0] == (true, wifi.signature) })
-            h.model.networkChanged(cell)
-            await host.lifecycleIdleForTesting()
-            #expect(netEvents.withLock { $0.count == 2 && $0[1] == (true, cell.signature) })
+            await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                let wifi = NetworkPath(available: true, interface: "en0")
+                let cell = NetworkPath(available: true, interface: "pdp_ip0")
+                h.model.networkChanged(wifi)
+                await host.lifecycleIdleForTesting()
+                #expect(netEvents.withLock { $0.count == 1 && $0[0] == (true, wifi.signature) })
+                h.model.networkChanged(cell)
+                await host.lifecycleIdleForTesting()
+                #expect(netEvents.withLock { $0.count == 2 && $0[1] == (true, cell.signature) })
+            }
         }
     }
 
     @Test func aDeviceTheServerTurnedAwayKeepsLocalKeysAndCanRetryLogin() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let events = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
-        await host.setDebugEventObserver { ev in events.withLock { $0.append(ev) } }
-        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            h.model.screens.appRoot = .with {
-                $0.stage = .removed
-                $0.removed = .with { $0.canRetryLogin = true; $0.server = h.account.server }
-            }
-            #expect(h.model.screens.appRoot.stage == .removed)
-            h.model.retryLogin()
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
             await host.lifecycleIdleForTesting()
-            #expect(events.withLock { list in
-                list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .retryLogin } else { return false } }
-            })
+            let events = OSAllocatedUnfairLock<[PBCoreEvent]>(initialState: [])
+            await host.setDebugEventObserver { ev in events.withLock { $0.append(ev) } }
+            await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                h.model.screens.appRoot = .with {
+                    $0.stage = .removed
+                    $0.removed = .with { $0.canRetryLogin = true; $0.server = h.account.server }
+                }
+                #expect(h.model.screens.appRoot.stage == .removed)
+                h.model.retryLogin()
+                await host.lifecycleIdleForTesting()
+                #expect(events.withLock { list in
+                    list.contains { if case .syncLifecycle(let lc)? = $0.lifecycle.event { return lc.kind == .retryLogin } else { return false } }
+                })
+            }
         }
     }
 
     @Test func corruptRegistrationIntentSurfacesBootstrapErrorAndSetupResetRecoversInPlace() async throws {
         try await withPhaseDiagnostics { phase in
-            let h = Harness(); defer { h.cleanUp() }
-            phase.enter("seedCorruptIntent")
-            let seed = h.vault.executeStorage(.with {
-                $0.op = .writeCas
-                $0.bucket = .registrationIntent
-                $0.key = "intent"
-                $0.createOnly = true
-                $0.nextRevision = "r1"
-                $0.data = Data("synthetic-invalid-receipt".utf8)
-            })
-            #expect(seed.error.isEmpty && !seed.conflict)
-            phase.enter("awaitBootstrapError")
-            h.model.setForeground(true)
-            try await h.awaitLoaded()
-            #expect(h.model.screens.appRoot.stage == .bootstrapError)
-            #expect(h.model.screens.appRoot.bootstrapError.canReset)
-            #expect(h.vault.hasPersistedState())
+            try await withHarness { h in
+                phase.enter("seedCorruptIntent")
+                let seed = h.vault.executeStorage(.with {
+                    $0.op = .writeCas
+                    $0.bucket = .registrationIntent
+                    $0.key = "intent"
+                    $0.createOnly = true
+                    $0.nextRevision = "r1"
+                    $0.data = Data("synthetic-invalid-receipt".utf8)
+                })
+                #expect(seed.error.isEmpty && !seed.conflict)
+                phase.enter("awaitBootstrapError")
+                h.model.setForeground(true)
+                try await h.awaitLoaded()
+                #expect(h.model.screens.appRoot.stage == .bootstrapError)
+                #expect(h.model.screens.appRoot.bootstrapError.canReset)
+                #expect(h.vault.hasPersistedState())
 
-            phase.enter("exitRequest")
-            await h.model.coreHost.exitRequest(intent: .setupReset)
-            phase.enter("awaitAwaitingConfirm")
-            try await awaitObservation { h.model.screens.exitConfirm.step == .awaitingConfirm }
-            phase.enter("exitConfirm")
-            await h.model.coreHost.exitConfirm(true)
-            phase.enter("waitUnregisteredPush")
-            try await h.unregisteredPushSignal.wait(atLeast: 1)
-            phase.enter("waitCleared")
-            try await h.clearedSignal.wait(atLeast: 1)
-            phase.enter("awaitOnboarding")
-            try await awaitObservation { h.model.screens.appRoot.stage == .onboarding }
+                phase.enter("exitRequest")
+                await h.model.coreHost.exitRequest(intent: .setupReset)
+                phase.enter("awaitAwaitingConfirm")
+                try await awaitObservation { h.model.screens.exitConfirm.step == .awaitingConfirm }
+                phase.enter("exitConfirm")
+                await h.model.coreHost.exitConfirm(true)
+                phase.enter("waitUnregisteredPush")
+                try await h.unregisteredPushSignal.wait(atLeast: 1)
+                phase.enter("waitCleared")
+                try await h.clearedSignal.wait(atLeast: 1)
+                phase.enter("awaitOnboarding")
+                try await awaitObservation { h.model.screens.appRoot.stage == .onboarding }
 
-            phase.enter("verifyCleared")
-            #expect(!h.vault.hasPersistedState())
-            #expect(h.unregisteredPush == 1)
-            #expect(h.cleared == 1)
-            phase.enter("done")
+                phase.enter("verifyCleared")
+                #expect(!h.vault.hasPersistedState())
+                #expect(h.unregisteredPush == 1)
+                #expect(h.cleared == 1)
+                phase.enter("done")
+            }
         }
     }
 
     @Test func corruptRecordSurfacesBootstrapErrorAndSetupResetClearsState() async throws {
         try await withPhaseDiagnostics { phase in
-            let h = Harness(); defer { h.cleanUp() }
-            phase.enter("seedCorruptRecord")
-            let seed = h.vault.executeStorage(.with {
-                $0.op = .writeCas
-                $0.bucket = .record
-                $0.key = "record"
-                $0.createOnly = true
-                $0.nextRevision = "r1"
-                $0.data = Data([1, 2, 3, 4])
-            })
-            #expect(seed.error.isEmpty && !seed.conflict)
-            phase.enter("awaitBootstrapError")
-            h.model.setForeground(true)
-            try await h.awaitLoaded()
-            #expect(h.model.screens.appRoot.stage == .bootstrapError)
-            #expect(h.model.screens.appRoot.bootstrapError.canReset)
+            try await withHarness { h in
+                phase.enter("seedCorruptRecord")
+                let seed = h.vault.executeStorage(.with {
+                    $0.op = .writeCas
+                    $0.bucket = .record
+                    $0.key = "record"
+                    $0.createOnly = true
+                    $0.nextRevision = "r1"
+                    $0.data = Data([1, 2, 3, 4])
+                })
+                #expect(seed.error.isEmpty && !seed.conflict)
+                phase.enter("awaitBootstrapError")
+                h.model.setForeground(true)
+                try await h.awaitLoaded()
+                #expect(h.model.screens.appRoot.stage == .bootstrapError)
+                #expect(h.model.screens.appRoot.bootstrapError.canReset)
 
-            phase.enter("exitRequest")
-            await h.model.coreHost.exitRequest(intent: .setupReset)
-            phase.enter("awaitAwaitingConfirm")
-            try await awaitObservation { h.model.screens.exitConfirm.step == .awaitingConfirm }
-            phase.enter("exitConfirm")
-            await h.model.coreHost.exitConfirm(true)
-            phase.enter("waitUnregisteredPush")
-            try await h.unregisteredPushSignal.wait(atLeast: 1)
-            phase.enter("waitCleared")
-            try await h.clearedSignal.wait(atLeast: 1)
-            phase.enter("awaitOnboarding")
-            try await awaitObservation { h.model.screens.appRoot.stage == .onboarding }
-            phase.enter("verifyCleared")
-            #expect(h.unregisteredPush == 1)
-            #expect(!h.vault.hasPersistedState())
-            phase.enter("done")
+                phase.enter("exitRequest")
+                await h.model.coreHost.exitRequest(intent: .setupReset)
+                phase.enter("awaitAwaitingConfirm")
+                try await awaitObservation { h.model.screens.exitConfirm.step == .awaitingConfirm }
+                phase.enter("exitConfirm")
+                await h.model.coreHost.exitConfirm(true)
+                phase.enter("waitUnregisteredPush")
+                try await h.unregisteredPushSignal.wait(atLeast: 1)
+                phase.enter("waitCleared")
+                try await h.clearedSignal.wait(atLeast: 1)
+                phase.enter("awaitOnboarding")
+                try await awaitObservation { h.model.screens.appRoot.stage == .onboarding }
+                phase.enter("verifyCleared")
+                #expect(h.unregisteredPush == 1)
+                #expect(!h.vault.hasPersistedState())
+                phase.enter("done")
+            }
         }
     }
 
@@ -610,488 +631,510 @@ final class Harness {
                 return KeychainOps.live.delete(query)
             }
         )
-        let h = Harness(keychain: ops); defer {
+        let h = Harness(keychain: ops)
+        try await withAsyncCleanup({
             locked.withLock { $0 = false }
-            h.cleanUp()
-        }
-        h.model.setForeground(true)
-        try await h.awaitLoaded()
-        #expect(h.model.screens.appRoot.stage == .bootstrapError)
-        #expect(!h.model.screens.appRoot.bootstrapError.canReset)
-        #expect(h.model.screens.appRoot.bootstrapError.canRetry)
+            await h.cleanUp()
+        }) {
+            h.model.setForeground(true)
+            try await h.awaitLoaded()
+            #expect(h.model.screens.appRoot.stage == .bootstrapError)
+            #expect(!h.model.screens.appRoot.bootstrapError.canReset)
+            #expect(h.model.screens.appRoot.bootstrapError.canRetry)
 
-        // Unlock device and resume foreground: AppModel automatically retries bootstrap.
-        locked.withLock { $0 = false }
-        h.model.setForeground(false)
-        h.model.setForeground(true)
-        try await awaitObservation { h.model.screens.appRoot.stage == .onboarding }
+            // Unlock device and resume foreground: AppModel automatically retries bootstrap.
+            locked.withLock { $0 = false }
+            h.model.setForeground(false)
+            h.model.setForeground(true)
+            try await awaitObservation { h.model.screens.appRoot.stage == .onboarding }
+        }
     }
 
     @Test func legacyV3WipeClearsCipherCachePreservesPendingKeyAndPersistsRepairNoticeAcrossColdRestart() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try h.vault.writeRawKeychainItemForTest(account: "account", data: Data("v3-acct".utf8))
-        try h.vault.writeRawKeychainItemForTest(account: "security-v3", data: Data("v3-sec".utf8))
-        try h.vault.write(.pendingKey, Data(repeating: 9, count: 32))
-        let cache = try CipherStore.open(root: h.root.appending(path: "cache"), account: "legacy")
-        await cache.putBlob(name: "stale", data: Data([1]))
-        try cache.close()
+        try await withHarness { h in
+            try h.vault.writeRawKeychainItemForTest(account: "account", data: Data("v3-acct".utf8))
+            try h.vault.writeRawKeychainItemForTest(account: "security-v3", data: Data("v3-sec".utf8))
+            try h.vault.write(.pendingKey, Data(repeating: 9, count: 32))
+            let cache = try CipherStore.open(root: h.root.appending(path: "cache"), account: "legacy")
+            await cache.putBlob(name: "stale", data: Data([1]))
+            try cache.close()
 
-        h.model.setForeground(true)
-        try await h.awaitLoaded()
-        #expect(h.model.screens.appRoot.stage == .onboarding)
-        #expect(h.model.screens.onboarding.showLegacyRepairBanner)
-        #expect(try h.vault.read(.pendingKey) == Data(repeating: 9, count: 32))
-        #expect(!FileManager.default.fileExists(atPath: h.root.appending(path: "cache").path))
+            h.model.setForeground(true)
+            try await h.awaitLoaded()
+            #expect(h.model.screens.appRoot.stage == .onboarding)
+            #expect(h.model.screens.onboarding.showLegacyRepairBanner)
+            #expect(try h.vault.read(.pendingKey) == Data(repeating: 9, count: 32))
+            #expect(!FileManager.default.fileExists(atPath: h.root.appending(path: "cache").path))
 
-        // Cold restart still sees the banner until dismissed through Core.
-        let second = h.makeModel(); defer { second.closeSyncForTest() }
-        second.setForeground(true)
-        try await h.awaitLoaded(second)
-        #expect(second.screens.appRoot.stage == .onboarding)
-        #expect(second.screens.onboarding.showLegacyRepairBanner)
+            // Cold restart still sees the banner until dismissed through Core.
+            let second = h.makeModel()
+            try await withAsyncCleanup({ await second.closeAsyncForTest() }) {
+                second.setForeground(true)
+                try await h.awaitLoaded(second)
+                #expect(second.screens.appRoot.stage == .onboarding)
+                #expect(second.screens.onboarding.showLegacyRepairBanner)
 
-        await second.coreHost.appRootDismissUpgradeNotice()
-        try await awaitObservation { !second.screens.onboarding.showLegacyRepairBanner }
-        try await h.upgradeNoticeDismissedSignal.wait(atLeast: 1)
-        #expect(!h.vault.hasUpgradeNotice())
+                await second.coreHost.appRootDismissUpgradeNotice()
+                try await awaitObservation { !second.screens.onboarding.showLegacyRepairBanner }
+                try await h.upgradeNoticeDismissedSignal.wait(atLeast: 1)
+                #expect(!h.vault.hasUpgradeNotice())
+            }
+        }
     }
 
     @Test func accountRuntimeChangedAttachesToSingleCoreAndOpensCipherCache() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        #expect(h.model.account == h.account)
-        #expect(h.model.context?.coreHost === h.model.coreHost)
-        #expect(h.model.context?.core === h.model.screens)
-        let key = CipherStore.accountKey(server: h.account.server, deviceId: h.account.deviceId)
-        #expect(FileManager.default.fileExists(atPath: h.root.appending(path: "cache/\(key)/cache.sqlite").path))
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            #expect(h.model.account == h.account)
+            #expect(h.model.context?.coreHost === h.model.coreHost)
+            #expect(h.model.context?.core === h.model.screens)
+            let key = CipherStore.accountKey(server: h.account.server, deviceId: h.account.deviceId)
+            #expect(FileManager.default.fileExists(atPath: h.root.appending(path: "cache/\(key)/cache.sqlite").path))
+        }
     }
 
     @Test func clearAccountCachesWipesStorageAndResetsContext() async throws {
         try await withPhaseDiagnostics { phase in
-            let h = Harness(); defer { h.cleanUp() }
-            phase.enter("activateSyntheticAccount")
-            try await h.activateSyntheticAccount()
-            phase.enter("seedLocalState")
-            try h.vault.writeRawKeychainItemForTest(account: "security-v4-notify", data: Data(repeating: 3, count: 32), afterFirstUnlock: true)
-            #expect(h.pending.write(opID: 1, bucket: .draft, key: "draft:session:s", data: Data([1, 2, 3])).ok)
-            h.settings.update { $0.theme = .dark }
-            h.defaults.set("x", forKey: AccountDefaults.key("home-scope"))
-            h.defaults.set("kept", forKey: "other")
-            let oldContext = try #require(h.model.context)
-            let oldExecutor = h.executor
-            let cache = h.root.appending(path: "cache")
-            #expect(FileManager.default.fileExists(atPath: cache.path))
-            let qualityFiles = ConnectionQualityFiles(directory: h.root.appending(path: "diagnostics", directoryHint: .isDirectory))
-            try qualityFiles.save(Data("{\"v\":1,\"days\":[]}".utf8))
-            #expect(FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
+            try await withHarness { h in
+                phase.enter("activateSyntheticAccount")
+                try await h.activateSyntheticAccount()
+                phase.enter("seedLocalState")
+                try h.vault.writeRawKeychainItemForTest(account: "security-v4-notify", data: Data(repeating: 3, count: 32), afterFirstUnlock: true)
+                #expect(h.pending.write(opID: 1, bucket: .draft, key: "draft:session:s", data: Data([1, 2, 3])).ok)
+                h.settings.update { $0.theme = .dark }
+                h.defaults.set("x", forKey: AccountDefaults.key("home-scope"))
+                h.defaults.set("kept", forKey: "other")
+                let oldContext = try #require(h.model.context)
+                let oldExecutor = h.executor
+                let cache = h.root.appending(path: "cache")
+                #expect(FileManager.default.fileExists(atPath: cache.path))
+                let qualityFiles = ConnectionQualityFiles(directory: h.root.appending(path: "diagnostics", directoryHint: .isDirectory))
+                try qualityFiles.save(Data("{\"v\":1,\"days\":[]}".utf8))
+                #expect(FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
 
-            phase.enter("resetLocalAccountAndLogout")
-            await h.model.resetLocalAccountAndLogout()
+                phase.enter("resetLocalAccountAndLogout")
+                await h.model.resetLocalAccountAndLogout()
 
-            phase.enter("verifyWiped")
-            #expect(h.model.context == nil)
-            #expect(h.model.account == nil)
-            #expect(h.model.lastServer == h.account.server)
-            #expect(oldExecutor.calls.contains("close"))
-            #expect(!h.vault.hasPersistedState())
-            #expect(h.vault.readNotifyBlob() == nil)
-            #expect(try h.vault.read(.pendingKey) == nil)
-            #expect(!FileManager.default.fileExists(atPath: cache.path))
-            #expect(!FileManager.default.fileExists(atPath: h.root.appending(path: "pending").path))
-            #expect(!FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
-            #expect(h.settings.settings == LocalSettings())
-            #expect(h.defaults.object(forKey: AccountDefaults.key("home-scope")) == nil)
-            #expect(h.defaults.string(forKey: "other") == "kept")
-            #expect(h.unregisteredPush == 1)
-            #expect(h.cleared == 1)
+                phase.enter("verifyWiped")
+                #expect(h.model.context == nil)
+                #expect(h.model.account == nil)
+                #expect(h.model.lastServer == h.account.server)
+                #expect(oldExecutor.calls.contains("close"))
+                #expect(!h.vault.hasPersistedState())
+                #expect(h.vault.readNotifyBlob() == nil)
+                #expect(try h.vault.read(.pendingKey) == nil)
+                #expect(!FileManager.default.fileExists(atPath: cache.path))
+                #expect(!FileManager.default.fileExists(atPath: h.root.appending(path: "pending").path))
+                #expect(!FileManager.default.fileExists(atPath: qualityFiles.fileURL.path))
+                #expect(h.settings.settings == LocalSettings())
+                #expect(h.defaults.object(forKey: AccountDefaults.key("home-scope")) == nil)
+                #expect(h.defaults.string(forKey: "other") == "kept")
+                #expect(h.unregisteredPush == 1)
+                #expect(h.cleared == 1)
 
-            // Re-attaching an account yields a fresh AccountContext with clean memory on the same CoreHost.
-            phase.enter("reattachProcessEffectBatch")
-            let host = h.model.coreHost
-            await host.processEffectBatchForTesting([
-                PBCoreEffect.with {
-                    $0.security.accountRuntimeChanged = .with {
-                        $0.active = true
-                        $0.server = h.account.server
-                        $0.deviceID = h.account.deviceId
-                        $0.accountID = h.account.accountId
+                // Re-attaching an account yields a fresh AccountContext with clean memory on the same CoreHost.
+                phase.enter("reattachProcessEffectBatch")
+                let host = h.model.coreHost
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with {
+                        $0.security.accountRuntimeChanged = .with {
+                            $0.active = true
+                            $0.server = h.account.server
+                            $0.deviceID = h.account.deviceId
+                            $0.accountID = h.account.accountId
+                        }
                     }
-                }
-            ])
-            phase.enter("awaitReattachContext")
-            try await awaitObservation { h.model.context != nil }
-            let next = try #require(h.model.context)
-            #expect(next !== oldContext)
-            #expect(next.coreHost === host)
-            phase.enter("done")
+                ])
+                phase.enter("awaitReattachContext")
+                try await awaitObservation { h.model.context != nil }
+                let next = try #require(h.model.context)
+                #expect(next !== oldContext)
+                #expect(next.coreHost === host)
+                phase.enter("done")
+            }
         }
     }
 
     @Test func pendingCreateResumesInOnboardingAndSetupResetClearsIt() async throws {
         try await withPhaseDiagnostics { phase in
-            let h = Harness(); defer { h.cleanUp() }
-            phase.enter("awaitInitialOnboarding")
-            h.model.setForeground(true)
-            try await h.awaitLoaded()
-            #expect(h.model.screens.appRoot.stage == .onboarding)
+            try await withHarness { h in
+                phase.enter("awaitInitialOnboarding")
+                h.model.setForeground(true)
+                try await h.awaitLoaded()
+                #expect(h.model.screens.appRoot.stage == .onboarding)
 
-            phase.enter("onboardingCreateSubmit")
-            await h.model.coreHost.onboardingSetMode(.create)
-            await h.model.coreHost.onboardingCreateSubmit(serverInput: "https://relay.example.com")
-            phase.enter("awaitRecoveryCode")
-            try await awaitObservation { !h.model.screens.onboarding.create.recoveryCode.isEmpty }
-            #expect(h.vault.hasPersistedState())
+                phase.enter("onboardingCreateSubmit")
+                await h.model.coreHost.onboardingSetMode(.create)
+                await h.model.coreHost.onboardingCreateSubmit(serverInput: "https://relay.example.com")
+                phase.enter("awaitRecoveryCode")
+                try await awaitObservation { !h.model.screens.onboarding.create.recoveryCode.isEmpty }
+                #expect(h.vault.hasPersistedState())
 
-            // Cold restart resumes directly in onboarding create mode with pending create.
-            phase.enter("coldRestartAwaitLoaded")
-            let second = h.makeModel(); defer { second.closeSyncForTest() }
-            second.setForeground(true)
-            try await h.awaitLoaded(second)
-            #expect(second.screens.appRoot.stage == .onboarding)
-            #expect(second.screens.onboarding.mode == .create)
+                // Cold restart resumes directly in onboarding create mode with pending create.
+                phase.enter("coldRestartAwaitLoaded")
+                let second = h.makeModel()
+                try await withAsyncCleanup({ await second.closeAsyncForTest() }) {
+                    second.setForeground(true)
+                    try await h.awaitLoaded(second)
+                    #expect(second.screens.appRoot.stage == .onboarding)
+                    #expect(second.screens.onboarding.mode == .create)
 
-            phase.enter("exitRequest")
-            await second.coreHost.exitRequest(intent: .setupReset)
-            phase.enter("awaitAwaitingConfirm")
-            try await awaitObservation { second.screens.exitConfirm.step == .awaitingConfirm }
-            phase.enter("exitConfirm")
-            await second.coreHost.exitConfirm(true)
-            phase.enter("waitUnregisteredPush")
-            try await h.unregisteredPushSignal.wait(atLeast: 1)
-            phase.enter("waitCleared")
-            try await h.clearedSignal.wait(atLeast: 1)
-            phase.enter("awaitOnboardingEntry")
-            try await awaitObservation {
-                second.screens.appRoot.stage == .onboarding && second.screens.onboarding.mode == .entry
+                    phase.enter("exitRequest")
+                    await second.coreHost.exitRequest(intent: .setupReset)
+                    phase.enter("awaitAwaitingConfirm")
+                    try await awaitObservation { second.screens.exitConfirm.step == .awaitingConfirm }
+                    phase.enter("exitConfirm")
+                    await second.coreHost.exitConfirm(true)
+                    phase.enter("waitUnregisteredPush")
+                    try await h.unregisteredPushSignal.wait(atLeast: 1)
+                    phase.enter("waitCleared")
+                    try await h.clearedSignal.wait(atLeast: 1)
+                    phase.enter("awaitOnboardingEntry")
+                    try await awaitObservation {
+                        second.screens.appRoot.stage == .onboarding && second.screens.onboarding.mode == .entry
+                    }
+                    phase.enter("verifyCleared")
+                    #expect(!h.vault.hasPersistedState())
+                    phase.enter("done")
+                }
             }
-            phase.enter("verifyCleared")
-            #expect(!h.vault.hasPersistedState())
-            phase.enter("done")
         }
     }
 
     @Test func rapidNetworkChangesPreserveExactFifoOrder() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.lifecycle.event {
-                netEvents.withLock { $0.append((n.available, n.signature)) }
-            }
-        }
-        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            let sequence = [
-                NetworkPath(available: true, interface: "en0"),
-                NetworkPath(available: false, interface: ""),
-                NetworkPath(available: true, interface: "pdp_ip0"),
-                NetworkPath(available: true, interface: "en0"),
-            ]
-            var expected: [(Bool, String)] = []
-            for round in 0..<5 {
-                for item in sequence {
-                    var p = item
-                    if round % 2 == 1 { p.ipv6 = true }
-                    h.model.networkChanged(p)
-                    expected.append((p.available, p.signature))
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+            let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                if case .networkChanged(let n)? = ev.lifecycle.event {
+                    netEvents.withLock { $0.append((n.available, n.signature)) }
                 }
             }
-            await host.lifecycleIdleForTesting()
-            let recorded = netEvents.withLock { $0 }
-            #expect(recorded.map(\.0) == expected.map(\.0))
-            #expect(recorded.map(\.1) == expected.map(\.1))
+            await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                let sequence = [
+                    NetworkPath(available: true, interface: "en0"),
+                    NetworkPath(available: false, interface: ""),
+                    NetworkPath(available: true, interface: "pdp_ip0"),
+                    NetworkPath(available: true, interface: "en0"),
+                ]
+                var expected: [(Bool, String)] = []
+                for round in 0..<5 {
+                    for item in sequence {
+                        var p = item
+                        if round % 2 == 1 { p.ipv6 = true }
+                        h.model.networkChanged(p)
+                        expected.append((p.available, p.signature))
+                    }
+                }
+                await host.lifecycleIdleForTesting()
+                let recorded = netEvents.withLock { $0 }
+                #expect(recorded.map(\.0) == expected.map(\.0))
+                #expect(recorded.map(\.1) == expected.map(\.1))
+            }
         }
     }
 
     @Test func coldStartAndForegroundTogglesPreserveLifecycleOrder() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        let host = h.model.ensureCoreHost()
-        await host.lifecycleIdleForTesting()
-        let log = OSAllocatedUnfairLock<[String]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            switch ev.security.event {
-            case .clientInit?:
-                log.withLock { $0.append("clientInit") }
-            case .securityForeground(let fg)?:
-                log.withLock { $0.append("fg:\(fg.foreground)") }
-            default:
-                break
-            }
-        }
-        await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            h.model.setForeground(true)
-            h.model.setForeground(false)
-            h.model.setForeground(true)
+        await withHarness { h in
+            let host = h.model.ensureCoreHost()
             await host.lifecycleIdleForTesting()
-            #expect(log.withLock { $0 } == ["clientInit", "fg:true", "fg:false", "fg:true"])
+            let log = OSAllocatedUnfairLock<[String]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                switch ev.security.event {
+                case .clientInit?:
+                    log.withLock { $0.append("clientInit") }
+                case .securityForeground(let fg)?:
+                    log.withLock { $0.append("fg:\(fg.foreground)") }
+                default:
+                    break
+                }
+            }
+            await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                h.model.setForeground(true)
+                h.model.setForeground(false)
+                h.model.setForeground(true)
+                await host.lifecycleIdleForTesting()
+                #expect(log.withLock { $0 } == ["clientInit", "fg:true", "fg:false", "fg:true"])
+            }
         }
     }
 
     @Test func startupBeforeFirstNetworkObservationSendsEmptySignature() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        h.model.setForeground(true)
-        try await h.awaitLoaded()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
-        await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.lifecycle.event {
-                netEvents.withLock { $0.append((n.available, n.signature)) }
-            }
-        }
-        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            await host.processEffectBatchForTesting([
-                PBCoreEffect.with {
-                    $0.security.accountRuntimeChanged = .with {
-                        $0.active = true
-                        $0.server = h.account.server
-                        $0.deviceID = h.account.deviceId
-                        $0.accountID = h.account.accountId
-                    }
-                }
-            ])
-            try await awaitObservation { h.model.context != nil }
+        try await withHarness { h in
+            h.model.setForeground(true)
+            try await h.awaitLoaded()
+            let host = h.model.coreHost
             await host.lifecycleIdleForTesting()
-            // Before any real NWPathMonitor observation, signature must be empty (never fabricated "up"/"down").
-            let initial = netEvents.withLock { $0 }
-            #expect(initial.count == 1)
-            #expect(initial[0].0 == true)
-            #expect(initial[0].1 == "")
+            let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+            await host.setDebugEventObserver { ev in
+                if case .networkChanged(let n)? = ev.lifecycle.event {
+                    netEvents.withLock { $0.append((n.available, n.signature)) }
+                }
+            }
+            try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with {
+                        $0.security.accountRuntimeChanged = .with {
+                            $0.active = true
+                            $0.server = h.account.server
+                            $0.deviceID = h.account.deviceId
+                            $0.accountID = h.account.accountId
+                        }
+                    }
+                ])
+                try await awaitObservation { h.model.context != nil }
+                await host.lifecycleIdleForTesting()
+                // Before any real NWPathMonitor observation, signature must be empty (never fabricated "up"/"down").
+                let initial = netEvents.withLock { $0 }
+                #expect(initial.count == 1)
+                #expect(initial[0].0 == true)
+                #expect(initial[0].1 == "")
+            }
         }
     }
 
     @Test func backgroundNetworkMonitorCallbacksPreserveFifoOrder() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
-        let delivered = SignalCounter()
-        await host.setDebugEventObserver { ev in
-            if case .networkChanged(let n)? = ev.lifecycle.event {
-                netEvents.withLock { $0.append((n.available, n.signature)) }
-                delivered.signal()
-            }
-        }
-        try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
-            let sequence = [
-                NetworkPath(available: true, interface: "en0"),
-                NetworkPath(available: false, interface: ""),
-                NetworkPath(available: true, interface: "pdp_ip0"),
-                NetworkPath(available: true, interface: "en0", ipv6: true),
-                NetworkPath(available: false, interface: ""),
-                NetworkPath(available: true, interface: "en0", ipv6: false),
-            ]
-            // Emit from a background serial queue (matching NWPathMonitor's ra.network queue).
-            let bgQueue = DispatchQueue(label: "test.ra.network")
-            bgQueue.sync {
-                for path in sequence {
-                    h.network.emit(path)
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+            let netEvents = OSAllocatedUnfairLock<[(Bool, String)]>(initialState: [])
+            let delivered = SignalCounter()
+            await host.setDebugEventObserver { ev in
+                if case .networkChanged(let n)? = ev.lifecycle.event {
+                    netEvents.withLock { $0.append((n.available, n.signature)) }
+                    delivered.signal()
                 }
             }
-            try await delivered.wait(atLeast: sequence.count)
-            await host.lifecycleIdleForTesting()
-            let recorded = netEvents.withLock { $0 }
-            #expect(recorded.map(\.0) == sequence.map(\.available))
-            #expect(recorded.map(\.1) == sequence.map(\.signature))
+            try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                let sequence = [
+                    NetworkPath(available: true, interface: "en0"),
+                    NetworkPath(available: false, interface: ""),
+                    NetworkPath(available: true, interface: "pdp_ip0"),
+                    NetworkPath(available: true, interface: "en0", ipv6: true),
+                    NetworkPath(available: false, interface: ""),
+                    NetworkPath(available: true, interface: "en0", ipv6: false),
+                ]
+                // Emit from a background serial queue (matching NWPathMonitor's ra.network queue).
+                let bgQueue = DispatchQueue(label: "test.ra.network")
+                bgQueue.sync {
+                    for path in sequence {
+                        h.network.emit(path)
+                    }
+                }
+                try await delivered.wait(atLeast: sequence.count)
+                await host.lifecycleIdleForTesting()
+                let recorded = netEvents.withLock { $0 }
+                #expect(recorded.map(\.0) == sequence.map(\.available))
+                #expect(recorded.map(\.1) == sequence.map(\.signature))
+            }
         }
     }
 
     @Test func demoLogoutUnloadsContextAndAllowsInertMediaCenterLookup() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        h.model.showDemo(account: Demo.account, remote: Demo.remote(), world: Demo.world(.everyday))
-        let ctx = try #require(h.model.context)
-        #expect(!ctx.isUnloaded)
+        try await withHarness { h in
+            h.model.showDemo(account: Demo.account, remote: Demo.remote(), world: Demo.world(.everyday))
+            let ctx = try #require(h.model.context)
+            #expect(!ctx.isUnloaded)
 
-        await h.model.logout()
+            await h.model.logout()
 
-        // Require unloaded state before calling ImageCenter.of/SharedFileCenter.of so a
-        // regression fails cleanly here instead of tripping assertionFailure and crashing the host.
-        try #require(ctx.isUnloaded)
-        #expect(h.model.context == nil)
-        _ = ImageCenter.of(ctx)
-        _ = SharedFileCenter.of(ctx)
+            // Require unloaded state before calling ImageCenter.of/SharedFileCenter.of so a
+            // regression fails cleanly here instead of tripping assertionFailure and crashing the host.
+            try #require(ctx.isUnloaded)
+            #expect(h.model.context == nil)
+            _ = ImageCenter.of(ctx)
+            _ = SharedFileCenter.of(ctx)
+        }
     }
 
     @Test func cacheReadSerializesBehindCacheWriteAndClearAccountCachesDrainsInFlightCacheOp() async throws {
         let trace = OSAllocatedUnfairLock<[String]>(initialState: [])
         let erasedSignal = SignalCounter()
-        let h = Harness(); defer { h.cleanUp() }
-        h.erase = { _ in
-            trace.withLock { $0.append("erase") }
-            erasedSignal.signal()
-        }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let exec = h.executor
-
-        // Part 1: cacheRead is serialized behind an in-flight cacheWrite on cacheChain.
-        let write1Started = SignalCounter()
-        let releaseWrite1 = SignalCounter()
-        let read1Done = SignalCounter()
-        exec.onCacheWrite = { eff in
-            if case .putMachine(let m)? = eff.kind, m.machineID == "w1" {
-                trace.withLock { $0.append("write1:start") }
-                write1Started.signal()
-                try? await releaseWrite1.wait(atLeast: 1)
-                trace.withLock { $0.append("write1:end") }
+        try await withHarness { h in
+            h.erase = { _ in
+                trace.withLock { $0.append("erase") }
+                erasedSignal.signal()
             }
-        }
-        exec.onCacheRead = { eff in
-            if case .events(let ev)? = eff.kind, ev.opID == 701 {
-                trace.withLock { $0.append("read1") }
-                read1Done.signal()
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+            let exec = h.executor
+
+            // Part 1: cacheRead is serialized behind an in-flight cacheWrite on cacheChain.
+            let write1Started = SignalCounter()
+            let releaseWrite1 = SignalCounter()
+            defer { releaseWrite1.signal() }
+            let read1Done = SignalCounter()
+            exec.onCacheWrite = { eff in
+                if case .putMachine(let m)? = eff.kind, m.machineID == "w1" {
+                    trace.withLock { $0.append("write1:start") }
+                    write1Started.signal()
+                    try? await releaseWrite1.wait(atLeast: 1)
+                    trace.withLock { $0.append("write1:end") }
+                }
             }
-        }
-
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "w1"; $0.raw = Data("m1".utf8) } },
-            PBCoreEffect.with {
-                $0.storage.cacheRead.events = .with {
-                    $0.opID = 701
-                    $0.sessionID = "s1"
+            exec.onCacheRead = { eff in
+                if case .events(let ev)? = eff.kind, ev.opID == 701 {
+                    trace.withLock { $0.append("read1") }
+                    read1Done.signal()
                 }
-            },
-        ])
-        try await write1Started.wait(atLeast: 1)
-        #expect(read1Done.count == 0)
-        #expect(trace.withLock { $0 } == ["write1:start"])
-
-        releaseWrite1.signal()
-        try await read1Done.wait(atLeast: 1)
-        #expect(trace.withLock { $0 } == ["write1:start", "write1:end", "read1"])
-
-        // Part 2: ClearAccountCachesEffect / detachAccount drains the in-flight cache op
-        // before closing the executor or erasing storage, while dropping queued cache writes.
-        trace.withLock { $0.removeAll() }
-        let write2Started = SignalCounter()
-        let releaseWrite2 = SignalCounter()
-        let drainWaiting = SignalCounter()
-        host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
-        defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
-        exec.onCacheWrite = { eff in
-            if case .writeStoredEvents(let batch)? = eff.kind {
-                let tag = batch.sessionID
-                trace.withLock { $0.append("\(tag):start") }
-                if tag == "w2" {
-                    write2Started.signal()
-                    try? await releaseWrite2.wait(atLeast: 1)
-                }
-                trace.withLock { $0.append("\(tag):end") }
             }
-        }
-        exec.onClose = {
-            trace.withLock { $0.append("exec:close") }
-        }
 
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with {
-                $0.storage.cacheWrite.writeStoredEvents = .with {
-                    $0.sessionID = "w2"
-                    $0.rows = [.with { $0.seq = 1; $0.raw = Data("ev".utf8) }]
-                }
-            },
-            PBCoreEffect.with {
-                $0.storage.cacheWrite.writeStoredEvents = .with {
-                    $0.sessionID = "w3-dropped"
-                    $0.rows = [.with { $0.seq = 2; $0.raw = Data("ev".utf8) }]
-                }
-            },
-        ])
-        try await write2Started.wait(atLeast: 1)
-
-        let clearTask = Task {
             await host.processEffectBatchForTesting([
+                PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "w1"; $0.raw = Data("m1".utf8) } },
                 PBCoreEffect.with {
-                    $0.security.clearAccountCaches_p = .with { $0.opID = 801 }
+                    $0.storage.cacheRead.events = .with {
+                        $0.opID = 701
+                        $0.sessionID = "s1"
+                    }
                 },
             ])
+            try await write1Started.wait(atLeast: 1)
+            #expect(read1Done.count == 0)
+            #expect(trace.withLock { $0 } == ["write1:start"])
+
+            releaseWrite1.signal()
+            try await read1Done.wait(atLeast: 1)
+            #expect(trace.withLock { $0 } == ["write1:start", "write1:end", "read1"])
+
+            // Part 2: ClearAccountCachesEffect / detachAccount drains the in-flight cache op
+            // before closing the executor or erasing storage, while dropping queued cache writes.
+            trace.withLock { $0.removeAll() }
+            let write2Started = SignalCounter()
+            let releaseWrite2 = SignalCounter()
+            defer { releaseWrite2.signal() }
+            let drainWaiting = SignalCounter()
+            host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
+            defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
+            exec.onCacheWrite = { eff in
+                if case .writeStoredEvents(let batch)? = eff.kind {
+                    let tag = batch.sessionID
+                    trace.withLock { $0.append("\(tag):start") }
+                    if tag == "w2" {
+                        write2Started.signal()
+                        try? await releaseWrite2.wait(atLeast: 1)
+                    }
+                    trace.withLock { $0.append("\(tag):end") }
+                }
+            }
+            exec.onClose = {
+                trace.withLock { $0.append("exec:close") }
+            }
+
+            await host.processEffectBatchForTesting([
+                PBCoreEffect.with {
+                    $0.storage.cacheWrite.writeStoredEvents = .with {
+                        $0.sessionID = "w2"
+                        $0.rows = [.with { $0.seq = 1; $0.raw = Data("ev".utf8) }]
+                    }
+                },
+                PBCoreEffect.with {
+                    $0.storage.cacheWrite.writeStoredEvents = .with {
+                        $0.sessionID = "w3-dropped"
+                        $0.rows = [.with { $0.seq = 2; $0.raw = Data("ev".utf8) }]
+                    }
+                },
+            ])
+            try await write2Started.wait(atLeast: 1)
+
+            let clearTask = Task {
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with {
+                        $0.security.clearAccountCaches_p = .with { $0.opID = 801 }
+                    },
+                ])
+            }
+
+            // Wait until detachAccount has cancelled queued cache work and is draining the in-flight write.
+            try await drainWaiting.wait(atLeast: 1)
+            #expect(h.model.context == nil)
+            #expect(erasedSignal.count == 0)
+            #expect(trace.withLock { $0 } == ["w2:start"])
+
+            releaseWrite2.signal()
+            await clearTask.value
+            try await erasedSignal.wait(atLeast: 1)
+            #expect(trace.withLock { $0 } == ["w2:start", "w2:end", "exec:close", "erase"])
         }
-
-        // Wait until detachAccount has cancelled queued cache work and is draining the in-flight write.
-        try await drainWaiting.wait(atLeast: 1)
-        #expect(h.model.context == nil)
-        #expect(erasedSignal.count == 0)
-        #expect(trace.withLock { $0 } == ["w2:start"])
-
-        releaseWrite2.signal()
-        await clearTask.value
-        try await erasedSignal.wait(atLeast: 1)
-        #expect(trace.withLock { $0 } == ["w2:start", "w2:end", "exec:close", "erase"])
     }
 
     @Test func detachAccountRepliesToSkippedCacheReadsSoCoreNeverHangs() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        try await h.activateSyntheticAccount()
-        let host = h.model.coreHost
-        await host.lifecycleIdleForTesting()
-        let exec = h.executor
+        try await withHarness { h in
+            try await h.activateSyntheticAccount()
+            let host = h.model.coreHost
+            await host.lifecycleIdleForTesting()
+            let exec = h.executor
 
-        let writeStarted = SignalCounter()
-        let releaseWrite = SignalCounter()
-        exec.onCacheWrite = { eff in
-            if case .putMachine(let m)? = eff.kind, m.machineID == "m-block" {
-                writeStarted.signal()
-                try? await releaseWrite.wait(atLeast: 1)
+            let writeStarted = SignalCounter()
+            let releaseWrite = SignalCounter()
+            defer { releaseWrite.signal() }
+            exec.onCacheWrite = { eff in
+                if case .putMachine(let m)? = eff.kind, m.machineID == "m-block" {
+                    writeStarted.signal()
+                    try? await releaseWrite.wait(atLeast: 1)
+                }
             }
-        }
 
-        let bootReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
-        let eventReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
-        let schedReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
-        let repliesDone = SignalCounter()
-        await host.setDebugEventObserver { ev in
-            switch ev.domain {
-            case .lifecycle(let lc):
-                switch lc.event {
-                case .cacheBootstrapLoaded(let b)?:
-                    bootReplies.withLock { $0.append((b.opID, b.error)) }
-                    repliesDone.signal()
-                case .cacheEventsLoaded(let e)?:
-                    eventReplies.withLock { $0.append((e.opID, e.sessionID)) }
-                    repliesDone.signal()
+            let bootReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
+            let eventReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
+            let schedReplies = OSAllocatedUnfairLock<[(UInt64, String)]>(initialState: [])
+            let repliesDone = SignalCounter()
+            await host.setDebugEventObserver { ev in
+                switch ev.domain {
+                case .lifecycle(let lc):
+                    switch lc.event {
+                    case .cacheBootstrapLoaded(let b)?:
+                        bootReplies.withLock { $0.append((b.opID, b.error)) }
+                        repliesDone.signal()
+                    case .cacheEventsLoaded(let e)?:
+                        eventReplies.withLock { $0.append((e.opID, e.sessionID)) }
+                        repliesDone.signal()
+                    default:
+                        break
+                    }
+                case .schedules(let sc):
+                    if case .scheduleCacheLoaded(let s)? = sc.event {
+                        schedReplies.withLock { $0.append((s.opID, s.machineID)) }
+                        repliesDone.signal()
+                    }
                 default:
                     break
                 }
-            case .schedules(let sc):
-                if case .scheduleCacheLoaded(let s)? = sc.event {
-                    schedReplies.withLock { $0.append((s.opID, s.machineID)) }
-                    repliesDone.signal()
-                }
-            default:
-                break
+            }
+
+            try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "m-block"; $0.raw = Data([1]) } },
+                    PBCoreEffect.with { $0.storage.cacheRead.bootstrap = .with { $0.opID = 101 } },
+                    PBCoreEffect.with { $0.storage.cacheRead.events = .with { $0.opID = 202; $0.sessionID = "s-drop" } },
+                    PBCoreEffect.with { $0.storage.scheduleReadCache = .with { $0.opID = 303; $0.machineID = "m-drop" } },
+                ])
+                try await writeStarted.wait(atLeast: 1)
+
+                let drainWaiting = SignalCounter()
+                host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
+                defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
+
+                let detachTask = Task { await host.detachAccount() }
+                try await drainWaiting.wait(atLeast: 1)
+                releaseWrite.signal()
+                await detachTask.value
+
+                // Also issue a read while detached (executor == nil): Core must still get a reply.
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with { $0.storage.cacheRead.events = .with { $0.opID = 404; $0.sessionID = "s-detached" } },
+                ])
+
+                try await repliesDone.wait(atLeast: 4)
+                #expect(bootReplies.withLock { $0.map(\.0) } == [101])
+                #expect(bootReplies.withLock { $0.first?.1 } == "cache_cleared")
+                #expect(eventReplies.withLock { $0.map(\.0) }.sorted() == [202, 404])
+                #expect(schedReplies.withLock { $0.map(\.0) } == [303])
             }
         }
-
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "m-block"; $0.raw = Data([1]) } },
-            PBCoreEffect.with { $0.storage.cacheRead.bootstrap = .with { $0.opID = 101 } },
-            PBCoreEffect.with { $0.storage.cacheRead.events = .with { $0.opID = 202; $0.sessionID = "s-drop" } },
-            PBCoreEffect.with { $0.storage.scheduleReadCache = .with { $0.opID = 303; $0.machineID = "m-drop" } },
-        ])
-        try await writeStarted.wait(atLeast: 1)
-
-        let drainWaiting = SignalCounter()
-        host.cacheChain.setOnDrainWaitForTesting { drainWaiting.signal() }
-        defer { host.cacheChain.setOnDrainWaitForTesting(nil) }
-
-        let detachTask = Task { await host.detachAccount() }
-        try await drainWaiting.wait(atLeast: 1)
-        releaseWrite.signal()
-        await detachTask.value
-
-        // Also issue a read while detached (executor == nil): Core must still get a reply.
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheRead.events = .with { $0.opID = 404; $0.sessionID = "s-detached" } },
-        ])
-
-        try await repliesDone.wait(atLeast: 4)
-        #expect(bootReplies.withLock { $0.map(\.0) } == [101])
-        #expect(bootReplies.withLock { $0.first?.1 } == "cache_cleared")
-        #expect(eventReplies.withLock { $0.map(\.0) }.sorted() == [202, 404])
-        #expect(schedReplies.withLock { $0.map(\.0) } == [303])
     }
 
     /// G10-2: logout (both `ClearAccountCachesEffect` and `resetLocalAccountAndLogout`) must clear
@@ -1099,144 +1142,151 @@ final class Harness {
     /// `directPreferences`, and `SettingsStore`) while preserving device-only UI preferences.
     @Test func logoutClearsAllAccountScopedUserDefaultsKeysIncludingScheduleSeenAndDirectPrefs() async throws {
         for useResetPath in [false, true] {
-            let h = Harness(); defer { h.cleanUp() }
-            try await h.activateSyntheticAccount()
-            let host = h.model.coreHost
-            await host.lifecycleIdleForTesting()
+            try await withHarness { h in
+                try await h.activateSyntheticAccount()
+                let host = h.model.coreHost
+                await host.lifecycleIdleForTesting()
 
-            let acct = h.account
-            let scope = ScopeDefaults(h.defaults, scope: [acct.server, acct.deviceId])
-            let directPrefs = UserDefaultsDirectPreferences(h.defaults)
+                let acct = h.account
+                let scope = ScopeDefaults(h.defaults, scope: [acct.server, acct.deviceId])
+                let directPrefs = UserDefaultsDirectPreferences(h.defaults)
 
-            scope.setHomeScopeToken("scope-tok-1")
-            scope.saveScheduleSeen(machineID: "m1", tokens: [.with { $0.taskID = "t1"; $0.runID = "r1" }])
-            scope.saveUsageCache(machineID: "m1", preset: .sevenDays, raw: Data("usage-snap".utf8))
-            try directPrefs.setEnabled(server: acct.server, deviceId: acct.deviceId, machineId: "m1", enabled: false)
-            h.settings.update {
-                $0.theme = .dark
-            }
-            h.defaults.set(16, forKey: TerminalFont.key)
+                scope.setHomeScopeToken("scope-tok-1")
+                scope.saveScheduleSeen(machineID: "m1", tokens: [.with { $0.taskID = "t1"; $0.runID = "r1" }])
+                scope.saveUsageCache(machineID: "m1", preset: .sevenDays, raw: Data("usage-snap".utf8))
+                try directPrefs.setEnabled(server: acct.server, deviceId: acct.deviceId, machineId: "m1", enabled: false)
+                h.settings.update {
+                    $0.theme = .dark
+                }
+                h.defaults.set(16, forKey: TerminalFont.key)
 
-            #expect(!scope.homeScopeToken().isEmpty)
-            #expect(scope.loadScheduleSeen(machineID: "m1")?.count == 1)
-            #expect(scope.loadUsageCache(machineID: "m1").count == 1)
-            #expect(directPrefs.allEnabled(server: acct.server, deviceId: acct.deviceId)["m1"] == false)
+                #expect(!scope.homeScopeToken().isEmpty)
+                #expect(scope.loadScheduleSeen(machineID: "m1")?.count == 1)
+                #expect(scope.loadUsageCache(machineID: "m1").count == 1)
+                #expect(directPrefs.allEnabled(server: acct.server, deviceId: acct.deviceId)["m1"] == false)
 
-            if useResetPath {
-                await h.model.resetLocalAccountAndLogout()
-            } else {
-                let clearedDone = SignalCounter()
-                await host.setDebugEventObserver { ev in
-                    if case .accountCachesCleared(let c)? = ev.security.event, c.opID == 901 {
-                        clearedDone.signal()
+                if useResetPath {
+                    await h.model.resetLocalAccountAndLogout()
+                } else {
+                    let clearedDone = SignalCounter()
+                    await host.setDebugEventObserver { ev in
+                        if case .accountCachesCleared(let c)? = ev.security.event, c.opID == 901 {
+                            clearedDone.signal()
+                        }
+                    }
+                    try await withAsyncCleanup({ await host.setDebugEventObserver(nil) }) {
+                        await host.processEffectBatchForTesting([
+                            PBCoreEffect.with {
+                                $0.security.clearAccountCaches_p = .with { $0.opID = 901 }
+                            },
+                        ])
+                        try await clearedDone.wait(atLeast: 1)
                     }
                 }
-                await host.processEffectBatchForTesting([
-                    PBCoreEffect.with {
-                        $0.security.clearAccountCaches_p = .with { $0.opID = 901 }
-                    },
-                ])
-                try await clearedDone.wait(atLeast: 1)
-                await host.setDebugEventObserver(nil)
+
+                #expect(scope.homeScopeToken().isEmpty)
+                #expect(scope.loadScheduleSeen(machineID: "m1") == nil)
+                #expect(scope.loadUsageCache(machineID: "m1").isEmpty)
+                #expect(directPrefs.allEnabled(server: acct.server, deviceId: acct.deviceId).isEmpty)
+                #expect(h.settings.settings == LocalSettings())
+
+                let remainingKeys = Array(h.defaults.dictionaryRepresentation().keys)
+                #expect(!remainingKeys.contains { $0.hasPrefix(AccountDefaults.prefix) })
+                #expect(!remainingKeys.contains { $0.hasPrefix("ra-schedule-seen:") })
+                #expect(!remainingKeys.contains { $0.hasPrefix("remote-agent-direct:") })
+                #expect(!remainingKeys.contains { $0.contains(acct.deviceId) })
+                #expect(h.defaults.integer(forKey: TerminalFont.key) == 16)
             }
-
-            #expect(scope.homeScopeToken().isEmpty)
-            #expect(scope.loadScheduleSeen(machineID: "m1") == nil)
-            #expect(scope.loadUsageCache(machineID: "m1").isEmpty)
-            #expect(directPrefs.allEnabled(server: acct.server, deviceId: acct.deviceId).isEmpty)
-            #expect(h.settings.settings == LocalSettings())
-
-            let remainingKeys = Array(h.defaults.dictionaryRepresentation().keys)
-            #expect(!remainingKeys.contains { $0.hasPrefix(AccountDefaults.prefix) })
-            #expect(!remainingKeys.contains { $0.hasPrefix("ra-schedule-seen:") })
-            #expect(!remainingKeys.contains { $0.hasPrefix("remote-agent-direct:") })
-            #expect(!remainingKeys.contains { $0.contains(acct.deviceId) })
-            #expect(h.defaults.integer(forKey: TerminalFont.key) == 16)
         }
     }
 
     /// G10-6: a queued `setSessionOpen(sid, true)` waiting behind an earlier `cacheChain` op
     /// must pin `sid` synchronously so background LRU `trim` cannot evict the opening session.
     @Test func queuedSetSessionOpenProtectsSessionFromConcurrentLruTrim() async throws {
-        let h = Harness(); defer { h.cleanUp() }
-        let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
-        let store = try CipherStore.open(
-            root: h.root.appending(path: "g10-6-cache"),
-            account: CipherStore.accountKey(server: h.account.server, deviceId: h.account.deviceId),
-            eventLimit: 150,
-            trimDelayMs: 60_000,
-            now: { clock.now }
-        )
-        defer { try? store.close() }
+        try await withHarness { h in
+            let clock = TestClock(Date(timeIntervalSince1970: 1_800_000_000))
+            let store = try CipherStore.open(
+                root: h.root.appending(path: "g10-6-cache"),
+                account: CipherStore.accountKey(server: h.account.server, deviceId: h.account.deviceId),
+                eventLimit: 150,
+                trimDelayMs: 60_000,
+                now: { clock.now }
+            )
+            defer { try? store.close() }
 
-        let payload100 = Data(repeating: 0xEF, count: 100)
-        await store.putSession(id: "s1", machineId: "m1", raw: Data("sess-s1".utf8))
-        await store.putSession(id: "s2", machineId: "m1", raw: Data("sess-s2".utf8))
-        await store.putEvents(sessionId: "s1", rows: [CachedEventRow(seq: 1, raw: payload100)])
-        await store.putBlob(name: "snapshot/s1", data: Data("snap-s1".utf8))
-        await store.putEvents(sessionId: "s2", rows: [CachedEventRow(seq: 1, raw: payload100)])
-        await store.putBlob(name: "snapshot/s2", data: Data("snap-s2".utf8))
-        // Touch s2 later than s1 so s1 is the oldest LRU victim unless pinned.
-        _ = try await store.newestEvents(sessionId: "s1")
-        clock.advance(10)
-        _ = try await store.newestEvents(sessionId: "s2")
+            let payload100 = Data(repeating: 0xEF, count: 100)
+            await store.putSession(id: "s1", machineId: "m1", raw: Data("sess-s1".utf8))
+            await store.putSession(id: "s2", machineId: "m1", raw: Data("sess-s2".utf8))
+            await store.putEvents(sessionId: "s1", rows: [CachedEventRow(seq: 1, raw: payload100)])
+            await store.putBlob(name: "snapshot/s1", data: Data("snap-s1".utf8))
+            await store.putEvents(sessionId: "s2", rows: [CachedEventRow(seq: 1, raw: payload100)])
+            await store.putBlob(name: "snapshot/s2", data: Data("snap-s2".utf8))
+            // Touch s2 later than s1 so s1 is the oldest LRU victim unless pinned.
+            _ = try await store.newestEvents(sessionId: "s1")
+            clock.advance(10)
+            _ = try await store.newestEvents(sessionId: "s2")
 
-        let exec = try RecordingExecutor(account: h.account, cache: store)
-        let blockerStarted = SignalCounter()
-        let releaseBlocker = SignalCounter()
-        defer { releaseBlocker.signal() }
-        exec.onCacheWrite = { eff in
-            if case .putMachine(let m)? = eff.kind, m.machineID == "blocker" {
-                blockerStarted.signal()
-                try? await releaseBlocker.wait(atLeast: 1)
+            let exec = try RecordingExecutor(account: h.account, cache: store)
+            let blockerStarted = SignalCounter()
+            let releaseBlocker = SignalCounter()
+            defer { releaseBlocker.signal() }
+            exec.onCacheWrite = { eff in
+                if case .putMachine(let m)? = eff.kind, m.machineID == "blocker" {
+                    blockerStarted.signal()
+                    try? await releaseBlocker.wait(atLeast: 1)
+                }
+            }
+
+            let host = try CoreHost.singleCore(
+                store: MemorySecurityStoreV4(),
+                http: HTTP(),
+                allowPlainHttp: true,
+                screens: CoreScreens(),
+                defaults: h.defaults
+            )
+            try await withAsyncCleanup({
+                releaseBlocker.signal()
+                await host.closeAsync()
+            }) {
+                await host.attachAccount(
+                    executor: exec,
+                    account: h.account,
+                    defaults: ScopeDefaults(h.defaults, scope: [h.account.server, h.account.deviceId]),
+                    pendingStore: h.pending.scoped(),
+                    sharedFileStore: SharedFileStore(root: h.root.appending(path: "sf"))
+                )
+
+                // Enqueue a blocking cache write followed by setSessionOpen("s1", open: true).
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "blocker"; $0.raw = Data("m".utf8) } },
+                    PBCoreEffect.with { $0.storage.cacheWrite.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = true } },
+                ])
+                try await blockerStarted.wait(atLeast: 1)
+
+                // While setSessionOpen("s1", true) is still queued on cacheChain, run LRU trim.
+                await store.trimEventsNow()
+
+                // s1 MUST be protected; s2 (closed) is evicted to bring total under 150.
+                #expect(try await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
+                #expect(try await store.blob(name: "snapshot/s1") == Data("snap-s1".utf8))
+                #expect(try await store.eventPage(sessionId: "s2", afterSeq: 0).isEmpty)
+
+                // Unblock cacheChain so setSessionOpen("s1", true) commits, then verify closing s1 allows eviction.
+                releaseBlocker.signal()
+                await host.cacheChain.drain()
+
+                await host.processEffectBatchForTesting([
+                    PBCoreEffect.with { $0.storage.cacheWrite.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = false } },
+                ])
+                await host.cacheChain.drain()
+                clock.advance(10)
+                await store.putEvents(sessionId: "s3", rows: [CachedEventRow(seq: 1, raw: payload100)])
+                _ = try await store.newestEvents(sessionId: "s3")
+                await store.trimEventsNow()
+                #expect(try await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
+                #expect(try await store.eventPage(sessionId: "s3", afterSeq: 0) == [payload100])
             }
         }
-
-        let host = try CoreHost.singleCore(
-            store: MemorySecurityStoreV4(),
-            http: HTTP(),
-            allowPlainHttp: true,
-            screens: CoreScreens(),
-            defaults: h.defaults
-        )
-        defer { host.close() }
-        await host.attachAccount(
-            executor: exec,
-            account: h.account,
-            defaults: ScopeDefaults(h.defaults, scope: [h.account.server, h.account.deviceId]),
-            pendingStore: h.pending.scoped(),
-            sharedFileStore: SharedFileStore(root: h.root.appending(path: "sf"))
-        )
-
-        // Enqueue a blocking cache write followed by setSessionOpen("s1", open: true).
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheWrite.putMachine = .with { $0.machineID = "blocker"; $0.raw = Data("m".utf8) } },
-            PBCoreEffect.with { $0.storage.cacheWrite.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = true } },
-        ])
-        try await blockerStarted.wait(atLeast: 1)
-
-        // While setSessionOpen("s1", true) is still queued on cacheChain, run LRU trim.
-        await store.trimEventsNow()
-
-        // s1 MUST be protected; s2 (closed) is evicted to bring total under 150.
-        #expect(try await store.eventPage(sessionId: "s1", afterSeq: 0) == [payload100])
-        #expect(try await store.blob(name: "snapshot/s1") == Data("snap-s1".utf8))
-        #expect(try await store.eventPage(sessionId: "s2", afterSeq: 0).isEmpty)
-
-        // Unblock cacheChain so setSessionOpen("s1", true) commits, then verify closing s1 allows eviction.
-        releaseBlocker.signal()
-        await host.cacheChain.drain()
-
-        await host.processEffectBatchForTesting([
-            PBCoreEffect.with { $0.storage.cacheWrite.setSessionOpen = .with { $0.sessionID = "s1"; $0.open = false } },
-        ])
-        await host.cacheChain.drain()
-        clock.advance(10)
-        await store.putEvents(sessionId: "s3", rows: [CachedEventRow(seq: 1, raw: payload100)])
-        _ = try await store.newestEvents(sessionId: "s3")
-        await store.trimEventsNow()
-        #expect(try await store.eventPage(sessionId: "s1", afterSeq: 0).isEmpty)
-        #expect(try await store.eventPage(sessionId: "s3", afterSeq: 0) == [payload100])
     }
 }
 

@@ -561,24 +561,24 @@ extension CipherCache {
             cache: store,
             securityStore: MemorySecurityStoreV4()
         )
-        defer { remote.close() }
+        try await withAsyncCleanup({ await remote.closeAsync() }) {
+            let boot = await remote.executeCacheRead(.with {
+                $0.bootstrap = .with { $0.opID = 11 }
+            }).lifecycle.cacheBootstrapLoaded
+            #expect(!boot.error.isEmpty)
 
-        let boot = await remote.executeCacheRead(.with {
-            $0.bootstrap = .with { $0.opID = 11 }
-        }).lifecycle.cacheBootstrapLoaded
-        #expect(!boot.error.isEmpty)
+            let events = await remote.executeCacheRead(.with {
+                $0.events = .with { $0.opID = 12; $0.sessionID = "s1"; $0.newest = true; $0.limit = 10 }
+            }).lifecycle.cacheEventsLoaded
+            #expect(!events.error.isEmpty)
 
-        let events = await remote.executeCacheRead(.with {
-            $0.events = .with { $0.opID = 12; $0.sessionID = "s1"; $0.newest = true; $0.limit = 10 }
-        }).lifecycle.cacheEventsLoaded
-        #expect(!events.error.isEmpty)
-
-        var scheduleReadThrew = false
-        do {
-            _ = try await remote.readScheduleCacheBlob("m1")
-        } catch {
-            scheduleReadThrew = true
+            var scheduleReadThrew = false
+            do {
+                _ = try await remote.readScheduleCacheBlob("m1")
+            } catch {
+                scheduleReadThrew = true
+            }
+            #expect(scheduleReadThrew)
         }
-        #expect(scheduleReadThrew)
     }
 }
