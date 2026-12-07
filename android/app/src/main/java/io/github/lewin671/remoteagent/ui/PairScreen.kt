@@ -174,20 +174,22 @@ internal fun PairScreenContent(
                 }
 
                 AddDeviceStep.ADD_DEVICE_STEP_WAITING_JOINER -> {
-                    val bmp = remember(vm.qrUrl) { qrBitmap(vm.qrUrl) }
-                    Box(
-                        Modifier.padding(top = 14.dp, bottom = 10.dp)
-                            .size(170.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color.White)
-                            .padding(12.dp),
-                    ) {
-                        Image(
-                            bmp.asImageBitmap(),
-                            copy(UiMessages.settingsAndroidPairingQrCode()),
-                            Modifier.fillMaxSize(),
-                            filterQuality = FilterQuality.None,
-                        )
+                    if (vm.qrUrl.isNotEmpty()) {
+                        val bmp = remember(vm.qrUrl) { qrBitmap(vm.qrUrl) }
+                        Box(
+                            Modifier.padding(top = 14.dp, bottom = 10.dp)
+                                .size(170.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color.White)
+                                .padding(12.dp),
+                        ) {
+                            Image(
+                                bmp.asImageBitmap(),
+                                copy(UiMessages.settingsAndroidPairingQrCode()),
+                                Modifier.fillMaxSize(),
+                                filterQuality = FilterQuality.None,
+                            )
+                        }
                     }
                     Text(
                         vm.formattedCode,
