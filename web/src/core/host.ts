@@ -441,7 +441,6 @@ export class CoreHost {
   retrySession(sessionId: string): void {
     if (sessionId) this.dispatchSession({ case: "sessionRetryLoad", value: create(SessionRetryLoadActionSchema, { sessionId }) });
   }
-  tickClock(): void { if (!this.closed) this.dispatchLifecycle({ case: "clockUpdated", value: localCalendar(Date.now(), this.calendarMonthHistory, this.calendarDayHistory) }); }
 
   // --- Home, Project & NewSession Intents ---
 
