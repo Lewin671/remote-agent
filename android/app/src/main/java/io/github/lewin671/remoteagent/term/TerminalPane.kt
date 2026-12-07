@@ -180,10 +180,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
-                    val u = term.ui
-                    if (!u.hasUi) return@LifecycleEventObserver
-                    if (u.online) term.connectIfNeeded()
-                    else if (!u.waiting) term.handleOffline()
+                    if (term.ui.hasUi) term.connectIfNeeded()
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> term.close()
                 else -> {}
@@ -194,9 +191,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
     }
     LaunchedEffect(ui.hasUi, ui.online, ui.waiting) {
         if (!ui.hasUi) return@LaunchedEffect
-        if (ui.online && owner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
-            term.connectIfNeeded()
-        } else if (!ui.online && !ui.waiting) {
+        if (!ui.online && !ui.waiting) {
             term.handleOffline()
         }
     }
@@ -270,6 +265,13 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 Text("$fontDp", style = T.s13, color = CardColors.text.copy(alpha = .75f), modifier = Modifier.semantics { contentDescription = copy(UiMessages.terminalAndroidFontSize(size = fontDp.toString())) })
                 FontButton("A+", copy(UiMessages.terminalAndroidFontLarger()), fontDp < FONT_MAX_DP) { changeFont(1) }
             }
+        } else if (!history.visible) {
+            TerminalStatusStrip(
+                ui = ui,
+                onRetry = { if (term.ui.actionEnabled) term.connect() },
+                onToggleDetails = { term.toggleDetails() },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         val draftNotice = ui.unsentDraftNotice
         if (draftNotice != null && ui.unsentDraftText.isNotEmpty()) {
@@ -422,6 +424,97 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
 private val CapsuleBg = Color(0xDC1C2128)
 private val CapsuleBorder = Color(0x24FFFFFF)
 
+/**
+ * Non-blocking status strip rendered in the toolbar slot ABOVE the terminal viewport
+ * (never overlapping terminal row 1 or the bottom input line). Covers reconnecting,
+ * framed waiting-machine / ended capsules, and the framed FAILED bar with Retry + Details.
+ */
+@Composable
+internal fun TerminalStatusStrip(
+    ui: TerminalUiState,
+    onRetry: () -> Unit,
+    onToggleDetails: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val copy = uiText()
+    val showCapsule = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING ||
+        (ui.frameReceived && (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_ENDED))
+    val showFailedBar = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_FAILED && ui.frameReceived
+    when {
+        showCapsule -> {
+            Box(
+                modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                TerminalStatusCapsule(
+                    message = ui.statusMessage?.let { uiText(it) } ?: "",
+                    spinning = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING,
+                )
+            }
+        }
+        showFailedBar -> {
+            val msg = ui.statusMessage?.let { uiText(it) } ?: ""
+            val toggleLabel = ui.detailsToggleLabel?.let { uiText(it) } ?: ""
+            Column(
+                modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(CapsuleBg)
+                    .border(0.5.dp, CapsuleBorder, RoundedCornerShape(14.dp)),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        msg,
+                        style = T.s13,
+                        color = CardColors.text.copy(alpha = .88f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (toggleLabel.isNotEmpty()) {
+                        Box(
+                            Modifier
+                                .heightIn(min = 32.dp)
+                                .clickable(role = Role.Button, onClick = onToggleDetails)
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(toggleLabel, style = T.s13, color = CardColors.link)
+                        }
+                    }
+                    Box(
+                        Modifier
+                            .heightIn(min = 32.dp)
+                            .clip(Radii.Pill)
+                            .background(CardColors.primary.copy(alpha = if (ui.actionEnabled) 0.92f else 0.35f))
+                            .clickable(enabled = ui.actionEnabled, role = Role.Button, onClick = onRetry)
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(copy(UiMessages.commonRetry()), style = T.s13, color = CardColors.onPrimary)
+                    }
+                }
+                if (ui.detailsOpen) {
+                    ui.detailsText?.let { det ->
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .background(Color.Black.copy(alpha = 0.22f))
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                        ) {
+                            Text(uiText(det), style = T.mono12, color = CardColors.text.copy(alpha = .74f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 internal fun TerminalStatusOverlay(
     ui: TerminalUiState,
@@ -460,14 +553,8 @@ internal fun TerminalStatusOverlay(
                 }
             }
             TerminalUiPhase.TERMINAL_UI_PHASE_WAITING_MACHINE -> {
-                val msg = ui.statusMessage?.let { uiText(it) } ?: ""
-                if (ui.frameReceived) {
-                    TerminalStatusCapsule(
-                        message = msg,
-                        spinning = false,
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 12.dp, end = 12.dp),
-                    )
-                } else {
+                if (!ui.frameReceived) {
+                    val msg = ui.statusMessage?.let { uiText(it) } ?: ""
                     Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -478,22 +565,9 @@ internal fun TerminalStatusOverlay(
                     }
                 }
             }
-            TerminalUiPhase.TERMINAL_UI_PHASE_RECONNECTING -> {
-                TerminalStatusCapsule(
-                    message = ui.statusMessage?.let { uiText(it) } ?: "",
-                    spinning = true,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 12.dp, end = 12.dp),
-                )
-            }
             TerminalUiPhase.TERMINAL_UI_PHASE_ENDED -> {
-                val msg = ui.statusMessage?.let { uiText(it) } ?: ""
-                if (ui.frameReceived) {
-                    TerminalStatusCapsule(
-                        message = msg,
-                        spinning = false,
-                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp, start = 12.dp, end = 12.dp),
-                    )
-                } else {
+                if (!ui.frameReceived) {
+                    val msg = ui.statusMessage?.let { uiText(it) } ?: ""
                     Text(
                         msg,
                         style = T.s13,
@@ -519,34 +593,8 @@ internal fun TerminalStatusOverlay(
                 }
             }
             TerminalUiPhase.TERMINAL_UI_PHASE_FAILED -> {
-                val msg = ui.statusMessage?.let { uiText(it) } ?: ""
-                if (ui.frameReceived) {
-                    Row(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(12.dp)
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(CapsuleBg)
-                            .border(0.5.dp, CapsuleBorder, RoundedCornerShape(14.dp))
-                            .padding(start = 14.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(msg, style = T.s13, color = CardColors.text.copy(alpha = .85f), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Box(
-                            Modifier
-                                .heightIn(min = 32.dp)
-                                .clip(Radii.Pill)
-                                .background(CardColors.primary.copy(alpha = if (ui.actionEnabled) 0.92f else 0.35f))
-                                .clickable(enabled = ui.actionEnabled, role = Role.Button, onClick = onRetry)
-                                .padding(horizontal = 12.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(copy(UiMessages.commonRetry()), style = T.s13, color = CardColors.onPrimary)
-                        }
-                    }
-                } else {
+                if (!ui.frameReceived) {
+                    val msg = ui.statusMessage?.let { uiText(it) } ?: ""
                     Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

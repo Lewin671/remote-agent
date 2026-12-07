@@ -73,6 +73,8 @@ class RemoteTerminal(
     }
 
     init {
+        active = true
+        ensureReopenSubscription()
         unsubHistoryReq = remote.coreHost.onTerminalHistorySendRequest(terminalId) { req ->
             main.post { conn?.sendHistory(req.requestId, req.cursor) }
         }
@@ -147,13 +149,17 @@ class RemoteTerminal(
         override fun onViewSize(columns: Int, rows: Int) {}
     })
 
+    /**
+     * Resumes from background PAUSED state by delegating to Core (`UI_OP_RESUME`).
+     * Never self-opens during CONNECTING / RECONNECTING / WAITING_MACHINE so Core's
+     * backoff, stability window, and shared reopen budget remain the single source of truth.
+     */
     fun connectIfNeeded() {
-        if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
-        if (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_FAILED || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_ENDED) return
+        if (confirming || ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_PAUSED) return
         if (conn != null || job?.isActive == true) return
         active = true
         ensureReopenSubscription()
-        openAttempt()
+        sendUi(TerminalUiOp.TERMINAL_UI_OP_RESUME)
     }
 
     fun connect() {
@@ -175,7 +181,7 @@ class RemoteTerminal(
     private fun ensureReopenSubscription() {
         if (unsubReopen == null) {
             unsubReopen = remote.coreHost.onTerminalReopen(terminalId) {
-                main.post { if (active) openAttempt() }
+                main.post { if (active && conn == null && job?.isActive != true) openAttempt() }
             }
         }
     }

@@ -7,13 +7,20 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.inspector.WindowInspector
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -28,6 +35,7 @@ import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.term.RemoteTerminal
 import io.github.lewin671.remoteagent.term.TerminalStatusOverlay
+import io.github.lewin671.remoteagent.term.TerminalStatusStrip
 import io.github.lewin671.remoteagent.term.TerminalUiState
 import io.github.lewin671.remoteagent.term.UnsentInputBanner
 import kotlinx.coroutines.CoroutineScope
@@ -118,48 +126,83 @@ class TerminalUnsentDraftBannerTest {
             ),
         )
         var retries = 0
+        fun captureShot(filename: String) {
+            System.getenv("RA_TERMINAL_SHOTS")?.takeIf { it.isNotEmpty() }?.let { outDir ->
+                ui.runOnIdle {
+                    val view = WindowInspector.getGlobalWindowViews().last()
+                    val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                    view.draw(Canvas(bitmap))
+                    File(outDir, filename).apply { parentFile?.mkdirs() }
+                        .outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+        }
         ui.setContent {
             RaTheme(ThemeMode.DARK) {
-                TerminalStatusOverlay(
-                    ui = state,
-                    onRetry = { retries++ },
-                    onToggleDetails = {
-                        state = state.copy(
-                            detailsOpen = !state.detailsOpen,
-                            detailsToggleLabel = CoreText.newBuilder().setKey(
-                                if (state.detailsOpen) "terminal.details" else "terminal.android_hide_details",
-                            ).build(),
+                Column(Modifier.fillMaxSize().background(TermColors.bg)) {
+                    TerminalStatusStrip(
+                        ui = state,
+                        onRetry = { retries++ },
+                        onToggleDetails = {
+                            state = state.copy(
+                                detailsOpen = !state.detailsOpen,
+                                detailsToggleLabel = CoreText.newBuilder().setKey(
+                                    if (state.detailsOpen) "terminal.details" else "terminal.android_hide_details",
+                                ).build(),
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        if (state.frameReceived) {
+                            Text(
+                                text = ">_ OpenAI Codex (v0.166.0)\npermissions: YOLO mode\n\n> reply with ok\n> Ask Codex to do anything",
+                                style = T.mono13,
+                                color = Color(0xFFD0D7DE),
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                        TerminalStatusOverlay(
+                            ui = state,
+                            onRetry = { retries++ },
+                            onToggleDetails = {
+                                state = state.copy(
+                                    detailsOpen = !state.detailsOpen,
+                                    detailsToggleLabel = CoreText.newBuilder().setKey(
+                                        if (state.detailsOpen) "terminal.details" else "terminal.android_hide_details",
+                                    ).build(),
+                                )
+                            },
+                            onConfirmRebuild = {},
+                            onCloseConfirm = {},
+                            modifier = Modifier.fillMaxSize(),
                         )
-                    },
-                    onConfirmRebuild = {},
-                    onCloseConfirm = {},
-                    modifier = Modifier.fillMaxSize().background(TermColors.bg),
-                )
+                    }
+                }
             }
         }
 
         // Empty-state FAILED: title, reason, Retry button, Details toggle.
         ui.onNodeWithText("终端没连上").assertIsDisplayed()
         ui.onNodeWithText("多次重连未成功").assertIsDisplayed()
-        System.getenv("RA_TERMINAL_SHOTS")?.takeIf { it.isNotEmpty() }?.let { outDir ->
-            ui.runOnIdle {
-                val view = WindowInspector.getGlobalWindowViews().last()
-                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-                view.draw(Canvas(bitmap))
-                File(outDir, "android-failed-empty.png").apply { parentFile?.mkdirs() }
-                    .outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            }
-        }
+        captureShot("android-failed-empty.png")
         ui.onNodeWithText("重试").assertIsDisplayed().performClick()
         assertEquals(1, retries)
         ui.onNodeWithText("详情").assertIsDisplayed().performClick()
         ui.onNodeWithText("socket drop: 1006").assertIsDisplayed()
 
-        // Framed FAILED: compact bottom bar (no empty-state title), Retry works.
-        state = state.copy(frameReceived = true, detailsOpen = false)
+        // Framed FAILED: compact top strip above terminal viewport (no empty-state title), Retry + Details both work.
+        state = state.copy(
+            frameReceived = true,
+            detailsOpen = false,
+            detailsToggleLabel = CoreText.newBuilder().setKey("terminal.details").build(),
+        )
         ui.waitForIdle()
         ui.onNodeWithText("终端没连上").assertDoesNotExist()
         ui.onNodeWithText("多次重连未成功").assertIsDisplayed()
+        captureShot("android-failed-framed.png")
+        ui.onNodeWithText("详情").assertIsDisplayed().performClick()
+        ui.onNodeWithText("socket drop: 1006").assertIsDisplayed()
         ui.onNodeWithText("重试").assertIsDisplayed().performClick()
         assertEquals(2, retries)
 
