@@ -26,6 +26,36 @@ private struct ComposerWrapper: View {
 }
 
 @MainActor
+@Observable
+private final class ApprovalDockHarnessState {
+    var dock: PBSessionDockView
+    var open = true
+    var measured = false
+    var scrollToBottomNeeded = false
+
+    init(dock: PBSessionDockView) { self.dock = dock }
+}
+
+private struct ApprovalDockHarnessView: View {
+    @Bindable var state: ApprovalDockHarnessState
+
+    var body: some View {
+        ApprovalDock(
+            sessionID: "s-gate",
+            dock: state.dock,
+            open: $state.open,
+            onOpen: {},
+            onGateChangeForTest: { measured, needed in
+                state.measured = measured
+                state.scrollToBottomNeeded = needed
+            }
+        )
+        .environment(\.chatHeight, 400)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+    }
+}
+
+@MainActor
 @Suite(.timeLimit(.minutes(1))) struct SessionViewTests {
     nonisolated private static let goldenNames = [
         "session_long_window",
@@ -578,6 +608,138 @@ private struct ComposerWrapper: View {
         #expect(frameTop.needsScroll && !frameTop.isAtBottom)
         let frameBottom = DockScrollState.fromContentFrame(CGRect(x: 0, y: -360, width: 320, height: 600), visibleHeight: 240)
         #expect(frameBottom.isAtBottom)
+    }
+
+    @Test func approvalDockScrollTrackerResetsAcrossEqualHeightApprovalsAndIgnoresSkeleton() {
+        var tracker = ApprovalDockScrollTracker()
+        let short = DockScrollState.fromScrollGeometry(contentHeight: 80, visibleHeight: 80, offsetY: 0, topInset: 0, bottomInset: 0)
+        let longTop = DockScrollState.fromScrollGeometry(contentHeight: 600, visibleHeight: 240, offsetY: 0, topInset: 0, bottomInset: 0)
+
+        // Approval A (short) latches bottom and unlocks immediately.
+        tracker.sync(approvalID: "a1", isSkeleton: false, isOpen: true)
+        tracker.record(short, approvalID: "a1", isSkeleton: false)
+        let gateA = tracker.gate(approvalID: "a1", isSkeleton: false, denying: false, truncated: false)
+        #expect(gateA.measured && !gateA.scrollToBottomNeeded)
+
+        // Switching to Approval B starts unmeasured (never inherits A), then equal-height measurement unlocks B.
+        let gateBBeforeSync = tracker.gate(approvalID: "a2", isSkeleton: false, denying: false, truncated: false)
+        #expect(!gateBBeforeSync.measured)
+        tracker.sync(approvalID: "a2", isSkeleton: false, isOpen: true)
+        tracker.record(short, approvalID: "a2", isSkeleton: false)
+        let gateB = tracker.gate(approvalID: "a2", isSkeleton: false, denying: false, truncated: false)
+        #expect(gateB.measured && !gateB.scrollToBottomNeeded)
+
+        // Skeleton approval with short placeholder must never latch its approvalID.
+        tracker.sync(approvalID: "a3", isSkeleton: true, isOpen: true)
+        tracker.record(short, approvalID: "a3", isSkeleton: true)
+        #expect(!tracker.seenBottomIDs.contains("a3"))
+        tracker.sync(approvalID: "a3", isSkeleton: false, isOpen: true)
+        tracker.record(longTop, approvalID: "a3", isSkeleton: false)
+        let gateReal = tracker.gate(approvalID: "a3", isSkeleton: false, denying: false, truncated: false)
+        #expect(gateReal.measured && gateReal.scrollToBottomNeeded)
+
+        // Folding clears scrollState; re-opening and receiving the same longTop geometry re-engages the gate.
+        tracker.sync(approvalID: "a3", isSkeleton: false, isOpen: false)
+        #expect(!tracker.gate(approvalID: "a3", isSkeleton: false, denying: false, truncated: false).measured)
+        tracker.sync(approvalID: "a3", isSkeleton: false, isOpen: true)
+        tracker.record(longTop, approvalID: "a3", isSkeleton: false)
+        let gateReopened = tracker.gate(approvalID: "a3", isSkeleton: false, denying: false, truncated: false)
+        #expect(gateReopened.measured && gateReopened.scrollToBottomNeeded)
+    }
+
+    @Test func approvalDockLiveViewReMeasuresEqualHeightApprovalFoldAndSkeletonTransition() async throws {
+        await WindowTestGate.shared.acquire()
+        defer { WindowTestGate.shared.release() }
+
+        func makeDock(id: String, body: String, isSkeleton: Bool = false) -> PBSessionDockView {
+            PBSessionDockView.with {
+                $0.hasItem_p = true
+                $0.kind = .approval
+                $0.itemID = id
+                $0.foldKey = "s-gate|approval|\(id)"
+                $0.isSkeleton = isSkeleton
+                $0.title = .with { $0.literal = "审批" }
+                $0.summary = .with { $0.literal = "Bash" }
+                $0.approval = .with {
+                    $0.approvalID = id
+                    $0.toolName = "Bash"
+                    $0.commandPreview = "echo test"
+                    $0.body = body
+                    $0.denyReasonPlaceholder = .with { $0.literal = "原因" }
+                }
+            }
+        }
+
+        let remote = Demo.remote()
+        let settings = SettingsStore(defaults: UserDefaults(suiteName: "approval-gate-" + UUID().uuidString)!)
+        let model = AppModel(settings: settings)
+        let world = Demo.world(.everyday, now: 1_791_000_000_000)
+        model.showDemo(account: Demo.account, remote: remote, world: world, events: [:])
+        defer { model.closeSyncForTest() }
+        let context = try #require(model.context)
+        let nav = Navigator()
+
+        let harness = ApprovalDockHarnessState(dock: makeDock(id: "a1", body: "echo one"))
+        let host = UIHostingController(
+            rootView: ApprovalDockHarnessView(state: harness)
+                .environment(model)
+                .environment(context)
+                .environment(nav)
+        )
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        // 1. Short approval A measures and allows immediately.
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            return harness.measured && !harness.scrollToBottomNeeded
+        }
+
+        // 2. Next approval B has identical height: must still re-measure and allow immediately (not stuck unmeasured).
+        harness.dock = makeDock(id: "a2", body: "echo two")
+        try await waitForDisplayFrames(3)
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            return harness.measured && !harness.scrollToBottomNeeded
+        }
+
+        // 3. Long approval C requires scrolling; folding and reopening must re-measure back to scroll-gated.
+        let longBody = (1...40).map { "echo line-\($0) && ls -la /tmp/dir-\($0)" }.joined(separator: "\n")
+        harness.dock = makeDock(id: "a3", body: longBody)
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            return harness.measured && harness.scrollToBottomNeeded
+        }
+        harness.open = false
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            return !harness.measured
+        }
+        harness.open = true
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            return harness.measured && harness.scrollToBottomNeeded
+        }
+
+        // 4. Skeleton placeholder for a4 must NOT latch bottom; replacing a4 with long real body must still gate.
+        harness.dock = makeDock(id: "a4", body: "", isSkeleton: true)
+        var skelFrames = 0
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            skelFrames += 1
+            return skelFrames >= 3 && !harness.measured
+        }
+        harness.dock = makeDock(id: "a4", body: longBody, isSkeleton: false)
+        try await waitForLayout {
+            host.view.layoutIfNeeded()
+            return harness.measured && harness.scrollToBottomNeeded
+        }
+
+        await model.logout()
     }
 }
 #endif
