@@ -16,7 +16,8 @@ struct TerminalPane: View {
     @State private var draftCopied = false
 
     private var ui: TerminalUiState { terminal.ui }
-    private var active: Bool { ui.online && model.foreground }
+    private static let offlineSymbol = "icloud.slash"
+    private static let failedSymbol = "terminal"
 
     var body: some View {
         let ui = terminal.ui
@@ -27,6 +28,8 @@ struct TerminalPane: View {
             if !barText.isEmpty || !fitLabel.isEmpty {
                 toolbar(ui, barText: barText, fitLabel: fitLabel)
                 fontRow
+            } else if !history.reading {
+                statusStrip(ui)
             }
             if let notice = ui.unsentDraftNotice, !ui.unsentDraftText.isEmpty {
                 unsentDraftBanner(notice)
@@ -60,13 +63,18 @@ struct TerminalPane: View {
         .background(TermColors.bg)
         .onAppear { start() }
         .onDisappear { terminal.dispose() }
-        .onChange(of: ui.hasUi) { _, ready in
-            guard ready else { return }
-            syncReachability()
-        }
-        .onChange(of: active) { _, _ in
+        .onChange(of: model.foreground) { _, fg in
             guard ui.hasUi else { return }
-            syncReachability()
+            if !fg { terminal.close() }
+            else {
+                #if DEBUG
+                if TerminalDebug.sample(terminal, demo: model.isDemo) { return }
+                #endif
+                terminal.connectIfNeeded()
+            }
+        }
+        .onChange(of: ui.online) { _, online in
+            if ui.hasUi && !online && !ui.waiting && model.foreground { terminal.handleOffline() }
         }
         .onChange(of: ui.waiting) { _, waiting in
             if ui.hasUi && !waiting && !ui.online && model.foreground { terminal.handleOffline() }
@@ -77,20 +85,15 @@ struct TerminalPane: View {
         .terminalDebug(terminal, font: $font, reconnect: open)
     }
 
-    private func syncReachability() {
-        if !model.foreground { terminal.close() }
-        else if ui.online {
-            #if DEBUG
-            if TerminalDebug.sample(terminal, demo: model.isDemo) { return }
-            #endif
-            terminal.connectIfNeeded()
-        } else if !ui.waiting { terminal.handleOffline() }
-    }
-
     private func start() {
         let (remote, app, sid, core, host, queue) = (
             context.remote, model, sessionId, context.core, context.coreHost, coreQueue
         )
+        #if DEBUG
+        let demoSample = model.isDemo
+        #else
+        let demoSample = false
+        #endif
         terminal.use(
             RemoteTerminal.Link(
                 open: {
@@ -127,7 +130,8 @@ struct TerminalPane: View {
                         }
                     }
                 }),
-            sessionId: sid)
+            sessionId: sid,
+            autoStart: !demoSample && app.foreground)
         #if DEBUG
         if TerminalDebug.sample(terminal, demo: model.isDemo) { return }
         #endif
@@ -308,6 +312,75 @@ struct TerminalPane: View {
 
     private var capsuleBg: Color { Color(red: 28 / 255, green: 33 / 255, blue: 40 / 255).opacity(0.88) }
 
+    /// Non-blocking status strip rendered in the top toolbar slot ABOVE `TerminalScreen`
+    /// so row 1 and the bottom input line of the terminal are never covered.
+    @ViewBuilder
+    private func statusStrip(_ ui: TerminalUiState) -> some View {
+        let showCapsule = ui.phase == .reconnecting ||
+            (ui.frameReceived && (ui.phase == .waitingMachine || ui.phase == .ended))
+        let showFailedBar = ui.phase == .failed && ui.frameReceived
+        if showCapsule {
+            HStack {
+                Spacer(minLength: 0)
+                statusCapsule(renderCoreText(ui.statusMessage), spinning: ui.phase == .reconnecting)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(TermColors.bar)
+            .bottomLine(TermColors.rule)
+        } else if showFailedBar {
+            let msg = renderCoreText(ui.statusMessage)
+            let toggleLabel = renderCoreText(ui.detailsToggleLabel)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 8) {
+                    Text(msg)
+                        .font(.footnote)
+                        .ink(TermColors.fg.opacity(0.88))
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !toggleLabel.isEmpty {
+                        Button {
+                            terminal.toggleDetails()
+                        } label: {
+                            Text(toggleLabel)
+                                .font(.footnote)
+                                .ink(TermColors.link)
+                                .padding(.horizontal, 6)
+                                .frame(minHeight: 30)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressStyle())
+                    }
+                    Button {
+                        if ui.actionEnabled { open() }
+                    } label: {
+                        Text(L10n.commonRetry())
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 30)
+                            .background(TermColors.fg.opacity(ui.actionEnabled ? 0.92 : 0.35), in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                    .disabled(!ui.actionEnabled)
+                }
+                .padding(.leading, 12).padding(.trailing, 8).padding(.vertical, 7)
+                if ui.detailsOpen, ui.detailsText != nil {
+                    Text(renderCoreText(ui.detailsText))
+                        .font(.caption.monospaced())
+                        .ink(TermColors.dim)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12).padding(.vertical, 8)
+                        .background(Color.black.opacity(0.22))
+                }
+            }
+            .background(TermColors.bar)
+            .bottomLine(TermColors.rule)
+        }
+    }
+
     @ViewBuilder
     private func statusOverlay(_ ui: TerminalUiState) -> some View {
         let dimmed = ui.frameReceived && (
@@ -328,36 +401,17 @@ struct TerminalPane: View {
                 }
                 .padding(24)
             case .waitingMachine:
-                let msg = renderCoreText(ui.statusMessage)
-                if ui.frameReceived {
-                    VStack {
-                        statusCapsule(msg, spinning: false)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, 12)
-                } else {
+                if !ui.frameReceived {
+                    let msg = renderCoreText(ui.statusMessage)
                     VStack(spacing: 10) {
-                        SymbolImage("icloud.slash", size: 28, color: TermColors.dim.opacity(0.65))
+                        SymbolImage(Self.offlineSymbol, size: 28, color: TermColors.dim.opacity(0.65))
                         Text(msg).font(.footnote).ink(TermColors.dim).multilineTextAlignment(.center)
                     }
                     .padding(24)
                 }
-            case .reconnecting:
-                VStack {
-                    statusCapsule(renderCoreText(ui.statusMessage), spinning: true)
-                    Spacer(minLength: 0)
-                }
-                .padding(.top, 12)
             case .ended:
-                let msg = renderCoreText(ui.statusMessage)
-                if ui.frameReceived {
-                    VStack {
-                        statusCapsule(msg, spinning: false)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, 12)
-                } else {
-                    Text(msg).font(.footnote).ink(TermColors.dim).multilineTextAlignment(.center).padding(24)
+                if !ui.frameReceived {
+                    Text(renderCoreText(ui.statusMessage)).font(.footnote).ink(TermColors.dim).multilineTextAlignment(.center).padding(24)
                 }
             case .confirmRebuild:
                 VStack {
@@ -383,38 +437,10 @@ struct TerminalPane: View {
                     .padding(12)
                 }
             case .failed:
-                let msg = renderCoreText(ui.statusMessage)
-                if ui.frameReceived {
-                    VStack {
-                        Spacer(minLength: 0)
-                        HStack(spacing: 10) {
-                            Text(msg)
-                                .font(.footnote)
-                                .ink(TermColors.fg.opacity(0.88))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            Button {
-                                if ui.actionEnabled { open() }
-                            } label: {
-                                Text(L10n.commonRetry())
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.black)
-                                    .padding(.horizontal, 12)
-                                    .frame(minHeight: 30)
-                                    .background(TermColors.fg.opacity(ui.actionEnabled ? 0.92 : 0.35), in: Capsule())
-                            }
-                            .buttonStyle(PressStyle())
-                            .disabled(!ui.actionEnabled)
-                        }
-                        .padding(.leading, 14).padding(.trailing, 10).padding(.vertical, 8)
-                        .background(capsuleBg, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
-                        .padding(12)
-                    }
-                } else {
+                if !ui.frameReceived {
+                    let msg = renderCoreText(ui.statusMessage)
                     VStack(spacing: 8) {
-                        SymbolImage("terminal", size: 28, color: TermColors.fg.opacity(0.42))
+                        SymbolImage(Self.failedSymbol, size: 28, color: TermColors.fg.opacity(0.42))
                             .padding(.bottom, 2)
                         Text(renderCoreText(ui.statusTitle))
                             .font(.body.weight(.semibold))
@@ -467,7 +493,7 @@ struct TerminalPane: View {
                     }
                     .padding(24)
                 }
-            case .live, .paused, .UNRECOGNIZED:
+            case .reconnecting, .live, .paused, .UNRECOGNIZED:
                 EmptyView()
             }
         }

@@ -206,12 +206,13 @@ final class RemoteTerminal {
     var openTask: Task<Void, Never>? { job }
     #endif
 
-    func use(_ link: Link, sessionId: String = "") {
+    func use(_ link: Link, sessionId: String = "", autoStart: Bool = false) {
         reopenCancel?()
         historyCancel?()
         self.link = link
+        self.active = autoStart
         reopenCancel = link.subscribeReopen(terminalId) { [weak self] in
-            guard let self, self.active else { return }
+            guard let self, self.active, self.conn == nil, self.job == nil else { return }
             self.openAttempt()
         }
         historyCancel = link.subscribeHistory(
@@ -232,12 +233,14 @@ final class RemoteTerminal {
         phase == .failed || phase == .ended || phase == .waitingMachine || phase == .paused
     }
 
+    /// Resumes from background `.paused` by delegating to Core (`.resume`).
+    /// Never self-opens during `.connecting`/`.reconnecting`/`.waitingMachine` so Core
+    /// remains the single authority for reopen backoff, stability window, and budget.
     func connectIfNeeded() {
-        guard !confirming, ui.phase != .confirmRebuild else { return }
-        guard ui.phase != .failed && ui.phase != .ended else { return }
+        guard !confirming, ui.phase == .paused else { return }
         guard conn == nil && job == nil else { return }
         active = true
-        openAttempt()
+        sendUi(.resume)
     }
 
     func receiveUnsentInputDrafts(_ drafts: [Data]) {

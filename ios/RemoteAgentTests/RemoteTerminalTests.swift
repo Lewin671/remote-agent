@@ -758,10 +758,10 @@ import UIKit
         try await streams.waitForCount(1)
         await t.openTask?.value
         streams.listener(0).onFrame(snapshot("x"))
-        streams.listener(0).onFrame(.with { $0.closed = "the terminal closed" })
+        streams.listener(0).onClose("cannot read the screen", closeReason: .conflict)
         streams.listener(0).onClose(L10n.errorsTerminalConnectionDropped())
         scheduler.drain()
-        #expect(t.ui.phase == .failed && renderCoreText(t.ui.detailsText) == "the terminal closed")
+        #expect(t.ui.phase == .failed && renderCoreText(t.ui.detailsText) == "cannot read the screen")
         t.connect()
         try await streams.waitForCount(2)
         await t.openTask?.value

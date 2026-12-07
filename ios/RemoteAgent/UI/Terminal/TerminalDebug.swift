@@ -58,9 +58,9 @@ enum TerminalDebug {
         switch value("-termState") ?? "live" {
         case "connecting": terminal.showConnecting()
         case "failed-empty":
-            terminal.showClosed("NSURLErrorDomain -1005", closeReason: .terminalClosed, frameReceived: false)
-        case "closed", "offline":
-            screen(terminal, closedReason: "终端连接断开：NSURLErrorDomain -1005")
+            terminal.showClosed("NSURLErrorDomain -1005", closeReason: .canceled, frameReceived: false)
+        case "failed-framed", "closed", "offline":
+            screen(terminal, closedReason: "NSURLErrorDomain -1005")
         case "ended":
             screen(terminal, closedReason: "the session ended")
         default: screen(terminal)
@@ -109,7 +109,7 @@ enum TerminalDebug {
         }
         terminal.show(cols: size.cols, rows: size.rows, data: Data(text(size).utf8), fitted: fitted)
         if let closedReason {
-            let cr: PBTerminalStateReason = closedReason == "the session ended" ? .sessionExited : .terminalClosed
+            let cr: PBTerminalStateReason = closedReason == "the session ended" ? .sessionExited : .canceled
             terminal.showClosed(closedReason, closeReason: cr, frameReceived: true)
         }
     }
