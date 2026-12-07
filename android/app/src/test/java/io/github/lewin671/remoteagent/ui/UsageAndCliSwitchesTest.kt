@@ -67,7 +67,6 @@ import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.MachineCapabilities
 import io.github.lewin671.remoteagent.proto.MachineMeta
-import io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView
 import io.github.lewin671.remoteagent.proto.UsageBucketGranularity
 import io.github.lewin671.remoteagent.proto.UsageBucketPoint
 import io.github.lewin671.remoteagent.proto.UsagePeriodSummary
@@ -126,8 +125,6 @@ class UsageAndCliSwitchesTest {
         .setHasTtft(hasTtft)
         .setTtftText(coreLit(ttftText))
         .setDeltaText(coreLit(deltaText))
-        .setUsageRequestCount(22L)
-        .setSpeedRequestCount(if (hasSpeed) 18L else 0L)
         .build()
 
     private fun sampleStrip(
@@ -202,8 +199,6 @@ class UsageAndCliSwitchesTest {
                     .setShowToggle(true)
                     .setCanToggle(true),
             )
-            .addAvailableAgents(Agent.AGENT_CLAUDE)
-            .setSelectedAgent(Agent.AGENT_CLAUDE)
             .setAgentDefaults(claudeDefaults)
             .build()
         val legacyVm = MachineSettingsViewModel.newBuilder()
@@ -457,6 +452,10 @@ class UsageAndCliSwitchesTest {
             .setPreset(UsageRangePreset.USAGE_RANGE_PRESET_TODAY)
             .setRangeDays(1)
             .setSortBy(UsageSortColumn.USAGE_SORT_COLUMN_TOKENS)
+            .addSortHeaderTexts(coreLit(messageTextForTest(UiMessages.usageColTokens()) + " ↓"))
+            .addSortHeaderTexts(coreLit(messageTextForTest(UiMessages.usageColCache())))
+            .addSortHeaderTexts(coreLit(messageTextForTest(UiMessages.usageColSpeed())))
+            .addSortHeaderTexts(coreLit(messageTextForTest(UiMessages.usageColTtft())))
             .setHasAnyUsage(true)
             .setHero(
                 UsageHeroView.newBuilder()
@@ -629,7 +628,6 @@ class UsageAndCliSwitchesTest {
             .setEmptyKind(io.github.lewin671.remoteagent.core.proto.UsageEmptyKind.USAGE_EMPTY_KIND_ALL_SOURCES_UNAVAILABLE)
             .setEmptyTitle(coreLit(messageTextForTest(UiMessages.usageOnlyUnavailableTitle("Antigravity"))))
             .setEmptyBody(coreLit(messageTextForTest(UiMessages.usageOnlyUnavailableBody("Antigravity"))))
-            .addSources(UsageAgentSourceView.newBuilder().setAgent(Agent.AGENT_ANTIGRAVITY).setState(UsageSourceState.USAGE_SOURCE_STATE_UNAVAILABLE))
             .build()
         ui.waitForIdle()
         assertTrue(ui.onAllNodesWithText(messageTextForTest(UiMessages.usageOnlyUnavailableTitle("Antigravity")), substring = true).fetchSemanticsNodes().isNotEmpty())

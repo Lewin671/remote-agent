@@ -465,7 +465,7 @@ class SettingsRedesignTest {
                     .setSummaryWindowText(lit("5 小时窗口")),
             )
             .setShowUsageEntry(true)
-            .setUsageTotalTokens(2_400_000L)
+            .setUsageSummaryText(lit("近 7 天 240万"))
             .setConnection(
                 ConnectionGroupView.newBuilder()
                     .setToggleVisible(true)

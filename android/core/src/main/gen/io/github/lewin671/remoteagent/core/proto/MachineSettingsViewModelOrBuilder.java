@@ -152,12 +152,6 @@ public interface MachineSettingsViewModelOrBuilder extends
   int getCliVersionsCount();
 
   /**
-   * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-   * @return The hasUnverifiedCli.
-   */
-  boolean getHasUnverifiedCli();
-
-  /**
    * <code>bool settings_loading = 17 [json_name = "settingsLoading"];</code>
    * @return The settingsLoading.
    */
@@ -196,46 +190,6 @@ public interface MachineSettingsViewModelOrBuilder extends
    * @return The saveError.
    */
   io.github.lewin671.remoteagent.core.proto.Text getSaveError();
-
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @return A list containing the availableAgents.
-   */
-  java.util.List<io.github.lewin671.remoteagent.proto.Agent> getAvailableAgentsList();
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @return The count of availableAgents.
-   */
-  int getAvailableAgentsCount();
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param index The index of the element to return.
-   * @return The availableAgents at the given index.
-   */
-  io.github.lewin671.remoteagent.proto.Agent getAvailableAgents(int index);
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @return A list containing the enum numeric values on the wire for availableAgents.
-   */
-  java.util.List<java.lang.Integer>
-  getAvailableAgentsValueList();
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param index The index of the value to return.
-   * @return The enum numeric value on the wire of availableAgents at the given index.
-   */
-  int getAvailableAgentsValue(int index);
-
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   * @return The enum numeric value on the wire for selectedAgent.
-   */
-  int getSelectedAgentValue();
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   * @return The selectedAgent.
-   */
-  io.github.lewin671.remoteagent.proto.Agent getSelectedAgent();
 
   /**
    * <code>.remoteagent.core.v1.MachineAgentDefaultsView agent_defaults = 24 [json_name = "agentDefaults"];</code>
@@ -298,20 +252,6 @@ public interface MachineSettingsViewModelOrBuilder extends
    * @return The attachmentStorage.
    */
   io.github.lewin671.remoteagent.core.proto.AttachmentStorageView getAttachmentStorage();
-
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.MachineProjectView> 
-      getProjectsList();
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.MachineProjectView getProjects(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  int getProjectsCount();
 
   /**
    * <code>.remoteagent.core.v1.DeviceManagementActionsView management = 31 [json_name = "management"];</code>
@@ -424,24 +364,6 @@ public interface MachineSettingsViewModelOrBuilder extends
    * @return The showUsageEntry.
    */
   boolean getShowUsageEntry();
-
-  /**
-   * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-   * @return The usageTotalTokens.
-   */
-  long getUsageTotalTokens();
-
-  /**
-   * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-   * @return The usageFallbackThirtyDays.
-   */
-  boolean getUsageFallbackThirtyDays();
-
-  /**
-   * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-   * @return The usageCachedOffline.
-   */
-  boolean getUsageCachedOffline();
 
   /**
    * <code>.remoteagent.core.v1.Text usage_empty_text = 48 [json_name = "usageEmptyText"];</code>

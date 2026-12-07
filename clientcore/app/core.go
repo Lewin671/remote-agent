@@ -270,6 +270,7 @@ func (c *Core) Dispatch(ev *corev1.Event) *corev1.EffectBatch {
 	c.reconcileSessionTimers(stepRes.Dirty, &effects)
 	c.reconcileConnDisconnectTick(&effects)
 	c.reconcileConnCheckElapsedTick(&effects)
+	c.reconcileUsageSkeletonTimer(&effects)
 	if curSrv := c.effectiveServerURL(); curSrv != c.m.lastServerURL {
 		c.m.lastServerURL = curSrv
 		c.m.settingsDirty.Settings = true
@@ -892,6 +893,15 @@ func (c *Core) dispatchLifecycleUI(ctx *sync.StepContext, ev *corev1.LifecycleEv
 			k.TimerFired.Key == connCheckElapsedTickKey {
 			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
 				c.m.settingsDirty.Settings = true
+			}
+			return nil
+		}
+		if k.TimerFired != nil &&
+			k.TimerFired.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT &&
+			k.TimerFired.Key == usageSkeletonTimerKey {
+			if c.m.sync.ConsumeAppTimer(k.TimerFired) {
+				c.m.usageSkeletonVisible = true
+				c.m.usageDirty = true
 			}
 			return nil
 		}
@@ -1529,6 +1539,8 @@ const (
 	connDisconnectTickMs    = int64(30_000)
 	connCheckElapsedTickKey = "conncheck:elapsed"
 	connCheckElapsedTickMs  = int64(1_000)
+	usageSkeletonTimerKey   = "usage:skeleton"
+	usageSkeletonDelayMs    = int64(200)
 )
 
 func (c *Core) reconcileConnDisconnectTick(effects *[]*corev1.Effect) {
@@ -1560,6 +1572,52 @@ func (c *Core) reconcileConnCheckElapsedTick(effects *[]*corev1.Effect) {
 		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey, connCheckElapsedTickMs)
 	} else {
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, connCheckElapsedTickKey)
+	}
+	res := c.m.sync.EndStep(prevStep, ctx)
+	*effects = append(*effects, res.Effects...)
+}
+
+func (c *Core) reconcileUsageSkeletonTimer(effects *[]*corev1.Effect) {
+	var want bool
+	var key screens.UsageCacheKey
+	if c.m.usageActive && c.m.activeUsageMachineID != "" && c.m.sync.IsForeground() && !c.m.sync.IsStopped() {
+		req := &corev1.UsageScreenRequest{MachineId: c.m.activeUsageMachineID}
+		if ui := c.m.state.UsageUI[c.m.activeUsageMachineID]; ui != nil && ui.ActivePreset != v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+			req.Preset = ui.ActivePreset
+			if req.Preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+				req.CustomStartMs = ui.CustomStartMs
+				req.CustomEndMs = ui.CustomEndMs
+			}
+		}
+		key, want = screens.UsageLoadingAndEmpty(c.m.state, req)
+	}
+	active := c.m.sync.IsAppTimerActive(corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey)
+	schedule, cancel := false, false
+	if !want {
+		if c.m.usageSkeletonVisible {
+			c.m.usageSkeletonVisible = false
+			c.m.usageDirty = true
+		}
+		c.m.usageSkeletonKey = screens.UsageCacheKey{}
+		cancel = active
+	} else if key != c.m.usageSkeletonKey {
+		c.m.usageSkeletonKey = key
+		if c.m.usageSkeletonVisible {
+			c.m.usageSkeletonVisible = false
+			c.m.usageDirty = true
+		}
+		schedule = true
+	} else if !c.m.usageSkeletonVisible && !active {
+		schedule = true
+	}
+	if !schedule && !cancel {
+		return
+	}
+	prevStep, ctx := c.m.sync.BeginStep()
+	if schedule {
+		c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey, usageSkeletonDelayMs)
+	} else {
+		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, usageSkeletonTimerKey)
 	}
 	res := c.m.sync.EndStep(prevStep, ctx)
 	*effects = append(*effects, res.Effects...)

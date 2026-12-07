@@ -670,13 +670,6 @@ struct MachineStatusScreenContent: View {
                         }
                         .buttonStyle(RowPressStyle())
                     }
-                } else if !preview.supported && preview.hasUnsupportedFootnote {
-                    Text(preview.unsupportedFootnote.rendered())
-                        .font(.footnote)
-                        .foregroundStyle(DS.ink2)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .padding(16)
                 } else if preview.hasEmptyText {
                     Text(preview.emptyText.rendered())
                         .font(.footnote)
@@ -689,6 +682,17 @@ struct MachineStatusScreenContent: View {
             .padding(.vertical, 2)
             .frame(maxWidth: .infinity)
             .statusCard()
+
+            if preview.hasUnsupportedFootnote {
+                let footnote = preview.unsupportedFootnote.rendered()
+                if !footnote.isEmpty {
+                    Text(footnote)
+                        .font(.footnote)
+                        .foregroundStyle(DS.ink2)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 8)
+                }
+            }
         }
     }
 

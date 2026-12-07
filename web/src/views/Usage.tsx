@@ -11,6 +11,7 @@ import { ChevronDown } from "../icons";
 import { renderText } from "../core/text";
 import { t, useLocale, type Locale } from "../i18n";
 import {
+  UsageBannerKind,
   UsageEmptyKind,
   type UsageAxisTickView,
   type UsageBarBucketView,
@@ -36,6 +37,8 @@ const RANGE_OPTIONS: Array<{ value: string; preset: UsageRangePreset; label: (lo
   { value: String(UsageRangePreset.THIRTY_DAYS), preset: UsageRangePreset.THIRTY_DAYS, label: (locale) => t("usage.range_30d", undefined, locale) },
   { value: String(UsageRangePreset.CUSTOM), preset: UsageRangePreset.CUSTOM, label: (locale) => t("usage.range_custom", undefined, locale) },
 ];
+
+const WARN_BANNER_KIND = "warn" as const;
 
 function useLargeFontScale(): boolean {
   const [large, setLarge] = useState(() => {
@@ -517,12 +520,11 @@ function ModelTableSection({
   onSelectSort: (col: UsageSortColumn) => void;
   onRowClick: (row: UsageModelRowView) => void;
 }) {
-  const sortBy = vm.sortBy === UsageSortColumn.UNSPECIFIED ? UsageSortColumn.TOKENS : vm.sortBy;
-  const cols: Array<{ col: UsageSortColumn; label: string; asc?: boolean }> = [
-    { col: UsageSortColumn.TOKENS, label: t("usage.col_tokens", undefined, locale) },
-    { col: UsageSortColumn.CACHE_HIT, label: t("usage.col_cache", undefined, locale) },
-    { col: UsageSortColumn.SPEED, label: t("usage.col_speed", undefined, locale) },
-    { col: UsageSortColumn.TTFT, label: t("usage.col_ttft", undefined, locale), asc: true },
+  const sortCols: UsageSortColumn[] = [
+    UsageSortColumn.TOKENS,
+    UsageSortColumn.CACHE_HIT,
+    UsageSortColumn.SPEED,
+    UsageSortColumn.TTFT,
   ];
   const noSampleA11y = t("usage.no_sample_a11y", undefined, locale);
   const nameMax = twoCol ? 42 : 36;
@@ -532,18 +534,18 @@ function ModelTableSection({
     <div className="u-table">
       <div className="u-cols u-thead">
         <span className="u-th-model">{t("usage.col_model", undefined, locale)}</span>
-        {cols.map((c) => {
-          const active = sortBy === c.col;
-          const arrow = active ? (c.asc ? " ↑" : " ↓") : "";
+        {sortCols.map((col, idx) => {
+          const active = vm.sortBy === col;
+          const label = renderText(vm.sortHeaderTexts[idx], locale);
           return (
             <button
-              key={c.col}
+              key={col}
               type="button"
               className={active ? "on" : undefined}
               aria-pressed={active}
-              onClick={() => onSelectSort(c.col)}
+              onClick={() => onSelectSort(col)}
             >
-              {`${c.label}${arrow}`}
+              {label}
             </button>
           );
         })}
@@ -738,7 +740,6 @@ export function UsageScreenView({
   const bodyRef = useRef(null as HTMLDivElement | null);
   const [contentWidth, setContentWidth] = useState(0);
   const [editingRange, setEditingRange] = useState(false);
-  const [showSkeleton, setShowSkeleton] = useState(false);
 
   useEffect(() => {
     const el = pageRef.current;
@@ -755,16 +756,7 @@ export function UsageScreenView({
 
   const twoCol = 0 < contentWidth ? 900 <= contentWidth : wide;
 
-  useEffect(() => {
-    if (!vm.loading) {
-      setShowSkeleton(false);
-      return;
-    }
-    const timer = setTimeout(() => setShowSkeleton(true), 200);
-    return () => clearTimeout(timer);
-  }, [vm.loading]);
-
-  const preset = !vm.preset ? UsageRangePreset.SEVEN_DAYS : vm.preset;
+  const preset = vm.preset || UsageRangePreset.SEVEN_DAYS;
 
   const subtitle = renderText(vm.subtitle, locale) || vm.machineName || vm.machineId;
   const customRangeLabel = renderText(vm.customRangeText, locale);
@@ -860,7 +852,7 @@ export function UsageScreenView({
             {vm.banners.map((b, idx) => (
               <Banner
                 key={`${b.kind}-${idx}`}
-                kind={b.isError ? "err" : undefined}
+                kind={b.isError ? "err" : b.kind === UsageBannerKind.OFFLINE_CACHED ? WARN_BANNER_KIND : undefined}
                 action={b.canRetry ? t("common.retry", undefined, locale) : undefined}
                 onAction={b.canRetry ? onRetry : undefined}
               >
@@ -870,7 +862,7 @@ export function UsageScreenView({
           </div>
         )}
 
-        {vm.emptyKind === UsageEmptyKind.LOADING && showSkeleton && (
+        {vm.emptyKind === UsageEmptyKind.LOADING && vm.showSkeleton && (
           <div className="u-in">
             <div className="u-skel" aria-busy="true" />
           </div>

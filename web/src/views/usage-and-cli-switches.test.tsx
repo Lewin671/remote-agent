@@ -437,6 +437,7 @@ describe("Usage & Output Speed screen", () => {
     await flushUi(10);
     expect(hostEl.textContent).toContain("gpt-6-astra");
     expect(hostEl.textContent).toContain(message("usage.subtitle_offline", { name: "MacBook" }));
+    expect(hostEl.querySelector(".u-banners .banner.warn")).toBeTruthy();
 
     act(() => root?.unmount());
     hostEl.remove();

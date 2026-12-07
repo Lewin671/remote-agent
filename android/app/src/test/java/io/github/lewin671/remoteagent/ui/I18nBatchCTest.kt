@@ -171,8 +171,6 @@ class I18nBatchCTest(private val locale: String) {
             .setMember(true)
             .setOnline(true)
             .setEditable(true)
-            .addAvailableAgents(Agent.AGENT_CLAUDE)
-            .setSelectedAgent(Agent.AGENT_CLAUDE)
             .setAgentDefaults(
                 io.github.lewin671.remoteagent.core.proto.MachineAgentDefaultsView.newBuilder()
                     .setAgent(Agent.AGENT_CLAUDE)

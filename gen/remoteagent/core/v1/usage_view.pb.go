@@ -1068,32 +1068,27 @@ func (x *UsageMetricStripView) GetShowRange() bool {
 }
 
 type UsageModelRowView struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Agent               v1.Agent               `protobuf:"varint,1,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
-	AgentName           string                 `protobuf:"bytes,2,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
-	Model               string                 `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
-	SeriesKey           string                 `protobuf:"bytes,4,opt,name=series_key,json=seriesKey,proto3" json:"series_key,omitempty"`
-	Selected            bool                   `protobuf:"varint,5,opt,name=selected,proto3" json:"selected,omitempty"`
-	ShareRatio          float64                `protobuf:"fixed64,6,opt,name=share_ratio,json=shareRatio,proto3" json:"share_ratio,omitempty"`
-	TotalTokens         uint64                 `protobuf:"varint,7,opt,name=total_tokens,json=totalTokens,proto3" json:"total_tokens,omitempty"`
-	HasCacheHit         bool                   `protobuf:"varint,8,opt,name=has_cache_hit,json=hasCacheHit,proto3" json:"has_cache_hit,omitempty"`
-	CacheHitRate        float64                `protobuf:"fixed64,9,opt,name=cache_hit_rate,json=cacheHitRate,proto3" json:"cache_hit_rate,omitempty"`
-	HasSpeed            bool                   `protobuf:"varint,10,opt,name=has_speed,json=hasSpeed,proto3" json:"has_speed,omitempty"`
-	SpeedP50            float64                `protobuf:"fixed64,11,opt,name=speed_p50,json=speedP50,proto3" json:"speed_p50,omitempty"`
-	HasTtft             bool                   `protobuf:"varint,12,opt,name=has_ttft,json=hasTtft,proto3" json:"has_ttft,omitempty"`
-	TtftP50Ms           float64                `protobuf:"fixed64,13,opt,name=ttft_p50_ms,json=ttftP50Ms,proto3" json:"ttft_p50_ms,omitempty"`
-	HasTokensDelta      bool                   `protobuf:"varint,14,opt,name=has_tokens_delta,json=hasTokensDelta,proto3" json:"has_tokens_delta,omitempty"`
-	TokensDeltaPercent  float64                `protobuf:"fixed64,15,opt,name=tokens_delta_percent,json=tokensDeltaPercent,proto3" json:"tokens_delta_percent,omitempty"`
-	PreviousBackfilling bool                   `protobuf:"varint,16,opt,name=previous_backfilling,json=previousBackfilling,proto3" json:"previous_backfilling,omitempty"`
-	UsageRequestCount   uint64                 `protobuf:"varint,17,opt,name=usage_request_count,json=usageRequestCount,proto3" json:"usage_request_count,omitempty"`
-	SpeedRequestCount   uint64                 `protobuf:"varint,18,opt,name=speed_request_count,json=speedRequestCount,proto3" json:"speed_request_count,omitempty"`
-	TotalTokensText     *Text                  `protobuf:"bytes,19,opt,name=total_tokens_text,json=totalTokensText,proto3" json:"total_tokens_text,omitempty"`
-	CacheHitText        *Text                  `protobuf:"bytes,20,opt,name=cache_hit_text,json=cacheHitText,proto3" json:"cache_hit_text,omitempty"`
-	SpeedText           *Text                  `protobuf:"bytes,21,opt,name=speed_text,json=speedText,proto3" json:"speed_text,omitempty"`
-	TtftText            *Text                  `protobuf:"bytes,22,opt,name=ttft_text,json=ttftText,proto3" json:"ttft_text,omitempty"`
-	DeltaText           *Text                  `protobuf:"bytes,23,opt,name=delta_text,json=deltaText,proto3" json:"delta_text,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Agent           v1.Agent               `protobuf:"varint,1,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
+	AgentName       string                 `protobuf:"bytes,2,opt,name=agent_name,json=agentName,proto3" json:"agent_name,omitempty"`
+	Model           string                 `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
+	SeriesKey       string                 `protobuf:"bytes,4,opt,name=series_key,json=seriesKey,proto3" json:"series_key,omitempty"`
+	Selected        bool                   `protobuf:"varint,5,opt,name=selected,proto3" json:"selected,omitempty"`
+	ShareRatio      float64                `protobuf:"fixed64,6,opt,name=share_ratio,json=shareRatio,proto3" json:"share_ratio,omitempty"`
+	TotalTokens     uint64                 `protobuf:"varint,7,opt,name=total_tokens,json=totalTokens,proto3" json:"total_tokens,omitempty"`
+	HasCacheHit     bool                   `protobuf:"varint,8,opt,name=has_cache_hit,json=hasCacheHit,proto3" json:"has_cache_hit,omitempty"`
+	CacheHitRate    float64                `protobuf:"fixed64,9,opt,name=cache_hit_rate,json=cacheHitRate,proto3" json:"cache_hit_rate,omitempty"`
+	HasSpeed        bool                   `protobuf:"varint,10,opt,name=has_speed,json=hasSpeed,proto3" json:"has_speed,omitempty"`
+	SpeedP50        float64                `protobuf:"fixed64,11,opt,name=speed_p50,json=speedP50,proto3" json:"speed_p50,omitempty"`
+	HasTtft         bool                   `protobuf:"varint,12,opt,name=has_ttft,json=hasTtft,proto3" json:"has_ttft,omitempty"`
+	TtftP50Ms       float64                `protobuf:"fixed64,13,opt,name=ttft_p50_ms,json=ttftP50Ms,proto3" json:"ttft_p50_ms,omitempty"`
+	TotalTokensText *Text                  `protobuf:"bytes,19,opt,name=total_tokens_text,json=totalTokensText,proto3" json:"total_tokens_text,omitempty"`
+	CacheHitText    *Text                  `protobuf:"bytes,20,opt,name=cache_hit_text,json=cacheHitText,proto3" json:"cache_hit_text,omitempty"`
+	SpeedText       *Text                  `protobuf:"bytes,21,opt,name=speed_text,json=speedText,proto3" json:"speed_text,omitempty"`
+	TtftText        *Text                  `protobuf:"bytes,22,opt,name=ttft_text,json=ttftText,proto3" json:"ttft_text,omitempty"`
+	DeltaText       *Text                  `protobuf:"bytes,23,opt,name=delta_text,json=deltaText,proto3" json:"delta_text,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UsageModelRowView) Reset() {
@@ -1217,41 +1212,6 @@ func (x *UsageModelRowView) GetTtftP50Ms() float64 {
 	return 0
 }
 
-func (x *UsageModelRowView) GetHasTokensDelta() bool {
-	if x != nil {
-		return x.HasTokensDelta
-	}
-	return false
-}
-
-func (x *UsageModelRowView) GetTokensDeltaPercent() float64 {
-	if x != nil {
-		return x.TokensDeltaPercent
-	}
-	return 0
-}
-
-func (x *UsageModelRowView) GetPreviousBackfilling() bool {
-	if x != nil {
-		return x.PreviousBackfilling
-	}
-	return false
-}
-
-func (x *UsageModelRowView) GetUsageRequestCount() uint64 {
-	if x != nil {
-		return x.UsageRequestCount
-	}
-	return 0
-}
-
-func (x *UsageModelRowView) GetSpeedRequestCount() uint64 {
-	if x != nil {
-		return x.SpeedRequestCount
-	}
-	return 0
-}
-
 func (x *UsageModelRowView) GetTotalTokensText() *Text {
 	if x != nil {
 		return x.TotalTokensText
@@ -1287,92 +1247,35 @@ func (x *UsageModelRowView) GetDeltaText() *Text {
 	return nil
 }
 
-type UsageAgentSourceView struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Agent         v1.Agent               `protobuf:"varint,1,opt,name=agent,proto3,enum=remoteagent.v1.Agent" json:"agent,omitempty"`
-	State         v1.UsageSourceState    `protobuf:"varint,2,opt,name=state,proto3,enum=remoteagent.v1.UsageSourceState" json:"state,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UsageAgentSourceView) Reset() {
-	*x = UsageAgentSourceView{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UsageAgentSourceView) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UsageAgentSourceView) ProtoMessage() {}
-
-func (x *UsageAgentSourceView) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UsageAgentSourceView.ProtoReflect.Descriptor instead.
-func (*UsageAgentSourceView) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *UsageAgentSourceView) GetAgent() v1.Agent {
-	if x != nil {
-		return x.Agent
-	}
-	return v1.Agent(0)
-}
-
-func (x *UsageAgentSourceView) GetState() v1.UsageSourceState {
-	if x != nil {
-		return x.State
-	}
-	return v1.UsageSourceState(0)
-}
-
 type UsageViewModel struct {
-	state                     protoimpl.MessageState  `protogen:"open.v1"`
-	MachineId                 string                  `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	MachineName               string                  `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
-	Found                     bool                    `protobuf:"varint,3,opt,name=found,proto3" json:"found,omitempty"`
-	Supported                 bool                    `protobuf:"varint,4,opt,name=supported,proto3" json:"supported,omitempty"`
-	Online                    bool                    `protobuf:"varint,5,opt,name=online,proto3" json:"online,omitempty"`
-	Loading                   bool                    `protobuf:"varint,6,opt,name=loading,proto3" json:"loading,omitempty"`
-	ErrorText                 *Text                   `protobuf:"bytes,7,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
-	CachedOffline             bool                    `protobuf:"varint,8,opt,name=cached_offline,json=cachedOffline,proto3" json:"cached_offline,omitempty"`
-	CachedAtMs                int64                   `protobuf:"varint,9,opt,name=cached_at_ms,json=cachedAtMs,proto3" json:"cached_at_ms,omitempty"`
-	Backfilling               bool                    `protobuf:"varint,10,opt,name=backfilling,proto3" json:"backfilling,omitempty"`
-	BackfillScannedDays       int32                   `protobuf:"varint,11,opt,name=backfill_scanned_days,json=backfillScannedDays,proto3" json:"backfill_scanned_days,omitempty"`
-	BackfillTotalDays         int32                   `protobuf:"varint,12,opt,name=backfill_total_days,json=backfillTotalDays,proto3" json:"backfill_total_days,omitempty"`
-	PreviousPeriodBackfilling bool                    `protobuf:"varint,13,opt,name=previous_period_backfilling,json=previousPeriodBackfilling,proto3" json:"previous_period_backfilling,omitempty"`
-	Preset                    v1.UsageRangePreset     `protobuf:"varint,14,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
-	RangeDays                 int32                   `protobuf:"varint,18,opt,name=range_days,json=rangeDays,proto3" json:"range_days,omitempty"`
-	SortBy                    UsageSortColumn         `protobuf:"varint,19,opt,name=sort_by,json=sortBy,proto3,enum=remoteagent.core.v1.UsageSortColumn" json:"sort_by,omitempty"`
-	Sources                   []*UsageAgentSourceView `protobuf:"bytes,20,rep,name=sources,proto3" json:"sources,omitempty"`
-	HasAnyUsage               bool                    `protobuf:"varint,21,opt,name=has_any_usage,json=hasAnyUsage,proto3" json:"has_any_usage,omitempty"`
-	Hero                      *UsageHeroView          `protobuf:"bytes,22,opt,name=hero,proto3" json:"hero,omitempty"`
-	BarChart                  *UsageBarChartView      `protobuf:"bytes,23,opt,name=bar_chart,json=barChart,proto3" json:"bar_chart,omitempty"`
-	CacheHitStrip             *UsageMetricStripView   `protobuf:"bytes,24,opt,name=cache_hit_strip,json=cacheHitStrip,proto3" json:"cache_hit_strip,omitempty"`
-	OutputSpeedStrip          *UsageMetricStripView   `protobuf:"bytes,25,opt,name=output_speed_strip,json=outputSpeedStrip,proto3" json:"output_speed_strip,omitempty"`
-	TtftStrip                 *UsageMetricStripView   `protobuf:"bytes,26,opt,name=ttft_strip,json=ttftStrip,proto3" json:"ttft_strip,omitempty"`
-	Rows                      []*UsageModelRowView    `protobuf:"bytes,27,rep,name=rows,proto3" json:"rows,omitempty"`
-	UnsupportedFootnote       *Text                   `protobuf:"bytes,28,opt,name=unsupported_footnote,json=unsupportedFootnote,proto3" json:"unsupported_footnote,omitempty"`
-	Subtitle                  *Text                   `protobuf:"bytes,29,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
-	EmptyKind                 UsageEmptyKind          `protobuf:"varint,30,opt,name=empty_kind,json=emptyKind,proto3,enum=remoteagent.core.v1.UsageEmptyKind" json:"empty_kind,omitempty"`
-	EmptyTitle                *Text                   `protobuf:"bytes,31,opt,name=empty_title,json=emptyTitle,proto3" json:"empty_title,omitempty"`
-	EmptyBody                 *Text                   `protobuf:"bytes,32,opt,name=empty_body,json=emptyBody,proto3" json:"empty_body,omitempty"`
-	EmptyCanRetry             bool                    `protobuf:"varint,33,opt,name=empty_can_retry,json=emptyCanRetry,proto3" json:"empty_can_retry,omitempty"`
-	Banners                   []*UsageBannerView      `protobuf:"bytes,34,rep,name=banners,proto3" json:"banners,omitempty"`
-	ChartsA11YLabel           *Text                   `protobuf:"bytes,35,opt,name=charts_a11y_label,json=chartsA11yLabel,proto3" json:"charts_a11y_label,omitempty"`
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	MachineId           string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	MachineName         string                 `protobuf:"bytes,2,opt,name=machine_name,json=machineName,proto3" json:"machine_name,omitempty"`
+	Found               bool                   `protobuf:"varint,3,opt,name=found,proto3" json:"found,omitempty"`
+	Supported           bool                   `protobuf:"varint,4,opt,name=supported,proto3" json:"supported,omitempty"`
+	Online              bool                   `protobuf:"varint,5,opt,name=online,proto3" json:"online,omitempty"`
+	Loading             bool                   `protobuf:"varint,6,opt,name=loading,proto3" json:"loading,omitempty"`
+	ErrorText           *Text                  `protobuf:"bytes,7,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
+	CachedOffline       bool                   `protobuf:"varint,8,opt,name=cached_offline,json=cachedOffline,proto3" json:"cached_offline,omitempty"`
+	Backfilling         bool                   `protobuf:"varint,10,opt,name=backfilling,proto3" json:"backfilling,omitempty"`
+	Preset              v1.UsageRangePreset    `protobuf:"varint,14,opt,name=preset,proto3,enum=remoteagent.v1.UsageRangePreset" json:"preset,omitempty"`
+	RangeDays           int32                  `protobuf:"varint,18,opt,name=range_days,json=rangeDays,proto3" json:"range_days,omitempty"`
+	SortBy              UsageSortColumn        `protobuf:"varint,19,opt,name=sort_by,json=sortBy,proto3,enum=remoteagent.core.v1.UsageSortColumn" json:"sort_by,omitempty"`
+	HasAnyUsage         bool                   `protobuf:"varint,21,opt,name=has_any_usage,json=hasAnyUsage,proto3" json:"has_any_usage,omitempty"`
+	Hero                *UsageHeroView         `protobuf:"bytes,22,opt,name=hero,proto3" json:"hero,omitempty"`
+	BarChart            *UsageBarChartView     `protobuf:"bytes,23,opt,name=bar_chart,json=barChart,proto3" json:"bar_chart,omitempty"`
+	CacheHitStrip       *UsageMetricStripView  `protobuf:"bytes,24,opt,name=cache_hit_strip,json=cacheHitStrip,proto3" json:"cache_hit_strip,omitempty"`
+	OutputSpeedStrip    *UsageMetricStripView  `protobuf:"bytes,25,opt,name=output_speed_strip,json=outputSpeedStrip,proto3" json:"output_speed_strip,omitempty"`
+	TtftStrip           *UsageMetricStripView  `protobuf:"bytes,26,opt,name=ttft_strip,json=ttftStrip,proto3" json:"ttft_strip,omitempty"`
+	Rows                []*UsageModelRowView   `protobuf:"bytes,27,rep,name=rows,proto3" json:"rows,omitempty"`
+	UnsupportedFootnote *Text                  `protobuf:"bytes,28,opt,name=unsupported_footnote,json=unsupportedFootnote,proto3" json:"unsupported_footnote,omitempty"`
+	Subtitle            *Text                  `protobuf:"bytes,29,opt,name=subtitle,proto3" json:"subtitle,omitempty"`
+	EmptyKind           UsageEmptyKind         `protobuf:"varint,30,opt,name=empty_kind,json=emptyKind,proto3,enum=remoteagent.core.v1.UsageEmptyKind" json:"empty_kind,omitempty"`
+	EmptyTitle          *Text                  `protobuf:"bytes,31,opt,name=empty_title,json=emptyTitle,proto3" json:"empty_title,omitempty"`
+	EmptyBody           *Text                  `protobuf:"bytes,32,opt,name=empty_body,json=emptyBody,proto3" json:"empty_body,omitempty"`
+	EmptyCanRetry       bool                   `protobuf:"varint,33,opt,name=empty_can_retry,json=emptyCanRetry,proto3" json:"empty_can_retry,omitempty"`
+	Banners             []*UsageBannerView     `protobuf:"bytes,34,rep,name=banners,proto3" json:"banners,omitempty"`
+	ChartsA11YLabel     *Text                  `protobuf:"bytes,35,opt,name=charts_a11y_label,json=chartsA11yLabel,proto3" json:"charts_a11y_label,omitempty"`
 	// Core-resolved inclusive local midnight boundaries for custom range selection
 	// and the allowed 90-day retention window [min_day_ms, max_day_ms].
 	CustomStartMs   int64 `protobuf:"varint,36,opt,name=custom_start_ms,json=customStartMs,proto3" json:"custom_start_ms,omitempty"`
@@ -1380,13 +1283,18 @@ type UsageViewModel struct {
 	MinDayMs        int64 `protobuf:"varint,38,opt,name=min_day_ms,json=minDayMs,proto3" json:"min_day_ms,omitempty"`
 	MaxDayMs        int64 `protobuf:"varint,39,opt,name=max_day_ms,json=maxDayMs,proto3" json:"max_day_ms,omitempty"`
 	CustomRangeText *Text `protobuf:"bytes,40,opt,name=custom_range_text,json=customRangeText,proto3" json:"custom_range_text,omitempty"`
+	// True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+	ShowSkeleton bool `protobuf:"varint,41,opt,name=show_skeleton,json=showSkeleton,proto3" json:"show_skeleton,omitempty"`
+	// Sort column header labels (including active direction arrow) in canonical order:
+	// [TOKENS, CACHE_HIT, SPEED, TTFT].
+	SortHeaderTexts []*Text `protobuf:"bytes,42,rep,name=sort_header_texts,json=sortHeaderTexts,proto3" json:"sort_header_texts,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *UsageViewModel) Reset() {
 	*x = UsageViewModel{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1398,7 +1306,7 @@ func (x *UsageViewModel) String() string {
 func (*UsageViewModel) ProtoMessage() {}
 
 func (x *UsageViewModel) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[11]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1411,7 +1319,7 @@ func (x *UsageViewModel) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageViewModel.ProtoReflect.Descriptor instead.
 func (*UsageViewModel) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{11}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UsageViewModel) GetMachineId() string {
@@ -1470,37 +1378,9 @@ func (x *UsageViewModel) GetCachedOffline() bool {
 	return false
 }
 
-func (x *UsageViewModel) GetCachedAtMs() int64 {
-	if x != nil {
-		return x.CachedAtMs
-	}
-	return 0
-}
-
 func (x *UsageViewModel) GetBackfilling() bool {
 	if x != nil {
 		return x.Backfilling
-	}
-	return false
-}
-
-func (x *UsageViewModel) GetBackfillScannedDays() int32 {
-	if x != nil {
-		return x.BackfillScannedDays
-	}
-	return 0
-}
-
-func (x *UsageViewModel) GetBackfillTotalDays() int32 {
-	if x != nil {
-		return x.BackfillTotalDays
-	}
-	return 0
-}
-
-func (x *UsageViewModel) GetPreviousPeriodBackfilling() bool {
-	if x != nil {
-		return x.PreviousPeriodBackfilling
 	}
 	return false
 }
@@ -1524,13 +1404,6 @@ func (x *UsageViewModel) GetSortBy() UsageSortColumn {
 		return x.SortBy
 	}
 	return UsageSortColumn_USAGE_SORT_COLUMN_UNSPECIFIED
-}
-
-func (x *UsageViewModel) GetSources() []*UsageAgentSourceView {
-	if x != nil {
-		return x.Sources
-	}
-	return nil
 }
 
 func (x *UsageViewModel) GetHasAnyUsage() bool {
@@ -1673,6 +1546,20 @@ func (x *UsageViewModel) GetCustomRangeText() *Text {
 	return nil
 }
 
+func (x *UsageViewModel) GetShowSkeleton() bool {
+	if x != nil {
+		return x.ShowSkeleton
+	}
+	return false
+}
+
+func (x *UsageViewModel) GetSortHeaderTexts() []*Text {
+	if x != nil {
+		return x.SortHeaderTexts
+	}
+	return nil
+}
+
 type UsageScreenOpenEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
@@ -1688,7 +1575,7 @@ type UsageScreenOpenEvent struct {
 
 func (x *UsageScreenOpenEvent) Reset() {
 	*x = UsageScreenOpenEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1700,7 +1587,7 @@ func (x *UsageScreenOpenEvent) String() string {
 func (*UsageScreenOpenEvent) ProtoMessage() {}
 
 func (x *UsageScreenOpenEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1713,7 +1600,7 @@ func (x *UsageScreenOpenEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenOpenEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenOpenEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{12}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UsageScreenOpenEvent) GetMachineId() string {
@@ -1774,7 +1661,7 @@ type UsageScreenRetryEvent struct {
 
 func (x *UsageScreenRetryEvent) Reset() {
 	*x = UsageScreenRetryEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1786,7 +1673,7 @@ func (x *UsageScreenRetryEvent) String() string {
 func (*UsageScreenRetryEvent) ProtoMessage() {}
 
 func (x *UsageScreenRetryEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1799,7 +1686,7 @@ func (x *UsageScreenRetryEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenRetryEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenRetryEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{13}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UsageScreenRetryEvent) GetMachineId() string {
@@ -1819,7 +1706,7 @@ type UsageScreenSelectSortEvent struct {
 
 func (x *UsageScreenSelectSortEvent) Reset() {
 	*x = UsageScreenSelectSortEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1831,7 +1718,7 @@ func (x *UsageScreenSelectSortEvent) String() string {
 func (*UsageScreenSelectSortEvent) ProtoMessage() {}
 
 func (x *UsageScreenSelectSortEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1844,7 +1731,7 @@ func (x *UsageScreenSelectSortEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenSelectSortEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenSelectSortEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{14}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UsageScreenSelectSortEvent) GetMachineId() string {
@@ -1872,7 +1759,7 @@ type UsageScreenSelectSeriesEvent struct {
 
 func (x *UsageScreenSelectSeriesEvent) Reset() {
 	*x = UsageScreenSelectSeriesEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1884,7 +1771,7 @@ func (x *UsageScreenSelectSeriesEvent) String() string {
 func (*UsageScreenSelectSeriesEvent) ProtoMessage() {}
 
 func (x *UsageScreenSelectSeriesEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1897,7 +1784,7 @@ func (x *UsageScreenSelectSeriesEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenSelectSeriesEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenSelectSeriesEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{15}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UsageScreenSelectSeriesEvent) GetMachineId() string {
@@ -1932,7 +1819,7 @@ type UsageScreenScrubEvent struct {
 
 func (x *UsageScreenScrubEvent) Reset() {
 	*x = UsageScreenScrubEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1944,7 +1831,7 @@ func (x *UsageScreenScrubEvent) String() string {
 func (*UsageScreenScrubEvent) ProtoMessage() {}
 
 func (x *UsageScreenScrubEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1957,7 +1844,7 @@ func (x *UsageScreenScrubEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageScreenScrubEvent.ProtoReflect.Descriptor instead.
 func (*UsageScreenScrubEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{16}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UsageScreenScrubEvent) GetMachineId() string {
@@ -1993,7 +1880,7 @@ type UsageCacheLoadedEvent struct {
 
 func (x *UsageCacheLoadedEvent) Reset() {
 	*x = UsageCacheLoadedEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2005,7 +1892,7 @@ func (x *UsageCacheLoadedEvent) String() string {
 func (*UsageCacheLoadedEvent) ProtoMessage() {}
 
 func (x *UsageCacheLoadedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2018,7 +1905,7 @@ func (x *UsageCacheLoadedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheLoadedEvent.ProtoReflect.Descriptor instead.
 func (*UsageCacheLoadedEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{17}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UsageCacheLoadedEvent) GetMachineId() string {
@@ -2054,7 +1941,7 @@ type UsageCacheWriteEffect struct {
 
 func (x *UsageCacheWriteEffect) Reset() {
 	*x = UsageCacheWriteEffect{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2066,7 +1953,7 @@ func (x *UsageCacheWriteEffect) String() string {
 func (*UsageCacheWriteEffect) ProtoMessage() {}
 
 func (x *UsageCacheWriteEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2079,7 +1966,7 @@ func (x *UsageCacheWriteEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheWriteEffect.ProtoReflect.Descriptor instead.
 func (*UsageCacheWriteEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{18}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *UsageCacheWriteEffect) GetMachineId() string {
@@ -2112,7 +1999,7 @@ type UsageCacheWrittenEvent struct {
 
 func (x *UsageCacheWrittenEvent) Reset() {
 	*x = UsageCacheWrittenEvent{}
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2124,7 +2011,7 @@ func (x *UsageCacheWrittenEvent) String() string {
 func (*UsageCacheWrittenEvent) ProtoMessage() {}
 
 func (x *UsageCacheWrittenEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[19]
+	mi := &file_remoteagent_core_v1_usage_view_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2137,7 +2024,7 @@ func (x *UsageCacheWrittenEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageCacheWrittenEvent.ProtoReflect.Descriptor instead.
 func (*UsageCacheWrittenEvent) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{19}
+	return file_remoteagent_core_v1_usage_view_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *UsageCacheWrittenEvent) GetMachineId() string {
@@ -2242,7 +2129,7 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"\x0emin_value_text\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\fminValueText\x12?\n" +
 	"\x0emax_value_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\fmaxValueText\x12\x1d\n" +
 	"\n" +
-	"show_range\x18\x0e \x01(\bR\tshowRange\"\xd6\a\n" +
+	"show_range\x18\x0e \x01(\bR\tshowRange\"\xed\x06\n" +
 	"\x11UsageModelRowView\x12+\n" +
 	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x12\x1d\n" +
 	"\n" +
@@ -2260,22 +2147,14 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	" \x01(\bR\bhasSpeed\x12\x1b\n" +
 	"\tspeed_p50\x18\v \x01(\x01R\bspeedP50\x12\x19\n" +
 	"\bhas_ttft\x18\f \x01(\bR\ahasTtft\x12\x1e\n" +
-	"\vttft_p50_ms\x18\r \x01(\x01R\tttftP50Ms\x12(\n" +
-	"\x10has_tokens_delta\x18\x0e \x01(\bR\x0ehasTokensDelta\x120\n" +
-	"\x14tokens_delta_percent\x18\x0f \x01(\x01R\x12tokensDeltaPercent\x121\n" +
-	"\x14previous_backfilling\x18\x10 \x01(\bR\x13previousBackfilling\x12.\n" +
-	"\x13usage_request_count\x18\x11 \x01(\x04R\x11usageRequestCount\x12.\n" +
-	"\x13speed_request_count\x18\x12 \x01(\x04R\x11speedRequestCount\x12E\n" +
+	"\vttft_p50_ms\x18\r \x01(\x01R\tttftP50Ms\x12E\n" +
 	"\x11total_tokens_text\x18\x13 \x01(\v2\x19.remoteagent.core.v1.TextR\x0ftotalTokensText\x12?\n" +
 	"\x0ecache_hit_text\x18\x14 \x01(\v2\x19.remoteagent.core.v1.TextR\fcacheHitText\x128\n" +
 	"\n" +
 	"speed_text\x18\x15 \x01(\v2\x19.remoteagent.core.v1.TextR\tspeedText\x126\n" +
 	"\tttft_text\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\bttftText\x128\n" +
 	"\n" +
-	"delta_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\tdeltaText\"{\n" +
-	"\x14UsageAgentSourceView\x12+\n" +
-	"\x05agent\x18\x01 \x01(\x0e2\x15.remoteagent.v1.AgentR\x05agent\x126\n" +
-	"\x05state\x18\x02 \x01(\x0e2 .remoteagent.v1.UsageSourceStateR\x05state\"\x9f\x0f\n" +
+	"delta_text\x18\x17 \x01(\v2\x19.remoteagent.core.v1.TextR\tdeltaTextJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13R\x10has_tokens_deltaR\x14tokens_delta_percentR\x14previous_backfillingR\x13usage_request_countR\x13speed_request_count\"\xfe\x0e\n" +
 	"\x0eUsageViewModel\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12!\n" +
@@ -2287,18 +2166,12 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"\n" +
 	"error_text\x18\a \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x12%\n" +
 	"\x0ecached_offline\x18\b \x01(\bR\rcachedOffline\x12 \n" +
-	"\fcached_at_ms\x18\t \x01(\x03R\n" +
-	"cachedAtMs\x12 \n" +
 	"\vbackfilling\x18\n" +
-	" \x01(\bR\vbackfilling\x122\n" +
-	"\x15backfill_scanned_days\x18\v \x01(\x05R\x13backfillScannedDays\x12.\n" +
-	"\x13backfill_total_days\x18\f \x01(\x05R\x11backfillTotalDays\x12>\n" +
-	"\x1bprevious_period_backfilling\x18\r \x01(\bR\x19previousPeriodBackfilling\x128\n" +
+	" \x01(\bR\vbackfilling\x128\n" +
 	"\x06preset\x18\x0e \x01(\x0e2 .remoteagent.v1.UsageRangePresetR\x06preset\x12\x1d\n" +
 	"\n" +
 	"range_days\x18\x12 \x01(\x05R\trangeDays\x12=\n" +
-	"\asort_by\x18\x13 \x01(\x0e2$.remoteagent.core.v1.UsageSortColumnR\x06sortBy\x12C\n" +
-	"\asources\x18\x14 \x03(\v2).remoteagent.core.v1.UsageAgentSourceViewR\asources\x12\"\n" +
+	"\asort_by\x18\x13 \x01(\x0e2$.remoteagent.core.v1.UsageSortColumnR\x06sortBy\x12\"\n" +
 	"\rhas_any_usage\x18\x15 \x01(\bR\vhasAnyUsage\x126\n" +
 	"\x04hero\x18\x16 \x01(\v2\".remoteagent.core.v1.UsageHeroViewR\x04hero\x12C\n" +
 	"\tbar_chart\x18\x17 \x01(\v2&.remoteagent.core.v1.UsageBarChartViewR\bbarChart\x12Q\n" +
@@ -2324,7 +2197,10 @@ const file_remoteagent_core_v1_usage_view_proto_rawDesc = "" +
 	"min_day_ms\x18& \x01(\x03R\bminDayMs\x12\x1c\n" +
 	"\n" +
 	"max_day_ms\x18' \x01(\x03R\bmaxDayMs\x12E\n" +
-	"\x11custom_range_text\x18( \x01(\v2\x19.remoteagent.core.v1.TextR\x0fcustomRangeTextJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12R\vgranularityR\bstart_msR\x06end_ms\"\x8b\x03\n" +
+	"\x11custom_range_text\x18( \x01(\v2\x19.remoteagent.core.v1.TextR\x0fcustomRangeText\x12#\n" +
+	"\rshow_skeleton\x18) \x01(\bR\fshowSkeleton\x12E\n" +
+	"\x11sort_header_texts\x18* \x03(\v2\x19.remoteagent.core.v1.TextR\x0fsortHeaderTextsJ\x04\b\t\x10\n" +
+	"J\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x14\x10\x15R\fcached_at_msR\x15backfill_scanned_daysR\x13backfill_total_daysR\x1bprevious_period_backfillingR\vgranularityR\bstart_msR\x06end_msR\asources\"\x8b\x03\n" +
 	"\x14UsageScreenOpenEvent\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x128\n" +
@@ -2405,7 +2281,7 @@ func file_remoteagent_core_v1_usage_view_proto_rawDescGZIP() []byte {
 }
 
 var file_remoteagent_core_v1_usage_view_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_remoteagent_core_v1_usage_view_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_remoteagent_core_v1_usage_view_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_remoteagent_core_v1_usage_view_proto_goTypes = []any{
 	(UsageSortColumn)(0),                 // 0: remoteagent.core.v1.UsageSortColumn
 	(UsageEmptyKind)(0),                  // 1: remoteagent.core.v1.UsageEmptyKind
@@ -2420,82 +2296,78 @@ var file_remoteagent_core_v1_usage_view_proto_goTypes = []any{
 	(*UsageStripPointView)(nil),          // 10: remoteagent.core.v1.UsageStripPointView
 	(*UsageMetricStripView)(nil),         // 11: remoteagent.core.v1.UsageMetricStripView
 	(*UsageModelRowView)(nil),            // 12: remoteagent.core.v1.UsageModelRowView
-	(*UsageAgentSourceView)(nil),         // 13: remoteagent.core.v1.UsageAgentSourceView
-	(*UsageViewModel)(nil),               // 14: remoteagent.core.v1.UsageViewModel
-	(*UsageScreenOpenEvent)(nil),         // 15: remoteagent.core.v1.UsageScreenOpenEvent
-	(*UsageScreenRetryEvent)(nil),        // 16: remoteagent.core.v1.UsageScreenRetryEvent
-	(*UsageScreenSelectSortEvent)(nil),   // 17: remoteagent.core.v1.UsageScreenSelectSortEvent
-	(*UsageScreenSelectSeriesEvent)(nil), // 18: remoteagent.core.v1.UsageScreenSelectSeriesEvent
-	(*UsageScreenScrubEvent)(nil),        // 19: remoteagent.core.v1.UsageScreenScrubEvent
-	(*UsageCacheLoadedEvent)(nil),        // 20: remoteagent.core.v1.UsageCacheLoadedEvent
-	(*UsageCacheWriteEffect)(nil),        // 21: remoteagent.core.v1.UsageCacheWriteEffect
-	(*UsageCacheWrittenEvent)(nil),       // 22: remoteagent.core.v1.UsageCacheWrittenEvent
-	(*Text)(nil),                         // 23: remoteagent.core.v1.Text
-	(v1.Agent)(0),                        // 24: remoteagent.v1.Agent
-	(v1.UsageRangePreset)(0),             // 25: remoteagent.v1.UsageRangePreset
-	(v1.UsageSourceState)(0),             // 26: remoteagent.v1.UsageSourceState
+	(*UsageViewModel)(nil),               // 13: remoteagent.core.v1.UsageViewModel
+	(*UsageScreenOpenEvent)(nil),         // 14: remoteagent.core.v1.UsageScreenOpenEvent
+	(*UsageScreenRetryEvent)(nil),        // 15: remoteagent.core.v1.UsageScreenRetryEvent
+	(*UsageScreenSelectSortEvent)(nil),   // 16: remoteagent.core.v1.UsageScreenSelectSortEvent
+	(*UsageScreenSelectSeriesEvent)(nil), // 17: remoteagent.core.v1.UsageScreenSelectSeriesEvent
+	(*UsageScreenScrubEvent)(nil),        // 18: remoteagent.core.v1.UsageScreenScrubEvent
+	(*UsageCacheLoadedEvent)(nil),        // 19: remoteagent.core.v1.UsageCacheLoadedEvent
+	(*UsageCacheWriteEffect)(nil),        // 20: remoteagent.core.v1.UsageCacheWriteEffect
+	(*UsageCacheWrittenEvent)(nil),       // 21: remoteagent.core.v1.UsageCacheWrittenEvent
+	(*Text)(nil),                         // 22: remoteagent.core.v1.Text
+	(v1.Agent)(0),                        // 23: remoteagent.v1.Agent
+	(v1.UsageRangePreset)(0),             // 24: remoteagent.v1.UsageRangePreset
 }
 var file_remoteagent_core_v1_usage_view_proto_depIdxs = []int32{
 	2,  // 0: remoteagent.core.v1.UsageBannerView.kind:type_name -> remoteagent.core.v1.UsageBannerKind
-	23, // 1: remoteagent.core.v1.UsageBannerView.text:type_name -> remoteagent.core.v1.Text
-	24, // 2: remoteagent.core.v1.UsageScreenRequest.focus_agent:type_name -> remoteagent.v1.Agent
-	25, // 3: remoteagent.core.v1.UsageScreenRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
-	23, // 4: remoteagent.core.v1.UsageCompositionView.uncached_input_text:type_name -> remoteagent.core.v1.Text
-	23, // 5: remoteagent.core.v1.UsageCompositionView.cache_read_text:type_name -> remoteagent.core.v1.Text
-	23, // 6: remoteagent.core.v1.UsageCompositionView.cache_write_text:type_name -> remoteagent.core.v1.Text
-	23, // 7: remoteagent.core.v1.UsageCompositionView.output_text:type_name -> remoteagent.core.v1.Text
-	23, // 8: remoteagent.core.v1.UsageCompositionView.reasoning_output_text:type_name -> remoteagent.core.v1.Text
-	24, // 9: remoteagent.core.v1.UsageHeroView.selected_agent:type_name -> remoteagent.v1.Agent
+	22, // 1: remoteagent.core.v1.UsageBannerView.text:type_name -> remoteagent.core.v1.Text
+	23, // 2: remoteagent.core.v1.UsageScreenRequest.focus_agent:type_name -> remoteagent.v1.Agent
+	24, // 3: remoteagent.core.v1.UsageScreenRequest.preset:type_name -> remoteagent.v1.UsageRangePreset
+	22, // 4: remoteagent.core.v1.UsageCompositionView.uncached_input_text:type_name -> remoteagent.core.v1.Text
+	22, // 5: remoteagent.core.v1.UsageCompositionView.cache_read_text:type_name -> remoteagent.core.v1.Text
+	22, // 6: remoteagent.core.v1.UsageCompositionView.cache_write_text:type_name -> remoteagent.core.v1.Text
+	22, // 7: remoteagent.core.v1.UsageCompositionView.output_text:type_name -> remoteagent.core.v1.Text
+	22, // 8: remoteagent.core.v1.UsageCompositionView.reasoning_output_text:type_name -> remoteagent.core.v1.Text
+	23, // 9: remoteagent.core.v1.UsageHeroView.selected_agent:type_name -> remoteagent.v1.Agent
 	5,  // 10: remoteagent.core.v1.UsageHeroView.composition:type_name -> remoteagent.core.v1.UsageCompositionView
-	23, // 11: remoteagent.core.v1.UsageHeroView.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	23, // 12: remoteagent.core.v1.UsageHeroView.scope_text:type_name -> remoteagent.core.v1.Text
-	23, // 13: remoteagent.core.v1.UsageHeroView.subline_text:type_name -> remoteagent.core.v1.Text
-	23, // 14: remoteagent.core.v1.UsageAxisTickView.label:type_name -> remoteagent.core.v1.Text
+	22, // 11: remoteagent.core.v1.UsageHeroView.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	22, // 12: remoteagent.core.v1.UsageHeroView.scope_text:type_name -> remoteagent.core.v1.Text
+	22, // 13: remoteagent.core.v1.UsageHeroView.subline_text:type_name -> remoteagent.core.v1.Text
+	22, // 14: remoteagent.core.v1.UsageAxisTickView.label:type_name -> remoteagent.core.v1.Text
 	8,  // 15: remoteagent.core.v1.UsageBarChartView.buckets:type_name -> remoteagent.core.v1.UsageBarBucketView
-	23, // 16: remoteagent.core.v1.UsageBarChartView.y_max_text:type_name -> remoteagent.core.v1.Text
-	23, // 17: remoteagent.core.v1.UsageBarChartView.y_mid_text:type_name -> remoteagent.core.v1.Text
+	22, // 16: remoteagent.core.v1.UsageBarChartView.y_max_text:type_name -> remoteagent.core.v1.Text
+	22, // 17: remoteagent.core.v1.UsageBarChartView.y_mid_text:type_name -> remoteagent.core.v1.Text
 	7,  // 18: remoteagent.core.v1.UsageBarChartView.ticks:type_name -> remoteagent.core.v1.UsageAxisTickView
 	10, // 19: remoteagent.core.v1.UsageMetricStripView.all_points:type_name -> remoteagent.core.v1.UsageStripPointView
 	10, // 20: remoteagent.core.v1.UsageMetricStripView.selected_points:type_name -> remoteagent.core.v1.UsageStripPointView
-	23, // 21: remoteagent.core.v1.UsageMetricStripView.current_value_text:type_name -> remoteagent.core.v1.Text
-	23, // 22: remoteagent.core.v1.UsageMetricStripView.min_value_text:type_name -> remoteagent.core.v1.Text
-	23, // 23: remoteagent.core.v1.UsageMetricStripView.max_value_text:type_name -> remoteagent.core.v1.Text
-	24, // 24: remoteagent.core.v1.UsageModelRowView.agent:type_name -> remoteagent.v1.Agent
-	23, // 25: remoteagent.core.v1.UsageModelRowView.total_tokens_text:type_name -> remoteagent.core.v1.Text
-	23, // 26: remoteagent.core.v1.UsageModelRowView.cache_hit_text:type_name -> remoteagent.core.v1.Text
-	23, // 27: remoteagent.core.v1.UsageModelRowView.speed_text:type_name -> remoteagent.core.v1.Text
-	23, // 28: remoteagent.core.v1.UsageModelRowView.ttft_text:type_name -> remoteagent.core.v1.Text
-	23, // 29: remoteagent.core.v1.UsageModelRowView.delta_text:type_name -> remoteagent.core.v1.Text
-	24, // 30: remoteagent.core.v1.UsageAgentSourceView.agent:type_name -> remoteagent.v1.Agent
-	26, // 31: remoteagent.core.v1.UsageAgentSourceView.state:type_name -> remoteagent.v1.UsageSourceState
-	23, // 32: remoteagent.core.v1.UsageViewModel.error_text:type_name -> remoteagent.core.v1.Text
-	25, // 33: remoteagent.core.v1.UsageViewModel.preset:type_name -> remoteagent.v1.UsageRangePreset
-	0,  // 34: remoteagent.core.v1.UsageViewModel.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
-	13, // 35: remoteagent.core.v1.UsageViewModel.sources:type_name -> remoteagent.core.v1.UsageAgentSourceView
-	6,  // 36: remoteagent.core.v1.UsageViewModel.hero:type_name -> remoteagent.core.v1.UsageHeroView
-	9,  // 37: remoteagent.core.v1.UsageViewModel.bar_chart:type_name -> remoteagent.core.v1.UsageBarChartView
-	11, // 38: remoteagent.core.v1.UsageViewModel.cache_hit_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
-	11, // 39: remoteagent.core.v1.UsageViewModel.output_speed_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
-	11, // 40: remoteagent.core.v1.UsageViewModel.ttft_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
-	12, // 41: remoteagent.core.v1.UsageViewModel.rows:type_name -> remoteagent.core.v1.UsageModelRowView
-	23, // 42: remoteagent.core.v1.UsageViewModel.unsupported_footnote:type_name -> remoteagent.core.v1.Text
-	23, // 43: remoteagent.core.v1.UsageViewModel.subtitle:type_name -> remoteagent.core.v1.Text
-	1,  // 44: remoteagent.core.v1.UsageViewModel.empty_kind:type_name -> remoteagent.core.v1.UsageEmptyKind
-	23, // 45: remoteagent.core.v1.UsageViewModel.empty_title:type_name -> remoteagent.core.v1.Text
-	23, // 46: remoteagent.core.v1.UsageViewModel.empty_body:type_name -> remoteagent.core.v1.Text
-	3,  // 47: remoteagent.core.v1.UsageViewModel.banners:type_name -> remoteagent.core.v1.UsageBannerView
-	23, // 48: remoteagent.core.v1.UsageViewModel.charts_a11y_label:type_name -> remoteagent.core.v1.Text
-	23, // 49: remoteagent.core.v1.UsageViewModel.custom_range_text:type_name -> remoteagent.core.v1.Text
-	25, // 50: remoteagent.core.v1.UsageScreenOpenEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
-	24, // 51: remoteagent.core.v1.UsageScreenOpenEvent.focus_agent:type_name -> remoteagent.v1.Agent
-	0,  // 52: remoteagent.core.v1.UsageScreenSelectSortEvent.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
-	25, // 53: remoteagent.core.v1.UsageCacheLoadedEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
-	25, // 54: remoteagent.core.v1.UsageCacheWriteEffect.preset:type_name -> remoteagent.v1.UsageRangePreset
-	55, // [55:55] is the sub-list for method output_type
-	55, // [55:55] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	22, // 21: remoteagent.core.v1.UsageMetricStripView.current_value_text:type_name -> remoteagent.core.v1.Text
+	22, // 22: remoteagent.core.v1.UsageMetricStripView.min_value_text:type_name -> remoteagent.core.v1.Text
+	22, // 23: remoteagent.core.v1.UsageMetricStripView.max_value_text:type_name -> remoteagent.core.v1.Text
+	23, // 24: remoteagent.core.v1.UsageModelRowView.agent:type_name -> remoteagent.v1.Agent
+	22, // 25: remoteagent.core.v1.UsageModelRowView.total_tokens_text:type_name -> remoteagent.core.v1.Text
+	22, // 26: remoteagent.core.v1.UsageModelRowView.cache_hit_text:type_name -> remoteagent.core.v1.Text
+	22, // 27: remoteagent.core.v1.UsageModelRowView.speed_text:type_name -> remoteagent.core.v1.Text
+	22, // 28: remoteagent.core.v1.UsageModelRowView.ttft_text:type_name -> remoteagent.core.v1.Text
+	22, // 29: remoteagent.core.v1.UsageModelRowView.delta_text:type_name -> remoteagent.core.v1.Text
+	22, // 30: remoteagent.core.v1.UsageViewModel.error_text:type_name -> remoteagent.core.v1.Text
+	24, // 31: remoteagent.core.v1.UsageViewModel.preset:type_name -> remoteagent.v1.UsageRangePreset
+	0,  // 32: remoteagent.core.v1.UsageViewModel.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
+	6,  // 33: remoteagent.core.v1.UsageViewModel.hero:type_name -> remoteagent.core.v1.UsageHeroView
+	9,  // 34: remoteagent.core.v1.UsageViewModel.bar_chart:type_name -> remoteagent.core.v1.UsageBarChartView
+	11, // 35: remoteagent.core.v1.UsageViewModel.cache_hit_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
+	11, // 36: remoteagent.core.v1.UsageViewModel.output_speed_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
+	11, // 37: remoteagent.core.v1.UsageViewModel.ttft_strip:type_name -> remoteagent.core.v1.UsageMetricStripView
+	12, // 38: remoteagent.core.v1.UsageViewModel.rows:type_name -> remoteagent.core.v1.UsageModelRowView
+	22, // 39: remoteagent.core.v1.UsageViewModel.unsupported_footnote:type_name -> remoteagent.core.v1.Text
+	22, // 40: remoteagent.core.v1.UsageViewModel.subtitle:type_name -> remoteagent.core.v1.Text
+	1,  // 41: remoteagent.core.v1.UsageViewModel.empty_kind:type_name -> remoteagent.core.v1.UsageEmptyKind
+	22, // 42: remoteagent.core.v1.UsageViewModel.empty_title:type_name -> remoteagent.core.v1.Text
+	22, // 43: remoteagent.core.v1.UsageViewModel.empty_body:type_name -> remoteagent.core.v1.Text
+	3,  // 44: remoteagent.core.v1.UsageViewModel.banners:type_name -> remoteagent.core.v1.UsageBannerView
+	22, // 45: remoteagent.core.v1.UsageViewModel.charts_a11y_label:type_name -> remoteagent.core.v1.Text
+	22, // 46: remoteagent.core.v1.UsageViewModel.custom_range_text:type_name -> remoteagent.core.v1.Text
+	22, // 47: remoteagent.core.v1.UsageViewModel.sort_header_texts:type_name -> remoteagent.core.v1.Text
+	24, // 48: remoteagent.core.v1.UsageScreenOpenEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
+	23, // 49: remoteagent.core.v1.UsageScreenOpenEvent.focus_agent:type_name -> remoteagent.v1.Agent
+	0,  // 50: remoteagent.core.v1.UsageScreenSelectSortEvent.sort_by:type_name -> remoteagent.core.v1.UsageSortColumn
+	24, // 51: remoteagent.core.v1.UsageCacheLoadedEvent.preset:type_name -> remoteagent.v1.UsageRangePreset
+	24, // 52: remoteagent.core.v1.UsageCacheWriteEffect.preset:type_name -> remoteagent.v1.UsageRangePreset
+	53, // [53:53] is the sub-list for method output_type
+	53, // [53:53] is the sub-list for method input_type
+	53, // [53:53] is the sub-list for extension type_name
+	53, // [53:53] is the sub-list for extension extendee
+	0,  // [0:53] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_usage_view_proto_init() }
@@ -2510,7 +2382,7 @@ func file_remoteagent_core_v1_usage_view_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_usage_view_proto_rawDesc), len(file_remoteagent_core_v1_usage_view_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   20,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -51,6 +51,8 @@ struct UsageScreen: View {
             $0.machineID = id
             $0.loading = true
             $0.supported = true
+            $0.preset = .sevenDays
+            $0.sortBy = .tokens
             $0.emptyKind = .loading
         }
     }
@@ -66,7 +68,6 @@ struct UsageScreenContent: View {
     var onScrub: (Int32, Bool) -> Void = { _, _ in }
     var onRetry: () -> Void = {}
 
-    @State private var showSkeleton = false
     @State private var customSheetOpen = false
     @State private var draftStartDate = Date()
     @State private var draftEndDate = Date()
@@ -109,16 +110,6 @@ struct UsageScreenContent: View {
             }
         }
         .navBar(L10n.usageTitle(), subtitle: subtitle)
-        .task(id: vm.loading) {
-            if !vm.loading || vm.hasAnyUsage_p {
-                showSkeleton = false
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(200))
-            if !Task.isCancelled && vm.loading && !vm.hasAnyUsage_p {
-                showSkeleton = true
-            }
-        }
         .kitSheet(isPresented: $customSheetOpen) {
             customRangeSheet
         }
@@ -230,7 +221,7 @@ struct UsageScreenContent: View {
     ) -> some View {
         switch vm.emptyKind {
         case .loading:
-            if showSkeleton { skeletonCard.padding(.horizontal, 16) }
+            if vm.showSkeleton { skeletonCard.padding(.horizontal, 16) }
         case .notFound:
             PageNote(vm.emptyTitle.rendered())
                 .padding(.horizontal, 16)
@@ -421,12 +412,13 @@ struct UsageScreenContent: View {
     }
 
     private func customPickerDateBounds() -> (min: Date, max: Date) {
+        let cal = Calendar.current
         let maxDate = vm.maxDayMs != 0
             ? Date(timeIntervalSince1970: Double(vm.maxDayMs) / 1000.0)
-            : Calendar.current.startOfDay(for: Date())
+            : cal.startOfDay(for: Date())
         let minDate = vm.minDayMs != 0
             ? Date(timeIntervalSince1970: Double(vm.minDayMs) / 1000.0)
-            : maxDate
+            : (cal.date(byAdding: .day, value: -89, to: maxDate) ?? maxDate)
         return minDate <= maxDate ? (minDate, maxDate) : (maxDate, maxDate)
     }
 
@@ -1014,16 +1006,22 @@ private struct UsageModelTable: View {
 
     var body: some View {
         let hPad: CGFloat = isWide ? 12 : 16
+        let sortCols: [(PBCoreUsageSortColumn, CGFloat)] = [
+            (.tokens, 62),
+            (.cacheHit, 42),
+            (.speed, 46),
+            (.ttft, 44),
+        ]
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(L10n.usageColModel())
                     .font(.system(size: 11.5))
                     .foregroundStyle(DS.ink2)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                sortHeader(L10n.usageColTokens(), column: .tokens, width: 62, asc: false)
-                sortHeader(L10n.usageColCache(), column: .cacheHit, width: 42, asc: false)
-                sortHeader(L10n.usageColSpeed(), column: .speed, width: 46, asc: false)
-                sortHeader(L10n.usageColTtft(), column: .ttft, width: 44, asc: true)
+                ForEach(Array(sortCols.enumerated()), id: \.offset) { idx, col in
+                    let headerText = idx < vm.sortHeaderTexts.count ? vm.sortHeaderTexts[idx].rendered() : ""
+                    sortHeader(headerText, column: col.0, width: col.1)
+                }
             }
             .padding(.horizontal, hPad)
             .padding(.bottom, 7)
@@ -1065,14 +1063,11 @@ private struct UsageModelTable: View {
     }
 
     @ViewBuilder private func sortHeader(
-        _ title: String,
+        _ headerText: String,
         column: PBCoreUsageSortColumn,
-        width: CGFloat,
-        asc: Bool
+        width: CGFloat
     ) -> some View {
         let active = sortBy == column
-        let arrow = active ? (asc ? " ↑" : " ↓") : ""
-        let headerText = title + arrow
         Button {
             onSelectSort(column)
         } label: {

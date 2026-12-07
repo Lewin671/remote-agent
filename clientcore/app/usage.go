@@ -203,6 +203,8 @@ func (c *Core) viewUsage(req *corev1.UsageScreenRequest) (*corev1.ViewModel, err
 	}
 
 	vm := screens.BuildUsageView(c.m.state, effReq)
+	key := usageCacheKey(vm.MachineId, vm.Preset, effReq.CustomStartMs, effReq.CustomEndMs)
+	vm.ShowSkeleton = c.m.usageSkeletonVisible && c.m.usageSkeletonKey == key && vm.Loading && !vm.HasAnyUsage
 	if hasUsageCalendar(cal) {
 		win := resolveUsageWindow(cal, vm.Preset, effReq.CustomStartMs, effReq.CustomEndMs)
 		vm.MinDayMs = win.minDayMs

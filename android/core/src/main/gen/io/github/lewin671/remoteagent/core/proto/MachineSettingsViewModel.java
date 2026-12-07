@@ -20,10 +20,8 @@ public  final class MachineSettingsViewModel extends
     statusRings_ = emptyProtobufList();
     quotaRows_ = emptyProtobufList();
     cliVersions_ = emptyProtobufList();
-    availableAgents_ = emptyIntList();
     approvalTimeoutChoices_ = emptyProtobufList();
     idleCloseChoices_ = emptyProtobufList();
-    projects_ = emptyProtobufList();
     shortId_ = "";
   }
   private int bitField0_;
@@ -740,32 +738,6 @@ public  final class MachineSettingsViewModel extends
     cliVersions_.remove(index);
   }
 
-  public static final int HAS_UNVERIFIED_CLI_FIELD_NUMBER = 16;
-  private boolean hasUnverifiedCli_;
-  /**
-   * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-   * @return The hasUnverifiedCli.
-   */
-  @java.lang.Override
-  public boolean getHasUnverifiedCli() {
-    return hasUnverifiedCli_;
-  }
-  /**
-   * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-   * @param value The hasUnverifiedCli to set.
-   */
-  private void setHasUnverifiedCli(boolean value) {
-    
-    hasUnverifiedCli_ = value;
-  }
-  /**
-   * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-   */
-  private void clearHasUnverifiedCli() {
-
-    hasUnverifiedCli_ = false;
-  }
-
   public static final int SETTINGS_LOADING_FIELD_NUMBER = 17;
   private boolean settingsLoading_;
   /**
@@ -938,181 +910,6 @@ public  final class MachineSettingsViewModel extends
   private void clearSaveError() {
     saveError_ = null;
     bitField0_ = (bitField0_ & ~0x00000010);
-  }
-
-  public static final int AVAILABLE_AGENTS_FIELD_NUMBER = 22;
-  private com.google.protobuf.Internal.IntList availableAgents_;
-  private static final com.google.protobuf.Internal.IntListAdapter.IntConverter<
-      io.github.lewin671.remoteagent.proto.Agent> availableAgents_converter_ =
-          new com.google.protobuf.Internal.IntListAdapter.IntConverter<
-              io.github.lewin671.remoteagent.proto.Agent>() {
-            @java.lang.Override
-            public io.github.lewin671.remoteagent.proto.Agent convert(int from) {
-              io.github.lewin671.remoteagent.proto.Agent result = io.github.lewin671.remoteagent.proto.Agent.forNumber(from);
-              return result == null ? io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED : result;
-            }
-          };
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @return A list containing the availableAgents.
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.proto.Agent> getAvailableAgentsList() {
-    return new com.google.protobuf.Internal.IntListAdapter<
-        io.github.lewin671.remoteagent.proto.Agent>(availableAgents_, availableAgents_converter_);
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @return The count of availableAgents.
-   */
-  @java.lang.Override
-  public int getAvailableAgentsCount() {
-    return availableAgents_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param index The index of the element to return.
-   * @return The availableAgents at the given index.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.Agent getAvailableAgents(int index) {
-    io.github.lewin671.remoteagent.proto.Agent result = io.github.lewin671.remoteagent.proto.Agent.forNumber(availableAgents_.getInt(index));
-    return result == null ? io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @return A list containing the enum numeric values on the wire for availableAgents.
-   */
-  @java.lang.Override
-  public java.util.List<java.lang.Integer>
-  getAvailableAgentsValueList() {
-    return availableAgents_;
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param index The index of the value to return.
-   * @return The enum numeric value on the wire of availableAgents at the given index.
-   */
-  @java.lang.Override
-  public int getAvailableAgentsValue(int index) {
-    return availableAgents_.getInt(index);
-  }
-  private int availableAgentsMemoizedSerializedSize;
-  private void ensureAvailableAgentsIsMutable() {
-    com.google.protobuf.Internal.IntList tmp = availableAgents_;
-    if (!tmp.isModifiable()) {
-      availableAgents_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-    }
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param index The index to set the value at.
-   * @param value The availableAgents to set.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setAvailableAgents(
-      int index, io.github.lewin671.remoteagent.proto.Agent value) {
-    value.getClass();  // minimal bytecode null check
-    ensureAvailableAgentsIsMutable();
-    availableAgents_.setInt(index, value.getNumber());
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param value The availableAgents to add.
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addAvailableAgents(io.github.lewin671.remoteagent.proto.Agent value) {
-    value.getClass();  // minimal bytecode null check
-    ensureAvailableAgentsIsMutable();
-    availableAgents_.addInt(value.getNumber());
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param values The availableAgents to add.
-   */
-  private void addAllAvailableAgents(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.proto.Agent> values) {
-    ensureAvailableAgentsIsMutable();
-    for (io.github.lewin671.remoteagent.proto.Agent value : values) {
-      availableAgents_.addInt(value.getNumber());
-    }
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   */
-  private void clearAvailableAgents() {
-    availableAgents_ = emptyIntList();
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param value The enum numeric value on the wire for availableAgents to set.
-   */
-  private void setAvailableAgentsValue(
-      int index, int value) {
-    ensureAvailableAgentsIsMutable();
-    availableAgents_.setInt(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param value The enum numeric value on the wire for availableAgents to add.
-   */
-  private void addAvailableAgentsValue(int value) {
-    ensureAvailableAgentsIsMutable();
-    availableAgents_.addInt(value);
-  }
-  /**
-   * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-   * @param values The enum numeric values on the wire for availableAgents to add.
-   */
-  private void addAllAvailableAgentsValue(
-      java.lang.Iterable<java.lang.Integer> values) {
-    ensureAvailableAgentsIsMutable();
-    for (int value : values) {
-      availableAgents_.addInt(value);
-    }
-  }
-
-  public static final int SELECTED_AGENT_FIELD_NUMBER = 23;
-  private int selectedAgent_;
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   * @return The enum numeric value on the wire for selectedAgent.
-   */
-  @java.lang.Override
-  public int getSelectedAgentValue() {
-    return selectedAgent_;
-  }
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   * @return The selectedAgent.
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.proto.Agent getSelectedAgent() {
-    io.github.lewin671.remoteagent.proto.Agent result = io.github.lewin671.remoteagent.proto.Agent.forNumber(selectedAgent_);
-    return result == null ? io.github.lewin671.remoteagent.proto.Agent.UNRECOGNIZED : result;
-  }
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   * @param value The enum numeric value on the wire for selectedAgent to set.
-   */
-  private void setSelectedAgentValue(int value) {
-      selectedAgent_ = value;
-  }
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   * @param value The selectedAgent to set.
-   */
-  private void setSelectedAgent(io.github.lewin671.remoteagent.proto.Agent value) {
-    selectedAgent_ = value.getNumber();
-
-  }
-  /**
-   * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-   */
-  private void clearSelectedAgent() {
-
-    selectedAgent_ = 0;
   }
 
   public static final int AGENT_DEFAULTS_FIELD_NUMBER = 24;
@@ -1455,103 +1252,6 @@ public  final class MachineSettingsViewModel extends
   private void clearAttachmentStorage() {
     attachmentStorage_ = null;
     bitField0_ = (bitField0_ & ~0x00000040);
-  }
-
-  public static final int PROJECTS_FIELD_NUMBER = 30;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.MachineProjectView> projects_;
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.MachineProjectView> getProjectsList() {
-    return projects_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.MachineProjectViewOrBuilder> 
-      getProjectsOrBuilderList() {
-    return projects_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  @java.lang.Override
-  public int getProjectsCount() {
-    return projects_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.MachineProjectView getProjects(int index) {
-    return projects_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.MachineProjectViewOrBuilder getProjectsOrBuilder(
-      int index) {
-    return projects_.get(index);
-  }
-  private void ensureProjectsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.MachineProjectView> tmp = projects_;
-    if (!tmp.isModifiable()) {
-      projects_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setProjects(
-      int index, io.github.lewin671.remoteagent.core.proto.MachineProjectView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureProjectsIsMutable();
-    projects_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addProjects(io.github.lewin671.remoteagent.core.proto.MachineProjectView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureProjectsIsMutable();
-    projects_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addProjects(
-      int index, io.github.lewin671.remoteagent.core.proto.MachineProjectView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureProjectsIsMutable();
-    projects_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  private void addAllProjects(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.MachineProjectView> values) {
-    ensureProjectsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, projects_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  private void clearProjects() {
-    projects_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-   */
-  private void removeProjects(int index) {
-    ensureProjectsIsMutable();
-    projects_.remove(index);
   }
 
   public static final int MANAGEMENT_FIELD_NUMBER = 31;
@@ -2028,84 +1728,6 @@ public  final class MachineSettingsViewModel extends
   private void clearShowUsageEntry() {
 
     showUsageEntry_ = false;
-  }
-
-  public static final int USAGE_TOTAL_TOKENS_FIELD_NUMBER = 45;
-  private long usageTotalTokens_;
-  /**
-   * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-   * @return The usageTotalTokens.
-   */
-  @java.lang.Override
-  public long getUsageTotalTokens() {
-    return usageTotalTokens_;
-  }
-  /**
-   * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-   * @param value The usageTotalTokens to set.
-   */
-  private void setUsageTotalTokens(long value) {
-    
-    usageTotalTokens_ = value;
-  }
-  /**
-   * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-   */
-  private void clearUsageTotalTokens() {
-
-    usageTotalTokens_ = 0L;
-  }
-
-  public static final int USAGE_FALLBACK_THIRTY_DAYS_FIELD_NUMBER = 46;
-  private boolean usageFallbackThirtyDays_;
-  /**
-   * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-   * @return The usageFallbackThirtyDays.
-   */
-  @java.lang.Override
-  public boolean getUsageFallbackThirtyDays() {
-    return usageFallbackThirtyDays_;
-  }
-  /**
-   * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-   * @param value The usageFallbackThirtyDays to set.
-   */
-  private void setUsageFallbackThirtyDays(boolean value) {
-    
-    usageFallbackThirtyDays_ = value;
-  }
-  /**
-   * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-   */
-  private void clearUsageFallbackThirtyDays() {
-
-    usageFallbackThirtyDays_ = false;
-  }
-
-  public static final int USAGE_CACHED_OFFLINE_FIELD_NUMBER = 47;
-  private boolean usageCachedOffline_;
-  /**
-   * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-   * @return The usageCachedOffline.
-   */
-  @java.lang.Override
-  public boolean getUsageCachedOffline() {
-    return usageCachedOffline_;
-  }
-  /**
-   * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-   * @param value The usageCachedOffline to set.
-   */
-  private void setUsageCachedOffline(boolean value) {
-    
-    usageCachedOffline_ = value;
-  }
-  /**
-   * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-   */
-  private void clearUsageCachedOffline() {
-
-    usageCachedOffline_ = false;
   }
 
   public static final int USAGE_EMPTY_TEXT_FIELD_NUMBER = 48;
@@ -3265,34 +2887,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-     * @return The hasUnverifiedCli.
-     */
-    @java.lang.Override
-    public boolean getHasUnverifiedCli() {
-      return instance.getHasUnverifiedCli();
-    }
-    /**
-     * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-     * @param value The hasUnverifiedCli to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasUnverifiedCli(boolean value) {
-      copyOnWrite();
-      instance.setHasUnverifiedCli(value);
-      return this;
-    }
-    /**
-     * <code>bool has_unverified_cli = 16 [json_name = "hasUnverifiedCli"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasUnverifiedCli() {
-      copyOnWrite();
-      instance.clearHasUnverifiedCli();
-      return this;
-    }
-
-    /**
      * <code>bool settings_loading = 17 [json_name = "settingsLoading"];</code>
      * @return The settingsLoading.
      */
@@ -3467,171 +3061,6 @@ public  final class MachineSettingsViewModel extends
      */
     public Builder clearSaveError() {  copyOnWrite();
       instance.clearSaveError();
-      return this;
-    }
-
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @return A list containing the availableAgents.
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.proto.Agent> getAvailableAgentsList() {
-      return instance.getAvailableAgentsList();
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @return The count of availableAgents.
-     */
-    @java.lang.Override
-    public int getAvailableAgentsCount() {
-      return instance.getAvailableAgentsCount();
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param index The index of the element to return.
-     * @return The availableAgents at the given index.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.Agent getAvailableAgents(int index) {
-      return instance.getAvailableAgents(index);
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param index The index to set the value at.
-     * @param value The availableAgents to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAvailableAgents(
-        int index, io.github.lewin671.remoteagent.proto.Agent value) {
-      copyOnWrite();
-      instance.setAvailableAgents(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param value The availableAgents to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAvailableAgents(io.github.lewin671.remoteagent.proto.Agent value) {
-      copyOnWrite();
-      instance.addAvailableAgents(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param values The availableAgents to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllAvailableAgents(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.proto.Agent> values) {
-      copyOnWrite();
-      instance.addAllAvailableAgents(values);  return this;
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAvailableAgents() {
-      copyOnWrite();
-      instance.clearAvailableAgents();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @return A list containing the enum numeric values on the wire for availableAgents.
-     */
-    @java.lang.Override
-    public java.util.List<java.lang.Integer>
-    getAvailableAgentsValueList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getAvailableAgentsValueList());
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param index The index of the value to return.
-     * @return The enum numeric value on the wire of availableAgents at the given index.
-     */
-    @java.lang.Override
-    public int getAvailableAgentsValue(int index) {
-      return instance.getAvailableAgentsValue(index);
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param index The index to set the value at.
-     * @param value The enum numeric value on the wire for availableAgents to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAvailableAgentsValue(
-        int index, int value) {
-      copyOnWrite();
-      instance.setAvailableAgentsValue(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param value The enum numeric value on the wire for availableAgents to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAvailableAgentsValue(int value) {
-      copyOnWrite();
-      instance.addAvailableAgentsValue(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.v1.Agent available_agents = 22 [json_name = "availableAgents"];</code>
-     * @param values The enum numeric values on the wire for availableAgents to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllAvailableAgentsValue(
-        java.lang.Iterable<java.lang.Integer> values) {
-      copyOnWrite();
-      instance.addAllAvailableAgentsValue(values);
-      return this;
-    }
-
-    /**
-     * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-     * @return The enum numeric value on the wire for selectedAgent.
-     */
-    @java.lang.Override
-    public int getSelectedAgentValue() {
-      return instance.getSelectedAgentValue();
-    }
-    /**
-     * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-     * @param value The selectedAgent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedAgentValue(int value) {
-      copyOnWrite();
-      instance.setSelectedAgentValue(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-     * @return The selectedAgent.
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.proto.Agent getSelectedAgent() {
-      return instance.getSelectedAgent();
-    }
-    /**
-     * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-     * @param value The enum numeric value on the wire for selectedAgent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSelectedAgent(io.github.lewin671.remoteagent.proto.Agent value) {
-      copyOnWrite();
-      instance.setSelectedAgent(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.v1.Agent selected_agent = 23 [json_name = "selectedAgent"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSelectedAgent() {
-      copyOnWrite();
-      instance.clearSelectedAgent();
       return this;
     }
 
@@ -3986,108 +3415,6 @@ public  final class MachineSettingsViewModel extends
      */
     public Builder clearAttachmentStorage() {  copyOnWrite();
       instance.clearAttachmentStorage();
-      return this;
-    }
-
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.MachineProjectView> getProjectsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getProjectsList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    @java.lang.Override
-    public int getProjectsCount() {
-      return instance.getProjectsCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.MachineProjectView getProjects(int index) {
-      return instance.getProjects(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder setProjects(
-        int index, io.github.lewin671.remoteagent.core.proto.MachineProjectView value) {
-      copyOnWrite();
-      instance.setProjects(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder setProjects(
-        int index, io.github.lewin671.remoteagent.core.proto.MachineProjectView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setProjects(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder addProjects(io.github.lewin671.remoteagent.core.proto.MachineProjectView value) {
-      copyOnWrite();
-      instance.addProjects(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder addProjects(
-        int index, io.github.lewin671.remoteagent.core.proto.MachineProjectView value) {
-      copyOnWrite();
-      instance.addProjects(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder addProjects(
-        io.github.lewin671.remoteagent.core.proto.MachineProjectView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addProjects(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder addProjects(
-        int index, io.github.lewin671.remoteagent.core.proto.MachineProjectView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addProjects(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder addAllProjects(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.MachineProjectView> values) {
-      copyOnWrite();
-      instance.addAllProjects(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder clearProjects() {
-      copyOnWrite();
-      instance.clearProjects();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.MachineProjectView projects = 30 [json_name = "projects"];</code>
-     */
-    public Builder removeProjects(int index) {
-      copyOnWrite();
-      instance.removeProjects(index);
       return this;
     }
 
@@ -4578,90 +3905,6 @@ public  final class MachineSettingsViewModel extends
     }
 
     /**
-     * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-     * @return The usageTotalTokens.
-     */
-    @java.lang.Override
-    public long getUsageTotalTokens() {
-      return instance.getUsageTotalTokens();
-    }
-    /**
-     * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-     * @param value The usageTotalTokens to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUsageTotalTokens(long value) {
-      copyOnWrite();
-      instance.setUsageTotalTokens(value);
-      return this;
-    }
-    /**
-     * <code>uint64 usage_total_tokens = 45 [json_name = "usageTotalTokens"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUsageTotalTokens() {
-      copyOnWrite();
-      instance.clearUsageTotalTokens();
-      return this;
-    }
-
-    /**
-     * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-     * @return The usageFallbackThirtyDays.
-     */
-    @java.lang.Override
-    public boolean getUsageFallbackThirtyDays() {
-      return instance.getUsageFallbackThirtyDays();
-    }
-    /**
-     * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-     * @param value The usageFallbackThirtyDays to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUsageFallbackThirtyDays(boolean value) {
-      copyOnWrite();
-      instance.setUsageFallbackThirtyDays(value);
-      return this;
-    }
-    /**
-     * <code>bool usage_fallback_thirty_days = 46 [json_name = "usageFallbackThirtyDays"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUsageFallbackThirtyDays() {
-      copyOnWrite();
-      instance.clearUsageFallbackThirtyDays();
-      return this;
-    }
-
-    /**
-     * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-     * @return The usageCachedOffline.
-     */
-    @java.lang.Override
-    public boolean getUsageCachedOffline() {
-      return instance.getUsageCachedOffline();
-    }
-    /**
-     * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-     * @param value The usageCachedOffline to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUsageCachedOffline(boolean value) {
-      copyOnWrite();
-      instance.setUsageCachedOffline(value);
-      return this;
-    }
-    /**
-     * <code>bool usage_cached_offline = 47 [json_name = "usageCachedOffline"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUsageCachedOffline() {
-      copyOnWrite();
-      instance.clearUsageCachedOffline();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text usage_empty_text = 48 [json_name = "usageEmptyText"];</code>
      */
     @java.lang.Override
@@ -5017,14 +4260,11 @@ public  final class MachineSettingsViewModel extends
             "connection_",
             "cliVersions_",
             io.github.lewin671.remoteagent.core.proto.CliVersionView.class,
-            "hasUnverifiedCli_",
             "settingsLoading_",
             "settingsError_",
             "savePending_",
             "saveUnknown_",
             "saveError_",
-            "availableAgents_",
-            "selectedAgent_",
             "agentDefaults_",
             "approvalTimeoutChoices_",
             io.github.lewin671.remoteagent.core.proto.TimeoutChoiceView.class,
@@ -5033,8 +4273,6 @@ public  final class MachineSettingsViewModel extends
             io.github.lewin671.remoteagent.core.proto.IdleCloseChoiceView.class,
             "selectedIdleCloseMinutes_",
             "attachmentStorage_",
-            "projects_",
-            io.github.lewin671.remoteagent.core.proto.MachineProjectView.class,
             "management_",
             "loading_",
             "showCliSwitches_",
@@ -5047,9 +4285,6 @@ public  final class MachineSettingsViewModel extends
             "statusCardBadge_",
             "statusCardWarn_",
             "showUsageEntry_",
-            "usageTotalTokens_",
-            "usageFallbackThirtyDays_",
-            "usageCachedOffline_",
             "usageEmptyText_",
             "projectCount_",
             "projectCountText_",
@@ -5060,14 +4295,13 @@ public  final class MachineSettingsViewModel extends
             "usageSummaryText_",
           };
           java.lang.String info =
-              "\u00005\u0000\u0001\u000185\u0000\u0007\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0000.\u0000\u0001\u00018.\u0000\u0005\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
               "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0004\b\u0007\t\u1009\u0000\n\u1009\u0001" +
-              "\u000b\u0007\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0010\u0007\u0011\u0007" +
-              "\u0012\u1009\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0016,\u0017\f\u0018" +
-              "\u1009\u0005\u0019\u001b\u001a\u0004\u001b\u001b\u001c\u0004\u001d\u1009\u0006\u001e" +
-              "\u001b\u001f\u1009\u0007 \u0007!\u0007$\u1009\b%\u1009\t&\u1009\n\'\f(\u1009\u000b" +
-              ")\f*\u1009\f+\u0007,\u0007-\u0003.\u0007/\u00070\u1009\r1\u00042\u1009\u000e3\u0208" +
-              "4\u00075\u00076\u1009\u000f8\u1009\u0010";
+              "\u000b\u0007\f\u001b\r\u001b\u000e\u1009\u0002\u000f\u001b\u0011\u0007\u0012\u1009" +
+              "\u0003\u0013\u0007\u0014\u0007\u0015\u1009\u0004\u0018\u1009\u0005\u0019\u001b\u001a" +
+              "\u0004\u001b\u001b\u001c\u0004\u001d\u1009\u0006\u001f\u1009\u0007 \u0007!\u0007" +
+              "$\u1009\b%\u1009\t&\u1009\n\'\f(\u1009\u000b)\f*\u1009\f+\u0007,\u00070\u1009\r1" +
+              "\u00042\u1009\u000e3\u02084\u00075\u00076\u1009\u000f8\u1009\u0010";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

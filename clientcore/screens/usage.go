@@ -40,6 +40,67 @@ func computeRangeDays(preset v1.UsageRangePreset, startMs, endMs, customStartMs,
 	}
 }
 
+func buildUsageSortHeaderTexts(sortBy corev1.UsageSortColumn) []*corev1.Text {
+	if sortBy == corev1.UsageSortColumn_USAGE_SORT_COLUMN_UNSPECIFIED {
+		sortBy = corev1.UsageSortColumn_USAGE_SORT_COLUMN_TOKENS
+	}
+	cols := []struct {
+		col   corev1.UsageSortColumn
+		key   string
+		arrow string
+	}{
+		{corev1.UsageSortColumn_USAGE_SORT_COLUMN_TOKENS, text.KeyUsageColTokens, "↓"},
+		{corev1.UsageSortColumn_USAGE_SORT_COLUMN_CACHE_HIT, text.KeyUsageColCache, "↓"},
+		{corev1.UsageSortColumn_USAGE_SORT_COLUMN_SPEED, text.KeyUsageColSpeed, "↓"},
+		{corev1.UsageSortColumn_USAGE_SORT_COLUMN_TTFT, text.KeyUsageColTtft, "↑"},
+	}
+	out := make([]*corev1.Text, len(cols))
+	for i, c := range cols {
+		if sortBy == c.col {
+			out[i] = text.JoinLiteral(" ", text.Msg(c.key), text.Plain(c.arrow))
+		} else {
+			out[i] = text.Msg(c.key)
+		}
+	}
+	return out
+}
+
+// UsageLoadingAndEmpty reports the resolved UsageCacheKey and whether the active
+// Usage view is currently loading without any usage rows to show (eligible for
+// the 200ms anti-flicker skeleton timer).
+func UsageLoadingAndEmpty(st *State, req *corev1.UsageScreenRequest) (UsageCacheKey, bool) {
+	if st == nil || req == nil || req.MachineId == "" {
+		return UsageCacheKey{}, false
+	}
+	preset := req.Preset
+	if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_UNSPECIFIED {
+		preset = v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS
+	}
+	key := UsageCacheKey{MachineID: req.MachineId, Preset: preset}
+	if preset == v1.UsageRangePreset_USAGE_RANGE_PRESET_CUSTOM {
+		key.CustomStartMs = req.CustomStartMs
+		key.CustomEndMs = req.CustomEndMs
+	}
+	m := findMachineByID(st, req.MachineId)
+	if m == nil {
+		return key, waitingForMachineList(st)
+	}
+	if m.Meta == nil || m.Meta.Capabilities == nil || !m.Meta.Capabilities.UsageStats {
+		return key, false
+	}
+	snap, _, _, loading := lookupUsageSnapshot(st, m.ID, preset, key.CustomStartMs, key.CustomEndMs, lists.MachineReachable(m))
+	if !loading {
+		return key, false
+	}
+	if snap != nil {
+		filtered := filterDisabledSeries(m.Meta, snap.Series)
+		if len(usage.ActiveSeries(&v1.UsageStatsResponse{Series: filtered})) > 0 {
+			return key, false
+		}
+	}
+	return key, true
+}
+
 // BuildUsageView constructs the UsageViewModel for the Usage & Speed page.
 func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageViewModel {
 	if st == nil {
@@ -68,6 +129,7 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 		Preset:           preset,
 		RangeDays:        computeRangeDays(preset, 0, 0, req.CustomStartMs, req.CustomEndMs),
 		SortBy:           sortBy,
+		SortHeaderTexts:  buildUsageSortHeaderTexts(sortBy),
 		CustomStartMs:    req.CustomStartMs,
 		CustomEndMs:      req.CustomEndMs,
 		Hero:             &corev1.UsageHeroView{Composition: &corev1.UsageCompositionView{}},
@@ -124,7 +186,6 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 	snap, cachedOffline, cachedAtMs, loading := lookupUsageSnapshot(st, m.ID, preset, key.CustomStartMs, key.CustomEndMs, vm.Online)
 	vm.Loading = loading
 	vm.CachedOffline = cachedOffline
-	vm.CachedAtMs = cachedAtMs
 
 	if vm.Online && rawEntry != nil && !loading {
 		if !text.IsEmpty(rawEntry.ErrorText) {
@@ -136,34 +197,32 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 
 	snapGran := v1.UsageBucketGranularity_USAGE_BUCKET_GRANULARITY_UNSPECIFIED
 	var snapStartMs, snapEndMs int64
+	var backfillScanned, backfillTotal int32
+	var allSourcesUnavailable bool
+	var unavailNames []string
 	if snap != nil {
 		snapGran = snap.Granularity
 		snapStartMs = snap.StartMs
 		snapEndMs = snap.EndMs
 		vm.RangeDays = computeRangeDays(preset, snap.StartMs, snap.EndMs, req.CustomStartMs, req.CustomEndMs)
 		vm.Backfilling = snap.Backfilling
-		vm.BackfillScannedDays = snap.BackfillScannedDays
-		vm.BackfillTotalDays = snap.BackfillTotalDays
-		vm.PreviousPeriodBackfilling = snap.PreviousPeriodBackfilling
+		backfillScanned = snap.BackfillScannedDays
+		backfillTotal = snap.BackfillTotalDays
 
 		// Filter sources & series against current disabled_agents immediately.
 		disabled := lists.MachineDisabledSet(m.Meta)
 		var availCount int
-		var unavailNames []string
 		for _, src := range snap.Sources {
 			if src == nil || (disabled != nil && disabled[lists.EffectiveAgent(src.Agent)]) {
 				continue
 			}
-			vm.Sources = append(vm.Sources, &corev1.UsageAgentSourceView{
-				Agent: src.Agent,
-				State: src.State,
-			})
 			if src.State == v1.UsageSourceState_USAGE_SOURCE_STATE_UNAVAILABLE {
 				unavailNames = append(unavailNames, lists.AgentInfo(src.Agent).Name)
 			} else {
 				availCount++
 			}
 		}
+		allSourcesUnavailable = availCount == 0 && len(unavailNames) > 0
 
 		filteredSeries := filterDisabledSeries(m.Meta, snap.Series)
 		filteredResp := &v1.UsageStatsResponse{
@@ -226,11 +285,11 @@ func BuildUsageView(st *State, req *corev1.UsageScreenRequest) *corev1.UsageView
 		}
 	}
 
-	populateUsageDecorations(vm, st.UILocale, st.Cal, snapGran, snapStartMs, snapEndMs)
+	populateUsageDecorations(vm, st.UILocale, st.Cal, snapGran, snapStartMs, snapEndMs, cachedAtMs, backfillScanned, backfillTotal, allSourcesUnavailable, unavailNames)
 	return vm
 }
 
-func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal lists.Calendar, gran v1.UsageBucketGranularity, startMs, endMs int64) {
+func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal lists.Calendar, gran v1.UsageBucketGranularity, startMs, endMs, cachedAtMs int64, backfillScanned, backfillTotal int32, allSourcesUnavailable bool, unavailNames []string) {
 	if vm == nil {
 		return
 	}
@@ -243,8 +302,8 @@ func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal li
 	if vm.Found && vm.Supported {
 		if vm.CachedOffline {
 			var tArg *corev1.TextArg
-			if vm.CachedAtMs > 0 {
-				tArg = text.ArgTimestamp("time", vm.CachedAtMs, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME)
+			if cachedAtMs > 0 {
+				tArg = text.ArgTimestamp("time", cachedAtMs, corev1.TimestampStyle_TIMESTAMP_STYLE_TIME)
 			} else {
 				tArg = text.Str("time", "")
 			}
@@ -254,13 +313,13 @@ func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal li
 			})
 		}
 		if vm.Backfilling {
-			total := vm.BackfillTotalDays
+			total := backfillTotal
 			if total <= 0 {
 				total = 90
 			}
 			vm.Banners = append(vm.Banners, &corev1.UsageBannerView{
 				Kind: corev1.UsageBannerKind_USAGE_BANNER_KIND_BACKFILLING,
-				Text: text.Msg(text.KeyUsageBackfillingBanner, text.Int("scanned", int64(vm.BackfillScannedDays)), text.Int("total", int64(total))),
+				Text: text.Msg(text.KeyUsageBackfillingBanner, text.Int("scanned", int64(backfillScanned)), text.Int("total", int64(total))),
 			})
 		}
 		if !text.IsEmpty(vm.ErrorText) && vm.HasAnyUsage {
@@ -278,22 +337,6 @@ func populateUsageDecorations(vm *corev1.UsageViewModel, uiLocale string, cal li
 
 	// Empty state matrix
 	hasErr := !text.IsEmpty(vm.ErrorText)
-	allSourcesUnavailable := false
-	var unavailNames []string
-	if len(vm.Sources) > 0 {
-		allUnavail := true
-		for _, s := range vm.Sources {
-			if s == nil {
-				continue
-			}
-			if s.State == v1.UsageSourceState_USAGE_SOURCE_STATE_UNAVAILABLE {
-				unavailNames = append(unavailNames, lists.AgentInfo(s.Agent).Name)
-			} else {
-				allUnavail = false
-			}
-		}
-		allSourcesUnavailable = allUnavail && len(unavailNames) > 0
-	}
 
 	switch {
 	case vm.HasAnyUsage:

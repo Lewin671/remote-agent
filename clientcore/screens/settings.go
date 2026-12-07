@@ -1356,9 +1356,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		snap7, cached7, _, _ := lookupUsageSnapshot(st, machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS, 0, 0, vm.Online)
 		tot := sumEnabledUsageTokens(m.Meta, snap7)
 		if tot > 0 {
-			vm.UsageTotalTokens = tot
 			vm.UsageTokensText = usage.FormatTokensText(tot, st.UILocale)
-			vm.UsageCachedOffline = cached7
 			if cached7 {
 				vm.UsageSummaryText = text.Msg(text.KeySettingsUsageSummaryCached, text.ArgText("value", vm.UsageTokensText))
 			} else {
@@ -1367,10 +1365,7 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		} else {
 			snap30, cached30, _, _ := lookupUsageSnapshot(st, machineID, v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS, 0, 0, vm.Online)
 			if tot30 := sumEnabledUsageTokens(m.Meta, snap30); tot30 > 0 {
-				vm.UsageTotalTokens = tot30
 				vm.UsageTokensText = usage.FormatTokensText(tot30, st.UILocale)
-				vm.UsageFallbackThirtyDays = true
-				vm.UsageCachedOffline = cached30
 				if cached30 {
 					vm.UsageSummaryText = text.Msg(text.KeySettingsUsageSummaryCached, text.ArgText("value", vm.UsageTokensText))
 				} else {
@@ -1455,7 +1450,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 		cliName := lists.AgentInfo(info.Agent).Name
 		var unv *corev1.Text
 		if !info.Verified {
-			vm.HasUnverifiedCli = true
 			unv = text.Msg(text.KeySettingsUnverified)
 		}
 		isEnabled := !disabledMap[eff]
@@ -1500,7 +1494,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	if len(agents) == 0 {
 		agents = []v1.Agent{v1.Agent_AGENT_CODEX}
 	}
-	vm.AvailableAgents = agents
 	selAgent := agents[0]
 	if mExtra != nil && mExtra.SelectedAgent != v1.Agent_AGENT_UNSPECIFIED {
 		for _, a := range agents {
@@ -1510,7 +1503,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 			}
 		}
 	}
-	vm.SelectedAgent = selAgent
 	vm.AgentDefaults = buildAgentDefaultsView(st, m, ds, selAgent)
 
 	var timeoutSec int32
@@ -1528,14 +1520,6 @@ func BuildMachineSettings(st *State, syncView *world.SyncState, extra *SettingsE
 	vm.AttachmentStorage = buildAttachmentStorageView(imgQuotaBytes, mExtra, vm.Member && vm.ProtocolMismatch == 0)
 
 	// Projects on machine: align count with ManageProjects(machineId) filter
-	for _, p := range machine.CollectMachineProjects(m, st.World.Sessions) {
-		vm.Projects = append(vm.Projects, &corev1.MachineProjectView{
-			ProjectKey:     p.Path,
-			Name:           p.Name,
-			Path:           p.Path,
-			LastActiveText: formatRelativeTime(p.LastActiveMs, st.Cal),
-		})
-	}
 	allProjRes := lists.BuildProjects(&st.World, "", st.RememberedScope, st.RememberedScopeToken, nil, st.Scope)
 	filteredProj := filterProjectsByMachine(allProjRes, machineID)
 	vm.ProjectCount = int32(len(filteredProj.Listed))

@@ -136,6 +136,8 @@ message UsageMetricStripView {
 }
 
 message UsageModelRowView {
+  reserved 14, 15, 16, 17, 18;
+  reserved "has_tokens_delta", "tokens_delta_percent", "previous_backfilling", "usage_request_count", "speed_request_count";
   remoteagent.v1.Agent agent = 1;
   string agent_name = 2;
   string model = 3;
@@ -149,11 +151,6 @@ message UsageModelRowView {
   double speed_p50 = 11;
   bool has_ttft = 12;
   double ttft_p50_ms = 13;
-  bool has_tokens_delta = 14;
-  double tokens_delta_percent = 15;
-  bool previous_backfilling = 16;
-  uint64 usage_request_count = 17;
-  uint64 speed_request_count = 18;
   Text total_tokens_text = 19;
   Text cache_hit_text = 20;
   Text speed_text = 21;
@@ -161,14 +158,9 @@ message UsageModelRowView {
   Text delta_text = 23;
 }
 
-message UsageAgentSourceView {
-  remoteagent.v1.Agent agent = 1;
-  remoteagent.v1.UsageSourceState state = 2;
-}
-
 message UsageViewModel {
-  reserved 15, 16, 17;
-  reserved "granularity", "start_ms", "end_ms";
+  reserved 9, 11, 12, 13, 15, 16, 17, 20;
+  reserved "cached_at_ms", "backfill_scanned_days", "backfill_total_days", "previous_period_backfilling", "granularity", "start_ms", "end_ms", "sources";
   string machine_id = 1;
   string machine_name = 2;
   bool found = 3;
@@ -177,15 +169,10 @@ message UsageViewModel {
   bool loading = 6;
   Text error_text = 7;
   bool cached_offline = 8;
-  int64 cached_at_ms = 9;
   bool backfilling = 10;
-  int32 backfill_scanned_days = 11;
-  int32 backfill_total_days = 12;
-  bool previous_period_backfilling = 13;
   remoteagent.v1.UsageRangePreset preset = 14;
   int32 range_days = 18;
   UsageSortColumn sort_by = 19;
-  repeated UsageAgentSourceView sources = 20;
   bool has_any_usage = 21;
   UsageHeroView hero = 22;
   UsageBarChartView bar_chart = 23;
@@ -208,6 +195,11 @@ message UsageViewModel {
   int64 min_day_ms = 38;
   int64 max_day_ms = 39;
   Text custom_range_text = 40;
+  // True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+  bool show_skeleton = 41;
+  // Sort column header labels (including active direction arrow) in canonical order:
+  // [TOKENS, CACHE_HIT, SPEED, TTFT].
+  repeated Text sort_header_texts = 42;
 }
 
 // ---- Events & Effects (Usage & Speed) ----

@@ -112,36 +112,6 @@ public interface UsageModelRowViewOrBuilder extends
   double getTtftP50Ms();
 
   /**
-   * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-   * @return The hasTokensDelta.
-   */
-  boolean getHasTokensDelta();
-
-  /**
-   * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-   * @return The tokensDeltaPercent.
-   */
-  double getTokensDeltaPercent();
-
-  /**
-   * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-   * @return The previousBackfilling.
-   */
-  boolean getPreviousBackfilling();
-
-  /**
-   * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-   * @return The usageRequestCount.
-   */
-  long getUsageRequestCount();
-
-  /**
-   * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-   * @return The speedRequestCount.
-   */
-  long getSpeedRequestCount();
-
-  /**
    * <code>.remoteagent.core.v1.Text total_tokens_text = 19 [json_name = "totalTokensText"];</code>
    * @return Whether the totalTokensText field is set.
    */

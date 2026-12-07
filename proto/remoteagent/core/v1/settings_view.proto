@@ -493,13 +493,6 @@ message AttachmentStorageView {
   int32 reserve_percent = 19;
 }
 
-message MachineProjectView {
-  string project_key = 1;
-  string name = 2;
-  string path = 3;
-  Text last_active_text = 4;
-}
-
 message DevicesActionView {
   bool busy = 1;
   Text error_text = 2;
@@ -533,8 +526,8 @@ message DeviceManagementActionsView {
 }
 
 message MachineSettingsViewModel {
-  reserved 34, 35, 55;
-  reserved "cli_switches_editable", "cli_switches_lease_expired", "device_action";
+  reserved 16, 22, 23, 30, 34, 35, 45, 46, 47, 55;
+  reserved "has_unverified_cli", "available_agents", "selected_agent", "projects", "cli_switches_editable", "cli_switches_lease_expired", "usage_total_tokens", "usage_fallback_thirty_days", "usage_cached_offline", "device_action";
   string machine_id = 1;
   string name = 2;
   bool found = 3;
@@ -550,21 +543,17 @@ message MachineSettingsViewModel {
   repeated QuotaCliSection quota_rows = 13;
   ConnectionGroupView connection = 14;
   repeated CliVersionView cli_versions = 15;
-  bool has_unverified_cli = 16;
   bool settings_loading = 17;
   Text settings_error = 18;
   bool save_pending = 19;
   bool save_unknown = 20;
   Text save_error = 21;
-  repeated remoteagent.v1.Agent available_agents = 22;
-  remoteagent.v1.Agent selected_agent = 23;
   MachineAgentDefaultsView agent_defaults = 24;
   repeated TimeoutChoiceView approval_timeout_choices = 25;
   int32 selected_approval_timeout_seconds = 26;
   repeated IdleCloseChoiceView idle_close_choices = 27;
   int32 selected_idle_close_minutes = 28;
   AttachmentStorageView attachment_storage = 29;
-  repeated MachineProjectView projects = 30;
   DeviceManagementActionsView management = 31;
   bool loading = 32;
   bool show_cli_switches = 33;
@@ -577,9 +566,6 @@ message MachineSettingsViewModel {
   Text status_card_badge = 42;
   bool status_card_warn = 43;
   bool show_usage_entry = 44;
-  uint64 usage_total_tokens = 45;
-  bool usage_fallback_thirty_days = 46;
-  bool usage_cached_offline = 47;
   Text usage_empty_text = 48;
   int32 project_count = 49;
   Text project_count_text = 50;

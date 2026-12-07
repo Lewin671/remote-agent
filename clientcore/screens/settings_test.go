@@ -481,8 +481,8 @@ func TestMachineSettingsRedesignProjections(t *testing.T) {
 	if !vm.StatusCardWarn || vm.GetStatusCardBadge().GetKey() != text.KeySettingsStatusCardDiskTight {
 		t.Fatalf("expected disk tight badge, got warn=%v badge=%+v", vm.StatusCardWarn, vm.GetStatusCardBadge())
 	}
-	if vm.UsageTotalTokens != 1_500_000 {
-		t.Fatalf("expected UsageTotalTokens=1500000 (excluding disabled Claude), got %d", vm.UsageTotalTokens)
+	if vm.GetUsageTokensText().GetLiteral() != "150万" {
+		t.Fatalf("expected UsageTokensText=150万 (excluding disabled Claude), got %+v", vm.GetUsageTokensText())
 	}
 	if len(vm.QuotaRows) != 1 || !vm.QuotaRows[0].SummaryPrimaryWarn {
 		t.Fatalf("expected 1 exhausted Codex quota row with warn=true, got %+v", vm.QuotaRows)

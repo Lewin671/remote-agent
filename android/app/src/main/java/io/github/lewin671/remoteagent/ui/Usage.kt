@@ -88,7 +88,6 @@ import io.github.lewin671.remoteagent.core.proto.UsageSortColumn
 import io.github.lewin671.remoteagent.core.proto.UsageViewModel
 import io.github.lewin671.remoteagent.proto.Agent
 import io.github.lewin671.remoteagent.proto.UsageRangePreset
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -169,16 +168,10 @@ fun UsageScreenContent(
 ) {
     val copy = uiText()
     val p = pal
-    val preset = vm.preset
-
-    var showSkeleton by remember(vm.machineId) { mutableStateOf(false) }
-    LaunchedEffect(vm.loading, vm.hasAnyUsage) {
-        if (!vm.loading || vm.hasAnyUsage) {
-            showSkeleton = false
-        } else {
-            delay(200)
-            showSkeleton = true
-        }
+    val preset = if (vm.preset == UsageRangePreset.USAGE_RANGE_PRESET_UNSPECIFIED) {
+        UsageRangePreset.USAGE_RANGE_PRESET_SEVEN_DAYS
+    } else {
+        vm.preset
     }
 
     var customPickerOpen by remember { mutableStateOf(false) }
@@ -191,7 +184,7 @@ fun UsageScreenContent(
         UsageRangePreset.USAGE_RANGE_PRESET_THIRTY_DAYS to copy(UiMessages.usageRange30D()),
         UsageRangePreset.USAGE_RANGE_PRESET_CUSTOM to copy(UiMessages.usageRangeCustom()),
     )
-    val selectedRangeIdx = ranges.indexOfFirst { it.first == preset }.coerceAtLeast(0)
+    val selectedRangeIdx = ranges.indexOfFirst { it.first == preset }.let { if (it >= 0) it else 1 }
 
     val handleSelectRangeIdx: (Int) -> Unit = { idx ->
         val chosen = ranges[idx].first
@@ -305,7 +298,7 @@ fun UsageScreenContent(
 
                             when (vm.emptyKind) {
                                 UsageEmptyKind.USAGE_EMPTY_KIND_LOADING -> {
-                                    if (showSkeleton) UsageLoadingSkeleton()
+                                    if (vm.showSkeleton) UsageLoadingSkeleton()
                                 }
                                 UsageEmptyKind.USAGE_EMPTY_KIND_NOT_FOUND -> {
                                     PageNote(uiText(vm.emptyTitle).ifEmpty { copy(UiMessages.settingsAndroidThisComputerIsOutsideTheCurrentTrustedDirectoryCheckThe()) })
@@ -1126,9 +1119,19 @@ private fun UsageModelTable(
     onSelectSeries: (String, Boolean) -> Unit,
 ) {
     val p = pal
-    val sortBy = vm.sortBy
+    val sortBy = if (vm.sortBy == UsageSortColumn.USAGE_SORT_COLUMN_UNSPECIFIED) {
+        UsageSortColumn.USAGE_SORT_COLUMN_TOKENS
+    } else {
+        vm.sortBy
+    }
     val hPad = if (isWide) 12.dp else 16.dp
     val noSampleA11y = copy(UiMessages.usageNoSampleA11Y())
+    val sortCols = listOf(
+        UsageSortColumn.USAGE_SORT_COLUMN_TOKENS to 62.dp,
+        UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT to 42.dp,
+        UsageSortColumn.USAGE_SORT_COLUMN_SPEED to 46.dp,
+        UsageSortColumn.USAGE_SORT_COLUMN_TTFT to 44.dp,
+    )
 
     Column(Modifier.fillMaxWidth()) {
         // Table Header
@@ -1146,10 +1149,10 @@ private fun UsageModelTable(
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
             )
-            SortHeaderCell(copy(UiMessages.usageColTokens()), UsageSortColumn.USAGE_SORT_COLUMN_TOKENS, sortBy, 62.dp, asc = false, onSelectSort)
-            SortHeaderCell(copy(UiMessages.usageColCache()), UsageSortColumn.USAGE_SORT_COLUMN_CACHE_HIT, sortBy, 42.dp, asc = false, onSelectSort)
-            SortHeaderCell(copy(UiMessages.usageColSpeed()), UsageSortColumn.USAGE_SORT_COLUMN_SPEED, sortBy, 46.dp, asc = false, onSelectSort)
-            SortHeaderCell(copy(UiMessages.usageColTtft()), UsageSortColumn.USAGE_SORT_COLUMN_TTFT, sortBy, 44.dp, asc = true, onSelectSort)
+            sortCols.forEachIndexed { idx, (col, w) ->
+                val headerText = if (idx < vm.sortHeaderTextsCount) uiText(vm.getSortHeaderTexts(idx)) else ""
+                SortHeaderCell(headerText, col, sortBy, w, onSelectSort)
+            }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(p.sep))
 
@@ -1265,17 +1268,14 @@ private fun UsageModelTable(
 
 @Composable
 private fun SortHeaderCell(
-    label: String,
+    headerText: String,
     column: UsageSortColumn,
     activeSort: UsageSortColumn,
     width: androidx.compose.ui.unit.Dp,
-    asc: Boolean,
     onSelect: (UsageSortColumn) -> Unit,
 ) {
     val p = pal
     val active = activeSort == column
-    val arrow = if (active) (if (asc) " ↑" else " ↓") else ""
-    val headerText = label + arrow
     Box(
         Modifier
             .width(width)

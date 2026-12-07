@@ -702,31 +702,6 @@ public struct PBCoreUsageModelRowView: @unchecked Sendable {
     set {_uniqueStorage()._ttftP50Ms = newValue}
   }
 
-  public var hasTokensDelta_p: Bool {
-    get {return _storage._hasTokensDelta_p}
-    set {_uniqueStorage()._hasTokensDelta_p = newValue}
-  }
-
-  public var tokensDeltaPercent: Double {
-    get {return _storage._tokensDeltaPercent}
-    set {_uniqueStorage()._tokensDeltaPercent = newValue}
-  }
-
-  public var previousBackfilling: Bool {
-    get {return _storage._previousBackfilling}
-    set {_uniqueStorage()._previousBackfilling = newValue}
-  }
-
-  public var usageRequestCount: UInt64 {
-    get {return _storage._usageRequestCount}
-    set {_uniqueStorage()._usageRequestCount = newValue}
-  }
-
-  public var speedRequestCount: UInt64 {
-    get {return _storage._speedRequestCount}
-    set {_uniqueStorage()._speedRequestCount = newValue}
-  }
-
   public var totalTokensText: PBCoreText {
     get {return _storage._totalTokensText ?? PBCoreText()}
     set {_uniqueStorage()._totalTokensText = newValue}
@@ -779,20 +754,6 @@ public struct PBCoreUsageModelRowView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-public struct PBCoreUsageAgentSourceView: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var agent: PBAgent = .unspecified
-
-  public var state: PBUsageSourceState = .unspecified
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 public struct PBCoreUsageViewModel: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -842,29 +803,9 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
     set {_uniqueStorage()._cachedOffline = newValue}
   }
 
-  public var cachedAtMs: Int64 {
-    get {return _storage._cachedAtMs}
-    set {_uniqueStorage()._cachedAtMs = newValue}
-  }
-
   public var backfilling: Bool {
     get {return _storage._backfilling}
     set {_uniqueStorage()._backfilling = newValue}
-  }
-
-  public var backfillScannedDays: Int32 {
-    get {return _storage._backfillScannedDays}
-    set {_uniqueStorage()._backfillScannedDays = newValue}
-  }
-
-  public var backfillTotalDays: Int32 {
-    get {return _storage._backfillTotalDays}
-    set {_uniqueStorage()._backfillTotalDays = newValue}
-  }
-
-  public var previousPeriodBackfilling: Bool {
-    get {return _storage._previousPeriodBackfilling}
-    set {_uniqueStorage()._previousPeriodBackfilling = newValue}
   }
 
   public var preset: PBUsageRangePreset {
@@ -880,11 +821,6 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
   public var sortBy: PBCoreUsageSortColumn {
     get {return _storage._sortBy}
     set {_uniqueStorage()._sortBy = newValue}
-  }
-
-  public var sources: [PBCoreUsageAgentSourceView] {
-    get {return _storage._sources}
-    set {_uniqueStorage()._sources = newValue}
   }
 
   public var hasAnyUsage_p: Bool {
@@ -1032,6 +968,19 @@ public struct PBCoreUsageViewModel: @unchecked Sendable {
   public var hasCustomRangeText: Bool {return _storage._customRangeText != nil}
   /// Clears the value of `customRangeText`. Subsequent reads from it will return its default value.
   public mutating func clearCustomRangeText() {_uniqueStorage()._customRangeText = nil}
+
+  /// True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+  public var showSkeleton: Bool {
+    get {return _storage._showSkeleton}
+    set {_uniqueStorage()._showSkeleton = newValue}
+  }
+
+  /// Sort column header labels (including active direction arrow) in canonical order:
+  /// [TOKENS, CACHE_HIT, SPEED, TTFT].
+  public var sortHeaderTexts: [PBCoreText] {
+    get {return _storage._sortHeaderTexts}
+    set {_uniqueStorage()._sortHeaderTexts = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2011,7 +1960,7 @@ extension PBCoreUsageMetricStripView: SwiftProtobuf.Message, SwiftProtobuf._Mess
 
 extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageModelRowView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{1}model\0\u{3}series_key\0\u{1}selected\0\u{3}share_ratio\0\u{3}total_tokens\0\u{3}has_cache_hit\0\u{3}cache_hit_rate\0\u{3}has_speed\0\u{3}speed_p50\0\u{3}has_ttft\0\u{3}ttft_p50_ms\0\u{3}has_tokens_delta\0\u{3}tokens_delta_percent\0\u{3}previous_backfilling\0\u{3}usage_request_count\0\u{3}speed_request_count\0\u{3}total_tokens_text\0\u{3}cache_hit_text\0\u{3}speed_text\0\u{3}ttft_text\0\u{3}delta_text\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{3}agent_name\0\u{1}model\0\u{3}series_key\0\u{1}selected\0\u{3}share_ratio\0\u{3}total_tokens\0\u{3}has_cache_hit\0\u{3}cache_hit_rate\0\u{3}has_speed\0\u{3}speed_p50\0\u{3}has_ttft\0\u{3}ttft_p50_ms\0\u{4}\u{6}total_tokens_text\0\u{3}cache_hit_text\0\u{3}speed_text\0\u{3}ttft_text\0\u{3}delta_text\0\u{b}has_tokens_delta\0\u{b}tokens_delta_percent\0\u{b}previous_backfilling\0\u{b}usage_request_count\0\u{b}speed_request_count\0\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}")
 
   fileprivate class _StorageClass {
     var _agent: PBAgent = .unspecified
@@ -2027,11 +1976,6 @@ extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._Message
     var _speedP50: Double = 0
     var _hasTtft_p: Bool = false
     var _ttftP50Ms: Double = 0
-    var _hasTokensDelta_p: Bool = false
-    var _tokensDeltaPercent: Double = 0
-    var _previousBackfilling: Bool = false
-    var _usageRequestCount: UInt64 = 0
-    var _speedRequestCount: UInt64 = 0
     var _totalTokensText: PBCoreText? = nil
     var _cacheHitText: PBCoreText? = nil
     var _speedText: PBCoreText? = nil
@@ -2060,11 +2004,6 @@ extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._Message
       _speedP50 = source._speedP50
       _hasTtft_p = source._hasTtft_p
       _ttftP50Ms = source._ttftP50Ms
-      _hasTokensDelta_p = source._hasTokensDelta_p
-      _tokensDeltaPercent = source._tokensDeltaPercent
-      _previousBackfilling = source._previousBackfilling
-      _usageRequestCount = source._usageRequestCount
-      _speedRequestCount = source._speedRequestCount
       _totalTokensText = source._totalTokensText
       _cacheHitText = source._cacheHitText
       _speedText = source._speedText
@@ -2101,11 +2040,6 @@ extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._Message
         case 11: try { try decoder.decodeSingularDoubleField(value: &_storage._speedP50) }()
         case 12: try { try decoder.decodeSingularBoolField(value: &_storage._hasTtft_p) }()
         case 13: try { try decoder.decodeSingularDoubleField(value: &_storage._ttftP50Ms) }()
-        case 14: try { try decoder.decodeSingularBoolField(value: &_storage._hasTokensDelta_p) }()
-        case 15: try { try decoder.decodeSingularDoubleField(value: &_storage._tokensDeltaPercent) }()
-        case 16: try { try decoder.decodeSingularBoolField(value: &_storage._previousBackfilling) }()
-        case 17: try { try decoder.decodeSingularUInt64Field(value: &_storage._usageRequestCount) }()
-        case 18: try { try decoder.decodeSingularUInt64Field(value: &_storage._speedRequestCount) }()
         case 19: try { try decoder.decodeSingularMessageField(value: &_storage._totalTokensText) }()
         case 20: try { try decoder.decodeSingularMessageField(value: &_storage._cacheHitText) }()
         case 21: try { try decoder.decodeSingularMessageField(value: &_storage._speedText) }()
@@ -2162,21 +2096,6 @@ extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._Message
       if _storage._ttftP50Ms.bitPattern != 0 {
         try visitor.visitSingularDoubleField(value: _storage._ttftP50Ms, fieldNumber: 13)
       }
-      if _storage._hasTokensDelta_p != false {
-        try visitor.visitSingularBoolField(value: _storage._hasTokensDelta_p, fieldNumber: 14)
-      }
-      if _storage._tokensDeltaPercent.bitPattern != 0 {
-        try visitor.visitSingularDoubleField(value: _storage._tokensDeltaPercent, fieldNumber: 15)
-      }
-      if _storage._previousBackfilling != false {
-        try visitor.visitSingularBoolField(value: _storage._previousBackfilling, fieldNumber: 16)
-      }
-      if _storage._usageRequestCount != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._usageRequestCount, fieldNumber: 17)
-      }
-      if _storage._speedRequestCount != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._speedRequestCount, fieldNumber: 18)
-      }
       try { if let v = _storage._totalTokensText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 19)
       } }()
@@ -2214,11 +2133,6 @@ extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._Message
         if _storage._speedP50 != rhs_storage._speedP50 {return false}
         if _storage._hasTtft_p != rhs_storage._hasTtft_p {return false}
         if _storage._ttftP50Ms != rhs_storage._ttftP50Ms {return false}
-        if _storage._hasTokensDelta_p != rhs_storage._hasTokensDelta_p {return false}
-        if _storage._tokensDeltaPercent != rhs_storage._tokensDeltaPercent {return false}
-        if _storage._previousBackfilling != rhs_storage._previousBackfilling {return false}
-        if _storage._usageRequestCount != rhs_storage._usageRequestCount {return false}
-        if _storage._speedRequestCount != rhs_storage._speedRequestCount {return false}
         if _storage._totalTokensText != rhs_storage._totalTokensText {return false}
         if _storage._cacheHitText != rhs_storage._cacheHitText {return false}
         if _storage._speedText != rhs_storage._speedText {return false}
@@ -2233,44 +2147,9 @@ extension PBCoreUsageModelRowView: SwiftProtobuf.Message, SwiftProtobuf._Message
   }
 }
 
-extension PBCoreUsageAgentSourceView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".UsageAgentSourceView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}agent\0\u{1}state\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularEnumField(value: &self.agent) }()
-      case 2: try { try decoder.decodeSingularEnumField(value: &self.state) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if self.agent != .unspecified {
-      try visitor.visitSingularEnumField(value: self.agent, fieldNumber: 1)
-    }
-    if self.state != .unspecified {
-      try visitor.visitSingularEnumField(value: self.state, fieldNumber: 2)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: PBCoreUsageAgentSourceView, rhs: PBCoreUsageAgentSourceView) -> Bool {
-    if lhs.agent != rhs.agent {return false}
-    if lhs.state != rhs.state {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
 extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".UsageViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{1}loading\0\u{3}error_text\0\u{3}cached_offline\0\u{3}cached_at_ms\0\u{1}backfilling\0\u{3}backfill_scanned_days\0\u{3}backfill_total_days\0\u{3}previous_period_backfilling\0\u{1}preset\0\u{4}\u{4}range_days\0\u{3}sort_by\0\u{1}sources\0\u{3}has_any_usage\0\u{1}hero\0\u{3}bar_chart\0\u{3}cache_hit_strip\0\u{3}output_speed_strip\0\u{3}ttft_strip\0\u{1}rows\0\u{3}unsupported_footnote\0\u{1}subtitle\0\u{3}empty_kind\0\u{3}empty_title\0\u{3}empty_body\0\u{3}empty_can_retry\0\u{1}banners\0\u{3}charts_a11y_label\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{3}min_day_ms\0\u{3}max_day_ms\0\u{3}custom_range_text\0\u{b}granularity\0\u{b}start_ms\0\u{b}end_ms\0\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}machine_id\0\u{3}machine_name\0\u{1}found\0\u{1}supported\0\u{1}online\0\u{1}loading\0\u{3}error_text\0\u{3}cached_offline\0\u{2}\u{2}backfilling\0\u{2}\u{4}preset\0\u{4}\u{4}range_days\0\u{3}sort_by\0\u{4}\u{2}has_any_usage\0\u{1}hero\0\u{3}bar_chart\0\u{3}cache_hit_strip\0\u{3}output_speed_strip\0\u{3}ttft_strip\0\u{1}rows\0\u{3}unsupported_footnote\0\u{1}subtitle\0\u{3}empty_kind\0\u{3}empty_title\0\u{3}empty_body\0\u{3}empty_can_retry\0\u{1}banners\0\u{3}charts_a11y_label\0\u{3}custom_start_ms\0\u{3}custom_end_ms\0\u{3}min_day_ms\0\u{3}max_day_ms\0\u{3}custom_range_text\0\u{3}show_skeleton\0\u{3}sort_header_texts\0\u{b}cached_at_ms\0\u{b}backfill_scanned_days\0\u{b}backfill_total_days\0\u{b}previous_period_backfilling\0\u{b}granularity\0\u{b}start_ms\0\u{b}end_ms\0\u{b}sources\0\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}\u{c}\u{c}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{14}\u{1}")
 
   fileprivate class _StorageClass {
     var _machineID: String = String()
@@ -2281,15 +2160,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _loading: Bool = false
     var _errorText: PBCoreText? = nil
     var _cachedOffline: Bool = false
-    var _cachedAtMs: Int64 = 0
     var _backfilling: Bool = false
-    var _backfillScannedDays: Int32 = 0
-    var _backfillTotalDays: Int32 = 0
-    var _previousPeriodBackfilling: Bool = false
     var _preset: PBUsageRangePreset = .unspecified
     var _rangeDays: Int32 = 0
     var _sortBy: PBCoreUsageSortColumn = .unspecified
-    var _sources: [PBCoreUsageAgentSourceView] = []
     var _hasAnyUsage_p: Bool = false
     var _hero: PBCoreUsageHeroView? = nil
     var _barChart: PBCoreUsageBarChartView? = nil
@@ -2310,6 +2184,8 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
     var _minDayMs: Int64 = 0
     var _maxDayMs: Int64 = 0
     var _customRangeText: PBCoreText? = nil
+    var _showSkeleton: Bool = false
+    var _sortHeaderTexts: [PBCoreText] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2328,15 +2204,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _loading = source._loading
       _errorText = source._errorText
       _cachedOffline = source._cachedOffline
-      _cachedAtMs = source._cachedAtMs
       _backfilling = source._backfilling
-      _backfillScannedDays = source._backfillScannedDays
-      _backfillTotalDays = source._backfillTotalDays
-      _previousPeriodBackfilling = source._previousPeriodBackfilling
       _preset = source._preset
       _rangeDays = source._rangeDays
       _sortBy = source._sortBy
-      _sources = source._sources
       _hasAnyUsage_p = source._hasAnyUsage_p
       _hero = source._hero
       _barChart = source._barChart
@@ -2357,6 +2228,8 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       _minDayMs = source._minDayMs
       _maxDayMs = source._maxDayMs
       _customRangeText = source._customRangeText
+      _showSkeleton = source._showSkeleton
+      _sortHeaderTexts = source._sortHeaderTexts
     }
   }
 
@@ -2383,15 +2256,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 6: try { try decoder.decodeSingularBoolField(value: &_storage._loading) }()
         case 7: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
         case 8: try { try decoder.decodeSingularBoolField(value: &_storage._cachedOffline) }()
-        case 9: try { try decoder.decodeSingularInt64Field(value: &_storage._cachedAtMs) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._backfilling) }()
-        case 11: try { try decoder.decodeSingularInt32Field(value: &_storage._backfillScannedDays) }()
-        case 12: try { try decoder.decodeSingularInt32Field(value: &_storage._backfillTotalDays) }()
-        case 13: try { try decoder.decodeSingularBoolField(value: &_storage._previousPeriodBackfilling) }()
         case 14: try { try decoder.decodeSingularEnumField(value: &_storage._preset) }()
         case 18: try { try decoder.decodeSingularInt32Field(value: &_storage._rangeDays) }()
         case 19: try { try decoder.decodeSingularEnumField(value: &_storage._sortBy) }()
-        case 20: try { try decoder.decodeRepeatedMessageField(value: &_storage._sources) }()
         case 21: try { try decoder.decodeSingularBoolField(value: &_storage._hasAnyUsage_p) }()
         case 22: try { try decoder.decodeSingularMessageField(value: &_storage._hero) }()
         case 23: try { try decoder.decodeSingularMessageField(value: &_storage._barChart) }()
@@ -2412,6 +2280,8 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         case 38: try { try decoder.decodeSingularInt64Field(value: &_storage._minDayMs) }()
         case 39: try { try decoder.decodeSingularInt64Field(value: &_storage._maxDayMs) }()
         case 40: try { try decoder.decodeSingularMessageField(value: &_storage._customRangeText) }()
+        case 41: try { try decoder.decodeSingularBoolField(value: &_storage._showSkeleton) }()
+        case 42: try { try decoder.decodeRepeatedMessageField(value: &_storage._sortHeaderTexts) }()
         default: break
         }
       }
@@ -2448,20 +2318,8 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       if _storage._cachedOffline != false {
         try visitor.visitSingularBoolField(value: _storage._cachedOffline, fieldNumber: 8)
       }
-      if _storage._cachedAtMs != 0 {
-        try visitor.visitSingularInt64Field(value: _storage._cachedAtMs, fieldNumber: 9)
-      }
       if _storage._backfilling != false {
         try visitor.visitSingularBoolField(value: _storage._backfilling, fieldNumber: 10)
-      }
-      if _storage._backfillScannedDays != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._backfillScannedDays, fieldNumber: 11)
-      }
-      if _storage._backfillTotalDays != 0 {
-        try visitor.visitSingularInt32Field(value: _storage._backfillTotalDays, fieldNumber: 12)
-      }
-      if _storage._previousPeriodBackfilling != false {
-        try visitor.visitSingularBoolField(value: _storage._previousPeriodBackfilling, fieldNumber: 13)
       }
       if _storage._preset != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._preset, fieldNumber: 14)
@@ -2471,9 +2329,6 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       }
       if _storage._sortBy != .unspecified {
         try visitor.visitSingularEnumField(value: _storage._sortBy, fieldNumber: 19)
-      }
-      if !_storage._sources.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._sources, fieldNumber: 20)
       }
       if _storage._hasAnyUsage_p != false {
         try visitor.visitSingularBoolField(value: _storage._hasAnyUsage_p, fieldNumber: 21)
@@ -2535,6 +2390,12 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
       try { if let v = _storage._customRangeText {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 40)
       } }()
+      if _storage._showSkeleton != false {
+        try visitor.visitSingularBoolField(value: _storage._showSkeleton, fieldNumber: 41)
+      }
+      if !_storage._sortHeaderTexts.isEmpty {
+        try visitor.visitRepeatedMessageField(value: _storage._sortHeaderTexts, fieldNumber: 42)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2552,15 +2413,10 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._loading != rhs_storage._loading {return false}
         if _storage._errorText != rhs_storage._errorText {return false}
         if _storage._cachedOffline != rhs_storage._cachedOffline {return false}
-        if _storage._cachedAtMs != rhs_storage._cachedAtMs {return false}
         if _storage._backfilling != rhs_storage._backfilling {return false}
-        if _storage._backfillScannedDays != rhs_storage._backfillScannedDays {return false}
-        if _storage._backfillTotalDays != rhs_storage._backfillTotalDays {return false}
-        if _storage._previousPeriodBackfilling != rhs_storage._previousPeriodBackfilling {return false}
         if _storage._preset != rhs_storage._preset {return false}
         if _storage._rangeDays != rhs_storage._rangeDays {return false}
         if _storage._sortBy != rhs_storage._sortBy {return false}
-        if _storage._sources != rhs_storage._sources {return false}
         if _storage._hasAnyUsage_p != rhs_storage._hasAnyUsage_p {return false}
         if _storage._hero != rhs_storage._hero {return false}
         if _storage._barChart != rhs_storage._barChart {return false}
@@ -2581,6 +2437,8 @@ extension PBCoreUsageViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
         if _storage._minDayMs != rhs_storage._minDayMs {return false}
         if _storage._maxDayMs != rhs_storage._maxDayMs {return false}
         if _storage._customRangeText != rhs_storage._customRangeText {return false}
+        if _storage._showSkeleton != rhs_storage._showSkeleton {return false}
+        if _storage._sortHeaderTexts != rhs_storage._sortHeaderTexts {return false}
         return true
       }
       if !storagesAreEqual {return false}

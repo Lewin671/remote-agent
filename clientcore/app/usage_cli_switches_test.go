@@ -505,8 +505,8 @@ func TestUsageOfflineCacheAndMachineStatus30dFallback(t *testing.T) {
 
 	uVM, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS}}})
 	u := uVM.GetUsage()
-	if !u.GetCachedOffline() || u.GetCachedAtMs() != 1_791_633_100_000 || len(u.GetRows()) != 1 {
-		t.Fatalf("unexpected offline UsageViewModel: offline=%v cachedAt=%d rows=%d", u.GetCachedOffline(), u.GetCachedAtMs(), len(u.GetRows()))
+	if !u.GetCachedOffline() || len(u.GetBanners()) == 0 || u.GetBanners()[0].GetKind() != corev1.UsageBannerKind_USAGE_BANNER_KIND_OFFLINE_CACHED || len(u.GetRows()) != 1 {
+		t.Fatalf("unexpected offline UsageViewModel: offline=%v banners=%+v rows=%d", u.GetCachedOffline(), u.GetBanners(), len(u.GetRows()))
 	}
 }
 
@@ -1368,5 +1368,150 @@ func TestUsageViewPopulatesTicksAndCustomRangeText(t *testing.T) {
 	}
 	if got := vmCustom.GetUsage().GetCustomRangeText().GetKey(); got != "usage.custom_range_single_day" {
 		t.Fatalf("expected single_day custom range key, got %q (%+v)", got, vmCustom.GetUsage().GetCustomRangeText())
+	}
+}
+
+func TestUsageSkeletonTimerAndSortHeaders(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedDualCLIMachine(t, c)
+
+	findSkelSchedule := func(effects []*corev1.Effect) *corev1.ScheduleTimerEffect {
+		for _, e := range effects {
+			if st := e.GetLifecycle().GetScheduleTimer(); st != nil && st.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && st.Key == "usage:skeleton" {
+				return st
+			}
+		}
+		return nil
+	}
+	findSkelCancel := func(effects []*corev1.Effect) *corev1.CancelTimerEffect {
+		for _, e := range effects {
+			if ct := e.GetLifecycle().GetCancelTimer(); ct != nil && ct.Kind == corev1.TimerKind_TIMER_KIND_UI_TRANSIENT && ct.Key == "usage:skeleton" {
+				return ct
+			}
+		}
+		return nil
+	}
+
+	// Opening Usage on an online machine starts loading with no cached data:
+	// show_skeleton must start false and schedule a 200ms UI_TRANSIENT timer.
+	openBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_601_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-1"},
+		}}},
+	})
+	tmr := findSkelSchedule(openBatch.Effects)
+	if tmr == nil || tmr.DelayMs != 200 {
+		t.Fatalf("expected 200ms usage:skeleton timer on open, got %+v", tmr)
+	}
+	vm0, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if err != nil {
+		t.Fatalf("View(Usage initial): %v", err)
+	}
+	u0 := vm0.GetUsage()
+	if u0.GetPreset() != v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS {
+		t.Fatalf("expected default 7D preset, got %v", u0.GetPreset())
+	}
+	if u0.GetSortBy() != corev1.UsageSortColumn_USAGE_SORT_COLUMN_TOKENS {
+		t.Fatalf("expected default TOKENS sort, got %v", u0.GetSortBy())
+	}
+	if u0.GetShowSkeleton() {
+		t.Fatalf("expected show_skeleton=false before 200ms timer fires")
+	}
+	if len(u0.GetSortHeaderTexts()) != 4 {
+		t.Fatalf("expected 4 sort_header_texts, got %d", len(u0.GetSortHeaderTexts()))
+	}
+	if join := u0.GetSortHeaderTexts()[0].GetJoin(); len(join) != 2 || join[0].GetKey() != "usage.col_tokens" || join[1].GetLiteral() != "↓" {
+		t.Fatalf("expected active TOKENS header with ↓, got %+v", u0.GetSortHeaderTexts()[0])
+	}
+	if u0.GetSortHeaderTexts()[3].GetKey() != "usage.col_ttft" {
+		t.Fatalf("expected inactive TTFT header without arrow, got %+v", u0.GetSortHeaderTexts()[3])
+	}
+
+	// Switching sort to TTFT puts ↑ on index 3 and removes arrow from index 0.
+	c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_601_050,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenSelectSort{
+			UsageScreenSelectSort: &corev1.UsageScreenSelectSortEvent{MachineId: "m-1", SortBy: corev1.UsageSortColumn_USAGE_SORT_COLUMN_TTFT},
+		}}},
+	})
+	vmSort, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if vmSort.GetUsage().GetSortHeaderTexts()[0].GetKey() != "usage.col_tokens" {
+		t.Fatalf("expected inactive TOKENS header, got %+v", vmSort.GetUsage().GetSortHeaderTexts()[0])
+	}
+	if join := vmSort.GetUsage().GetSortHeaderTexts()[3].GetJoin(); len(join) != 2 || join[0].GetKey() != "usage.col_ttft" || join[1].GetLiteral() != "↑" {
+		t.Fatalf("expected active TTFT header with ↑, got %+v", vmSort.GetUsage().GetSortHeaderTexts()[3])
+	}
+
+	// After 200ms timer fires while still loading with no data, show_skeleton becomes true
+	// and SCREEN_TARGET_USAGE is marked for render.
+	fireBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_601_200,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{TimerId: tmr.TimerId, Kind: corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, Key: "usage:skeleton"},
+		}}},
+	})
+	if findSkelSchedule(fireBatch.Effects) != nil {
+		t.Fatalf("usage:skeleton timer must be one-shot, not rescheduled after firing")
+	}
+	vm1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if !vm1.GetUsage().GetShowSkeleton() {
+		t.Fatalf("expected show_skeleton=true after 200ms timer fires")
+	}
+
+	// Settling the usage command with data clears show_skeleton immediately.
+	dcs := collectDispatchedCommands(openBatch)
+	if len(dcs) == 0 {
+		t.Fatalf("expected GetUsageStats command dispatch")
+	}
+	settleUpdateSettings(c, dcs[0], 1_791_633_601_300, &v1.CommandResult{
+		Outcome:         "executed",
+		ResultAvailable: true,
+		Kind: &v1.CommandResult_UsageStats{
+			UsageStats: &v1.UsageStatsResponse{
+				Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_SEVEN_DAYS,
+				Series: []*v1.UsageSeries{{
+					Agent:   v1.Agent_AGENT_CLAUDE,
+					Model:   "claude-sonnet-4-6",
+					Current: &v1.UsagePeriodSummary{OutputTokens: 5000, UsageRequestCount: 2},
+				}},
+			},
+		},
+	}, "")
+	vm2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Usage{Usage: &corev1.UsageScreenRequest{MachineId: "m-1"}}})
+	if vm2.GetUsage().GetShowSkeleton() || !vm2.GetUsage().GetHasAnyUsage() {
+		t.Fatalf("expected show_skeleton=false and has_any_usage=true after data arrives; skel=%v has=%v", vm2.GetUsage().GetShowSkeleton(), vm2.GetUsage().GetHasAnyUsage())
+	}
+
+	// Switching from a preset WITH data (7D) to a preset WITHOUT data (30D) must
+	// schedule a fresh 200ms timer, and cancelling when data arrives before 200ms cancels the timer.
+	switchBatch := c.Dispatch(&corev1.Event{
+		NowMs: 1_791_633_602_000,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_UsageScreenOpen{
+			UsageScreenOpen: &corev1.UsageScreenOpenEvent{MachineId: "m-1", Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS},
+		}}},
+	})
+	tmr2 := findSkelSchedule(switchBatch.Effects)
+	if tmr2 == nil || tmr2.DelayMs != 200 {
+		t.Fatalf("expected fresh 200ms usage:skeleton timer on switching to uncached 30D preset, got %+v", tmr2)
+	}
+	dcs2 := collectDispatchedCommands(switchBatch)
+	fastSettle := settleUpdateSettings(c, dcs2[0], 1_791_633_602_050, &v1.CommandResult{
+		Outcome:         "executed",
+		ResultAvailable: true,
+		Kind: &v1.CommandResult_UsageStats{
+			UsageStats: &v1.UsageStatsResponse{
+				Preset: v1.UsageRangePreset_USAGE_RANGE_PRESET_THIRTY_DAYS,
+				Series: []*v1.UsageSeries{{
+					Agent:   v1.Agent_AGENT_CLAUDE,
+					Model:   "claude-sonnet-4-6",
+					Current: &v1.UsagePeriodSummary{OutputTokens: 9000, UsageRequestCount: 3},
+				}},
+			},
+		},
+	}, "")
+	if findSkelCancel(fastSettle.Effects) == nil {
+		t.Fatalf("expected usage:skeleton timer cancel when data arrives within 200ms")
 	}
 }

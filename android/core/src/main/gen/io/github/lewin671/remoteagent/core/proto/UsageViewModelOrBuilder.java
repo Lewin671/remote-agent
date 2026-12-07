@@ -76,34 +76,10 @@ public interface UsageViewModelOrBuilder extends
   boolean getCachedOffline();
 
   /**
-   * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-   * @return The cachedAtMs.
-   */
-  long getCachedAtMs();
-
-  /**
    * <code>bool backfilling = 10 [json_name = "backfilling"];</code>
    * @return The backfilling.
    */
   boolean getBackfilling();
-
-  /**
-   * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-   * @return The backfillScannedDays.
-   */
-  int getBackfillScannedDays();
-
-  /**
-   * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-   * @return The backfillTotalDays.
-   */
-  int getBackfillTotalDays();
-
-  /**
-   * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-   * @return The previousPeriodBackfilling.
-   */
-  boolean getPreviousPeriodBackfilling();
 
   /**
    * <code>.remoteagent.v1.UsageRangePreset preset = 14 [json_name = "preset"];</code>
@@ -132,20 +108,6 @@ public interface UsageViewModelOrBuilder extends
    * @return The sortBy.
    */
   io.github.lewin671.remoteagent.core.proto.UsageSortColumn getSortBy();
-
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  java.util.List<io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> 
-      getSourcesList();
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView getSources(int index);
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  int getSourcesCount();
 
   /**
    * <code>bool has_any_usage = 21 [json_name = "hasAnyUsage"];</code>
@@ -347,4 +309,43 @@ public interface UsageViewModelOrBuilder extends
    * @return The customRangeText.
    */
   io.github.lewin671.remoteagent.core.proto.Text getCustomRangeText();
+
+  /**
+   * <pre>
+   * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+   * </pre>
+   *
+   * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+   * @return The showSkeleton.
+   */
+  boolean getShowSkeleton();
+
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  java.util.List<io.github.lewin671.remoteagent.core.proto.Text> 
+      getSortHeaderTextsList();
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSortHeaderTexts(int index);
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  int getSortHeaderTextsCount();
 }

@@ -440,136 +440,6 @@ public  final class UsageModelRowView extends
     ttftP50Ms_ = 0D;
   }
 
-  public static final int HAS_TOKENS_DELTA_FIELD_NUMBER = 14;
-  private boolean hasTokensDelta_;
-  /**
-   * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-   * @return The hasTokensDelta.
-   */
-  @java.lang.Override
-  public boolean getHasTokensDelta() {
-    return hasTokensDelta_;
-  }
-  /**
-   * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-   * @param value The hasTokensDelta to set.
-   */
-  private void setHasTokensDelta(boolean value) {
-    
-    hasTokensDelta_ = value;
-  }
-  /**
-   * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-   */
-  private void clearHasTokensDelta() {
-
-    hasTokensDelta_ = false;
-  }
-
-  public static final int TOKENS_DELTA_PERCENT_FIELD_NUMBER = 15;
-  private double tokensDeltaPercent_;
-  /**
-   * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-   * @return The tokensDeltaPercent.
-   */
-  @java.lang.Override
-  public double getTokensDeltaPercent() {
-    return tokensDeltaPercent_;
-  }
-  /**
-   * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-   * @param value The tokensDeltaPercent to set.
-   */
-  private void setTokensDeltaPercent(double value) {
-    
-    tokensDeltaPercent_ = value;
-  }
-  /**
-   * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-   */
-  private void clearTokensDeltaPercent() {
-
-    tokensDeltaPercent_ = 0D;
-  }
-
-  public static final int PREVIOUS_BACKFILLING_FIELD_NUMBER = 16;
-  private boolean previousBackfilling_;
-  /**
-   * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-   * @return The previousBackfilling.
-   */
-  @java.lang.Override
-  public boolean getPreviousBackfilling() {
-    return previousBackfilling_;
-  }
-  /**
-   * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-   * @param value The previousBackfilling to set.
-   */
-  private void setPreviousBackfilling(boolean value) {
-    
-    previousBackfilling_ = value;
-  }
-  /**
-   * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-   */
-  private void clearPreviousBackfilling() {
-
-    previousBackfilling_ = false;
-  }
-
-  public static final int USAGE_REQUEST_COUNT_FIELD_NUMBER = 17;
-  private long usageRequestCount_;
-  /**
-   * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-   * @return The usageRequestCount.
-   */
-  @java.lang.Override
-  public long getUsageRequestCount() {
-    return usageRequestCount_;
-  }
-  /**
-   * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-   * @param value The usageRequestCount to set.
-   */
-  private void setUsageRequestCount(long value) {
-    
-    usageRequestCount_ = value;
-  }
-  /**
-   * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-   */
-  private void clearUsageRequestCount() {
-
-    usageRequestCount_ = 0L;
-  }
-
-  public static final int SPEED_REQUEST_COUNT_FIELD_NUMBER = 18;
-  private long speedRequestCount_;
-  /**
-   * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-   * @return The speedRequestCount.
-   */
-  @java.lang.Override
-  public long getSpeedRequestCount() {
-    return speedRequestCount_;
-  }
-  /**
-   * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-   * @param value The speedRequestCount to set.
-   */
-  private void setSpeedRequestCount(long value) {
-    
-    speedRequestCount_ = value;
-  }
-  /**
-   * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-   */
-  private void clearSpeedRequestCount() {
-
-    speedRequestCount_ = 0L;
-  }
-
   public static final int TOTAL_TOKENS_TEXT_FIELD_NUMBER = 19;
   private io.github.lewin671.remoteagent.core.proto.Text totalTokensText_;
   /**
@@ -1353,146 +1223,6 @@ public  final class UsageModelRowView extends
     }
 
     /**
-     * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-     * @return The hasTokensDelta.
-     */
-    @java.lang.Override
-    public boolean getHasTokensDelta() {
-      return instance.getHasTokensDelta();
-    }
-    /**
-     * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-     * @param value The hasTokensDelta to set.
-     * @return This builder for chaining.
-     */
-    public Builder setHasTokensDelta(boolean value) {
-      copyOnWrite();
-      instance.setHasTokensDelta(value);
-      return this;
-    }
-    /**
-     * <code>bool has_tokens_delta = 14 [json_name = "hasTokensDelta"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearHasTokensDelta() {
-      copyOnWrite();
-      instance.clearHasTokensDelta();
-      return this;
-    }
-
-    /**
-     * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-     * @return The tokensDeltaPercent.
-     */
-    @java.lang.Override
-    public double getTokensDeltaPercent() {
-      return instance.getTokensDeltaPercent();
-    }
-    /**
-     * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-     * @param value The tokensDeltaPercent to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTokensDeltaPercent(double value) {
-      copyOnWrite();
-      instance.setTokensDeltaPercent(value);
-      return this;
-    }
-    /**
-     * <code>double tokens_delta_percent = 15 [json_name = "tokensDeltaPercent"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTokensDeltaPercent() {
-      copyOnWrite();
-      instance.clearTokensDeltaPercent();
-      return this;
-    }
-
-    /**
-     * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-     * @return The previousBackfilling.
-     */
-    @java.lang.Override
-    public boolean getPreviousBackfilling() {
-      return instance.getPreviousBackfilling();
-    }
-    /**
-     * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-     * @param value The previousBackfilling to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPreviousBackfilling(boolean value) {
-      copyOnWrite();
-      instance.setPreviousBackfilling(value);
-      return this;
-    }
-    /**
-     * <code>bool previous_backfilling = 16 [json_name = "previousBackfilling"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPreviousBackfilling() {
-      copyOnWrite();
-      instance.clearPreviousBackfilling();
-      return this;
-    }
-
-    /**
-     * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-     * @return The usageRequestCount.
-     */
-    @java.lang.Override
-    public long getUsageRequestCount() {
-      return instance.getUsageRequestCount();
-    }
-    /**
-     * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-     * @param value The usageRequestCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUsageRequestCount(long value) {
-      copyOnWrite();
-      instance.setUsageRequestCount(value);
-      return this;
-    }
-    /**
-     * <code>uint64 usage_request_count = 17 [json_name = "usageRequestCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUsageRequestCount() {
-      copyOnWrite();
-      instance.clearUsageRequestCount();
-      return this;
-    }
-
-    /**
-     * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-     * @return The speedRequestCount.
-     */
-    @java.lang.Override
-    public long getSpeedRequestCount() {
-      return instance.getSpeedRequestCount();
-    }
-    /**
-     * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-     * @param value The speedRequestCount to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSpeedRequestCount(long value) {
-      copyOnWrite();
-      instance.setSpeedRequestCount(value);
-      return this;
-    }
-    /**
-     * <code>uint64 speed_request_count = 18 [json_name = "speedRequestCount"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSpeedRequestCount() {
-      copyOnWrite();
-      instance.clearSpeedRequestCount();
-      return this;
-    }
-
-    /**
      * <code>.remoteagent.core.v1.Text total_tokens_text = 19 [json_name = "totalTokensText"];</code>
      */
     @java.lang.Override
@@ -1757,11 +1487,6 @@ public  final class UsageModelRowView extends
             "speedP50_",
             "hasTtft_",
             "ttftP50Ms_",
-            "hasTokensDelta_",
-            "tokensDeltaPercent_",
-            "previousBackfilling_",
-            "usageRequestCount_",
-            "speedRequestCount_",
             "totalTokensText_",
             "cacheHitText_",
             "speedText_",
@@ -1769,11 +1494,10 @@ public  final class UsageModelRowView extends
             "deltaText_",
           };
           java.lang.String info =
-              "\u0000\u0017\u0000\u0001\u0001\u0017\u0017\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0000\u0012\u0000\u0001\u0001\u0017\u0012\u0000\u0000\u0000\u0001\f\u0002\u0208" +
               "\u0003\u0208\u0004\u0208\u0005\u0007\u0006\u0000\u0007\u0003\b\u0007\t\u0000\n\u0007" +
-              "\u000b\u0000\f\u0007\r\u0000\u000e\u0007\u000f\u0000\u0010\u0007\u0011\u0003\u0012" +
-              "\u0003\u0013\u1009\u0000\u0014\u1009\u0001\u0015\u1009\u0002\u0016\u1009\u0003\u0017" +
-              "\u1009\u0004";
+              "\u000b\u0000\f\u0007\r\u0000\u0013\u1009\u0000\u0014\u1009\u0001\u0015\u1009\u0002" +
+              "\u0016\u1009\u0003\u0017\u1009\u0004";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -539,7 +539,7 @@ struct MachineScreenContent<Management: View>: View {
 
     @ViewBuilder private func managementModule(_ vm: PBMachineSettingsViewModel) -> some View {
         let rawCount = vm.projectCountText.rendered()
-        let countNum = vm.projectCount > 0 ? Int(vm.projectCount) : vm.projects.count
+        let countNum = Int(vm.projectCount)
         let showProjects = countNum > 0 || !rawCount.isEmpty
         let projectCount = rawCount.or("\(countNum)")
         let shortIdText = vm.shortID

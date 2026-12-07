@@ -17,9 +17,9 @@ public  final class UsageViewModel extends
   private UsageViewModel() {
     machineId_ = "";
     machineName_ = "";
-    sources_ = emptyProtobufList();
     rows_ = emptyProtobufList();
     banners_ = emptyProtobufList();
+    sortHeaderTexts_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int MACHINE_ID_FIELD_NUMBER = 1;
@@ -296,32 +296,6 @@ public  final class UsageViewModel extends
     cachedOffline_ = false;
   }
 
-  public static final int CACHED_AT_MS_FIELD_NUMBER = 9;
-  private long cachedAtMs_;
-  /**
-   * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-   * @return The cachedAtMs.
-   */
-  @java.lang.Override
-  public long getCachedAtMs() {
-    return cachedAtMs_;
-  }
-  /**
-   * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-   * @param value The cachedAtMs to set.
-   */
-  private void setCachedAtMs(long value) {
-    
-    cachedAtMs_ = value;
-  }
-  /**
-   * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-   */
-  private void clearCachedAtMs() {
-
-    cachedAtMs_ = 0L;
-  }
-
   public static final int BACKFILLING_FIELD_NUMBER = 10;
   private boolean backfilling_;
   /**
@@ -346,84 +320,6 @@ public  final class UsageViewModel extends
   private void clearBackfilling() {
 
     backfilling_ = false;
-  }
-
-  public static final int BACKFILL_SCANNED_DAYS_FIELD_NUMBER = 11;
-  private int backfillScannedDays_;
-  /**
-   * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-   * @return The backfillScannedDays.
-   */
-  @java.lang.Override
-  public int getBackfillScannedDays() {
-    return backfillScannedDays_;
-  }
-  /**
-   * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-   * @param value The backfillScannedDays to set.
-   */
-  private void setBackfillScannedDays(int value) {
-    
-    backfillScannedDays_ = value;
-  }
-  /**
-   * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-   */
-  private void clearBackfillScannedDays() {
-
-    backfillScannedDays_ = 0;
-  }
-
-  public static final int BACKFILL_TOTAL_DAYS_FIELD_NUMBER = 12;
-  private int backfillTotalDays_;
-  /**
-   * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-   * @return The backfillTotalDays.
-   */
-  @java.lang.Override
-  public int getBackfillTotalDays() {
-    return backfillTotalDays_;
-  }
-  /**
-   * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-   * @param value The backfillTotalDays to set.
-   */
-  private void setBackfillTotalDays(int value) {
-    
-    backfillTotalDays_ = value;
-  }
-  /**
-   * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-   */
-  private void clearBackfillTotalDays() {
-
-    backfillTotalDays_ = 0;
-  }
-
-  public static final int PREVIOUS_PERIOD_BACKFILLING_FIELD_NUMBER = 13;
-  private boolean previousPeriodBackfilling_;
-  /**
-   * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-   * @return The previousPeriodBackfilling.
-   */
-  @java.lang.Override
-  public boolean getPreviousPeriodBackfilling() {
-    return previousPeriodBackfilling_;
-  }
-  /**
-   * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-   * @param value The previousPeriodBackfilling to set.
-   */
-  private void setPreviousPeriodBackfilling(boolean value) {
-    
-    previousPeriodBackfilling_ = value;
-  }
-  /**
-   * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-   */
-  private void clearPreviousPeriodBackfilling() {
-
-    previousPeriodBackfilling_ = false;
   }
 
   public static final int PRESET_FIELD_NUMBER = 14;
@@ -534,103 +430,6 @@ public  final class UsageViewModel extends
   private void clearSortBy() {
 
     sortBy_ = 0;
-  }
-
-  public static final int SOURCES_FIELD_NUMBER = 20;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> sources_;
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> getSourcesList() {
-    return sources_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.UsageAgentSourceViewOrBuilder> 
-      getSourcesOrBuilderList() {
-    return sources_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  @java.lang.Override
-  public int getSourcesCount() {
-    return sources_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView getSources(int index) {
-    return sources_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.UsageAgentSourceViewOrBuilder getSourcesOrBuilder(
-      int index) {
-    return sources_.get(index);
-  }
-  private void ensureSourcesIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> tmp = sources_;
-    if (!tmp.isModifiable()) {
-      sources_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setSources(
-      int index, io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureSourcesIsMutable();
-    sources_.set(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addSources(io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureSourcesIsMutable();
-    sources_.add(value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addSources(
-      int index, io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView value) {
-    value.getClass();  // minimal bytecode null check
-    ensureSourcesIsMutable();
-    sources_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  private void addAllSources(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> values) {
-    ensureSourcesIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, sources_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  private void clearSources() {
-    sources_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-   */
-  private void removeSources(int index) {
-    ensureSourcesIsMutable();
-    sources_.remove(index);
   }
 
   public static final int HAS_ANY_USAGE_FIELD_NUMBER = 21;
@@ -1568,6 +1367,196 @@ public  final class UsageViewModel extends
     bitField0_ = (bitField0_ & ~0x00000800);
   }
 
+  public static final int SHOW_SKELETON_FIELD_NUMBER = 41;
+  private boolean showSkeleton_;
+  /**
+   * <pre>
+   * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+   * </pre>
+   *
+   * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+   * @return The showSkeleton.
+   */
+  @java.lang.Override
+  public boolean getShowSkeleton() {
+    return showSkeleton_;
+  }
+  /**
+   * <pre>
+   * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+   * </pre>
+   *
+   * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+   * @param value The showSkeleton to set.
+   */
+  private void setShowSkeleton(boolean value) {
+    
+    showSkeleton_ = value;
+  }
+  /**
+   * <pre>
+   * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+   * </pre>
+   *
+   * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+   */
+  private void clearShowSkeleton() {
+
+    showSkeleton_ = false;
+  }
+
+  public static final int SORT_HEADER_TEXTS_FIELD_NUMBER = 42;
+  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.Text> sortHeaderTexts_;
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  @java.lang.Override
+  public java.util.List<io.github.lewin671.remoteagent.core.proto.Text> getSortHeaderTextsList() {
+    return sortHeaderTexts_;
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.TextOrBuilder> 
+      getSortHeaderTextsOrBuilderList() {
+    return sortHeaderTexts_;
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  @java.lang.Override
+  public int getSortHeaderTextsCount() {
+    return sortHeaderTexts_.size();
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSortHeaderTexts(int index) {
+    return sortHeaderTexts_.get(index);
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  public io.github.lewin671.remoteagent.core.proto.TextOrBuilder getSortHeaderTextsOrBuilder(
+      int index) {
+    return sortHeaderTexts_.get(index);
+  }
+  private void ensureSortHeaderTextsIsMutable() {
+    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.Text> tmp = sortHeaderTexts_;
+    if (!tmp.isModifiable()) {
+      sortHeaderTexts_ =
+          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
+     }
+  }
+
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSortHeaderTexts(
+      int index, io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    ensureSortHeaderTextsIsMutable();
+    sortHeaderTexts_.set(index, value);
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addSortHeaderTexts(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    ensureSortHeaderTextsIsMutable();
+    sortHeaderTexts_.add(value);
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void addSortHeaderTexts(
+      int index, io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    ensureSortHeaderTextsIsMutable();
+    sortHeaderTexts_.add(index, value);
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  private void addAllSortHeaderTexts(
+      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.Text> values) {
+    ensureSortHeaderTextsIsMutable();
+    com.google.protobuf.AbstractMessageLite.addAll(
+        values, sortHeaderTexts_);
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  private void clearSortHeaderTexts() {
+    sortHeaderTexts_ = emptyProtobufList();
+  }
+  /**
+   * <pre>
+   * Sort column header labels (including active direction arrow) in canonical order:
+   * [TOKENS, CACHE_HIT, SPEED, TTFT].
+   * </pre>
+   *
+   * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+   */
+  private void removeSortHeaderTexts(int index) {
+    ensureSortHeaderTextsIsMutable();
+    sortHeaderTexts_.remove(index);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.UsageViewModel parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1951,34 +1940,6 @@ public  final class UsageViewModel extends
     }
 
     /**
-     * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-     * @return The cachedAtMs.
-     */
-    @java.lang.Override
-    public long getCachedAtMs() {
-      return instance.getCachedAtMs();
-    }
-    /**
-     * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-     * @param value The cachedAtMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCachedAtMs(long value) {
-      copyOnWrite();
-      instance.setCachedAtMs(value);
-      return this;
-    }
-    /**
-     * <code>int64 cached_at_ms = 9 [json_name = "cachedAtMs"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCachedAtMs() {
-      copyOnWrite();
-      instance.clearCachedAtMs();
-      return this;
-    }
-
-    /**
      * <code>bool backfilling = 10 [json_name = "backfilling"];</code>
      * @return The backfilling.
      */
@@ -2003,90 +1964,6 @@ public  final class UsageViewModel extends
     public Builder clearBackfilling() {
       copyOnWrite();
       instance.clearBackfilling();
-      return this;
-    }
-
-    /**
-     * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-     * @return The backfillScannedDays.
-     */
-    @java.lang.Override
-    public int getBackfillScannedDays() {
-      return instance.getBackfillScannedDays();
-    }
-    /**
-     * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-     * @param value The backfillScannedDays to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackfillScannedDays(int value) {
-      copyOnWrite();
-      instance.setBackfillScannedDays(value);
-      return this;
-    }
-    /**
-     * <code>int32 backfill_scanned_days = 11 [json_name = "backfillScannedDays"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackfillScannedDays() {
-      copyOnWrite();
-      instance.clearBackfillScannedDays();
-      return this;
-    }
-
-    /**
-     * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-     * @return The backfillTotalDays.
-     */
-    @java.lang.Override
-    public int getBackfillTotalDays() {
-      return instance.getBackfillTotalDays();
-    }
-    /**
-     * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-     * @param value The backfillTotalDays to set.
-     * @return This builder for chaining.
-     */
-    public Builder setBackfillTotalDays(int value) {
-      copyOnWrite();
-      instance.setBackfillTotalDays(value);
-      return this;
-    }
-    /**
-     * <code>int32 backfill_total_days = 12 [json_name = "backfillTotalDays"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearBackfillTotalDays() {
-      copyOnWrite();
-      instance.clearBackfillTotalDays();
-      return this;
-    }
-
-    /**
-     * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-     * @return The previousPeriodBackfilling.
-     */
-    @java.lang.Override
-    public boolean getPreviousPeriodBackfilling() {
-      return instance.getPreviousPeriodBackfilling();
-    }
-    /**
-     * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-     * @param value The previousPeriodBackfilling to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPreviousPeriodBackfilling(boolean value) {
-      copyOnWrite();
-      instance.setPreviousPeriodBackfilling(value);
-      return this;
-    }
-    /**
-     * <code>bool previous_period_backfilling = 13 [json_name = "previousPeriodBackfilling"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPreviousPeriodBackfilling() {
-      copyOnWrite();
-      instance.clearPreviousPeriodBackfilling();
       return this;
     }
 
@@ -2207,108 +2084,6 @@ public  final class UsageViewModel extends
     public Builder clearSortBy() {
       copyOnWrite();
       instance.clearSortBy();
-      return this;
-    }
-
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> getSourcesList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getSourcesList());
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    @java.lang.Override
-    public int getSourcesCount() {
-      return instance.getSourcesCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView getSources(int index) {
-      return instance.getSources(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder setSources(
-        int index, io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView value) {
-      copyOnWrite();
-      instance.setSources(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder setSources(
-        int index, io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView.Builder builderForValue) {
-      copyOnWrite();
-      instance.setSources(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder addSources(io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView value) {
-      copyOnWrite();
-      instance.addSources(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder addSources(
-        int index, io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView value) {
-      copyOnWrite();
-      instance.addSources(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder addSources(
-        io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addSources(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder addSources(
-        int index, io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView.Builder builderForValue) {
-      copyOnWrite();
-      instance.addSources(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder addAllSources(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView> values) {
-      copyOnWrite();
-      instance.addAllSources(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder clearSources() {
-      copyOnWrite();
-      instance.clearSources();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.UsageAgentSourceView sources = 20 [json_name = "sources"];</code>
-     */
-    public Builder removeSources(int index) {
-      copyOnWrite();
-      instance.removeSources(index);
       return this;
     }
 
@@ -3262,6 +3037,208 @@ public  final class UsageViewModel extends
       return this;
     }
 
+    /**
+     * <pre>
+     * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+     * </pre>
+     *
+     * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+     * @return The showSkeleton.
+     */
+    @java.lang.Override
+    public boolean getShowSkeleton() {
+      return instance.getShowSkeleton();
+    }
+    /**
+     * <pre>
+     * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+     * </pre>
+     *
+     * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+     * @param value The showSkeleton to set.
+     * @return This builder for chaining.
+     */
+    public Builder setShowSkeleton(boolean value) {
+      copyOnWrite();
+      instance.setShowSkeleton(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * True only after Core's 200ms UI_TRANSIENT anti-flicker timer fires while loading with no usage data.
+     * </pre>
+     *
+     * <code>bool show_skeleton = 41 [json_name = "showSkeleton"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearShowSkeleton() {
+      copyOnWrite();
+      instance.clearShowSkeleton();
+      return this;
+    }
+
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    @java.lang.Override
+    public java.util.List<io.github.lewin671.remoteagent.core.proto.Text> getSortHeaderTextsList() {
+      return java.util.Collections.unmodifiableList(
+          instance.getSortHeaderTextsList());
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    @java.lang.Override
+    public int getSortHeaderTextsCount() {
+      return instance.getSortHeaderTextsCount();
+    }/**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSortHeaderTexts(int index) {
+      return instance.getSortHeaderTexts(index);
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder setSortHeaderTexts(
+        int index, io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSortHeaderTexts(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder setSortHeaderTexts(
+        int index, io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSortHeaderTexts(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder addSortHeaderTexts(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.addSortHeaderTexts(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder addSortHeaderTexts(
+        int index, io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.addSortHeaderTexts(index, value);
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder addSortHeaderTexts(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.addSortHeaderTexts(builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder addSortHeaderTexts(
+        int index, io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.addSortHeaderTexts(index,
+          builderForValue.build());
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder addAllSortHeaderTexts(
+        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.Text> values) {
+      copyOnWrite();
+      instance.addAllSortHeaderTexts(values);
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder clearSortHeaderTexts() {
+      copyOnWrite();
+      instance.clearSortHeaderTexts();
+      return this;
+    }
+    /**
+     * <pre>
+     * Sort column header labels (including active direction arrow) in canonical order:
+     * [TOKENS, CACHE_HIT, SPEED, TTFT].
+     * </pre>
+     *
+     * <code>repeated .remoteagent.core.v1.Text sort_header_texts = 42 [json_name = "sortHeaderTexts"];</code>
+     */
+    public Builder removeSortHeaderTexts(int index) {
+      copyOnWrite();
+      instance.removeSortHeaderTexts(index);
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.UsageViewModel)
   }
   @java.lang.Override
@@ -3287,16 +3264,10 @@ public  final class UsageViewModel extends
             "loading_",
             "errorText_",
             "cachedOffline_",
-            "cachedAtMs_",
             "backfilling_",
-            "backfillScannedDays_",
-            "backfillTotalDays_",
-            "previousPeriodBackfilling_",
             "preset_",
             "rangeDays_",
             "sortBy_",
-            "sources_",
-            io.github.lewin671.remoteagent.core.proto.UsageAgentSourceView.class,
             "hasAnyUsage_",
             "hero_",
             "barChart_",
@@ -3319,14 +3290,17 @@ public  final class UsageViewModel extends
             "minDayMs_",
             "maxDayMs_",
             "customRangeText_",
+            "showSkeleton_",
+            "sortHeaderTexts_",
+            io.github.lewin671.remoteagent.core.proto.Text.class,
           };
           java.lang.String info =
-              "\u0000%\u0000\u0001\u0001(%\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
-              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u1009\u0000\b\u0007\t\u0002\n\u0007\u000b" +
-              "\u0004\f\u0004\r\u0007\u000e\f\u0012\u0004\u0013\f\u0014\u001b\u0015\u0007\u0016" +
-              "\u1009\u0001\u0017\u1009\u0002\u0018\u1009\u0003\u0019\u1009\u0004\u001a\u1009\u0005" +
-              "\u001b\u001b\u001c\u1009\u0006\u001d\u1009\u0007\u001e\f\u001f\u1009\b \u1009\t!" +
-              "\u0007\"\u001b#\u1009\n$\u0002%\u0002&\u0002\'\u0002(\u1009\u000b";
+              "\u0000\"\u0000\u0001\u0001*\"\u0000\u0003\u0000\u0001\u0208\u0002\u0208\u0003\u0007" +
+              "\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u1009\u0000\b\u0007\n\u0007\u000e\f\u0012" +
+              "\u0004\u0013\f\u0015\u0007\u0016\u1009\u0001\u0017\u1009\u0002\u0018\u1009\u0003" +
+              "\u0019\u1009\u0004\u001a\u1009\u0005\u001b\u001b\u001c\u1009\u0006\u001d\u1009\u0007" +
+              "\u001e\f\u001f\u1009\b \u1009\t!\u0007\"\u001b#\u1009\n$\u0002%\u0002&\u0002\'\u0002" +
+              "(\u1009\u000b)\u0007*\u001b";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
