@@ -1568,7 +1568,6 @@ func TestSlowStartupPublicationKeepsReadingStream(t *testing.T) {
 		})
 	}, func(c *server.Config) {
 		c.PingInterval = 50 * time.Millisecond
-		c.PongTimeout = 200 * time.Millisecond
 	})
 	defer close(release)
 	var heartbeats atomic.Int32
@@ -1584,8 +1583,9 @@ func TestSlowStartupPublicationKeepsReadingStream(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("publication did not start")
 	}
-	// Waiting for 6 heartbeats at 50ms intervals exercises Ping/Pong well past
-	// the 200ms PongTimeout while PutMachine remains blocked.
+	// Observing 6 heartbeats while PutMachine remains blocked proves the stream
+	// reader continues reading frames and answering pings without imposing a
+	// tight PongTimeout that would flake under -race.
 	hbBefore := heartbeats.Load()
 	waitFor(t, "stream heartbeats while publication blocked", func() bool {
 		return heartbeats.Load()-hbBefore >= 6

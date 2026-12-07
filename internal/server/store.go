@@ -27,11 +27,12 @@ import (
 // through a tstore, which is bound to one account and has no way to name
 // another.
 type store struct {
-	db                  *sql.DB // One serialized writer, including transactional reads.
-	reader              *sql.DB
-	secHeads            *securityHeadCache
-	authEpoch           atomic.Uint64
-	testAfterEventsRead func() // Test-only hook invoked inside getEventsPage before reading session_snapshots.
+	db                   *sql.DB // One serialized writer, including transactional reads.
+	reader               *sql.DB
+	secHeads             *securityHeadCache
+	authEpoch            atomic.Uint64
+	testAfterEventsRead  func()                // Test-only hook invoked inside getEventsPage before reading session_snapshots.
+	testBeforeTokenQuery func(context.Context) // Test-only hook invoked inside tokenDevice before QueryRowContext.
 }
 
 func (s *store) invalidateSecurityHead(account string) {
@@ -702,6 +703,9 @@ var errSuspended = errors.New("this account is suspended on this relay")
 // tokenDevice resolves a login token to its device, which carries its
 // account. A suspended account's tokens are refused.
 func (s *store) tokenDevice(ctx context.Context, hash []byte) (*device, error) {
+	if s.testBeforeTokenQuery != nil {
+		s.testBeforeTokenQuery(ctx)
+	}
 	d := &device{}
 	var kind int32
 	var status int

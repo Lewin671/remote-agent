@@ -11,7 +11,9 @@ import (
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
+	"github.com/Lewin671/remote-agent/internal/relay"
 	"github.com/Lewin671/remote-agent/internal/remoteclient"
+	"github.com/Lewin671/remote-agent/internal/transport"
 )
 
 // Real local server + encrypted WS + production admission and execution pools.
@@ -41,7 +43,7 @@ func TestFullOrdinaryPoolLeavesInteractionsAndCoalescesDuplicate(t *testing.T) {
 			return ctx.Err()
 		}
 	}
-	e.startRelay()
+	r := e.startRelay()
 	s := e.session(t, "sess1", 0)
 	e.online(t, true)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -72,9 +74,12 @@ func TestFullOrdinaryPoolLeavesInteractionsAndCoalescesDuplicate(t *testing.T) {
 		go forward(i)
 	}
 	go forward(0)
-	// Wait until all 10 ordinary Forward calls have entered the server before
-	// sending interactive commands through the same stream as a round-trip barrier.
-	waitFor(t, "all 10 ordinary forwards entered server", func() bool { return forwards.Load() >= 10 })
+	// Wait until all 5 queued ordinary requests sit in the daemon's ordinary
+	// scheduler queue (and all 10 forwards including the duplicate entered the
+	// server), then send interactive commands as an end-to-end barrier.
+	waitFor(t, "5 ordinary calls queued in daemon scheduler", func() bool {
+		return relay.QueuedCallsForTest(r)[transport.Ordinary] == 5 && forwards.Load() >= 10
+	})
 	for _, command := range []*pb.Command{
 		{Kind: &pb.Command_Send{Send: &pb.SendRequest{SessionId: s.ID, Text: "interactive"}}},
 		{Kind: &pb.Command_ResolveApproval{ResolveApproval: &pb.ResolveApprovalRequest{SessionId: s.ID, ApprovalId: "fixture-approval", Allow: true}}},
@@ -90,6 +95,9 @@ func TestFullOrdinaryPoolLeavesInteractionsAndCoalescesDuplicate(t *testing.T) {
 	}
 	if n := executions.Load(); n != 4 {
 		t.Fatalf("executed while full: %d", n)
+	}
+	if q := relay.QueuedCallsForTest(r)[transport.Ordinary]; q != 5 {
+		t.Fatalf("ordinary queue drained while slots held: got %d, want 5", q)
 	}
 	once.Do(func() { close(release) })
 	for range 10 {

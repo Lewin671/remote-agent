@@ -165,7 +165,7 @@ type Daemon struct {
 	scheduleCursorDirtySince    time.Time
 	scheduleCursorFlushInterval time.Duration
 	scheduleMu                  sync.Mutex
-	tasks             map[string]*schedule.Task
+	tasks                       map[string]*schedule.Task
 	// lateRuns names, by task ID, the execution that ended uncertain
 	// because its message was reported UNCONFIRMED and that a late record
 	// may still confirm (schedule.go, reconfirmScheduledRun). Like the
@@ -262,7 +262,7 @@ func (d *Daemon) agentID(k pb.Agent) string {
 }
 
 func (d *Daemon) logger() *slog.Logger {
-	if d != nil && d.cfg.Logger != nil {
+	if d.cfg.Logger != nil {
 		return d.cfg.Logger
 	}
 	return slog.Default()

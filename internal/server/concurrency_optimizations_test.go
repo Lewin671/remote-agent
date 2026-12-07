@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -243,9 +242,22 @@ func TestBeginStreamConcurrentWithRevokeStreams(t *testing.T) {
 		}
 		defer releaseConns()
 
+		entered := make(chan struct{})
+		release := make(chan struct{})
+		var enterOnce, releaseOnce sync.Once
+		releaseLookup := func() { releaseOnce.Do(func() { close(release) }) }
+		defer releaseLookup()
+		ts.srv.store.testBeforeTokenQuery = func(qctx context.Context) {
+			enterOnce.Do(func() { close(entered) })
+			select {
+			case <-release:
+			case <-qctx.Done():
+			}
+		}
+		t.Cleanup(func() { ts.srv.store.testBeforeTokenQuery = nil })
+
 		bctx, bcancel := context.WithCancel(ctx)
 		defer bcancel()
-		waitBefore := ts.srv.store.reader.Stats().WaitCount
 		done := make(chan error, 1)
 		go func() {
 			_, _, rel, err := ts.srv.beginStream(bctx, token)
@@ -255,14 +267,12 @@ func TestBeginStreamConcurrentWithRevokeStreams(t *testing.T) {
 			done <- err
 		}()
 
-		// Wait until beginStream is deterministically blocked on the reader pool
-		// inside reader.QueryRowContext, then verify streamMu is freely acquirable.
-		waitDeadline := time.Now().Add(5 * time.Second)
-		for ts.srv.store.reader.Stats().WaitCount <= waitBefore {
-			if time.Now().After(waitDeadline) {
-				t.Fatal("beginStream did not block waiting for SQLite reader connection")
-			}
-			runtime.Gosched()
+		// Deterministically wait until beginStream is inside store.tokenDevice
+		// (blocked before SQLite QueryRowContext), then verify streamMu is free.
+		select {
+		case <-entered:
+		case <-time.After(5 * time.Second):
+			t.Fatal("beginStream did not enter tokenDevice")
 		}
 		lockDone := make(chan struct{})
 		go func() {
@@ -276,6 +286,7 @@ func TestBeginStreamConcurrentWithRevokeStreams(t *testing.T) {
 			t.Fatal("streamMu was blocked while beginStream waited on SQLite")
 		}
 		bcancel()
+		releaseLookup()
 		releaseConns()
 		<-done
 	})

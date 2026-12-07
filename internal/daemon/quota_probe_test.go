@@ -5,17 +5,16 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
 	pb "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 	"github.com/Lewin671/remote-agent/internal/antigravity"
 	"github.com/Lewin671/remote-agent/internal/i18n"
+	"github.com/Lewin671/remote-agent/internal/testutil/procgroup"
 )
 
 type fakeClock struct {
@@ -29,15 +28,16 @@ func writeFakeDaemonAgy(t *testing.T, logDir, countFile, modeFile string) string
 	t.Helper()
 	pgidFile := filepath.Join(t.TempDir(), "pgids.txt")
 	t.Cleanup(func() {
-		assertRecordedProcessGroupsExited(t, pgidFile)
+		procgroup.AssertExited(t, pgidFile)
 	})
 	script := filepath.Join(t.TempDir(), "agy")
 	body := fmt.Sprintf(`#!/bin/sh
-printf '%%s\n' "$$" >> %q
 if [ "$1" = "--version" ]; then
 	echo "1.5.10"
 	exit 0
 fi
+# ProbeUsage starts agy with Setpgid: true (unlike --version), so $$ is its PGID.
+printf '%%s\n' "$$" >> %q
 n=0
 if [ -f %q ]; then
 	n=$(cat %q)
@@ -74,70 +74,6 @@ esac
 		t.Fatal(err)
 	}
 	return script
-}
-
-func assertRecordedProcessGroupsExited(t *testing.T, pgidFile string) {
-	t.Helper()
-	b, err := os.ReadFile(pgidFile)
-	if os.IsNotExist(err) {
-		return
-	}
-	if err != nil {
-		t.Errorf("read recorded pgids: %v", err)
-		return
-	}
-	seen := map[int]bool{}
-	var pgids []int
-	for _, line := range strings.Fields(string(b)) {
-		pgid, err := strconv.Atoi(line)
-		if err != nil || pgid <= 0 || seen[pgid] {
-			continue
-		}
-		seen[pgid] = true
-		pgids = append(pgids, pgid)
-	}
-	if len(pgids) == 0 {
-		return
-	}
-	// Reap/SIGKILL any lingering members defensively before reporting so a failed
-	// assertion never leaves orphan child processes behind.
-	findAlive := func() []string {
-		out, err := exec.Command("ps", "-axo", "pgid=,pid=,stat=,comm=").Output()
-		if err != nil {
-			return nil
-		}
-		var alive []string
-		for _, line := range strings.Split(string(out), "\n") {
-			fields := strings.Fields(line)
-			if len(fields) < 3 {
-				continue
-			}
-			pgid, err := strconv.Atoi(fields[0])
-			if err != nil || !seen[pgid] {
-				continue
-			}
-			if strings.HasPrefix(fields[2], "Z") {
-				continue
-			}
-			alive = append(alive, strings.TrimSpace(line))
-		}
-		return alive
-	}
-	deadline := time.Now().Add(2 * time.Second)
-	var alive []string
-	for {
-		alive = findAlive()
-		if len(alive) == 0 || time.Now().After(deadline) {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if len(alive) > 0 {
-		for _, pgid := range pgids {
-			_ = syscall.Kill(-pgid, syscall.SIGKILL)
-		}
-		t.Errorf("probe left surviving child processes: %s", strings.Join(alive, "; "))
-	}
 }
 
 func readProbeCount(t *testing.T, countFile string) int {

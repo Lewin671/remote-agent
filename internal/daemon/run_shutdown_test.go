@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/Lewin671/remote-agent/internal/updater"
 )
@@ -30,73 +31,106 @@ func newRunHarness(t *testing.T) *restoreHarness {
 	return r
 }
 
+// pipeListener is an in-memory net.Listener backed by net.Pipe so serveLocal
+// tests can run deterministically inside testing/synctest without OS sockets.
+type pipeListener struct {
+	conns  chan net.Conn
+	closed chan struct{}
+	once   sync.Once
+}
+
+type pipeAddr struct{}
+
+func (pipeAddr) Network() string { return "pipe" }
+func (pipeAddr) String() string  { return "pipe" }
+
+func newPipeListener() *pipeListener {
+	return &pipeListener{conns: make(chan net.Conn), closed: make(chan struct{})}
+}
+
+func (l *pipeListener) Accept() (net.Conn, error) {
+	select {
+	case c := <-l.conns:
+		return c, nil
+	case <-l.closed:
+		return nil, net.ErrClosed
+	}
+}
+
+func (l *pipeListener) Close() error {
+	l.once.Do(func() { close(l.closed) })
+	return nil
+}
+
+func (l *pipeListener) Addr() net.Addr { return pipeAddr{} }
+
+func (l *pipeListener) DialContext(ctx context.Context, _, _ string) (net.Conn, error) {
+	client, server := net.Pipe()
+	select {
+	case l.conns <- server:
+		return client, nil
+	case <-l.closed:
+		client.Close()
+		server.Close()
+		return nil, net.ErrClosed
+	case <-ctx.Done():
+		client.Close()
+		server.Close()
+		return nil, ctx.Err()
+	}
+}
+
 func TestRunWaitsForStartedBeforeUnlock(t *testing.T) {
 	// Run holds daemon.lock and executes a freshly written tmux script. Keep
 	// this in the serial phase: concurrent forks can inherit those descriptors.
-	r := newRunHarness(t)
-	ready, canceled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
-	r.d.cfg.Started = func(ctx context.Context) {
-		close(ready)
-		<-ctx.Done()
-		close(canceled)
-		<-release
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	done := make(chan error, 1)
-	go func() { done <- r.d.Run(ctx) }()
-	select {
-	case <-ready:
-	case err := <-done:
-		t.Fatalf("startup: %v", err)
-	}
-	sock := filepath.Join(r.d.dir, "daemon.sock")
-	eventually(t, "daemon socket to listen", func() bool {
-		_, err := os.Stat(sock)
-		return err == nil
-	})
-	cancel()
-	<-canceled
-	// Run removes daemon.sock right after serveLocal exits and before the
-	// deferred background.Wait() / lock.Close(). Observing sock removal proves
-	// Run has reached the worker-wait barrier.
-	eventually(t, "daemon socket removed during shutdown", func() bool {
-		_, err := os.Stat(sock)
-		return os.IsNotExist(err)
-	})
-	select {
-	case err := <-done:
-		close(release)
-		t.Fatalf("Run returned before Started finished: %v", err)
-	default:
-	}
-	lock, err := os.OpenFile(filepath.Join(r.d.dir, "daemon.lock"), os.O_RDWR, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer lock.Close()
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err == nil {
-		close(release)
-		t.Fatal("daemon lock released before workers finished")
-	}
-	close(release)
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
-	// Run has closed its descriptor. A child forked by a concurrent test may
-	// briefly hold an inherited copy until its exec closes it (CLOEXEC), so
-	// the lock must become free promptly rather than at this exact instant.
-	deadline := time.Now().Add(2 * time.Second)
-	for {
-		err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
-		if err == nil {
-			break
+	synctest.Test(t, func(t *testing.T) {
+		r := newRunHarness(t)
+		ready, canceled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
+		r.d.cfg.Started = func(ctx context.Context) {
+			close(ready)
+			<-ctx.Done()
+			close(canceled)
+			<-release
 		}
-		if err != syscall.EWOULDBLOCK || time.Now().After(deadline) {
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() { done <- r.d.Run(ctx) }()
+		select {
+		case <-ready:
+		case err := <-done:
+			t.Fatalf("startup: %v", err)
+		}
+		cancel()
+		<-canceled
+		// After cancel, serveLocal closes its listener and every background loop
+		// exits, leaving only Run (durably blocked in background.Wait) and
+		// Started (durably blocked on <-release). If background.Wait were
+		// removed, Run would finish and send on done before synctest.Wait returns.
+		synctest.Wait()
+		select {
+		case err := <-done:
+			close(release)
+			t.Fatalf("Run returned before Started finished: %v", err)
+		default:
+		}
+		lock, err := os.OpenFile(filepath.Join(r.d.dir, "daemon.lock"), os.O_RDWR, 0)
+		if err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(5 * time.Millisecond)
-	}
+		defer lock.Close()
+		if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err == nil {
+			close(release)
+			t.Fatal("daemon lock released before workers finished")
+		}
+		close(release)
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+			t.Fatalf("daemon lock still held after Run returned: %v", err)
+		}
+	})
 }
 
 func TestRunStartupFailureCancelsRestoredWorkers(t *testing.T) {
@@ -140,97 +174,91 @@ func (f *shutdownPollTerm) Poll(ctx context.Context) (string, bool, error) {
 func TestRunWaitsForSessionWorkers(t *testing.T) {
 	// Run holds daemon.lock and executes a freshly written tmux script. Keep
 	// this in the serial phase: concurrent forks can inherit those descriptors.
-	r := newRunHarness(t)
-	h := newHarness(t, Config{})
-	h.s.d = r.d
-	term := &shutdownPollTerm{terminal: h.term, entered: make(chan struct{}), release: make(chan struct{})}
-	h.s.term = term
-	r.d.cfg.Started = func(ctx context.Context) {
-		r.d.mu.Lock()
-		r.d.sessions[h.s.meta.ID] = h.s
-		r.d.mu.Unlock()
-		h.s.start(ctx)
-	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	done := make(chan error, 1)
-	go func() { done <- r.d.Run(ctx) }()
-	<-term.entered
-	sock := filepath.Join(r.d.dir, "daemon.sock")
-	eventually(t, "daemon socket to listen", func() bool {
-		_, err := os.Stat(sock)
-		return err == nil
-	})
-	cancel()
-	eventually(t, "daemon socket removed during shutdown", func() bool {
-		_, err := os.Stat(sock)
-		return os.IsNotExist(err)
-	})
-	select {
-	case err := <-done:
+	synctest.Test(t, func(t *testing.T) {
+		r := newRunHarness(t)
+		h := newHarness(t, Config{})
+		h.s.d = r.d
+		term := &shutdownPollTerm{terminal: h.term, entered: make(chan struct{}), release: make(chan struct{})}
+		h.s.term = term
+		r.d.cfg.Started = func(ctx context.Context) {
+			r.d.mu.Lock()
+			r.d.sessions[h.s.meta.ID] = h.s
+			r.d.mu.Unlock()
+			h.s.start(ctx)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() { done <- r.d.Run(ctx) }()
+		<-term.entered
+		cancel()
+		// After cancel, serveLocal closes its listener and every background loop
+		// exits, leaving only Run (durably blocked in sessionWorkers.Wait) and
+		// Poll (durably blocked on <-term.release).
+		synctest.Wait()
+		select {
+		case err := <-done:
+			close(term.release)
+			t.Fatalf("Run returned before poll worker finished: %v", err)
+		default:
+		}
 		close(term.release)
-		t.Fatalf("Run returned before poll worker finished: %v", err)
-	default:
-	}
-	close(term.release)
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
-	if !h.term.Alive() {
-		t.Fatal("shutdown killed native CLI")
-	}
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		if !h.term.Alive() {
+			t.Fatal("shutdown killed native CLI")
+		}
+	})
 }
 
 func TestServeLocalWaitsForHTTPDrain(t *testing.T) {
 	t.Parallel()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	entered, canceled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	done := make(chan error, 1)
-	go func() {
-		done <- serveLocal(ctx, ln, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			close(entered)
-			<-r.Context().Done()
-			close(canceled)
-			<-release
-			w.WriteHeader(http.StatusNoContent)
-		}))
-	}()
-	clientDone := make(chan struct{})
-	go func() {
-		defer close(clientDone)
-		resp, err := http.Get("http://" + ln.Addr().String())
-		if err == nil {
-			resp.Body.Close()
+	synctest.Test(t, func(t *testing.T) {
+		ln := newPipeListener()
+		entered, canceled, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
+		var releaseOnce sync.Once
+		releaseHandler := func() { releaseOnce.Do(func() { close(release) }) }
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		done := make(chan error, 1)
+		go func() {
+			done <- serveLocal(ctx, ln, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				close(entered)
+				<-r.Context().Done()
+				close(canceled)
+				<-release
+				w.WriteHeader(http.StatusNoContent)
+			}))
+		}()
+		client := &http.Client{Transport: &http.Transport{DialContext: ln.DialContext}}
+		defer client.CloseIdleConnections()
+		clientDone := make(chan struct{})
+		defer func() {
+			releaseHandler()
+			<-clientDone
+		}()
+		go func() {
+			defer close(clientDone)
+			resp, err := client.Get("http://local/")
+			if err == nil {
+				resp.Body.Close()
+			}
+		}()
+		<-entered
+		cancel()
+		<-canceled
+		// synctest.Wait() does not return until serveLocal is durably blocked
+		// waiting on <-drained (or, on regression, has already returned into done).
+		synctest.Wait()
+		select {
+		case err := <-done:
+			t.Fatalf("Serve returned before HTTP drain: %v", err)
+		default:
 		}
-	}()
-	<-entered
-	cancel()
-	<-canceled
-	// srv.Shutdown closes the listener before waiting for active HTTP handlers
-	// to drain, so a refused dial proves Serve has exited and serveLocal is
-	// blocked on <-drained.
-	eventually(t, "listener closed during HTTP drain", func() bool {
-		c, err := net.DialTimeout("tcp", ln.Addr().String(), 100*time.Millisecond)
-		if err == nil {
-			c.Close()
-			return false
+		releaseHandler()
+		if err := <-done; err != nil {
+			t.Fatal(err)
 		}
-		return true
 	})
-	select {
-	case err := <-done:
-		close(release)
-		t.Fatalf("Serve returned before HTTP drain: %v", err)
-	default:
-	}
-	close(release)
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
-	<-clientDone
 }

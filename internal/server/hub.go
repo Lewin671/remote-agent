@@ -83,10 +83,10 @@ type hub struct {
 	calls    map[uint64]*call
 
 	// changeLocks puts reading whether a machine is online and broadcasting
-	onHeartbeat func() // optional test hook called after each heartbeat send
 	// it in one step per account, so broadcasts within an account leave in
 	// order without one account's SQLite write blocking others.
 	changeLocks keyLocker
+	onHeartbeat func() // optional test hook called after each heartbeat send
 
 	queueMu           sync.Mutex
 	queueBytes        int64
