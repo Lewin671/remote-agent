@@ -192,16 +192,23 @@ interface TableMeasureEntry {
 let sharedTableRO: ResizeObserver | undefined;
 let sharedTableROCtor: typeof ResizeObserver | undefined;
 const tableMeasureMap = new WeakMap<Element, TableMeasureEntry>();
-const pendingTableFlush = new Set<TableMeasureEntry>();
 let tableFlushRaf = 0;
+
+function makePendingTableSet() {
+  return new Set<TableMeasureEntry>();
+}
+const pendingTableFlush = makePendingTableSet();
 
 function flushTableEntries() {
   tableFlushRaf = 0;
   for (const state of pendingTableFlush) {
     if (!state.el.isConnected) continue;
-    const next = state.viewportWidth > 0 || state.tableWidth > 0
-      ? state.el.scrollLeft + state.viewportWidth < state.tableWidth - 1
-      : state.el.scrollLeft + state.el.clientWidth < state.el.scrollWidth - 1;
+    let next: boolean;
+    if (state.viewportWidth > 0 || state.tableWidth > 0) {
+      next = state.el.scrollLeft + state.viewportWidth < state.tableWidth - 1;
+    } else {
+      next = state.el.scrollLeft + state.el.clientWidth < state.el.scrollWidth - 1;
+    }
     if (next !== state.more) {
       state.more = next;
       state.setMore(next);

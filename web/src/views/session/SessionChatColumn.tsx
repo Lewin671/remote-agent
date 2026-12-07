@@ -290,22 +290,24 @@ export function SessionChatColumn({
   }
   const host = remote ? getCoreHost(remote) : undefined;
   const subscribeDraftLocally = !!host && draftView === undefined && trayView === undefined && attach === undefined;
-  const pendingTrayNode = (
-    <PendingTray
-      tray={composer?.pendingTray}
-      keyboardCollapsed={kbCollapsed}
-      onTerminal={exited ? undefined : onToTerminal}
-      onCancelItem={onCancelTrayItem}
-      onIgnoreItem={onIgnoreTrayItem}
-      onPromoteItem={onPromoteTrayItem}
-      onRestoreItem={onRestoreTrayItem}
-      onRetryItem={onRetryTrayItem}
-      onResumeItem={onResumeTrayItem}
-      onCancelAllPaused={onCancelAllPaused}
-      onUndo={onUndoCancel}
-      rowRefs={trayRowRefs}
-    />
-  );
+  const renderPendingTray = () => {
+    return (
+      <PendingTray
+        tray={composer?.pendingTray}
+        keyboardCollapsed={kbCollapsed}
+        onTerminal={exited ? undefined : onToTerminal}
+        onCancelItem={onCancelTrayItem}
+        onIgnoreItem={onIgnoreTrayItem}
+        onPromoteItem={onPromoteTrayItem}
+        onRestoreItem={onRestoreTrayItem}
+        onRetryItem={onRetryTrayItem}
+        onResumeItem={onResumeTrayItem}
+        onCancelAllPaused={onCancelAllPaused}
+        onUndo={onUndoCancel}
+        rowRefs={trayRowRefs}
+      />
+    );
+  };
 
   return (
     <div className="ccol" ref={setColRef}>
@@ -371,7 +373,7 @@ export function SessionChatColumn({
             onSend={onSend}
             onInterrupt={() => onSimpleCommand(SessionSimpleCommandKind.INTERRUPT)}
             onDraft={onDraft}
-            pendingTray={pendingTrayNode}
+            pendingTray={renderPendingTray()}
             demoted={dockOpen}
             wide={wide}
             onFocusChange={setComposerFocused}
@@ -387,7 +389,7 @@ export function SessionChatColumn({
             onDraft={onDraft}
             draftView={activeDraft}
             trayView={resolvedTrayView}
-            pendingTray={pendingTrayNode}
+            pendingTray={renderPendingTray()}
             attach={attach}
             cardProps={cardProps}
             dropping={dropping}

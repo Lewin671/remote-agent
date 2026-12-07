@@ -81,8 +81,6 @@ export const ChatBody = memo(function ChatBody({
   const awayRef = useRef(false);
   const [unseen, setUnseen] = useState(0);
   const unseenRef = useRef(0);
-  const rowStates = useRef(new Map<string, boolean>());
-  const loadedTopAt = useRef(-1);
   const updateAway = useCallback((next: boolean) => {
     if (awayRef.current === next) return;
     awayRef.current = next;
@@ -93,6 +91,8 @@ export const ChatBody = memo(function ChatBody({
     unseenRef.current = next;
     setUnseen(next);
   }, []);
+  const rowStates = useRef(new Map<string, boolean>());
+  const loadedTopAt = useRef(-1);
 
   const rawItems = timeline?.items ?? EMPTY_ITEMS;
   const rows = useMemo(() => flattenTimelineItems(rawItems), [rawItems]);
@@ -170,7 +170,9 @@ export const ChatBody = memo(function ChatBody({
     },
     [receiptRun],
   );
-  const getFollow = useCallback(() => stick.current, []);
+  const getFollow = useCallback(() => {
+    return stick.current;
+  }, []);
 
   const pressedAt = useRef(0);
   const frameSyncRef = useRef<{ id: number; measured: boolean; snapToEnd: boolean }>({

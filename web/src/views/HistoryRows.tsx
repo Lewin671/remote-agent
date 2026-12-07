@@ -37,7 +37,7 @@ const FIRST = 1_000_000;
 const MAX_HOLD_DRAWN_FRAMES = 2;
 const SAVE_DEBOUNCE_MS = 50;
 
-function computeEntryKey<T extends { key: string }>(_: number, entry: Entry<T>): string {
+function computeEntryKey(_: number, entry: Entry<{ key: string }>): string {
   return entry.at === "row" ? "row-" + entry.item.key : "history-" + entry.at;
 }
 
@@ -222,7 +222,7 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   // left in the middle: nothing is kept for a list that follows its end, and
   // for the rest it is debounced so active scrolling does no layout queries.
   const pending = useRef<ReturnType<typeof setTimeout> | 0>(0);
-  const pendingRaf = useRef<number>(0);
+  const pendingRaf = useRef(0);
   const following = useRef(follow);
   following.current = follow;
   const save = useCallback(() => {
@@ -258,19 +258,18 @@ function WindowedRows<T extends { key: string }>({ items, render, parent, remote
   // The rows between the header and the footer, handed to the list with the
   // first index so that both change together.
   const entries = useMemo<Entry<T>[]>(() => [{ at: "header" }, ...items.map((item) => ({ at: "row" as const, item })), { at: "footer" }], [items]);
-  const focusIndex = loaded && focusKey ? items.findIndex(it => it.key === focusKey) : -1;
+  const focusIndex = loaded && focusKey ? items.findIndex((it) => { return it.key === focusKey; }) : -1;
   const itemContent = useCallback(
-    (_: number, entry: Entry<T>) =>
-      entry.at === "header" ? (
-        <div className="history-boundary">{header}</div>
-      ) : entry.at === "footer" ? (
-        <div className="history-boundary">{footer}</div>
-      ) : (
-        <div className={rowClass?.(entry.item)}>{render(entry.item)}</div>
-      ),
+    (_: number, entry: Entry<T>) => {
+      if (entry.at === "header") { return <div className="history-boundary">{header}</div>; }
+      if (entry.at === "footer") { return <div className="history-boundary">{footer}</div>; }
+      return <div className={rowClass?.(entry.item)}>{render(entry.item)}</div>;
+    },
     [header, footer, rowClass, render],
   );
-  const followOutput = useCallback(() => (following.current() ? ("auto" as const) : false), []);
+  const followOutput = useCallback(() => {
+    return following.current() ? ("auto" as const) : false;
+  }, []);
   return <Virtuoso
     ref={list}
     className="virtual-history"
