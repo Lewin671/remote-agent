@@ -11,6 +11,7 @@ struct TerminalPane: View {
     @Environment(AppModel.self) private var model
     @Environment(AccountContext.self) private var context
     @State private var terminal = RemoteTerminal()
+    @State private var coreQueue = SerialMainQueue()
     @State private var font = TerminalFont.preferred
     @State private var draftCopied = false
 
@@ -83,8 +84,9 @@ struct TerminalPane: View {
     }
 
     private func start() {
-        let (remote, app, sid, core, host) = (context.remote, model, sessionId, context.core, context.coreHost)
-        let queue = SerialMainQueue()
+        let (remote, app, sid, core, host, queue) = (
+            context.remote, model, sessionId, context.core, context.coreHost, coreQueue
+        )
         terminal.use(
             RemoteTerminal.Link(
                 open: {
@@ -99,10 +101,9 @@ struct TerminalPane: View {
                 },
                 subscribeReopen: { id, handler in
                     let token = UUID()
-                    let task = Task { await host.registerTerminalReopen(terminalID: id, token: token, handler: handler) }
+                    queue.enqueue { await host.registerTerminalReopen(terminalID: id, token: token, handler: handler) }
                     return {
-                        task.cancel()
-                        Task { await host.unregisterTerminalReopen(terminalID: id, token: token) }
+                        queue.enqueue { await host.unregisterTerminalReopen(terminalID: id, token: token) }
                     }
                 },
                 sendHistory: { id, kind, rawPage in
