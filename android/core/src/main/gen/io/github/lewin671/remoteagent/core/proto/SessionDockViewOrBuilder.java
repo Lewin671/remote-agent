@@ -148,6 +148,18 @@ public interface SessionDockViewOrBuilder extends
       getFoldKeyBytes();
 
   /**
+   * <code>bool urgent = 18 [json_name = "urgent"];</code>
+   * @return The urgent.
+   */
+  boolean getUrgent();
+
+  /**
+   * <code>bool folded = 19 [json_name = "folded"];</code>
+   * @return The folded.
+   */
+  boolean getFolded();
+
+  /**
    * <code>.remoteagent.core.v1.SessionApprovalDockView approval = 20 [json_name = "approval"];</code>
    * @return Whether the approval field is set.
    */

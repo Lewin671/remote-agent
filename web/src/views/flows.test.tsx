@@ -119,7 +119,6 @@ import { useRemote } from "../ui";
 function HostDock({
   r,
   sid,
-  drafting = false,
   room,
   onExpand = () => undefined,
   onDetail = () => undefined,
@@ -129,7 +128,6 @@ function HostDock({
 }: {
   r: DemoRemote;
   sid: string;
-  drafting?: boolean;
   room?: number;
   onExpand?: () => void;
   onDetail?: (approvalId: string) => void;
@@ -143,13 +141,13 @@ function HostDock({
   return (
     <Dock
       dock={dockOverride ?? vm.dock}
-      drafting={drafting}
       room={room}
       onExpand={onExpand}
       onDetail={onDetail}
       onPlan={onPlan}
       onTerminal={onTerminal}
       onEditApprovalDeny={(approvalId, open) => host.sessionEditApprovalDeny(sid, approvalId, open)}
+      onSetDockFold={(foldKey, folded) => host.sessionSetDockFold(sid, foldKey, folded)}
       onResolveApproval={(approvalId, allow, always, reason) => host.sessionResolveApproval(sid, approvalId, allow, always, reason)}
       onToggleQuestionOption={(questionId, optionNum) => host.sessionToggleQuestionOption(sid, questionId, optionNum)}
       onAnswerQuestion={(questionId, optionNum, optionNums) => host.sessionAnswerQuestion(sid, questionId, optionNum, optionNums ?? [])}
@@ -375,8 +373,8 @@ it("gives an open dock about 60% of the chat column, 240 at the least, within it
   expect(dockContentMax(Infinity, 0)).toBeUndefined();
 });
 
-function AskDock({ r, room, drafting = false }: { r: DemoRemote; room?: number; drafting?: boolean }) {
-  return <HostDock r={r} sid="s-ask" drafting={drafting} room={room} />;
+function AskDock({ r, room }: { r: DemoRemote; room?: number }) {
+  return <HostDock r={r} sid="s-ask" room={room} />;
 }
 
 it("starts an item as one line only when it comes while a draft is in the input", async () => {
@@ -385,15 +383,16 @@ it("starts an item as one line only when it comes while a draft is in the input"
   await mountAsync(<AskDock r={r} />);
   expect(host.querySelector(".pending.open")).toBeTruthy();
   // Typing afterwards does not fold the open one.
-  await act(async () => root!.render(<AskDock r={r} drafting />));
+  await act(async () => {
+    getCoreHost(r).draftSetText(sessionDraftScope("s-ask"), "drafting");
+  });
   expect(host.querySelector(".pending.open")).toBeTruthy();
   // With a draft in the input a new item comes as one line, and opens on a tap.
   const r2 = demo();
-  await act(async () => root!.render(<AskDock key="r2" r={r2} drafting />));
+  getCoreHost(r2).draftSetText(sessionDraftScope("s-ask"), "drafting");
+  await act(async () => root!.render(<AskDock key="r2" r={r2} />));
   expect(host.querySelector(".pending:not(.open)")).toBeTruthy();
   await click(host.querySelector<HTMLButtonElement>(".pending-sum")!);
-  expect(host.querySelector(".pending.open")).toBeTruthy();
-  await act(async () => root!.render(<AskDock key="r2" r={r2} drafting />));
   expect(host.querySelector(".pending.open")).toBeTruthy();
 });
 

@@ -2341,3 +2341,129 @@ func TestSessionRenameProjection(t *testing.T) {
 		t.Fatalf("RenameErrorText key = %q, want %q (%+v)", errTxt.GetKey(), text.KeyCommonSaveFailed, errTxt)
 	}
 }
+
+func TestSessionDockUrgentAndFoldState(t *testing.T) {
+	nowMs := int64(1_791_078_060_000)
+	deadlineMs := nowMs + 90_000
+	ap1 := &v1.ApprovalRequested{
+		ApprovalId: "ap-u1",
+		ToolName:   "Bash",
+		Command:    "echo hi",
+		Deadline:   &timestamppb.Timestamp{Seconds: deadlineMs / 1000, Nanos: int32((deadlineMs % 1000) * 1_000_000)},
+	}
+	sess := testrelay.DemoSession(
+		"s-dock", "m-on", 1, nowMs, 0,
+		&v1.Session{Id: "s-dock", Cwd: "/work/app", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		&v1.LiveSnapshot{Actions: []*v1.Event{{Seq: 1, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: ap1}}}},
+	)
+	c := makeSemanticTestCore(t, sess, nil)
+
+	// 1) Watch with 90s remaining: Urgent=false, Folded=false, urgent boundary timer scheduled at 30_001ms.
+	bWatch := c.Dispatch(&corev1.Event{
+		NowMs: nowMs,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionWatch{
+			SessionWatch: &corev1.SessionWatchEvent{SessionId: "s-dock", Watched: true},
+		}}},
+	})
+	urgentTimer := findUITransientTimer(bWatch, "session-approval-urgent:s-dock")
+	if urgentTimer == nil || urgentTimer.DelayMs != 30_001 {
+		t.Fatalf("expected urgent boundary timer at 30001ms, got %+v", urgentTimer)
+	}
+	vm1, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	dock1 := vm1.GetSession().GetDock()
+	if dock1.GetUrgent() || dock1.GetFolded() {
+		t.Fatalf("expected urgent=false folded=false at 90s remaining with empty draft, got urgent=%v folded=%v", dock1.GetUrgent(), dock1.GetFolded())
+	}
+
+	// Typing draft AFTER arrival does NOT retroactively fold ap-u1.
+	scope := &corev1.DraftScope{Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION, Id: "s-dock"}
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 1000,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: "typing something"},
+		}}},
+	})
+	vmDraftAfter, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	if vmDraftAfter.GetSession().GetDock().GetFolded() {
+		t.Fatalf("typing after dock arrival must not fold existing dock item")
+	}
+
+	// Explicit fold toggle collapses it and renders Session.
+	bFold := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 1100,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetDockFold{
+			SessionSetDockFold: &corev1.SessionSetDockFoldAction{SessionId: "s-dock", FoldKey: dock1.GetFoldKey(), Folded: true},
+		}}},
+	})
+	if !slices.Contains(collectRenderTargets(bFold), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION render on fold toggle")
+	}
+	vmFolded, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	if !vmFolded.GetSession().GetDock().GetFolded() {
+		t.Fatalf("expected folded=true after explicit fold action")
+	}
+
+	// 2) Fire urgent timer at <60s remaining -> Urgent flips true!
+	bUrgent := c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 30_001,
+		Domain: &corev1.Event_Lifecycle{Lifecycle: &corev1.LifecycleEvent{Event: &corev1.LifecycleEvent_TimerFired{
+			TimerFired: &corev1.TimerFiredEvent{
+				TimerId: urgentTimer.TimerId,
+				Kind:    corev1.TimerKind_TIMER_KIND_UI_TRANSIENT,
+				Key:     urgentTimer.Key,
+			},
+		}}},
+	})
+	if !slices.Contains(collectRenderTargets(bUrgent), corev1.ScreenTarget_SCREEN_TARGET_SESSION) {
+		t.Fatalf("expected SCREEN_TARGET_SESSION render when urgent timer fires")
+	}
+	vmUrgent, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	if !vmUrgent.GetSession().GetDock().GetUrgent() {
+		t.Fatalf("expected dock.urgent=true at <60s remaining")
+	}
+
+	// 3) New approval arrives WHILE user has draft -> starts folded=true, stays folded after clearing draft, opens on explicit toggle.
+	ap2 := &v1.ApprovalRequested{
+		ApprovalId: "ap-u2",
+		ToolName:   "Bash",
+		Command:    "rm -rf /tmp/x",
+	}
+	updated := testrelay.DemoSession(
+		"s-dock", "m-on", 2, nowMs+31_000, 0,
+		&v1.Session{Id: "s-dock", Cwd: "/work/app", Agent: v1.Agent_AGENT_CODEX, Status: v1.SessionStatus_SESSION_STATUS_RUNNING},
+		&v1.LiveSnapshot{Actions: []*v1.Event{{Seq: 2, Kind: &v1.Event_ApprovalRequested{ApprovalRequested: ap2}}}},
+	)
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 31_000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SeedDemoWorld{
+			SeedDemoWorld: &corev1.SeedDemoWorldEvent{
+				Sessions:        []*corev1.DemoSession{updated},
+				ReplaceSessions: true,
+			},
+		}}},
+	})
+	vmAp2, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	if !vmAp2.GetSession().GetDock().GetFolded() {
+		t.Fatalf("new dock item arriving while drafting must start folded=true")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 32_000,
+		Domain: &corev1.Event_Media{Media: &corev1.MediaEvent{Event: &corev1.MediaEvent_DraftSetText{
+			DraftSetText: &corev1.DraftSetTextAction{Scope: scope, Text: ""},
+		}}},
+	})
+	vmAp2Cleared, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	if !vmAp2Cleared.GetSession().GetDock().GetFolded() {
+		t.Fatalf("clearing draft after arrival must keep dock folded until user expands")
+	}
+	c.Dispatch(&corev1.Event{
+		NowMs: nowMs + 33_000,
+		Domain: &corev1.Event_Session{Session: &corev1.SessionEvent{Event: &corev1.SessionEvent_SessionSetDockFold{
+			SessionSetDockFold: &corev1.SessionSetDockFoldAction{SessionId: "s-dock", FoldKey: vmAp2.GetSession().GetDock().GetFoldKey(), Folded: false},
+		}}},
+	})
+	vmAp2Open, _ := c.View(&corev1.Screen{Screen: &corev1.Screen_Session{Session: &corev1.SessionScreenRequest{SessionId: "s-dock"}}})
+	if vmAp2Open.GetSession().GetDock().GetFolded() {
+		t.Fatalf("expected folded=false after explicit expand action")
+	}
+}

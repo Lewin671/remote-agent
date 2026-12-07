@@ -47,20 +47,9 @@ const TerminalView = lazy(() =>
 );
 
 interface RetainedReason { id: string; reason: string; }
-interface DockState { seen: Set<string>; closed: Set<string>; }
 type CardProps = React.HTMLAttributes<HTMLDivElement>;
 interface ComposerRefHolder { ref: RefObject<HTMLTextAreaElement | null>; }
 const EMPTY_REASONS: RetainedReason[] = [];
-const LOCAL_DOCK_STATE = new WeakMap<object, DockState>();
-function getDockState(remote?: Remote) {
-  const key = remote ?? LOCAL_DOCK_STATE;
-  let state = LOCAL_DOCK_STATE.get(key);
-  if (!state) {
-    state = { seen: new Set(), closed: new Set() };
-    LOCAL_DOCK_STATE.set(key, state);
-  }
-  return state;
-}
 
 function useWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
   const [w, setW] = useState(0);
@@ -100,6 +89,7 @@ export interface SessionScreenViewProps {
   onClearToast?: () => void;
   onSend: (text: string, mode: SendMode) => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onSetDockFold?: (foldKey: string, folded: boolean) => void;
   onResolveApproval?: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion?: (questionId: string, optionNum: number, optionNums?: number[]) => void;
@@ -156,6 +146,7 @@ export function SessionScreenView({
   sentCount = 0,
   onSend,
   onEditApprovalDeny,
+  onSetDockFold,
   onResolveApproval = noop,
   onToggleQuestionOption,
   onAnswerQuestion = noop,
@@ -268,9 +259,8 @@ export function SessionScreenView({
 
   const internalComposerRef = useRef<HTMLTextAreaElement>(null);
   const composerElRef = externalComposerRef ?? internalComposerRef;
-  const { seen: dockSeen, closed: dockClosed } = getDockState(remote);
 
-  const [viewingShared, setViewingShared] = useState<SharedFilePreviewTarget | undefined>(undefined);
+  const [viewingShared, setViewingShared] = useState(undefined as SharedFilePreviewTarget | undefined);
   const items = timeline?.items ?? EMPTY_ITEMS;
   const openImage = useCallback(
     (anchor: ImageAnchor) => {
@@ -463,8 +453,6 @@ export function SessionScreenView({
                   onApprovalReasonChange={onApprovalReasonChange}
                   toast={toast}
                   onClearToast={onClearToast}
-                  dockSeen={dockSeen}
-                  dockClosed={dockClosed}
                   dockDenying={dockDenying}
                   onDockDenyingChange={setDockDenying}
                   dockOpen={dockOpen}
@@ -474,6 +462,7 @@ export function SessionScreenView({
                   onOpenPage={setPage}
                   onToTerminal={toTerminal}
                   onEditApprovalDeny={onEditApprovalDeny}
+                  onSetDockFold={onSetDockFold}
                   onResolveApproval={onResolveApproval}
                   onToggleQuestionOption={onToggleQuestionOption}
                   onAnswerQuestion={onAnswerQuestion}

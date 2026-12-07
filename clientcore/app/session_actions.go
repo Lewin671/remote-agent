@@ -22,7 +22,9 @@ const (
 	homeFocusHoldTimerKeyPrefix   = "home-focus-hold:"
 	sessionExtTimerKeyPrefix      = "session-ext:"
 	sessionApprovalDeadlinePrefix = "session-approval-deadline:"
+	sessionApprovalUrgentPrefix   = "session-approval-urgent:"
 	homeApprovalDeadlineTimerKey  = "home-approval-deadline"
+	approvalUrgentWindowMs        = 60_000
 )
 
 func homeFocusHoldKey(kind screens.HomeFocusKind, sid, itemID string) string {
@@ -1636,10 +1638,15 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		ctx.Dirty.Add(true, false, false)
 		return nil
 	}
-	if key == homeApprovalDeadlineTimerKey || strings.HasPrefix(key, sessionApprovalDeadlinePrefix) {
+	if key == homeApprovalDeadlineTimerKey || strings.HasPrefix(key, sessionApprovalDeadlinePrefix) || strings.HasPrefix(key, sessionApprovalUrgentPrefix) {
 		if sid, ok := strings.CutPrefix(key, sessionApprovalDeadlinePrefix); ok {
 			if ui := store.uiBySession[sid]; ui != nil {
 				ui.ApprovalDeadlineTargetMs = 0
+			}
+			store.pendingDirty = true
+		} else if sid, ok := strings.CutPrefix(key, sessionApprovalUrgentPrefix); ok {
+			if ui := store.uiBySession[sid]; ui != nil {
+				ui.ApprovalUrgentTargetMs = 0
 			}
 			store.pendingDirty = true
 		} else {
@@ -1697,7 +1704,7 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 		}
 	}
 	for sid, ui := range store.uiBySession {
-		if ui != nil && ui.ApprovalDeadlineTargetMs != 0 && !slices.Contains(sids, sid) {
+		if ui != nil && (ui.ApprovalDeadlineTargetMs != 0 || ui.ApprovalUrgentTargetMs != 0) && !slices.Contains(sids, sid) {
 			sids = append(sids, sid)
 		}
 	}
@@ -1705,16 +1712,32 @@ func (c *Core) reconcileApprovalDeadlines(ctx *sync.StepContext) {
 	for _, sid := range sids {
 		var dlMs int64
 		if store.isActive(sid) {
-			if snap := c.m.sync.SessionSnapshot(sid); snap.Found && snap.Projection != nil && len(snap.Projection.Approvals) > 0 {
-				if dl := snap.Projection.Approvals[0].Request.GetDeadline(); dl != nil {
-					dlMs = dl.Seconds*1000 + int64(dl.Nanos)/1_000_000
+			snap := c.m.sync.SessionSnapshot(sid)
+			if snap.Found {
+				if fk := screens.SessionDockFoldKey(sid, snap, c.m.state); fk != "" {
+					ui := store.ensureUI(sid)
+					if _, seen := ui.DockFoldedOnArrival[fk]; !seen {
+						ui.DockFoldedOnArrival[fk] = screens.SessionHasDraftContent(c.m.state, sid)
+					}
+				}
+				if snap.Projection != nil && len(snap.Projection.Approvals) > 0 {
+					if dl := snap.Projection.Approvals[0].Request.GetDeadline(); dl != nil {
+						dlMs = dl.Seconds*1000 + int64(dl.Nanos)/1_000_000
+					}
 				}
 			}
 		}
+		var urgentAt int64
+		if dlMs > 0 && nowMs > 0 && dlMs-nowMs >= approvalUrgentWindowMs {
+			urgentAt = dlMs - approvalUrgentWindowMs + 1
+		}
 		if dlMs > 0 {
-			c.syncDeadlineTimer(ctx, sessionApprovalDeadlinePrefix+sid, &store.ensureUI(sid).ApprovalDeadlineTargetMs, dlMs, nowMs)
+			ui := store.ensureUI(sid)
+			c.syncDeadlineTimer(ctx, sessionApprovalDeadlinePrefix+sid, &ui.ApprovalDeadlineTargetMs, dlMs, nowMs)
+			c.syncDeadlineTimer(ctx, sessionApprovalUrgentPrefix+sid, &ui.ApprovalUrgentTargetMs, urgentAt, nowMs)
 		} else if ui := store.uiBySession[sid]; ui != nil {
 			c.syncDeadlineTimer(ctx, sessionApprovalDeadlinePrefix+sid, &ui.ApprovalDeadlineTargetMs, 0, nowMs)
+			c.syncDeadlineTimer(ctx, sessionApprovalUrgentPrefix+sid, &ui.ApprovalUrgentTargetMs, 0, nowMs)
 		}
 	}
 }

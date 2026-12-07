@@ -103,7 +103,7 @@ import {
   SessionLoadEarlierActionSchema, SessionOpenActionSchema, SessionRenameActionSchema,
   SessionResolveApprovalActionSchema, SessionRetryCommandActionSchema,
   SessionRetryLoadActionSchema, SessionScreenRequestSchema,
-  SessionSetApprovalModeActionSchema, SessionSetModelActionSchema,
+  SessionSetApprovalModeActionSchema, SessionSetDockFoldActionSchema, SessionSetModelActionSchema,
   SessionSimpleCommandActionSchema, SessionSimpleCommandKind, SessionSlotActionSchema,
   SessionToggleQuestionOptionActionSchema, SessionTrayItemActionSchema,
   SessionTraySessionActionSchema, SessionWindowRequestSchema, SetVisibleSessionActionSchema,
@@ -748,6 +748,9 @@ export class CoreHost {
   }
   sessionEditApprovalDeny(sessionId: string, approvalId: string, denyingOpen: boolean): void {
     this.dispatchSession({ case: "sessionEditApprovalDeny", value: create(SessionEditApprovalDenyActionSchema, { sessionId, approvalId, denyingOpen }) });
+  }
+  sessionSetDockFold(sessionId: string, foldKey: string, folded: boolean): void {
+    this.dispatchSession({ case: "sessionSetDockFold", value: create(SessionSetDockFoldActionSchema, { sessionId, foldKey, folded }) });
   }
   sessionResolveApproval(sessionId: string, approvalId: string, allow: boolean, always: boolean, denyReason = ""): void {
     this.dispatchSession({ case: "sessionResolveApproval", value: create(SessionResolveApprovalActionSchema, { sessionId, approvalId, allow, always, denyReason }) });

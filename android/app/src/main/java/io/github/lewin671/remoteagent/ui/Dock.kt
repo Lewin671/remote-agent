@@ -58,31 +58,6 @@ import io.github.lewin671.remoteagent.core.proto.SessionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.proto.PlanChoice
 
-/** Fold state per dock fold key for this run. */
-object DockFolds {
-    private val chosen = mutableStateMapOf<String, Boolean>()
-    private val cameWhileDrafting = HashMap<String, Boolean>()
-
-    fun isOpen(key: String, drafting: () -> Boolean = { false }): Boolean {
-        chosen[key]?.let { return it }
-        return !cameWhileDrafting.getOrPut(key, drafting)
-    }
-
-    fun set(key: String, open: Boolean) {
-        chosen[key] = open
-    }
-
-    fun clear() {
-        chosen.clear()
-        cameWhileDrafting.clear()
-    }
-}
-
-private fun hasDraft(remote: io.github.lewin671.remoteagent.core.Remote, sid: String): Boolean {
-    val draft = remote.currentSessionView(sid)?.composer?.takeIf { it.hasDraft() }?.draft ?: return false
-    return draft.text.isNotBlank() || draft.itemsCount > 0 || draft.hasPendingPicks
-}
-
 val LocalDockMax = androidx.compose.runtime.compositionLocalOf { 240.dp }
 
 val ChatMax = 720.dp
@@ -222,7 +197,7 @@ private fun PendingCoreDock(
     val copy = uiText()
     val remote = LocalRemote.current
     val foldKey = dock.foldKey
-    val open = DockFolds.isOpen(foldKey) { hasDraft(remote, sid) }
+    val open = !dock.folded
     DisposableEffect(open) {
         onOpenChange(open)
         onDispose { onOpenChange(false) }
@@ -244,13 +219,13 @@ private fun PendingCoreDock(
             keyboard?.hide()
             focus.clearFocus()
         }
-        DockFolds.set(foldKey, !open)
+        remote.setSessionDockFold(sid, foldKey, open)
     }
     AnimatedContent(open, transitionSpec = { dockSwap() }, label = "dock-fold") { isOpen ->
         DockShell {
             if (!isOpen) DockLine(label, rest, toggle)
             else DarkCard(float = true) {
-                DarkCardHead(label, rest, trailing = {
+                DarkCardHead(label, rest, hot = dock.urgent, trailing = {
                     headExtra?.invoke()
                     CardLink(copy(UiMessages.markdownCollapse()), toggle, up = true)
                 })
@@ -261,7 +236,7 @@ private fun PendingCoreDock(
                             .onGloballyPositioned { onScrollMeasured() }
                             .verticalScroll(scrollState),
                     ) {
-                        body { DockFolds.set(foldKey, false) }
+                        body { remote.setSessionDockFold(sid, foldKey, true) }
                     }
                     Column { actions() }
                 }

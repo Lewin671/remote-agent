@@ -361,6 +361,8 @@ message SessionDockView {
   SessionResolutionNoticeView external_resolution = 15;
   bool locked = 16;
   string fold_key = 17;
+  bool urgent = 18;
+  bool folded = 19;
 
   oneof detail {
     SessionApprovalDockView approval = 20;
@@ -1189,5 +1191,12 @@ message SessionRetryCommandAction {
 message SetVisibleSessionAction {
   string session_id = 1;
   string owner_id = 2;
+}
+
+// SessionSetDockFoldAction explicitly collapses or expands a docked pending item.
+message SessionSetDockFoldAction {
+  string session_id = 1;
+  string fold_key = 2;
+  bool folded = 3;
 }
 

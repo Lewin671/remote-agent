@@ -648,6 +648,58 @@ public  final class SessionDockView extends
 
   }
 
+  public static final int URGENT_FIELD_NUMBER = 18;
+  private boolean urgent_;
+  /**
+   * <code>bool urgent = 18 [json_name = "urgent"];</code>
+   * @return The urgent.
+   */
+  @java.lang.Override
+  public boolean getUrgent() {
+    return urgent_;
+  }
+  /**
+   * <code>bool urgent = 18 [json_name = "urgent"];</code>
+   * @param value The urgent to set.
+   */
+  private void setUrgent(boolean value) {
+    
+    urgent_ = value;
+  }
+  /**
+   * <code>bool urgent = 18 [json_name = "urgent"];</code>
+   */
+  private void clearUrgent() {
+
+    urgent_ = false;
+  }
+
+  public static final int FOLDED_FIELD_NUMBER = 19;
+  private boolean folded_;
+  /**
+   * <code>bool folded = 19 [json_name = "folded"];</code>
+   * @return The folded.
+   */
+  @java.lang.Override
+  public boolean getFolded() {
+    return folded_;
+  }
+  /**
+   * <code>bool folded = 19 [json_name = "folded"];</code>
+   * @param value The folded to set.
+   */
+  private void setFolded(boolean value) {
+    
+    folded_ = value;
+  }
+  /**
+   * <code>bool folded = 19 [json_name = "folded"];</code>
+   */
+  private void clearFolded() {
+
+    folded_ = false;
+  }
+
   public static final int APPROVAL_FIELD_NUMBER = 20;
   /**
    * <code>.remoteagent.core.v1.SessionApprovalDockView approval = 20 [json_name = "approval"];</code>
@@ -1560,6 +1612,62 @@ public  final class SessionDockView extends
     }
 
     /**
+     * <code>bool urgent = 18 [json_name = "urgent"];</code>
+     * @return The urgent.
+     */
+    @java.lang.Override
+    public boolean getUrgent() {
+      return instance.getUrgent();
+    }
+    /**
+     * <code>bool urgent = 18 [json_name = "urgent"];</code>
+     * @param value The urgent to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUrgent(boolean value) {
+      copyOnWrite();
+      instance.setUrgent(value);
+      return this;
+    }
+    /**
+     * <code>bool urgent = 18 [json_name = "urgent"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUrgent() {
+      copyOnWrite();
+      instance.clearUrgent();
+      return this;
+    }
+
+    /**
+     * <code>bool folded = 19 [json_name = "folded"];</code>
+     * @return The folded.
+     */
+    @java.lang.Override
+    public boolean getFolded() {
+      return instance.getFolded();
+    }
+    /**
+     * <code>bool folded = 19 [json_name = "folded"];</code>
+     * @param value The folded to set.
+     * @return This builder for chaining.
+     */
+    public Builder setFolded(boolean value) {
+      copyOnWrite();
+      instance.setFolded(value);
+      return this;
+    }
+    /**
+     * <code>bool folded = 19 [json_name = "folded"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearFolded() {
+      copyOnWrite();
+      instance.clearFolded();
+      return this;
+    }
+
+    /**
      * <code>.remoteagent.core.v1.SessionApprovalDockView approval = 20 [json_name = "approval"];</code>
      */
     @java.lang.Override
@@ -1785,16 +1893,19 @@ public  final class SessionDockView extends
             "externalResolution_",
             "locked_",
             "foldKey_",
+            "urgent_",
+            "folded_",
             io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView.class,
             io.github.lewin671.remoteagent.core.proto.SessionQuestionDockView.class,
             io.github.lewin671.remoteagent.core.proto.SessionPlanDockView.class,
             io.github.lewin671.remoteagent.core.proto.SessionTerminalPopupDockView.class,
           };
           java.lang.String info =
-              "\u0000\u0013\u0001\u0001\u0001\u0017\u0013\u0000\u0000\u0000\u0001\u0007\u0002\f" +
+              "\u0000\u0015\u0001\u0001\u0001\u0017\u0015\u0000\u0000\u0000\u0001\u0007\u0002\f" +
               "\u0003\u0208\u0004\u0003\u0005\u0004\u0006\u1009\u0000\u0007\u1009\u0001\b\u1009" +
               "\u0002\n\u0002\f\u1009\u0003\r\u0007\u000e\u1009\u0004\u000f\u1009\u0005\u0010\u0007" +
-              "\u0011\u0208\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017<\u0000";
+              "\u0011\u0208\u0012\u0007\u0013\u0007\u0014<\u0000\u0015<\u0000\u0016<\u0000\u0017" +
+              "<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

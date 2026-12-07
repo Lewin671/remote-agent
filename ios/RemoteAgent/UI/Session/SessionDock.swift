@@ -506,34 +506,31 @@ struct ApprovalDock: View {
                     .padding(.horizontal, DS.Space.m).padding(.bottom, 8)
                     .transition(Motion.roomy())
             } else {
-                Ticking(every: 15) { now in
-                    let urgent = dock.deadlineMs > 0 && dock.deadlineMs - now < 60_000
-                    let timeText = dock.hasTimeLeftPlain ? dock.timeLeftPlain.rendered() : ""
-                    let openTitle = approval.commandPreview.isEmpty ? approval.toolName : approval.commandPreview
-                    PendingDock(
-                        label: dock.title.rendered(),
-                        brief: dock.summary.rendered(),
-                        openTitle: openTitle.isEmpty ? nil : openTitle,
-                        more: Int(dock.moreCount),
-                        note: DockNote(text: timeText, urgent: urgent),
-                        open: $open,
-                        onOpen: onOpen,
-                        scrollResetID: resetKey,
-                        scrollToBottomToken: scrollToBottomToken,
-                        onScrollStateChange: (dock.isSkeleton || !open) ? nil : { state in
-                            scrollTracker.record(state, approvalID: approval.approvalID, isSkeleton: dock.isSkeleton, isOpen: open)
-                        }
-                    ) {
-                        ApprovalContent(approval: approval, isSkeleton: dock.isSkeleton, denying: target.denyingOpen)
-                    } actions: {
-                        if !dock.isSkeleton {
-                            ApprovalDecision(
-                                target: target,
-                                measured: gate.measured,
-                                scrollToBottomNeeded: gate.scrollToBottomNeeded,
-                                onScrollToBottom: { scrollToBottomToken += 1 }
-                            )
-                        }
+                let timeText = dock.hasTimeLeftPlain ? dock.timeLeftPlain.rendered() : ""
+                let openTitle = approval.commandPreview.isEmpty ? approval.toolName : approval.commandPreview
+                PendingDock(
+                    label: dock.title.rendered(),
+                    brief: dock.summary.rendered(),
+                    openTitle: openTitle.isEmpty ? nil : openTitle,
+                    more: Int(dock.moreCount),
+                    note: DockNote(text: timeText, urgent: dock.urgent),
+                    open: $open,
+                    onOpen: onOpen,
+                    scrollResetID: resetKey,
+                    scrollToBottomToken: scrollToBottomToken,
+                    onScrollStateChange: (dock.isSkeleton || !open) ? nil : { state in
+                        scrollTracker.record(state, approvalID: approval.approvalID, isSkeleton: dock.isSkeleton, isOpen: open)
+                    }
+                ) {
+                    ApprovalContent(approval: approval, isSkeleton: dock.isSkeleton, denying: target.denyingOpen)
+                } actions: {
+                    if !dock.isSkeleton {
+                        ApprovalDecision(
+                            target: target,
+                            measured: gate.measured,
+                            scrollToBottomNeeded: gate.scrollToBottomNeeded,
+                            onScrollToBottom: { scrollToBottomToken += 1 }
+                        )
                     }
                 }
                 .transition(Motion.roomy())

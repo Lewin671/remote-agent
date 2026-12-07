@@ -456,7 +456,6 @@ class V63UiInteractionsTest {
 
     @Test
     fun approvalDockShowsAllLinesOfShortMultilineCommandAndGatesOverflow() {
-        DockFolds.clear()
         val sixShortLines = "echo line1\necho line2\necho line3\necho line4\necho line5\nrm -rf /tmp/danger"
         assertTrue(sixShortLines.length <= 240)
         val vm = SessionViewModel.newBuilder()
@@ -506,7 +505,6 @@ class V63UiInteractionsTest {
 
     @Test
     fun approvalDockAllowsShortCommandWithoutScrollGate() {
-        DockFolds.clear()
         val vm = SessionViewModel.newBuilder()
             .setSessionId("s-short-ok")
             .setDock(

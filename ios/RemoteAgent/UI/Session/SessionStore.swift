@@ -23,23 +23,6 @@ final class SessionStore {
     func setReason(_ approvalId: String, _ text: String) {
         if reasons[approvalId] ?? "" != text { reasons[approvalId] = text.isEmpty ? nil : text }
     }
-
-    // MARK: The dock
-
-    private var dockChosen: [String: Bool] = [:]
-    @ObservationIgnored private var dockCameWhileDrafting: [String: Bool] = [:]
-
-    func dockOpen(_ key: String, drafting: () -> Bool) -> Bool {
-        if let chosen = dockChosen[key] { return chosen }
-        if let came = dockCameWhileDrafting[key] { return !came }
-        let came = drafting()
-        dockCameWhileDrafting[key] = came
-        return !came
-    }
-
-    func setDockOpen(_ key: String, _ open: Bool) {
-        dockChosen[key] = open
-    }
 }
 
 extension AccountContext {

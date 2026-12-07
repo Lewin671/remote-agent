@@ -86,7 +86,6 @@ class V58WideGallery {
 
     @After fun close() {
         remote.close()
-        DockFolds.clear()
         HomeScopes.clear(InstrumentationRegistry.getInstrumentation().targetContext)
     }
 

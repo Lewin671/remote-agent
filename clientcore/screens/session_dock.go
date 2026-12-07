@@ -2,6 +2,7 @@ package screens
 
 import (
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/lists"
@@ -90,7 +91,9 @@ func buildSessionDock(
 		out.FoldKey = sid + "|approval|" + pa.ApprovalId
 		deadlineExpired := deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && st.Cal.NowMs >= deadlineMs
 		if deadlineMs > 0 && st != nil && st.Cal.NowMs > 0 && deadlineMs > st.Cal.NowMs {
-			if remSec := (deadlineMs - st.Cal.NowMs + 999) / 1000; remSec >= 60 {
+			remMs := deadlineMs - st.Cal.NowMs
+			out.Urgent = remMs < 60_000
+			if remSec := (remMs + 999) / 1000; remSec >= 60 {
 				out.TimeLeftPlain = text.Msg(text.KeyHomeIosApprovalRemaining, text.Int("count", lists.MinutesLeft(deadlineMs, st.Cal.NowMs)))
 			} else {
 				out.TimeLeftPlain = text.Msg(text.KeyApprovalSecondsLeft, text.Int("count", remSec))
@@ -135,6 +138,7 @@ func buildSessionDock(
 				DenySubmitDisabled:    denySubmitDisabled(baseLocked, out.Command),
 			},
 		}
+		applyDockFold(out, st, ui, sid)
 		return out
 	}
 
@@ -251,6 +255,7 @@ func buildSessionDock(
 				SelectedOptionNums: selected,
 			},
 		}
+		applyDockFold(out, st, ui, sid)
 		return out
 	}
 
@@ -303,6 +308,7 @@ func buildSessionDock(
 				PlainPreview: lists.PlainMultiline(p.Plan.Text),
 			},
 		}
+		applyDockFold(out, st, ui, sid)
 		return out
 	}
 
@@ -346,10 +352,84 @@ func buildSessionDock(
 				IsTrustFolder: isTrustFolder,
 			},
 		}
+		applyDockFold(out, st, ui, sid)
 		return out
 	}
 
 	return out
+}
+
+// SessionHasDraftContent reports whether sid currently has unsaved text, attachments, or pending picks.
+func SessionHasDraftContent(st *State, sid string) bool {
+	if st == nil || st.DraftViewFn == nil || sid == "" {
+		return false
+	}
+	d := st.DraftViewFn(&corev1.DraftScope{
+		Kind: corev1.DraftScopeKind_DRAFT_SCOPE_KIND_SESSION,
+		Id:   sid,
+	})
+	return d != nil && (strings.TrimSpace(d.Text) != "" || len(d.Items) > 0 || d.HasPendingPicks)
+}
+
+func applyDockFold(out *corev1.SessionDockView, st *State, ui *SessionUIState, sid string) {
+	if out == nil || !out.HasItem || out.FoldKey == "" {
+		return
+	}
+	if ui != nil {
+		if chosen, ok := ui.DockChosen[out.FoldKey]; ok {
+			out.Folded = chosen
+			return
+		}
+		if arrived, ok := ui.DockFoldedOnArrival[out.FoldKey]; ok {
+			out.Folded = arrived
+			return
+		}
+	}
+	drafting := SessionHasDraftContent(st, sid)
+	if ui != nil {
+		if ui.DockFoldedOnArrival == nil {
+			ui.DockFoldedOnArrival = make(map[string]bool)
+		}
+		ui.DockFoldedOnArrival[out.FoldKey] = drafting
+	}
+	out.Folded = drafting
+}
+
+// SessionDockFoldKey computes the active dock fold_key for sid without building the full view.
+func SessionDockFoldKey(sid string, in world.SessionSnapshot, st *State) string {
+	if !in.Found || in.Projection == nil {
+		return ""
+	}
+	p := in.Projection
+	switch {
+	case len(p.Approvals) > 0:
+		return sid + "|approval|" + p.Approvals[0].ApprovalId
+	case len(p.Questions) > 0:
+		return sid + "|question|" + p.Questions[0].QuestionId
+	case p.Plan != nil:
+		return sid + "|plan|" + fnv64aHex(p.Plan.Text)
+	}
+	ls := findListSession(st, sid, in.Session)
+	meta := in.Checkpoint.GetSession()
+	if ls != nil && ls.Info != nil {
+		meta = ls.Info
+	}
+	if (meta == nil || meta.Status != v1.SessionStatus_SESSION_STATUS_BLOCKED) && (ls == nil || !ls.Pending.HasPopup) {
+		return ""
+	}
+	detail := meta.GetStatusDetail()
+	if detail == "" && ls != nil {
+		detail = ls.Pending.PopupPreview
+	}
+	itemID := detail
+	if itemID == "" {
+		itemID = "terminal-popup"
+	}
+	key := sid + "|popup|" + itemID
+	if sessionEffectiveAgent(ls, in.Session) == v1.Agent_AGENT_CLAUDE && detail == "trust folder" {
+		key += "|trust"
+	}
+	return key
 }
 
 func dockCommandState(

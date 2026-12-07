@@ -329,5 +329,16 @@ public interface SessionEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction getSetVisibleSession();
 
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   * @return Whether the sessionSetDockFold field is set.
+   */
+  boolean hasSessionSetDockFold();
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   * @return The sessionSetDockFold.
+   */
+  io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction getSessionSetDockFold();
+
   public io.github.lewin671.remoteagent.core.proto.SessionEvent.EventCase getEventCase();
 }

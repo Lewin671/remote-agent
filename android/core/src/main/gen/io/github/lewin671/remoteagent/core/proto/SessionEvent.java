@@ -48,6 +48,7 @@ public  final class SessionEvent extends
     SESSION_SET_MODEL(27),
     SESSION_RETRY_COMMAND(28),
     SET_VISIBLE_SESSION(29),
+    SESSION_SET_DOCK_FOLD(30),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -92,6 +93,7 @@ public  final class SessionEvent extends
         case 27: return SESSION_SET_MODEL;
         case 28: return SESSION_RETRY_COMMAND;
         case 29: return SET_VISIBLE_SESSION;
+        case 30: return SESSION_SET_DOCK_FOLD;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1621,6 +1623,58 @@ public  final class SessionEvent extends
     }
   }
 
+  public static final int SESSION_SET_DOCK_FOLD_FIELD_NUMBER = 30;
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSessionSetDockFold() {
+    return eventCase_ == 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction getSessionSetDockFold() {
+    if (eventCase_ == 30) {
+       return (io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSessionSetDockFold(io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeSessionSetDockFold(io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 30 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction.newBuilder((io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 30;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+   */
+  private void clearSessionSetDockFold() {
+    if (eventCase_ == 30) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SessionEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3122,6 +3176,54 @@ public  final class SessionEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSessionSetDockFold() {
+      return instance.hasSessionSetDockFold();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction getSessionSetDockFold() {
+      return instance.getSessionSetDockFold();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+     */
+    public Builder setSessionSetDockFold(io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction value) {
+      copyOnWrite();
+      instance.setSessionSetDockFold(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+     */
+    public Builder setSessionSetDockFold(
+        io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSessionSetDockFold(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+     */
+    public Builder mergeSessionSetDockFold(io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction value) {
+      copyOnWrite();
+      instance.mergeSessionSetDockFold(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SessionSetDockFoldAction session_set_dock_fold = 30 [json_name = "sessionSetDockFold"];</code>
+     */
+    public Builder clearSessionSetDockFold() {
+      copyOnWrite();
+      instance.clearSessionSetDockFold();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SessionEvent)
   }
   @java.lang.Override
@@ -3169,14 +3271,15 @@ public  final class SessionEvent extends
             io.github.lewin671.remoteagent.core.proto.SessionSetModelAction.class,
             io.github.lewin671.remoteagent.core.proto.SessionRetryCommandAction.class,
             io.github.lewin671.remoteagent.core.proto.SetVisibleSessionAction.class,
+            io.github.lewin671.remoteagent.core.proto.SessionSetDockFoldAction.class,
           };
           java.lang.String info =
-              "\u0000\u001d\u0001\u0000\u0001\u001d\u001d\u0000\u0000\u0000\u0001<\u0000\u0002<" +
+              "\u0000\u001e\u0001\u0000\u0001\u001e\u001e\u0000\u0000\u0000\u0001<\u0000\u0002<" +
               "\u0000\u0003<\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000" +
               "\t<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010" +
               "<\u0000\u0011<\u0000\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0016<\u0000" +
               "\u0017<\u0000\u0018<\u0000\u0019<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d" +
-              "<\u0000";
+              "<\u0000\u001e<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

@@ -4,7 +4,7 @@ import * as i18n from "../i18n";
 // shell. Only the first item is docked, open or folded to one dark line;
 // what has no room opens as a page, and the buttons stay in view.
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { renderText } from "../core/text";
 import {
   SessionDockKind,
@@ -151,6 +151,7 @@ function ApprovalDock({
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
         timeText={timeText}
+        hot={dock.urgent}
         locked={dock.locked}
         denySubmitDisabled={approval.denySubmitDisabled}
         command={cmd}
@@ -163,7 +164,17 @@ function ApprovalDock({
         onResolve={(allow, why, always) => onResolveApproval(approval.approvalId, allow, always, why)}
         onRetry={slotKey && onRetryCommand ? () => onRetryCommand(slotKey) : undefined}
         onAbandon={slotKey ? () => onAbandonCommand(slotKey) : undefined}
-        head={<OpenHead frame={frame} label={title} meta={metaOf(frame.more > 0 && i18n.t("dock.more", { count: frame.more }), timeText)} busy={!!cmd?.busy} />}
+        head={
+          <OpenHead
+            frame={frame}
+            label={title}
+            meta={metaOf(
+              frame.more > 0 && i18n.t("dock.more", { count: frame.more }),
+              timeText && (dock.urgent ? <span className="hot">{timeText}</span> : timeText),
+            )}
+            busy={!!cmd?.busy}
+          />
+        }
       />
     </div>
   );
@@ -501,11 +512,8 @@ export function dockContentMax(room: number, height: number): number | undefined
 
 export interface DockProps {
   dock?: SessionDockView;
-  drafting?: boolean;
   room?: number;
   height?: number;
-  seenKeys?: Set<string>;
-  closedKeys?: Set<string>;
   reason?: string;
   onReasonChange?: (approvalId: string, v: string) => void;
   onExpand?: () => void;
@@ -516,6 +524,7 @@ export interface DockProps {
   onQuestion?: () => void;
   onTerminal: () => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onSetDockFold?: (foldKey: string, folded: boolean) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void;
@@ -526,11 +535,8 @@ export interface DockProps {
 
 export function Dock({
   dock,
-  drafting = false,
   room = Infinity,
   height = 0,
-  seenKeys,
-  closedKeys,
   reason,
   onReasonChange,
   onExpand,
@@ -541,6 +547,7 @@ export function Dock({
   onQuestion,
   onTerminal,
   onEditApprovalDeny,
+  onSetDockFold,
   onResolveApproval,
   onToggleQuestionOption,
   onAnswerQuestion,
@@ -548,17 +555,9 @@ export function Dock({
   onRetryCommand,
   onAbandonCommand,
 }: DockProps) {
-  const [, redraw] = useState(0);
-  const localSeen = useRef<Set<string>>(new Set());
-  const localClosed = useRef<Set<string>>(new Set());
-
   const hasDock = !!dock?.hasItem;
   const key = hasDock ? dock!.foldKey : "";
-  if (hasDock && !((seenKeys ?? localSeen.current).has(key))) {
-    (seenKeys ?? localSeen.current).add(key);
-    if (drafting) (closedKeys ?? localClosed.current).add(key);
-  }
-  const open = hasDock && !((closedKeys ?? localClosed.current).has(key));
+  const open = hasDock && !dock!.folded;
   const activeApproval = hasDock && dock!.kind === SessionDockKind.APPROVAL && dock!.detail.case === "approval" ? dock!.detail.value : undefined;
   const reasoning = !!activeApproval && activeApproval.denyingOpen;
   const shown = open && (reasoning || room >= DOCK_MIN_ROOM);
@@ -584,8 +583,6 @@ export function Dock({
     return () => onOpenChange?.(false);
   }, [shown, onOpenChange]);
 
-  const closed = closedKeys ?? localClosed.current;
-
   if (!hasDock) {
     return noticeBanner ? <DockBox style={style}>{noticeBanner}</DockBox> : null;
   }
@@ -601,13 +598,12 @@ export function Dock({
     open: shown,
     more: dock.moreCount,
     onToggle: () => {
-      if (shown) closed.add(key);
+      if (shown) onSetDockFold?.(key, true);
       else if (room < DOCK_MIN_ROOM) return openAsPage();
       else {
-        closed.delete(key);
+        onSetDockFold?.(key, false);
         onExpand?.();
       }
-      redraw((n) => n + 1);
     },
   };
 
@@ -787,6 +783,7 @@ export function ApprovalPage({
         alwaysLabel={renderText(approval.alwaysLabel)}
         denyReasonPlaceholder={renderText(approval.denyReasonPlaceholder)}
         timeText={timeText}
+        hot={dock.urgent}
         locked={dock.locked}
         denySubmitDisabled={approval.denySubmitDisabled}
         command={dock.command}

@@ -247,13 +247,14 @@ class LayoutTest {
         .setCommand((1..lines).joinToString("\n") { "echo step-$it" }).setDescription("说明文字".repeat(30)).build()
 
     @Test fun aWaitingItemOpensWithOneHeadLineAndFoldsByItsId() {
-        DockFolds.clear()
         val a = approval(40)
-        val vm = sessionFixtureVm(
-            "s",
-            session(),
-            events = listOf(Event.newBuilder().setSeq(1).setApprovalRequested(a).build()),
-            live = LiveSnapshot.newBuilder().setSession(session().info).addActions(Event.newBuilder().setSeq(1).setApprovalRequested(a)).build(),
+        var vm by mutableStateOf(
+            sessionFixtureVm(
+                "s",
+                session(),
+                events = listOf(Event.newBuilder().setSeq(1).setApprovalRequested(a).build()),
+                live = LiveSnapshot.newBuilder().setSession(session().info).addActions(Event.newBuilder().setSeq(1).setApprovalRequested(a)).build(),
+            ),
         )
         ui.setContent {
             val base = LocalDensity.current
@@ -275,15 +276,12 @@ class LayoutTest {
         assertTrue("command before description", command.y < description.y)
         // The body scrolls inside about 60%; the last line of the command is reachable.
         ui.onNodeWithText("说明文字", substring = true).performScrollTo().assertIsDisplayed()
-        ui.onNodeWithText("收起", substring = true).performClick()
+        vm = vm.toBuilder().setDock(vm.dock.toBuilder().setFolded(true)).build()
         ui.onNodeWithText("处理", substring = true).assertIsDisplayed()
         ui.onNodeWithText("允许").assertDoesNotExist()
-        ui.runOnIdle { assertTrue(!DockFolds.isOpen("s", "${vm.dock.kind.name}:${vm.dock.itemId}")) }
-        DockFolds.clear()
     }
 
     @Test fun aPlanOpensItsPageFromItsHeadLine() {
-        DockFolds.clear()
         var full = 0
         val markdown = "# 计划：在 run-P 目录创建 5 个 beta 前缀文件\n\n## Context\n\n用户要求用前缀 beta 创建 5 个文本文件。\n\n## 步骤\n\n" +
             (1..30).joinToString("\n") { "${it}. 第 $it 步" }
@@ -319,7 +317,6 @@ class LayoutTest {
         ui.runOnIdle { assertEquals(1, full) }
         // Still open: the link went to the page, it did not fold the dock.
         ui.onNodeWithText("收起", substring = true).assertIsDisplayed()
-        DockFolds.clear()
     }
 
     /** The home's dark card for [a], online with the computer there unless [unlinked]. */

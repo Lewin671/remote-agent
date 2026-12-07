@@ -457,6 +457,7 @@ message SessionEvent {
     SessionSetModelAction session_set_model = 27;
     SessionRetryCommandAction session_retry_command = 28;
     SetVisibleSessionAction set_visible_session = 29;
+    SessionSetDockFoldAction session_set_dock_fold = 30;
   }
 }
 

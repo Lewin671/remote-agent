@@ -630,14 +630,14 @@ struct ChatPane: View {
                 }
                 if let dock, dock.hasItem_p {
                     let hide = { typing = false }
-                    let store = context.sessionStore
                     let key = dock.foldKey
-                    let draftingNow = composer.draft.hasUnsavedContent_p
                     let openBinding = Binding(
-                        get: {
-                            store.dockOpen(key) { draftingNow } && !SessionDebug.shows("fold")
-                        },
-                        set: { store.setDockOpen(key, $0) }
+                        get: { !dock.folded && !SessionDebug.shows("fold") },
+                        set: { next in
+                            let host = context.coreHost
+                            let sid = sessionID
+                            Task { await host.setSessionDockFold(sessionID: sid, foldKey: key, folded: !next) }
+                        }
                     )
                     Group {
                         switch dock.kind {

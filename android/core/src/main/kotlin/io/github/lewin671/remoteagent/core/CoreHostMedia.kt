@@ -373,6 +373,15 @@ sealed interface CoreHostMediaOps {
         ))
     }
 
+    fun setSessionDockFold(sessionId: String, foldKey: String, folded: Boolean) = host.send {
+        setSession(SessionEvent.newBuilder().setSessionSetDockFold(
+            SessionSetDockFoldAction.newBuilder()
+                .setSessionId(sessionId)
+                .setFoldKey(foldKey)
+                .setFolded(folded),
+        ))
+    }
+
     fun resolveApproval(
         sessionId: String,
         approvalId: String,

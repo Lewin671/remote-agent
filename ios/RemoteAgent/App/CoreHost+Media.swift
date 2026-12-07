@@ -317,6 +317,16 @@ extension CoreHost {
         }
     }
 
+    func setSessionDockFold(sessionID: String, foldKey: String, folded: Bool) async {
+        await dispatch {
+            $0.session.sessionSetDockFold = .with {
+                $0.sessionID = sessionID
+                $0.foldKey = foldKey
+                $0.folded = folded
+            }
+        }
+    }
+
     func resolveApproval(sessionID: String, approvalID: String, allow: Bool, always: Bool = false, denyReason: String = "") async {
         await dispatch {
             $0.session.sessionResolveApproval = .with {

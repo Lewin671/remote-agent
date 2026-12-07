@@ -16,13 +16,12 @@ struct ApprovalScreen: View {
         let dock = vm?.dock
         let matchingDock = dock.flatMap { $0.hasItem_p && $0.kind == .approval && $0.approval.approvalID == approval ? $0 : nil }
         let titleText = header.flatMap { $0.found ? $0.title.rendered() : nil } ?? L10n.approvalDetails()
-        Ticking { now in
-            let urgent = (matchingDock?.deadlineMs ?? 0) > 0 && (matchingDock?.deadlineMs ?? 0) - now < 60_000
-            let leftText = matchingDock.flatMap { $0.hasTimeLeftPlain ? $0.timeLeftPlain.rendered() : nil } ?? ""
-            let subtitle = header?.found == true
-                ? titleText + (leftText.isEmpty ? "" : " · \(leftText)")
-                : nil
-            Page {
+        let urgent = matchingDock?.urgent == true
+        let leftText = matchingDock.flatMap { $0.hasTimeLeftPlain ? $0.timeLeftPlain.rendered() : nil } ?? ""
+        let subtitle = header?.found == true
+            ? titleText + (leftText.isEmpty ? "" : " · \(leftText)")
+            : nil
+        Page {
                 VStack(spacing: 0) {
                     ConnectionBar()
                     if let dock = matchingDock {
@@ -71,7 +70,6 @@ struct ApprovalScreen: View {
                 subtitle: subtitle,
                 subtitleColor: urgent ? DS.orangeInk : nil
             )
-        }
         .followCoreSession(session)
         .sessionSamples(session)
     }

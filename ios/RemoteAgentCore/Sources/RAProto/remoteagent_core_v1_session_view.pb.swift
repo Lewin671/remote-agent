@@ -2624,6 +2624,16 @@ public struct PBSessionDockView: @unchecked Sendable {
     set {_uniqueStorage()._foldKey = newValue}
   }
 
+  public var urgent: Bool {
+    get {return _storage._urgent}
+    set {_uniqueStorage()._urgent = newValue}
+  }
+
+  public var folded: Bool {
+    get {return _storage._folded}
+    set {_uniqueStorage()._folded = newValue}
+  }
+
   public var detail: OneOf_Detail? {
     get {return _storage._detail}
     set {_uniqueStorage()._detail = newValue}
@@ -5432,6 +5442,23 @@ public struct PBSetVisibleSessionAction: Sendable {
   public init() {}
 }
 
+/// SessionSetDockFoldAction explicitly collapses or expands a docked pending item.
+public struct PBSessionSetDockFoldAction: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var sessionID: String = String()
+
+  public var foldKey: String = String()
+
+  public var folded: Bool = false
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate let _protobuf_package = "remoteagent.core.v1"
@@ -7661,7 +7688,7 @@ extension PBSessionResolutionNoticeView: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SessionDockView"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_item\0\u{1}kind\0\u{3}item_id\0\u{3}observed_seq\0\u{3}more_count\0\u{1}title\0\u{1}summary\0\u{1}meta\0\u{4}\u{2}deadline_ms\0\u{2}\u{2}command\0\u{3}is_skeleton\0\u{3}time_left_plain\0\u{3}external_resolution\0\u{1}locked\0\u{3}fold_key\0\u{2}\u{3}approval\0\u{1}question\0\u{1}plan\0\u{3}terminal_popup\0\u{b}time_left\0\u{b}waiting_confirmation\0\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}has_item\0\u{1}kind\0\u{3}item_id\0\u{3}observed_seq\0\u{3}more_count\0\u{1}title\0\u{1}summary\0\u{1}meta\0\u{4}\u{2}deadline_ms\0\u{2}\u{2}command\0\u{3}is_skeleton\0\u{3}time_left_plain\0\u{3}external_resolution\0\u{1}locked\0\u{3}fold_key\0\u{1}urgent\0\u{1}folded\0\u{1}approval\0\u{1}question\0\u{1}plan\0\u{3}terminal_popup\0\u{b}time_left\0\u{b}waiting_confirmation\0\u{c}\u{9}\u{1}\u{c}\u{b}\u{1}")
 
   fileprivate class _StorageClass {
     var _hasItem_p: Bool = false
@@ -7679,6 +7706,8 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
     var _externalResolution: PBSessionResolutionNoticeView? = nil
     var _locked: Bool = false
     var _foldKey: String = String()
+    var _urgent: Bool = false
+    var _folded: Bool = false
     var _detail: PBSessionDockView.OneOf_Detail?
 
       // This property is used as the initial default value for new instances of the type.
@@ -7705,6 +7734,8 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       _externalResolution = source._externalResolution
       _locked = source._locked
       _foldKey = source._foldKey
+      _urgent = source._urgent
+      _folded = source._folded
       _detail = source._detail
     }
   }
@@ -7739,6 +7770,8 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         case 15: try { try decoder.decodeSingularMessageField(value: &_storage._externalResolution) }()
         case 16: try { try decoder.decodeSingularBoolField(value: &_storage._locked) }()
         case 17: try { try decoder.decodeSingularStringField(value: &_storage._foldKey) }()
+        case 18: try { try decoder.decodeSingularBoolField(value: &_storage._urgent) }()
+        case 19: try { try decoder.decodeSingularBoolField(value: &_storage._folded) }()
         case 20: try {
           var v: PBSessionApprovalDockView?
           var hadOneofValue = false
@@ -7848,6 +7881,12 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
       if !_storage._foldKey.isEmpty {
         try visitor.visitSingularStringField(value: _storage._foldKey, fieldNumber: 17)
       }
+      if _storage._urgent != false {
+        try visitor.visitSingularBoolField(value: _storage._urgent, fieldNumber: 18)
+      }
+      if _storage._folded != false {
+        try visitor.visitSingularBoolField(value: _storage._folded, fieldNumber: 19)
+      }
       switch _storage._detail {
       case .approval?: try {
         guard case .approval(let v)? = _storage._detail else { preconditionFailure() }
@@ -7891,6 +7930,8 @@ extension PBSessionDockView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplem
         if _storage._externalResolution != rhs_storage._externalResolution {return false}
         if _storage._locked != rhs_storage._locked {return false}
         if _storage._foldKey != rhs_storage._foldKey {return false}
+        if _storage._urgent != rhs_storage._urgent {return false}
+        if _storage._folded != rhs_storage._folded {return false}
         if _storage._detail != rhs_storage._detail {return false}
         return true
       }
@@ -12959,6 +13000,46 @@ extension PBSetVisibleSessionAction: SwiftProtobuf.Message, SwiftProtobuf._Messa
   public static func ==(lhs: PBSetVisibleSessionAction, rhs: PBSetVisibleSessionAction) -> Bool {
     if lhs.sessionID != rhs.sessionID {return false}
     if lhs.ownerID != rhs.ownerID {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBSessionSetDockFoldAction: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SessionSetDockFoldAction"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}session_id\0\u{3}fold_key\0\u{1}folded\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.foldKey) }()
+      case 3: try { try decoder.decodeSingularBoolField(value: &self.folded) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 1)
+    }
+    if !self.foldKey.isEmpty {
+      try visitor.visitSingularStringField(value: self.foldKey, fieldNumber: 2)
+    }
+    if self.folded != false {
+      try visitor.visitSingularBoolField(value: self.folded, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBSessionSetDockFoldAction, rhs: PBSessionSetDockFoldAction) -> Bool {
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.foldKey != rhs.foldKey {return false}
+    if lhs.folded != rhs.folded {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

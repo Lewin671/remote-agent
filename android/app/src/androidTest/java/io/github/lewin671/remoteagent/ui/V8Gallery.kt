@@ -98,7 +98,6 @@ class V8Gallery {
 
     @After fun close() {
         remote.close()
-        DockFolds.clear()
         // The terminal shot picks the terminal view, which every later session would open in.
         InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("session-view", 0).edit().clear().commit()
     }

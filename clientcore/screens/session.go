@@ -162,6 +162,9 @@ type SessionUIState struct {
 	SteerVisibleAfterMs                  map[string]int64
 	SteerGraceNextTargetMs               int64
 	ApprovalDeadlineTargetMs             int64
+	ApprovalUrgentTargetMs               int64
+	DockChosen                           map[string]bool
+	DockFoldedOnArrival                  map[string]bool
 	Undo                                 *SessionUndoBatch
 	QuestionIndexByID                    map[string]int32
 	PendingStartPrompt                   *PendingStartPrompt
@@ -226,6 +229,8 @@ func NewSessionUIState() *SessionUIState {
 		LastApprovalSeq:        make(map[string]uint64),
 		LastQuestionSeq:        make(map[string]uint64),
 		SharedFiles:            make(map[string]*sharedfiles.LocalState),
+		DockChosen:             make(map[string]bool),
+		DockFoldedOnArrival:    make(map[string]bool),
 	}
 }
 

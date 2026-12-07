@@ -45,7 +45,6 @@ type OutboxMap = Map<string, readonly OutboxAttachmentSummary[]>;
 interface RetainedReason { id: string; reason: string; }
 type CardProps = React.HTMLAttributes<HTMLDivElement>;
 interface ComposerRefHolder { ref: RefObject<HTMLTextAreaElement | null>; }
-type StringSet = Set<string>;
 
 interface SessionChatColumnProps {
   vm: SessionViewModel;
@@ -67,8 +66,6 @@ interface SessionChatColumnProps {
   composerKey: number;
   approvalReason?: string;
   toast: string;
-  dockSeen: StringSet;
-  dockClosed: StringSet;
   dockDenying: boolean;
   dockOpen: boolean;
   onDraft: (v: string) => void;
@@ -81,6 +78,7 @@ interface SessionChatColumnProps {
   onOpenPage: (page: "" | "plan" | "question" | { approval: string }) => void;
   onToTerminal: () => void;
   onEditApprovalDeny?: (approvalId: string, open: boolean) => void;
+  onSetDockFold?: (foldKey: string, folded: boolean) => void;
   onResolveApproval: (approvalId: string, allow: boolean, always: boolean, denyReason: string) => void;
   onToggleQuestionOption?: (questionId: string, optionNum: number) => void;
   onAnswerQuestion: (questionId: string, optionNum: number, optionNums?: number[]) => void;
@@ -125,8 +123,6 @@ export function SessionChatColumn({
   onApprovalReasonChange,
   toast,
   onClearToast,
-  dockSeen,
-  dockClosed,
   dockDenying,
   onDockDenyingChange,
   dockOpen,
@@ -136,6 +132,7 @@ export function SessionChatColumn({
   onOpenPage,
   onToTerminal,
   onEditApprovalDeny,
+  onSetDockFold,
   onResolveApproval,
   onToggleQuestionOption,
   onAnswerQuestion,
@@ -300,11 +297,8 @@ export function SessionChatColumn({
       {!showEndCard && (
         <Dock
           dock={dock}
-          drafting={!!draft.trim() || (activeDraft?.items.length ?? 0) > 0}
           room={room}
           height={colHeight}
-          seenKeys={dockSeen}
-          closedKeys={dockClosed}
           reason={approvalReason}
           onReasonChange={onApprovalReasonChange}
           onDenyingChange={onDockDenyingChange}
@@ -315,6 +309,7 @@ export function SessionChatColumn({
           onQuestion={() => onOpenPage("question")}
           onTerminal={onToTerminal}
           onEditApprovalDeny={onEditApprovalDeny}
+          onSetDockFold={onSetDockFold}
           onResolveApproval={onResolveApproval}
           onToggleQuestionOption={onToggleQuestionOption}
           onAnswerQuestion={onAnswerQuestion}
