@@ -3483,3 +3483,456 @@ func TestExitClearSecurityFailureRetryStillUnregistersPush(t *testing.T) {
 		t.Fatal("expected second CLEAR_ALL on retry")
 	}
 }
+
+func TestBuildExitConfirmProjectionTable(t *testing.T) {
+	cases := []struct {
+		name           string
+		exit           screens.SecurityExitState
+		wantShow       bool
+		wantConfirm    bool
+		wantDismiss    bool
+		wantTitleKey   string
+		wantConfirmKey string
+		wantBodyKey    string
+		wantBodyJoin   bool
+	}{
+		{
+			name: "closed",
+			exit: screens.SecurityExitState{Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CLOSED},
+		},
+		{
+			name:           "checking_leave_hides_dialog_and_blocks_confirm",
+			exit:           screens.SecurityExitState{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT, Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING},
+			wantShow:       false,
+			wantConfirm:    false,
+			wantDismiss:    true,
+			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantConfirmKey: text.KeySecurityExiting,
+			wantBodyKey:    text.KeySecurityVerifyingManagementIdentityAndUnfinishedSecurityOperations,
+		},
+		{
+			name:           "awaiting_leave_only_manager",
+			exit:           screens.SecurityExitState{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT, Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM, Risk: screens.ExitRiskOnlyManager},
+			wantShow:       true,
+			wantConfirm:    true,
+			wantDismiss:    true,
+			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantConfirmKey: text.KeySecurityExit,
+			wantBodyKey:    text.KeySecurityThisDeviceIsTheOnlyManagingClientTransferManagement,
+		},
+		{
+			name:           "awaiting_rejoin_only_manager_joins_cache_note",
+			exit:           screens.SecurityExitState{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING, Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM, Risk: screens.ExitRiskOnlyManager},
+			wantShow:       true,
+			wantConfirm:    true,
+			wantDismiss:    true,
+			wantTitleKey:   text.KeySecurityDeleteLocalKeysAndRejoin,
+			wantConfirmKey: text.KeySecurityRejoin,
+			wantBodyJoin:   true,
+		},
+		{
+			name:           "awaiting_setup_reset",
+			exit:           screens.SecurityExitState{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET, Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM, Risk: screens.ExitRiskCorruptForceReset},
+			wantShow:       true,
+			wantConfirm:    true,
+			wantDismiss:    true,
+			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantConfirmKey: text.KeySecurityConfirmExit,
+			wantBodyKey:    text.KeySecurityTheLocalAccountUnfinishedRegistrationAndSecurityOperationsWill,
+		},
+		{
+			name:           "executing_locks_dialog_open",
+			exit:           screens.SecurityExitState{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_SETUP_RESET, Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING, Risk: screens.ExitRiskOrdinaryMember},
+			wantShow:       true,
+			wantConfirm:    false,
+			wantDismiss:    false,
+			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantConfirmKey: text.KeySecurityExiting,
+			wantBodyKey:    text.KeySecurityExitingDeletesLocalKeysYouWillNeedToPair,
+		},
+		{
+			name:           "failed_shows_retry_and_allows_dismiss",
+			exit:           screens.SecurityExitState{Intent: corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT, Step: corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED, ErrorText: text.Plain("disk locked")},
+			wantShow:       true,
+			wantConfirm:    true,
+			wantDismiss:    true,
+			wantTitleKey:   text.KeySecurityExitAndDeleteLocalKeys,
+			wantConfirmKey: text.KeyCommonRetry,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			vm := screens.BuildExitConfirm(&screens.SecurityUIState{Exit: tc.exit})
+			if vm.ShowDialog != tc.wantShow || vm.CanConfirm != tc.wantConfirm || vm.CanDismiss != tc.wantDismiss {
+				t.Fatalf("flags = (show=%v confirm=%v dismiss=%v), want (%v %v %v)", vm.ShowDialog, vm.CanConfirm, vm.CanDismiss, tc.wantShow, tc.wantConfirm, tc.wantDismiss)
+			}
+			if tc.wantTitleKey != "" && vm.GetTitle().GetKey() != tc.wantTitleKey {
+				t.Fatalf("title = %+v, want key %q", vm.GetTitle(), tc.wantTitleKey)
+			}
+			if tc.wantConfirmKey != "" && vm.GetConfirmLabel().GetKey() != tc.wantConfirmKey {
+				t.Fatalf("confirm_label = %+v, want key %q", vm.GetConfirmLabel(), tc.wantConfirmKey)
+			}
+			if tc.wantBodyKey != "" && vm.GetWarningBody().GetKey() != tc.wantBodyKey {
+				t.Fatalf("warning_body = %+v, want key %q", vm.GetWarningBody(), tc.wantBodyKey)
+			}
+			if tc.wantBodyJoin {
+				parts := vm.GetWarningBody().GetJoin()
+				if len(parts) != 2 || vm.GetWarningBody().GetSeparatorLiteral() != "\n\n" ||
+					parts[0].GetKey() != text.KeySecurityThisDeviceIsTheOnlyManagingClientTransferManagement ||
+					parts[1].GetKey() != text.KeySecurityThisDeletesTheAccountKeysAndCacheOnThis {
+					t.Fatalf("rejoin warning_body = %+v, want 2-part \\n\\n join with cache note", vm.GetWarningBody())
+				}
+			}
+		})
+	}
+}
+
+func TestBuildRemovedDeviceViewProjectionTable(t *testing.T) {
+	cases := []struct {
+		name         string
+		verified     bool
+		hasPending   bool
+		busy         bool
+		wantTitleKey string
+		wantBodyKey  string
+		wantRetry    bool
+		wantVerify   bool
+	}{
+		{
+			name:         "verified_no_pending",
+			verified:     true,
+			wantTitleKey: text.KeySettingsThisDeviceWasRemovedFromTheAccount,
+			wantBodyKey:  text.KeySettingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions,
+			wantRetry:    false,
+			wantVerify:   false,
+		},
+		{
+			name:         "unverified_with_pending",
+			verified:     false,
+			hasPending:   true,
+			wantTitleKey: text.KeySettingsCannotSignInToTheRelayRightNow,
+			wantBodyKey:  text.KeySettingsTheDeviceMayHaveBeenRemovedTheServiceReset,
+			wantRetry:    true,
+			wantVerify:   true,
+		},
+		{
+			name:         "unverified_pending_busy",
+			verified:     false,
+			hasPending:   true,
+			busy:         true,
+			wantTitleKey: text.KeySettingsCannotSignInToTheRelayRightNow,
+			wantBodyKey:  text.KeySettingsTheDeviceMayHaveBeenRemovedTheServiceReset,
+			wantRetry:    true,
+			wantVerify:   false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := &corev1.SecurityWorkflowStatus{Server: "https://ra.example.com"}
+			if tc.hasPending {
+				st.PendingOp = &corev1.SecurityPendingOpSummary{Kind: "state"}
+			}
+			vm := screens.BuildAppRoot(&screens.SecurityUIState{
+				Stage:             corev1.AppRootStage_APP_ROOT_STAGE_REMOVED,
+				RemovalVerified:   tc.verified,
+				RemovedVerifyBusy: tc.busy,
+				Status:            st,
+			}).GetRemoved()
+			if vm.GetTitle().GetKey() != tc.wantTitleKey || vm.GetBody().GetKey() != tc.wantBodyKey {
+				t.Fatalf("copy = (%+v, %+v), want (%q, %q)", vm.GetTitle(), vm.GetBody(), tc.wantTitleKey, tc.wantBodyKey)
+			}
+			if vm.CanRetryLogin != tc.wantRetry || vm.CanVerifyPending != tc.wantVerify || vm.HasPendingOp != tc.hasPending {
+				t.Fatalf("flags = (retry=%v verify=%v pending=%v), want (%v %v %v)", vm.CanRetryLogin, vm.CanVerifyPending, vm.HasPendingOp, tc.wantRetry, tc.wantVerify, tc.hasPending)
+			}
+			wantLabel := ""
+			if tc.hasPending {
+				wantLabel = text.KeySettingsVerifyAndContinueSecurityOperation
+			}
+			if vm.GetVerifyPendingLabel().GetKey() != wantLabel {
+				t.Fatalf("verify_pending_label = %+v, want %q", vm.GetVerifyPendingLabel(), wantLabel)
+			}
+		})
+	}
+}
+
+func TestJoinPendingRegistrationSubmitAndPrimaryAction(t *testing.T) {
+	// 1. ViewModel enables primary submit with Retry label when pendingRegistration is active.
+	ob := screens.BuildOnboarding(&screens.SecurityUIState{
+		Mode:                    corev1.OnboardingMode_ONBOARDING_MODE_JOIN,
+		JoinStep:                corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM,
+		JoinPendingRegistration: true,
+		JoinServerInput:         "https://ra.example.com",
+	})
+	if !ob.Join.CanSubmit || ob.Join.GetPrimaryActionLabel().GetKey() != text.KeyCommonRetry {
+		t.Fatalf("pendingRegistration form: canSubmit=%v label=%+v, want true / common.retry", ob.Join.CanSubmit, ob.Join.GetPrimaryActionLabel())
+	}
+
+	obBusy := screens.BuildOnboarding(&screens.SecurityUIState{
+		Mode:                    corev1.OnboardingMode_ONBOARDING_MODE_JOIN,
+		JoinStep:                corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING,
+		JoinPendingRegistration: true,
+		JoinBusy:                true,
+	})
+	if obBusy.Join.CanSubmit || obBusy.Join.GetPrimaryActionLabel().GetKey() != text.KeySecurityProcessing {
+		t.Fatalf("pendingRegistration busy: canSubmit=%v label=%+v, want false / security.processing", obBusy.Join.CanSubmit, obBusy.Join.GetPrimaryActionLabel())
+	}
+
+	// 2. Dispatching OnboardingJoinSubmitAction while pendingRegistration=true resumes pending registration.
+	c := New()
+	sc := c.m.ensureSec()
+	sc.ui.Initialized = true
+	sc.ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING
+	sc.ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_JOIN
+	sc.ui.JoinStep = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM
+	sc.ui.JoinPendingRegistration = true
+	sc.ui.JoinServerInput = "https://ra.example.com"
+	c.Dispatch(&corev1.Event{
+		NowMs: 2000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingJoinSubmit{
+			OnboardingJoinSubmit: &corev1.OnboardingJoinSubmitAction{},
+		}}},
+	})
+	after := mustViewOnboarding(t, c).Join
+	if after.Step != corev1.JoinPairingStep_JOIN_PAIRING_STEP_WORKING {
+		t.Fatalf("expected WORKING after submitting pendingRegistration retry, got step=%v busy=%v", after.Step, after.Busy)
+	}
+}
+
+func TestEmergencyRecoveryProjectionAndAtomicConfirmChain(t *testing.T) {
+	pendingUnsaved := &corev1.SecurityWorkflowStatus{
+		PendingOp: &corev1.SecurityPendingOpSummary{Kind: "recovery", Signed: true, CodeSaved: false, Server: "https://ra.example.com"},
+	}
+	pendingSaved := &corev1.SecurityWorkflowStatus{
+		PendingOp: &corev1.SecurityPendingOpSummary{Kind: "recovery", Signed: true, CodeSaved: true, Server: "https://ra.example.com"},
+	}
+	cases := []struct {
+		name           string
+		ui             screens.SecurityUIState
+		wantConfirm    bool
+		wantPrimary    corev1.OnboardingRecoveryActionKind
+		wantCanPrimary bool
+		wantSecondary  corev1.OnboardingRecoveryActionKind
+		wantBackupKey  string
+		wantNewCode    string
+		wantNeedsOld   bool
+	}{
+		{
+			name: "form_ready",
+			ui: screens.SecurityUIState{
+				Mode:           corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:       corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM,
+				RecServerInput: "https://ra.example.com",
+			},
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_PREPARE,
+			wantCanPrimary: true,
+			wantNeedsOld:   true,
+		},
+		{
+			name: "android_no_checkbox_can_confirm_code_saved_and_blocks_complete",
+			ui: screens.SecurityUIState{
+				Mode:         corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:     corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE,
+				RecNewCode:   "NEW-CODE-1234",
+				RecCodeSaved: false,
+				Status:       pendingUnsaved,
+			},
+			wantConfirm:    true,
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
+			wantCanPrimary: false,
+			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantBackupKey:  text.KeySecurityAndroidTheNewCodeIsStillOnThisPageSaveIt,
+			wantNewCode:    "NEW-CODE-1234",
+		},
+		{
+			name: "web_checked_in_memory_enables_complete_and_keeps_confirm_available",
+			ui: screens.SecurityUIState{
+				Mode:         corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:     corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE,
+				RecNewCode:   "NEW-CODE-1234",
+				RecCodeSaved: true,
+				Status:       pendingUnsaved,
+			},
+			wantConfirm:    true,
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
+			wantCanPrimary: true,
+			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantBackupKey:  text.KeySecurityAndroidTheNewCodeIsStillOnThisPageSaveIt,
+			wantNewCode:    "NEW-CODE-1234",
+		},
+		{
+			name: "persisted_code_saved_hides_confirm_and_enables_complete",
+			ui: screens.SecurityUIState{
+				Mode:       corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:   corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE,
+				RecNewCode: "NEW-CODE-1234",
+				Status:     pendingSaved,
+			},
+			wantConfirm:    false,
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
+			wantCanPrimary: true,
+			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantBackupKey:  text.KeySecurityAndroidNewRecoveryCodeConfirmedSavedOffline,
+			wantNewCode:    "NEW-CODE-1234",
+		},
+		{
+			name: "restarted_without_code_allows_complete_with_warning",
+			ui: screens.SecurityUIState{
+				Mode:     corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase: corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE,
+				Status:   pendingUnsaved,
+			},
+			wantConfirm:    false,
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE,
+			wantCanPrimary: true,
+			wantSecondary:  corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+			wantBackupKey:  text.KeySecurityTheOriginalRecoveryDraftIsPreservedTheNewRecovery,
+		},
+		{
+			name: "rejected_hides_invalidated_new_code_and_disables_confirm",
+			ui: screens.SecurityUIState{
+				Mode:       corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY,
+				RecPhase:   corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED,
+				RecNewCode: "VETOED-CODE",
+				Status:     pendingUnsaved,
+			},
+			wantConfirm:    false,
+			wantPrimary:    corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED,
+			wantCanPrimary: true,
+			wantNewCode:    "",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rec := screens.BuildOnboarding(&tc.ui).GetRecovery()
+			if rec.CanConfirmCodeSaved != tc.wantConfirm {
+				t.Fatalf("CanConfirmCodeSaved = %v, want %v", rec.CanConfirmCodeSaved, tc.wantConfirm)
+			}
+			if rec.PrimaryAction != tc.wantPrimary || rec.CanPrimaryAction != tc.wantCanPrimary {
+				t.Fatalf("primary = (%v, %v), want (%v, %v)", rec.PrimaryAction, rec.CanPrimaryAction, tc.wantPrimary, tc.wantCanPrimary)
+			}
+			if rec.SecondaryAction != tc.wantSecondary {
+				t.Fatalf("secondary = %v, want %v", rec.SecondaryAction, tc.wantSecondary)
+			}
+			if rec.GetBackupStatusText().GetKey() != tc.wantBackupKey {
+				t.Fatalf("backup_status_text = %+v, want %q", rec.GetBackupStatusText(), tc.wantBackupKey)
+			}
+			if rec.NewRecoveryCode != tc.wantNewCode {
+				t.Fatalf("new_recovery_code = %q, want %q", rec.NewRecoveryCode, tc.wantNewCode)
+			}
+			if rec.NeedsOldCodeInput != tc.wantNeedsOld {
+				t.Fatalf("needs_old_code_input = %v, want %v", rec.NeedsOldCodeInput, tc.wantNeedsOld)
+			}
+		})
+	}
+
+	// Single-click atomic chain: when new code is visible and checked in memory (not yet persisted),
+	// dispatching REFRESH_OR_SUBMIT confirms code saved first and chains resume recovery automatically.
+	c := New()
+	sc := c.m.ensureSec()
+	sc.ui.Initialized = true
+	sc.ui.Stage = corev1.AppRootStage_APP_ROOT_STAGE_ONBOARDING
+	sc.ui.Mode = corev1.OnboardingMode_ONBOARDING_MODE_RECOVERY
+	sc.ui.RecPhase = corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING
+	sc.ui.RecNewCode = "NEW-CODE-1234"
+	sc.ui.RecCodeSaved = false
+	sc.ui.Status = pendingUnsaved
+
+	// Unchecked -> REFRESH_OR_SUBMIT must be rejected (no busy transition).
+	c.Dispatch(&corev1.Event{
+		NowMs: 3000,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingRecoveryAction{
+			OnboardingRecoveryAction: &corev1.OnboardingRecoveryAction{Kind: corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT},
+		}}},
+	})
+	if sc.ui.RecBusy {
+		t.Fatal("REFRESH_OR_SUBMIT must be ignored when visible new recovery code has not been confirmed")
+	}
+
+	// Check box -> single REFRESH_OR_SUBMIT must trigger storage write for ConfirmRecoveryCodeSaved first.
+	sc.ui.RecCodeSaved = true
+	// Seed a real pending recovery op in the security engine so WorkflowConfirmRecoveryCodeSaved emits a storage write.
+	recOpBytes, err := (&security.PersistedOperation{
+		ID:       "rec-op-1",
+		Kind:     security.PendingOpKindRecovery,
+		Phase:    security.PendingOpPhasePrepared,
+		Server:   "https://ra.example.com",
+		MemberID: "dev-1",
+		Revision: 1,
+		Recovery: &security.PersistedRecoveryDraft{
+			AccountID:  "acct-1",
+			RecoveryID: "rec-1",
+			Proof:      []byte{1, 2, 3},
+		},
+	}).Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bootBatch := c.Dispatch(&corev1.Event{
+		NowMs: 3010,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_ClientInit{
+			ClientInit: &corev1.ClientInitEvent{Platform: "web", Foreground: true, NetworkAvailable: true, DefaultServer: "https://ra.example.com"},
+		}}},
+	})
+	bootSt := findStorageEffect(bootBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_READ_BOOTSTRAP)
+	if bootSt == nil {
+		t.Fatal("expected bootstrap read")
+	}
+	bootRes := c.Dispatch(&corev1.Event{
+		NowMs: 3020,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+			SecurityStorageResult: &corev1.SecurityStorageResultEvent{
+				OpId: bootSt.OpId,
+				Entries: []*corev1.SecurityStorageEntry{{
+					Bucket:   corev1.SecurityStoreBucket_SECURITY_STORE_BUCKET_OPERATION,
+					Key:      "pending",
+					Revision: "1",
+					Data:     recOpBytes,
+				}},
+			},
+		}}},
+	})
+	// Bootstrap auto-started ResumeRecovery; fail its RPC cleanly so opQueue & RecBusy settle.
+	for _, eff := range bootRes.GetEffects() {
+		if rpc := eff.GetTransport().GetRelayRpc(); rpc != nil {
+			c.Dispatch(&corev1.Event{
+				NowMs: 3025,
+				Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_RelayRpcResult{
+					RelayRpcResult: &corev1.RelayRpcResultEvent{OpId: rpc.OpId, HttpStatus: 503, DiagnosticMessage: "offline"},
+				}}},
+			})
+		}
+	}
+	sc = c.m.ensureSec()
+	sc.ui.RecPhase = corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING
+	sc.ui.RecNewCode = "NEW-CODE-1234"
+	sc.ui.RecCodeSaved = true
+	sc.ui.Status = pendingUnsaved
+
+	chainBatch := c.Dispatch(&corev1.Event{
+		NowMs: 3030,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_OnboardingRecoveryAction{
+			OnboardingRecoveryAction: &corev1.OnboardingRecoveryAction{Kind: corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT},
+		}}},
+	})
+	writeEff := findStorageEffect(chainBatch, corev1.SecurityStorageOp_SECURITY_STORAGE_OP_WRITE_CAS)
+	if writeEff == nil {
+		t.Fatalf("expected ConfirmRecoveryCodeSaved storage WRITE_CAS on single REFRESH_OR_SUBMIT click, effects=%d", len(chainBatch.GetEffects()))
+	}
+	// Ack the ConfirmRecoveryCodeSaved write -> Core must chain WorkflowResumeRecovery (emitting a relay RPC!).
+	afterWrite := c.Dispatch(&corev1.Event{
+		NowMs: 3040,
+		Domain: &corev1.Event_Security{Security: &corev1.SecurityEvent{Event: &corev1.SecurityEvent_SecurityStorageResult{
+			SecurityStorageResult: &corev1.SecurityStorageResultEvent{OpId: writeEff.OpId, Revision: "2"},
+		}}},
+	})
+	var sawResumeRPC bool
+	for _, eff := range afterWrite.GetEffects() {
+		if eff.GetTransport().GetRelayRpc() != nil {
+			sawResumeRPC = true
+			break
+		}
+	}
+	if !sawResumeRPC {
+		t.Fatal("expected WorkflowResumeRecovery relay RPC to chain automatically after ConfirmRecoveryCodeSaved")
+	}
+}

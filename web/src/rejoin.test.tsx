@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { t as message } from "./i18n";
 import { RejoinButton, RetainedIdentityDeniedScreen } from "./Rejoin";
+import { ExitConfirmDialog } from "./SetupReset";
 import { DemoRemote } from "./dev/demo";
 import {
   AppRootStage,
@@ -72,7 +73,7 @@ it("renders RetainedIdentityDeniedScreen and wires REJOIN_PAIRING request + conf
   document.body.append(container);
   root = createRoot(container);
 
-  await act(async () => root.render(<RetainedIdentityDeniedScreen host={host} />));
+  await act(async () => root.render(<><RetainedIdentityDeniedScreen host={host} /><ExitConfirmDialog host={host} /></>));
   expect(container.textContent).toContain(message("security.the_server_does_not_recognize_this_device"));
 
   await act(async () => container.querySelector("button")!.click());
@@ -83,8 +84,12 @@ it("renders RetainedIdentityDeniedScreen and wires REJOIN_PAIRING request + conf
       create(ExitConfirmViewSchema, {
         intent: ExitIntentKind.REJOIN_PAIRING,
         step: ExitConfirmStep.AWAITING_CONFIRM,
+        showDialog: true,
+        canConfirm: true,
+        canDismiss: true,
+        title: create(TextSchema, { key: "security.delete_local_keys_and_rejoin" }),
+        confirmLabel: create(TextSchema, { key: "security.rejoin" }),
         warningBody: create(TextSchema, { key: "security.this_deletes_the_account_keys_and_cache_on_this" }),
-        showRejoinDeletesCacheNote: true,
       }),
     );
   });

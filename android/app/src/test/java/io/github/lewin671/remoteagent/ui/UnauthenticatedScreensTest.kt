@@ -131,6 +131,11 @@ class UnauthenticatedScreensTest {
                     exitState.value = ExitConfirmView.newBuilder()
                         .setIntent(io.github.lewin671.remoteagent.core.proto.ExitIntentKind.EXIT_INTENT_KIND_SETUP_RESET)
                         .setStep(ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM)
+                        .setShowDialog(true)
+                        .setCanConfirm(true)
+                        .setCanDismiss(true)
+                        .setTitle(CoreText.newBuilder().setKey("security.exit_and_delete_local_keys"))
+                        .setConfirmLabel(CoreText.newBuilder().setKey("security.confirm_exit"))
                         .setWarningBody(CoreText.newBuilder().setKey("security.the_local_account_unfinished_registration_and_security_operations_will"))
                         .build()
                 },
@@ -169,12 +174,14 @@ class UnauthenticatedScreensTest {
             RemovedScreen(
                 view = RemovedDeviceView.newBuilder()
                     .setCanRetryLogin(true)
+                    .setTitle(CoreText.newBuilder().setKey("settings.cannot_sign_in_to_the_relay_right_now"))
+                    .setBody(CoreText.newBuilder().setKey("settings.the_device_may_have_been_removed_the_service_reset"))
                     .build(),
                 coreHost = host,
                 remote = null,
             )
         }
-        ui.onNodeWithText("服务器拒绝了这台设备的登录").assertIsDisplayed()
+        ui.onNodeWithText("暂时无法登录中继").assertIsDisplayed()
     }
 
     @Test
@@ -218,6 +225,8 @@ class UnauthenticatedScreensTest {
                 JoinPairingView.newBuilder()
                     .setStep(JoinPairingStep.JOIN_PAIRING_STEP_FORM)
                     .setPendingRegistration(true)
+                    .setCanSubmit(true)
+                    .setPrimaryActionLabel(CoreText.newBuilder().setKey("common.retry"))
                     .setServerInput("https://ra.example.com"),
             )
             .build()

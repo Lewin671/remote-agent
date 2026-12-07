@@ -29,7 +29,8 @@ import {
 } from "../gen/remoteagent/core/v1/security_view_pb";
 import { TextSchema } from "../gen/remoteagent/core/v1/text_pb";
 import { Settings, ClientsPage, RemovedScreen } from "./Settings";
-import { DeviceActions, LeaveAlert, PairCodePage, SecurityPage } from "./Security";
+import { DeviceActions, PairCodePage, SecurityPage } from "./Security";
+import { ExitConfirmDialog } from "../SetupReset";
 import { Home } from "./Home";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,10 +68,37 @@ function demo(q: string) {
   return r;
 }
 
-it("renders RemovedScreen from AppRootViewModel and dispatches verifyPendingOp", async () => {
+it("renders RemovedScreen from AppRootViewModel and wires retryLogin + gated verifyPendingOp", async () => {
   const r = demo("role=member");
   const coreHost = getCoreHost(r);
   const verifySpy = vi.spyOn(coreHost, "appRootVerifyPendingOp").mockImplementation(() => undefined);
+  const retrySpy = vi.spyOn(coreHost, "retryLogin").mockImplementation(() => undefined);
+  vi.spyOn(coreHost, "viewAppRoot").mockReturnValue(
+    create(AppRootViewModelSchema, {
+      stage: AppRootStage.REMOVED,
+      server: r.account.server,
+      removed: create(RemovedDeviceViewSchema, {
+        removalVerified: false,
+        server: r.account.server,
+        title: create(TextSchema, { key: "settings.cannot_sign_in_to_the_relay_right_now" }),
+        body: create(TextSchema, { key: "settings.the_device_may_have_been_removed_the_service_reset" }),
+        canRetryLogin: true,
+        hasPendingOp: true,
+        canVerifyPending: true,
+        verifyPendingLabel: create(TextSchema, { key: "settings.verify_and_continue_security_operation" }),
+        verifyResultText: create(TextSchema, { key: "settings.the_original_security_operation_is_verified_complete_you_can" }),
+      }),
+    }),
+  );
+  await mount(<RemovedScreen host={coreHost} remote={r} />);
+  expect(hostEl.textContent).toContain(message("settings.cannot_sign_in_to_the_relay_right_now"));
+  await click(message("session.try_again"));
+  expect(retrySpy).toHaveBeenCalledOnce();
+  await click(message("settings.verify_and_continue_security_operation"));
+  expect(verifySpy).toHaveBeenCalledOnce();
+  expect(hostEl.textContent).toContain("原安全操作已核实完成");
+
+  // Without hasPendingOp, verify button is omitted.
   vi.spyOn(coreHost, "viewAppRoot").mockReturnValue(
     create(AppRootViewModelSchema, {
       stage: AppRootStage.REMOVED,
@@ -78,17 +106,16 @@ it("renders RemovedScreen from AppRootViewModel and dispatches verifyPendingOp",
       removed: create(RemovedDeviceViewSchema, {
         removalVerified: true,
         server: r.account.server,
-        hasPendingOp: true,
-        canVerifyPending: true,
-        verifyResultText: create(TextSchema, { key: "settings.the_original_security_operation_is_verified_complete_you_can" }),
+        title: create(TextSchema, { key: "settings.this_device_was_removed_from_the_account" }),
+        body: create(TextSchema, { key: "settings.signed_account_state_confirms_this_device_was_removed_sessions" }),
+        canRetryLogin: false,
+        hasPendingOp: false,
       }),
     }),
   );
-  await mount(<RemovedScreen host={coreHost} remote={r} />);
-  expect(hostEl.textContent).toContain("已通过账户签名状态核实本机被移除");
-  await click(message("settings.verify_and_continue_security_operation"));
-  expect(verifySpy).toHaveBeenCalledOnce();
-  expect(hostEl.textContent).toContain("原安全操作已核实完成");
+  await act(async () => root.render(<RemovedScreen host={coreHost} remote={r} />));
+  expect(button(message("settings.verify_and_continue_security_operation"))).toBeUndefined();
+  expect(button(message("session.try_again"))).toBeUndefined();
 });
 
 it("renders pending handoff abandon confirmation from AccountSecurityViewModel", async () => {
@@ -272,7 +299,7 @@ it("renders PairCodePage from AddDeviceViewModel and dispatches SAS confirm + ap
   expect(addAction).toHaveBeenCalledWith(AddDeviceActionKind.SET_SAS_CONFIRMED, { flag: true });
 });
 
-it("renders authority-specific exit warning in LeaveAlert and dispatches exitConfirm", async () => {
+it("renders authority-specific exit warning in ExitConfirmDialog and dispatches exitConfirm", async () => {
   const fakeHost = {
     subscribe: () => () => {},
     version: () => 1,
@@ -280,14 +307,18 @@ it("renders authority-specific exit warning in LeaveAlert and dispatches exitCon
       create(ExitConfirmViewSchema, {
         intent: ExitIntentKind.LEAVE_ACCOUNT,
         step: ExitConfirmStep.AWAITING_CONFIRM,
+        showDialog: true,
+        canConfirm: true,
+        canDismiss: true,
+        title: create(TextSchema, { key: "security.exit_and_delete_local_keys" }),
+        confirmLabel: create(TextSchema, { key: "security.exit" }),
         warningBody: create(TextSchema, { key: "security.this_device_is_the_only_managing_client_transfer_management" }),
       }),
     exitRequest: vi.fn(),
     exitConfirm: vi.fn(),
   } as unknown as CoreHost;
 
-  await mount(<LeaveAlert host={fakeHost} onCancel={() => {}} />);
-  expect(fakeHost.exitRequest).toHaveBeenCalledWith(ExitIntentKind.LEAVE_ACCOUNT, "");
+  await mount(<ExitConfirmDialog host={fakeHost} />);
   expect(hostEl.textContent).toContain("本机是唯一管理端");
   await click(message("security.exit"));
   expect(fakeHost.exitConfirm).toHaveBeenCalledWith(true);

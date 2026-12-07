@@ -128,4 +128,15 @@ public interface JoinPairingViewOrBuilder extends
    * @return The showSetupReset.
    */
   boolean getShowSetupReset();
+
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   * @return Whether the primaryActionLabel field is set.
+   */
+  boolean hasPrimaryActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   * @return The primaryActionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel();
 }

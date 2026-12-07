@@ -256,7 +256,6 @@
 "errors_ios_invalid_server_address" = "Invalid server address";
 "errors_ios_secure_connection_failed" = "Secure connection failed: %1$@";
 "errors_ios_terminal_closed" = "Terminal closed";
-"errors_ios_this_deletes_the_account_keys_and_cache_on_this" = "This deletes the account keys and cache on this phone. Sessions on your computers are unaffected.";
 "errors_it_may_have_been_deleted_or_belong_to_a" = "It may have been deleted, or belong to a computer that was removed.";
 "errors_membership_chain_conflict_security_operations_stopped_verify_devices_and" = "Membership chain conflict. Security operations stopped; verify devices and explicitly rejoin.";
 "errors_names_can_only_be_changed_on_that_device" = "Names can only be changed on that device";
@@ -944,6 +943,9 @@
 "security_allow_to_join" = "Allow to join";
 "security_also_remove_old_devices" = "Also remove old devices";
 "security_also_remove_old_devices_hint" = "Existing entries for this device model were found. After approval succeeds, these old entries will be removed:";
+"security_android_new_recovery_code_confirmed_saved_offline" = "New recovery code confirmed saved offline";
+"security_android_recovery_can_now_be_completed" = "Recovery can now be completed.";
+"security_android_the_new_code_is_still_on_this_page_save_it" = "The new code is still on this page. Save it offline";
 "security_android_this_is_not_a_remote_agent_pairing_qr_code" = "This is not a remote-agent pairing QR code";
 "security_apply_again" = "Apply again";
 "security_approved_waiting_for_the_new_device_to_finish_binding" = "Approved. Waiting for the new device to finish binding…";
@@ -985,7 +987,6 @@
 "security_exit" = "Exit";
 "security_exit_and_delete_local_keys" = "Exit and delete local keys?";
 "security_exit_and_start_over" = "Exit and start over";
-"security_exit_this_browser" = "Exit this browser?";
 "security_exiting" = "Exiting…";
 "security_exiting_deletes_local_keys_you_will_need_to_pair" = "Exiting deletes local keys. You will need to pair again.";
 "security_finish_the_current_security_operation_before_renewing" = "Finish the current security operation before renewing";
@@ -1042,18 +1043,13 @@
 "security_ios_publish_new_recovery_code" = "Publish new recovery code?";
 "security_ios_read" = "read";
 "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request" = "Recovery code confirmed saved offline. Continue the original request without generating another code.";
-"security_ios_recovery_request" = "Recovery request";
-"security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid" = "Recovery request vetoed. The old recovery code is invalid.";
-"security_ios_refresh_recovery_status" = "Refresh recovery status";
 "security_ios_renewing" = "Renewing…";
-"security_ios_request_management_takeover_with_your_offline_recovery_code_wait" = "Request management takeover with your offline recovery code. Wait 48 hours; the current managing client can veto during this time. Recovery creates a history boundary, and some older content may become unreadable.";
 "security_ios_restore_account_public_key_information" = "Restore account public key information";
 "security_ios_restore_information" = "Restore information";
 "security_ios_save_the_new_recovery_code" = "Save the new recovery code";
 "security_ios_scan_qr_code" = "Scan QR code";
 "security_ios_setup_token" = "Setup token";
 "security_ios_setup_token_if_required" = "Setup token (if required)";
-"security_ios_submit_and_verify_original_request" = "Submit and verify original request";
 "security_ios_the_ios_app_has_no_background_security_alerts_open" = "The iOS app has no background security alerts. Open it daily to avoid missing recovery requests.";
 "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending" = "The old recovery code is immediately invalidated and pending recovery requests will be vetoed.";
 "security_ios_the_original_device_identity_keys_and_history_are_preserved" = "The original device identity, keys, and history are preserved. On the managing client, open Settings › Add device, scan or enter its code, then compare four patterns to finish binding. This is only needed once.";
@@ -1067,11 +1063,7 @@
 "security_ios_transfer_management" = "Transfer management?";
 "security_ios_transfer_to" = "Transfer to %1$@";
 "security_ios_unknown_error" = "Unknown error";
-"security_ios_verify_and_abandon" = "Verify and abandon";
-"security_ios_verify_original_security_operation" = "Verify original security operation";
-"security_ios_verify_veto_and_abandon_original_request" = "Verify veto and abandon original request";
 "security_ios_waiting_for_managing_client_approval_and_binding" = "Waiting for managing client approval and binding…";
-"security_ios_waiting_for_the_48_hour_recovery_window_the_current" = "Waiting for the 48-hour recovery window. The current managing client can still veto.";
 "security_it_may_have_been_removed_or_the_service_may" = "It may have been removed, or the service may have been rebuilt. Sessions on your computers are unaffected.";
 "security_join" = "Join";
 "security_join_account" = "Join account";

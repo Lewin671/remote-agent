@@ -55,24 +55,14 @@ fun RemovedScreen(
     val copy = uiText()
     val p = pal
     val exitView by coreHost.exitConfirmView.collectAsState()
-    val title = if (view.removalVerified) {
-        copy(UiMessages.settingsThisDeviceWasRemovedFromTheAccount())
-    } else {
-        copy(UiMessages.securityAndroidTheServerRejectedThisDeviceSLogin())
-    }
-    val body = if (view.removalVerified) {
-        copy(UiMessages.settingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions())
-    } else {
-        copy(UiMessages.settingsTheDeviceMayHaveBeenRemovedTheServiceReset())
-    }
     Column(
         Modifier.fillMaxSize().background(p.paper).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(title, style = T.s17b, color = p.ink, textAlign = TextAlign.Center)
+        Text(uiText(view.title), style = T.s17b, color = p.ink, textAlign = TextAlign.Center)
         Text(
-            body,
+            uiText(view.body),
             style = T.s13,
             color = p.ink2,
             textAlign = TextAlign.Center,
@@ -88,9 +78,9 @@ fun RemovedScreen(
         ExitConfirmDialog(view = exitView, onConfirm = coreHost::exitConfirm)
         if (view.hasPendingOp) {
             TextAction(
-                copy(UiMessages.securityAndroidVerifyOriginalSecurityOperation()),
+                uiText(view.verifyPendingLabel),
                 { coreHost.appRootVerifyPendingOp() },
-                enabled = view.canVerifyPending && !view.busy,
+                enabled = view.canVerifyPending,
             )
         }
         val verifyResult = uiText(view.verifyResultText)
@@ -458,20 +448,16 @@ internal fun OnboardingContent(
                     fieldTestTag = "join-server-input",
                 )
                 PillButton(
-                    copy(if (j.pendingRegistration) UiMessages.commonRetry() else UiMessages.securityJoin()),
+                    uiText(j.primaryActionLabel),
                     {
-                        if (j.pendingRegistration) {
-                            coreHost.onboardingJoinBannerAction()
-                        } else {
-                            coreHost.onboardingJoinSubmit(
-                                serverInput = j.serverInput.trim(),
-                                codeInput = codeDisplay.filter { it.isDigit() },
-                            )
-                        }
+                        coreHost.onboardingJoinSubmit(
+                            serverInput = j.serverInput.trim(),
+                            codeInput = codeDisplay.filter { it.isDigit() },
+                        )
                     },
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     ButtonKind.INK,
-                    enabled = j.pendingRegistration || j.canSubmit,
+                    enabled = j.canSubmit,
                 )
                 JoinLink(copy(UiMessages.securityAndroidScanQrCode())) {
                     scanning = true

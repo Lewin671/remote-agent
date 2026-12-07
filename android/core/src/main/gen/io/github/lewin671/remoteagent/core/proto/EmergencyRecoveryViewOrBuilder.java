@@ -87,36 +87,6 @@ public interface EmergencyRecoveryViewOrBuilder extends
   boolean getCanConfirmCodeSaved();
 
   /**
-   * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-   * @return The canPrepare.
-   */
-  boolean getCanPrepare();
-
-  /**
-   * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-   * @return The canContinueSigning.
-   */
-  boolean getCanContinueSigning();
-
-  /**
-   * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-   * @return The canSubmitOrRefresh.
-   */
-  boolean getCanSubmitOrRefresh();
-
-  /**
-   * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-   * @return The canComplete.
-   */
-  boolean getCanComplete();
-
-  /**
-   * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-   * @return The canDiscard.
-   */
-  boolean getCanDiscard();
-
-  /**
    * <code>bool busy = 18 [json_name = "busy"];</code>
    * @return The busy.
    */
@@ -138,4 +108,88 @@ public interface EmergencyRecoveryViewOrBuilder extends
    * @return The showSetupReset.
    */
   boolean getShowSetupReset();
+
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   * @return The enum numeric value on the wire for statusTone.
+   */
+  int getStatusToneValue();
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   * @return The statusTone.
+   */
+  io.github.lewin671.remoteagent.core.proto.SecurityBannerTone getStatusTone();
+
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   * @return Whether the backupStatusText field is set.
+   */
+  boolean hasBackupStatusText();
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   * @return The backupStatusText.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getBackupStatusText();
+
+  /**
+   * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+   * @return The needsOldCodeInput.
+   */
+  boolean getNeedsOldCodeInput();
+
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   * @return The enum numeric value on the wire for primaryAction.
+   */
+  int getPrimaryActionValue();
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   * @return The primaryAction.
+   */
+  io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind getPrimaryAction();
+
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   * @return Whether the primaryActionLabel field is set.
+   */
+  boolean hasPrimaryActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   * @return The primaryActionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel();
+
+  /**
+   * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+   * @return The canPrimaryAction.
+   */
+  boolean getCanPrimaryAction();
+
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   * @return The enum numeric value on the wire for secondaryAction.
+   */
+  int getSecondaryActionValue();
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   * @return The secondaryAction.
+   */
+  io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind getSecondaryAction();
+
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   * @return Whether the secondaryActionLabel field is set.
+   */
+  boolean hasSecondaryActionLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   * @return The secondaryActionLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getSecondaryActionLabel();
+
+  /**
+   * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+   * @return The canSecondaryAction.
+   */
+  boolean getCanSecondaryAction();
 }

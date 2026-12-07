@@ -1007,20 +1007,6 @@
     "zh-CN": "终端连接已关闭"
   },
   {
-    "en": "This deletes the account keys and cache on this phone. Sessions on your computers are unaffected.",
-    "key": "errors.ios_this_deletes_the_account_keys_and_cache_on_this",
-    "notes": "iOS AppModel.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "en": "draft",
-      "zh-CN": "source"
-    },
-    "zh-CN": "这会删除这台手机上的账户密钥和缓存，电脑上的会话不受影响。"
-  },
-  {
     "en": "Done on the computer, but the result couldn't be retrieved. Refresh to see the latest state.",
     "key": "errors.executed_result_unavailable",
     "notes": "负责人确定的传输结果文案 A：可信 executed 且结果正文不可恢复；刷新最新状态，不自动重新执行。",

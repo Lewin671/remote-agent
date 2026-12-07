@@ -303,9 +303,9 @@ private struct JoinFormView: View {
             }
         }
         Btn(
-            vm.pendingRegistration ? L10n.commonRetry() : L10n.securityJoin(),
+            vm.primaryActionLabel.rendered(),
             kind: .primary,
-            enabled: vm.canSubmit && !vm.busy
+            enabled: vm.canSubmit
         ) {
             Task { await app.coreHost.onboardingJoinSubmit() }
         }

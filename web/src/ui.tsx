@@ -349,6 +349,8 @@ export function Alert({
   ok,
   cancel,
   danger,
+  okDisabled = false,
+  canDismiss = true,
   onOk,
   onCancel,
 }: {
@@ -357,25 +359,27 @@ export function Alert({
   ok: string;
   cancel?: string;
   danger?: boolean;
+  okDisabled?: boolean;
+  canDismiss?: boolean;
   onOk: () => void;
   onCancel: () => void;
 }) {
-  useEscape(onCancel);
+  useEscape(() => { if (canDismiss) onCancel(); });
   const root = useRef<HTMLDivElement>(null);
   useOverlayExit(root);
   useDialogFocus(root);
   return (
     <div className="overlay" ref={root}>
-      <div className="dim" onClick={onCancel} />
+      <div className="dim" onClick={() => { if (canDismiss) onCancel(); }} />
       <div className="dialog" role="alertdialog" aria-modal="true">
         {/* Danger shows on the button, never the title (design-system §2). */}
         <h5>{title}</h5>
         {text && <p>{text}</p>}
         <div className="btns">
-          <button className="btn" onClick={onCancel}>
+          <button className="btn" disabled={!canDismiss} onClick={() => { if (canDismiss) onCancel(); }}>
             {cancel ?? t("common.cancel")}
           </button>
-          <button className={"btn " + (danger ? "danger" : "pri")} onClick={onOk}>
+          <button className={"btn " + (danger ? "danger" : "pri")} disabled={okDisabled} onClick={() => { if (!okDisabled) onOk(); }}>
             {ok}
           </button>
         </div>

@@ -314,7 +314,6 @@ public enum L10n {
     public static func errorsIosInvalidServerAddress(locale: String = MessageLocale.current) -> String { f("errors_ios_invalid_server_address", locale) }
     public static func errorsIosSecureConnectionFailed(value: String, locale: String = MessageLocale.current) -> String { f("errors_ios_secure_connection_failed", locale, [value]) }
     public static func errorsIosTerminalClosed(locale: String = MessageLocale.current) -> String { f("errors_ios_terminal_closed", locale) }
-    public static func errorsIosThisDeletesTheAccountKeysAndCacheOnThis(locale: String = MessageLocale.current) -> String { f("errors_ios_this_deletes_the_account_keys_and_cache_on_this", locale) }
     public static func errorsItMayHaveBeenDeletedOrBelongToA(locale: String = MessageLocale.current) -> String { f("errors_it_may_have_been_deleted_or_belong_to_a", locale) }
     public static func errorsMembershipChainConflictSecurityOperationsStoppedVerifyDevicesAnd(locale: String = MessageLocale.current) -> String { f("errors_membership_chain_conflict_security_operations_stopped_verify_devices_and", locale) }
     public static func errorsNamesCanOnlyBeChangedOnThatDevice(locale: String = MessageLocale.current) -> String { f("errors_names_can_only_be_changed_on_that_device", locale) }
@@ -1078,6 +1077,9 @@ public enum L10n {
     public static func securityAllowToJoin(locale: String = MessageLocale.current) -> String { f("security_allow_to_join", locale) }
     public static func securityAlsoRemoveOldDevices(locale: String = MessageLocale.current) -> String { f("security_also_remove_old_devices", locale) }
     public static func securityAlsoRemoveOldDevicesHint(locale: String = MessageLocale.current) -> String { f("security_also_remove_old_devices_hint", locale) }
+    public static func securityAndroidNewRecoveryCodeConfirmedSavedOffline(locale: String = MessageLocale.current) -> String { f("security_android_new_recovery_code_confirmed_saved_offline", locale) }
+    public static func securityAndroidRecoveryCanNowBeCompleted(locale: String = MessageLocale.current) -> String { f("security_android_recovery_can_now_be_completed", locale) }
+    public static func securityAndroidTheNewCodeIsStillOnThisPageSaveIt(locale: String = MessageLocale.current) -> String { f("security_android_the_new_code_is_still_on_this_page_save_it", locale) }
     public static func securityAndroidThisIsNotARemoteAgentPairingQrCode(locale: String = MessageLocale.current) -> String { f("security_android_this_is_not_a_remote_agent_pairing_qr_code", locale) }
     public static func securityApplyAgain(locale: String = MessageLocale.current) -> String { f("security_apply_again", locale) }
     public static func securityApprovedWaitingForTheNewDeviceToFinishBinding(locale: String = MessageLocale.current) -> String { f("security_approved_waiting_for_the_new_device_to_finish_binding", locale) }
@@ -1119,7 +1121,6 @@ public enum L10n {
     public static func securityExit(locale: String = MessageLocale.current) -> String { f("security_exit", locale) }
     public static func securityExitAndDeleteLocalKeys(locale: String = MessageLocale.current) -> String { f("security_exit_and_delete_local_keys", locale) }
     public static func securityExitAndStartOver(locale: String = MessageLocale.current) -> String { f("security_exit_and_start_over", locale) }
-    public static func securityExitThisBrowser(locale: String = MessageLocale.current) -> String { f("security_exit_this_browser", locale) }
     public static func securityExiting(locale: String = MessageLocale.current) -> String { f("security_exiting", locale) }
     public static func securityExitingDeletesLocalKeysYouWillNeedToPair(locale: String = MessageLocale.current) -> String { f("security_exiting_deletes_local_keys_you_will_need_to_pair", locale) }
     public static func securityFinishTheCurrentSecurityOperationBeforeRenewing(locale: String = MessageLocale.current) -> String { f("security_finish_the_current_security_operation_before_renewing", locale) }
@@ -1176,18 +1177,13 @@ public enum L10n {
     public static func securityIosPublishNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_publish_new_recovery_code", locale) }
     public static func securityIosRead(locale: String = MessageLocale.current) -> String { f("security_ios_read", locale) }
     public static func securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request", locale) }
-    public static func securityIosRecoveryRequest(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_request", locale) }
-    public static func securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid(locale: String = MessageLocale.current) -> String { f("security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid", locale) }
-    public static func securityIosRefreshRecoveryStatus(locale: String = MessageLocale.current) -> String { f("security_ios_refresh_recovery_status", locale) }
     public static func securityIosRenewing(locale: String = MessageLocale.current) -> String { f("security_ios_renewing", locale) }
-    public static func securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait(locale: String = MessageLocale.current) -> String { f("security_ios_request_management_takeover_with_your_offline_recovery_code_wait", locale) }
     public static func securityIosRestoreAccountPublicKeyInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_account_public_key_information", locale) }
     public static func securityIosRestoreInformation(locale: String = MessageLocale.current) -> String { f("security_ios_restore_information", locale) }
     public static func securityIosSaveTheNewRecoveryCode(locale: String = MessageLocale.current) -> String { f("security_ios_save_the_new_recovery_code", locale) }
     public static func securityIosScanQrCode(locale: String = MessageLocale.current) -> String { f("security_ios_scan_qr_code", locale) }
     public static func securityIosSetupToken(locale: String = MessageLocale.current) -> String { f("security_ios_setup_token", locale) }
     public static func securityIosSetupTokenIfRequired(locale: String = MessageLocale.current) -> String { f("security_ios_setup_token_if_required", locale) }
-    public static func securityIosSubmitAndVerifyOriginalRequest(locale: String = MessageLocale.current) -> String { f("security_ios_submit_and_verify_original_request", locale) }
     public static func securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen(locale: String = MessageLocale.current) -> String { f("security_ios_the_ios_app_has_no_background_security_alerts_open", locale) }
     public static func securityIosTheOldRecoveryCodeIsImmediatelyInvalidatedAndPending(locale: String = MessageLocale.current) -> String { f("security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending", locale) }
     public static func securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved(locale: String = MessageLocale.current) -> String { f("security_ios_the_original_device_identity_keys_and_history_are_preserved", locale) }
@@ -1201,11 +1197,7 @@ public enum L10n {
     public static func securityIosTransferManagement(locale: String = MessageLocale.current) -> String { f("security_ios_transfer_management", locale) }
     public static func securityIosTransferTo(value: String, locale: String = MessageLocale.current) -> String { f("security_ios_transfer_to", locale, [value]) }
     public static func securityIosUnknownError(locale: String = MessageLocale.current) -> String { f("security_ios_unknown_error", locale) }
-    public static func securityIosVerifyAndAbandon(locale: String = MessageLocale.current) -> String { f("security_ios_verify_and_abandon", locale) }
-    public static func securityIosVerifyOriginalSecurityOperation(locale: String = MessageLocale.current) -> String { f("security_ios_verify_original_security_operation", locale) }
-    public static func securityIosVerifyVetoAndAbandonOriginalRequest(locale: String = MessageLocale.current) -> String { f("security_ios_verify_veto_and_abandon_original_request", locale) }
     public static func securityIosWaitingForManagingClientApprovalAndBinding(locale: String = MessageLocale.current) -> String { f("security_ios_waiting_for_managing_client_approval_and_binding", locale) }
-    public static func securityIosWaitingForThe48HourRecoveryWindowTheCurrent(locale: String = MessageLocale.current) -> String { f("security_ios_waiting_for_the_48_hour_recovery_window_the_current", locale) }
     public static func securityItMayHaveBeenRemovedOrTheServiceMay(locale: String = MessageLocale.current) -> String { f("security_it_may_have_been_removed_or_the_service_may", locale) }
     public static func securityJoin(locale: String = MessageLocale.current) -> String { f("security_join", locale) }
     public static func securityJoinAccount(locale: String = MessageLocale.current) -> String { f("security_join_account", locale) }
@@ -2378,7 +2370,6 @@ public enum L10nMessage {
     public static func errorsIosInvalidServerAddress() -> LocalizedMessage { .init(key: "errors_ios_invalid_server_address") }
     public static func errorsIosSecureConnectionFailed(value: String) -> LocalizedMessage { .init(key: "errors_ios_secure_connection_failed", arguments: [.string(value)]) }
     public static func errorsIosTerminalClosed() -> LocalizedMessage { .init(key: "errors_ios_terminal_closed") }
-    public static func errorsIosThisDeletesTheAccountKeysAndCacheOnThis() -> LocalizedMessage { .init(key: "errors_ios_this_deletes_the_account_keys_and_cache_on_this") }
     public static func errorsItMayHaveBeenDeletedOrBelongToA() -> LocalizedMessage { .init(key: "errors_it_may_have_been_deleted_or_belong_to_a") }
     public static func errorsMembershipChainConflictSecurityOperationsStoppedVerifyDevicesAnd() -> LocalizedMessage { .init(key: "errors_membership_chain_conflict_security_operations_stopped_verify_devices_and") }
     public static func errorsNamesCanOnlyBeChangedOnThatDevice() -> LocalizedMessage { .init(key: "errors_names_can_only_be_changed_on_that_device") }
@@ -3142,6 +3133,9 @@ public enum L10nMessage {
     public static func securityAllowToJoin() -> LocalizedMessage { .init(key: "security_allow_to_join") }
     public static func securityAlsoRemoveOldDevices() -> LocalizedMessage { .init(key: "security_also_remove_old_devices") }
     public static func securityAlsoRemoveOldDevicesHint() -> LocalizedMessage { .init(key: "security_also_remove_old_devices_hint") }
+    public static func securityAndroidNewRecoveryCodeConfirmedSavedOffline() -> LocalizedMessage { .init(key: "security_android_new_recovery_code_confirmed_saved_offline") }
+    public static func securityAndroidRecoveryCanNowBeCompleted() -> LocalizedMessage { .init(key: "security_android_recovery_can_now_be_completed") }
+    public static func securityAndroidTheNewCodeIsStillOnThisPageSaveIt() -> LocalizedMessage { .init(key: "security_android_the_new_code_is_still_on_this_page_save_it") }
     public static func securityAndroidThisIsNotARemoteAgentPairingQrCode() -> LocalizedMessage { .init(key: "security_android_this_is_not_a_remote_agent_pairing_qr_code") }
     public static func securityApplyAgain() -> LocalizedMessage { .init(key: "security_apply_again") }
     public static func securityApprovedWaitingForTheNewDeviceToFinishBinding() -> LocalizedMessage { .init(key: "security_approved_waiting_for_the_new_device_to_finish_binding") }
@@ -3183,7 +3177,6 @@ public enum L10nMessage {
     public static func securityExit() -> LocalizedMessage { .init(key: "security_exit") }
     public static func securityExitAndDeleteLocalKeys() -> LocalizedMessage { .init(key: "security_exit_and_delete_local_keys") }
     public static func securityExitAndStartOver() -> LocalizedMessage { .init(key: "security_exit_and_start_over") }
-    public static func securityExitThisBrowser() -> LocalizedMessage { .init(key: "security_exit_this_browser") }
     public static func securityExiting() -> LocalizedMessage { .init(key: "security_exiting") }
     public static func securityExitingDeletesLocalKeysYouWillNeedToPair() -> LocalizedMessage { .init(key: "security_exiting_deletes_local_keys_you_will_need_to_pair") }
     public static func securityFinishTheCurrentSecurityOperationBeforeRenewing() -> LocalizedMessage { .init(key: "security_finish_the_current_security_operation_before_renewing") }
@@ -3240,18 +3233,13 @@ public enum L10nMessage {
     public static func securityIosPublishNewRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_publish_new_recovery_code") }
     public static func securityIosRead() -> LocalizedMessage { .init(key: "security_ios_read") }
     public static func securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest() -> LocalizedMessage { .init(key: "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request") }
-    public static func securityIosRecoveryRequest() -> LocalizedMessage { .init(key: "security_ios_recovery_request") }
-    public static func securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid() -> LocalizedMessage { .init(key: "security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid") }
-    public static func securityIosRefreshRecoveryStatus() -> LocalizedMessage { .init(key: "security_ios_refresh_recovery_status") }
     public static func securityIosRenewing() -> LocalizedMessage { .init(key: "security_ios_renewing") }
-    public static func securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait() -> LocalizedMessage { .init(key: "security_ios_request_management_takeover_with_your_offline_recovery_code_wait") }
     public static func securityIosRestoreAccountPublicKeyInformation() -> LocalizedMessage { .init(key: "security_ios_restore_account_public_key_information") }
     public static func securityIosRestoreInformation() -> LocalizedMessage { .init(key: "security_ios_restore_information") }
     public static func securityIosSaveTheNewRecoveryCode() -> LocalizedMessage { .init(key: "security_ios_save_the_new_recovery_code") }
     public static func securityIosScanQrCode() -> LocalizedMessage { .init(key: "security_ios_scan_qr_code") }
     public static func securityIosSetupToken() -> LocalizedMessage { .init(key: "security_ios_setup_token") }
     public static func securityIosSetupTokenIfRequired() -> LocalizedMessage { .init(key: "security_ios_setup_token_if_required") }
-    public static func securityIosSubmitAndVerifyOriginalRequest() -> LocalizedMessage { .init(key: "security_ios_submit_and_verify_original_request") }
     public static func securityIosTheIosAppHasNoBackgroundSecurityAlertsOpen() -> LocalizedMessage { .init(key: "security_ios_the_ios_app_has_no_background_security_alerts_open") }
     public static func securityIosTheOldRecoveryCodeIsImmediatelyInvalidatedAndPending() -> LocalizedMessage { .init(key: "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending") }
     public static func securityIosTheOriginalDeviceIdentityKeysAndHistoryArePreserved() -> LocalizedMessage { .init(key: "security_ios_the_original_device_identity_keys_and_history_are_preserved") }
@@ -3265,11 +3253,7 @@ public enum L10nMessage {
     public static func securityIosTransferManagement() -> LocalizedMessage { .init(key: "security_ios_transfer_management") }
     public static func securityIosTransferTo(value: String) -> LocalizedMessage { .init(key: "security_ios_transfer_to", arguments: [.string(value)]) }
     public static func securityIosUnknownError() -> LocalizedMessage { .init(key: "security_ios_unknown_error") }
-    public static func securityIosVerifyAndAbandon() -> LocalizedMessage { .init(key: "security_ios_verify_and_abandon") }
-    public static func securityIosVerifyOriginalSecurityOperation() -> LocalizedMessage { .init(key: "security_ios_verify_original_security_operation") }
-    public static func securityIosVerifyVetoAndAbandonOriginalRequest() -> LocalizedMessage { .init(key: "security_ios_verify_veto_and_abandon_original_request") }
     public static func securityIosWaitingForManagingClientApprovalAndBinding() -> LocalizedMessage { .init(key: "security_ios_waiting_for_managing_client_approval_and_binding") }
-    public static func securityIosWaitingForThe48HourRecoveryWindowTheCurrent() -> LocalizedMessage { .init(key: "security_ios_waiting_for_the_48_hour_recovery_window_the_current") }
     public static func securityItMayHaveBeenRemovedOrTheServiceMay() -> LocalizedMessage { .init(key: "security_it_may_have_been_removed_or_the_service_may") }
     public static func securityJoin() -> LocalizedMessage { .init(key: "security_join") }
     public static func securityJoinAccount() -> LocalizedMessage { .init(key: "security_join_account") }
@@ -4345,8 +4329,7 @@ errors.establishing_push_connection,errors.executed_result_unavailable,errors.hi
 errors.history_has_a_gap_retry,errors.history_keys_unavailable_records_from_before_recovery_cannot_be
 errors.image_content_does_not_match_its_format,errors.invalid_ciphertext_signature_key_or_content_verification_failed
 errors.invalid_command,errors.ios_cannot_find_the_server_check_your_network,errors.ios_invalid_server_address
-errors.ios_terminal_closed,errors.ios_this_deletes_the_account_keys_and_cache_on_this
-errors.it_may_have_been_deleted_or_belong_to_a
+errors.ios_terminal_closed,errors.it_may_have_been_deleted_or_belong_to_a
 errors.membership_chain_conflict_security_operations_stopped_verify_devices_and
 errors.names_can_only_be_changed_on_that_device,errors.not_connected
 errors.other_clients_kept_changing_the_project_list_changes_could,errors.push_backlog_reconnecting
@@ -4501,9 +4484,10 @@ security.account_public_key_missing_pair_again_or_use_a,security.account_public_
 security.after_removing_this_unfinished_pairing_generate_a_new_code
 security.after_submission_wait_48_hours_the_current_managing_client,security.allow_to_join
 security.also_remove_old_devices,security.also_remove_old_devices_hint
-security.android_this_is_not_a_remote_agent_pairing_qr_code,security.apply_again
-security.approved_waiting_for_the_new_device_to_finish_binding,security.asked_the_browser_to_retain_data
-security.automatically_renews_when_you_return_to_the_managing_client
+security.android_new_recovery_code_confirmed_saved_offline,security.android_recovery_can_now_be_completed
+security.android_the_new_code_is_still_on_this_page_save_it,security.android_this_is_not_a_remote_agent_pairing_qr_code
+security.apply_again,security.approved_waiting_for_the_new_device_to_finish_binding
+security.asked_the_browser_to_retain_data,security.automatically_renews_when_you_return_to_the_managing_client
 security.before_succession_pair_again_afterward_enter_the_new_recovery,security.browser,security.cancel_pairing
 security.client,security.compare_patterns,security.compare_the_4_patterns_on_the_new_device_confirm
 security.compare_the_managing_client_s_4_patterns_if_they,security.complete_recovery
@@ -4517,11 +4501,10 @@ security.create_account,security.current_managing_client,security.delete_local_k
 security.delete_this_computer_s_records,security.delete_this_computer_s_records_device_management
 security.device_information_changed_the_original_transfer_request_was_not,security.device_joined,security.device_removed
 security.duration_48_hours,security.entry_e2ee_note,security.exit,security.exit_and_delete_local_keys
-security.exit_and_start_over,security.exit_this_browser,security.exiting
-security.exiting_deletes_local_keys_you_will_need_to_pair,security.finish_the_current_security_operation_before_renewing
-security.finish_the_current_security_operation_first,security.finish_the_original_security_operation_first
-security.generate_and_save_a_recovery_code_on_the_successor,security.generate_new_recovery_code
-security.generate_pairing_code,security.generate_recovery_code,security.generating
+security.exit_and_start_over,security.exiting,security.exiting_deletes_local_keys_you_will_need_to_pair
+security.finish_the_current_security_operation_before_renewing,security.finish_the_current_security_operation_first
+security.finish_the_original_security_operation_first,security.generate_and_save_a_recovery_code_on_the_successor
+security.generate_new_recovery_code,security.generate_pairing_code,security.generate_recovery_code,security.generating
 security.i_saved_the_new_recovery_code_offline,security.if_this_browser_is_already_a_member_recovery_will
 security.invalid_pairing_key,security.invalid_recovery_code
 security.ios_a_security_operation_is_unfinished_retry_or_verify_its,security.ios_add_another_device
@@ -4545,23 +4528,18 @@ security.ios_original_cli_sessions_and_project_files_on_computers_and,security.i
 security.ios_permanently_delete_account,security.ios_permanently_delete_the_entire_account
 security.ios_place_the_managing_client_s_pairing_qr_code_in,security.ios_prepare_account,security.ios_privacy_shield
 security.ios_publish,security.ios_publish_new_recovery_code,security.ios_read
-security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request,security.ios_recovery_request
-security.ios_recovery_request_vetoed_the_old_recovery_code_is_invalid,security.ios_refresh_recovery_status
-security.ios_renewing,security.ios_request_management_takeover_with_your_offline_recovery_code_wait
+security.ios_recovery_code_confirmed_saved_offline_continue_the_original_request,security.ios_renewing
 security.ios_restore_account_public_key_information,security.ios_restore_information
 security.ios_save_the_new_recovery_code,security.ios_scan_qr_code,security.ios_setup_token
-security.ios_setup_token_if_required,security.ios_submit_and_verify_original_request
-security.ios_the_ios_app_has_no_background_security_alerts_open
+security.ios_setup_token_if_required,security.ios_the_ios_app_has_no_background_security_alerts_open
 security.ios_the_old_recovery_code_is_immediately_invalidated_and_pending
 security.ios_the_original_device_identity_keys_and_history_are_preserved
 security.ios_the_previously_displayed_recovery_code_cannot_be_shown_again
 security.ios_this_deletes_the_entire_account_on_the_current_relay
 security.ios_this_device_has_no_available_camera_go_back_to,security.ios_this_device_s_account_keys_and_cache_will_be
 security.ios_this_ipad,security.ios_this_phone,security.ios_this_phone_s_account_keys_and_cache_will_be
-security.ios_transfer_management,security.ios_unknown_error,security.ios_verify_and_abandon
-security.ios_verify_original_security_operation,security.ios_verify_veto_and_abandon_original_request
-security.ios_waiting_for_managing_client_approval_and_binding
-security.ios_waiting_for_the_48_hour_recovery_window_the_current,security.it_may_have_been_removed_or_the_service_may
+security.ios_transfer_management,security.ios_unknown_error
+security.ios_waiting_for_managing_client_approval_and_binding,security.it_may_have_been_removed_or_the_service_may
 security.join,security.join_account,security.join_an_existing_account,security.join_with_a_code_from_the_managing_client
 security.loading,security.management_transferred_waiting_for_the_successor_to_complete_takeover
 security.new_recovery_code,security.new_recovery_code_shown_only_once

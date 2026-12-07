@@ -597,6 +597,8 @@ extension CoreHost {
                     $0.removalVerified = true
                     $0.server = self.account.server
                     $0.canRetryLogin = true
+                    $0.title = .with { $0.literal = L10n.settingsThisDeviceWasRemovedFromTheAccount() }
+                    $0.body = .with { $0.literal = L10n.settingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions() }
                 }
             }
         }
@@ -684,6 +686,8 @@ extension CoreHost {
                     $0.removalVerified = true
                     $0.server = self.account.server
                     $0.canRetryLogin = true
+                    $0.title = .with { $0.literal = L10n.settingsThisDeviceWasRemovedFromTheAccount() }
+                    $0.body = .with { $0.literal = L10n.settingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions() }
                 }
             }
         }

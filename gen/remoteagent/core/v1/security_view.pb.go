@@ -1463,16 +1463,19 @@ func (x *RetainedDeniedView) GetShowLegacyRepairBanner() bool {
 }
 
 type RemovedDeviceView struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	RemovalVerified  bool                   `protobuf:"varint,1,opt,name=removal_verified,json=removalVerified,proto3" json:"removal_verified,omitempty"`
-	Server           string                 `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
-	HasPendingOp     bool                   `protobuf:"varint,6,opt,name=has_pending_op,json=hasPendingOp,proto3" json:"has_pending_op,omitempty"`
-	CanVerifyPending bool                   `protobuf:"varint,7,opt,name=can_verify_pending,json=canVerifyPending,proto3" json:"can_verify_pending,omitempty"`
-	Busy             bool                   `protobuf:"varint,8,opt,name=busy,proto3" json:"busy,omitempty"`
-	VerifyResultText *Text                  `protobuf:"bytes,9,opt,name=verify_result_text,json=verifyResultText,proto3" json:"verify_result_text,omitempty"`
-	CanRetryLogin    bool                   `protobuf:"varint,10,opt,name=can_retry_login,json=canRetryLogin,proto3" json:"can_retry_login,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	RemovalVerified    bool                   `protobuf:"varint,1,opt,name=removal_verified,json=removalVerified,proto3" json:"removal_verified,omitempty"`
+	Server             string                 `protobuf:"bytes,2,opt,name=server,proto3" json:"server,omitempty"`
+	HasPendingOp       bool                   `protobuf:"varint,6,opt,name=has_pending_op,json=hasPendingOp,proto3" json:"has_pending_op,omitempty"`
+	CanVerifyPending   bool                   `protobuf:"varint,7,opt,name=can_verify_pending,json=canVerifyPending,proto3" json:"can_verify_pending,omitempty"`
+	Busy               bool                   `protobuf:"varint,8,opt,name=busy,proto3" json:"busy,omitempty"`
+	VerifyResultText   *Text                  `protobuf:"bytes,9,opt,name=verify_result_text,json=verifyResultText,proto3" json:"verify_result_text,omitempty"`
+	CanRetryLogin      bool                   `protobuf:"varint,10,opt,name=can_retry_login,json=canRetryLogin,proto3" json:"can_retry_login,omitempty"`
+	Title              *Text                  `protobuf:"bytes,11,opt,name=title,proto3" json:"title,omitempty"`
+	Body               *Text                  `protobuf:"bytes,12,opt,name=body,proto3" json:"body,omitempty"`
+	VerifyPendingLabel *Text                  `protobuf:"bytes,13,opt,name=verify_pending_label,json=verifyPendingLabel,proto3" json:"verify_pending_label,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *RemovedDeviceView) Reset() {
@@ -1552,6 +1555,27 @@ func (x *RemovedDeviceView) GetCanRetryLogin() bool {
 		return x.CanRetryLogin
 	}
 	return false
+}
+
+func (x *RemovedDeviceView) GetTitle() *Text {
+	if x != nil {
+		return x.Title
+	}
+	return nil
+}
+
+func (x *RemovedDeviceView) GetBody() *Text {
+	if x != nil {
+		return x.Body
+	}
+	return nil
+}
+
+func (x *RemovedDeviceView) GetVerifyPendingLabel() *Text {
+	if x != nil {
+		return x.VerifyPendingLabel
+	}
+	return nil
 }
 
 // Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
@@ -1854,6 +1878,7 @@ type JoinPairingView struct {
 	Busy                bool                   `protobuf:"varint,15,opt,name=busy,proto3" json:"busy,omitempty"`
 	Banner              *SecurityBannerView    `protobuf:"bytes,16,opt,name=banner,proto3" json:"banner,omitempty"`
 	ShowSetupReset      bool                   `protobuf:"varint,17,opt,name=show_setup_reset,json=showSetupReset,proto3" json:"show_setup_reset,omitempty"`
+	PrimaryActionLabel  *Text                  `protobuf:"bytes,18,opt,name=primary_action_label,json=primaryActionLabel,proto3" json:"primary_action_label,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -1979,25 +2004,36 @@ func (x *JoinPairingView) GetShowSetupReset() bool {
 	return false
 }
 
+func (x *JoinPairingView) GetPrimaryActionLabel() *Text {
+	if x != nil {
+		return x.PrimaryActionLabel
+	}
+	return nil
+}
+
 type EmergencyRecoveryView struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	Phase                SecurityRecoveryPhase  `protobuf:"varint,1,opt,name=phase,proto3,enum=remoteagent.core.v1.SecurityRecoveryPhase" json:"phase,omitempty"`
-	ServerInput          string                 `protobuf:"bytes,2,opt,name=server_input,json=serverInput,proto3" json:"server_input,omitempty"`
-	NewRecoveryCode      string                 `protobuf:"bytes,3,opt,name=new_recovery_code,json=newRecoveryCode,proto3" json:"new_recovery_code,omitempty"`
-	CodeSavedChecked     bool                   `protobuf:"varint,4,opt,name=code_saved_checked,json=codeSavedChecked,proto3" json:"code_saved_checked,omitempty"`
-	HasPersistenceResult bool                   `protobuf:"varint,5,opt,name=has_persistence_result,json=hasPersistenceResult,proto3" json:"has_persistence_result,omitempty"`
-	StoragePersisted     bool                   `protobuf:"varint,6,opt,name=storage_persisted,json=storagePersisted,proto3" json:"storage_persisted,omitempty"`
-	ReadyMs              int64                  `protobuf:"varint,7,opt,name=ready_ms,json=readyMs,proto3" json:"ready_ms,omitempty"`
-	StatusHintText       *Text                  `protobuf:"bytes,9,opt,name=status_hint_text,json=statusHintText,proto3" json:"status_hint_text,omitempty"`
-	CanConfirmCodeSaved  bool                   `protobuf:"varint,11,opt,name=can_confirm_code_saved,json=canConfirmCodeSaved,proto3" json:"can_confirm_code_saved,omitempty"`
-	CanPrepare           bool                   `protobuf:"varint,12,opt,name=can_prepare,json=canPrepare,proto3" json:"can_prepare,omitempty"`
-	CanContinueSigning   bool                   `protobuf:"varint,13,opt,name=can_continue_signing,json=canContinueSigning,proto3" json:"can_continue_signing,omitempty"`
-	CanSubmitOrRefresh   bool                   `protobuf:"varint,14,opt,name=can_submit_or_refresh,json=canSubmitOrRefresh,proto3" json:"can_submit_or_refresh,omitempty"`
-	CanComplete          bool                   `protobuf:"varint,15,opt,name=can_complete,json=canComplete,proto3" json:"can_complete,omitempty"`
-	CanDiscard           bool                   `protobuf:"varint,16,opt,name=can_discard,json=canDiscard,proto3" json:"can_discard,omitempty"`
-	Busy                 bool                   `protobuf:"varint,18,opt,name=busy,proto3" json:"busy,omitempty"`
-	Banner               *SecurityBannerView    `protobuf:"bytes,19,opt,name=banner,proto3" json:"banner,omitempty"`
-	ShowSetupReset       bool                   `protobuf:"varint,20,opt,name=show_setup_reset,json=showSetupReset,proto3" json:"show_setup_reset,omitempty"`
+	state                protoimpl.MessageState       `protogen:"open.v1"`
+	Phase                SecurityRecoveryPhase        `protobuf:"varint,1,opt,name=phase,proto3,enum=remoteagent.core.v1.SecurityRecoveryPhase" json:"phase,omitempty"`
+	ServerInput          string                       `protobuf:"bytes,2,opt,name=server_input,json=serverInput,proto3" json:"server_input,omitempty"`
+	NewRecoveryCode      string                       `protobuf:"bytes,3,opt,name=new_recovery_code,json=newRecoveryCode,proto3" json:"new_recovery_code,omitempty"`
+	CodeSavedChecked     bool                         `protobuf:"varint,4,opt,name=code_saved_checked,json=codeSavedChecked,proto3" json:"code_saved_checked,omitempty"`
+	HasPersistenceResult bool                         `protobuf:"varint,5,opt,name=has_persistence_result,json=hasPersistenceResult,proto3" json:"has_persistence_result,omitempty"`
+	StoragePersisted     bool                         `protobuf:"varint,6,opt,name=storage_persisted,json=storagePersisted,proto3" json:"storage_persisted,omitempty"`
+	ReadyMs              int64                        `protobuf:"varint,7,opt,name=ready_ms,json=readyMs,proto3" json:"ready_ms,omitempty"`
+	StatusHintText       *Text                        `protobuf:"bytes,9,opt,name=status_hint_text,json=statusHintText,proto3" json:"status_hint_text,omitempty"`
+	CanConfirmCodeSaved  bool                         `protobuf:"varint,11,opt,name=can_confirm_code_saved,json=canConfirmCodeSaved,proto3" json:"can_confirm_code_saved,omitempty"`
+	Busy                 bool                         `protobuf:"varint,18,opt,name=busy,proto3" json:"busy,omitempty"`
+	Banner               *SecurityBannerView          `protobuf:"bytes,19,opt,name=banner,proto3" json:"banner,omitempty"`
+	ShowSetupReset       bool                         `protobuf:"varint,20,opt,name=show_setup_reset,json=showSetupReset,proto3" json:"show_setup_reset,omitempty"`
+	StatusTone           SecurityBannerTone           `protobuf:"varint,21,opt,name=status_tone,json=statusTone,proto3,enum=remoteagent.core.v1.SecurityBannerTone" json:"status_tone,omitempty"`
+	BackupStatusText     *Text                        `protobuf:"bytes,22,opt,name=backup_status_text,json=backupStatusText,proto3" json:"backup_status_text,omitempty"`
+	NeedsOldCodeInput    bool                         `protobuf:"varint,23,opt,name=needs_old_code_input,json=needsOldCodeInput,proto3" json:"needs_old_code_input,omitempty"`
+	PrimaryAction        OnboardingRecoveryActionKind `protobuf:"varint,24,opt,name=primary_action,json=primaryAction,proto3,enum=remoteagent.core.v1.OnboardingRecoveryActionKind" json:"primary_action,omitempty"`
+	PrimaryActionLabel   *Text                        `protobuf:"bytes,25,opt,name=primary_action_label,json=primaryActionLabel,proto3" json:"primary_action_label,omitempty"`
+	CanPrimaryAction     bool                         `protobuf:"varint,26,opt,name=can_primary_action,json=canPrimaryAction,proto3" json:"can_primary_action,omitempty"`
+	SecondaryAction      OnboardingRecoveryActionKind `protobuf:"varint,27,opt,name=secondary_action,json=secondaryAction,proto3,enum=remoteagent.core.v1.OnboardingRecoveryActionKind" json:"secondary_action,omitempty"`
+	SecondaryActionLabel *Text                        `protobuf:"bytes,28,opt,name=secondary_action_label,json=secondaryActionLabel,proto3" json:"secondary_action_label,omitempty"`
+	CanSecondaryAction   bool                         `protobuf:"varint,29,opt,name=can_secondary_action,json=canSecondaryAction,proto3" json:"can_secondary_action,omitempty"`
 	unknownFields        protoimpl.UnknownFields
 	sizeCache            protoimpl.SizeCache
 }
@@ -2095,41 +2131,6 @@ func (x *EmergencyRecoveryView) GetCanConfirmCodeSaved() bool {
 	return false
 }
 
-func (x *EmergencyRecoveryView) GetCanPrepare() bool {
-	if x != nil {
-		return x.CanPrepare
-	}
-	return false
-}
-
-func (x *EmergencyRecoveryView) GetCanContinueSigning() bool {
-	if x != nil {
-		return x.CanContinueSigning
-	}
-	return false
-}
-
-func (x *EmergencyRecoveryView) GetCanSubmitOrRefresh() bool {
-	if x != nil {
-		return x.CanSubmitOrRefresh
-	}
-	return false
-}
-
-func (x *EmergencyRecoveryView) GetCanComplete() bool {
-	if x != nil {
-		return x.CanComplete
-	}
-	return false
-}
-
-func (x *EmergencyRecoveryView) GetCanDiscard() bool {
-	if x != nil {
-		return x.CanDiscard
-	}
-	return false
-}
-
 func (x *EmergencyRecoveryView) GetBusy() bool {
 	if x != nil {
 		return x.Busy
@@ -2147,6 +2148,69 @@ func (x *EmergencyRecoveryView) GetBanner() *SecurityBannerView {
 func (x *EmergencyRecoveryView) GetShowSetupReset() bool {
 	if x != nil {
 		return x.ShowSetupReset
+	}
+	return false
+}
+
+func (x *EmergencyRecoveryView) GetStatusTone() SecurityBannerTone {
+	if x != nil {
+		return x.StatusTone
+	}
+	return SecurityBannerTone_SECURITY_BANNER_TONE_UNSPECIFIED
+}
+
+func (x *EmergencyRecoveryView) GetBackupStatusText() *Text {
+	if x != nil {
+		return x.BackupStatusText
+	}
+	return nil
+}
+
+func (x *EmergencyRecoveryView) GetNeedsOldCodeInput() bool {
+	if x != nil {
+		return x.NeedsOldCodeInput
+	}
+	return false
+}
+
+func (x *EmergencyRecoveryView) GetPrimaryAction() OnboardingRecoveryActionKind {
+	if x != nil {
+		return x.PrimaryAction
+	}
+	return OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED
+}
+
+func (x *EmergencyRecoveryView) GetPrimaryActionLabel() *Text {
+	if x != nil {
+		return x.PrimaryActionLabel
+	}
+	return nil
+}
+
+func (x *EmergencyRecoveryView) GetCanPrimaryAction() bool {
+	if x != nil {
+		return x.CanPrimaryAction
+	}
+	return false
+}
+
+func (x *EmergencyRecoveryView) GetSecondaryAction() OnboardingRecoveryActionKind {
+	if x != nil {
+		return x.SecondaryAction
+	}
+	return OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED
+}
+
+func (x *EmergencyRecoveryView) GetSecondaryActionLabel() *Text {
+	if x != nil {
+		return x.SecondaryActionLabel
+	}
+	return nil
+}
+
+func (x *EmergencyRecoveryView) GetCanSecondaryAction() bool {
+	if x != nil {
+		return x.CanSecondaryAction
 	}
 	return false
 }
@@ -3144,15 +3208,18 @@ func (x *HandoffViewModel) GetErrorBanner() *SecurityBannerView {
 }
 
 type ExitConfirmView struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	Intent                     ExitIntentKind         `protobuf:"varint,1,opt,name=intent,proto3,enum=remoteagent.core.v1.ExitIntentKind" json:"intent,omitempty"`
-	Step                       ExitConfirmStep        `protobuf:"varint,2,opt,name=step,proto3,enum=remoteagent.core.v1.ExitConfirmStep" json:"step,omitempty"`
-	WarningBody                *Text                  `protobuf:"bytes,5,opt,name=warning_body,json=warningBody,proto3" json:"warning_body,omitempty"`
-	Busy                       bool                   `protobuf:"varint,7,opt,name=busy,proto3" json:"busy,omitempty"`
-	ErrorText                  *Text                  `protobuf:"bytes,8,opt,name=error_text,json=errorText,proto3" json:"error_text,omitempty"`
-	ShowRejoinDeletesCacheNote bool                   `protobuf:"varint,9,opt,name=show_rejoin_deletes_cache_note,json=showRejoinDeletesCacheNote,proto3" json:"show_rejoin_deletes_cache_note,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Intent        ExitIntentKind         `protobuf:"varint,1,opt,name=intent,proto3,enum=remoteagent.core.v1.ExitIntentKind" json:"intent,omitempty"`
+	Step          ExitConfirmStep        `protobuf:"varint,2,opt,name=step,proto3,enum=remoteagent.core.v1.ExitConfirmStep" json:"step,omitempty"`
+	WarningBody   *Text                  `protobuf:"bytes,5,opt,name=warning_body,json=warningBody,proto3" json:"warning_body,omitempty"`
+	Busy          bool                   `protobuf:"varint,7,opt,name=busy,proto3" json:"busy,omitempty"`
+	ShowDialog    bool                   `protobuf:"varint,10,opt,name=show_dialog,json=showDialog,proto3" json:"show_dialog,omitempty"`
+	CanConfirm    bool                   `protobuf:"varint,11,opt,name=can_confirm,json=canConfirm,proto3" json:"can_confirm,omitempty"`
+	CanDismiss    bool                   `protobuf:"varint,12,opt,name=can_dismiss,json=canDismiss,proto3" json:"can_dismiss,omitempty"`
+	Title         *Text                  `protobuf:"bytes,13,opt,name=title,proto3" json:"title,omitempty"`
+	ConfirmLabel  *Text                  `protobuf:"bytes,14,opt,name=confirm_label,json=confirmLabel,proto3" json:"confirm_label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ExitConfirmView) Reset() {
@@ -3213,18 +3280,39 @@ func (x *ExitConfirmView) GetBusy() bool {
 	return false
 }
 
-func (x *ExitConfirmView) GetErrorText() *Text {
+func (x *ExitConfirmView) GetShowDialog() bool {
 	if x != nil {
-		return x.ErrorText
+		return x.ShowDialog
+	}
+	return false
+}
+
+func (x *ExitConfirmView) GetCanConfirm() bool {
+	if x != nil {
+		return x.CanConfirm
+	}
+	return false
+}
+
+func (x *ExitConfirmView) GetCanDismiss() bool {
+	if x != nil {
+		return x.CanDismiss
+	}
+	return false
+}
+
+func (x *ExitConfirmView) GetTitle() *Text {
+	if x != nil {
+		return x.Title
 	}
 	return nil
 }
 
-func (x *ExitConfirmView) GetShowRejoinDeletesCacheNote() bool {
+func (x *ExitConfirmView) GetConfirmLabel() *Text {
 	if x != nil {
-		return x.ShowRejoinDeletesCacheNote
+		return x.ConfirmLabel
 	}
-	return false
+	return nil
 }
 
 type ClientInitEvent struct {
@@ -5046,7 +5134,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\tcan_reset\x18\x03 \x01(\bR\bcanReset\"g\n" +
 	"\x12RetainedDeniedView\x12\x16\n" +
 	"\x06server\x18\x01 \x01(\tR\x06server\x129\n" +
-	"\x19show_legacy_repair_banner\x18\x06 \x01(\bR\x16showLegacyRepairBanner\"\xaf\x02\n" +
+	"\x19show_legacy_repair_banner\x18\x06 \x01(\bR\x16showLegacyRepairBanner\"\xdc\x03\n" +
 	"\x11RemovedDeviceView\x12)\n" +
 	"\x10removal_verified\x18\x01 \x01(\bR\x0fremovalVerified\x12\x16\n" +
 	"\x06server\x18\x02 \x01(\tR\x06server\x12$\n" +
@@ -5055,7 +5143,10 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x04busy\x18\b \x01(\bR\x04busy\x12G\n" +
 	"\x12verify_result_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x10verifyResultText\x12&\n" +
 	"\x0fcan_retry_login\x18\n" +
-	" \x01(\bR\rcanRetryLogin\"\x96\x01\n" +
+	" \x01(\bR\rcanRetryLogin\x12/\n" +
+	"\x05title\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x12-\n" +
+	"\x04body\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\x04body\x12K\n" +
+	"\x14verify_pending_label\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x12verifyPendingLabel\"\x96\x01\n" +
 	"\x15CoreShellRequirements\x124\n" +
 	"\x16calendar_month_history\x18\x01 \x01(\x05R\x14calendarMonthHistory\x120\n" +
 	"\x14calendar_day_history\x18\x02 \x01(\x05R\x12calendarDayHistoryJ\x04\b\x03\x10\x04R\x0fended_page_step\"\xff\x03\n" +
@@ -5084,7 +5175,7 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x06banner\x18\n" +
 	" \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
 	"\x10show_setup_reset\x18\v \x01(\bR\x0eshowSetupReset\x12,\n" +
-	"\x12has_pending_create\x18\f \x01(\bR\x10hasPendingCreate\"\xa1\x04\n" +
+	"\x12has_pending_create\x18\f \x01(\bR\x10hasPendingCreate\"\xee\x04\n" +
 	"\x0fJoinPairingView\x128\n" +
 	"\x04step\x18\x01 \x01(\x0e2$.remoteagent.core.v1.JoinPairingStepR\x04step\x12,\n" +
 	"\x12is_existing_repair\x18\x02 \x01(\bR\x10isExistingRepair\x121\n" +
@@ -5100,7 +5191,9 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"can_cancel\x18\x0e \x01(\bR\tcanCancel\x12\x12\n" +
 	"\x04busy\x18\x0f \x01(\bR\x04busy\x12?\n" +
 	"\x06banner\x18\x10 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
-	"\x10show_setup_reset\x18\x11 \x01(\bR\x0eshowSetupReset\"\x97\x06\n" +
+	"\x10show_setup_reset\x18\x11 \x01(\bR\x0eshowSetupReset\x12K\n" +
+	"\x14primary_action_label\x18\x12 \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\"\xba\n" +
+	"\n" +
 	"\x15EmergencyRecoveryView\x12@\n" +
 	"\x05phase\x18\x01 \x01(\x0e2*.remoteagent.core.v1.SecurityRecoveryPhaseR\x05phase\x12!\n" +
 	"\fserver_input\x18\x02 \x01(\tR\vserverInput\x12*\n" +
@@ -5110,17 +5203,20 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x11storage_persisted\x18\x06 \x01(\bR\x10storagePersisted\x12\x19\n" +
 	"\bready_ms\x18\a \x01(\x03R\areadyMs\x12C\n" +
 	"\x10status_hint_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\x0estatusHintText\x123\n" +
-	"\x16can_confirm_code_saved\x18\v \x01(\bR\x13canConfirmCodeSaved\x12\x1f\n" +
-	"\vcan_prepare\x18\f \x01(\bR\n" +
-	"canPrepare\x120\n" +
-	"\x14can_continue_signing\x18\r \x01(\bR\x12canContinueSigning\x121\n" +
-	"\x15can_submit_or_refresh\x18\x0e \x01(\bR\x12canSubmitOrRefresh\x12!\n" +
-	"\fcan_complete\x18\x0f \x01(\bR\vcanComplete\x12\x1f\n" +
-	"\vcan_discard\x18\x10 \x01(\bR\n" +
-	"canDiscard\x12\x12\n" +
+	"\x16can_confirm_code_saved\x18\v \x01(\bR\x13canConfirmCodeSaved\x12\x12\n" +
 	"\x04busy\x18\x12 \x01(\bR\x04busy\x12?\n" +
 	"\x06banner\x18\x13 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\x06banner\x12(\n" +
-	"\x10show_setup_reset\x18\x14 \x01(\bR\x0eshowSetupReset\"\xe6\x02\n" +
+	"\x10show_setup_reset\x18\x14 \x01(\bR\x0eshowSetupReset\x12H\n" +
+	"\vstatus_tone\x18\x15 \x01(\x0e2'.remoteagent.core.v1.SecurityBannerToneR\n" +
+	"statusTone\x12G\n" +
+	"\x12backup_status_text\x18\x16 \x01(\v2\x19.remoteagent.core.v1.TextR\x10backupStatusText\x12/\n" +
+	"\x14needs_old_code_input\x18\x17 \x01(\bR\x11needsOldCodeInput\x12X\n" +
+	"\x0eprimary_action\x18\x18 \x01(\x0e21.remoteagent.core.v1.OnboardingRecoveryActionKindR\rprimaryAction\x12K\n" +
+	"\x14primary_action_label\x18\x19 \x01(\v2\x19.remoteagent.core.v1.TextR\x12primaryActionLabel\x12,\n" +
+	"\x12can_primary_action\x18\x1a \x01(\bR\x10canPrimaryAction\x12\\\n" +
+	"\x10secondary_action\x18\x1b \x01(\x0e21.remoteagent.core.v1.OnboardingRecoveryActionKindR\x0fsecondaryAction\x12O\n" +
+	"\x16secondary_action_label\x18\x1c \x01(\v2\x19.remoteagent.core.v1.TextR\x14secondaryActionLabel\x120\n" +
+	"\x14can_secondary_action\x18\x1d \x01(\bR\x12canSecondaryActionJ\x04\b\f\x10\rJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11R\vcan_prepareR\x14can_continue_signingR\x15can_submit_or_refreshR\fcan_completeR\vcan_discard\"\xe6\x02\n" +
 	"\x13OnboardingViewModel\x127\n" +
 	"\x04mode\x18\x01 \x01(\x0e2#.remoteagent.core.v1.OnboardingModeR\x04mode\x12\x19\n" +
 	"\bcan_back\x18\x02 \x01(\bR\acanBack\x129\n" +
@@ -5229,15 +5325,23 @@ const file_remoteagent_core_v1_security_view_proto_rawDesc = "" +
 	"\x1cneeds_public_profile_restore\x18\x0e \x01(\bR\x19needsPublicProfileRestore\x12\x12\n" +
 	"\x04busy\x18\x0f \x01(\bR\x04busy\x12@\n" +
 	"\x0emessage_banner\x18\x10 \x01(\v2\x19.remoteagent.core.v1.TextR\rmessageBanner\x12J\n" +
-	"\ferror_banner\x18\x11 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\verrorBanner\"\xd8\x02\n" +
+	"\ferror_banner\x18\x11 \x01(\v2'.remoteagent.core.v1.SecurityBannerViewR\verrorBanner\"\xe6\x03\n" +
 	"\x0fExitConfirmView\x12;\n" +
 	"\x06intent\x18\x01 \x01(\x0e2#.remoteagent.core.v1.ExitIntentKindR\x06intent\x128\n" +
 	"\x04step\x18\x02 \x01(\x0e2$.remoteagent.core.v1.ExitConfirmStepR\x04step\x12<\n" +
 	"\fwarning_body\x18\x05 \x01(\v2\x19.remoteagent.core.v1.TextR\vwarningBody\x12\x12\n" +
-	"\x04busy\x18\a \x01(\bR\x04busy\x128\n" +
-	"\n" +
-	"error_text\x18\b \x01(\v2\x19.remoteagent.core.v1.TextR\terrorText\x12B\n" +
-	"\x1eshow_rejoin_deletes_cache_note\x18\t \x01(\bR\x1ashowRejoinDeletesCacheNote\"\x80\x04\n" +
+	"\x04busy\x18\a \x01(\bR\x04busy\x12\x1f\n" +
+	"\vshow_dialog\x18\n" +
+	" \x01(\bR\n" +
+	"showDialog\x12\x1f\n" +
+	"\vcan_confirm\x18\v \x01(\bR\n" +
+	"canConfirm\x12\x1f\n" +
+	"\vcan_dismiss\x18\f \x01(\bR\n" +
+	"canDismiss\x12/\n" +
+	"\x05title\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\x05title\x12>\n" +
+	"\rconfirm_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\fconfirmLabelJ\x04\b\b\x10\tJ\x04\b\t\x10\n" +
+	"R\n" +
+	"error_textR\x1eshow_rejoin_deletes_cache_note\"\x80\x04\n" +
 	"\x0fClientInitEvent\x12\x1b\n" +
 	"\tui_locale\x18\x01 \x01(\tR\buiLocale\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\tR\bplatform\x12-\n" +
@@ -5581,77 +5685,88 @@ var file_remoteagent_core_v1_security_view_proto_depIdxs = []int32{
 	76, // 3: remoteagent.core.v1.SecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
 	76, // 4: remoteagent.core.v1.BootstrapErrorView.message:type_name -> remoteagent.core.v1.Text
 	76, // 5: remoteagent.core.v1.RemovedDeviceView.verify_result_text:type_name -> remoteagent.core.v1.Text
-	2,  // 6: remoteagent.core.v1.AppRootViewModel.stage:type_name -> remoteagent.core.v1.AppRootStage
-	25, // 7: remoteagent.core.v1.AppRootViewModel.bootstrap_error:type_name -> remoteagent.core.v1.BootstrapErrorView
-	26, // 8: remoteagent.core.v1.AppRootViewModel.retained_denied:type_name -> remoteagent.core.v1.RetainedDeniedView
-	27, // 9: remoteagent.core.v1.AppRootViewModel.removed:type_name -> remoteagent.core.v1.RemovedDeviceView
-	28, // 10: remoteagent.core.v1.AppRootViewModel.shell_requirements:type_name -> remoteagent.core.v1.CoreShellRequirements
-	4,  // 11: remoteagent.core.v1.CreateAccountView.step:type_name -> remoteagent.core.v1.CreateAccountStep
-	24, // 12: remoteagent.core.v1.CreateAccountView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	5,  // 13: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
-	24, // 14: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	6,  // 15: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
-	76, // 16: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
-	24, // 17: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	3,  // 18: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	30, // 19: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
-	31, // 20: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
-	32, // 21: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
-	76, // 22: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
-	7,  // 23: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
-	76, // 24: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
-	76, // 25: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
-	76, // 26: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
-	77, // 27: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
-	76, // 28: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
-	76, // 29: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
-	34, // 30: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
-	76, // 31: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
-	24, // 32: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	0,  // 33: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
-	76, // 34: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
-	9,  // 35: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
-	76, // 36: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
-	76, // 37: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
-	76, // 38: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
-	76, // 39: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
-	76, // 40: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
-	76, // 41: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
-	76, // 42: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
-	8,  // 43: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	76, // 44: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
-	76, // 45: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
-	76, // 46: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
-	76, // 47: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
-	24, // 48: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	76, // 49: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
-	36, // 50: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
-	76, // 51: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
-	37, // 52: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
-	76, // 53: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
-	10, // 54: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
-	39, // 55: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
-	76, // 56: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
-	76, // 57: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
-	24, // 58: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
-	11, // 59: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	12, // 60: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
-	76, // 61: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
-	76, // 62: remoteagent.core.v1.ExitConfirmView.error_text:type_name -> remoteagent.core.v1.Text
-	13, // 63: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
-	3,  // 64: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
-	14, // 65: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
-	15, // 66: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
-	8,  // 67: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	16, // 68: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
-	8,  // 69: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
-	17, // 70: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
-	11, // 71: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
-	72, // [72:72] is the sub-list for method output_type
-	72, // [72:72] is the sub-list for method input_type
-	72, // [72:72] is the sub-list for extension type_name
-	72, // [72:72] is the sub-list for extension extendee
-	0,  // [0:72] is the sub-list for field type_name
+	76, // 6: remoteagent.core.v1.RemovedDeviceView.title:type_name -> remoteagent.core.v1.Text
+	76, // 7: remoteagent.core.v1.RemovedDeviceView.body:type_name -> remoteagent.core.v1.Text
+	76, // 8: remoteagent.core.v1.RemovedDeviceView.verify_pending_label:type_name -> remoteagent.core.v1.Text
+	2,  // 9: remoteagent.core.v1.AppRootViewModel.stage:type_name -> remoteagent.core.v1.AppRootStage
+	25, // 10: remoteagent.core.v1.AppRootViewModel.bootstrap_error:type_name -> remoteagent.core.v1.BootstrapErrorView
+	26, // 11: remoteagent.core.v1.AppRootViewModel.retained_denied:type_name -> remoteagent.core.v1.RetainedDeniedView
+	27, // 12: remoteagent.core.v1.AppRootViewModel.removed:type_name -> remoteagent.core.v1.RemovedDeviceView
+	28, // 13: remoteagent.core.v1.AppRootViewModel.shell_requirements:type_name -> remoteagent.core.v1.CoreShellRequirements
+	4,  // 14: remoteagent.core.v1.CreateAccountView.step:type_name -> remoteagent.core.v1.CreateAccountStep
+	24, // 15: remoteagent.core.v1.CreateAccountView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	5,  // 16: remoteagent.core.v1.JoinPairingView.step:type_name -> remoteagent.core.v1.JoinPairingStep
+	24, // 17: remoteagent.core.v1.JoinPairingView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	76, // 18: remoteagent.core.v1.JoinPairingView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	6,  // 19: remoteagent.core.v1.EmergencyRecoveryView.phase:type_name -> remoteagent.core.v1.SecurityRecoveryPhase
+	76, // 20: remoteagent.core.v1.EmergencyRecoveryView.status_hint_text:type_name -> remoteagent.core.v1.Text
+	24, // 21: remoteagent.core.v1.EmergencyRecoveryView.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	0,  // 22: remoteagent.core.v1.EmergencyRecoveryView.status_tone:type_name -> remoteagent.core.v1.SecurityBannerTone
+	76, // 23: remoteagent.core.v1.EmergencyRecoveryView.backup_status_text:type_name -> remoteagent.core.v1.Text
+	14, // 24: remoteagent.core.v1.EmergencyRecoveryView.primary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	76, // 25: remoteagent.core.v1.EmergencyRecoveryView.primary_action_label:type_name -> remoteagent.core.v1.Text
+	14, // 26: remoteagent.core.v1.EmergencyRecoveryView.secondary_action:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	76, // 27: remoteagent.core.v1.EmergencyRecoveryView.secondary_action_label:type_name -> remoteagent.core.v1.Text
+	3,  // 28: remoteagent.core.v1.OnboardingViewModel.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	30, // 29: remoteagent.core.v1.OnboardingViewModel.create:type_name -> remoteagent.core.v1.CreateAccountView
+	31, // 30: remoteagent.core.v1.OnboardingViewModel.join:type_name -> remoteagent.core.v1.JoinPairingView
+	32, // 31: remoteagent.core.v1.OnboardingViewModel.recovery:type_name -> remoteagent.core.v1.EmergencyRecoveryView
+	76, // 32: remoteagent.core.v1.PairingCandidateItemView.subtitle:type_name -> remoteagent.core.v1.Text
+	7,  // 33: remoteagent.core.v1.AddDeviceViewModel.step:type_name -> remoteagent.core.v1.AddDeviceStep
+	76, // 34: remoteagent.core.v1.AddDeviceViewModel.replaces_machine_name:type_name -> remoteagent.core.v1.Text
+	76, // 35: remoteagent.core.v1.AddDeviceViewModel.non_manager_hint:type_name -> remoteagent.core.v1.Text
+	76, // 36: remoteagent.core.v1.AddDeviceViewModel.valid_until_text:type_name -> remoteagent.core.v1.Text
+	77, // 37: remoteagent.core.v1.AddDeviceViewModel.joiner_kind:type_name -> remoteagent.v1.DeviceKind
+	76, // 38: remoteagent.core.v1.AddDeviceViewModel.replace_old_label:type_name -> remoteagent.core.v1.Text
+	76, // 39: remoteagent.core.v1.AddDeviceViewModel.replace_old_hint:type_name -> remoteagent.core.v1.Text
+	34, // 40: remoteagent.core.v1.AddDeviceViewModel.replacement_candidates:type_name -> remoteagent.core.v1.PairingCandidateItemView
+	76, // 41: remoteagent.core.v1.AddDeviceViewModel.remove_old_warning:type_name -> remoteagent.core.v1.Text
+	24, // 42: remoteagent.core.v1.AddDeviceViewModel.banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	0,  // 43: remoteagent.core.v1.AccountSecurityBannerView.tone:type_name -> remoteagent.core.v1.SecurityBannerTone
+	76, // 44: remoteagent.core.v1.AccountSecurityBannerView.text:type_name -> remoteagent.core.v1.Text
+	9,  // 45: remoteagent.core.v1.AccountSecurityBannerView.action:type_name -> remoteagent.core.v1.AccountSecurityBannerAction
+	76, // 46: remoteagent.core.v1.AccountSecurityBannerView.action_label:type_name -> remoteagent.core.v1.Text
+	76, // 47: remoteagent.core.v1.AccountSecurityPendingOpView.description:type_name -> remoteagent.core.v1.Text
+	76, // 48: remoteagent.core.v1.AccountSecurityPendingOpView.continue_label:type_name -> remoteagent.core.v1.Text
+	76, // 49: remoteagent.core.v1.AccountSecurityPendingOpView.discard_label:type_name -> remoteagent.core.v1.Text
+	76, // 50: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_title:type_name -> remoteagent.core.v1.Text
+	76, // 51: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_body:type_name -> remoteagent.core.v1.Text
+	76, // 52: remoteagent.core.v1.AccountSecurityPendingOpView.discard_confirm_ok:type_name -> remoteagent.core.v1.Text
+	8,  // 53: remoteagent.core.v1.AccountSecurityViewModel.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	76, // 54: remoteagent.core.v1.AccountSecurityViewModel.manager_display:type_name -> remoteagent.core.v1.Text
+	76, // 55: remoteagent.core.v1.AccountSecurityViewModel.lease_expiry_text:type_name -> remoteagent.core.v1.Text
+	76, // 56: remoteagent.core.v1.AccountSecurityViewModel.lease_renewal_advice:type_name -> remoteagent.core.v1.Text
+	76, // 57: remoteagent.core.v1.AccountSecurityViewModel.success_notice:type_name -> remoteagent.core.v1.Text
+	24, // 58: remoteagent.core.v1.AccountSecurityViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	76, // 59: remoteagent.core.v1.AccountSecurityViewModel.delete_account_error:type_name -> remoteagent.core.v1.Text
+	36, // 60: remoteagent.core.v1.AccountSecurityViewModel.overview_banners:type_name -> remoteagent.core.v1.AccountSecurityBannerView
+	76, // 61: remoteagent.core.v1.AccountSecurityViewModel.rotation_notice:type_name -> remoteagent.core.v1.Text
+	37, // 62: remoteagent.core.v1.AccountSecurityViewModel.pending_op:type_name -> remoteagent.core.v1.AccountSecurityPendingOpView
+	76, // 63: remoteagent.core.v1.HandoffCandidateItemView.display_name:type_name -> remoteagent.core.v1.Text
+	10, // 64: remoteagent.core.v1.HandoffViewModel.role:type_name -> remoteagent.core.v1.HandoffRole
+	39, // 65: remoteagent.core.v1.HandoffViewModel.candidates:type_name -> remoteagent.core.v1.HandoffCandidateItemView
+	76, // 66: remoteagent.core.v1.HandoffViewModel.confirm_dialog_body:type_name -> remoteagent.core.v1.Text
+	76, // 67: remoteagent.core.v1.HandoffViewModel.message_banner:type_name -> remoteagent.core.v1.Text
+	24, // 68: remoteagent.core.v1.HandoffViewModel.error_banner:type_name -> remoteagent.core.v1.SecurityBannerView
+	11, // 69: remoteagent.core.v1.ExitConfirmView.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	12, // 70: remoteagent.core.v1.ExitConfirmView.step:type_name -> remoteagent.core.v1.ExitConfirmStep
+	76, // 71: remoteagent.core.v1.ExitConfirmView.warning_body:type_name -> remoteagent.core.v1.Text
+	76, // 72: remoteagent.core.v1.ExitConfirmView.title:type_name -> remoteagent.core.v1.Text
+	76, // 73: remoteagent.core.v1.ExitConfirmView.confirm_label:type_name -> remoteagent.core.v1.Text
+	13, // 74: remoteagent.core.v1.ClientInitEvent.exit_push_unregister_mode:type_name -> remoteagent.core.v1.ExitPushUnregisterMode
+	3,  // 75: remoteagent.core.v1.OnboardingSetModeAction.mode:type_name -> remoteagent.core.v1.OnboardingMode
+	14, // 76: remoteagent.core.v1.OnboardingRecoveryAction.kind:type_name -> remoteagent.core.v1.OnboardingRecoveryActionKind
+	15, // 77: remoteagent.core.v1.AddDeviceAction.kind:type_name -> remoteagent.core.v1.AddDeviceActionKind
+	8,  // 78: remoteagent.core.v1.AccountSecurityOpenAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	16, // 79: remoteagent.core.v1.AccountSecurityAction.kind:type_name -> remoteagent.core.v1.AccountSecurityActionKind
+	8,  // 80: remoteagent.core.v1.AccountSecurityAction.subpage:type_name -> remoteagent.core.v1.AccountSecuritySubpage
+	17, // 81: remoteagent.core.v1.HandoffAction.kind:type_name -> remoteagent.core.v1.HandoffActionKind
+	11, // 82: remoteagent.core.v1.ExitRequestAction.intent:type_name -> remoteagent.core.v1.ExitIntentKind
+	83, // [83:83] is the sub-list for method output_type
+	83, // [83:83] is the sub-list for method input_type
+	83, // [83:83] is the sub-list for extension type_name
+	83, // [83:83] is the sub-list for extension extendee
+	0,  // [0:83] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_security_view_proto_init() }

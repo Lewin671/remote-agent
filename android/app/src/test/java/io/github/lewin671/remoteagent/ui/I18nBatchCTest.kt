@@ -289,10 +289,20 @@ class I18nBatchCTest(private val locale: String) {
     @Test fun recoveryStatus() {
         val rec = io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView.newBuilder()
             .setPhase(io.github.lewin671.remoteagent.core.proto.SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE)
-            .setCanSubmitOrRefresh(true)
-            .setCanComplete(true)
+            .setPrimaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE)
+            .setPrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.complete_recovery"))
+            .setCanPrimaryAction(true)
+            .setSecondaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT)
+            .setSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.submit_or_check_original_recovery"))
+            .setCanSecondaryAction(true)
             .build()
-        show { Column(Modifier.padding(20.dp)) { RecoveryStatus(rec, "", {}, {}, {}) } }
+        remote.coreHost.showViewsForTest(
+            onboarding = io.github.lewin671.remoteagent.core.proto.OnboardingViewModel.newBuilder()
+                .setMode(io.github.lewin671.remoteagent.core.proto.OnboardingMode.ONBOARDING_MODE_RECOVERY)
+                .setRecovery(rec)
+                .build(),
+        )
+        show { RecoverScreen(remote.coreHost) }
         shot("recovery-ready")
     }
     @Test fun handoff() {
@@ -304,7 +314,17 @@ class I18nBatchCTest(private val locale: String) {
     }
     @Test fun join() { show { JoinScreen(appFixture.app, remote.coreHost) }; shot("join") }
     @Test fun removed() {
-        show { RemovedScreen(io.github.lewin671.remoteagent.core.proto.RemovedDeviceView.newBuilder().setCanRetryLogin(true).build(), remote.coreHost, remote) }
+        show {
+            RemovedScreen(
+                io.github.lewin671.remoteagent.core.proto.RemovedDeviceView.newBuilder()
+                    .setCanRetryLogin(true)
+                    .setTitle(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("settings.cannot_sign_in_to_the_relay_right_now"))
+                    .setBody(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("settings.the_device_may_have_been_removed_the_service_reset"))
+                    .build(),
+                remote.coreHost,
+                remote,
+            )
+        }
         shot("removed")
     }
     @Test fun pair() { show { PairScreen() }; shot("pair") }

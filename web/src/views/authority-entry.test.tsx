@@ -122,13 +122,18 @@ it("renders create-account backup step and passes setup token on submit without 
   });
 });
 
-it("renders recovery waiting/ready phases from Core SecurityRecoveryPhase enum", async () => {
+it("renders recovery waiting/ready phases from Core EmergencyRecoveryView and dispatches single action", async () => {
   const { host } = makeFakeHost(
     create(OnboardingViewModelSchema, {
       mode: OnboardingMode.RECOVERY,
       recovery: create(EmergencyRecoveryViewSchema, {
         phase: SecurityRecoveryPhase.READY_TO_COMPLETE,
-        canComplete: true,
+        newRecoveryCode: "NEW-CODE",
+        codeSavedChecked: true,
+        canConfirmCodeSaved: true,
+        primaryAction: OnboardingRecoveryActionKind.COMPLETE,
+        primaryActionLabel: create(TextSchema, { key: "security.complete_recovery" }),
+        canPrimaryAction: true,
         statusHintText: create(TextSchema, { key: "security.recovery_request_pending" }),
       }),
     }),
@@ -139,6 +144,7 @@ it("renders recovery waiting/ready phases from Core SecurityRecoveryPhase enum",
   await act(async () => root.render(<AccountEntry host={host} />));
 
   await act(async () => button(message("security.complete_recovery")).click());
+  expect(host.onboardingRecoveryAction).toHaveBeenCalledTimes(1);
   expect(host.onboardingRecoveryAction).toHaveBeenCalledWith(OnboardingRecoveryActionKind.COMPLETE);
 });
 

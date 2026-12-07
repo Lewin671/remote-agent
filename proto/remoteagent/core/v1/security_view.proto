@@ -74,6 +74,9 @@ message RemovedDeviceView {
   bool busy = 8;
   Text verify_result_text = 9;
   bool can_retry_login = 10;
+  Text title = 11;
+  Text body = 12;
+  Text verify_pending_label = 13;
 }
 
 // Core-declared calendar history spans so shells never hardcode LocalCalendar lengths.
@@ -149,6 +152,7 @@ message JoinPairingView {
   bool busy = 15;
   SecurityBannerView banner = 16;
   bool show_setup_reset = 17;
+  Text primary_action_label = 18;
 }
 
 // Core-owned top-level recovery phase enum (replaces v1.GetRecoveryContextResponse.Phase in UI).
@@ -162,6 +166,8 @@ enum SecurityRecoveryPhase {
 }
 
 message EmergencyRecoveryView {
+  reserved 12, 13, 14, 15, 16;
+  reserved "can_prepare", "can_continue_signing", "can_submit_or_refresh", "can_complete", "can_discard";
   SecurityRecoveryPhase phase = 1;
   string server_input = 2;
   string new_recovery_code = 3;
@@ -171,14 +177,18 @@ message EmergencyRecoveryView {
   int64 ready_ms = 7;
   Text status_hint_text = 9;
   bool can_confirm_code_saved = 11;
-  bool can_prepare = 12;
-  bool can_continue_signing = 13;
-  bool can_submit_or_refresh = 14;
-  bool can_complete = 15;
-  bool can_discard = 16;
   bool busy = 18;
   SecurityBannerView banner = 19;
   bool show_setup_reset = 20;
+  SecurityBannerTone status_tone = 21;
+  Text backup_status_text = 22;
+  bool needs_old_code_input = 23;
+  OnboardingRecoveryActionKind primary_action = 24;
+  Text primary_action_label = 25;
+  bool can_primary_action = 26;
+  OnboardingRecoveryActionKind secondary_action = 27;
+  Text secondary_action_label = 28;
+  bool can_secondary_action = 29;
 }
 
 message OnboardingViewModel {
@@ -357,12 +367,17 @@ enum ExitConfirmStep {
 }
 
 message ExitConfirmView {
+  reserved 8, 9;
+  reserved "error_text", "show_rejoin_deletes_cache_note";
   ExitIntentKind intent = 1;
   ExitConfirmStep step = 2;
   Text warning_body = 5;
   bool busy = 7;
-  Text error_text = 8;
-  bool show_rejoin_deletes_cache_note = 9;
+  bool show_dialog = 10;
+  bool can_confirm = 11;
+  bool can_dismiss = 12;
+  Text title = 13;
+  Text confirm_label = 14;
 }
 
 // ---- Semantic Events (app.proto 470..499) ----

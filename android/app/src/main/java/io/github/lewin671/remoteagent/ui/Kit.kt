@@ -413,13 +413,23 @@ fun SheetList(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
 
 /** A dialog (design-system §6 对话框): gbg, radius 24, floating; 取消 at the left, the confirmation at the right, ink or red. */
 @Composable
-fun Alert(title: String, text: String, confirm: String, danger: Boolean = false, cancel: String = uiText(UiMessages.commonCancel()), onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    DialogCard(onDismiss) {
+fun Alert(
+    title: String,
+    text: String,
+    confirm: String,
+    danger: Boolean = false,
+    cancel: String = uiText(UiMessages.commonCancel()),
+    confirmEnabled: Boolean = true,
+    dismissEnabled: Boolean = true,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DialogCard({ if (dismissEnabled) onDismiss() }) {
         Text(title, style = T.s17b, color = pal.ink, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = if (text.isEmpty()) 18.dp else 6.dp))
         if (text.isNotEmpty()) Text(text, style = T.s15, color = pal.ink2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp))
         Btns {
-            PillButton(cancel, onDismiss, Modifier.weight(1f))
-            PillButton(confirm, onConfirm, Modifier.weight(1f), if (danger) ButtonKind.DANGER else ButtonKind.INK)
+            PillButton(cancel, { if (dismissEnabled) onDismiss() }, Modifier.weight(1f), enabled = dismissEnabled)
+            PillButton(confirm, { if (confirmEnabled) onConfirm() }, Modifier.weight(1f), if (danger) ButtonKind.DANGER else ButtonKind.INK, enabled = confirmEnabled)
         }
     }
 }

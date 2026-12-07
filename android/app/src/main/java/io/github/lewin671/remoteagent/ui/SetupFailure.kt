@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.core.CoreHost
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.BootstrapErrorView
-import io.github.lewin671.remoteagent.core.proto.ExitConfirmStep
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmView
 import io.github.lewin671.remoteagent.core.proto.ExitIntentKind
 
@@ -21,39 +20,17 @@ fun ExitConfirmDialog(
     view: ExitConfirmView,
     onConfirm: (Boolean) -> Unit,
 ) {
-    val copy = uiText()
-    if (view.step == ExitConfirmStep.EXIT_CONFIRM_STEP_FAILED) {
-        val err = uiText(view.errorText)
-        if (err.isNotEmpty()) {
-            Notice(err, Modifier.padding(top = 8.dp), tone = NoticeTone.ERROR)
-        }
-        return
-    }
-    if (view.step != ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM) return
-    val title = when (view.intent) {
-        ExitIntentKind.EXIT_INTENT_KIND_REJOIN_PAIRING -> copy(UiMessages.securityDeleteLocalKeysAndRejoin())
-        else -> copy(UiMessages.securityExitAndDeleteLocalKeys())
-    }
-    val baseBody = uiText(view.warningBody)
-    val body = if (view.showRejoinDeletesCacheNote) {
-        baseBody + "\n\n" + copy(UiMessages.securityThisDeletesTheAccountKeysAndCacheOnThis())
-    } else {
-        baseBody
-    }
-    val ok = when {
-        view.busy -> copy(UiMessages.securityExiting())
-        view.intent == ExitIntentKind.EXIT_INTENT_KIND_REJOIN_PAIRING -> copy(UiMessages.securityRejoin())
-        view.intent == ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT -> copy(UiMessages.securityExit())
-        else -> copy(UiMessages.securityConfirmExit())
-    }
+    if (!view.showDialog) return
     Alert(
-        title,
-        body,
-        ok,
+        uiText(view.title),
+        uiText(view.warningBody),
+        uiText(view.confirmLabel),
         danger = true,
-        onDismiss = { if (!view.busy) onConfirm(false) },
+        confirmEnabled = view.canConfirm,
+        dismissEnabled = view.canDismiss,
+        onDismiss = { onConfirm(false) },
     ) {
-        if (!view.busy) onConfirm(true)
+        onConfirm(true)
     }
 }
 

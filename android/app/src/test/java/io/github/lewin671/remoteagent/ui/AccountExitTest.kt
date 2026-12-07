@@ -42,6 +42,11 @@ class AccountExitTest {
                             vm = ExitConfirmView.newBuilder()
                                 .setIntent(ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT)
                                 .setStep(ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM)
+                                .setShowDialog(true)
+                                .setCanConfirm(true)
+                                .setCanDismiss(true)
+                                .setTitle(CoreText.newBuilder().setKey("security.exit_and_delete_local_keys"))
+                                .setConfirmLabel(CoreText.newBuilder().setKey("security.exit"))
                                 .setWarningBody(CoreText.newBuilder().setKey("security.this_device_is_the_only_managing_client_transfer_management"))
                                 .build()
                         },
@@ -59,10 +64,15 @@ class AccountExitTest {
     }
 
     @Test
-    fun failedExitCheckRendersErrorNoticeWithoutConfirmDialog() {
+    fun failedExitCheckRendersRetryDialogWithCoreError() {
         val vm = ExitConfirmView.newBuilder()
             .setStep(ExitConfirmStep.EXIT_CONFIRM_STEP_FAILED)
-            .setErrorText(CoreText.newBuilder().setLiteral("read failed"))
+            .setShowDialog(true)
+            .setCanConfirm(true)
+            .setCanDismiss(true)
+            .setTitle(CoreText.newBuilder().setKey("security.exit_and_delete_local_keys"))
+            .setConfirmLabel(CoreText.newBuilder().setKey("common.retry"))
+            .setWarningBody(CoreText.newBuilder().setLiteral("read failed"))
             .build()
         ui.setContent {
             RaTheme(ThemeMode.LIGHT) {
@@ -76,6 +86,7 @@ class AccountExitTest {
             }
         }
         ui.onNodeWithText("read failed").assertExists()
+        ui.onNodeWithText("重试").assertExists()
         ui.onNodeWithText("退出").assertDoesNotExist()
     }
 
@@ -85,6 +96,11 @@ class AccountExitTest {
         val vm = ExitConfirmView.newBuilder()
             .setIntent(ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT)
             .setStep(ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM)
+            .setShowDialog(true)
+            .setCanConfirm(true)
+            .setCanDismiss(true)
+            .setTitle(CoreText.newBuilder().setKey("security.exit_and_delete_local_keys"))
+            .setConfirmLabel(CoreText.newBuilder().setKey("security.exit"))
             .setWarningBody(CoreText.newBuilder().setKey("security.exiting_deletes_local_keys_you_will_need_to_pair"))
             .build()
         ui.setContent {

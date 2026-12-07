@@ -5,17 +5,12 @@ import {
   AccountSecurityActionKind,
   AccountSecurityBannerAction,
   AccountSecuritySubpage,
-  ExitConfirmStep,
-  ExitIntentKind,
-  getCoreHost,
   HandoffActionKind,
   HandoffRole,
   SecurityBannerTone,
   useAccountSecurityView,
   useCoreHost,
-  useExitConfirmView,
   useHandoffView,
-  type CoreHost,
   type Go,
 } from "../core/host";
 import { renderText as fmt } from "../core/text";
@@ -28,63 +23,6 @@ export {
   PairCodePage,
   DeviceActions,
 } from "./DeviceManagement";
-
-export function LeaveAlert({
-  remote,
-  host: suppliedHost,
-  onCancel,
-}: {
-  remote?: Remote;
-  host?: CoreHost;
-  onCancel: () => void;
-}) {
-  const host = suppliedHost ?? (remote ? getCoreHost(remote) : undefined);
-  if (!host) return null;
-  return <LeaveAlertInner host={host} server={remote?.account.server ?? ""} onCancel={onCancel} />;
-}
-
-function LeaveAlertInner({
-  host,
-  server,
-  onCancel,
-}: {
-  host: CoreHost;
-  server: string;
-  onCancel: () => void;
-}) {
-  const vm = useExitConfirmView(host);
-  useEffect(() => {
-    host.exitRequest(ExitIntentKind.LEAVE_ACCOUNT, server);
-    return () => {
-      const cur = host.viewExitConfirm();
-      if (cur.intent === ExitIntentKind.LEAVE_ACCOUNT && cur.step !== ExitConfirmStep.EXECUTING) {
-        host.exitConfirm(false);
-      }
-    };
-  }, [host, server]);
-
-  return (
-    <Alert
-      title={l10n.t("security.exit_this_browser")}
-      text={
-        fmt(vm.errorText) ||
-        fmt(vm.warningBody) ||
-        l10n.t("security.verifying_management_identity_and_unfinished_security_operations")
-      }
-      ok={vm.busy ? l10n.t("security.exiting") : l10n.t("security.exit")}
-      danger
-      onCancel={() => {
-        host.exitConfirm(false);
-        onCancel();
-      }}
-      onOk={() => {
-        if (!vm.busy && vm.step === ExitConfirmStep.AWAITING_CONFIRM) {
-          host.exitConfirm(true);
-        }
-      }}
-    />
-  );
-}
 
 function bannerToneKind(tone: SecurityBannerTone): "" | "warn" | "err" {
   if (tone === SecurityBannerTone.ERROR) return "err";

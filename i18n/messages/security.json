@@ -1,79 +1,9 @@
 [
   {
-    "key": "security.android_abandon_this_recovery_and_enter_a_new_code",
-    "zh-CN": "放弃这次恢复，输入新恢复码",
-    "en": "Abandon this recovery and enter a new code",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_backup_not_confirmed_this_phone_has_no_recovery_private_key",
-    "zh-CN": "尚未确认保存；本机没有恢复码私钥，完成后立即换码",
-    "en": "Backup not confirmed. This phone has no recovery private key; replace the code immediately after completion",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_clearing",
-    "zh-CN": "正在清除…",
-    "en": "Clearing…",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_compare_the_4_patterns_on_the_managing_client_if_they",
     "zh-CN": "核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。",
     "en": "Compare the 4 patterns on the managing client. If they match, confirm here first, then allow on the managing client.",
     "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_completing",
-    "zh-CN": "正在完成…",
-    "en": "Completing…",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_completion_requires_48_hours",
-    "zh-CN": "48 小时后才能完成。",
-    "en": "Completion requires 48 hours.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -149,20 +79,6 @@
     "zh-CN": "输入 8 位配对码",
     "en": "Enter the 8-digit pairing code",
     "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_enter_the_recovery_code_saved_during_setup_after_submitting_wait",
-    "zh-CN": "输入初始化时保存的恢复码。提交后要等 48 小时，原管理端打开客户端可看到请求（推送可能不到达）；期间它可以显式否决；普通续期不会使恢复作废。",
-    "en": "Enter the recovery code saved during setup. After submitting, wait 48 hours. The original managing client can see the request when opened (push may not arrive) and explicitly veto it during this period. Ordinary renewal does not invalidate recovery.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
       "android"
@@ -271,20 +187,6 @@
     }
   },
   {
-    "key": "security.android_if_48_hours_have_not_passed_or_the_original_managing",
-    "zh-CN": "如果还没到 48 小时，或者原管理端否决了，完成会失败并说明原因。",
-    "en": "If 48 hours have not passed or the original managing client vetoed the request, completion fails with a reason.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_name_changes_sync_to_other_clients_set_notifications_on_this",
     "zh-CN": "修改名称同步到其他客户端。通知开关要在这台手机上设置，不在这里远程修改。",
     "en": "Name changes sync to other clients. Set notifications on this phone; they cannot be changed remotely here.",
@@ -305,7 +207,9 @@
     "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -389,21 +293,9 @@
     "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_recovery_code_backup_status",
-    "zh-CN": "恢复码保存状态",
-    "en": "Recovery code backup status",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -523,83 +415,15 @@
     }
   },
   {
-    "key": "security.android_still_within_the_48_hour_waiting_period",
-    "zh-CN": "还在 48 小时等待期内。",
-    "en": "Still within the 48-hour waiting period.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_submit_recovery",
-    "zh-CN": "提交恢复",
-    "en": "Submit recovery",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_submitting",
-    "zh-CN": "正在提交…",
-    "en": "Submitting…",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_takes_effect_after_48_hours_a_veto_from_the_original",
-    "zh-CN": "48 小时后生效；如果原管理端否决了这次恢复，它会作废。请现在抄下来或拍照保存。",
-    "en": "Takes effect after 48 hours. A veto from the original managing client invalidates it. Write it down or photograph it now.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_the_new_code_is_still_on_this_page_save_it",
     "zh-CN": "新码仍显示在本页，请离线保存",
     "en": "The new code is still on this page. Save it offline",
     "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_the_new_recovery_code_generated_for_this_request_is_invalid",
-    "zh-CN": "这次申请生成的新恢复码已作废。请使用原管理端上的替换恢复码重新申请。",
-    "en": "The new recovery code generated for this request is invalid. Reapply using the replacement code from the original managing client.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
+      "web",
+      "android",
+      "ios"
     ],
     "status": {
       "zh-CN": "source",
@@ -610,34 +434,6 @@
     "key": "security.android_the_original_device_identity_keys_and_history_are_kept_open",
     "zh-CN": "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。",
     "en": "The original device identity, keys, and history are kept. Open Settings › Add device on the managing client, scan or enter the pairing code, then compare 4 patterns on both devices to join.",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_the_original_managing_client_vetoed_this_recovery",
-    "zh-CN": "这次恢复被原管理端否决了。",
-    "en": "The original managing client vetoed this recovery.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_the_server_rejected_this_device_s_login",
-    "zh-CN": "服务器拒绝了这台设备的登录",
-    "en": "The server rejected this device's login",
     "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -679,34 +475,6 @@
     }
   },
   {
-    "key": "security.android_this_recovery_was_submitted_if_you_have_not_saved_the",
-    "zh-CN": "这次恢复已提交。若尚未保存新恢复码，完成后请立即在设置中更换恢复码。",
-    "en": "This recovery was submitted. If you have not saved the new recovery code, replace it in Settings immediately after completion.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_this_recovery_was_vetoed_the_new_recovery_code_generated_for",
-    "zh-CN": "这次恢复已被否决，申请中生成的新恢复码也已作废。",
-    "en": "This recovery was vetoed. The new recovery code generated for it is also invalid.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.android_transfer_to",
     "zh-CN": "交接给 {name}",
     "en": "Transfer to {name}",
@@ -729,48 +497,6 @@
     "key": "security.android_use_this_to_recover_management_if_the_managing_client_is",
     "zh-CN": "管理端丢失时用它找回管理权；它只签恢复声明，不能解密内容。管理密钥和恢复码都丢失后只能重建账户。",
     "en": "Use this to recover management if the managing client is lost. It only signs recovery statements and cannot decrypt content. If both the management key and recovery code are lost, the account must be recreated.",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_verify_original_security_operation",
-    "zh-CN": "核实原安全操作",
-    "en": "Verify original security operation",
-    "notes": "Android Join 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_view_status",
-    "zh-CN": "查看状态",
-    "en": "View status",
-    "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.android_wait",
-    "zh-CN": "等待",
-    "en": "Wait",
     "notes": "Android Recovery 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
     "params": {},
     "platforms": [
@@ -2751,22 +2477,6 @@
     }
   },
   {
-    "key": "security.exit_this_browser",
-    "zh-CN": "退出这个浏览器？",
-    "en": "Exit this browser?",
-    "notes": "Security 页面或对应功能的无障碍/标题/字段提示。中文原句保持；按钮与列表行空间紧凑，说明可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "web",
-      "android",
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.verifying_management_identity_and_unfinished_security_operations",
     "zh-CN": "正在核实管理身份和未完成的安全操作…",
     "en": "Verifying management identity and unfinished security operations…",
@@ -4352,66 +4062,10 @@
     }
   },
   {
-    "key": "security.ios_recovery_request",
-    "zh-CN": "恢复申请",
-    "en": "Recovery request",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_recovery_request_vetoed_the_old_recovery_code_is_invalid",
-    "zh-CN": "恢复申请已被否决。旧恢复码已经作废。",
-    "en": "Recovery request vetoed. The old recovery code is invalid.",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_refresh_recovery_status",
-    "zh-CN": "刷新恢复状态",
-    "en": "Refresh recovery status",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_renewing",
     "zh-CN": "续期中…",
     "en": "Renewing…",
     "notes": "iOS AccountSecurityScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_request_management_takeover_with_your_offline_recovery_code_wait",
-    "zh-CN": "用离线保存的恢复码申请接管。等待 48 小时，期间当前管理端可以否决。恢复后会产生历史边界，部分旧内容可能无法读取。",
-    "en": "Request management takeover with your offline recovery code. Wait 48 hours; the current managing client can veto during this time. Recovery creates a history boundary, and some older content may become unreadable.",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"
@@ -4495,20 +4149,6 @@
     "key": "security.ios_setup_token_if_required",
     "zh-CN": "设置令牌（如需要）",
     "en": "Setup token (if required)",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_submit_and_verify_original_request",
-    "zh-CN": "提交并核实原申请",
-    "en": "Submit and verify original request",
     "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
@@ -4707,66 +4347,10 @@
     }
   },
   {
-    "key": "security.ios_verify_and_abandon",
-    "zh-CN": "核实并放弃",
-    "en": "Verify and abandon",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_verify_original_security_operation",
-    "zh-CN": "核实原安全操作",
-    "en": "Verify original security operation",
-    "notes": "iOS RemovedScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_verify_veto_and_abandon_original_request",
-    "zh-CN": "核实否决并放弃原申请",
-    "en": "Verify veto and abandon original request",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "security.ios_waiting_for_managing_client_approval_and_binding",
     "zh-CN": "等待管理端批准并完成绑定…",
     "en": "Waiting for managing client approval and binding…",
     "notes": "iOS JoinScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
-    "params": {},
-    "platforms": [
-      "ios"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "security.ios_waiting_for_the_48_hour_recovery_window_the_current",
-    "zh-CN": "正在等待 48 小时恢复窗口，当前管理端仍可否决。",
-    "en": "Waiting for the 48-hour recovery window. The current managing client can still veto.",
-    "notes": "iOS AuthoritySetupScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
     "params": {},
     "platforms": [
       "ios"

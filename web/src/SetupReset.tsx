@@ -1,44 +1,40 @@
 import * as l10n from "./i18n";
 import {
-  ExitConfirmStep,
   ExitIntentKind,
   useExitConfirmView,
   type CoreHost,
 } from "./core/host";
 import { renderText as fmt } from "./core/text";
-import { Alert, Banner } from "./ui";
+import { Alert } from "./ui";
+
+/** Single root-level exit/reset confirmation dialog driven by Core's ExitConfirmView. */
+export function ExitConfirmDialog({ host }: { host: CoreHost }) {
+  const vm = useExitConfirmView(host);
+  if (!vm.showDialog) return null;
+  return (
+    <Alert
+      title={fmt(vm.title)}
+      text={fmt(vm.warningBody)}
+      ok={fmt(vm.confirmLabel)}
+      okDisabled={!vm.canConfirm}
+      canDismiss={vm.canDismiss}
+      danger
+      onCancel={() => host.exitConfirm(false)}
+      onOk={() => host.exitConfirm(true)}
+    />
+  );
+}
 
 /** The retry path retains uncertain work; only this explicit confirmation discards it. */
 export function SetupReset({ host }: { host: CoreHost }) {
   const vm = useExitConfirmView(host);
-  const active = vm.intent === ExitIntentKind.SETUP_RESET && vm.step !== ExitConfirmStep.CLOSED;
-  const err = active ? fmt(vm.errorText) : "";
   return (
-    <>
-      {err && <Banner kind="err">{err}</Banner>}
-      <button
-        className="link mid"
-        disabled={active && vm.busy}
-        onClick={() => host.exitRequest(ExitIntentKind.SETUP_RESET)}
-      >
-        {l10n.t("security.exit_and_start_over")}
-      </button>
-      {active && (
-        <Alert
-          title={l10n.t("security.exit_and_delete_local_keys")}
-          text={
-            err ||
-            fmt(vm.warningBody) ||
-            l10n.t("security.the_local_account_unfinished_registration_and_security_operations_will")
-          }
-          ok={vm.busy ? l10n.t("security.exiting") : l10n.t("security.confirm_exit")}
-          danger
-          onCancel={() => host.exitConfirm(false)}
-          onOk={() => {
-            if (!vm.busy) host.exitConfirm(true);
-          }}
-        />
-      )}
-    </>
+    <button
+      className="link mid"
+      disabled={vm.busy}
+      onClick={() => host.exitRequest(ExitIntentKind.SETUP_RESET)}
+    >
+      {l10n.t("security.exit_and_start_over")}
+    </button>
   );
 }

@@ -6,26 +6,14 @@ import SwiftUI
 struct RemovedScreen: View {
     @Environment(AppModel.self) private var model
 
-    static func copy(for removed: PBRemovedDeviceView) -> (title: String, text: String) {
-        (
-            title: removed.removalVerified
-                ? L10n.settingsThisDeviceWasRemovedFromTheAccount()
-                : L10n.settingsCannotSignInToTheRelayRightNow(),
-            text: removed.removalVerified
-                ? L10n.settingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions()
-                : L10n.settingsTheDeviceMayHaveBeenRemovedTheServiceReset()
-        )
-    }
-
     var body: some View {
         let removed = model.screens.appRoot.removed
-        let (title, text) = Self.copy(for: removed)
         Page {
             ScrollView {
                 VStack(spacing: 16) {
                     EmptyState(
-                        title,
-                        text: text,
+                        removed.title.rendered(),
+                        text: removed.body.rendered(),
                         action: L10n.settingsRejoinAccount(),
                         onAction: {
                             if model.isDemo {
@@ -46,9 +34,9 @@ struct RemovedScreen: View {
                     if removed.hasPendingOp_p {
                         Banner(L10n.securityIosASecurityOperationIsUnfinishedRetryOrVerifyIts(), tone: .warn)
                         Btn(
-                            L10n.securityIosVerifyOriginalSecurityOperation(),
+                            removed.verifyPendingLabel.rendered(),
                             kind: .primary,
-                            enabled: removed.canVerifyPending && !removed.busy
+                            enabled: removed.canVerifyPending
                         ) {
                             Task { await model.coreHost.appRootVerifyPendingOp() }
                         }

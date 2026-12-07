@@ -175,78 +175,178 @@ public  final class ExitConfirmView extends
     busy_ = false;
   }
 
-  public static final int ERROR_TEXT_FIELD_NUMBER = 8;
-  private io.github.lewin671.remoteagent.core.proto.Text errorText_;
+  public static final int SHOW_DIALOG_FIELD_NUMBER = 10;
+  private boolean showDialog_;
   /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+   * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+   * @return The showDialog.
    */
   @java.lang.Override
-  public boolean hasErrorText() {
+  public boolean getShowDialog() {
+    return showDialog_;
+  }
+  /**
+   * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+   * @param value The showDialog to set.
+   */
+  private void setShowDialog(boolean value) {
+    
+    showDialog_ = value;
+  }
+  /**
+   * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+   */
+  private void clearShowDialog() {
+
+    showDialog_ = false;
+  }
+
+  public static final int CAN_CONFIRM_FIELD_NUMBER = 11;
+  private boolean canConfirm_;
+  /**
+   * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
+   * @return The canConfirm.
+   */
+  @java.lang.Override
+  public boolean getCanConfirm() {
+    return canConfirm_;
+  }
+  /**
+   * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
+   * @param value The canConfirm to set.
+   */
+  private void setCanConfirm(boolean value) {
+    
+    canConfirm_ = value;
+  }
+  /**
+   * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
+   */
+  private void clearCanConfirm() {
+
+    canConfirm_ = false;
+  }
+
+  public static final int CAN_DISMISS_FIELD_NUMBER = 12;
+  private boolean canDismiss_;
+  /**
+   * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+   * @return The canDismiss.
+   */
+  @java.lang.Override
+  public boolean getCanDismiss() {
+    return canDismiss_;
+  }
+  /**
+   * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+   * @param value The canDismiss to set.
+   */
+  private void setCanDismiss(boolean value) {
+    
+    canDismiss_ = value;
+  }
+  /**
+   * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+   */
+  private void clearCanDismiss() {
+
+    canDismiss_ = false;
+  }
+
+  public static final int TITLE_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text title_;
+  /**
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+   */
+  @java.lang.Override
+  public boolean hasTitle() {
     return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
    */
   @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getErrorText() {
-    return errorText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : errorText_;
+  public io.github.lewin671.remoteagent.core.proto.Text getTitle() {
+    return title_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : title_;
   }
   /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    errorText_ = value;
+    title_ = value;
     bitField0_ |= 0x00000002;
   }
   /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
    */
   @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
-  private void mergeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void mergeTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
     value.getClass();  // minimal bytecode null check
-    if (errorText_ != null &&
-        errorText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
-      errorText_ =
-        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(errorText_).mergeFrom(value).buildPartial();
+    if (title_ != null &&
+        title_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      title_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(title_).mergeFrom(value).buildPartial();
     } else {
-      errorText_ = value;
+      title_ = value;
     }
     bitField0_ |= 0x00000002;
   }
   /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
    */
-  private void clearErrorText() {
-    errorText_ = null;
+  private void clearTitle() {
+    title_ = null;
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int SHOW_REJOIN_DELETES_CACHE_NOTE_FIELD_NUMBER = 9;
-  private boolean showRejoinDeletesCacheNote_;
+  public static final int CONFIRM_LABEL_FIELD_NUMBER = 14;
+  private io.github.lewin671.remoteagent.core.proto.Text confirmLabel_;
   /**
-   * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
-   * @return The showRejoinDeletesCacheNote.
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
    */
   @java.lang.Override
-  public boolean getShowRejoinDeletesCacheNote() {
-    return showRejoinDeletesCacheNote_;
+  public boolean hasConfirmLabel() {
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
-   * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
-   * @param value The showRejoinDeletesCacheNote to set.
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
    */
-  private void setShowRejoinDeletesCacheNote(boolean value) {
-    
-    showRejoinDeletesCacheNote_ = value;
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getConfirmLabel() {
+    return confirmLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : confirmLabel_;
   }
   /**
-   * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
    */
-  private void clearShowRejoinDeletesCacheNote() {
-
-    showRejoinDeletesCacheNote_ = false;
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setConfirmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    confirmLabel_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeConfirmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (confirmLabel_ != null &&
+        confirmLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      confirmLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(confirmLabel_).mergeFrom(value).buildPartial();
+    } else {
+      confirmLabel_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+   */
+  private void clearConfirmLabel() {
+    confirmLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.ExitConfirmView parseFrom(
@@ -514,77 +614,180 @@ public  final class ExitConfirmView extends
     }
 
     /**
-     * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+     * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+     * @return The showDialog.
      */
     @java.lang.Override
-    public boolean hasErrorText() {
-      return instance.hasErrorText();
+    public boolean getShowDialog() {
+      return instance.getShowDialog();
     }
     /**
-     * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+     * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+     * @param value The showDialog to set.
+     * @return This builder for chaining.
      */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getErrorText() {
-      return instance.getErrorText();
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
-     */
-    public Builder setErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setShowDialog(boolean value) {
       copyOnWrite();
-      instance.setErrorText(value);
-      return this;
-      }
-    /**
-     * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
-     */
-    public Builder setErrorText(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.setErrorText(builderForValue.build());
+      instance.setShowDialog(value);
       return this;
     }
     /**
-     * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
+     * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+     * @return This builder for chaining.
      */
-    public Builder mergeErrorText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder clearShowDialog() {
       copyOnWrite();
-      instance.mergeErrorText(value);
-      return this;
-    }
-    /**
-     * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
-     */
-    public Builder clearErrorText() {  copyOnWrite();
-      instance.clearErrorText();
+      instance.clearShowDialog();
       return this;
     }
 
     /**
-     * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
-     * @return The showRejoinDeletesCacheNote.
+     * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
+     * @return The canConfirm.
      */
     @java.lang.Override
-    public boolean getShowRejoinDeletesCacheNote() {
-      return instance.getShowRejoinDeletesCacheNote();
+    public boolean getCanConfirm() {
+      return instance.getCanConfirm();
     }
     /**
-     * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
-     * @param value The showRejoinDeletesCacheNote to set.
+     * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
+     * @param value The canConfirm to set.
      * @return This builder for chaining.
      */
-    public Builder setShowRejoinDeletesCacheNote(boolean value) {
+    public Builder setCanConfirm(boolean value) {
       copyOnWrite();
-      instance.setShowRejoinDeletesCacheNote(value);
+      instance.setCanConfirm(value);
       return this;
     }
     /**
-     * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
+     * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
      * @return This builder for chaining.
      */
-    public Builder clearShowRejoinDeletesCacheNote() {
+    public Builder clearCanConfirm() {
       copyOnWrite();
-      instance.clearShowRejoinDeletesCacheNote();
+      instance.clearCanConfirm();
+      return this;
+    }
+
+    /**
+     * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+     * @return The canDismiss.
+     */
+    @java.lang.Override
+    public boolean getCanDismiss() {
+      return instance.getCanDismiss();
+    }
+    /**
+     * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+     * @param value The canDismiss to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanDismiss(boolean value) {
+      copyOnWrite();
+      instance.setCanDismiss(value);
+      return this;
+    }
+    /**
+     * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanDismiss() {
+      copyOnWrite();
+      instance.clearCanDismiss();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+     */
+    @java.lang.Override
+    public boolean hasTitle() {
+      return instance.hasTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getTitle() {
+      return instance.getTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+     */
+    public Builder setTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+     */
+    public Builder setTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+     */
+    public Builder mergeTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+     */
+    public Builder clearTitle() {  copyOnWrite();
+      instance.clearTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasConfirmLabel() {
+      return instance.hasConfirmLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getConfirmLabel() {
+      return instance.getConfirmLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+     */
+    public Builder setConfirmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setConfirmLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+     */
+    public Builder setConfirmLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setConfirmLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+     */
+    public Builder mergeConfirmLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeConfirmLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+     */
+    public Builder clearConfirmLabel() {  copyOnWrite();
+      instance.clearConfirmLabel();
       return this;
     }
 
@@ -609,12 +812,15 @@ public  final class ExitConfirmView extends
             "step_",
             "warningBody_",
             "busy_",
-            "errorText_",
-            "showRejoinDeletesCacheNote_",
+            "showDialog_",
+            "canConfirm_",
+            "canDismiss_",
+            "title_",
+            "confirmLabel_",
           };
           java.lang.String info =
-              "\u0000\u0006\u0000\u0001\u0001\t\u0006\u0000\u0000\u0000\u0001\f\u0002\f\u0005\u1009" +
-              "\u0000\u0007\u0007\b\u1009\u0001\t\u0007";
+              "\u0000\t\u0000\u0001\u0001\u000e\t\u0000\u0000\u0000\u0001\f\u0002\f\u0005\u1009" +
+              "\u0000\u0007\u0007\n\u0007\u000b\u0007\f\u0007\r\u1009\u0001\u000e\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

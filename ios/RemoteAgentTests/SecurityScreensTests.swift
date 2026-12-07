@@ -287,6 +287,11 @@ private enum SwiftUIViewInspector {
         let exitVM = PBExitConfirmView.with {
             $0.step = .awaitingConfirm
             $0.intent = .leaveAccount
+            $0.showDialog = true
+            $0.canConfirm = true
+            $0.canDismiss = true
+            $0.title = .with { $0.key = "security.exit_and_delete_local_keys" }
+            $0.confirmLabel = .with { $0.key = "security.exit" }
             $0.warningBody = .with { $0.literal = "Sole manager warning" }
         }
         h.model.screens.exitConfirm = exitVM
@@ -408,17 +413,15 @@ private enum SwiftUIViewInspector {
         #expect(retained.types.contains("RetainedIdentityDeniedScreen"))
         #expect(!retained.types.contains("RemovedScreen"))
 
-        // 5. .removed renders RemovedScreen and branches title & body on removalVerified.
-        let removedVerified = PBRemovedDeviceView.with { $0.removalVerified = true; $0.server = "https://relay.example.com" }
+        // 5. .removed renders RemovedScreen from Core-provided copy.
+        let removedVerified = PBRemovedDeviceView.with {
+            $0.removalVerified = true
+            $0.server = "https://relay.example.com"
+            $0.title = .with { $0.key = "settings.this_device_was_removed_from_the_account" }
+            $0.body = .with { $0.key = "settings.signed_account_state_confirms_this_device_was_removed_sessions" }
+        }
         let removed = inspectStage(.with { $0.stage = .removed; $0.removed = removedVerified })
         #expect(removed.types.contains("RemovedScreen"))
-        let verifiedCopy = RemovedScreen.copy(for: removedVerified)
-        #expect(verifiedCopy.title == L10n.settingsThisDeviceWasRemovedFromTheAccount())
-        #expect(verifiedCopy.text == L10n.settingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions())
-
-        let unverifiedCopy = RemovedScreen.copy(for: .with { $0.removalVerified = false; $0.server = "https://relay.example.com" })
-        #expect(unverifiedCopy.title == L10n.settingsCannotSignInToTheRelayRightNow())
-        #expect(unverifiedCopy.text == L10n.settingsTheDeviceMayHaveBeenRemovedTheServiceReset())
 
         // 6. .ready without context falls back to StartupShell; with context renders MainView.
         let readyPending = inspectStage(.with { $0.stage = .ready }, context: nil)

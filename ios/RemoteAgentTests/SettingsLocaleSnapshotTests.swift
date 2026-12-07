@@ -45,7 +45,10 @@ import UIKit
                     $0.recovery = .with {
                         $0.phase = .form
                         $0.serverInput = "https://relay.example.com"
-                        $0.canPrepare = true
+                        $0.needsOldCodeInput = true
+                        $0.primaryAction = .prepare
+                        $0.primaryActionLabel = .with { $0.key = "security.prepare_recovery" }
+                        $0.canPrimaryAction = true
                     }
                 }
                 let screens: [(String, AnyView)] = [

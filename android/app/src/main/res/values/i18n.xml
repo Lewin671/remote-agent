@@ -1217,18 +1217,12 @@
     <string name="security_allow_to_join" formatted="false">"允许加入"</string>
     <string name="security_also_remove_old_devices" formatted="false">"同时移除旧设备"</string>
     <string name="security_also_remove_old_devices_hint" formatted="false">"检测到已有同型号设备，批准成功后将自动移除以下旧记录："</string>
-    <string name="security_android_abandon_this_recovery_and_enter_a_new_code" formatted="false">"放弃这次恢复，输入新恢复码"</string>
-    <string name="security_android_backup_not_confirmed_this_phone_has_no_recovery_private_key" formatted="false">"尚未确认保存；本机没有恢复码私钥，完成后立即换码"</string>
-    <string name="security_android_clearing" formatted="false">"正在清除…"</string>
     <string name="security_android_compare_the_4_patterns_on_the_managing_client_if_they" formatted="false">"核对管理端的 4 个图案；一致后先在本机确认，再在管理端允许。"</string>
-    <string name="security_android_completing" formatted="false">"正在完成…"</string>
-    <string name="security_android_completion_requires_48_hours" formatted="false">"48 小时后才能完成。"</string>
     <string name="security_android_connecting" formatted="false">"正在连接…"</string>
     <string name="security_android_control_validity_advice">"有效期至 %1$s。建议每天打开本客户端；符合续期条件时自动续期；过期后远程控制暂停，聊天和历史仍可查看。"</string>
     <string name="security_android_create_account" formatted="false">"创建账户"</string>
     <string name="security_android_do_not_publish_yet" formatted="false">"先不发布"</string>
     <string name="security_android_enter_the_8_digit_pairing_code" formatted="false">"输入 8 位配对码"</string>
-    <string name="security_android_enter_the_recovery_code_saved_during_setup_after_submitting_wait" formatted="false">"输入初始化时保存的恢复码。提交后要等 48 小时，原管理端打开客户端可看到请求（推送可能不到达）；期间它可以显式否决；普通续期不会使恢复作废。"</string>
     <string name="security_android_exit_and_delete_local_keys_in_settings" formatted="false">"退出并删除本机密钥在设置页"</string>
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_device" formatted="false">"会先删除这台设备上的账户密钥和缓存，再用配对码加入。"</string>
     <string name="security_android_first_delete_the_account_keys_and_cache_on_this_phone" formatted="false">"会先删除这台手机上的账户密钥和缓存，再用配对码加入。"</string>
@@ -1236,7 +1230,6 @@
     <string name="security_android_going_back_stops_this_wait_reject_the_old_request_on" formatted="false">"返回后停止这次等待；请在管理端拒绝旧请求，再生成新的配对码。"</string>
     <string name="security_android_i_saved_it_start_using_the_app" formatted="false">"我已保存，开始使用"</string>
     <string name="security_android_i_saved_the_new_recovery_code_offline" formatted="false">"我已离线保存新的恢复码"</string>
-    <string name="security_android_if_48_hours_have_not_passed_or_the_original_managing" formatted="false">"如果还没到 48 小时，或者原管理端否决了，完成会失败并说明原因。"</string>
     <string name="security_android_name_changes_sync_to_other_clients_set_notifications_on_this" formatted="false">"修改名称同步到其他客户端。通知开关要在这台手机上设置，不在这里远程修改。"</string>
     <string name="security_android_new_recovery_code_confirmed_saved_offline" formatted="false">"已确认离线保存新恢复码"</string>
     <string name="security_android_only_this_client_can_change_its_name_notification_settings_must" formatted="false">"名称只能由该客户端自己修改。通知开关也要在该设备上设置。"</string>
@@ -1245,7 +1238,6 @@
     <string name="security_android_publishing" formatted="false">"正在发布…"</string>
     <string name="security_android_reading_membership_state" formatted="false">"正在读取成员状态…"</string>
     <string name="security_android_recovery_can_now_be_completed" formatted="false">"已经可以完成恢复。"</string>
-    <string name="security_android_recovery_code_backup_status" formatted="false">"恢复码保存状态"</string>
     <string name="security_android_recovery_code_shown_only_once" formatted="false">"恢复码 · 只显示这一次"</string>
     <string name="security_android_removal_disconnects_its_login_and_clears_push_subscriptions_computer_sessions" formatted="false">"移除会断开它的登录并清除推送订阅，不结束电脑上的会话，不删除会话历史。再次加入要在管理端上批准。"</string>
     <string name="security_android_renew_on_authority" formatted="false">"请在当前管理端续期"</string>
@@ -1254,24 +1246,12 @@
     <string name="security_android_scan_qr_code" formatted="false">"扫描二维码"</string>
     <string name="security_android_setup_token_if_required_by_the_server" formatted="false">"Setup token（服务器要求时）"</string>
     <string name="security_android_someone_is_requesting_management_takeover_with_a_recovery_code_veto" formatted="false">"有人正在用恢复码申请接管管理权。不是你本人就点了否决。"</string>
-    <string name="security_android_still_within_the_48_hour_waiting_period" formatted="false">"还在 48 小时等待期内。"</string>
-    <string name="security_android_submit_recovery" formatted="false">"提交恢复"</string>
-    <string name="security_android_submitting" formatted="false">"正在提交…"</string>
-    <string name="security_android_takes_effect_after_48_hours_a_veto_from_the_original" formatted="false">"48 小时后生效；如果原管理端否决了这次恢复，它会作废。请现在抄下来或拍照保存。"</string>
     <string name="security_android_the_new_code_is_still_on_this_page_save_it" formatted="false">"新码仍显示在本页，请离线保存"</string>
-    <string name="security_android_the_new_recovery_code_generated_for_this_request_is_invalid" formatted="false">"这次申请生成的新恢复码已作废。请使用原管理端上的替换恢复码重新申请。"</string>
     <string name="security_android_the_original_device_identity_keys_and_history_are_kept_open" formatted="false">"原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后，两边核对 4 个图案完成加入。"</string>
-    <string name="security_android_the_original_managing_client_vetoed_this_recovery" formatted="false">"这次恢复被原管理端否决了。"</string>
-    <string name="security_android_the_server_rejected_this_device_s_login" formatted="false">"服务器拒绝了这台设备的登录"</string>
     <string name="security_android_this_is_not_a_remote_agent_pairing_qr_code" formatted="false">"这不是 remote-agent 的配对二维码"</string>
     <string name="security_android_this_phone_will_become_the_managing_client_the_account_root" formatted="false">"这台手机会成为管理端。账户根密钥和设备身份只保存在手机上；恢复码只显示一次，请准备好纸笔或相机。"</string>
-    <string name="security_android_this_recovery_was_submitted_if_you_have_not_saved_the" formatted="false">"这次恢复已提交。若尚未保存新恢复码，完成后请立即在设置中更换恢复码。"</string>
-    <string name="security_android_this_recovery_was_vetoed_the_new_recovery_code_generated_for" formatted="false">"这次恢复已被否决，申请中生成的新恢复码也已作废。"</string>
     <string name="security_android_transfer_to">"交接给 %1$s"</string>
     <string name="security_android_use_this_to_recover_management_if_the_managing_client_is" formatted="false">"管理端丢失时用它找回管理权；它只签恢复声明，不能解密内容。管理密钥和恢复码都丢失后只能重建账户。"</string>
-    <string name="security_android_verify_original_security_operation" formatted="false">"核实原安全操作"</string>
-    <string name="security_android_view_status" formatted="false">"查看状态"</string>
-    <string name="security_android_wait" formatted="false">"等待"</string>
     <string name="security_android_waiting_for_managing_client_approval_and_completing_join" formatted="false">"等待管理端批准并完成加入…"</string>
     <string name="security_android_write_it_down_or_photograph_it_before_publishing_publishing_immediately" formatted="false">"先抄下来或拍照保存，再发布。发布成功后旧码立即作废。"</string>
     <string name="security_apply_again" formatted="false">"重新申请"</string>
@@ -1314,7 +1294,6 @@
     <string name="security_exit" formatted="false">"退出"</string>
     <string name="security_exit_and_delete_local_keys" formatted="false">"退出并删除本机密钥？"</string>
     <string name="security_exit_and_start_over" formatted="false">"退出并重新开始"</string>
-    <string name="security_exit_this_browser" formatted="false">"退出这个浏览器？"</string>
     <string name="security_exiting" formatted="false">"退出中…"</string>
     <string name="security_exiting_deletes_local_keys_you_will_need_to_pair" formatted="false">"退出会删除本机密钥，需要重新配对。"</string>
     <string name="security_finish_the_current_security_operation_before_renewing" formatted="false">"请先完成当前安全操作，再续期"</string>

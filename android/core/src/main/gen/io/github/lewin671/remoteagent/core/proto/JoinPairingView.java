@@ -509,6 +509,54 @@ public  final class JoinPairingView extends
     showSetupReset_ = false;
   }
 
+  public static final int PRIMARY_ACTION_LABEL_FIELD_NUMBER = 18;
+  private io.github.lewin671.remoteagent.core.proto.Text primaryActionLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPrimaryActionLabel() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel() {
+    return primaryActionLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : primaryActionLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    primaryActionLabel_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (primaryActionLabel_ != null &&
+        primaryActionLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      primaryActionLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(primaryActionLabel_).mergeFrom(value).buildPartial();
+    } else {
+      primaryActionLabel_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+   */
+  private void clearPrimaryActionLabel() {
+    primaryActionLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.JoinPairingView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -1113,6 +1161,53 @@ public  final class JoinPairingView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPrimaryActionLabel() {
+      return instance.hasPrimaryActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel() {
+      return instance.getPrimaryActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder setPrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPrimaryActionLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder setPrimaryActionLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPrimaryActionLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder mergePrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePrimaryActionLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 18 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder clearPrimaryActionLabel() {  copyOnWrite();
+      instance.clearPrimaryActionLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.JoinPairingView)
   }
   @java.lang.Override
@@ -1143,11 +1238,12 @@ public  final class JoinPairingView extends
             "busy_",
             "banner_",
             "showSetupReset_",
+            "primaryActionLabel_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\u0011\r\u0000\u0001\u0000\u0001\f\u0002\u0007\u0003\u0007" +
-              "\u0006\u0208\u0007\u0208\b\u0007\t\u021a\u000b\u0007\r\u0007\u000e\u0007\u000f\u0007" +
-              "\u0010\u1009\u0000\u0011\u0007";
+              "\u0000\u000e\u0000\u0001\u0001\u0012\u000e\u0000\u0001\u0000\u0001\f\u0002\u0007" +
+              "\u0003\u0007\u0006\u0208\u0007\u0208\b\u0007\t\u021a\u000b\u0007\r\u0007\u000e\u0007" +
+              "\u000f\u0007\u0010\u1009\u0000\u0011\u0007\u0012\u1009\u0001";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

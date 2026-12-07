@@ -24,6 +24,7 @@ import {
   type SettingsViewModel,
 } from "../gen/remoteagent/core/v1/settings_view_pb";
 import {
+  ExitIntentKind,
   NotificationPermissionState,
   PushRegistrationState,
   ThemePreference,
@@ -41,7 +42,6 @@ import { renderText } from "../core/text";
 import type { Remote } from "../remote";
 import { DeviceActions, useDeviceActionSucceeded } from "./DeviceManagement";
 import { RejoinButton } from "../Rejoin";
-import { LeaveAlert } from "./Security";
 import { applyUpdate, useUpdate } from "../update";
 import {
   Banner,
@@ -435,7 +435,6 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
   const vm = useSettingsView(host);
   const update = useUpdate();
   const [checking, setChecking] = useState(false);
-  const [leaving, setLeaving] = useState(false);
 
   return (
     <SettingsScreenView
@@ -447,14 +446,9 @@ export function Settings({ remote, go, onBack }: { remote: Remote; go: Go; onBac
       onCheckForUpdates={() => host.checkForUpdates()}
       onSetTheme={(theme) => host.setAppearancePref(theme)}
       onOpenConnCheck={() => setChecking(true)}
-      onOpenLeave={() => setLeaving(true)}
+      onOpenLeave={() => host.exitRequest(ExitIntentKind.LEAVE_ACCOUNT, remote.account.server)}
       syncEffectsSlot={<SyncClientEffects remote={remote} />}
-      overlaysSlot={
-        <>
-          {leaving && <LeaveAlert remote={remote} onCancel={() => setLeaving(false)} />}
-          {checking && <ConnCheck remote={remote} onClose={() => setChecking(false)} />}
-        </>
-      }
+      overlaysSlot={checking ? <ConnCheck remote={remote} onClose={() => setChecking(false)} /> : undefined}
     />
   );
 }
@@ -796,7 +790,6 @@ export function ClientDetailScreenView({
   onClearRenameError,
   onOpenLeave,
   removeSlot,
-  leaveOverlaySlot,
 }: {
   vm: ClientDetailViewModel;
   onBack: () => void;
@@ -804,7 +797,6 @@ export function ClientDetailScreenView({
   onClearRenameError?: () => void;
   onOpenLeave?: () => void;
   removeSlot?: ReactNode;
-  leaveOverlaySlot?: ReactNode;
 }) {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState("");
@@ -939,7 +931,6 @@ export function ClientDetailScreenView({
           </div>
         </Sheet>
       )}
-      {leaveOverlaySlot}
     </div>
   );
 }
@@ -955,7 +946,6 @@ export function ClientPage({
 }) {
   const host = useCoreHost(remote);
   const vm = useClientDetailView(host, id);
-  const [leaving, setLeaving] = useState(false);
   useDeviceActionSucceeded(id, vm.management?.action?.succeededSeq, onBack);
 
   useEffect(() => {
@@ -969,9 +959,8 @@ export function ClientPage({
       onBack={onBack}
       onUpdateName={(name, clear) => host.updateClientName(id, name, clear)}
       onClearRenameError={() => host.clearClientRenameError(id)}
-      onOpenLeave={() => setLeaving(true)}
+      onOpenLeave={() => host.exitRequest(ExitIntentKind.LEAVE_ACCOUNT, remote.account.server)}
       removeSlot={<DeviceActions remote={remote} id={id} />}
-      leaveOverlaySlot={leaving ? <LeaveAlert remote={remote} onCancel={() => setLeaving(false)} /> : undefined}
     />
   );
 }
@@ -1100,30 +1089,31 @@ export function RemovedScreen({ host, remote }: { host: CoreHost; remote?: Remot
   const root = useAppRootView(host);
   const vm = root.removed;
   const server = vm?.server || root.server || remote?.account.server || "";
-  const removalVerified = vm ? vm.removalVerified : !!remote?.removalVerified;
-  const verifyResult = renderText(vm?.verifyResultText);
-  const heading = removalVerified
-    ? l10n.t("settings.this_device_was_removed_from_the_account")
-    : l10n.t("settings.cannot_sign_in_to_the_relay_right_now");
-  const detail = removalVerified
-    ? l10n.t("settings.signed_account_state_confirms_this_device_was_removed_sessions")
-    : l10n.t("settings.the_device_may_have_been_removed_the_service_reset");
+  const fmt = renderText;
+  const verifyResult = fmt(vm?.verifyResultText);
   return (
     <div className="center">
       <div className="gone">
-        <div className="et">{heading}</div>
-        <p className="muted">{detail}</p>
+        <div className="et">{fmt(vm?.title)}</div>
+        <p className="muted">{fmt(vm?.body)}</p>
         <RejoinButton host={host} server={server}>{l10n.t("settings.rejoin_account")}</RejoinButton>
+        {vm?.canRetryLogin && (
+          <button className="btn" onClick={() => host.retryLogin()}>
+            {l10n.t("session.try_again")}
+          </button>
+        )}
         <p className="muted small">
           {l10n.t("settings.the_account_keys_in_this_browser_will_be_deleted")}
         </p>
-        <button
-          className="link mid"
-          disabled={vm?.busy}
-          onClick={() => host.appRootVerifyPendingOp()}
-        >
-          {l10n.t("settings.verify_and_continue_security_operation")}
-        </button>
+        {vm?.hasPendingOp && (
+          <button
+            className="link mid"
+            disabled={!vm.canVerifyPending}
+            onClick={() => host.appRootVerifyPendingOp()}
+          >
+            {fmt(vm.verifyPendingLabel)}
+          </button>
+        )}
         {verifyResult && <p className="muted small">{verifyResult}</p>}
       </div>
     </div>

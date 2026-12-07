@@ -330,6 +330,23 @@ func CoreShellRequirements() *corev1.CoreShellRequirements {
 	}
 }
 
+// BuildRemovedDeviceView projects the removed/unverified-login screen copy and gates.
+func BuildRemovedDeviceView(verified bool, server string, hasPending, busy bool, verifyResult *corev1.Text) *corev1.RemovedDeviceView {
+	title, body := text.Msg(text.KeySettingsCannotSignInToTheRelayRightNow), text.Msg(text.KeySettingsTheDeviceMayHaveBeenRemovedTheServiceReset)
+	if verified {
+		title, body = text.Msg(text.KeySettingsThisDeviceWasRemovedFromTheAccount), text.Msg(text.KeySettingsSignedAccountStateConfirmsThisDeviceWasRemovedSessions)
+	}
+	var verifyLabel *corev1.Text
+	if hasPending {
+		verifyLabel = text.Msg(text.KeySettingsVerifyAndContinueSecurityOperation)
+	}
+	return &corev1.RemovedDeviceView{
+		RemovalVerified: verified, Server: server, HasPendingOp: hasPending, CanVerifyPending: hasPending && !busy,
+		Busy: busy, VerifyResultText: verifyResult, CanRetryLogin: !verified,
+		Title: title, Body: body, VerifyPendingLabel: verifyLabel,
+	}
+}
+
 // BuildAppRoot builds Screen 50 (AppRootViewModel).
 func BuildAppRoot(ui *SecurityUIState) *corev1.AppRootViewModel {
 	if ui == nil {
@@ -365,15 +382,7 @@ func BuildAppRoot(ui *SecurityUIState) *corev1.AppRootViewModel {
 		}
 	case corev1.AppRootStage_APP_ROOT_STAGE_REMOVED:
 		hasPending := ui.Status != nil && ui.Status.PendingOp != nil
-		vm.Removed = &corev1.RemovedDeviceView{
-			RemovalVerified:  ui.RemovalVerified,
-			Server:           vm.Server,
-			HasPendingOp:     hasPending,
-			CanVerifyPending: hasPending && !ui.RemovedVerifyBusy,
-			Busy:             ui.RemovedVerifyBusy,
-			VerifyResultText: ui.RemovedVerifyResultText,
-			CanRetryLogin:    !ui.RemovalVerified,
-		}
+		vm.Removed = BuildRemovedDeviceView(ui.RemovalVerified, vm.Server, hasPending, ui.RemovedVerifyBusy, ui.RemovedVerifyResultText)
 	}
 	return vm
 }
@@ -460,11 +469,14 @@ func buildJoinPairingView(ui *SecurityUIState) *corev1.JoinPairingView {
 		step = corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM
 	}
 	digits := NormalizePairingCodeDigits(ui.JoinCodeDigits)
-	canSubmit := step == corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM &&
-		!ui.JoinBusy &&
-		!ui.JoinPendingRegistration &&
-		len(digits) == 8 &&
-		strings.TrimSpace(ui.JoinServerInput) != ""
+	canSubmit := !ui.JoinBusy && (ui.JoinPendingRegistration ||
+		(step == corev1.JoinPairingStep_JOIN_PAIRING_STEP_FORM && len(digits) == 8 && strings.TrimSpace(ui.JoinServerInput) != ""))
+	primaryLabel := text.Msg(text.KeySecurityJoin)
+	if ui.JoinBusy {
+		primaryLabel = text.Msg(text.KeySecurityProcessing)
+	} else if ui.JoinPendingRegistration {
+		primaryLabel = text.Msg(text.KeyCommonRetry)
+	}
 
 	return &corev1.JoinPairingView{
 		Step:                step,
@@ -480,7 +492,24 @@ func buildJoinPairingView(ui *SecurityUIState) *corev1.JoinPairingView {
 		Busy:                ui.JoinBusy,
 		Banner:              buildSecurityBanner(ui.JoinBanner),
 		ShowSetupReset:      ui.JoinPendingRegistration || ui.JoinExistingRepair,
+		PrimaryActionLabel:  primaryLabel,
 	}
+}
+
+// RecoveryNeedsCodeConfirm reports whether a visible new recovery code has not yet been persisted as saved.
+func RecoveryNeedsCodeConfirm(ui *SecurityUIState) bool {
+	if ui == nil || ui.RecNewCode == "" || ui.Status == nil {
+		return false
+	}
+	po := ui.Status.PendingOp
+	if security.SummaryOpKind(po) != security.PendingOpKindRecovery || po.CodeSaved {
+		return false
+	}
+	phase := ui.RecPhase
+	if phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSPECIFIED {
+		phase = DeriveRecoveryPhase(nil, po)
+	}
+	return phase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED
 }
 
 func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityPendingOpSummary) *corev1.EmergencyRecoveryView {
@@ -489,7 +518,6 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 	if phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSPECIFIED {
 		phase = DeriveRecoveryPhase(nil, pendingOp)
 	}
-
 	readyMs := ui.RecReadyMs
 	if readyMs == 0 && hasPendingRec {
 		readyMs = pendingOp.RecoveryReadyMs
@@ -499,46 +527,67 @@ func buildEmergencyRecoveryView(ui *SecurityUIState, pendingOp *corev1.SecurityP
 		server = pendingOp.Server
 	}
 
-	var statusHint *corev1.Text
+	codeSavedPersisted := hasPendingRec && pendingOp.CodeSaved
+	newCode := ui.RecNewCode
+	if phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED {
+		newCode = ""
+	}
+	needsConfirm := hasPendingRec && phase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED && !codeSavedPersisted && newCode != ""
+	codeReady := !needsConfirm || ui.RecCodeSaved
+
+	var backupStatus, statusHint, primaryLabel, secondaryLabel *corev1.Text
+	if phase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM && phase != corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED {
+		backupStatus = text.Msg(text.KeySecurityTheOriginalRecoveryDraftIsPreservedTheNewRecovery)
+		if codeSavedPersisted {
+			backupStatus = text.Msg(text.KeySecurityAndroidNewRecoveryCodeConfirmedSavedOffline)
+		} else if newCode != "" {
+			backupStatus = text.Msg(text.KeySecurityAndroidTheNewCodeIsStillOnThisPageSaveIt)
+		}
+	}
+
+	statusTone := corev1.SecurityBannerTone_SECURITY_BANNER_TONE_INFO
+	var primaryAct, secondaryAct corev1.OnboardingRecoveryActionKind
+	var canPrimary, canSecondary bool
 	switch phase {
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM:
 		statusHint = text.Msg(text.KeySecurityAfterSubmissionWait48HoursTheCurrentManagingClient)
+		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_PREPARE, text.Msg(text.KeySecurityPrepareRecovery), strings.TrimSpace(server) != "" && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT:
 		statusHint = text.Msg(text.KeySecurityTheOriginalRecoveryDraftIsPreservedTheNewRecovery)
+		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING, text.Msg(text.KeySecurityContinueOriginalDraft), !ui.RecBusy
+		secondaryAct, secondaryLabel, canSecondary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED, text.Msg(text.KeySecurityAbandonUnsignedDraft), !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING:
+		statusTone = corev1.SecurityBannerTone_SECURITY_BANNER_TONE_WARN
+		statusHint = text.Msg(text.KeySecurityRecoveryRequestPending)
 		if readyMs > 0 {
 			statusHint = text.Msg(text.KeySecurityRecoveryRequestPendingEligibleAt, text.ArgTimestamp("value", readyMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
-		} else {
-			statusHint = text.Msg(text.KeySecurityRecoveryRequestPending)
 		}
+		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecuritySubmitOrCheckOriginalRecovery), codeReady && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE:
+		statusHint = text.Msg(text.KeySecurityAndroidRecoveryCanNowBeCompleted)
 		if readyMs > 0 {
 			statusHint = text.Msg(text.KeySecurityRecoveryRequestPendingEligibleAt, text.ArgTimestamp("value", readyMs, corev1.TimestampStyle_TIMESTAMP_STYLE_DATE_TIME))
 		}
+		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE, text.Msg(text.KeySecurityCompleteRecovery), codeReady && !ui.RecBusy
+		secondaryAct, secondaryLabel, canSecondary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT, text.Msg(text.KeySecuritySubmitOrCheckOriginalRecovery), codeReady && !ui.RecBusy
 	case corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED:
+		statusTone = corev1.SecurityBannerTone_SECURITY_BANNER_TONE_ERROR
 		statusHint = text.Msg(text.KeySecurityRecoveryWasRejectedYouCanApplyAgain)
+		primaryAct, primaryLabel, canPrimary = corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED, text.Msg(text.KeySecurityApplyAgain), !ui.RecBusy
+	}
+	if ui.RecBusy && primaryAct != corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED {
+		primaryLabel = text.Msg(text.KeySecurityProcessing)
 	}
 
-	codeSavedPersisted := hasPendingRec && pendingOp.CodeSaved
-
 	return &corev1.EmergencyRecoveryView{
-		Phase:                phase,
-		ServerInput:          server,
-		NewRecoveryCode:      ui.RecNewCode,
-		CodeSavedChecked:     ui.RecCodeSaved || codeSavedPersisted,
-		HasPersistenceResult: ui.RecHasPersist,
-		StoragePersisted:     ui.RecStoragePersisted,
-		ReadyMs:              readyMs,
-		StatusHintText:       statusHint,
-		CanConfirmCodeSaved:  hasPendingRec && !codeSavedPersisted && ui.RecNewCode != "" && ui.RecCodeSaved && !ui.RecBusy,
-		CanPrepare:           phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM && strings.TrimSpace(server) != "" && !ui.RecBusy,
-		CanContinueSigning:   phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT && !ui.RecBusy,
-		CanSubmitOrRefresh:   (phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE) && !ui.RecBusy,
-		CanComplete:          phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE && !ui.RecBusy,
-		CanDiscard:           (phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_REJECTED) && !ui.RecBusy,
-		Busy:                 ui.RecBusy,
-		Banner:               buildSecurityBanner(ui.RecBanner),
-		ShowSetupReset:       hasPendingRec,
+		Phase: phase, ServerInput: server, NewRecoveryCode: newCode, CodeSavedChecked: ui.RecCodeSaved || codeSavedPersisted,
+		HasPersistenceResult: ui.RecHasPersist, StoragePersisted: ui.RecStoragePersisted, ReadyMs: readyMs,
+		StatusHintText: statusHint, StatusTone: statusTone, BackupStatusText: backupStatus,
+		CanConfirmCodeSaved: needsConfirm && !ui.RecBusy,
+		NeedsOldCodeInput:   phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_FORM || phase == corev1.SecurityRecoveryPhase_SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT,
+		PrimaryAction: primaryAct, PrimaryActionLabel: primaryLabel, CanPrimaryAction: canPrimary,
+		SecondaryAction: secondaryAct, SecondaryActionLabel: secondaryLabel, CanSecondaryAction: canSecondary,
+		Busy: ui.RecBusy, Banner: buildSecurityBanner(ui.RecBanner), ShowSetupReset: hasPendingRec,
 	}
 }
 
@@ -924,11 +973,31 @@ func BuildExitConfirm(ui *SecurityUIState) *corev1.ExitConfirmView {
 		}
 	}
 	ex := ui.Exit
+	busy := ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING
+	title := text.Msg(text.KeySecurityExitAndDeleteLocalKeys)
+	if ex.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING {
+		title = text.Msg(text.KeySecurityDeleteLocalKeysAndRejoin)
+	}
+	var confirmLabel *corev1.Text
+	switch {
+	case busy:
+		confirmLabel = text.Msg(text.KeySecurityExiting)
+	case ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED:
+		confirmLabel = text.Msg(text.KeyCommonRetry)
+	case ex.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_REJOIN_PAIRING:
+		confirmLabel = text.Msg(text.KeySecurityRejoin)
+	case ex.Intent == corev1.ExitIntentKind_EXIT_INTENT_KIND_LEAVE_ACCOUNT:
+		confirmLabel = text.Msg(text.KeySecurityExit)
+	default:
+		confirmLabel = text.Msg(text.KeySecurityConfirmExit)
+	}
 	vm := &corev1.ExitConfirmView{
-		Intent:    ex.Intent,
-		Step:      ex.Step,
-		Busy:      ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING || ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING,
-		ErrorText: ex.ErrorText,
+		Intent: ex.Intent, Step: ex.Step, Busy: busy,
+		ShowDialog:   ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM || ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING || ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED,
+		CanConfirm:   ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_AWAITING_CONFIRM || ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_FAILED,
+		CanDismiss:   ex.Step != corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_EXECUTING,
+		Title:        title,
+		ConfirmLabel: confirmLabel,
 	}
 
 	if ex.Step == corev1.ExitConfirmStep_EXIT_CONFIRM_STEP_CHECKING {
@@ -944,17 +1013,23 @@ func BuildExitConfirm(ui *SecurityUIState) *corev1.ExitConfirmView {
 	switch ex.Risk {
 	case ExitRiskUnfinishedJoin:
 		vm.WarningBody = text.Msg(text.KeySecurityThisDeviceHasAnUnfinishedJoinRequestDeletingIt)
-		vm.ShowRejoinDeletesCacheNote = rejoinNote
 	case ExitRiskUnresolvedSecurityOp:
 		vm.WarningBody = coalesceMsg(ex.AdviceMessage, text.Msg(text.KeySecurityTheSecurityOperationSOutcomeIsUnverifiedContinueThe))
-		vm.ShowRejoinDeletesCacheNote = rejoinNote
 	case ExitRiskOnlyManager:
 		vm.WarningBody = coalesceMsg(ex.AdviceMessage, text.Msg(text.KeySecurityThisDeviceIsTheOnlyManagingClientTransferManagement))
-		vm.ShowRejoinDeletesCacheNote = rejoinNote
 	case ExitRiskCorruptForceReset:
 		vm.WarningBody = text.Msg(text.KeySecurityTheLocalAccountUnfinishedRegistrationAndSecurityOperationsWill)
+		rejoinNote = false
 	default:
-		vm.WarningBody = coalesceMsg(ex.AdviceMessage, text.Msg(text.KeySecurityExitingDeletesLocalKeysYouWillNeedToPair))
+		if rejoinNote {
+			vm.WarningBody = text.Msg(text.KeySecurityThisDeletesTheAccountKeysAndCacheOnThis)
+			rejoinNote = false
+		} else {
+			vm.WarningBody = coalesceMsg(ex.AdviceMessage, text.Msg(text.KeySecurityExitingDeletesLocalKeysYouWillNeedToPair))
+		}
+	}
+	if rejoinNote {
+		vm.WarningBody = text.JoinLiteral("\n\n", vm.WarningBody, text.Msg(text.KeySecurityThisDeletesTheAccountKeysAndCacheOnThis))
 	}
 	return vm
 }

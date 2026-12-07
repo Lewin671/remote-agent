@@ -189,29 +189,57 @@ export function AccountEntry({ host }: { host: CoreHost }) {
           {createVm.showSetupReset && <SetupReset host={host} />}
         </>
       )}
-      {!isCreate && recVm && (
-        <>
-          {recVm.phase === SecurityRecoveryPhase.FORM && (
-            <label className="field">
-              <small>{l10n.t("security.server")}</small>
-              <input
-                aria-label={l10n.t("security.server")}
-                placeholder="https://ra.example.com"
-                value={recVm.serverInput}
-                onChange={(e) => host.onboardingRecoveryEdit({ serverInput: e.target.value.trim() })}
+      {!isCreate && recVm && (() => {
+        const statusHint = renderText(recVm.statusHintText);
+        const backupStatus = renderText(recVm.backupStatusText);
+        const primaryDisabled = !recVm.canPrimaryAction || (recVm.needsOldCodeInput && !oldCode.trim());
+        const runRecoveryAction = (kind: OnboardingRecoveryActionKind) => {
+          if (recVm.needsOldCodeInput && kind === recVm.primaryAction) {
+            const codeToSend = oldCode;
+            setOldCode("");
+            host.onboardingRecoveryAction(kind, { serverInput: recVm.serverInput, oldCode: codeToSend });
+          } else {
+            host.onboardingRecoveryAction(kind);
+          }
+        };
+        return (
+          <>
+            {recVm.phase === SecurityRecoveryPhase.FORM && (
+              <label className="field">
+                <small>{l10n.t("security.server")}</small>
+                <input
+                  aria-label={l10n.t("security.server")}
+                  placeholder="https://ra.example.com"
+                  value={recVm.serverInput}
+                  onChange={(e) => host.onboardingRecoveryEdit({ serverInput: e.target.value.trim() })}
+                />
+              </label>
+            )}
+            {recVm.hasPersistenceResult && <PersistenceResult persisted={recVm.storagePersisted} />}
+            <p className="txt">{l10n.t("security.if_this_browser_is_already_a_member_recovery_will")}</p>
+            {recVm.newRecoveryCode && (
+              <CodeBackup
+                code={recVm.newRecoveryCode}
+                saved={recVm.codeSavedChecked}
+                onSaved={(checked) => host.onboardingRecoveryEdit({ codeSavedChecked: checked })}
               />
-            </label>
-          )}
-          {recVm.hasPersistenceResult && (
-            <PersistenceResult persisted={recVm.storagePersisted} />
-          )}
-          <p className="txt">{l10n.t("security.if_this_browser_is_already_a_member_recovery_will")}</p>
-
-          {recVm.phase === SecurityRecoveryPhase.FORM && (
-            <>
-              <p className="txt">
-                {renderText(recVm.statusHintText) || l10n.t("security.after_submission_wait_48_hours_the_current_managing_client")}
-              </p>
+            )}
+            {recVm.canConfirmCodeSaved && (
+              <button
+                className="btn"
+                disabled={recVm.busy}
+                onClick={() => host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED)}
+              >
+                {l10n.t("security.i_saved_the_new_recovery_code_offline")}
+              </button>
+            )}
+            {backupStatus && <p className="txt">{backupStatus}</p>}
+            {statusHint && (
+              recVm.statusTone === SecurityBannerTone.WARN || recVm.statusTone === SecurityBannerTone.ERROR
+                ? <Banner kind={recVm.statusTone === SecurityBannerTone.ERROR ? "err" : "warn"}>{statusHint}</Banner>
+                : <p className="txt">{statusHint}</p>
+            )}
+            {recVm.needsOldCodeInput && (
               <textarea
                 className="field"
                 aria-label={l10n.t("security.original_recovery_code")}
@@ -219,143 +247,34 @@ export function AccountEntry({ host }: { host: CoreHost }) {
                 value={oldCode}
                 onChange={(e) => setOldCode(e.target.value)}
               />
+            )}
+            {recVm.primaryAction !== OnboardingRecoveryActionKind.UNSPECIFIED && (
               <button
-                className="btn pri"
-                disabled={!recVm.canPrepare || !oldCode.trim()}
-                onClick={() => {
-                  const codeToSend = oldCode;
-                  setOldCode("");
-                  host.onboardingRecoveryAction(OnboardingRecoveryActionKind.PREPARE, {
-                    serverInput: recVm.serverInput,
-                    oldCode: codeToSend,
-                  });
-                }}
+                className={recVm.phase === SecurityRecoveryPhase.REJECTED ? "btn" : "btn pri"}
+                disabled={primaryDisabled}
+                onClick={() => runRecoveryAction(recVm.primaryAction)}
               >
-                {recVm.busy ? l10n.t("security.processing") : l10n.t("security.prepare_recovery")}
+                {renderText(recVm.primaryActionLabel)}
               </button>
-            </>
-          )}
-
-          {recVm.phase !== SecurityRecoveryPhase.FORM && (
-            <>
-              {recVm.newRecoveryCode ? (
-                <CodeBackup
-                  code={recVm.newRecoveryCode}
-                  saved={recVm.codeSavedChecked}
-                  onSaved={(checked) => host.onboardingRecoveryEdit({ codeSavedChecked: checked })}
-                />
-              ) : (
-                <p className="txt">
-                  {l10n.t("security.the_original_recovery_draft_is_preserved_the_new_recovery")}
-                </p>
-              )}
-
-              {recVm.canConfirmCodeSaved && (
-                <button
-                  className="btn"
-                  disabled={recVm.busy}
-                  onClick={() =>
-                    host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED)
-                  }
-                >
-                  {l10n.t("security.i_saved_the_new_recovery_code_offline")}
-                </button>
-              )}
-
-              {recVm.phase !== SecurityRecoveryPhase.UNSIGNED_DRAFT && renderText(recVm.statusHintText) && (
-                <Banner kind={recVm.phase === SecurityRecoveryPhase.REJECTED ? "err" : "warn"}>
-                  {renderText(recVm.statusHintText)}
-                </Banner>
-              )}
-
-              {recVm.phase === SecurityRecoveryPhase.UNSIGNED_DRAFT && (
-                <>
-                  <textarea
-                    className="field"
-                    aria-label={l10n.t("security.original_recovery_code")}
-                    placeholder={l10n.t("security.original_recovery_code")}
-                    value={oldCode}
-                    onChange={(e) => setOldCode(e.target.value)}
-                  />
-                  <button
-                    className="btn pri"
-                    disabled={!recVm.canContinueSigning || !oldCode.trim()}
-                    onClick={() => {
-                      const codeToSend = oldCode;
-                      setOldCode("");
-                      host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONTINUE_SIGNING, {
-                        oldCode: codeToSend,
-                      });
-                    }}
-                  >
-                    {l10n.t("security.continue_original_draft")}
-                  </button>
-                  {recVm.canDiscard && (
-                    <button
-                      className="btn"
-                      disabled={recVm.busy}
-                      onClick={() =>
-                        host.onboardingRecoveryAction(OnboardingRecoveryActionKind.DISCARD_UNSIGNED)
-                      }
-                    >
-                      {l10n.t("security.abandon_unsigned_draft")}
-                    </button>
-                  )}
-                </>
-              )}
-
-              {recVm.phase === SecurityRecoveryPhase.SUBMITTED_WAITING && (
-                <button
-                  className="btn pri"
-                  disabled={!recVm.canSubmitOrRefresh || (!!recVm.newRecoveryCode && !recVm.codeSavedChecked)}
-                  onClick={() => {
-                    if (recVm.canConfirmCodeSaved) {
-                      host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED);
-                    }
-                    host.onboardingRecoveryAction(OnboardingRecoveryActionKind.REFRESH_OR_SUBMIT);
-                  }}
-                >
-                  {recVm.busy ? l10n.t("security.processing") : l10n.t("security.submit_or_check_original_recovery")}
-                </button>
-              )}
-
-              {recVm.phase === SecurityRecoveryPhase.READY_TO_COMPLETE && (
-                <button
-                  className="btn pri"
-                  disabled={!recVm.canComplete || (!!recVm.newRecoveryCode && !recVm.codeSavedChecked)}
-                  onClick={() => {
-                    if (recVm.canConfirmCodeSaved) {
-                      host.onboardingRecoveryAction(OnboardingRecoveryActionKind.CONFIRM_CODE_SAVED);
-                    }
-                    host.onboardingRecoveryAction(OnboardingRecoveryActionKind.COMPLETE);
-                  }}
-                >
-                  {recVm.busy ? l10n.t("security.processing") : l10n.t("security.complete_recovery")}
-                </button>
-              )}
-
-              {recVm.phase === SecurityRecoveryPhase.REJECTED && recVm.canDiscard && (
-                <button
-                  className="btn"
-                  disabled={recVm.busy}
-                  onClick={() =>
-                    host.onboardingRecoveryAction(OnboardingRecoveryActionKind.DISCARD_REJECTED)
-                  }
-                >
-                  {l10n.t("security.apply_again")}
-                </button>
-              )}
-            </>
-          )}
-
-          {recVm.banner?.visible && (
-            <Banner kind={recVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
-              {renderText(recVm.banner.text)}
-            </Banner>
-          )}
-          {recVm.showSetupReset && <SetupReset host={host} />}
-        </>
-      )}
+            )}
+            {recVm.secondaryAction !== OnboardingRecoveryActionKind.UNSPECIFIED && (
+              <button
+                className="btn"
+                disabled={!recVm.canSecondaryAction}
+                onClick={() => runRecoveryAction(recVm.secondaryAction)}
+              >
+                {renderText(recVm.secondaryActionLabel)}
+              </button>
+            )}
+            {recVm.banner?.visible && (
+              <Banner kind={recVm.banner.tone === SecurityBannerTone.WARN ? "warn" : "err"}>
+                {renderText(recVm.banner.text)}
+              </Banner>
+            )}
+            {recVm.showSetupReset && <SetupReset host={host} />}
+          </>
+        );
+      })()}
     </div>
   );
 }

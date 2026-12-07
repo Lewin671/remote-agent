@@ -11,7 +11,7 @@ import {
 } from "./core/host";
 import { ExitConfirmViewSchema } from "./gen/remoteagent/core/v1/security_view_pb";
 import { TextSchema } from "./gen/remoteagent/core/v1/text_pb";
-import { SetupReset } from "./SetupReset";
+import { ExitConfirmDialog, SetupReset } from "./SetupReset";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,7 +51,7 @@ it("dispatches SETUP_RESET request and renders core-provided exit warning and co
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => root.render(<SetupReset host={host} />));
+  await act(async () => root.render(<><SetupReset host={host} /><ExitConfirmDialog host={host} /></>));
 
   const startBtn = [...container.querySelectorAll("button")].find(
     (b) => b.textContent === message("security.exit_and_start_over"),
@@ -66,6 +66,11 @@ it("dispatches SETUP_RESET request and renders core-provided exit warning and co
       create(ExitConfirmViewSchema, {
         intent: ExitIntentKind.SETUP_RESET,
         step: ExitConfirmStep.AWAITING_CONFIRM,
+        showDialog: true,
+        canConfirm: true,
+        canDismiss: true,
+        title: create(TextSchema, { key: "security.exit_and_delete_local_keys" }),
+        confirmLabel: create(TextSchema, { key: "security.confirm_exit" }),
         warningBody: create(TextSchema, { key: "security.this_device_is_the_only_managing_client_transfer_management" }),
       }),
     );

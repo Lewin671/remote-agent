@@ -50,19 +50,42 @@ public interface ExitConfirmViewOrBuilder extends
   boolean getBusy();
 
   /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
-   * @return Whether the errorText field is set.
+   * <code>bool show_dialog = 10 [json_name = "showDialog"];</code>
+   * @return The showDialog.
    */
-  boolean hasErrorText();
-  /**
-   * <code>.remoteagent.core.v1.Text error_text = 8 [json_name = "errorText"];</code>
-   * @return The errorText.
-   */
-  io.github.lewin671.remoteagent.core.proto.Text getErrorText();
+  boolean getShowDialog();
 
   /**
-   * <code>bool show_rejoin_deletes_cache_note = 9 [json_name = "showRejoinDeletesCacheNote"];</code>
-   * @return The showRejoinDeletesCacheNote.
+   * <code>bool can_confirm = 11 [json_name = "canConfirm"];</code>
+   * @return The canConfirm.
    */
-  boolean getShowRejoinDeletesCacheNote();
+  boolean getCanConfirm();
+
+  /**
+   * <code>bool can_dismiss = 12 [json_name = "canDismiss"];</code>
+   * @return The canDismiss.
+   */
+  boolean getCanDismiss();
+
+  /**
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+   * @return Whether the title field is set.
+   */
+  boolean hasTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text title = 13 [json_name = "title"];</code>
+   * @return The title.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+   * @return Whether the confirmLabel field is set.
+   */
+  boolean hasConfirmLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text confirm_label = 14 [json_name = "confirmLabel"];</code>
+   * @return The confirmLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getConfirmLabel();
 }

@@ -24,8 +24,8 @@ import io.github.lewin671.remoteagent.core.proto.AccountSecurityBannerAction
 import io.github.lewin671.remoteagent.core.proto.AccountSecuritySubpage
 import io.github.lewin671.remoteagent.core.proto.AccountSecurityViewModel
 import io.github.lewin671.remoteagent.core.proto.CreateAccountStep
-import io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView
 import io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind
+import io.github.lewin671.remoteagent.core.proto.SecurityBannerTone
 import io.github.lewin671.remoteagent.core.proto.SecurityRecoveryPhase
 
 @Composable
@@ -231,17 +231,29 @@ fun RecoverScreen(
     onBack: () -> Unit = {},
 ) {
     val copy = uiText()
-    val p = pal
     val ob by coreHost.onboardingView.collectAsState()
     val rec = ob.recovery
-    val phase = rec.phase
-    val inForm = phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_FORM ||
-        phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_UNSPECIFIED
+    val inForm = rec.phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_FORM ||
+        rec.phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_UNSPECIFIED
 
     var oldCode by remember { mutableStateOf("") }
     val settledEditSeq by coreHost.settledOnboardingEditSeq.collectAsState()
     var serverWaitSeq by remember { mutableStateOf(0L) }
     val bannerErr = if (rec.banner.visible) uiText(rec.banner.text) else ""
+    val statusHint = uiText(rec.statusHintText)
+    val backupStatus = uiText(rec.backupStatusText)
+    val runAction: (OnboardingRecoveryActionKind) -> Unit = { kind ->
+        if (rec.needsOldCodeInput && kind == rec.primaryAction) {
+            val codeToSubmit = oldCode
+            oldCode = ""
+            coreHost.onboardingRecoveryAction(kind = kind, serverInput = rec.serverInput.trim(), oldCode = codeToSubmit)
+        } else {
+            if (kind == OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED ||
+                kind == OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED
+            ) oldCode = ""
+            coreHost.onboardingRecoveryAction(kind = kind)
+        }
+    }
 
     PageScaffold(copy(UiMessages.securityRecoverManagementWithARecoveryCode()), onBack = onBack, wrapTitle = true) {
         LegacyRepairBanner(ob.showLegacyRepairBanner, coreHost::appRootDismissUpgradeNotice)
@@ -251,15 +263,34 @@ fun RecoverScreen(
                 .verticalScrollFaded()
                 .imePadding(),
         ) {
-            if (inForm) {
-                Text(
-                    copy(UiMessages.securityAndroidEnterTheRecoveryCodeSavedDuringSetupAfterSubmittingWait()),
-                    style = T.s13,
-                    color = p.ink2,
-                    modifier = Modifier.padding(vertical = 10.dp),
+            if (rec.newRecoveryCode.isNotEmpty()) {
+                GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
+                RecoveryCodeFigure(rec.newRecoveryCode)
+            }
+            if (rec.canConfirmCodeSaved) {
+                PillButton(
+                    copy(UiMessages.securityAndroidISavedTheNewRecoveryCodeOffline()),
+                    { coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED) },
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    ButtonKind.SECONDARY,
+                    enabled = !rec.busy,
                 )
-                if (bannerErr.isNotEmpty()) Notice(bannerErr, Modifier.padding(bottom = 10.dp), NoticeTone.ERROR)
-                SecurityField(copy(UiMessages.securityRecoveryCode()), oldCode, { oldCode = it }, "XXXX-XXXX-…", lines = 3)
+            }
+            if (backupStatus.isNotEmpty()) Hint(backupStatus, Modifier)
+            if (statusHint.isNotEmpty()) {
+                if (rec.statusTone == SecurityBannerTone.SECURITY_BANNER_TONE_WARN ||
+                    rec.statusTone == SecurityBannerTone.SECURITY_BANNER_TONE_ERROR
+                ) {
+                    Notice(statusHint, Modifier.padding(vertical = 8.dp), bannerTone(rec.statusTone))
+                } else {
+                    Hint(statusHint, Modifier.padding(vertical = 8.dp))
+                }
+            }
+            if (bannerErr.isNotEmpty()) Notice(bannerErr, Modifier.padding(vertical = 8.dp), bannerTone(rec.banner.tone))
+            if (rec.needsOldCodeInput) {
+                SecurityField(copy(UiMessages.securityOriginalRecoveryCode()), oldCode, { oldCode = it }, "XXXX-XXXX-…", lines = 3)
+            }
+            if (inForm) {
                 SecurityField(
                     copy(UiMessages.securityServer()),
                     rec.serverInput,
@@ -267,139 +298,28 @@ fun RecoverScreen(
                     "https://",
                     editPending = settledEditSeq < serverWaitSeq,
                 )
+            }
+            if (rec.primaryAction != OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED) {
                 PillButton(
-                    if (rec.busy) copy(UiMessages.securityAndroidSubmitting()) else copy(UiMessages.securityAndroidSubmitRecovery()),
-                    {
-                        val codeToSubmit = oldCode
-                        oldCode = ""
-                        coreHost.onboardingRecoveryAction(
-                            kind = OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_PREPARE,
-                            serverInput = rec.serverInput.trim(),
-                            oldCode = codeToSubmit,
-                        )
-                    },
-                    Modifier.fillMaxWidth().padding(top = 8.dp),
-                    ButtonKind.INK,
-                    enabled = rec.canPrepare && oldCode.isNotBlank(),
-                )
-                TextAction(copy(UiMessages.commonCancel()), onBack, alignment = Alignment.CenterStart)
-            } else {
-                val rejected = phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_REJECTED
-                if (rejected) {
-                    Hint(copy(UiMessages.securityAndroidThisRecoveryWasVetoedTheNewRecoveryCodeGeneratedFor()), Modifier)
-                } else if (rec.newRecoveryCode.isNotEmpty()) {
-                    GLabel(copy(UiMessages.securityNewRecoveryCodeShownOnlyOnce()))
-                    RecoveryCodeFigure(rec.newRecoveryCode)
-                    Hint(copy(UiMessages.securityAndroidTakesEffectAfter48HoursAVetoFromTheOriginal()), Modifier)
-                } else {
-                    Hint(copy(UiMessages.securityAndroidThisRecoveryWasSubmittedIfYouHaveNotSavedThe()), Modifier)
-                }
-
-                if (phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_UNSIGNED_DRAFT) {
-                    SecurityField(copy(UiMessages.securityOriginalRecoveryCode()), oldCode, { oldCode = it }, "XXXX-XXXX-…", lines = 3)
-                    PillButton(
-                        copy(UiMessages.securityContinueOriginalDraft()),
-                        {
-                            val c = oldCode
-                            oldCode = ""
-                            coreHost.onboardingRecoveryAction(
-                                kind = OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_CONTINUE_SIGNING,
-                                oldCode = c,
-                            )
-                        },
-                        Modifier.fillMaxWidth().padding(top = 8.dp),
-                        ButtonKind.SECONDARY,
-                        enabled = rec.canContinueSigning && !rec.busy && oldCode.isNotBlank(),
-                    )
-                    TextAction(
-                        copy(UiMessages.securityAbandonUnsignedDraft()),
-                        {
-                            oldCode = ""
-                            coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED)
-                        },
-                        enabled = rec.canDiscard && !rec.busy,
-                    )
-                }
-
-                if (!rejected && rec.canConfirmCodeSaved) {
-                    PillButton(
-                        copy(UiMessages.securityAndroidISavedTheNewRecoveryCodeOffline()),
-                        {
-                            coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_CONFIRM_CODE_SAVED)
-                        },
-                        Modifier.fillMaxWidth().padding(top = 8.dp),
-                        ButtonKind.SECONDARY,
-                        enabled = !rec.busy,
-                    )
-                }
-                GLabel(copy(UiMessages.securityAndroidRecoveryCodeBackupStatus()))
-                Hint(
-                    when {
-                        rec.codeSavedChecked -> copy(UiMessages.securityAndroidNewRecoveryCodeConfirmedSavedOffline())
-                        rec.newRecoveryCode.isNotEmpty() -> copy(UiMessages.securityAndroidTheNewCodeIsStillOnThisPageSaveIt())
-                        else -> copy(UiMessages.securityAndroidBackupNotConfirmedThisPhoneHasNoRecoveryPrivateKey())
-                    },
-                    Modifier,
-                )
-                GLabel(copy(UiMessages.securityAndroidWait()))
-                Hint(
-                    uiText(rec.statusHintText).ifEmpty { copy(UiMessages.securityAndroidCompletionRequires48Hours()) },
-                    Modifier,
-                )
-                RecoveryStatus(
-                    rec = rec,
-                    error = bannerErr,
-                    onRefresh = { coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT) },
-                    onComplete = { coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE) },
-                    onRestart = {
-                        oldCode = ""
-                        coreHost.onboardingRecoveryAction(OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED)
-                    },
+                    uiText(rec.primaryActionLabel),
+                    { runAction(rec.primaryAction) },
+                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    if (rec.phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_REJECTED) ButtonKind.SECONDARY else ButtonKind.INK,
+                    enabled = rec.canPrimaryAction && (!rec.needsOldCodeInput || oldCode.isNotBlank()),
                 )
             }
+            if (rec.secondaryAction != OnboardingRecoveryActionKind.ONBOARDING_RECOVERY_ACTION_KIND_UNSPECIFIED) {
+                TextAction(
+                    uiText(rec.secondaryActionLabel),
+                    { runAction(rec.secondaryAction) },
+                    enabled = rec.canSecondaryAction,
+                    alignment = Alignment.CenterStart,
+                )
+            }
+            if (inForm) {
+                TextAction(copy(UiMessages.commonCancel()), onBack, alignment = Alignment.CenterStart)
+            }
         }
-    }
-}
-
-/** Status and actions driven directly by Core's [EmergencyRecoveryView] flags and phase. */
-@Composable
-internal fun RecoveryStatus(
-    rec: EmergencyRecoveryView,
-    error: String = if (rec.banner.visible) uiText(rec.banner.text) else "",
-    onRefresh: () -> Unit,
-    onComplete: () -> Unit,
-    onRestart: () -> Unit,
-) {
-    val copy = uiText()
-    TextAction(copy(UiMessages.securityAndroidViewStatus()), onRefresh, enabled = rec.canSubmitOrRefresh, alignment = Alignment.CenterStart)
-    when (rec.phase) {
-        SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_READY_TO_COMPLETE ->
-            Hint(copy(UiMessages.securityAndroidRecoveryCanNowBeCompleted()), Modifier)
-        SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_SUBMITTED_WAITING ->
-            Hint(copy(UiMessages.securityAndroidStillWithinThe48HourWaitingPeriod()), Modifier)
-        SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_REJECTED ->
-            Hint(copy(UiMessages.securityAndroidTheOriginalManagingClientVetoedThisRecovery()), Modifier)
-        else -> {}
-    }
-    if (error.isNotEmpty()) Notice(error, Modifier.padding(vertical = 8.dp), NoticeTone.ERROR)
-    if (rec.phase == SecurityRecoveryPhase.SECURITY_RECOVERY_PHASE_REJECTED) {
-        Hint(copy(UiMessages.securityAndroidTheNewRecoveryCodeGeneratedForThisRequestIsInvalid()), Modifier)
-        PillButton(
-            if (rec.busy) copy(UiMessages.securityAndroidClearing()) else copy(UiMessages.securityAndroidAbandonThisRecoveryAndEnterANewCode()),
-            onRestart,
-            Modifier.fillMaxWidth().padding(top = 10.dp),
-            ButtonKind.SECONDARY,
-            enabled = rec.canDiscard,
-        )
-    } else {
-        PillButton(
-            if (rec.busy) copy(UiMessages.securityAndroidCompleting()) else copy(UiMessages.securityCompleteRecovery()),
-            onComplete,
-            Modifier.fillMaxWidth().padding(top = 10.dp),
-            ButtonKind.INK,
-            enabled = rec.canComplete,
-        )
-        Hint(copy(UiMessages.securityAndroidIf48HoursHaveNotPassedOrTheOriginalManaging()), Modifier.padding(top = 8.dp))
     }
 }
 

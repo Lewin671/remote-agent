@@ -164,6 +164,9 @@ struct EmergencyRecoveryScreen: View {
 
     var body: some View {
         let rec = vm.recovery
+        let inForm = rec.phase == .form || rec.phase == .unspecified
+        let statusHint = rec.statusHintText.rendered()
+        let backupStatus = rec.backupStatusText.rendered()
         Page(gray: true) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -185,24 +188,70 @@ struct EmergencyRecoveryScreen: View {
                         )
                         .privacySensitive()
                         if rec.canConfirmCodeSaved {
-                            Btn(L10n.securityIosRecoveryCodeConfirmedSavedOfflineContinueTheOriginalRequest(), kind: .primary, enabled: !rec.busy) {
+                            Btn(L10n.securityISavedTheNewRecoveryCodeOffline(), kind: .secondary, enabled: !rec.busy) {
                                 Task { await app.coreHost.onboardingRecoveryAction(.confirmCodeSaved) }
                             }
                             .padding(.horizontal, 16).padding(.bottom, 12)
                         }
                     }
-                    switch rec.phase {
-                    case .form, .unspecified, .UNRECOGNIZED:
-                        recoveryForm(rec)
-                    case .unsignedDraft:
-                        unsignedDraftStep(rec)
-                    case .submittedWaiting:
-                        waitingStep(rec)
-                    case .readyToComplete:
-                        readyStep(rec)
-                    case .rejected:
-                        rejectedStep(rec)
+                    if !backupStatus.isEmpty {
+                        GroupNote(backupStatus)
                     }
+                    if !statusHint.isEmpty {
+                        if rec.statusTone == .warn || rec.statusTone == .error {
+                            GroupBanner(statusHint, tone: rec.statusTone == .error ? .error : .warn)
+                        } else {
+                            GroupNote(statusHint)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        if inForm {
+                            InputField(
+                                L10n.securityServer(),
+                                text: Binding(
+                                    get: { localServer },
+                                    set: { next in
+                                        let trimmed = next.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        localServer = trimmed
+                                        let seq = app.coreHost.nextOnboardingEditSeq()
+                                        lastServerEditSeq = seq
+                                        Task { await app.coreHost.onboardingRecoveryEdit(serverInput: trimmed, seq: seq) }
+                                    }
+                                ),
+                                placeholder: "https://",
+                                keyboard: .URL
+                            )
+                        }
+                        if rec.needsOldCodeInput {
+                            InputField(
+                                L10n.securityIosCurrentRecoveryCode(),
+                                text: $oldCode,
+                                placeholder: L10n.securityRecoveryCode(),
+                                look: .mono,
+                                lines: 2...6
+                            )
+                            .privacySensitive()
+                        }
+                        if rec.primaryAction != .unspecified {
+                            Btn(
+                                rec.primaryActionLabel.rendered(),
+                                kind: rec.phase == .rejected ? .secondary : .primary,
+                                enabled: rec.canPrimaryAction && (!rec.needsOldCodeInput || !oldCode.isEmpty)
+                            ) {
+                                runAction(rec.primaryAction, rec: rec)
+                            }
+                        }
+                        if rec.secondaryAction != .unspecified {
+                            Btn(
+                                rec.secondaryActionLabel.rendered(),
+                                kind: .secondary,
+                                enabled: rec.canSecondaryAction
+                            ) {
+                                runAction(rec.secondaryAction, rec: rec)
+                            }
+                        }
+                    }
+                    .padding(16)
                     if rec.busy { LoadingRow() }
                     SecurityBanner(banner: rec.banner)
                         .padding(.horizontal, 16).padding(.top, 8)
@@ -231,124 +280,14 @@ struct EmergencyRecoveryScreen: View {
         }
     }
 
-    private func recoveryForm(_ rec: PBEmergencyRecoveryView) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            InputField(
-                L10n.securityServer(),
-                text: Binding(
-                    get: { localServer },
-                    set: { next in
-                        let trimmed = next.trimmingCharacters(in: .whitespacesAndNewlines)
-                        localServer = trimmed
-                        let seq = app.coreHost.nextOnboardingEditSeq()
-                        lastServerEditSeq = seq
-                        Task { await app.coreHost.onboardingRecoveryEdit(serverInput: trimmed, seq: seq) }
-                    }
-                ),
-                placeholder: "https://",
-                keyboard: .URL
-            )
-            let hint = rec.statusHintText.rendered()
-            Hint(hint.isEmpty ? L10n.securityIosRequestManagementTakeoverWithYourOfflineRecoveryCodeWait() : hint)
-            InputField(
-                L10n.securityIosCurrentRecoveryCode(),
-                text: $oldCode,
-                placeholder: L10n.securityRecoveryCode(),
-                look: .mono,
-                lines: 2...6
-            )
-            .privacySensitive()
-            Btn(
-                L10n.securityPrepareRecovery(),
-                kind: .primary,
-                enabled: rec.canPrepare && !oldCode.isEmpty && !rec.busy
-            ) {
-                let srv = localServer
-                let code = oldCode
-                oldCode = ""
-                Task { await app.coreHost.onboardingRecoveryAction(.prepare, serverInput: srv, oldCode: code) }
-            }
-        }
-        .padding(16)
-    }
-
-    private func unsignedDraftStep(_ rec: PBEmergencyRecoveryView) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            let hint = rec.statusHintText.rendered()
-            if !hint.isEmpty { GroupNote(hint) }
-            InputField(
-                L10n.securityIosCurrentRecoveryCode(),
-                text: $oldCode,
-                placeholder: L10n.securityRecoveryCode(),
-                look: .mono,
-                lines: 2...6
-            )
-            .padding(.horizontal, 16)
-            .privacySensitive()
-            Btn(
-                L10n.securityIosSubmitAndVerifyOriginalRequest(),
-                kind: .primary,
-                enabled: rec.canContinueSigning && !oldCode.isEmpty && !rec.busy
-            ) {
-                let code = oldCode
-                oldCode = ""
-                Task { await app.coreHost.onboardingRecoveryAction(.continueSigning, oldCode: code) }
-            }
-            .padding(.horizontal, 16)
-            if rec.canDiscard {
-                TextAction(L10n.securityIosVerifyAndAbandon(), enabled: !rec.busy) {
-                    Task { await app.coreHost.onboardingRecoveryAction(.discardUnsigned) }
-                }
-                .padding(.horizontal, 16)
-            }
-        }
-    }
-
-    private func waitingStep(_ rec: PBEmergencyRecoveryView) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GroupLabel(L10n.securityIosRecoveryRequest())
-            let hint = rec.statusHintText.rendered()
-            if !hint.isEmpty {
-                GroupNote(hint)
-            }
-            GroupNote(L10n.securityIosWaitingForThe48HourRecoveryWindowTheCurrent())
-            if rec.canSubmitOrRefresh {
-                Btn(L10n.securityIosRefreshRecoveryStatus(), kind: .secondary, enabled: !rec.busy) {
-                    Task { await app.coreHost.onboardingRecoveryAction(.refreshOrSubmit) }
-                }
-                .padding(16)
-            }
-        }
-    }
-
-    private func readyStep(_ rec: PBEmergencyRecoveryView) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            GroupLabel(L10n.securityIosRecoveryRequest())
-            let hint = rec.statusHintText.rendered()
-            if !hint.isEmpty { GroupNote(hint) }
-            Btn(L10n.securityCompleteRecovery(), kind: .primary, enabled: rec.canComplete && !rec.busy) {
-                Task { await app.coreHost.onboardingRecoveryAction(.complete) }
-            }
-            .padding(16)
-            if rec.canSubmitOrRefresh {
-                Btn(L10n.securityIosRefreshRecoveryStatus(), kind: .secondary, enabled: !rec.busy) {
-                    Task { await app.coreHost.onboardingRecoveryAction(.refreshOrSubmit) }
-                }
-                .padding(.horizontal, 16)
-            }
-        }
-    }
-
-    private func rejectedStep(_ rec: PBEmergencyRecoveryView) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            let hint = rec.statusHintText.rendered()
-            GroupBanner(hint.isEmpty ? L10n.securityIosRecoveryRequestVetoedTheOldRecoveryCodeIsInvalid() : hint, tone: .warn)
-            if rec.canDiscard {
-                Btn(L10n.securityIosVerifyVetoAndAbandonOriginalRequest(), enabled: !rec.busy) {
-                    Task { await app.coreHost.onboardingRecoveryAction(.discardRejected) }
-                }
-                .padding(16)
-            }
+    private func runAction(_ kind: PBOnboardingRecoveryActionKind, rec: PBEmergencyRecoveryView) {
+        if rec.needsOldCodeInput && kind == rec.primaryAction {
+            let srv = localServer
+            let code = oldCode
+            oldCode = ""
+            Task { await app.coreHost.onboardingRecoveryAction(kind, serverInput: srv, oldCode: code) }
+        } else {
+            Task { await app.coreHost.onboardingRecoveryAction(kind) }
         }
     }
 }

@@ -335,136 +335,6 @@ public  final class EmergencyRecoveryView extends
     canConfirmCodeSaved_ = false;
   }
 
-  public static final int CAN_PREPARE_FIELD_NUMBER = 12;
-  private boolean canPrepare_;
-  /**
-   * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-   * @return The canPrepare.
-   */
-  @java.lang.Override
-  public boolean getCanPrepare() {
-    return canPrepare_;
-  }
-  /**
-   * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-   * @param value The canPrepare to set.
-   */
-  private void setCanPrepare(boolean value) {
-    
-    canPrepare_ = value;
-  }
-  /**
-   * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-   */
-  private void clearCanPrepare() {
-
-    canPrepare_ = false;
-  }
-
-  public static final int CAN_CONTINUE_SIGNING_FIELD_NUMBER = 13;
-  private boolean canContinueSigning_;
-  /**
-   * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-   * @return The canContinueSigning.
-   */
-  @java.lang.Override
-  public boolean getCanContinueSigning() {
-    return canContinueSigning_;
-  }
-  /**
-   * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-   * @param value The canContinueSigning to set.
-   */
-  private void setCanContinueSigning(boolean value) {
-    
-    canContinueSigning_ = value;
-  }
-  /**
-   * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-   */
-  private void clearCanContinueSigning() {
-
-    canContinueSigning_ = false;
-  }
-
-  public static final int CAN_SUBMIT_OR_REFRESH_FIELD_NUMBER = 14;
-  private boolean canSubmitOrRefresh_;
-  /**
-   * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-   * @return The canSubmitOrRefresh.
-   */
-  @java.lang.Override
-  public boolean getCanSubmitOrRefresh() {
-    return canSubmitOrRefresh_;
-  }
-  /**
-   * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-   * @param value The canSubmitOrRefresh to set.
-   */
-  private void setCanSubmitOrRefresh(boolean value) {
-    
-    canSubmitOrRefresh_ = value;
-  }
-  /**
-   * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-   */
-  private void clearCanSubmitOrRefresh() {
-
-    canSubmitOrRefresh_ = false;
-  }
-
-  public static final int CAN_COMPLETE_FIELD_NUMBER = 15;
-  private boolean canComplete_;
-  /**
-   * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-   * @return The canComplete.
-   */
-  @java.lang.Override
-  public boolean getCanComplete() {
-    return canComplete_;
-  }
-  /**
-   * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-   * @param value The canComplete to set.
-   */
-  private void setCanComplete(boolean value) {
-    
-    canComplete_ = value;
-  }
-  /**
-   * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-   */
-  private void clearCanComplete() {
-
-    canComplete_ = false;
-  }
-
-  public static final int CAN_DISCARD_FIELD_NUMBER = 16;
-  private boolean canDiscard_;
-  /**
-   * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-   * @return The canDiscard.
-   */
-  @java.lang.Override
-  public boolean getCanDiscard() {
-    return canDiscard_;
-  }
-  /**
-   * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-   * @param value The canDiscard to set.
-   */
-  private void setCanDiscard(boolean value) {
-    
-    canDiscard_ = value;
-  }
-  /**
-   * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-   */
-  private void clearCanDiscard() {
-
-    canDiscard_ = false;
-  }
-
   public static final int BUSY_FIELD_NUMBER = 18;
   private boolean busy_;
   /**
@@ -563,6 +433,354 @@ public  final class EmergencyRecoveryView extends
   private void clearShowSetupReset() {
 
     showSetupReset_ = false;
+  }
+
+  public static final int STATUS_TONE_FIELD_NUMBER = 21;
+  private int statusTone_;
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   * @return The enum numeric value on the wire for statusTone.
+   */
+  @java.lang.Override
+  public int getStatusToneValue() {
+    return statusTone_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   * @return The statusTone.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.SecurityBannerTone getStatusTone() {
+    io.github.lewin671.remoteagent.core.proto.SecurityBannerTone result = io.github.lewin671.remoteagent.core.proto.SecurityBannerTone.forNumber(statusTone_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.SecurityBannerTone.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   * @param value The enum numeric value on the wire for statusTone to set.
+   */
+  private void setStatusToneValue(int value) {
+      statusTone_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   * @param value The statusTone to set.
+   */
+  private void setStatusTone(io.github.lewin671.remoteagent.core.proto.SecurityBannerTone value) {
+    statusTone_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+   */
+  private void clearStatusTone() {
+
+    statusTone_ = 0;
+  }
+
+  public static final int BACKUP_STATUS_TEXT_FIELD_NUMBER = 22;
+  private io.github.lewin671.remoteagent.core.proto.Text backupStatusText_;
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBackupStatusText() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getBackupStatusText() {
+    return backupStatusText_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : backupStatusText_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBackupStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    backupStatusText_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeBackupStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (backupStatusText_ != null &&
+        backupStatusText_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      backupStatusText_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(backupStatusText_).mergeFrom(value).buildPartial();
+    } else {
+      backupStatusText_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+   */
+  private void clearBackupStatusText() {
+    backupStatusText_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int NEEDS_OLD_CODE_INPUT_FIELD_NUMBER = 23;
+  private boolean needsOldCodeInput_;
+  /**
+   * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+   * @return The needsOldCodeInput.
+   */
+  @java.lang.Override
+  public boolean getNeedsOldCodeInput() {
+    return needsOldCodeInput_;
+  }
+  /**
+   * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+   * @param value The needsOldCodeInput to set.
+   */
+  private void setNeedsOldCodeInput(boolean value) {
+    
+    needsOldCodeInput_ = value;
+  }
+  /**
+   * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+   */
+  private void clearNeedsOldCodeInput() {
+
+    needsOldCodeInput_ = false;
+  }
+
+  public static final int PRIMARY_ACTION_FIELD_NUMBER = 24;
+  private int primaryAction_;
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   * @return The enum numeric value on the wire for primaryAction.
+   */
+  @java.lang.Override
+  public int getPrimaryActionValue() {
+    return primaryAction_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   * @return The primaryAction.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind getPrimaryAction() {
+    io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind result = io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.forNumber(primaryAction_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   * @param value The enum numeric value on the wire for primaryAction to set.
+   */
+  private void setPrimaryActionValue(int value) {
+      primaryAction_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   * @param value The primaryAction to set.
+   */
+  private void setPrimaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind value) {
+    primaryAction_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+   */
+  private void clearPrimaryAction() {
+
+    primaryAction_ = 0;
+  }
+
+  public static final int PRIMARY_ACTION_LABEL_FIELD_NUMBER = 25;
+  private io.github.lewin671.remoteagent.core.proto.Text primaryActionLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasPrimaryActionLabel() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel() {
+    return primaryActionLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : primaryActionLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setPrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    primaryActionLabel_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergePrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (primaryActionLabel_ != null &&
+        primaryActionLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      primaryActionLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(primaryActionLabel_).mergeFrom(value).buildPartial();
+    } else {
+      primaryActionLabel_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+   */
+  private void clearPrimaryActionLabel() {
+    primaryActionLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
+  public static final int CAN_PRIMARY_ACTION_FIELD_NUMBER = 26;
+  private boolean canPrimaryAction_;
+  /**
+   * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+   * @return The canPrimaryAction.
+   */
+  @java.lang.Override
+  public boolean getCanPrimaryAction() {
+    return canPrimaryAction_;
+  }
+  /**
+   * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+   * @param value The canPrimaryAction to set.
+   */
+  private void setCanPrimaryAction(boolean value) {
+    
+    canPrimaryAction_ = value;
+  }
+  /**
+   * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+   */
+  private void clearCanPrimaryAction() {
+
+    canPrimaryAction_ = false;
+  }
+
+  public static final int SECONDARY_ACTION_FIELD_NUMBER = 27;
+  private int secondaryAction_;
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   * @return The enum numeric value on the wire for secondaryAction.
+   */
+  @java.lang.Override
+  public int getSecondaryActionValue() {
+    return secondaryAction_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   * @return The secondaryAction.
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind getSecondaryAction() {
+    io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind result = io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.forNumber(secondaryAction_);
+    return result == null ? io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind.UNRECOGNIZED : result;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   * @param value The enum numeric value on the wire for secondaryAction to set.
+   */
+  private void setSecondaryActionValue(int value) {
+      secondaryAction_ = value;
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   * @param value The secondaryAction to set.
+   */
+  private void setSecondaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind value) {
+    secondaryAction_ = value.getNumber();
+
+  }
+  /**
+   * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+   */
+  private void clearSecondaryAction() {
+
+    secondaryAction_ = 0;
+  }
+
+  public static final int SECONDARY_ACTION_LABEL_FIELD_NUMBER = 28;
+  private io.github.lewin671.remoteagent.core.proto.Text secondaryActionLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasSecondaryActionLabel() {
+    return ((bitField0_ & 0x00000010) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getSecondaryActionLabel() {
+    return secondaryActionLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : secondaryActionLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    secondaryActionLabel_ = value;
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (secondaryActionLabel_ != null &&
+        secondaryActionLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      secondaryActionLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(secondaryActionLabel_).mergeFrom(value).buildPartial();
+    } else {
+      secondaryActionLabel_ = value;
+    }
+    bitField0_ |= 0x00000010;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+   */
+  private void clearSecondaryActionLabel() {
+    secondaryActionLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000010);
+  }
+
+  public static final int CAN_SECONDARY_ACTION_FIELD_NUMBER = 29;
+  private boolean canSecondaryAction_;
+  /**
+   * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+   * @return The canSecondaryAction.
+   */
+  @java.lang.Override
+  public boolean getCanSecondaryAction() {
+    return canSecondaryAction_;
+  }
+  /**
+   * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+   * @param value The canSecondaryAction to set.
+   */
+  private void setCanSecondaryAction(boolean value) {
+    
+    canSecondaryAction_ = value;
+  }
+  /**
+   * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+   */
+  private void clearCanSecondaryAction() {
+
+    canSecondaryAction_ = false;
   }
 
   public static io.github.lewin671.remoteagent.core.proto.EmergencyRecoveryView parseFrom(
@@ -994,146 +1212,6 @@ public  final class EmergencyRecoveryView extends
     }
 
     /**
-     * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-     * @return The canPrepare.
-     */
-    @java.lang.Override
-    public boolean getCanPrepare() {
-      return instance.getCanPrepare();
-    }
-    /**
-     * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-     * @param value The canPrepare to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanPrepare(boolean value) {
-      copyOnWrite();
-      instance.setCanPrepare(value);
-      return this;
-    }
-    /**
-     * <code>bool can_prepare = 12 [json_name = "canPrepare"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanPrepare() {
-      copyOnWrite();
-      instance.clearCanPrepare();
-      return this;
-    }
-
-    /**
-     * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-     * @return The canContinueSigning.
-     */
-    @java.lang.Override
-    public boolean getCanContinueSigning() {
-      return instance.getCanContinueSigning();
-    }
-    /**
-     * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-     * @param value The canContinueSigning to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanContinueSigning(boolean value) {
-      copyOnWrite();
-      instance.setCanContinueSigning(value);
-      return this;
-    }
-    /**
-     * <code>bool can_continue_signing = 13 [json_name = "canContinueSigning"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanContinueSigning() {
-      copyOnWrite();
-      instance.clearCanContinueSigning();
-      return this;
-    }
-
-    /**
-     * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-     * @return The canSubmitOrRefresh.
-     */
-    @java.lang.Override
-    public boolean getCanSubmitOrRefresh() {
-      return instance.getCanSubmitOrRefresh();
-    }
-    /**
-     * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-     * @param value The canSubmitOrRefresh to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanSubmitOrRefresh(boolean value) {
-      copyOnWrite();
-      instance.setCanSubmitOrRefresh(value);
-      return this;
-    }
-    /**
-     * <code>bool can_submit_or_refresh = 14 [json_name = "canSubmitOrRefresh"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanSubmitOrRefresh() {
-      copyOnWrite();
-      instance.clearCanSubmitOrRefresh();
-      return this;
-    }
-
-    /**
-     * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-     * @return The canComplete.
-     */
-    @java.lang.Override
-    public boolean getCanComplete() {
-      return instance.getCanComplete();
-    }
-    /**
-     * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-     * @param value The canComplete to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanComplete(boolean value) {
-      copyOnWrite();
-      instance.setCanComplete(value);
-      return this;
-    }
-    /**
-     * <code>bool can_complete = 15 [json_name = "canComplete"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanComplete() {
-      copyOnWrite();
-      instance.clearCanComplete();
-      return this;
-    }
-
-    /**
-     * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-     * @return The canDiscard.
-     */
-    @java.lang.Override
-    public boolean getCanDiscard() {
-      return instance.getCanDiscard();
-    }
-    /**
-     * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-     * @param value The canDiscard to set.
-     * @return This builder for chaining.
-     */
-    public Builder setCanDiscard(boolean value) {
-      copyOnWrite();
-      instance.setCanDiscard(value);
-      return this;
-    }
-    /**
-     * <code>bool can_discard = 16 [json_name = "canDiscard"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearCanDiscard() {
-      copyOnWrite();
-      instance.clearCanDiscard();
-      return this;
-    }
-
-    /**
      * <code>bool busy = 18 [json_name = "busy"];</code>
      * @return The busy.
      */
@@ -1236,6 +1314,369 @@ public  final class EmergencyRecoveryView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+     * @return The enum numeric value on the wire for statusTone.
+     */
+    @java.lang.Override
+    public int getStatusToneValue() {
+      return instance.getStatusToneValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+     * @param value The statusTone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStatusToneValue(int value) {
+      copyOnWrite();
+      instance.setStatusToneValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+     * @return The statusTone.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.SecurityBannerTone getStatusTone() {
+      return instance.getStatusTone();
+    }
+    /**
+     * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+     * @param value The enum numeric value on the wire for statusTone to set.
+     * @return This builder for chaining.
+     */
+    public Builder setStatusTone(io.github.lewin671.remoteagent.core.proto.SecurityBannerTone value) {
+      copyOnWrite();
+      instance.setStatusTone(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.SecurityBannerTone status_tone = 21 [json_name = "statusTone"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearStatusTone() {
+      copyOnWrite();
+      instance.clearStatusTone();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBackupStatusText() {
+      return instance.hasBackupStatusText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getBackupStatusText() {
+      return instance.getBackupStatusText();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+     */
+    public Builder setBackupStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setBackupStatusText(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+     */
+    public Builder setBackupStatusText(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBackupStatusText(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+     */
+    public Builder mergeBackupStatusText(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeBackupStatusText(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text backup_status_text = 22 [json_name = "backupStatusText"];</code>
+     */
+    public Builder clearBackupStatusText() {  copyOnWrite();
+      instance.clearBackupStatusText();
+      return this;
+    }
+
+    /**
+     * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+     * @return The needsOldCodeInput.
+     */
+    @java.lang.Override
+    public boolean getNeedsOldCodeInput() {
+      return instance.getNeedsOldCodeInput();
+    }
+    /**
+     * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+     * @param value The needsOldCodeInput to set.
+     * @return This builder for chaining.
+     */
+    public Builder setNeedsOldCodeInput(boolean value) {
+      copyOnWrite();
+      instance.setNeedsOldCodeInput(value);
+      return this;
+    }
+    /**
+     * <code>bool needs_old_code_input = 23 [json_name = "needsOldCodeInput"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearNeedsOldCodeInput() {
+      copyOnWrite();
+      instance.clearNeedsOldCodeInput();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+     * @return The enum numeric value on the wire for primaryAction.
+     */
+    @java.lang.Override
+    public int getPrimaryActionValue() {
+      return instance.getPrimaryActionValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+     * @param value The primaryAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPrimaryActionValue(int value) {
+      copyOnWrite();
+      instance.setPrimaryActionValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+     * @return The primaryAction.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind getPrimaryAction() {
+      return instance.getPrimaryAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+     * @param value The enum numeric value on the wire for primaryAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPrimaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind value) {
+      copyOnWrite();
+      instance.setPrimaryAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind primary_action = 24 [json_name = "primaryAction"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPrimaryAction() {
+      copyOnWrite();
+      instance.clearPrimaryAction();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasPrimaryActionLabel() {
+      return instance.hasPrimaryActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getPrimaryActionLabel() {
+      return instance.getPrimaryActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder setPrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setPrimaryActionLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder setPrimaryActionLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setPrimaryActionLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder mergePrimaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergePrimaryActionLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text primary_action_label = 25 [json_name = "primaryActionLabel"];</code>
+     */
+    public Builder clearPrimaryActionLabel() {  copyOnWrite();
+      instance.clearPrimaryActionLabel();
+      return this;
+    }
+
+    /**
+     * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+     * @return The canPrimaryAction.
+     */
+    @java.lang.Override
+    public boolean getCanPrimaryAction() {
+      return instance.getCanPrimaryAction();
+    }
+    /**
+     * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+     * @param value The canPrimaryAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanPrimaryAction(boolean value) {
+      copyOnWrite();
+      instance.setCanPrimaryAction(value);
+      return this;
+    }
+    /**
+     * <code>bool can_primary_action = 26 [json_name = "canPrimaryAction"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanPrimaryAction() {
+      copyOnWrite();
+      instance.clearCanPrimaryAction();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+     * @return The enum numeric value on the wire for secondaryAction.
+     */
+    @java.lang.Override
+    public int getSecondaryActionValue() {
+      return instance.getSecondaryActionValue();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+     * @param value The secondaryAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSecondaryActionValue(int value) {
+      copyOnWrite();
+      instance.setSecondaryActionValue(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+     * @return The secondaryAction.
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind getSecondaryAction() {
+      return instance.getSecondaryAction();
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+     * @param value The enum numeric value on the wire for secondaryAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSecondaryAction(io.github.lewin671.remoteagent.core.proto.OnboardingRecoveryActionKind value) {
+      copyOnWrite();
+      instance.setSecondaryAction(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.OnboardingRecoveryActionKind secondary_action = 27 [json_name = "secondaryAction"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSecondaryAction() {
+      copyOnWrite();
+      instance.clearSecondaryAction();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasSecondaryActionLabel() {
+      return instance.hasSecondaryActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getSecondaryActionLabel() {
+      return instance.getSecondaryActionLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+     */
+    public Builder setSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setSecondaryActionLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+     */
+    public Builder setSecondaryActionLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSecondaryActionLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+     */
+    public Builder mergeSecondaryActionLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeSecondaryActionLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text secondary_action_label = 28 [json_name = "secondaryActionLabel"];</code>
+     */
+    public Builder clearSecondaryActionLabel() {  copyOnWrite();
+      instance.clearSecondaryActionLabel();
+      return this;
+    }
+
+    /**
+     * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+     * @return The canSecondaryAction.
+     */
+    @java.lang.Override
+    public boolean getCanSecondaryAction() {
+      return instance.getCanSecondaryAction();
+    }
+    /**
+     * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+     * @param value The canSecondaryAction to set.
+     * @return This builder for chaining.
+     */
+    public Builder setCanSecondaryAction(boolean value) {
+      copyOnWrite();
+      instance.setCanSecondaryAction(value);
+      return this;
+    }
+    /**
+     * <code>bool can_secondary_action = 29 [json_name = "canSecondaryAction"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearCanSecondaryAction() {
+      copyOnWrite();
+      instance.clearCanSecondaryAction();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.EmergencyRecoveryView)
   }
   @java.lang.Override
@@ -1262,20 +1703,25 @@ public  final class EmergencyRecoveryView extends
             "readyMs_",
             "statusHintText_",
             "canConfirmCodeSaved_",
-            "canPrepare_",
-            "canContinueSigning_",
-            "canSubmitOrRefresh_",
-            "canComplete_",
-            "canDiscard_",
             "busy_",
             "banner_",
             "showSetupReset_",
+            "statusTone_",
+            "backupStatusText_",
+            "needsOldCodeInput_",
+            "primaryAction_",
+            "primaryActionLabel_",
+            "canPrimaryAction_",
+            "secondaryAction_",
+            "secondaryActionLabel_",
+            "canSecondaryAction_",
           };
           java.lang.String info =
-              "\u0000\u0011\u0000\u0001\u0001\u0014\u0011\u0000\u0000\u0000\u0001\f\u0002\u0208" +
+              "\u0000\u0015\u0000\u0001\u0001\u001d\u0015\u0000\u0000\u0000\u0001\f\u0002\u0208" +
               "\u0003\u0208\u0004\u0007\u0005\u0007\u0006\u0007\u0007\u0002\t\u1009\u0000\u000b" +
-              "\u0007\f\u0007\r\u0007\u000e\u0007\u000f\u0007\u0010\u0007\u0012\u0007\u0013\u1009" +
-              "\u0001\u0014\u0007";
+              "\u0007\u0012\u0007\u0013\u1009\u0001\u0014\u0007\u0015\f\u0016\u1009\u0002\u0017" +
+              "\u0007\u0018\f\u0019\u1009\u0003\u001a\u0007\u001b\f\u001c\u1009\u0004\u001d\u0007" +
+              "";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

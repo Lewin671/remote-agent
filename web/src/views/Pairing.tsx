@@ -149,7 +149,7 @@ export function Setup({
           disabled={!vm?.canSubmit}
           onClick={() => host.onboardingJoinSubmit()}
         >
-          {vm?.busy ? l10n.t("security.processing") : l10n.t("security.join")}
+          {renderText(vm?.primaryActionLabel)}
         </button>
       </div>
       {vm?.showSetupReset && <SetupReset host={host} />}

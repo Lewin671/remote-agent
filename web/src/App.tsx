@@ -13,7 +13,7 @@ import { useLocale } from "./i18n";
 import { Startup } from "./Startup";
 import { RetainedIdentityDeniedScreen } from "./Rejoin";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { SetupReset } from "./SetupReset";
+import { ExitConfirmDialog, SetupReset } from "./SetupReset";
 import { Remote, errorText } from "./remote";
 import { bindNetworkChanges, type NetworkConnection } from "./transport/network";
 import { watchAccountLogout } from "./core/security-store-v4";
@@ -181,11 +181,11 @@ function CoreDrivenApp({
     };
   }, [host, remote]);
 
+  let stageBody: React.ReactNode;
   if (appRoot.stage === AppRootStage.LOADING || appRoot.stage === AppRootStage.UNSPECIFIED) {
-    return <div className="center muted">{l10n.t("security.loading")}</div>;
-  }
-  if (appRoot.stage === AppRootStage.BOOTSTRAP_ERROR) {
-    return (
+    stageBody = <div className="center muted">{l10n.t("security.loading")}</div>;
+  } else if (appRoot.stage === AppRootStage.BOOTSTRAP_ERROR) {
+    stageBody = (
       <div className="center">
         <p>{renderText(appRoot.bootstrapError?.message)}</p>
         {appRoot.bootstrapError?.canRetry !== false && (
@@ -196,30 +196,35 @@ function CoreDrivenApp({
         {appRoot.bootstrapError?.canReset && <SetupReset host={host} />}
       </div>
     );
-  }
-  if (appRoot.stage === AppRootStage.RETAINED_DENIED) {
-    return <RetainedIdentityDeniedScreen host={host} />;
-  }
-  if (appRoot.stage === AppRootStage.ONBOARDING) {
-    return (
+  } else if (appRoot.stage === AppRootStage.RETAINED_DENIED) {
+    stageBody = <RetainedIdentityDeniedScreen host={host} />;
+  } else if (appRoot.stage === AppRootStage.ONBOARDING) {
+    stageBody = (
       <Suspense fallback={loading}>
         <AccountEntry host={host} />
       </Suspense>
     );
-  }
-  if (appRoot.stage === AppRootStage.REMOVED) {
-    return (
+  } else if (appRoot.stage === AppRootStage.REMOVED) {
+    stageBody = (
       <Suspense fallback={loading}>
         <RemovedScreen host={host} remote={remote ?? undefined} />
       </Suspense>
     );
+  } else if (!remote) {
+    stageBody = loading;
+  } else {
+    const Workspace = workspace?.default ?? WorkspaceFallback;
+    stageBody = (
+      <Suspense fallback={loading}>
+        <Workspace remote={remote} />
+      </Suspense>
+    );
   }
-  if (!remote) return loading;
-  const Workspace = workspace?.default ?? WorkspaceFallback;
   return (
-    <Suspense fallback={loading}>
-      <Workspace remote={remote} />
-    </Suspense>
+    <>
+      {stageBody}
+      <ExitConfirmDialog host={host} />
+    </>
   );
 }
 

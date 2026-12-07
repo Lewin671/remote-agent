@@ -256,7 +256,6 @@
 "errors_ios_invalid_server_address" = "server 地址无效";
 "errors_ios_secure_connection_failed" = "安全连接失败：%1$@";
 "errors_ios_terminal_closed" = "终端连接已关闭";
-"errors_ios_this_deletes_the_account_keys_and_cache_on_this" = "这会删除这台手机上的账户密钥和缓存，电脑上的会话不受影响。";
 "errors_it_may_have_been_deleted_or_belong_to_a" = "它可能已经被删除，或者属于一台被移除的电脑。";
 "errors_membership_chain_conflict_security_operations_stopped_verify_devices_and" = "成员链冲突，安全操作已停止；请核对设备后明确重新加入";
 "errors_names_can_only_be_changed_on_that_device" = "名称只能在那台设备上修改";
@@ -944,6 +943,9 @@
 "security_allow_to_join" = "允许加入";
 "security_also_remove_old_devices" = "同时移除旧设备";
 "security_also_remove_old_devices_hint" = "检测到已有同型号设备，批准成功后将自动移除以下旧记录：";
+"security_android_new_recovery_code_confirmed_saved_offline" = "已确认离线保存新恢复码";
+"security_android_recovery_can_now_be_completed" = "已经可以完成恢复。";
+"security_android_the_new_code_is_still_on_this_page_save_it" = "新码仍显示在本页，请离线保存";
 "security_android_this_is_not_a_remote_agent_pairing_qr_code" = "这不是 remote-agent 的配对二维码";
 "security_apply_again" = "重新申请";
 "security_approved_waiting_for_the_new_device_to_finish_binding" = "已批准，等待新设备完成绑定…";
@@ -985,7 +987,6 @@
 "security_exit" = "退出";
 "security_exit_and_delete_local_keys" = "退出并删除本机密钥？";
 "security_exit_and_start_over" = "退出并重新开始";
-"security_exit_this_browser" = "退出这个浏览器？";
 "security_exiting" = "退出中…";
 "security_exiting_deletes_local_keys_you_will_need_to_pair" = "退出会删除本机密钥，需要重新配对。";
 "security_finish_the_current_security_operation_before_renewing" = "请先完成当前安全操作，再续期";
@@ -1042,18 +1043,13 @@
 "security_ios_publish_new_recovery_code" = "发布新恢复码？";
 "security_ios_read" = "读取";
 "security_ios_recovery_code_confirmed_saved_offline_continue_the_original_request" = "恢复码已确认离线保存。继续原请求，不会生成另一份恢复码。";
-"security_ios_recovery_request" = "恢复申请";
-"security_ios_recovery_request_vetoed_the_old_recovery_code_is_invalid" = "恢复申请已被否决。旧恢复码已经作废。";
-"security_ios_refresh_recovery_status" = "刷新恢复状态";
 "security_ios_renewing" = "续期中…";
-"security_ios_request_management_takeover_with_your_offline_recovery_code_wait" = "用离线保存的恢复码申请接管。等待 48 小时，期间当前管理端可以否决。恢复后会产生历史边界，部分旧内容可能无法读取。";
 "security_ios_restore_account_public_key_information" = "补齐账户公钥";
 "security_ios_restore_information" = "补齐公开资料";
 "security_ios_save_the_new_recovery_code" = "保存新的恢复码";
 "security_ios_scan_qr_code" = "扫描二维码";
 "security_ios_setup_token" = "设置令牌";
 "security_ios_setup_token_if_required" = "设置令牌（如需要）";
-"security_ios_submit_and_verify_original_request" = "提交并核实原申请";
 "security_ios_the_ios_app_has_no_background_security_alerts_open" = "iOS 版没有后台安全提醒，建议每天打开一次，以免错过恢复申请。";
 "security_ios_the_old_recovery_code_is_immediately_invalidated_and_pending" = "更换恢复码后，旧码立即作废；正在等待的恢复申请会被否决。";
 "security_ios_the_original_device_identity_keys_and_history_are_preserved" = "原设备身份、密钥和历史保留。在管理端打开「设置 › 添加设备」，扫码或填配对码后核对 4 个图案完成加入。日常使用不需要重复设置。";
@@ -1067,11 +1063,7 @@
 "security_ios_transfer_management" = "交接管理权？";
 "security_ios_transfer_to" = "交接给 %1$@";
 "security_ios_unknown_error" = "未知错误";
-"security_ios_verify_and_abandon" = "核实并放弃";
-"security_ios_verify_original_security_operation" = "核实原安全操作";
-"security_ios_verify_veto_and_abandon_original_request" = "核实否决并放弃原申请";
 "security_ios_waiting_for_managing_client_approval_and_binding" = "等待管理端批准并完成绑定…";
-"security_ios_waiting_for_the_48_hour_recovery_window_the_current" = "正在等待 48 小时恢复窗口，当前管理端仍可否决。";
 "security_it_may_have_been_removed_or_the_service_may" = "可能已被移除，或服务已重建。电脑上的会话不受影响。";
 "security_join" = "加入";
 "security_join_account" = "加入账户";

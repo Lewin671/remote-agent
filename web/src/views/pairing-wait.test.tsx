@@ -70,6 +70,7 @@ it("renders join form, forwards edits/submit, and renders SAS compare + cancel",
     serverInput: "https://ra.example.com",
     serverEditable: true,
     canSubmit: true,
+    primaryActionLabel: create(TextSchema, { key: "security.join" }),
   });
   container = document.createElement("div");
   document.body.append(container);

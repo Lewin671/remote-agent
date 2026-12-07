@@ -30,6 +30,11 @@ class LocalizedActionIdentityTest {
                         vm = io.github.lewin671.remoteagent.core.proto.ExitConfirmView.newBuilder()
                             .setIntent(io.github.lewin671.remoteagent.core.proto.ExitIntentKind.EXIT_INTENT_KIND_LEAVE_ACCOUNT)
                             .setStep(io.github.lewin671.remoteagent.core.proto.ExitConfirmStep.EXIT_CONFIRM_STEP_AWAITING_CONFIRM)
+                            .setShowDialog(true)
+                            .setCanConfirm(true)
+                            .setCanDismiss(true)
+                            .setTitle(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.exit_and_delete_local_keys"))
+                            .setConfirmLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.exit"))
                             .setWarningBody(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey("security.exiting_deletes_local_keys_you_will_need_to_pair"))
                             .build()
                     },

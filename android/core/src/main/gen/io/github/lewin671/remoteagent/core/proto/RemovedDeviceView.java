@@ -244,6 +244,150 @@ public  final class RemovedDeviceView extends
     canRetryLogin_ = false;
   }
 
+  public static final int TITLE_FIELD_NUMBER = 11;
+  private io.github.lewin671.remoteagent.core.proto.Text title_;
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   */
+  @java.lang.Override
+  public boolean hasTitle() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getTitle() {
+    return title_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : title_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    title_ = value;
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (title_ != null &&
+        title_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      title_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(title_).mergeFrom(value).buildPartial();
+    } else {
+      title_ = value;
+    }
+    bitField0_ |= 0x00000002;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   */
+  private void clearTitle() {
+    title_ = null;
+    bitField0_ = (bitField0_ & ~0x00000002);
+  }
+
+  public static final int BODY_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.Text body_;
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   */
+  @java.lang.Override
+  public boolean hasBody() {
+    return ((bitField0_ & 0x00000004) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getBody() {
+    return body_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : body_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    body_ = value;
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (body_ != null &&
+        body_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      body_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(body_).mergeFrom(value).buildPartial();
+    } else {
+      body_ = value;
+    }
+    bitField0_ |= 0x00000004;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   */
+  private void clearBody() {
+    body_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
+  }
+
+  public static final int VERIFY_PENDING_LABEL_FIELD_NUMBER = 13;
+  private io.github.lewin671.remoteagent.core.proto.Text verifyPendingLabel_;
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   */
+  @java.lang.Override
+  public boolean hasVerifyPendingLabel() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.Text getVerifyPendingLabel() {
+    return verifyPendingLabel_ == null ? io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance() : verifyPendingLabel_;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setVerifyPendingLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    verifyPendingLabel_ = value;
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   */
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeVerifyPendingLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+    value.getClass();  // minimal bytecode null check
+    if (verifyPendingLabel_ != null &&
+        verifyPendingLabel_ != io.github.lewin671.remoteagent.core.proto.Text.getDefaultInstance()) {
+      verifyPendingLabel_ =
+        io.github.lewin671.remoteagent.core.proto.Text.newBuilder(verifyPendingLabel_).mergeFrom(value).buildPartial();
+    } else {
+      verifyPendingLabel_ = value;
+    }
+    bitField0_ |= 0x00000008;
+  }
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   */
+  private void clearVerifyPendingLabel() {
+    verifyPendingLabel_ = null;
+    bitField0_ = (bitField0_ & ~0x00000008);
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.RemovedDeviceView parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -577,6 +721,147 @@ public  final class RemovedDeviceView extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+     */
+    @java.lang.Override
+    public boolean hasTitle() {
+      return instance.hasTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getTitle() {
+      return instance.getTitle();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+     */
+    public Builder setTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setTitle(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+     */
+    public Builder setTitle(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setTitle(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+     */
+    public Builder mergeTitle(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeTitle(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+     */
+    public Builder clearTitle() {  copyOnWrite();
+      instance.clearTitle();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+     */
+    @java.lang.Override
+    public boolean hasBody() {
+      return instance.hasBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getBody() {
+      return instance.getBody();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+     */
+    public Builder setBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setBody(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+     */
+    public Builder setBody(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setBody(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+     */
+    public Builder mergeBody(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeBody(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+     */
+    public Builder clearBody() {  copyOnWrite();
+      instance.clearBody();
+      return this;
+    }
+
+    /**
+     * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+     */
+    @java.lang.Override
+    public boolean hasVerifyPendingLabel() {
+      return instance.hasVerifyPendingLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.Text getVerifyPendingLabel() {
+      return instance.getVerifyPendingLabel();
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+     */
+    public Builder setVerifyPendingLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.setVerifyPendingLabel(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+     */
+    public Builder setVerifyPendingLabel(
+        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+      copyOnWrite();
+      instance.setVerifyPendingLabel(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+     */
+    public Builder mergeVerifyPendingLabel(io.github.lewin671.remoteagent.core.proto.Text value) {
+      copyOnWrite();
+      instance.mergeVerifyPendingLabel(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+     */
+    public Builder clearVerifyPendingLabel() {  copyOnWrite();
+      instance.clearVerifyPendingLabel();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.RemovedDeviceView)
   }
   @java.lang.Override
@@ -601,10 +886,14 @@ public  final class RemovedDeviceView extends
             "busy_",
             "verifyResultText_",
             "canRetryLogin_",
+            "title_",
+            "body_",
+            "verifyPendingLabel_",
           };
           java.lang.String info =
-              "\u0000\u0007\u0000\u0001\u0001\n\u0007\u0000\u0000\u0000\u0001\u0007\u0002\u0208" +
-              "\u0006\u0007\u0007\u0007\b\u0007\t\u1009\u0000\n\u0007";
+              "\u0000\n\u0000\u0001\u0001\r\n\u0000\u0000\u0000\u0001\u0007\u0002\u0208\u0006\u0007" +
+              "\u0007\u0007\b\u0007\t\u1009\u0000\n\u0007\u000b\u1009\u0001\f\u1009\u0002\r\u1009" +
+              "\u0003";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

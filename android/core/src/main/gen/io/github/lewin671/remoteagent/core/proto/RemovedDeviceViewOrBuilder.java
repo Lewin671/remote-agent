@@ -62,4 +62,37 @@ public interface RemovedDeviceViewOrBuilder extends
    * @return The canRetryLogin.
    */
   boolean getCanRetryLogin();
+
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   * @return Whether the title field is set.
+   */
+  boolean hasTitle();
+  /**
+   * <code>.remoteagent.core.v1.Text title = 11 [json_name = "title"];</code>
+   * @return The title.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getTitle();
+
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   * @return Whether the body field is set.
+   */
+  boolean hasBody();
+  /**
+   * <code>.remoteagent.core.v1.Text body = 12 [json_name = "body"];</code>
+   * @return The body.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getBody();
+
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   * @return Whether the verifyPendingLabel field is set.
+   */
+  boolean hasVerifyPendingLabel();
+  /**
+   * <code>.remoteagent.core.v1.Text verify_pending_label = 13 [json_name = "verifyPendingLabel"];</code>
+   * @return The verifyPendingLabel.
+   */
+  io.github.lewin671.remoteagent.core.proto.Text getVerifyPendingLabel();
 }

@@ -72,26 +72,14 @@ struct ExitConfirmOverlay: ViewModifier {
     }
 
     static func apply<V: View>(to content: V, vm: PBExitConfirmView, coreHost: CoreHost) -> some View {
-        let presented = vm.step == .awaitingConfirm || vm.step == .executing || vm.step == .failed
-        let title = vm.intent == .rejoinPairing
-            ? L10n.securityDeleteLocalKeysAndRejoin()
-            : L10n.securityExitAndDeleteLocalKeys()
-        let confirmLabel = vm.intent == .rejoinPairing
-            ? L10n.securityRejoin()
-            : L10n.securityExit()
-        let warning = vm.warningBody.rendered()
-        let fullText = vm.showRejoinDeletesCacheNote && !warning.isEmpty
-            ? warning + L10n.errorsIosThisDeletesTheAccountKeysAndCacheOnThis()
-            : warning
-        return content.confirm(
-            isPresented: presented,
-            title: title,
-            text: fullText,
-            confirm: confirmLabel,
+        content.confirm(
+            isPresented: vm.showDialog,
+            title: vm.title.rendered(),
+            text: vm.warningBody.rendered(),
+            confirm: vm.confirmLabel.rendered(),
             danger: true,
-            busy: vm.busy || vm.step == .executing,
-            errorText: vm.step == .failed ? vm.errorText.rendered() : "",
-            canDismiss: vm.step != .executing,
+            busy: !vm.canConfirm,
+            canDismiss: vm.canDismiss,
             onCancel: {
                 Task { await coreHost.exitConfirm(false) }
             },

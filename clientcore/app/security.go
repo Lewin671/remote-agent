@@ -905,6 +905,11 @@ func (c *Core) handleOnboardingJoinSubmit(ctx *sync.StepContext, act *corev1.Onb
 	if ui.JoinBusy {
 		return nil
 	}
+	if ui.JoinPendingRegistration {
+		ui.JoinBanner, sc.dirty.Onboarding = clearBanner, true
+		c.resumePendingRegistration(ctx)
+		return nil
+	}
 	if act.RawLink != "" {
 		p := parsePairLinkStruct(act.RawLink)
 		if p == nil {
@@ -1113,18 +1118,37 @@ func (c *Core) handleOnboardingRecoveryAction(ctx *sync.StepContext, act *corev1
 				ui.RecCodeSaved = true
 				return nil
 			})
-	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT:
-		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowResumeRecovery},
-			func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
-				c.syncRecoveryPhase(ctx, res)
-				return nil
-			})
-	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE:
-		c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowCompleteRecovery},
-			func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
-				c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollRecoveryWindow))
-				return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
-			})
+	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_REFRESH_OR_SUBMIT,
+		corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE:
+		needsConfirm := screens.RecoveryNeedsCodeConfirm(ui)
+		if needsConfirm && !ui.RecCodeSaved {
+			return nil
+		}
+		runNext := func(cbCtx *sync.StepContext) {
+			if act.Kind == corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_COMPLETE {
+				c.runRecOp(cbCtx, security.WorkflowRequest{Kind: security.WorkflowCompleteRecovery},
+					func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
+						c.m.sync.EmitSecurityEffects(ctx, c.m.sync.SecurityEngine().StopManagedPoll(security.PollRecoveryWindow))
+						return c.enterReadyAccount(ctx, res.Status, res.AccountAdopted)
+					})
+			} else {
+				c.runRecOp(cbCtx, security.WorkflowRequest{Kind: security.WorkflowResumeRecovery},
+					func(ctx *sync.StepContext, res *security.WorkflowResult) []*corev1.Effect {
+						c.syncRecoveryPhase(ctx, res)
+						return nil
+					})
+			}
+		}
+		if needsConfirm {
+			c.runRecOp(ctx, security.WorkflowRequest{Kind: security.WorkflowConfirmRecoveryCodeSaved},
+				func(cbCtx *sync.StepContext, _ *security.WorkflowResult) []*corev1.Effect {
+					ui.RecCodeSaved = true
+					runNext(cbCtx)
+					return nil
+				})
+		} else {
+			runNext(ctx)
+		}
 	case corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_UNSIGNED,
 		corev1.OnboardingRecoveryActionKind_ONBOARDING_RECOVERY_ACTION_KIND_DISCARD_REJECTED:
 		kind := security.WorkflowDiscardRejectedRecovery
@@ -2181,10 +2205,7 @@ func (c *Core) buildDemoAppRoot() *corev1.AppRootViewModel {
 	}
 	if removed {
 		vm.Stage = corev1.AppRootStage_APP_ROOT_STAGE_REMOVED
-		vm.Removed = &corev1.RemovedDeviceView{
-			RemovalVerified: true,
-			Server:          server,
-		}
+		vm.Removed = screens.BuildRemovedDeviceView(true, server, false, false, nil)
 	}
 	return vm
 }
