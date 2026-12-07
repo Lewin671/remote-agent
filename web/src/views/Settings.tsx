@@ -354,7 +354,7 @@ export function SettingsScreenView({
         </button>
         <button type="button" className="row" onClick={() => go("settings/security")}>
           <span className="row-name">{l10n.t("security.account_security")}</span>
-          {secSummary && <span className="v">{secSummary}</span>}
+          {secSummary && <span className={"v" + (vm.security?.recoveryPending ? " warn-txt" : "")}>{secSummary}</span>}
           <ChevronRight className="chev" />
         </button>
         <button type="button" className="row" onClick={onOpenConnCheck}>
@@ -416,11 +416,13 @@ export function SettingsScreenView({
       </div>
 
       {/* Bottom Separated Danger Group */}
-      <div className="grp mt">
-        <button type="button" className="row danger" onClick={onOpenLeave}>
-          <span className="row-name">{l10n.t("settings.exit_and_delete_local_keys")}</span>
-        </button>
-      </div>
+      {vm.canExitAccount && (
+        <div className="grp mt">
+          <button type="button" className="row danger" onClick={onOpenLeave}>
+            <span className="row-name">{l10n.t("settings.exit_and_delete_local_keys")}</span>
+          </button>
+        </div>
+      )}
 
       {overlaysSlot}
     </div>
@@ -805,7 +807,7 @@ export function ClientDetailScreenView({
             onClick={() => {
               if (!vm.canRename || renameSaving) return;
               onClearRenameError?.();
-              setDraft(vm.customName || vm.defaultName || vm.description);
+              setDraft(vm.customName);
               setRenaming(true);
             }}
           >

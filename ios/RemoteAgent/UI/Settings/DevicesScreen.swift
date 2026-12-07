@@ -32,6 +32,13 @@ struct DevicesScreen: View {
         let renameSaving = renameSubmitToken != nil || (renameMatches && detail.renameSaving)
         let renameErr = (renameMatches && !renameSaving) ? detail.renameError.rendered() : ""
         let renameSuccessSeq = renameMatches ? detail.renameSuccessSeq : 0
+        let renameInitial = if renameMatches {
+            detail.customName
+        } else if let r = renaming, r.displayName != r.description_p {
+            r.displayName
+        } else {
+            ""
+        }
         SettingsPage(refresh: refresh(vm.online)) {
             list(vm)
         }
@@ -43,7 +50,7 @@ struct DevicesScreen: View {
         .inputAlert(
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
             title: L10n.settingsClientName(),
-            initial: renaming?.displayName ?? "",
+            initial: renameInitial,
             placeholder: renaming?.description_p ?? "",
             text: L10n.settingsIosLeaveBlankForTheDefaultName(),
             limit: detail.maxNameLength > 0 ? Int(detail.maxNameLength) : 40,

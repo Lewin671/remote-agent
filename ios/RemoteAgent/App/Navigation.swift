@@ -218,9 +218,17 @@ final class Navigator {
         case .schedule, .newSchedule:
             if path.isEmpty { tab = .schedules }
             if wide { path = [route] } else if path.last != route { path.append(route) }
-        case .session where wide, .settings where wide:
+        case .session where wide:
             // Chosen in the sidebar: the main area shows it, in place of what it showed.
             path = [route]
+        case .settings:
+            if wide {
+                path = [route]
+            } else if let idx = path.firstIndex(of: .settings) {
+                path = Array(path.prefix(idx + 1))
+            } else {
+                path.append(route)
+            }
         case .session(let id, _):
             // The same session again, as from a second notification: the page on top is replaced, not stacked.
             if case .session(let top, _)? = path.last, top == id {

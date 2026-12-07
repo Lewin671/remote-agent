@@ -25,7 +25,7 @@ struct SettingsScreen: View {
                     thisDevice(vm)
                     accountAndDevices(vm)
                     aboutSection()
-                    dangerSection()
+                    dangerSection(vm)
                     Color.clear.frame(height: 24)
                 }
             }
@@ -211,7 +211,12 @@ struct SettingsScreen: View {
             ) {
                 nav.open(.devices)
             }
-            GRow(L10n.settingsAccountSecurityTitle(), value: vm.security.summaryText.rendered(), chevron: true) {
+            GRow(
+                L10n.settingsAccountSecurityTitle(),
+                value: vm.security.summaryText.rendered(),
+                chevron: true,
+                valueColor: vm.security.recoveryPending ? DS.orangeInk : DS.ink2
+            ) {
                 nav.open(.accountSecurity)
             }
             GRow(L10n.settingsServerAndConnection(), value: hostOf(context.account.server), chevron: true) {
@@ -231,18 +236,20 @@ struct SettingsScreen: View {
         }
     }
 
-    @ViewBuilder private func dangerSection() -> some View {
+    @ViewBuilder private func dangerSection(_ vm: PBSettingsViewModel) -> some View {
         GroupCard {
             // It asks first, as every row that ends in an ellipsis does (design-system §8).
-            GRow(L10n.settingsExitAndDeleteLocalKeys(), danger: true) {
-                if model.isDemo {
-                    Task { await model.logout() }
-                } else {
-                    Task {
-                        await model.coreHost.exitRequest(
-                            intent: .leaveAccount,
-                            server: context.account.server
-                        )
+            if vm.canExitAccount || model.isDemo {
+                GRow(L10n.settingsExitAndDeleteLocalKeys(), danger: true) {
+                    if model.isDemo {
+                        Task { await model.logout() }
+                    } else {
+                        Task {
+                            await model.coreHost.exitRequest(
+                                intent: .leaveAccount,
+                                server: context.account.server
+                            )
+                        }
                     }
                 }
             }
