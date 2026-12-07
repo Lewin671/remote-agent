@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.lewin671.remoteagent.RaApp
 import io.github.lewin671.remoteagent.core.*
 import io.github.lewin671.remoteagent.data.ThemeMode
 import io.github.lewin671.remoteagent.proto.*
@@ -138,11 +139,11 @@ class LayoutTest {
                         GLabel("本客户端的通知")
                         Group(rows = listOf { Text("等我处理时", Modifier.padding(14.dp), color = pal.ink, style = T.s15) })
                         NotificationBanner(
-                            io.github.lewin671.remoteagent.core.proto.NotificationBannerView.newBuilder()
+                            io.github.lewin671.remoteagent.core.proto.BannerView.newBuilder()
                                 .setText(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral(problem + "\n仅影响 App 在后台时的系统通知，不影响聊天和审批"))
                                 .setActionLabel(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setLiteral("重试"))
-                                .setAction(io.github.lewin671.remoteagent.core.proto.NotificationBannerAction.NOTIFICATION_BANNER_ACTION_RETRY_PUSH)
-                                .setActionEnabled(true)
+                                .setAction(io.github.lewin671.remoteagent.core.proto.BannerAction.BANNER_ACTION_RETRY_PUSH)
+                                .setActionDisabled(false)
                                 .build(),
                         ) { retries++ }
                     }
@@ -368,13 +369,14 @@ class LayoutTest {
             .setToolName(a.toolName)
             .setIsCommand(a.command.isNotEmpty())
             .setTruncated(false)
+            .setLocked(unlinked)
             .apply { if (unlinked) setTime(io.github.lewin671.remoteagent.core.proto.Text.newBuilder().setKey(UiMessages.listStateUnlinked().key)) }
             .build()
         ui.setContent {
             RaTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                 CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
                     Column(Modifier.testTag("frame").width(360.dp).background(pal.paper).padding(16.dp)) {
-                        ApprovalCard(card, locked = unlinked, onOpen = {})
+                        ApprovalCard(card, onOpen = {})
                     }
                 }
             }
