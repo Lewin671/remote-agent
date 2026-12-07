@@ -317,6 +317,58 @@ func (TerminalRunWidth) EnumDescriptor() ([]byte, []int) {
 	return file_remoteagent_core_v1_terminal_history_proto_rawDescGZIP(), []int{4}
 }
 
+type TerminalUiPhase int32
+
+const (
+	TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING      TerminalUiPhase = 0
+	TerminalUiPhase_TERMINAL_UI_PHASE_LIVE            TerminalUiPhase = 1
+	TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD TerminalUiPhase = 2
+	TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED          TerminalUiPhase = 3
+)
+
+// Enum value maps for TerminalUiPhase.
+var (
+	TerminalUiPhase_name = map[int32]string{
+		0: "TERMINAL_UI_PHASE_CONNECTING",
+		1: "TERMINAL_UI_PHASE_LIVE",
+		2: "TERMINAL_UI_PHASE_CONFIRM_REBUILD",
+		3: "TERMINAL_UI_PHASE_CLOSED",
+	}
+	TerminalUiPhase_value = map[string]int32{
+		"TERMINAL_UI_PHASE_CONNECTING":      0,
+		"TERMINAL_UI_PHASE_LIVE":            1,
+		"TERMINAL_UI_PHASE_CONFIRM_REBUILD": 2,
+		"TERMINAL_UI_PHASE_CLOSED":          3,
+	}
+)
+
+func (x TerminalUiPhase) Enum() *TerminalUiPhase {
+	p := new(TerminalUiPhase)
+	*p = x
+	return p
+}
+
+func (x TerminalUiPhase) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TerminalUiPhase) Descriptor() protoreflect.EnumDescriptor {
+	return file_remoteagent_core_v1_terminal_history_proto_enumTypes[5].Descriptor()
+}
+
+func (TerminalUiPhase) Type() protoreflect.EnumType {
+	return &file_remoteagent_core_v1_terminal_history_proto_enumTypes[5]
+}
+
+func (x TerminalUiPhase) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TerminalUiPhase.Descriptor instead.
+func (TerminalUiPhase) EnumDescriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_terminal_history_proto_rawDescGZIP(), []int{5}
+}
+
 type TerminalHistoryEvent struct {
 	state      protoimpl.MessageState   `protogen:"open.v1"`
 	TerminalId string                   `protobuf:"bytes,1,opt,name=terminal_id,json=terminalId,proto3" json:"terminal_id,omitempty"`
@@ -669,11 +721,174 @@ func (x *TerminalHistorySendRequestEffect) GetCursor() string {
 	return ""
 }
 
+// Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
+// reachability, close details, and unsent input draft banner).
+type TerminalUiState struct {
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	Phase              TerminalUiPhase        `protobuf:"varint,1,opt,name=phase,proto3,enum=remoteagent.core.v1.TerminalUiPhase" json:"phase,omitempty"`
+	Online             bool                   `protobuf:"varint,2,opt,name=online,proto3" json:"online,omitempty"`
+	Waiting            bool                   `protobuf:"varint,3,opt,name=waiting,proto3" json:"waiting,omitempty"`
+	Fitted             bool                   `protobuf:"varint,4,opt,name=fitted,proto3" json:"fitted,omitempty"`
+	FitConfirmed       bool                   `protobuf:"varint,5,opt,name=fit_confirmed,json=fitConfirmed,proto3" json:"fit_confirmed,omitempty"`
+	ResizedElsewhere   bool                   `protobuf:"varint,6,opt,name=resized_elsewhere,json=resizedElsewhere,proto3" json:"resized_elsewhere,omitempty"`
+	CardActionEnabled  bool                   `protobuf:"varint,7,opt,name=card_action_enabled,json=cardActionEnabled,proto3" json:"card_action_enabled,omitempty"`
+	DetailsOpen        bool                   `protobuf:"varint,8,opt,name=details_open,json=detailsOpen,proto3" json:"details_open,omitempty"`
+	ToolbarText        *Text                  `protobuf:"bytes,9,opt,name=toolbar_text,json=toolbarText,proto3" json:"toolbar_text,omitempty"`
+	FitButtonLabel     *Text                  `protobuf:"bytes,10,opt,name=fit_button_label,json=fitButtonLabel,proto3" json:"fit_button_label,omitempty"`
+	CardTitle          *Text                  `protobuf:"bytes,11,opt,name=card_title,json=cardTitle,proto3" json:"card_title,omitempty"`
+	CardBody           *Text                  `protobuf:"bytes,12,opt,name=card_body,json=cardBody,proto3" json:"card_body,omitempty"`
+	DetailsText        *Text                  `protobuf:"bytes,13,opt,name=details_text,json=detailsText,proto3" json:"details_text,omitempty"`
+	DetailsToggleLabel *Text                  `protobuf:"bytes,14,opt,name=details_toggle_label,json=detailsToggleLabel,proto3" json:"details_toggle_label,omitempty"`
+	UnsentDraftNotice  *Text                  `protobuf:"bytes,15,opt,name=unsent_draft_notice,json=unsentDraftNotice,proto3" json:"unsent_draft_notice,omitempty"`
+	UnsentDraftText    string                 `protobuf:"bytes,16,opt,name=unsent_draft_text,json=unsentDraftText,proto3" json:"unsent_draft_text,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *TerminalUiState) Reset() {
+	*x = TerminalUiState{}
+	mi := &file_remoteagent_core_v1_terminal_history_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalUiState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalUiState) ProtoMessage() {}
+
+func (x *TerminalUiState) ProtoReflect() protoreflect.Message {
+	mi := &file_remoteagent_core_v1_terminal_history_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalUiState.ProtoReflect.Descriptor instead.
+func (*TerminalUiState) Descriptor() ([]byte, []int) {
+	return file_remoteagent_core_v1_terminal_history_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *TerminalUiState) GetPhase() TerminalUiPhase {
+	if x != nil {
+		return x.Phase
+	}
+	return TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING
+}
+
+func (x *TerminalUiState) GetOnline() bool {
+	if x != nil {
+		return x.Online
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetWaiting() bool {
+	if x != nil {
+		return x.Waiting
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetFitted() bool {
+	if x != nil {
+		return x.Fitted
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetFitConfirmed() bool {
+	if x != nil {
+		return x.FitConfirmed
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetResizedElsewhere() bool {
+	if x != nil {
+		return x.ResizedElsewhere
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetCardActionEnabled() bool {
+	if x != nil {
+		return x.CardActionEnabled
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetDetailsOpen() bool {
+	if x != nil {
+		return x.DetailsOpen
+	}
+	return false
+}
+
+func (x *TerminalUiState) GetToolbarText() *Text {
+	if x != nil {
+		return x.ToolbarText
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetFitButtonLabel() *Text {
+	if x != nil {
+		return x.FitButtonLabel
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetCardTitle() *Text {
+	if x != nil {
+		return x.CardTitle
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetCardBody() *Text {
+	if x != nil {
+		return x.CardBody
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetDetailsText() *Text {
+	if x != nil {
+		return x.DetailsText
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetDetailsToggleLabel() *Text {
+	if x != nil {
+		return x.DetailsToggleLabel
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetUnsentDraftNotice() *Text {
+	if x != nil {
+		return x.UnsentDraftNotice
+	}
+	return nil
+}
+
+func (x *TerminalUiState) GetUnsentDraftText() string {
+	if x != nil {
+		return x.UnsentDraftText
+	}
+	return ""
+}
+
 // Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
 // When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
-// ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
-// bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
-// ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
 type TerminalHistoryUpdatedEffect struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	TerminalId     string                 `protobuf:"bytes,1,opt,name=terminal_id,json=terminalId,proto3" json:"terminal_id,omitempty"`
@@ -689,15 +904,14 @@ type TerminalHistoryUpdatedEffect struct {
 	ResetPages bool `protobuf:"varint,10,opt,name=reset_pages,json=resetPages,proto3" json:"reset_pages,omitempty"`
 	// Present only on the single transition where a newly arrived non-empty page was parsed.
 	AddedPage     *TerminalHistoryParsedPage `protobuf:"bytes,11,opt,name=added_page,json=addedPage,proto3" json:"added_page,omitempty"`
-	UiFlags       uint32                     `protobuf:"varint,12,opt,name=ui_flags,json=uiFlags,proto3" json:"ui_flags,omitempty"`
-	UiTexts       []*Text                    `protobuf:"bytes,13,rep,name=ui_texts,json=uiTexts,proto3" json:"ui_texts,omitempty"`
+	Ui            *TerminalUiState           `protobuf:"bytes,12,opt,name=ui,proto3" json:"ui,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TerminalHistoryUpdatedEffect) Reset() {
 	*x = TerminalHistoryUpdatedEffect{}
-	mi := &file_remoteagent_core_v1_terminal_history_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_terminal_history_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -709,7 +923,7 @@ func (x *TerminalHistoryUpdatedEffect) String() string {
 func (*TerminalHistoryUpdatedEffect) ProtoMessage() {}
 
 func (x *TerminalHistoryUpdatedEffect) ProtoReflect() protoreflect.Message {
-	mi := &file_remoteagent_core_v1_terminal_history_proto_msgTypes[5]
+	mi := &file_remoteagent_core_v1_terminal_history_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -722,7 +936,7 @@ func (x *TerminalHistoryUpdatedEffect) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TerminalHistoryUpdatedEffect.ProtoReflect.Descriptor instead.
 func (*TerminalHistoryUpdatedEffect) Descriptor() ([]byte, []int) {
-	return file_remoteagent_core_v1_terminal_history_proto_rawDescGZIP(), []int{5}
+	return file_remoteagent_core_v1_terminal_history_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TerminalHistoryUpdatedEffect) GetTerminalId() string {
@@ -802,16 +1016,9 @@ func (x *TerminalHistoryUpdatedEffect) GetAddedPage() *TerminalHistoryParsedPage
 	return nil
 }
 
-func (x *TerminalHistoryUpdatedEffect) GetUiFlags() uint32 {
+func (x *TerminalHistoryUpdatedEffect) GetUi() *TerminalUiState {
 	if x != nil {
-		return x.UiFlags
-	}
-	return 0
-}
-
-func (x *TerminalHistoryUpdatedEffect) GetUiTexts() []*Text {
-	if x != nil {
-		return x.UiTexts
+		return x.Ui
 	}
 	return nil
 }
@@ -850,7 +1057,26 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"terminalId\x12\x1d\n" +
 	"\n" +
 	"request_id\x18\x02 \x01(\tR\trequestId\x12\x16\n" +
-	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xda\x04\n" +
+	"\x06cursor\x18\x03 \x01(\tR\x06cursor\"\xb3\x06\n" +
+	"\x0fTerminalUiState\x12:\n" +
+	"\x05phase\x18\x01 \x01(\x0e2$.remoteagent.core.v1.TerminalUiPhaseR\x05phase\x12\x16\n" +
+	"\x06online\x18\x02 \x01(\bR\x06online\x12\x18\n" +
+	"\awaiting\x18\x03 \x01(\bR\awaiting\x12\x16\n" +
+	"\x06fitted\x18\x04 \x01(\bR\x06fitted\x12#\n" +
+	"\rfit_confirmed\x18\x05 \x01(\bR\ffitConfirmed\x12+\n" +
+	"\x11resized_elsewhere\x18\x06 \x01(\bR\x10resizedElsewhere\x12.\n" +
+	"\x13card_action_enabled\x18\a \x01(\bR\x11cardActionEnabled\x12!\n" +
+	"\fdetails_open\x18\b \x01(\bR\vdetailsOpen\x12<\n" +
+	"\ftoolbar_text\x18\t \x01(\v2\x19.remoteagent.core.v1.TextR\vtoolbarText\x12C\n" +
+	"\x10fit_button_label\x18\n" +
+	" \x01(\v2\x19.remoteagent.core.v1.TextR\x0efitButtonLabel\x128\n" +
+	"\n" +
+	"card_title\x18\v \x01(\v2\x19.remoteagent.core.v1.TextR\tcardTitle\x126\n" +
+	"\tcard_body\x18\f \x01(\v2\x19.remoteagent.core.v1.TextR\bcardBody\x12<\n" +
+	"\fdetails_text\x18\r \x01(\v2\x19.remoteagent.core.v1.TextR\vdetailsText\x12K\n" +
+	"\x14details_toggle_label\x18\x0e \x01(\v2\x19.remoteagent.core.v1.TextR\x12detailsToggleLabel\x12I\n" +
+	"\x13unsent_draft_notice\x18\x0f \x01(\v2\x19.remoteagent.core.v1.TextR\x11unsentDraftNotice\x12*\n" +
+	"\x11unsent_draft_text\x18\x10 \x01(\tR\x0funsentDraftText\"\xbf\x04\n" +
 	"\x1cTerminalHistoryUpdatedEffect\x12\x1f\n" +
 	"\vterminal_id\x18\x01 \x01(\tR\n" +
 	"terminalId\x12?\n" +
@@ -867,9 +1093,8 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	" \x01(\bR\n" +
 	"resetPages\x12M\n" +
 	"\n" +
-	"added_page\x18\v \x01(\v2..remoteagent.core.v1.TerminalHistoryParsedPageR\taddedPage\x12\x19\n" +
-	"\bui_flags\x18\f \x01(\rR\auiFlags\x124\n" +
-	"\bui_texts\x18\r \x03(\v2\x19.remoteagent.core.v1.TextR\auiTexts*\xf0\x02\n" +
+	"added_page\x18\v \x01(\v2..remoteagent.core.v1.TerminalHistoryParsedPageR\taddedPage\x124\n" +
+	"\x02ui\x18\f \x01(\v2$.remoteagent.core.v1.TerminalUiStateR\x02ui*\xf0\x02\n" +
 	"\x18TerminalHistoryEventKind\x12+\n" +
 	"'TERMINAL_HISTORY_EVENT_KIND_UNSPECIFIED\x10\x00\x12$\n" +
 	" TERMINAL_HISTORY_EVENT_KIND_OPEN\x10\x01\x12,\n" +
@@ -902,7 +1127,12 @@ const file_remoteagent_core_v1_terminal_history_proto_rawDesc = "" +
 	"\x17TERMINAL_RUN_WIDTH_WIDE\x10\x01\x12%\n" +
 	"!TERMINAL_RUN_WIDTH_CLUSTER_NARROW\x10\x02\x12#\n" +
 	"\x1fTERMINAL_RUN_WIDTH_CLUSTER_WIDE\x10\x03\x12\x1b\n" +
-	"\x17TERMINAL_RUN_WIDTH_ZERO\x10\x04B\xde\x01\n" +
+	"\x17TERMINAL_RUN_WIDTH_ZERO\x10\x04*\x94\x01\n" +
+	"\x0fTerminalUiPhase\x12 \n" +
+	"\x1cTERMINAL_UI_PHASE_CONNECTING\x10\x00\x12\x1a\n" +
+	"\x16TERMINAL_UI_PHASE_LIVE\x10\x01\x12%\n" +
+	"!TERMINAL_UI_PHASE_CONFIRM_REBUILD\x10\x02\x12\x1c\n" +
+	"\x18TERMINAL_UI_PHASE_CLOSED\x10\x03B\xde\x01\n" +
 	"\x17com.remoteagent.core.v1B\x14TerminalHistoryProtoP\x01Z?github.com/Lewin671/remote-agent/gen/remoteagent/core/v1;corev1\xa2\x02\x03RCX\xaa\x02\x13Remoteagent.Core.V1\xca\x02\x13Remoteagent\\Core\\V1\xe2\x02\x1fRemoteagent\\Core\\V1\\GPBMetadata\xea\x02\x15Remoteagent::Core::V1b\x06proto3"
 
 var (
@@ -917,39 +1147,49 @@ func file_remoteagent_core_v1_terminal_history_proto_rawDescGZIP() []byte {
 	return file_remoteagent_core_v1_terminal_history_proto_rawDescData
 }
 
-var file_remoteagent_core_v1_terminal_history_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_remoteagent_core_v1_terminal_history_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_remoteagent_core_v1_terminal_history_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_remoteagent_core_v1_terminal_history_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_remoteagent_core_v1_terminal_history_proto_goTypes = []any{
 	(TerminalHistoryEventKind)(0),            // 0: remoteagent.core.v1.TerminalHistoryEventKind
 	(TerminalHistoryPhase)(0),                // 1: remoteagent.core.v1.TerminalHistoryPhase
 	(TerminalHistoryStatus)(0),               // 2: remoteagent.core.v1.TerminalHistoryStatus
 	(TerminalSgrColorKind)(0),                // 3: remoteagent.core.v1.TerminalSgrColorKind
 	(TerminalRunWidth)(0),                    // 4: remoteagent.core.v1.TerminalRunWidth
-	(*TerminalHistoryEvent)(nil),             // 5: remoteagent.core.v1.TerminalHistoryEvent
-	(*TerminalHistoryRun)(nil),               // 6: remoteagent.core.v1.TerminalHistoryRun
-	(*TerminalHistoryLine)(nil),              // 7: remoteagent.core.v1.TerminalHistoryLine
-	(*TerminalHistoryParsedPage)(nil),        // 8: remoteagent.core.v1.TerminalHistoryParsedPage
-	(*TerminalHistorySendRequestEffect)(nil), // 9: remoteagent.core.v1.TerminalHistorySendRequestEffect
-	(*TerminalHistoryUpdatedEffect)(nil),     // 10: remoteagent.core.v1.TerminalHistoryUpdatedEffect
-	(*Text)(nil),                             // 11: remoteagent.core.v1.Text
+	(TerminalUiPhase)(0),                     // 5: remoteagent.core.v1.TerminalUiPhase
+	(*TerminalHistoryEvent)(nil),             // 6: remoteagent.core.v1.TerminalHistoryEvent
+	(*TerminalHistoryRun)(nil),               // 7: remoteagent.core.v1.TerminalHistoryRun
+	(*TerminalHistoryLine)(nil),              // 8: remoteagent.core.v1.TerminalHistoryLine
+	(*TerminalHistoryParsedPage)(nil),        // 9: remoteagent.core.v1.TerminalHistoryParsedPage
+	(*TerminalHistorySendRequestEffect)(nil), // 10: remoteagent.core.v1.TerminalHistorySendRequestEffect
+	(*TerminalUiState)(nil),                  // 11: remoteagent.core.v1.TerminalUiState
+	(*TerminalHistoryUpdatedEffect)(nil),     // 12: remoteagent.core.v1.TerminalHistoryUpdatedEffect
+	(*Text)(nil),                             // 13: remoteagent.core.v1.Text
 }
 var file_remoteagent_core_v1_terminal_history_proto_depIdxs = []int32{
 	0,  // 0: remoteagent.core.v1.TerminalHistoryEvent.kind:type_name -> remoteagent.core.v1.TerminalHistoryEventKind
 	3,  // 1: remoteagent.core.v1.TerminalHistoryRun.fg_kind:type_name -> remoteagent.core.v1.TerminalSgrColorKind
 	3,  // 2: remoteagent.core.v1.TerminalHistoryRun.bg_kind:type_name -> remoteagent.core.v1.TerminalSgrColorKind
 	4,  // 3: remoteagent.core.v1.TerminalHistoryRun.width:type_name -> remoteagent.core.v1.TerminalRunWidth
-	6,  // 4: remoteagent.core.v1.TerminalHistoryLine.runs:type_name -> remoteagent.core.v1.TerminalHistoryRun
-	7,  // 5: remoteagent.core.v1.TerminalHistoryParsedPage.lines:type_name -> remoteagent.core.v1.TerminalHistoryLine
-	1,  // 6: remoteagent.core.v1.TerminalHistoryUpdatedEffect.phase:type_name -> remoteagent.core.v1.TerminalHistoryPhase
-	2,  // 7: remoteagent.core.v1.TerminalHistoryUpdatedEffect.status:type_name -> remoteagent.core.v1.TerminalHistoryStatus
-	11, // 8: remoteagent.core.v1.TerminalHistoryUpdatedEffect.status_text:type_name -> remoteagent.core.v1.Text
-	8,  // 9: remoteagent.core.v1.TerminalHistoryUpdatedEffect.added_page:type_name -> remoteagent.core.v1.TerminalHistoryParsedPage
-	11, // 10: remoteagent.core.v1.TerminalHistoryUpdatedEffect.ui_texts:type_name -> remoteagent.core.v1.Text
-	11, // [11:11] is the sub-list for method output_type
-	11, // [11:11] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	7,  // 4: remoteagent.core.v1.TerminalHistoryLine.runs:type_name -> remoteagent.core.v1.TerminalHistoryRun
+	8,  // 5: remoteagent.core.v1.TerminalHistoryParsedPage.lines:type_name -> remoteagent.core.v1.TerminalHistoryLine
+	5,  // 6: remoteagent.core.v1.TerminalUiState.phase:type_name -> remoteagent.core.v1.TerminalUiPhase
+	13, // 7: remoteagent.core.v1.TerminalUiState.toolbar_text:type_name -> remoteagent.core.v1.Text
+	13, // 8: remoteagent.core.v1.TerminalUiState.fit_button_label:type_name -> remoteagent.core.v1.Text
+	13, // 9: remoteagent.core.v1.TerminalUiState.card_title:type_name -> remoteagent.core.v1.Text
+	13, // 10: remoteagent.core.v1.TerminalUiState.card_body:type_name -> remoteagent.core.v1.Text
+	13, // 11: remoteagent.core.v1.TerminalUiState.details_text:type_name -> remoteagent.core.v1.Text
+	13, // 12: remoteagent.core.v1.TerminalUiState.details_toggle_label:type_name -> remoteagent.core.v1.Text
+	13, // 13: remoteagent.core.v1.TerminalUiState.unsent_draft_notice:type_name -> remoteagent.core.v1.Text
+	1,  // 14: remoteagent.core.v1.TerminalHistoryUpdatedEffect.phase:type_name -> remoteagent.core.v1.TerminalHistoryPhase
+	2,  // 15: remoteagent.core.v1.TerminalHistoryUpdatedEffect.status:type_name -> remoteagent.core.v1.TerminalHistoryStatus
+	13, // 16: remoteagent.core.v1.TerminalHistoryUpdatedEffect.status_text:type_name -> remoteagent.core.v1.Text
+	9,  // 17: remoteagent.core.v1.TerminalHistoryUpdatedEffect.added_page:type_name -> remoteagent.core.v1.TerminalHistoryParsedPage
+	11, // 18: remoteagent.core.v1.TerminalHistoryUpdatedEffect.ui:type_name -> remoteagent.core.v1.TerminalUiState
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_remoteagent_core_v1_terminal_history_proto_init() }
@@ -963,8 +1203,8 @@ func file_remoteagent_core_v1_terminal_history_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_remoteagent_core_v1_terminal_history_proto_rawDesc), len(file_remoteagent_core_v1_terminal_history_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   6,
+			NumEnums:      6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

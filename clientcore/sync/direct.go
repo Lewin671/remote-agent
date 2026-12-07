@@ -340,7 +340,7 @@ func (e *Engine) handleTerminalStream(ctx *StepContext, ev *corev1.TerminalStrea
 		c.ClearTerminal(ev.TerminalId)
 		e.syncDirectTimers(ctx)
 	default:
-		if ev.UiArg&0xf == 4 { // PAUSED
+		if ev.UiOp == corev1.TerminalUiOp_TERMINAL_UI_OP_PAUSED {
 			c.ClearTerminal(ev.TerminalId)
 			e.syncDirectTimers(ctx)
 		}

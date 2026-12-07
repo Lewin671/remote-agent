@@ -127,9 +127,13 @@ sealed interface CoreHostTransportOps {
         terminalId: String,
         kind: TerminalStreamEventKind,
         opened: Boolean,
-        uiArg: Int = 0,
-        uiStr: String = "",
-        uiDrafts: List<ByteArray> = emptyList(),
+        uiOp: TerminalUiOp = TerminalUiOp.TERMINAL_UI_OP_UNSPECIFIED,
+        sessionId: String = "",
+        reason: String = "",
+        reasonIsKey: Boolean = false,
+        cols: Int = 0,
+        rows: Int = 0,
+        unsentDrafts: List<ByteArray> = emptyList(),
     ) {
         if (terminalId.isEmpty() || host.closed.get()) return
         host.send {
@@ -137,9 +141,13 @@ sealed interface CoreHostTransportOps {
                 .setTerminalId(terminalId)
                 .setKind(kind)
                 .setOpened(opened)
-            if (uiArg != 0) b.setUiArg(uiArg)
-            if (uiStr.isNotEmpty()) b.setUiStr(uiStr)
-            for (d in uiDrafts) b.addUiDrafts(ByteString.copyFrom(d))
+            if (uiOp != TerminalUiOp.TERMINAL_UI_OP_UNSPECIFIED) b.setUiOp(uiOp)
+            if (sessionId.isNotEmpty()) b.setSessionId(sessionId)
+            if (reason.isNotEmpty()) b.setReason(reason)
+            if (reasonIsKey) b.setReasonIsKey(true)
+            if (cols != 0) b.setCols(cols)
+            if (rows != 0) b.setRows(rows)
+            for (d in unsentDrafts) b.addUnsentDrafts(ByteString.copyFrom(d))
             setTransport(TransportEvent.newBuilder().setTerminalStream(b))
         }
     }

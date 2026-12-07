@@ -94,12 +94,8 @@ struct TerminalPane: View {
                 foreground: { app.foreground },
                 hold: { app.holdTerminal($0) },
                 release: { app.releaseTerminal($0) },
-                reportStream: { id, kind, opened, uiArg, uiStr, uiDrafts in
-                    queue.enqueue {
-                        await host.sendTerminalStream(
-                            terminalID: id, kind: kind, opened: opened,
-                            uiArg: uiArg, uiStr: uiStr, uiDrafts: uiDrafts)
-                    }
+                reportStream: { event in
+                    queue.enqueue { await host.sendTerminalStream(event) }
                 },
                 subscribeReopen: { id, handler in
                     let token = UUID()
@@ -312,7 +308,7 @@ struct TerminalPane: View {
             switch ui.phase {
             case .connecting:
                 IconText(Mark.progress, renderCoreText(ui.cardBody), color: TermColors.dim, style: .subheadline)
-            case .confirm:
+            case .confirmRebuild:
                 Text(renderCoreText(ui.cardTitle)).font(.body.weight(.semibold)).ink(TermColors.fg)
                     .accessibilityAddTraits(.isHeader)
                 Text(renderCoreText(ui.cardBody))
@@ -347,7 +343,7 @@ struct TerminalPane: View {
                         Text(renderCoreText(ui.detailsText)).font(.footnote.monospaced()).ink(TermColors.dim).textSelection(.enabled)
                     }
                 }
-            case .live:
+            case .live, .UNRECOGNIZED:
                 EmptyView()
             }
         }

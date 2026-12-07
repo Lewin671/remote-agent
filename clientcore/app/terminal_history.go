@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/Lewin671/remote-agent/clientcore/domain/termhistory"
@@ -14,27 +15,6 @@ import (
 const (
 	termUIResizedPrefix = "term-ui:resized:"
 	termUIResizedMs     = 10_000
-	termOpAttach, termOpConnecting, termOpConfirm, termOpPaused, termOpSnapshotDims, termOpFit, termOpDrafts, termOpToggleDetails = 1, 2, 3, 4, 5, 6, 7, 8
-	termPhaseConnecting, termPhaseLive, termPhaseConfirm, termPhaseClosed                                                         = 0, 1, 2, 3
-	termFlagHasUI, termFlagOnline, termFlagWaiting, termFlagFitted, termFlagFitConf, termFlagResized, termFlagCardAct, termFlagDetailsOpen = 1 << 2, 1 << 3, 1 << 4, 1 << 5, 1 << 6, 1 << 7, 1 << 8, 1 << 9
-	termFlagRestart, termFlagReleasing, termPublicFlags = 1 << 10, 1 << 11, termFlagHasUI | termFlagFitted | termFlagFitConf | termFlagResized | termFlagDetailsOpen
-)
-
-var (
-	termHistStatusKeys = [...]string{
-		1: text.KeyTerminalReading, 2: text.KeyTerminalReadFailed, 3: text.KeyTerminalEarlier,
-		4: text.KeyTerminalReadFailed, 5: text.KeyTerminalHistoryExpired,
-		6: text.KeyTerminalHistoryClosed, 7: text.KeyTerminalHistoryStart,
-	}
-	termUIKeys = [...]string{
-		text.KeyTerminalConnecting, "", text.KeyTerminalDisconnected, text.KeyTerminalDisconnected,
-		text.KeyTerminalComputerDimensions, text.KeyTerminalAndroidSizeChanged, text.KeyTerminalFittedSize,
-		text.KeyTerminalFit, text.KeyTerminalFitShort, text.KeyTerminalRestore,
-		"", "", text.KeyTerminalConfirmRebuildTitle, text.KeyTerminalClosed,
-		text.KeyTerminalConfirmRebuildInputBody, text.KeyTerminalConfirmRebuildRestartBody,
-		text.KeyTerminalClosedRunningNote, text.KeyTerminalClosedEndedNote, text.KeyTerminalAndroidReconnectNote,
-		text.KeyTerminalViewDetails, text.KeyTerminalAndroidHideDetails,
-	}
 )
 
 func (m *Model) ensureTermHistory(terminalID string) *termhistory.Machine {
@@ -63,7 +43,8 @@ func (c *Core) handleTerminalHistoryEvent(ctx *sync.StepContext, ev *corev1.Term
 	var tr termhistory.Transition
 	switch ev.Kind {
 	case corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_DISPOSED:
-		if tr = h.Close(); h.UIFlags&termFlagHasUI == 0 {
+		tr = h.Close()
+		if !h.HasUI {
 			delete(c.m.termHistories, tid)
 		}
 	case corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_OPEN:
@@ -115,14 +96,41 @@ func (c *Core) applyTermHistoryTransition(ctx *sync.StepContext, tid string, h *
 	return append(effects, c.buildTermHistoryEffect(tid, h, tr.ResetPages, tr.AddedPage))
 }
 
+func resetTerminalUIState(h *termhistory.Machine) {
+	h.HasUI = false
+	h.SessionID = ""
+	h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING
+	h.Fitted = false
+	h.FitConfirmed = false
+	h.ResizedElsewhere = false
+	h.DetailsOpen = false
+	h.ConfirmRestart = false
+	h.ReleasingFit = false
+	h.Cols = 0
+	h.Rows = 0
+	h.FitLastC = 0
+	h.FitLastR = 0
+	h.FitReqC = 0
+	h.FitReqR = 0
+	h.ReasonKey = ""
+	h.ReasonLit = ""
+	h.DraftText = ""
+	h.DraftBytes = 0
+	h.LastReachValid = false
+	h.LastReachReady = false
+	h.LastReachWaiting = false
+	h.LastReachExited = false
+}
+
 func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.TerminalStreamEvent) []*corev1.Effect {
 	if ev == nil || ev.TerminalId == "" {
 		return nil
 	}
-	tid, op, sub := ev.TerminalId, ev.UiArg&0xf, ev.UiArg&16 != 0
+	tid := ev.TerminalId
 	if ev.Kind == corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_DISPOSED {
 		if h := c.m.termHistories[tid]; h != nil {
-			if h.UIFlags = 0; h.Phase == 0 {
+			resetTerminalUIState(h)
+			if h.Phase == corev1.TerminalHistoryPhase_TERMINAL_HISTORY_PHASE_IDLE {
 				delete(c.m.termHistories, tid)
 			}
 		}
@@ -130,154 +138,305 @@ func (c *Core) handleTerminalStreamUI(ctx *sync.StepContext, ev *corev1.Terminal
 		return nil
 	}
 	h := c.m.termHistories[tid]
-	if ev.Kind == 0 && op == termOpAttach {
+	if ev.Kind == corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_UNSPECIFIED &&
+		ev.UiOp == corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH {
 		h = c.m.ensureTermHistory(tid)
-		h.UIFlags, h.SessionID = h.UIFlags|termFlagHasUI, ev.UiStr
+		h.HasUI = true
+		h.SessionID = ev.SessionId
 		return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 	}
-	if h == nil || h.UIFlags&termFlagHasUI == 0 {
+	if h == nil || !h.HasUI {
 		return nil
 	}
-	cancelResized, cols, rows, code := false, int32((ev.UiArg>>16)&0xfff), int32((ev.UiArg>>4)&0xfff), uint32(ev.Kind)<<4
-	if code == 0 {
-		code = op
-	}
-	switch code {
-	case uint32(corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT) << 4:
-		h.DraftText, h.DraftBytes = "", 0
-	case uint32(corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE) << 4:
-		h.UIPhase, h.ReasonKey, h.ReasonLit, h.UIFlags = termPhaseLive, "", "", h.UIFlags&^(termFlagRestart|termFlagDetailsOpen)
-	case uint32(corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED) << 4:
-		wasClosed := h.UIPhase == termPhaseClosed
-		if h.UIPhase = termPhaseClosed; !wasClosed {
-			h.UIFlags &^= termFlagDetailsOpen
+
+	cancelResized := false
+	switch ev.Kind {
+	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT:
+		h.DraftText = ""
+		h.DraftBytes = 0
+	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE:
+		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_LIVE
+		h.ReasonKey = ""
+		h.ReasonLit = ""
+		h.ConfirmRestart = false
+		h.DetailsOpen = false
+	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED:
+		wasClosed := h.UIPhase == corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED
+		h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED
+		if !wasClosed {
+			h.DetailsOpen = false
 		}
-		if ev.UiStr != "" && (!wasClosed || h.ReasonKey+h.ReasonLit == "") {
-			if ev.UiArg == 1 {
-				h.ReasonKey, h.ReasonLit = ev.UiStr, ""
+		if ev.Reason != "" && (!wasClosed || (h.ReasonKey == "" && h.ReasonLit == "")) {
+			if ev.ReasonIsKey {
+				h.ReasonKey = ev.Reason
+				h.ReasonLit = ""
 			} else {
-				h.ReasonKey, h.ReasonLit = "", ev.UiStr
+				h.ReasonKey = ""
+				h.ReasonLit = ev.Reason
 			}
 		}
-	case termOpConnecting:
-		h.UIPhase = termPhaseConnecting
-		if !sub {
-			cancelResized, h.UIFlags, h.ReasonKey, h.ReasonLit = h.UIFlags&termFlagResized != 0, termFlagHasUI, "", ""
-			h.FitLastC, h.FitLastR, h.FitReqC, h.FitReqR = 0, 0, 0, 0
-		}
-	case termOpConfirm:
-		h.UIPhase, h.UIFlags = termPhaseConfirm, (h.UIFlags&^(termFlagDetailsOpen|termFlagRestart))|((ev.UiArg&16)<<6)
-	case termOpPaused:
-		h.UIPhase, h.ReasonKey, h.ReasonLit, h.UIFlags = termPhaseClosed, text.KeyTerminalAndroidPaused, "", h.UIFlags&^termFlagDetailsOpen
-	case termOpSnapshotDims:
-		changed := h.FitLastC > 0 && (cols != h.FitLastC || rows != h.FitLastR)
-		h.FitLastC, h.FitLastR, h.Cols, h.Rows = cols, rows, cols, rows
-		if h.FitReqC > 0 && cols == h.FitReqC && rows == h.FitReqR {
-			h.UIFlags |= termFlagFitConf
-		} else if h.FitReqC == 0 && h.UIFlags&termFlagReleasing != 0 {
-			if changed {
-				h.UIFlags &^= termFlagReleasing
+	case corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_UNSPECIFIED:
+		switch ev.UiOp {
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_CONNECTING:
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING
+			cancelResized = h.ResizedElsewhere
+			h.Fitted = false
+			h.FitConfirmed = false
+			h.ResizedElsewhere = false
+			h.DetailsOpen = false
+			h.ConfirmRestart = false
+			h.ReleasingFit = false
+			h.ReasonKey = ""
+			h.ReasonLit = ""
+			h.FitLastC = 0
+			h.FitLastR = 0
+			h.FitReqC = 0
+			h.FitReqR = 0
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_RECOVERING:
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_CONFIRM_INPUT:
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD
+			h.ConfirmRestart = false
+			h.DetailsOpen = false
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_CONFIRM_RESTART:
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD
+			h.ConfirmRestart = true
+			h.DetailsOpen = false
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_PAUSED:
+			h.UIPhase = corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED
+			h.ReasonKey = text.KeyTerminalAndroidPaused
+			h.ReasonLit = ""
+			h.DetailsOpen = false
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS:
+			cols, rows := ev.Cols, ev.Rows
+			changed := h.FitLastC > 0 && (cols != h.FitLastC || rows != h.FitLastR)
+			h.FitLastC, h.FitLastR = cols, rows
+			h.Cols, h.Rows = cols, rows
+			if h.FitReqC > 0 && cols == h.FitReqC && rows == h.FitReqR {
+				h.FitConfirmed = true
+			} else if h.FitReqC == 0 && h.ReleasingFit {
+				if changed {
+					h.ReleasingFit = false
+				}
+			} else if (h.FitReqC > 0 && h.FitConfirmed) || (h.FitReqC == 0 && changed) {
+				h.FitReqC, h.FitReqR = 0, 0
+				h.Fitted = false
+				h.FitConfirmed = false
+				h.ResizedElsewhere = true
+				c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUIResizedPrefix+tid, termUIResizedMs)
 			}
-		} else if (h.FitReqC > 0 && h.UIFlags&termFlagFitConf != 0) || (h.FitReqC == 0 && changed) {
-			h.FitReqC, h.FitReqR, h.UIFlags = 0, 0, (h.UIFlags&^(termFlagFitted|termFlagFitConf))|termFlagResized
-			c.m.sync.ScheduleAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUIResizedPrefix+tid, termUIResizedMs)
-		}
-	case termOpFit:
-		if (cols >= 20 && rows >= 5) || (cols == 0 && rows == 0) {
-			cancelResized, h.FitReqC, h.FitReqR = h.UIFlags&termFlagResized != 0, cols, rows
-			h.UIFlags &^= termFlagFitted | termFlagFitConf | termFlagReleasing
-			if cols == 0 {
-				h.UIFlags |= termFlagReleasing
-			} else if h.UIFlags |= termFlagFitted; h.FitLastC == cols && h.FitLastR == rows {
-				h.UIFlags |= termFlagFitConf
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_FIT:
+			cols, rows := ev.Cols, ev.Rows
+			if (cols >= 20 && rows >= 5) || (cols == 0 && rows == 0) {
+				cancelResized = h.ResizedElsewhere
+				h.FitReqC, h.FitReqR = cols, rows
+				h.Fitted = false
+				h.FitConfirmed = false
+				h.ReleasingFit = false
+				if cols == 0 {
+					h.ReleasingFit = true
+				} else {
+					h.Fitted = true
+					if h.FitLastC == cols && h.FitLastR == rows {
+						h.FitConfirmed = true
+					}
+				}
 			}
-		}
-	case termOpDrafts:
-		var raw []byte
-		for _, ch := range ev.UiDrafts {
-			raw = append(raw, ch...)
-		}
-		var sb strings.Builder
-		for _, r := range string(raw) {
-			sb.WriteRune(r)
-		}
-		h.DraftText, h.DraftBytes = sb.String(), len(raw)
-	case termOpToggleDetails:
-		if h.UIPhase == termPhaseClosed && h.ReasonKey+h.ReasonLit != "" {
-			h.UIFlags ^= termFlagDetailsOpen
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_DRAFTS:
+			var raw []byte
+			for _, ch := range ev.UnsentDrafts {
+				raw = append(raw, ch...)
+			}
+			var sb strings.Builder
+			for _, r := range string(raw) {
+				sb.WriteRune(r)
+			}
+			h.DraftText = sb.String()
+			h.DraftBytes = len(raw)
+		case corev1.TerminalUiOp_TERMINAL_UI_OP_TOGGLE_DETAILS:
+			if h.UIPhase == corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED && (h.ReasonKey != "" || h.ReasonLit != "") {
+				h.DetailsOpen = !h.DetailsOpen
+			}
+		default:
+			return nil
 		}
 	default:
 		return nil
 	}
+
 	if cancelResized {
-		h.UIFlags &^= termFlagResized
+		h.ResizedElsewhere = false
 		c.m.sync.CancelAppTimer(ctx, corev1.TimerKind_TIMER_KIND_UI_TRANSIENT, termUIResizedPrefix+tid)
 	}
 	return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 }
 
+func reachMatches(h *termhistory.Machine, r sync.TerminalReachability) bool {
+	return h.LastReachValid &&
+		h.LastReachReady == r.Ready &&
+		h.LastReachWaiting == r.Waiting &&
+		h.LastReachExited == r.Exited
+}
+
 func (c *Core) refreshTerminalUIs(effects *[]*corev1.Effect) {
+	var ids []string
 	for tid, h := range c.m.termHistories {
-		if h.UIFlags&termFlagHasUI != 0 && c.m.sync.TerminalReach(h.SessionID) != h.LastReach {
-			*effects = append(*effects, c.buildTermHistoryEffect(tid, h, false, nil))
+		if h.HasUI && !reachMatches(h, c.m.sync.TerminalReach(h.SessionID)) {
+			ids = append(ids, tid)
 		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	slices.Sort(ids)
+	for _, tid := range ids {
+		*effects = append(*effects, c.buildTermHistoryEffect(tid, c.m.termHistories[tid], false, nil))
 	}
 }
 
-func (c *Core) buildTermHistoryEffect(tid string, h *termhistory.Machine, resetPages bool, addedPage *corev1.TerminalHistoryParsedPage) *corev1.Effect {
-	upd := &corev1.TerminalHistoryUpdatedEffect{TerminalId: tid, ResetPages: resetPages, AddedPage: addedPage}
-	if h != nil {
-		st := h.Status()
-		upd.Phase, upd.Status = h.Phase, st
-		if int(st) < len(termHistStatusKeys) && termHistStatusKeys[st] != "" {
-			upd.StatusText = &corev1.Text{Key: termHistStatusKeys[st]}
-		}
-		upd.CanRetry, upd.CanLoadEarlier, upd.HasMore, upd.Pending, upd.MaxCells = h.CanRetry(), h.CanLoadEarlier(), h.Cursor != "", h.Pending != "", h.MaxCells
-		if h.UIFlags&termFlagHasUI != 0 {
-			reach := c.m.sync.TerminalReach(h.SessionID)
-			h.LastReach, upd.UiFlags = reach, h.UIPhase|(h.UIFlags&termPublicFlags)|uint32(reach&3)<<3
-			if reach&1 != 0 && h.UIPhase >= termPhaseConfirm {
-				upd.UiFlags |= termFlagCardAct
-			}
-			var keys [8]string
-			dims := false
-			if upd.Phase == corev1.TerminalHistoryPhase_TERMINAL_HISTORY_PHASE_OPEN {
-				keys[0] = text.KeyTerminalReadonly
-			} else if h.UIPhase != termPhaseLive {
-				keys[0] = termUIKeys[h.UIPhase&3]
-			} else {
-				fi := min(2, int((h.UIFlags>>7)&1)+int((h.UIFlags>>4)&2))
-				if dims, keys[1] = h.Cols > 0 && h.Rows > 0, termUIKeys[7+fi]; dims {
-					keys[0] = termUIKeys[4+fi]
+func termHistoryStatusKey(st corev1.TerminalHistoryStatus) string {
+	switch st {
+	case corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_OPENING:
+		return text.KeyTerminalReading
+	case corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_OPENING_FAILED,
+		corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_FAILED:
+		return text.KeyTerminalReadFailed
+	case corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_LOADING_EARLIER:
+		return text.KeyTerminalEarlier
+	case corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_EXPIRED:
+		return text.KeyTerminalHistoryExpired
+	case corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_DISCONNECTED:
+		return text.KeyTerminalHistoryClosed
+	case corev1.TerminalHistoryStatus_TERMINAL_HISTORY_STATUS_START:
+		return text.KeyTerminalHistoryStart
+	default:
+		return ""
+	}
+}
+
+func buildTerminalUiState(h *termhistory.Machine, reach sync.TerminalReachability, historyPhase corev1.TerminalHistoryPhase) *corev1.TerminalUiState {
+	h.LastReachValid = true
+	h.LastReachReady = reach.Ready
+	h.LastReachWaiting = reach.Waiting
+	h.LastReachExited = reach.Exited
+
+	ui := &corev1.TerminalUiState{
+		Phase:            h.UIPhase,
+		Online:           reach.Ready,
+		Waiting:          reach.Waiting,
+		Fitted:           h.Fitted,
+		FitConfirmed:     h.FitConfirmed,
+		ResizedElsewhere: h.ResizedElsewhere,
+		DetailsOpen:      h.DetailsOpen,
+		UnsentDraftText:  h.DraftText,
+	}
+
+	dimArgs := []*corev1.TextArg{
+		{Name: "cols", Value: &corev1.TextArg_IntValue{IntValue: int64(h.Cols)}},
+		{Name: "rows", Value: &corev1.TextArg_IntValue{IntValue: int64(h.Rows)}},
+	}
+
+	// Toolbar text & Fit button label.
+	if historyPhase == corev1.TerminalHistoryPhase_TERMINAL_HISTORY_PHASE_OPEN {
+		ui.ToolbarText = &corev1.Text{Key: text.KeyTerminalReadonly}
+	} else {
+		switch h.UIPhase {
+		case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING:
+			ui.ToolbarText = &corev1.Text{Key: text.KeyTerminalConnecting}
+		case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD,
+			corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED:
+			ui.ToolbarText = &corev1.Text{Key: text.KeyTerminalDisconnected}
+		case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_LIVE:
+			hasDims := h.Cols > 0 && h.Rows > 0
+			switch {
+			case h.Fitted:
+				if hasDims {
+					ui.ToolbarText = &corev1.Text{Key: text.KeyTerminalFittedSize, Args: dimArgs}
 				}
-			}
-			keys[2] = termUIKeys[10+(h.UIPhase&3)]
-			switch h.UIPhase {
-			case termPhaseConnecting:
-				keys[3] = text.KeyTerminalConnecting
-			case termPhaseConfirm:
-				keys[3] = termUIKeys[14+((h.UIFlags>>10)&1)]
-			case termPhaseClosed:
-				keys[3] = termUIKeys[16+min(2, int((reach>>2)&1)+2*int((^reach)&1))]
-				if h.ReasonKey+h.ReasonLit != "" {
-					keys[4], keys[5] = h.ReasonKey, termUIKeys[19+((h.UIFlags>>9)&1)]
+				ui.FitButtonLabel = &corev1.Text{Key: text.KeyTerminalRestore}
+			case h.ResizedElsewhere:
+				if hasDims {
+					ui.ToolbarText = &corev1.Text{Key: text.KeyTerminalAndroidSizeChanged, Args: dimArgs}
 				}
+				ui.FitButtonLabel = &corev1.Text{Key: text.KeyTerminalFitShort}
+			default:
+				if hasDims {
+					ui.ToolbarText = &corev1.Text{Key: text.KeyTerminalComputerDimensions, Args: dimArgs}
+				}
+				ui.FitButtonLabel = &corev1.Text{Key: text.KeyTerminalFit}
 			}
-			upd.UiTexts = make([]*corev1.Text, 8)
-			for i, k := range keys {
-				upd.UiTexts[i] = &corev1.Text{Key: k}
-			}
-			if dims {
-				upd.UiTexts[0].Args = []*corev1.TextArg{{Name: "cols", Value: &corev1.TextArg_IntValue{IntValue: int64(h.Cols)}}, {Name: "rows", Value: &corev1.TextArg_IntValue{IntValue: int64(h.Rows)}}}
-			}
-			if h.UIPhase == termPhaseClosed && h.ReasonKey == "" {
-				upd.UiTexts[4].Literal = h.ReasonLit
-			}
-			if h.DraftBytes > 0 {
-				upd.UiTexts[6].Key, upd.UiTexts[6].Args = text.KeyTerminalUnsentInputNotice, []*corev1.TextArg{{Name: "count", Value: &corev1.TextArg_IntValue{IntValue: int64(h.DraftBytes)}}}
-			}
-			upd.UiTexts[7].Literal = h.DraftText
 		}
 	}
-	return transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalHistoryUpdated{TerminalHistoryUpdated: upd}})
+
+	// Card title, body, action availability, and close details.
+	switch h.UIPhase {
+	case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING:
+		ui.CardBody = &corev1.Text{Key: text.KeyTerminalConnecting}
+	case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD:
+		ui.CardActionEnabled = reach.Ready
+		ui.CardTitle = &corev1.Text{Key: text.KeyTerminalConfirmRebuildTitle}
+		if h.ConfirmRestart {
+			ui.CardBody = &corev1.Text{Key: text.KeyTerminalConfirmRebuildRestartBody}
+		} else {
+			ui.CardBody = &corev1.Text{Key: text.KeyTerminalConfirmRebuildInputBody}
+		}
+	case corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED:
+		ui.CardActionEnabled = reach.Ready
+		ui.CardTitle = &corev1.Text{Key: text.KeyTerminalClosed}
+		switch {
+		case !reach.Ready:
+			ui.CardBody = &corev1.Text{Key: text.KeyTerminalAndroidReconnectNote}
+		case reach.Exited:
+			ui.CardBody = &corev1.Text{Key: text.KeyTerminalClosedEndedNote}
+		default:
+			ui.CardBody = &corev1.Text{Key: text.KeyTerminalClosedRunningNote}
+		}
+		if h.ReasonKey != "" || h.ReasonLit != "" {
+			if h.ReasonKey != "" {
+				ui.DetailsText = &corev1.Text{Key: h.ReasonKey}
+			} else {
+				ui.DetailsText = &corev1.Text{Literal: h.ReasonLit}
+			}
+			if h.DetailsOpen {
+				ui.DetailsToggleLabel = &corev1.Text{Key: text.KeyTerminalAndroidHideDetails}
+			} else {
+				ui.DetailsToggleLabel = &corev1.Text{Key: text.KeyTerminalViewDetails}
+			}
+		}
+	}
+
+	if h.DraftText != "" {
+		ui.UnsentDraftNotice = &corev1.Text{
+			Key:  text.KeyTerminalUnsentInputNotice,
+			Args: []*corev1.TextArg{{Name: "count", Value: &corev1.TextArg_IntValue{IntValue: int64(h.DraftBytes)}}},
+		}
+	}
+	return ui
+}
+
+func (c *Core) buildTermHistoryEffect(tid string, h *termhistory.Machine, resetPages bool, addedPage *corev1.TerminalHistoryParsedPage) *corev1.Effect {
+	upd := &corev1.TerminalHistoryUpdatedEffect{
+		TerminalId: tid,
+		ResetPages: resetPages,
+		AddedPage:  addedPage,
+	}
+	if h != nil {
+		st := h.Status()
+		upd.Phase = h.Phase
+		upd.Status = st
+		if key := termHistoryStatusKey(st); key != "" {
+			upd.StatusText = &corev1.Text{Key: key}
+		}
+		upd.CanRetry = h.CanRetry()
+		upd.CanLoadEarlier = h.CanLoadEarlier()
+		upd.HasMore = h.Cursor != ""
+		upd.Pending = h.Pending != ""
+		upd.MaxCells = h.MaxCells
+		if h.HasUI {
+			upd.Ui = buildTerminalUiState(h, c.m.sync.TerminalReach(h.SessionID), upd.Phase)
+		}
+	}
+	return transportEff(&corev1.TransportEffect{Effect: &corev1.TransportEffect_TerminalHistoryUpdated{
+		TerminalHistoryUpdated: upd,
+	}})
 }

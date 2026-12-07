@@ -1575,8 +1575,8 @@ func (c *Core) handleUITransientTimer(ctx *sync.StepContext, store *sessionStore
 		return nil
 	}
 	if tid, ok := strings.CutPrefix(key, termUIResizedPrefix); ok {
-		if h := c.m.termHistories[tid]; h != nil && h.UIFlags&termFlagResized != 0 {
-			h.UIFlags &^= termFlagResized
+		if h := c.m.termHistories[tid]; h != nil && h.ResizedElsewhere {
+			h.ResizedElsewhere = false
 			return []*corev1.Effect{c.buildTermHistoryEffect(tid, h, false, nil)}
 		}
 		return nil

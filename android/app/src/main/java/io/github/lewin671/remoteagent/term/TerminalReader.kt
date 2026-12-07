@@ -10,6 +10,7 @@ import io.github.lewin671.remoteagent.core.proto.TerminalHistoryStatus
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryUpdatedEffect
 import io.github.lewin671.remoteagent.core.proto.TerminalRunWidth
 import io.github.lewin671.remoteagent.core.proto.TerminalSgrColorKind
+import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
 import io.github.lewin671.remoteagent.core.proto.Text as CoreText
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -123,20 +124,23 @@ internal fun maxPanPx(viewportWidthPx: Int, gridWidthPx: Int): Int = (gridWidthP
 internal fun readerWidth(viewportWidthPx: Int, gridWidthPx: Int): Int =
     viewportWidthPx.coerceAtLeast(gridWidthPx)
 
-internal const val TERM_UI_OP_ATTACH = 1; internal const val TERM_UI_OP_CONNECTING = 2; internal const val TERM_UI_OP_RECOVERING = 18
-internal const val TERM_UI_OP_CONFIRM_INPUT = 3; internal const val TERM_UI_OP_CONFIRM_RESTART = 19; internal const val TERM_UI_OP_PAUSED = 4
-internal const val TERM_UI_OP_SNAPSHOT_DIMS = 5; internal const val TERM_UI_OP_FIT = 6; internal const val TERM_UI_OP_DRAFTS = 7; internal const val TERM_UI_OP_TOGGLE_DETAILS = 8
-internal fun packTermUiDims(op: Int, cols: Int, rows: Int): Int = ((cols and 0xfff) shl 16) or ((rows and 0xfff) shl 4) or (op and 0xf)
-
-enum class TermUiPhase { CONNECTING, LIVE, CONFIRM, CLOSED }
-
 data class TerminalUiState(
-    val hasUi: Boolean = false, val phase: TermUiPhase = TermUiPhase.CONNECTING, val online: Boolean = false,
-    val waiting: Boolean = false, val fitted: Boolean = false, val resizedElsewhere: Boolean = false,
-    val cardActionEnabled: Boolean = false, val detailsOpen: Boolean = false,
-    val toolbarText: CoreText? = null, val fitButtonLabel: CoreText? = null, val cardTitle: CoreText? = null,
-    val cardBody: CoreText? = null, val detailsText: CoreText? = null, val detailsToggleLabel: CoreText? = null,
-    val unsentDraftNotice: CoreText? = null, val unsentDraftText: String = "",
+    val hasUi: Boolean = false,
+    val phase: TerminalUiPhase = TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING,
+    val online: Boolean = false,
+    val waiting: Boolean = false,
+    val fitted: Boolean = false,
+    val resizedElsewhere: Boolean = false,
+    val cardActionEnabled: Boolean = false,
+    val detailsOpen: Boolean = false,
+    val toolbarText: CoreText? = null,
+    val fitButtonLabel: CoreText? = null,
+    val cardTitle: CoreText? = null,
+    val cardBody: CoreText? = null,
+    val detailsText: CoreText? = null,
+    val detailsToggleLabel: CoreText? = null,
+    val unsentDraftNotice: CoreText? = null,
+    val unsentDraftText: String = "",
 ) {
     override fun toString(): String = "TerminalUiState(phase=$phase, online=$online, hasDraft=${unsentDraftText.isNotEmpty()})"
 }
@@ -162,16 +166,25 @@ data class TerminalHistoryState(
             val page = upd.addedPage
             nextItems = nextItems.append(page.linesList.indices.reversed().map { i -> "${page.id}:$i" to page.linesList[i].runsList })
         }
-        val f = upd.uiFlags
-        val nextUi = if ((f and 4) == 0) ui else {
-            val t = upd.uiTextsList
-            fun slot(i: Int): CoreText? = t.getOrNull(i)?.takeIf { it.key.isNotEmpty() || it.literal.isNotEmpty() }
+        val nextUi = if (!upd.hasUi()) ui else {
+            val u = upd.ui
             TerminalUiState(
-                hasUi = true, phase = TermUiPhase.entries[f and 3], online = (f and 8) != 0, waiting = (f and 16) != 0,
-                fitted = (f and 32) != 0, resizedElsewhere = (f and 128) != 0, cardActionEnabled = (f and 256) != 0,
-                detailsOpen = (f and 512) != 0, toolbarText = slot(0), fitButtonLabel = slot(1), cardTitle = slot(2),
-                cardBody = slot(3), detailsText = slot(4), detailsToggleLabel = slot(5), unsentDraftNotice = slot(6),
-                unsentDraftText = t.getOrNull(7)?.literal ?: "",
+                hasUi = true,
+                phase = u.phase,
+                online = u.online,
+                waiting = u.waiting,
+                fitted = u.fitted,
+                resizedElsewhere = u.resizedElsewhere,
+                cardActionEnabled = u.cardActionEnabled,
+                detailsOpen = u.detailsOpen,
+                toolbarText = if (u.hasToolbarText()) u.toolbarText else null,
+                fitButtonLabel = if (u.hasFitButtonLabel()) u.fitButtonLabel else null,
+                cardTitle = if (u.hasCardTitle()) u.cardTitle else null,
+                cardBody = if (u.hasCardBody()) u.cardBody else null,
+                detailsText = if (u.hasDetailsText()) u.detailsText else null,
+                detailsToggleLabel = if (u.hasDetailsToggleLabel()) u.detailsToggleLabel else null,
+                unsentDraftNotice = if (u.hasUnsentDraftNotice()) u.unsentDraftNotice else null,
+                unsentDraftText = u.unsentDraftText,
             )
         }
         return TerminalHistoryState(

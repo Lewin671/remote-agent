@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file remoteagent/core/v1/terminal_history.proto.
  */
 export const file_remoteagent_core_v1_terminal_history: GenFile = /*@__PURE__*/
-  fileDesc("CipyZW1vdGVhZ2VudC9jb3JlL3YxL3Rlcm1pbmFsX2hpc3RvcnkucHJvdG8SE3JlbW90ZWFnZW50LmNvcmUudjEihgEKFFRlcm1pbmFsSGlzdG9yeUV2ZW50EhMKC3Rlcm1pbmFsX2lkGAEgASgJEjsKBGtpbmQYAiABKA4yLS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsSGlzdG9yeUV2ZW50S2luZBIQCghyYXdfcGFnZRgEIAEoDEoECAMQBFIEcGFnZSLDAgoSVGVybWluYWxIaXN0b3J5UnVuEgwKBHRleHQYASABKAkSOgoHZmdfa2luZBgCIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxTZ3JDb2xvcktpbmQSEAoIZmdfdmFsdWUYAyABKA0SOgoHYmdfa2luZBgEIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxTZ3JDb2xvcktpbmQSEAoIYmdfdmFsdWUYBSABKA0SDAoEYm9sZBgGIAEoCBILCgNkaW0YByABKAgSDgoGaXRhbGljGAggASgIEhEKCXVuZGVybGluZRgJIAEoCBIPCgdpbnZlcnNlGAogASgIEjQKBXdpZHRoGAsgASgOMiUucmVtb3RlYWdlbnQuY29yZS52MS5UZXJtaW5hbFJ1bldpZHRoIkwKE1Rlcm1pbmFsSGlzdG9yeUxpbmUSNQoEcnVucxgBIAMoCzInLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxIaXN0b3J5UnVuInMKGVRlcm1pbmFsSGlzdG9yeVBhcnNlZFBhZ2USCgoCaWQYASABKAkSNwoFbGluZXMYAiADKAsyKC5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsSGlzdG9yeUxpbmUSEQoJbWF4X2NlbGxzGAMgASgFIlsKIFRlcm1pbmFsSGlzdG9yeVNlbmRSZXF1ZXN0RWZmZWN0EhMKC3Rlcm1pbmFsX2lkGAEgASgJEhIKCnJlcXVlc3RfaWQYAiABKAkSDgoGY3Vyc29yGAMgASgJItQDChxUZXJtaW5hbEhpc3RvcnlVcGRhdGVkRWZmZWN0EhMKC3Rlcm1pbmFsX2lkGAEgASgJEjgKBXBoYXNlGAIgASgOMikucmVtb3RlYWdlbnQuY29yZS52MS5UZXJtaW5hbEhpc3RvcnlQaGFzZRI6CgZzdGF0dXMYAyABKA4yKi5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsSGlzdG9yeVN0YXR1cxIuCgtzdGF0dXNfdGV4dBgEIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIRCgljYW5fcmV0cnkYBSABKAgSGAoQY2FuX2xvYWRfZWFybGllchgGIAEoCBIQCghoYXNfbW9yZRgHIAEoCBIPCgdwZW5kaW5nGAggASgIEhEKCW1heF9jZWxscxgJIAEoBRITCgtyZXNldF9wYWdlcxgKIAEoCBJCCgphZGRlZF9wYWdlGAsgASgLMi4ucmVtb3RlYWdlbnQuY29yZS52MS5UZXJtaW5hbEhpc3RvcnlQYXJzZWRQYWdlEhAKCHVpX2ZsYWdzGAwgASgNEisKCHVpX3RleHRzGA0gAygLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0KvACChhUZXJtaW5hbEhpc3RvcnlFdmVudEtpbmQSKwonVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX1VOU1BFQ0lGSUVEEAASJAogVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX09QRU4QARIsCihURVJNSU5BTF9ISVNUT1JZX0VWRU5UX0tJTkRfTE9BRF9FQVJMSUVSEAISJQohVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX1JFVFJZEAMSJQohVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX0NMT1NFEAQSLAooVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX0RJU0NPTk5FQ1RFRBAFEi0KKVRFUk1JTkFMX0hJU1RPUllfRVZFTlRfS0lORF9QQUdFX1JFQ0VJVkVEEAYSKAokVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX0RJU1BPU0VEEAcqpwEKFFRlcm1pbmFsSGlzdG9yeVBoYXNlEh8KG1RFUk1JTkFMX0hJU1RPUllfUEhBU0VfSURMRRAAEiIKHlRFUk1JTkFMX0hJU1RPUllfUEhBU0VfT1BFTklORxABEikKJVRFUk1JTkFMX0hJU1RPUllfUEhBU0VfT1BFTklOR19GQUlMRUQQAhIfChtURVJNSU5BTF9ISVNUT1JZX1BIQVNFX09QRU4QAyrNAgoVVGVybWluYWxIaXN0b3J5U3RhdHVzEiAKHFRFUk1JTkFMX0hJU1RPUllfU1RBVFVTX05PTkUQABIjCh9URVJNSU5BTF9ISVNUT1JZX1NUQVRVU19PUEVOSU5HEAESKgomVEVSTUlOQUxfSElTVE9SWV9TVEFUVVNfT1BFTklOR19GQUlMRUQQAhIrCidURVJNSU5BTF9ISVNUT1JZX1NUQVRVU19MT0FESU5HX0VBUkxJRVIQAxIiCh5URVJNSU5BTF9ISVNUT1JZX1NUQVRVU19GQUlMRUQQBBIjCh9URVJNSU5BTF9ISVNUT1JZX1NUQVRVU19FWFBJUkVEEAUSKAokVEVSTUlOQUxfSElTVE9SWV9TVEFUVVNfRElTQ09OTkVDVEVEEAYSIQodVEVSTUlOQUxfSElTVE9SWV9TVEFUVVNfU1RBUlQQByqBAQoUVGVybWluYWxTZ3JDb2xvcktpbmQSIwofVEVSTUlOQUxfU0dSX0NPTE9SX0tJTkRfREVGQVVMVBAAEiMKH1RFUk1JTkFMX1NHUl9DT0xPUl9LSU5EX1BBTEVUVEUQARIfChtURVJNSU5BTF9TR1JfQ09MT1JfS0lORF9SR0IQAiq3AQoQVGVybWluYWxSdW5XaWR0aBIdChlURVJNSU5BTF9SVU5fV0lEVEhfTkFSUk9XEAASGwoXVEVSTUlOQUxfUlVOX1dJRFRIX1dJREUQARIlCiFURVJNSU5BTF9SVU5fV0lEVEhfQ0xVU1RFUl9OQVJST1cQAhIjCh9URVJNSU5BTF9SVU5fV0lEVEhfQ0xVU1RFUl9XSURFEAMSGwoXVEVSTUlOQUxfUlVOX1dJRFRIX1pFUk8QBGIGcHJvdG8z", [file_remoteagent_core_v1_text]);
+  fileDesc("CipyZW1vdGVhZ2VudC9jb3JlL3YxL3Rlcm1pbmFsX2hpc3RvcnkucHJvdG8SE3JlbW90ZWFnZW50LmNvcmUudjEihgEKFFRlcm1pbmFsSGlzdG9yeUV2ZW50EhMKC3Rlcm1pbmFsX2lkGAEgASgJEjsKBGtpbmQYAiABKA4yLS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsSGlzdG9yeUV2ZW50S2luZBIQCghyYXdfcGFnZRgEIAEoDEoECAMQBFIEcGFnZSLDAgoSVGVybWluYWxIaXN0b3J5UnVuEgwKBHRleHQYASABKAkSOgoHZmdfa2luZBgCIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxTZ3JDb2xvcktpbmQSEAoIZmdfdmFsdWUYAyABKA0SOgoHYmdfa2luZBgEIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxTZ3JDb2xvcktpbmQSEAoIYmdfdmFsdWUYBSABKA0SDAoEYm9sZBgGIAEoCBILCgNkaW0YByABKAgSDgoGaXRhbGljGAggASgIEhEKCXVuZGVybGluZRgJIAEoCBIPCgdpbnZlcnNlGAogASgIEjQKBXdpZHRoGAsgASgOMiUucmVtb3RlYWdlbnQuY29yZS52MS5UZXJtaW5hbFJ1bldpZHRoIkwKE1Rlcm1pbmFsSGlzdG9yeUxpbmUSNQoEcnVucxgBIAMoCzInLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxIaXN0b3J5UnVuInMKGVRlcm1pbmFsSGlzdG9yeVBhcnNlZFBhZ2USCgoCaWQYASABKAkSNwoFbGluZXMYAiADKAsyKC5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsSGlzdG9yeUxpbmUSEQoJbWF4X2NlbGxzGAMgASgFIlsKIFRlcm1pbmFsSGlzdG9yeVNlbmRSZXF1ZXN0RWZmZWN0EhMKC3Rlcm1pbmFsX2lkGAEgASgJEhIKCnJlcXVlc3RfaWQYAiABKAkSDgoGY3Vyc29yGAMgASgJItwECg9UZXJtaW5hbFVpU3RhdGUSMwoFcGhhc2UYASABKA4yJC5yZW1vdGVhZ2VudC5jb3JlLnYxLlRlcm1pbmFsVWlQaGFzZRIOCgZvbmxpbmUYAiABKAgSDwoHd2FpdGluZxgDIAEoCBIOCgZmaXR0ZWQYBCABKAgSFQoNZml0X2NvbmZpcm1lZBgFIAEoCBIZChFyZXNpemVkX2Vsc2V3aGVyZRgGIAEoCBIbChNjYXJkX2FjdGlvbl9lbmFibGVkGAcgASgIEhQKDGRldGFpbHNfb3BlbhgIIAEoCBIvCgx0b29sYmFyX3RleHQYCSABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSMwoQZml0X2J1dHRvbl9sYWJlbBgKIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBItCgpjYXJkX3RpdGxlGAsgASgLMhkucmVtb3RlYWdlbnQuY29yZS52MS5UZXh0EiwKCWNhcmRfYm9keRgMIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIvCgxkZXRhaWxzX3RleHQYDSABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSNwoUZGV0YWlsc190b2dnbGVfbGFiZWwYDiABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSNgoTdW5zZW50X2RyYWZ0X25vdGljZRgPIAEoCzIZLnJlbW90ZWFnZW50LmNvcmUudjEuVGV4dBIZChF1bnNlbnRfZHJhZnRfdGV4dBgQIAEoCSLHAwocVGVybWluYWxIaXN0b3J5VXBkYXRlZEVmZmVjdBITCgt0ZXJtaW5hbF9pZBgBIAEoCRI4CgVwaGFzZRgCIAEoDjIpLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxIaXN0b3J5UGhhc2USOgoGc3RhdHVzGAMgASgOMioucmVtb3RlYWdlbnQuY29yZS52MS5UZXJtaW5hbEhpc3RvcnlTdGF0dXMSLgoLc3RhdHVzX3RleHQYBCABKAsyGS5yZW1vdGVhZ2VudC5jb3JlLnYxLlRleHQSEQoJY2FuX3JldHJ5GAUgASgIEhgKEGNhbl9sb2FkX2VhcmxpZXIYBiABKAgSEAoIaGFzX21vcmUYByABKAgSDwoHcGVuZGluZxgIIAEoCBIRCgltYXhfY2VsbHMYCSABKAUSEwoLcmVzZXRfcGFnZXMYCiABKAgSQgoKYWRkZWRfcGFnZRgLIAEoCzIuLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxIaXN0b3J5UGFyc2VkUGFnZRIwCgJ1aRgMIAEoCzIkLnJlbW90ZWFnZW50LmNvcmUudjEuVGVybWluYWxVaVN0YXRlKvACChhUZXJtaW5hbEhpc3RvcnlFdmVudEtpbmQSKwonVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX1VOU1BFQ0lGSUVEEAASJAogVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX09QRU4QARIsCihURVJNSU5BTF9ISVNUT1JZX0VWRU5UX0tJTkRfTE9BRF9FQVJMSUVSEAISJQohVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX1JFVFJZEAMSJQohVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX0NMT1NFEAQSLAooVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX0RJU0NPTk5FQ1RFRBAFEi0KKVRFUk1JTkFMX0hJU1RPUllfRVZFTlRfS0lORF9QQUdFX1JFQ0VJVkVEEAYSKAokVEVSTUlOQUxfSElTVE9SWV9FVkVOVF9LSU5EX0RJU1BPU0VEEAcqpwEKFFRlcm1pbmFsSGlzdG9yeVBoYXNlEh8KG1RFUk1JTkFMX0hJU1RPUllfUEhBU0VfSURMRRAAEiIKHlRFUk1JTkFMX0hJU1RPUllfUEhBU0VfT1BFTklORxABEikKJVRFUk1JTkFMX0hJU1RPUllfUEhBU0VfT1BFTklOR19GQUlMRUQQAhIfChtURVJNSU5BTF9ISVNUT1JZX1BIQVNFX09QRU4QAyrNAgoVVGVybWluYWxIaXN0b3J5U3RhdHVzEiAKHFRFUk1JTkFMX0hJU1RPUllfU1RBVFVTX05PTkUQABIjCh9URVJNSU5BTF9ISVNUT1JZX1NUQVRVU19PUEVOSU5HEAESKgomVEVSTUlOQUxfSElTVE9SWV9TVEFUVVNfT1BFTklOR19GQUlMRUQQAhIrCidURVJNSU5BTF9ISVNUT1JZX1NUQVRVU19MT0FESU5HX0VBUkxJRVIQAxIiCh5URVJNSU5BTF9ISVNUT1JZX1NUQVRVU19GQUlMRUQQBBIjCh9URVJNSU5BTF9ISVNUT1JZX1NUQVRVU19FWFBJUkVEEAUSKAokVEVSTUlOQUxfSElTVE9SWV9TVEFUVVNfRElTQ09OTkVDVEVEEAYSIQodVEVSTUlOQUxfSElTVE9SWV9TVEFUVVNfU1RBUlQQByqBAQoUVGVybWluYWxTZ3JDb2xvcktpbmQSIwofVEVSTUlOQUxfU0dSX0NPTE9SX0tJTkRfREVGQVVMVBAAEiMKH1RFUk1JTkFMX1NHUl9DT0xPUl9LSU5EX1BBTEVUVEUQARIfChtURVJNSU5BTF9TR1JfQ09MT1JfS0lORF9SR0IQAiq3AQoQVGVybWluYWxSdW5XaWR0aBIdChlURVJNSU5BTF9SVU5fV0lEVEhfTkFSUk9XEAASGwoXVEVSTUlOQUxfUlVOX1dJRFRIX1dJREUQARIlCiFURVJNSU5BTF9SVU5fV0lEVEhfQ0xVU1RFUl9OQVJST1cQAhIjCh9URVJNSU5BTF9SVU5fV0lEVEhfQ0xVU1RFUl9XSURFEAMSGwoXVEVSTUlOQUxfUlVOX1dJRFRIX1pFUk8QBCqUAQoPVGVybWluYWxVaVBoYXNlEiAKHFRFUk1JTkFMX1VJX1BIQVNFX0NPTk5FQ1RJTkcQABIaChZURVJNSU5BTF9VSV9QSEFTRV9MSVZFEAESJQohVEVSTUlOQUxfVUlfUEhBU0VfQ09ORklSTV9SRUJVSUxEEAISHAoYVEVSTUlOQUxfVUlfUEhBU0VfQ0xPU0VEEANiBnByb3RvMw", [file_remoteagent_core_v1_text]);
 
 /**
  * @generated from message remoteagent.core.v1.TerminalHistoryEvent
@@ -188,11 +188,103 @@ export const TerminalHistorySendRequestEffectSchema: GenMessage<TerminalHistoryS
   messageDesc(file_remoteagent_core_v1_terminal_history, 4);
 
 /**
+ * Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
+ * reachability, close details, and unsent input draft banner).
+ *
+ * @generated from message remoteagent.core.v1.TerminalUiState
+ */
+export type TerminalUiState = Message<"remoteagent.core.v1.TerminalUiState"> & {
+  /**
+   * @generated from field: remoteagent.core.v1.TerminalUiPhase phase = 1;
+   */
+  phase: TerminalUiPhase;
+
+  /**
+   * @generated from field: bool online = 2;
+   */
+  online: boolean;
+
+  /**
+   * @generated from field: bool waiting = 3;
+   */
+  waiting: boolean;
+
+  /**
+   * @generated from field: bool fitted = 4;
+   */
+  fitted: boolean;
+
+  /**
+   * @generated from field: bool fit_confirmed = 5;
+   */
+  fitConfirmed: boolean;
+
+  /**
+   * @generated from field: bool resized_elsewhere = 6;
+   */
+  resizedElsewhere: boolean;
+
+  /**
+   * @generated from field: bool card_action_enabled = 7;
+   */
+  cardActionEnabled: boolean;
+
+  /**
+   * @generated from field: bool details_open = 8;
+   */
+  detailsOpen: boolean;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text toolbar_text = 9;
+   */
+  toolbarText?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text fit_button_label = 10;
+   */
+  fitButtonLabel?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text card_title = 11;
+   */
+  cardTitle?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text card_body = 12;
+   */
+  cardBody?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text details_text = 13;
+   */
+  detailsText?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text details_toggle_label = 14;
+   */
+  detailsToggleLabel?: Text | undefined;
+
+  /**
+   * @generated from field: remoteagent.core.v1.Text unsent_draft_notice = 15;
+   */
+  unsentDraftNotice?: Text | undefined;
+
+  /**
+   * @generated from field: string unsent_draft_text = 16;
+   */
+  unsentDraftText: string;
+};
+
+/**
+ * Describes the message remoteagent.core.v1.TerminalUiState.
+ * Use `create(TerminalUiStateSchema)` to create a new message.
+ */
+export const TerminalUiStateSchema: GenMessage<TerminalUiState> = /*@__PURE__*/
+  messageDesc(file_remoteagent_core_v1_terminal_history, 5);
+
+/**
  * Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
  * When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
- * ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
- * bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
- * ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
  *
  * @generated from message remoteagent.core.v1.TerminalHistoryUpdatedEffect
  */
@@ -257,14 +349,9 @@ export type TerminalHistoryUpdatedEffect = Message<"remoteagent.core.v1.Terminal
   addedPage?: TerminalHistoryParsedPage | undefined;
 
   /**
-   * @generated from field: uint32 ui_flags = 12;
+   * @generated from field: remoteagent.core.v1.TerminalUiState ui = 12;
    */
-  uiFlags: number;
-
-  /**
-   * @generated from field: repeated remoteagent.core.v1.Text ui_texts = 13;
-   */
-  uiTexts: Text[];
+  ui?: TerminalUiState | undefined;
 };
 
 /**
@@ -272,7 +359,7 @@ export type TerminalHistoryUpdatedEffect = Message<"remoteagent.core.v1.Terminal
  * Use `create(TerminalHistoryUpdatedEffectSchema)` to create a new message.
  */
 export const TerminalHistoryUpdatedEffectSchema: GenMessage<TerminalHistoryUpdatedEffect> = /*@__PURE__*/
-  messageDesc(file_remoteagent_core_v1_terminal_history, 5);
+  messageDesc(file_remoteagent_core_v1_terminal_history, 6);
 
 /**
  * @generated from enum remoteagent.core.v1.TerminalHistoryEventKind
@@ -492,4 +579,35 @@ export enum TerminalRunWidth {
  */
 export const TerminalRunWidthSchema: GenEnum<TerminalRunWidth> = /*@__PURE__*/
   enumDesc(file_remoteagent_core_v1_terminal_history, 4);
+
+/**
+ * @generated from enum remoteagent.core.v1.TerminalUiPhase
+ */
+export enum TerminalUiPhase {
+  /**
+   * @generated from enum value: TERMINAL_UI_PHASE_CONNECTING = 0;
+   */
+  CONNECTING = 0,
+
+  /**
+   * @generated from enum value: TERMINAL_UI_PHASE_LIVE = 1;
+   */
+  LIVE = 1,
+
+  /**
+   * @generated from enum value: TERMINAL_UI_PHASE_CONFIRM_REBUILD = 2;
+   */
+  CONFIRM_REBUILD = 2,
+
+  /**
+   * @generated from enum value: TERMINAL_UI_PHASE_CLOSED = 3;
+   */
+  CLOSED = 3,
+}
+
+/**
+ * Describes the enum remoteagent.core.v1.TerminalUiPhase.
+ */
+export const TerminalUiPhaseSchema: GenEnum<TerminalUiPhase> = /*@__PURE__*/
+  enumDesc(file_remoteagent_core_v1_terminal_history, 5);
 

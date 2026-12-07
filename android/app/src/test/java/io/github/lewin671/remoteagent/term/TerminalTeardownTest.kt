@@ -2,6 +2,8 @@ package io.github.lewin671.remoteagent.term
 
 import io.github.lewin671.remoteagent.core.*
 import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
+import io.github.lewin671.remoteagent.core.proto.TerminalUiOp
+import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -93,7 +95,7 @@ class TerminalTeardownTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             remote.coreHost.flushMailboxForTest()
             assertEquals("late terminal failure did not reopen", 1, closes)
-            assertEquals(TermUiPhase.CONNECTING, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
             assertEquals(0, typed)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
@@ -124,7 +126,7 @@ class TerminalTeardownTest {
             remote.coreHost.flushMailboxForTest()
             assertNull("close must unregister reopen listener", unsubField.get(terminal))
             assertFalse("close must clear active flag", activeField.getBoolean(terminal))
-            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
             assertEquals("terminal.android_paused", terminal.ui.detailsText?.key)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
@@ -141,7 +143,7 @@ class TerminalTeardownTest {
             assertFalse("expected not waiting", terminal.ui.waiting)
             terminal.connect()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
             assertEquals("errors.terminal_connection_dropped", terminal.ui.detailsText?.key)
             assertFalse(terminal.ui.cardActionEnabled)
         } finally {
@@ -182,13 +184,13 @@ class TerminalTeardownTest {
                     .build(),
             )
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_LIVE, terminal.ui.phase)
             terminal.sendText("a")
             assertEquals(listOf("a"), sentInputs)
 
             terminal.handleRecovering()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.CONNECTING, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
             assertEquals(0, closes)
             assertSame(connection, connField.get(terminal))
             terminal.sendText("blocked")
@@ -196,7 +198,7 @@ class TerminalTeardownTest {
 
             terminal.handleReconciled()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_LIVE, terminal.ui.phase)
             assertEquals(0, closes)
             terminal.sendText("b")
             assertEquals(listOf("a", "b"), sentInputs)
@@ -227,13 +229,13 @@ class TerminalTeardownTest {
                     .build(),
             )
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_LIVE, terminal.ui.phase)
 
             terminal.handleRecovering()
             remote.coreHost.flushMailboxForTest()
             assertEquals(1, closes)
             assertNull(connField.get(terminal))
-            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
         } finally {
             terminal.dispose(); scope.cancel(); remote.close()
         }
@@ -266,19 +268,19 @@ class TerminalTeardownTest {
                     .build(),
             )
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_LIVE, terminal.ui.phase)
 
             terminal.handleRecovering()
             remote.coreHost.flushMailboxForTest()
             assertEquals(0, closes)
             assertSame(connection, connField.get(terminal))
-            assertEquals(TermUiPhase.CONNECTING, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING, terminal.ui.phase)
             terminal.sendText("ignored")
             assertTrue(sentInputs.isEmpty())
 
             terminal.handleReconciled()
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_LIVE, terminal.ui.phase)
             terminal.sendText("ok")
             assertEquals(listOf("ok"), sentInputs)
         } finally {
@@ -307,20 +309,34 @@ class TerminalTeardownTest {
             )
             val connField = RemoteTerminal::class.java.getDeclaredField("conn").apply { isAccessible = true }
             val confirmingField = RemoteTerminal::class.java.getDeclaredField("confirming").apply { isAccessible = true }
-            val sendUiMethod = RemoteTerminal::class.java.getDeclaredMethod("sendUi", Int::class.javaPrimitiveType, String::class.java, List::class.java).apply { isAccessible = true }
+            val sendUiMethod = RemoteTerminal::class.java.getDeclaredMethod(
+                "sendUi",
+                TerminalUiOp::class.java,
+                String::class.java,
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                List::class.java,
+            ).apply { isAccessible = true }
             try {
                 connField.set(terminal, connection)
                 confirmingField.setBoolean(terminal, true)
-                sendUiMethod.invoke(terminal, if (kind == TermConfirmKind.RESTART) TERM_UI_OP_CONFIRM_RESTART else TERM_UI_OP_CONFIRM_INPUT, "", emptyList<ByteArray>())
+                sendUiMethod.invoke(
+                    terminal,
+                    if (kind == TermConfirmKind.RESTART) TerminalUiOp.TERMINAL_UI_OP_CONFIRM_RESTART else TerminalUiOp.TERMINAL_UI_OP_CONFIRM_INPUT,
+                    "",
+                    0,
+                    0,
+                    emptyList<ByteArray>(),
+                )
                 remote.coreHost.flushMailboxForTest()
-                assertEquals(TermUiPhase.CONFIRM, terminal.ui.phase)
+                assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD, terminal.ui.phase)
 
                 // Going offline must preserve ConfirmRebuild without closing the stream.
                 remote.coreHost.syncLifecycle(io.github.lewin671.remoteagent.core.proto.SyncLifecycleKind.SYNC_LIFECYCLE_KIND_STOP)
                 remote.coreHost.flushMailboxForTest()
                 terminal.handleOffline()
                 remote.coreHost.flushMailboxForTest()
-                assertEquals(TermUiPhase.CONFIRM, terminal.ui.phase)
+                assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD, terminal.ui.phase)
                 assertFalse(terminal.ui.cardActionEnabled)
                 assertEquals(0, closes)
                 assertSame(connection, connField.get(terminal))
@@ -330,7 +346,7 @@ class TerminalTeardownTest {
                 remote.coreHost.flushMailboxForTest()
                 terminal.connectIfNeeded()
                 remote.coreHost.flushMailboxForTest()
-                assertEquals(TermUiPhase.CONFIRM, terminal.ui.phase)
+                assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD, terminal.ui.phase)
                 assertTrue(terminal.ui.cardActionEnabled)
                 assertEquals(0, closes)
 
@@ -341,7 +357,7 @@ class TerminalTeardownTest {
                 // Explicit close from confirm pauses the stream.
                 terminal.closeFromConfirm()
                 remote.coreHost.flushMailboxForTest()
-                assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+                assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
                 assertEquals(1, closes)
             } finally {
                 terminal.dispose(); scope.cancel(); remote.close()
@@ -420,7 +436,7 @@ class TerminalTeardownTest {
             )
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(50))
             remote.coreHost.flushMailboxForTest()
-            assertEquals(TermUiPhase.LIVE, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_LIVE, terminal.ui.phase)
             val unsubField = RemoteTerminal::class.java.getDeclaredField("unsubReopen").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
             (unsubField.get(terminal) as? (() -> Unit))?.invoke()
@@ -436,7 +452,7 @@ class TerminalTeardownTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             remote.coreHost.flushMailboxForTest()
 
-            assertEquals(TermUiPhase.CLOSED, terminal.ui.phase)
+            assertEquals(TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED, terminal.ui.phase)
             assertEquals(
                 "errors.terminal_output_backlog_reconnect_for_the_latest_display",
                 terminal.ui.detailsText?.key,

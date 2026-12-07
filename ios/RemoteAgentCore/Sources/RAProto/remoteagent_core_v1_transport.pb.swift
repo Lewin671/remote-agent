@@ -209,6 +209,76 @@ public enum PBCoreTerminalStreamEventKind: SwiftProtobuf.Enum, Swift.CaseIterabl
 
 }
 
+public enum PBCoreTerminalUiOp: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case attach // = 1
+  case connecting // = 2
+  case recovering // = 3
+  case confirmInput // = 4
+  case confirmRestart // = 5
+  case paused // = 6
+  case snapshotDims // = 7
+  case fit // = 8
+  case drafts // = 9
+  case toggleDetails // = 10
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 1: self = .attach
+    case 2: self = .connecting
+    case 3: self = .recovering
+    case 4: self = .confirmInput
+    case 5: self = .confirmRestart
+    case 6: self = .paused
+    case 7: self = .snapshotDims
+    case 8: self = .fit
+    case 9: self = .drafts
+    case 10: self = .toggleDetails
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .attach: return 1
+    case .connecting: return 2
+    case .recovering: return 3
+    case .confirmInput: return 4
+    case .confirmRestart: return 5
+    case .paused: return 6
+    case .snapshotDims: return 7
+    case .fit: return 8
+    case .drafts: return 9
+    case .toggleDetails: return 10
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreTerminalUiOp] = [
+    .unspecified,
+    .attach,
+    .connecting,
+    .recovering,
+    .confirmInput,
+    .confirmRestart,
+    .paused,
+    .snapshotDims,
+    .fit,
+    .drafts,
+    .toggleDetails,
+  ]
+
+}
+
 public struct PBCoreDirectIceCandidate: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -531,12 +601,19 @@ public struct PBCoreTerminalStreamEvent: Sendable {
 
   public var opened: Bool = false
 
-  /// Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
-  public var uiArg: UInt32 = 0
+  public var uiOp: PBCoreTerminalUiOp = .unspecified
 
-  public var uiStr: String = String()
+  public var sessionID: String = String()
 
-  public var uiDrafts: [Data] = []
+  public var reason: String = String()
+
+  public var reasonIsKey: Bool = false
+
+  public var cols: Int32 = 0
+
+  public var rows: Int32 = 0
+
+  public var unsentDrafts: [Data] = []
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -830,6 +907,10 @@ extension PBCoreDirectCandFamily: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreTerminalStreamEventKind: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_STREAM_EVENT_KIND_UNSPECIFIED\0\u{1}TERMINAL_STREAM_EVENT_KIND_LIVE\0\u{1}TERMINAL_STREAM_EVENT_KIND_CLOSED\0\u{1}TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT\0\u{1}TERMINAL_STREAM_EVENT_KIND_DISPOSED\0")
+}
+
+extension PBCoreTerminalUiOp: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_UI_OP_UNSPECIFIED\0\u{1}TERMINAL_UI_OP_ATTACH\0\u{1}TERMINAL_UI_OP_CONNECTING\0\u{1}TERMINAL_UI_OP_RECOVERING\0\u{1}TERMINAL_UI_OP_CONFIRM_INPUT\0\u{1}TERMINAL_UI_OP_CONFIRM_RESTART\0\u{1}TERMINAL_UI_OP_PAUSED\0\u{1}TERMINAL_UI_OP_SNAPSHOT_DIMS\0\u{1}TERMINAL_UI_OP_FIT\0\u{1}TERMINAL_UI_OP_DRAFTS\0\u{1}TERMINAL_UI_OP_TOGGLE_DETAILS\0")
 }
 
 extension PBCoreDirectIceCandidate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -1588,7 +1669,7 @@ extension PBCoreDirectDiagnosticsWatchEvent: SwiftProtobuf.Message, SwiftProtobu
 
 extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalStreamEvent"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}kind\0\u{1}opened\0\u{3}ui_arg\0\u{3}ui_str\0\u{3}ui_drafts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}kind\0\u{1}opened\0\u{3}ui_op\0\u{3}session_id\0\u{1}reason\0\u{3}reason_is_key\0\u{1}cols\0\u{1}rows\0\u{3}unsent_drafts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1599,9 +1680,13 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
       case 1: try { try decoder.decodeSingularStringField(value: &self.terminalID) }()
       case 2: try { try decoder.decodeSingularEnumField(value: &self.kind) }()
       case 3: try { try decoder.decodeSingularBoolField(value: &self.opened) }()
-      case 4: try { try decoder.decodeSingularUInt32Field(value: &self.uiArg) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.uiStr) }()
-      case 6: try { try decoder.decodeRepeatedBytesField(value: &self.uiDrafts) }()
+      case 4: try { try decoder.decodeSingularEnumField(value: &self.uiOp) }()
+      case 5: try { try decoder.decodeSingularStringField(value: &self.sessionID) }()
+      case 6: try { try decoder.decodeSingularStringField(value: &self.reason) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.reasonIsKey) }()
+      case 8: try { try decoder.decodeSingularInt32Field(value: &self.cols) }()
+      case 9: try { try decoder.decodeSingularInt32Field(value: &self.rows) }()
+      case 10: try { try decoder.decodeRepeatedBytesField(value: &self.unsentDrafts) }()
       default: break
       }
     }
@@ -1617,14 +1702,26 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if self.opened != false {
       try visitor.visitSingularBoolField(value: self.opened, fieldNumber: 3)
     }
-    if self.uiArg != 0 {
-      try visitor.visitSingularUInt32Field(value: self.uiArg, fieldNumber: 4)
+    if self.uiOp != .unspecified {
+      try visitor.visitSingularEnumField(value: self.uiOp, fieldNumber: 4)
     }
-    if !self.uiStr.isEmpty {
-      try visitor.visitSingularStringField(value: self.uiStr, fieldNumber: 5)
+    if !self.sessionID.isEmpty {
+      try visitor.visitSingularStringField(value: self.sessionID, fieldNumber: 5)
     }
-    if !self.uiDrafts.isEmpty {
-      try visitor.visitRepeatedBytesField(value: self.uiDrafts, fieldNumber: 6)
+    if !self.reason.isEmpty {
+      try visitor.visitSingularStringField(value: self.reason, fieldNumber: 6)
+    }
+    if self.reasonIsKey != false {
+      try visitor.visitSingularBoolField(value: self.reasonIsKey, fieldNumber: 7)
+    }
+    if self.cols != 0 {
+      try visitor.visitSingularInt32Field(value: self.cols, fieldNumber: 8)
+    }
+    if self.rows != 0 {
+      try visitor.visitSingularInt32Field(value: self.rows, fieldNumber: 9)
+    }
+    if !self.unsentDrafts.isEmpty {
+      try visitor.visitRepeatedBytesField(value: self.unsentDrafts, fieldNumber: 10)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1633,9 +1730,13 @@ extension PBCoreTerminalStreamEvent: SwiftProtobuf.Message, SwiftProtobuf._Messa
     if lhs.terminalID != rhs.terminalID {return false}
     if lhs.kind != rhs.kind {return false}
     if lhs.opened != rhs.opened {return false}
-    if lhs.uiArg != rhs.uiArg {return false}
-    if lhs.uiStr != rhs.uiStr {return false}
-    if lhs.uiDrafts != rhs.uiDrafts {return false}
+    if lhs.uiOp != rhs.uiOp {return false}
+    if lhs.sessionID != rhs.sessionID {return false}
+    if lhs.reason != rhs.reason {return false}
+    if lhs.reasonIsKey != rhs.reasonIsKey {return false}
+    if lhs.cols != rhs.cols {return false}
+    if lhs.rows != rhs.rows {return false}
+    if lhs.unsentDrafts != rhs.unsentDrafts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

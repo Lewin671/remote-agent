@@ -287,6 +287,48 @@ public enum PBCoreTerminalRunWidth: SwiftProtobuf.Enum, Swift.CaseIterable {
 
 }
 
+public enum PBCoreTerminalUiPhase: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case connecting // = 0
+  case live // = 1
+  case confirmRebuild // = 2
+  case closed // = 3
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .connecting
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .connecting
+    case 1: self = .live
+    case 2: self = .confirmRebuild
+    case 3: self = .closed
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .connecting: return 0
+    case .live: return 1
+    case .confirmRebuild: return 2
+    case .closed: return 3
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [PBCoreTerminalUiPhase] = [
+    .connecting,
+    .live,
+    .confirmRebuild,
+    .closed,
+  ]
+
+}
+
 public struct PBCoreTerminalHistoryEvent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -383,11 +425,130 @@ public struct PBCoreTerminalHistorySendRequestEffect: Sendable {
   public init() {}
 }
 
+/// Non-hot-path terminal UI state projected by Core (cards, toolbar, fit tracking,
+/// reachability, close details, and unsent input draft banner).
+public struct PBCoreTerminalUiState: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var phase: PBCoreTerminalUiPhase {
+    get {return _storage._phase}
+    set {_uniqueStorage()._phase = newValue}
+  }
+
+  public var online: Bool {
+    get {return _storage._online}
+    set {_uniqueStorage()._online = newValue}
+  }
+
+  public var waiting: Bool {
+    get {return _storage._waiting}
+    set {_uniqueStorage()._waiting = newValue}
+  }
+
+  public var fitted: Bool {
+    get {return _storage._fitted}
+    set {_uniqueStorage()._fitted = newValue}
+  }
+
+  public var fitConfirmed: Bool {
+    get {return _storage._fitConfirmed}
+    set {_uniqueStorage()._fitConfirmed = newValue}
+  }
+
+  public var resizedElsewhere: Bool {
+    get {return _storage._resizedElsewhere}
+    set {_uniqueStorage()._resizedElsewhere = newValue}
+  }
+
+  public var cardActionEnabled: Bool {
+    get {return _storage._cardActionEnabled}
+    set {_uniqueStorage()._cardActionEnabled = newValue}
+  }
+
+  public var detailsOpen: Bool {
+    get {return _storage._detailsOpen}
+    set {_uniqueStorage()._detailsOpen = newValue}
+  }
+
+  public var toolbarText: PBCoreText {
+    get {return _storage._toolbarText ?? PBCoreText()}
+    set {_uniqueStorage()._toolbarText = newValue}
+  }
+  /// Returns true if `toolbarText` has been explicitly set.
+  public var hasToolbarText: Bool {return _storage._toolbarText != nil}
+  /// Clears the value of `toolbarText`. Subsequent reads from it will return its default value.
+  public mutating func clearToolbarText() {_uniqueStorage()._toolbarText = nil}
+
+  public var fitButtonLabel: PBCoreText {
+    get {return _storage._fitButtonLabel ?? PBCoreText()}
+    set {_uniqueStorage()._fitButtonLabel = newValue}
+  }
+  /// Returns true if `fitButtonLabel` has been explicitly set.
+  public var hasFitButtonLabel: Bool {return _storage._fitButtonLabel != nil}
+  /// Clears the value of `fitButtonLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearFitButtonLabel() {_uniqueStorage()._fitButtonLabel = nil}
+
+  public var cardTitle: PBCoreText {
+    get {return _storage._cardTitle ?? PBCoreText()}
+    set {_uniqueStorage()._cardTitle = newValue}
+  }
+  /// Returns true if `cardTitle` has been explicitly set.
+  public var hasCardTitle: Bool {return _storage._cardTitle != nil}
+  /// Clears the value of `cardTitle`. Subsequent reads from it will return its default value.
+  public mutating func clearCardTitle() {_uniqueStorage()._cardTitle = nil}
+
+  public var cardBody: PBCoreText {
+    get {return _storage._cardBody ?? PBCoreText()}
+    set {_uniqueStorage()._cardBody = newValue}
+  }
+  /// Returns true if `cardBody` has been explicitly set.
+  public var hasCardBody: Bool {return _storage._cardBody != nil}
+  /// Clears the value of `cardBody`. Subsequent reads from it will return its default value.
+  public mutating func clearCardBody() {_uniqueStorage()._cardBody = nil}
+
+  public var detailsText: PBCoreText {
+    get {return _storage._detailsText ?? PBCoreText()}
+    set {_uniqueStorage()._detailsText = newValue}
+  }
+  /// Returns true if `detailsText` has been explicitly set.
+  public var hasDetailsText: Bool {return _storage._detailsText != nil}
+  /// Clears the value of `detailsText`. Subsequent reads from it will return its default value.
+  public mutating func clearDetailsText() {_uniqueStorage()._detailsText = nil}
+
+  public var detailsToggleLabel: PBCoreText {
+    get {return _storage._detailsToggleLabel ?? PBCoreText()}
+    set {_uniqueStorage()._detailsToggleLabel = newValue}
+  }
+  /// Returns true if `detailsToggleLabel` has been explicitly set.
+  public var hasDetailsToggleLabel: Bool {return _storage._detailsToggleLabel != nil}
+  /// Clears the value of `detailsToggleLabel`. Subsequent reads from it will return its default value.
+  public mutating func clearDetailsToggleLabel() {_uniqueStorage()._detailsToggleLabel = nil}
+
+  public var unsentDraftNotice: PBCoreText {
+    get {return _storage._unsentDraftNotice ?? PBCoreText()}
+    set {_uniqueStorage()._unsentDraftNotice = newValue}
+  }
+  /// Returns true if `unsentDraftNotice` has been explicitly set.
+  public var hasUnsentDraftNotice: Bool {return _storage._unsentDraftNotice != nil}
+  /// Clears the value of `unsentDraftNotice`. Subsequent reads from it will return its default value.
+  public mutating func clearUnsentDraftNotice() {_uniqueStorage()._unsentDraftNotice = nil}
+
+  public var unsentDraftText: String {
+    get {return _storage._unsentDraftText}
+    set {_uniqueStorage()._unsentDraftText = newValue}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
 /// Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
 /// When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
-/// ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
-/// bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
-/// ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
 public struct PBCoreTerminalHistoryUpdatedEffect: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -458,15 +619,14 @@ public struct PBCoreTerminalHistoryUpdatedEffect: @unchecked Sendable {
   /// Clears the value of `addedPage`. Subsequent reads from it will return its default value.
   public mutating func clearAddedPage() {_uniqueStorage()._addedPage = nil}
 
-  public var uiFlags: UInt32 {
-    get {return _storage._uiFlags}
-    set {_uniqueStorage()._uiFlags = newValue}
+  public var ui: PBCoreTerminalUiState {
+    get {return _storage._ui ?? PBCoreTerminalUiState()}
+    set {_uniqueStorage()._ui = newValue}
   }
-
-  public var uiTexts: [PBCoreText] {
-    get {return _storage._uiTexts}
-    set {_uniqueStorage()._uiTexts = newValue}
-  }
+  /// Returns true if `ui` has been explicitly set.
+  public var hasUi: Bool {return _storage._ui != nil}
+  /// Clears the value of `ui`. Subsequent reads from it will return its default value.
+  public mutating func clearUi() {_uniqueStorage()._ui = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -497,6 +657,10 @@ extension PBCoreTerminalSgrColorKind: SwiftProtobuf._ProtoNameProviding {
 
 extension PBCoreTerminalRunWidth: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_RUN_WIDTH_NARROW\0\u{1}TERMINAL_RUN_WIDTH_WIDE\0\u{1}TERMINAL_RUN_WIDTH_CLUSTER_NARROW\0\u{1}TERMINAL_RUN_WIDTH_CLUSTER_WIDE\0\u{1}TERMINAL_RUN_WIDTH_ZERO\0")
+}
+
+extension PBCoreTerminalUiPhase: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0TERMINAL_UI_PHASE_CONNECTING\0\u{1}TERMINAL_UI_PHASE_LIVE\0\u{1}TERMINAL_UI_PHASE_CONFIRM_REBUILD\0\u{1}TERMINAL_UI_PHASE_CLOSED\0")
 }
 
 extension PBCoreTerminalHistoryEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
@@ -729,9 +893,184 @@ extension PBCoreTerminalHistorySendRequestEffect: SwiftProtobuf.Message, SwiftPr
   }
 }
 
+extension PBCoreTerminalUiState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".TerminalUiState"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}phase\0\u{1}online\0\u{1}waiting\0\u{1}fitted\0\u{3}fit_confirmed\0\u{3}resized_elsewhere\0\u{3}card_action_enabled\0\u{3}details_open\0\u{3}toolbar_text\0\u{3}fit_button_label\0\u{3}card_title\0\u{3}card_body\0\u{3}details_text\0\u{3}details_toggle_label\0\u{3}unsent_draft_notice\0\u{3}unsent_draft_text\0")
+
+  fileprivate class _StorageClass {
+    var _phase: PBCoreTerminalUiPhase = .connecting
+    var _online: Bool = false
+    var _waiting: Bool = false
+    var _fitted: Bool = false
+    var _fitConfirmed: Bool = false
+    var _resizedElsewhere: Bool = false
+    var _cardActionEnabled: Bool = false
+    var _detailsOpen: Bool = false
+    var _toolbarText: PBCoreText? = nil
+    var _fitButtonLabel: PBCoreText? = nil
+    var _cardTitle: PBCoreText? = nil
+    var _cardBody: PBCoreText? = nil
+    var _detailsText: PBCoreText? = nil
+    var _detailsToggleLabel: PBCoreText? = nil
+    var _unsentDraftNotice: PBCoreText? = nil
+    var _unsentDraftText: String = String()
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _phase = source._phase
+      _online = source._online
+      _waiting = source._waiting
+      _fitted = source._fitted
+      _fitConfirmed = source._fitConfirmed
+      _resizedElsewhere = source._resizedElsewhere
+      _cardActionEnabled = source._cardActionEnabled
+      _detailsOpen = source._detailsOpen
+      _toolbarText = source._toolbarText
+      _fitButtonLabel = source._fitButtonLabel
+      _cardTitle = source._cardTitle
+      _cardBody = source._cardBody
+      _detailsText = source._detailsText
+      _detailsToggleLabel = source._detailsToggleLabel
+      _unsentDraftNotice = source._unsentDraftNotice
+      _unsentDraftText = source._unsentDraftText
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularEnumField(value: &_storage._phase) }()
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._online) }()
+        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._waiting) }()
+        case 4: try { try decoder.decodeSingularBoolField(value: &_storage._fitted) }()
+        case 5: try { try decoder.decodeSingularBoolField(value: &_storage._fitConfirmed) }()
+        case 6: try { try decoder.decodeSingularBoolField(value: &_storage._resizedElsewhere) }()
+        case 7: try { try decoder.decodeSingularBoolField(value: &_storage._cardActionEnabled) }()
+        case 8: try { try decoder.decodeSingularBoolField(value: &_storage._detailsOpen) }()
+        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._toolbarText) }()
+        case 10: try { try decoder.decodeSingularMessageField(value: &_storage._fitButtonLabel) }()
+        case 11: try { try decoder.decodeSingularMessageField(value: &_storage._cardTitle) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._cardBody) }()
+        case 13: try { try decoder.decodeSingularMessageField(value: &_storage._detailsText) }()
+        case 14: try { try decoder.decodeSingularMessageField(value: &_storage._detailsToggleLabel) }()
+        case 15: try { try decoder.decodeSingularMessageField(value: &_storage._unsentDraftNotice) }()
+        case 16: try { try decoder.decodeSingularStringField(value: &_storage._unsentDraftText) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._phase != .connecting {
+        try visitor.visitSingularEnumField(value: _storage._phase, fieldNumber: 1)
+      }
+      if _storage._online != false {
+        try visitor.visitSingularBoolField(value: _storage._online, fieldNumber: 2)
+      }
+      if _storage._waiting != false {
+        try visitor.visitSingularBoolField(value: _storage._waiting, fieldNumber: 3)
+      }
+      if _storage._fitted != false {
+        try visitor.visitSingularBoolField(value: _storage._fitted, fieldNumber: 4)
+      }
+      if _storage._fitConfirmed != false {
+        try visitor.visitSingularBoolField(value: _storage._fitConfirmed, fieldNumber: 5)
+      }
+      if _storage._resizedElsewhere != false {
+        try visitor.visitSingularBoolField(value: _storage._resizedElsewhere, fieldNumber: 6)
+      }
+      if _storage._cardActionEnabled != false {
+        try visitor.visitSingularBoolField(value: _storage._cardActionEnabled, fieldNumber: 7)
+      }
+      if _storage._detailsOpen != false {
+        try visitor.visitSingularBoolField(value: _storage._detailsOpen, fieldNumber: 8)
+      }
+      try { if let v = _storage._toolbarText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
+      try { if let v = _storage._fitButtonLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+      } }()
+      try { if let v = _storage._cardTitle {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      } }()
+      try { if let v = _storage._cardBody {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
+      try { if let v = _storage._detailsText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 13)
+      } }()
+      try { if let v = _storage._detailsToggleLabel {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 14)
+      } }()
+      try { if let v = _storage._unsentDraftNotice {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 15)
+      } }()
+      if !_storage._unsentDraftText.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._unsentDraftText, fieldNumber: 16)
+      }
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBCoreTerminalUiState, rhs: PBCoreTerminalUiState) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._phase != rhs_storage._phase {return false}
+        if _storage._online != rhs_storage._online {return false}
+        if _storage._waiting != rhs_storage._waiting {return false}
+        if _storage._fitted != rhs_storage._fitted {return false}
+        if _storage._fitConfirmed != rhs_storage._fitConfirmed {return false}
+        if _storage._resizedElsewhere != rhs_storage._resizedElsewhere {return false}
+        if _storage._cardActionEnabled != rhs_storage._cardActionEnabled {return false}
+        if _storage._detailsOpen != rhs_storage._detailsOpen {return false}
+        if _storage._toolbarText != rhs_storage._toolbarText {return false}
+        if _storage._fitButtonLabel != rhs_storage._fitButtonLabel {return false}
+        if _storage._cardTitle != rhs_storage._cardTitle {return false}
+        if _storage._cardBody != rhs_storage._cardBody {return false}
+        if _storage._detailsText != rhs_storage._detailsText {return false}
+        if _storage._detailsToggleLabel != rhs_storage._detailsToggleLabel {return false}
+        if _storage._unsentDraftNotice != rhs_storage._unsentDraftNotice {return false}
+        if _storage._unsentDraftText != rhs_storage._unsentDraftText {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".TerminalHistoryUpdatedEffect"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}phase\0\u{1}status\0\u{3}status_text\0\u{3}can_retry\0\u{3}can_load_earlier\0\u{3}has_more\0\u{1}pending\0\u{3}max_cells\0\u{3}reset_pages\0\u{3}added_page\0\u{3}ui_flags\0\u{3}ui_texts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}terminal_id\0\u{1}phase\0\u{1}status\0\u{3}status_text\0\u{3}can_retry\0\u{3}can_load_earlier\0\u{3}has_more\0\u{1}pending\0\u{3}max_cells\0\u{3}reset_pages\0\u{3}added_page\0\u{1}ui\0")
 
   fileprivate class _StorageClass {
     var _terminalID: String = String()
@@ -745,8 +1084,7 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
     var _maxCells: Int32 = 0
     var _resetPages: Bool = false
     var _addedPage: PBCoreTerminalHistoryParsedPage? = nil
-    var _uiFlags: UInt32 = 0
-    var _uiTexts: [PBCoreText] = []
+    var _ui: PBCoreTerminalUiState? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -768,8 +1106,7 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
       _maxCells = source._maxCells
       _resetPages = source._resetPages
       _addedPage = source._addedPage
-      _uiFlags = source._uiFlags
-      _uiTexts = source._uiTexts
+      _ui = source._ui
     }
   }
 
@@ -799,8 +1136,7 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
         case 9: try { try decoder.decodeSingularInt32Field(value: &_storage._maxCells) }()
         case 10: try { try decoder.decodeSingularBoolField(value: &_storage._resetPages) }()
         case 11: try { try decoder.decodeSingularMessageField(value: &_storage._addedPage) }()
-        case 12: try { try decoder.decodeSingularUInt32Field(value: &_storage._uiFlags) }()
-        case 13: try { try decoder.decodeRepeatedMessageField(value: &_storage._uiTexts) }()
+        case 12: try { try decoder.decodeSingularMessageField(value: &_storage._ui) }()
         default: break
         }
       }
@@ -846,12 +1182,9 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
       try { if let v = _storage._addedPage {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
       } }()
-      if _storage._uiFlags != 0 {
-        try visitor.visitSingularUInt32Field(value: _storage._uiFlags, fieldNumber: 12)
-      }
-      if !_storage._uiTexts.isEmpty {
-        try visitor.visitRepeatedMessageField(value: _storage._uiTexts, fieldNumber: 13)
-      }
+      try { if let v = _storage._ui {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 12)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -872,8 +1205,7 @@ extension PBCoreTerminalHistoryUpdatedEffect: SwiftProtobuf.Message, SwiftProtob
         if _storage._maxCells != rhs_storage._maxCells {return false}
         if _storage._resetPages != rhs_storage._resetPages {return false}
         if _storage._addedPage != rhs_storage._addedPage {return false}
-        if _storage._uiFlags != rhs_storage._uiFlags {return false}
-        if _storage._uiTexts != rhs_storage._uiTexts {return false}
+        if _storage._ui != rhs_storage._ui {return false}
         return true
       }
       if !storagesAreEqual {return false}

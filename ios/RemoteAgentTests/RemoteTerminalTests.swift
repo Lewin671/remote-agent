@@ -200,7 +200,7 @@ import UIKit
     private struct RecordedEvent: Equatable, Sendable {
         let kind: PBCoreTerminalStreamEventKind
         let opened: Bool
-        let uiArg: UInt32
+        let uiOp: PBCoreTerminalUiOp
     }
 
     private final class CoreRecorder: @unchecked Sendable {
@@ -213,9 +213,9 @@ import UIKit
             lock.withLock { events }
         }
 
-        func append(_ kind: PBCoreTerminalStreamEventKind, _ opened: Bool, _ uiArg: UInt32 = 0) {
+        func append(_ kind: PBCoreTerminalStreamEventKind, _ opened: Bool, _ uiOp: PBCoreTerminalUiOp = .unspecified) {
             let woken: [CheckedContinuation<Void, Error>] = lock.withLock {
-                events.append(RecordedEvent(kind: kind, opened: opened, uiArg: uiArg))
+                events.append(RecordedEvent(kind: kind, opened: opened, uiOp: uiOp))
                 var remaining: [(predicate: @Sendable ([RecordedEvent]) -> Bool, cont: CheckedContinuation<Void, Error>)] = []
                 var ready: [CheckedContinuation<Void, Error>] = []
                 for w in waiters {
@@ -354,24 +354,8 @@ import UIKit
             }
         }
 
-        func sendStream(
-            terminalID: String,
-            kind: PBCoreTerminalStreamEventKind,
-            opened: Bool,
-            uiArg: UInt32,
-            uiStr: String,
-            uiDrafts: [Data]
-        ) {
-            run {
-                $0.transport.terminalStream = .with {
-                    $0.terminalID = terminalID
-                    $0.kind = kind
-                    $0.opened = opened
-                    if uiArg != 0 { $0.uiArg = uiArg }
-                    if !uiStr.isEmpty { $0.uiStr = uiStr }
-                    if !uiDrafts.isEmpty { $0.uiDrafts = uiDrafts }
-                }
-            }
+        func sendStream(_ event: PBCoreTerminalStreamEvent) {
+            run { $0.transport.terminalStream = event }
         }
     }
 
@@ -408,12 +392,12 @@ import UIKit
                 },
                 hold: { _ in UUID() },
                 release: { _ in },
-                reportStream: { id, kind, opened, uiArg, uiStr, uiDrafts in
-                    if kind != .unspecified || uiArg == TermUiOp.paused {
-                        recorder.append(kind, opened, uiArg)
+                reportStream: { event in
+                    if event.kind != .unspecified || event.uiOp == .paused {
+                        recorder.append(event.kind, event.opened, event.uiOp)
                     }
-                    driver.sendStream(terminalID: id, kind: kind, opened: opened, uiArg: uiArg, uiStr: uiStr, uiDrafts: uiDrafts)
-                    if autoReopenOnClosed && kind == .closed && opened {
+                    driver.sendStream(event)
+                    if autoReopenOnClosed && event.kind == .closed && event.opened {
                         scheduler.schedule(0) { recorder.triggerReopen() }
                     }
                 },
@@ -758,13 +742,13 @@ import UIKit
         defer { t.dispose() }
 
         t.connect()
-        #expect(recorder.recorded.last == RecordedEvent(kind: .manualReconnect, opened: false, uiArg: 0))
+        #expect(recorder.recorded.last == RecordedEvent(kind: .manualReconnect, opened: false, uiOp: .unspecified))
         try await streams.waitForCount(1)
         await t.openTask?.value
         streams.listener(0).onFrame(snapshot("s0"))
         scheduler.drain()
         #expect(t.ui.phase == .live)
-        #expect(recorder.recorded.last == RecordedEvent(kind: .live, opened: true, uiArg: 0))
+        #expect(recorder.recorded.last == RecordedEvent(kind: .live, opened: true, uiOp: .unspecified))
 
         streams.listener(0).onClose("c0")
         scheduler.drain()
@@ -779,7 +763,7 @@ import UIKit
         #expect(t.ui.phase == .live)
 
         t.close()
-        #expect(recorder.recorded.last == RecordedEvent(kind: .unspecified, opened: false, uiArg: TermUiOp.paused))
+        #expect(recorder.recorded.last == RecordedEvent(kind: .unspecified, opened: false, uiOp: .paused))
         recorder.triggerReopen()
         scheduler.drain()
         #expect(streams.count == 2)
@@ -922,21 +906,21 @@ import UIKit
 
             streams.listener(0).onConfirmRebuild(kind)
             scheduler.drain()
-            #expect(t.ui.phase == .confirm)
+            #expect(t.ui.phase == .confirmRebuild)
 
             let eventsBefore = recorder.recorded
             driver.setReachability(online: false, waiting: false)
             t.handleOffline()
             scheduler.drain()
 
-            #expect(t.ui.phase == .confirm && !t.ui.cardActionEnabled)
+            #expect(t.ui.phase == .confirmRebuild && !t.ui.cardActionEnabled)
             #expect(streams.closedConns == 0)
             #expect(recorder.recorded == eventsBefore)
 
             driver.setReachability(online: true)
             t.connectIfNeeded()
             scheduler.drain()
-            #expect(t.ui.phase == .confirm && t.ui.cardActionEnabled)
+            #expect(t.ui.phase == .confirmRebuild && t.ui.cardActionEnabled)
             #expect(streams.count == 1)
 
             t.confirmRebuild()
@@ -945,7 +929,7 @@ import UIKit
             t.closeFromConfirm()
             #expect(t.ui.phase == .closed && t.ui.detailsText?.key == "terminal.android_paused")
             #expect(streams.closedConns == 1)
-            #expect(recorder.recorded.last == RecordedEvent(kind: .unspecified, opened: false, uiArg: TermUiOp.paused))
+            #expect(recorder.recorded.last == RecordedEvent(kind: .unspecified, opened: false, uiOp: .paused))
         }
     }
 

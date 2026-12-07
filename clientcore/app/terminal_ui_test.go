@@ -12,33 +12,11 @@ import (
 func findTermUiUpdated(batch *corev1.EffectBatch) *corev1.TerminalHistoryUpdatedEffect {
 	var last *corev1.TerminalHistoryUpdatedEffect
 	for _, ef := range batch.GetEffects() {
-		if u := ef.GetTransport().GetTerminalHistoryUpdated(); u != nil && u.UiFlags&termFlagHasUI != 0 {
+		if u := ef.GetTransport().GetTerminalHistoryUpdated(); u != nil && u.GetUi() != nil {
 			last = u
 		}
 	}
 	return last
-}
-
-func hasFlag(u *corev1.TerminalHistoryUpdatedEffect, bit uint32) bool {
-	return u != nil && u.UiFlags&bit != 0
-}
-
-func uiPhase(u *corev1.TerminalHistoryUpdatedEffect) uint32 {
-	if u == nil {
-		return 0
-	}
-	return u.UiFlags & 3
-}
-
-func uiText(u *corev1.TerminalHistoryUpdatedEffect, slot int) *corev1.Text {
-	if u == nil || slot >= len(u.UiTexts) {
-		return nil
-	}
-	return u.UiTexts[slot]
-}
-
-func packOp(op uint32, cols, rows int32) uint32 {
-	return uint32(cols&0xfff)<<16 | uint32(rows&0xfff)<<4 | (op & 0xf)
 }
 
 func findUiTimer(batch *corev1.EffectBatch, key string) *corev1.ScheduleTimerEffect {
@@ -114,7 +92,7 @@ func seedTermSession(c *Core, sid string, online bool, status v1.SessionStatus) 
 				SyncLifecycle: &corev1.SyncLifecycleAction{Kind: corev1.SyncLifecycleKind_SYNC_LIFECYCLE_KIND_START},
 			}}},
 		}))
-		if c.m.sync.TerminalReach(sid)&1 == 0 {
+		if !c.m.sync.TerminalReach(sid).Ready {
 			add(c.Dispatch(&corev1.Event{
 				NowMs:  1_700_000_000_000 + testMonoMs,
 				MonoMs: testMonoMs,
@@ -133,31 +111,41 @@ func TestTerminalUiFitTrackerRaceAndResizedTimer(t *testing.T) {
 	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
 	const tid = "term-fit"
 
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpAttach, UiStr: "s-1"})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
 	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true})
 
-	u := findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 120, 40)}))
-	if u == nil || hasFlag(u, termFlagResized) || hasFlag(u, termFlagFitted) || uiText(u, 0).GetKey() != text.KeyTerminalComputerDimensions || uiText(u, 1).GetKey() != text.KeyTerminalFit {
+	u := findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 120, Rows: 40,
+	})).GetUi()
+	if u == nil || u.ResizedElsewhere || u.Fitted || u.ToolbarText.GetKey() != text.KeyTerminalComputerDimensions || u.FitButtonLabel.GetKey() != text.KeyTerminalFit {
 		t.Fatalf("unexpected initial snapshot view: %+v", u)
 	}
 
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpFit, 42, 30)}))
-	if u == nil || !hasFlag(u, termFlagFitted) || hasFlag(u, termFlagFitConf) || uiText(u, 0).GetKey() != text.KeyTerminalFittedSize || uiText(u, 1).GetKey() != text.KeyTerminalRestore {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_FIT, Cols: 42, Rows: 30,
+	})).GetUi()
+	if u == nil || !u.Fitted || u.FitConfirmed || u.ToolbarText.GetKey() != text.KeyTerminalFittedSize || u.FitButtonLabel.GetKey() != text.KeyTerminalRestore {
 		t.Fatalf("unexpected fit requested view: %+v", u)
 	}
-	b := dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 120, 40)})
-	if u2 := findTermUiUpdated(b); u2 != nil && (hasFlag(u2, termFlagResized) || hasFlag(u2, termFlagFitConf) || !hasFlag(u2, termFlagFitted)) {
+	b := dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 120, Rows: 40,
+	})
+	if u2 := findTermUiUpdated(b).GetUi(); u2 != nil && (u2.ResizedElsewhere || u2.FitConfirmed || !u2.Fitted) {
 		t.Fatalf("in-flight stale snapshot must not confirm or trigger resizedElsewhere: %+v", u2)
 	}
 
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 42, 30)}))
-	if u == nil || !hasFlag(u, termFlagFitted) || !hasFlag(u, termFlagFitConf) || hasFlag(u, termFlagResized) {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 42, Rows: 30,
+	})).GetUi()
+	if u == nil || !u.Fitted || !u.FitConfirmed || u.ResizedElsewhere {
 		t.Fatalf("expected confirmed fit, got %+v", u)
 	}
 
-	b = dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 80, 30)})
-	u = findTermUiUpdated(b)
-	if u == nil || hasFlag(u, termFlagFitted) || !hasFlag(u, termFlagResized) || uiText(u, 0).GetKey() != text.KeyTerminalAndroidSizeChanged || uiText(u, 1).GetKey() != text.KeyTerminalFitShort {
+	b = dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 80, Rows: 30,
+	})
+	u = findTermUiUpdated(b).GetUi()
+	if u == nil || u.Fitted || !u.ResizedElsewhere || u.ToolbarText.GetKey() != text.KeyTerminalAndroidSizeChanged || u.FitButtonLabel.GetKey() != text.KeyTerminalFitShort {
 		t.Fatalf("expected resized_elsewhere state, got %+v", u)
 	}
 	tmr := findUiTimer(b, "term-ui:resized:"+tid)
@@ -172,32 +160,44 @@ func TestTerminalUiFitTrackerRaceAndResizedTimer(t *testing.T) {
 			TimerFired: &corev1.TimerFiredEvent{TimerId: tmr.TimerId, Kind: tmr.Kind, Key: tmr.Key},
 		}}},
 	})
-	u = findTermUiUpdated(b)
-	if u == nil || hasFlag(u, termFlagResized) || uiText(u, 0).GetKey() != text.KeyTerminalComputerDimensions || uiText(u, 1).GetKey() != text.KeyTerminalFit {
+	u = findTermUiUpdated(b).GetUi()
+	if u == nil || u.ResizedElsewhere || u.ToolbarText.GetKey() != text.KeyTerminalComputerDimensions || u.FitButtonLabel.GetKey() != text.KeyTerminalFit {
 		t.Fatalf("expected resized_elsewhere cleared on timer, got %+v", u)
 	}
 
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpFit, 80, 30)}))
-	if u == nil || !hasFlag(u, termFlagFitted) || !hasFlag(u, termFlagFitConf) {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_FIT, Cols: 80, Rows: 30,
+	})).GetUi()
+	if u == nil || !u.Fitted || !u.FitConfirmed {
 		t.Fatalf("same-size fit should confirm immediately: %+v", u)
 	}
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpFit})
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 120, 40)}))
-	if u == nil || hasFlag(u, termFlagResized) {
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_FIT})
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 120, Rows: 40,
+	})).GetUi()
+	if u == nil || u.ResizedElsewhere {
 		t.Fatalf("release's own size change must not set resized_elsewhere: %+v", u)
 	}
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 100, 40)}))
-	if u == nil || !hasFlag(u, termFlagResized) {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 100, Rows: 40,
+	})).GetUi()
+	if u == nil || !u.ResizedElsewhere {
 		t.Fatalf("subsequent remote change after release must set resized_elsewhere: %+v", u)
 	}
 
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpFit, 100, 40)})
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpConnecting | 16}))
-	if u == nil || uiPhase(u) != termPhaseConnecting || !hasFlag(u, termFlagFitted) || !hasFlag(u, termFlagFitConf) {
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_FIT, Cols: 100, Rows: 40,
+	})
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_RECOVERING,
+	})).GetUi()
+	if u == nil || u.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONNECTING || !u.Fitted || !u.FitConfirmed {
 		t.Fatalf("recovering must preserve fit state: %+v", u)
 	}
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpConnecting}))
-	if u == nil || hasFlag(u, termFlagFitted) || hasFlag(u, termFlagFitConf) || hasFlag(u, termFlagResized) {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_CONNECTING,
+	})).GetUi()
+	if u == nil || u.Fitted || u.FitConfirmed || u.ResizedElsewhere {
 		t.Fatalf("new connecting attempt must reset fit state: %+v", u)
 	}
 }
@@ -208,62 +208,97 @@ func TestTerminalUiCardsReachabilityDetailsAndDrafts(t *testing.T) {
 	const tid = "term-cards"
 
 	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpAttach, UiStr: "s-1"})
-	u := findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED}))
-	if u == nil || uiText(u, 2).GetKey() != text.KeyTerminalClosed || uiText(u, 3).GetKey() != text.KeyTerminalClosedRunningNote || !hasFlag(u, termFlagCardAct) || uiText(u, 4).GetKey() != "" || uiText(u, 4).GetLiteral() != "" || uiText(u, 5).GetKey() != "" {
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
+	u := findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED,
+	})).GetUi()
+	if u == nil || u.CardTitle.GetKey() != text.KeyTerminalClosed || u.CardBody.GetKey() != text.KeyTerminalClosedRunningNote || !u.CardActionEnabled || u.DetailsText != nil || u.DetailsToggleLabel != nil {
 		t.Fatalf("unexpected online running closed card: %+v", u)
 	}
 
 	b := seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_EXITED)
-	u = findTermUiUpdated(b)
-	if u == nil || uiText(u, 3).GetKey() != text.KeyTerminalClosedEndedNote || !hasFlag(u, termFlagCardAct) {
+	u = findTermUiUpdated(b).GetUi()
+	if u == nil || u.CardBody.GetKey() != text.KeyTerminalClosedEndedNote || !u.CardActionEnabled {
 		t.Fatalf("expected ended closed note when session exited, got %+v", u)
 	}
 
 	b = seedTermSession(c, "s-1", false, v1.SessionStatus_SESSION_STATUS_RUNNING)
-	u = findTermUiUpdated(b)
-	if u == nil || hasFlag(u, termFlagOnline) || uiText(u, 3).GetKey() != text.KeyTerminalAndroidReconnectNote || hasFlag(u, termFlagCardAct) {
+	u = findTermUiUpdated(b).GetUi()
+	if u == nil || u.Online || u.CardBody.GetKey() != text.KeyTerminalAndroidReconnectNote || u.CardActionEnabled {
 		t.Fatalf("expected offline closed card disabling reconnect, got %+v", u)
 	}
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpConfirm | 16}))
-	if u == nil || uiPhase(u) != termPhaseConfirm || uiText(u, 3).GetKey() != text.KeyTerminalConfirmRebuildRestartBody || hasFlag(u, termFlagCardAct) {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_CONFIRM_RESTART,
+	})).GetUi()
+	if u == nil || u.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CONFIRM_REBUILD || u.CardBody.GetKey() != text.KeyTerminalConfirmRebuildRestartBody || u.CardActionEnabled {
 		t.Fatalf("expected offline confirm rebuild disabled, got %+v", u)
 	}
 	b = seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
-	u = findTermUiUpdated(b)
-	if u == nil || !hasFlag(u, termFlagCardAct) {
+	u = findTermUiUpdated(b).GetUi()
+	if u == nil || !u.CardActionEnabled {
 		t.Fatalf("expected confirm rebuild enabled when back online, got %+v", u)
 	}
 
 	raw := []byte("echo 你好\n")
 	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
-		TerminalId: tid, UiArg: termOpDrafts, UiDrafts: [][]byte{raw[:6], raw[6:]},
-	}))
-	if u == nil || uiText(u, 7).GetLiteral() != "echo 你好\n" || uiText(u, 6).GetKey() != text.KeyTerminalUnsentInputNotice {
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_DRAFTS, UnsentDrafts: [][]byte{raw[:6], raw[6:]},
+	})).GetUi()
+	if u == nil || u.UnsentDraftText != "echo 你好\n" || u.UnsentDraftNotice.GetKey() != text.KeyTerminalUnsentInputNotice {
 		t.Fatalf("expected decoded unsent draft, got %+v", u)
 	}
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpPaused}))
-	if u == nil || uiPhase(u) != termPhaseClosed || uiText(u, 4).GetKey() != text.KeyTerminalAndroidPaused || uiText(u, 7).GetLiteral() != "echo 你好\n" {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_PAUSED,
+	})).GetUi()
+	if u == nil || u.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_CLOSED || u.DetailsText.GetKey() != text.KeyTerminalAndroidPaused || u.UnsentDraftText != "echo 你好\n" {
 		t.Fatalf("PAUSED must preserve unsent draft and set paused reason: %+v", u)
 	}
 
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpToggleDetails}))
-	if u == nil || !hasFlag(u, termFlagDetailsOpen) || uiText(u, 5).GetKey() != text.KeyTerminalAndroidHideDetails {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_TOGGLE_DETAILS,
+	})).GetUi()
+	if u == nil || !u.DetailsOpen || u.DetailsToggleLabel.GetKey() != text.KeyTerminalAndroidHideDetails {
 		t.Fatalf("expected details open, got %+v", u)
 	}
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpConnecting}))
-	if u == nil || hasFlag(u, termFlagDetailsOpen) || uiText(u, 4).GetKey() != "" || uiText(u, 7).GetLiteral() != "echo 你好\n" {
+	// Returning to foreground (CONNECTING -> LIVE without MANUAL_RECONNECT) must reset details and preserve unsent draft.
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_CONNECTING,
+	})).GetUi()
+	if u == nil || u.DetailsOpen || u.DetailsText != nil || u.UnsentDraftText != "echo 你好\n" {
 		t.Fatalf("CONNECTING must reset details while preserving draft: %+v", u)
 	}
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED, UiStr: "daemon reason"})
-	b = dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED, UiStr: "generic close"})
-	if u2 := findTermUiUpdated(b); u2 != nil && uiText(u2, 4).GetLiteral() != "daemon reason" {
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true,
+	})).GetUi()
+	if u == nil || u.Phase != corev1.TerminalUiPhase_TERMINAL_UI_PHASE_LIVE || u.UnsentDraftText != "echo 你好\n" {
+		t.Fatalf("foreground LIVE after PAUSED must preserve unsent draft: %+v", u)
+	}
+
+	// Only explicit user MANUAL_RECONNECT clears unsent drafts.
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_MANUAL_RECONNECT,
+	})).GetUi()
+	if u == nil || u.UnsentDraftText != "" || u.UnsentDraftNotice != nil {
+		t.Fatalf("MANUAL_RECONNECT must clear unsent draft: %+v", u)
+	}
+
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED, Reason: "daemon reason",
+	})
+	b = dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_CLOSED, Reason: "generic close",
+	})
+	if u2 := findTermUiUpdated(b).GetUi(); u2 != nil && u2.DetailsText.GetLiteral() != "daemon reason" {
 		t.Fatalf("subsequent close must not overwrite daemon reason: %+v", u2)
 	}
 
-	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpDrafts}))
-	if u == nil || uiText(u, 7).GetLiteral() != "" || uiText(u, 6).GetKey() != "" {
-		t.Fatalf("expected draft cleared, got %+v", u)
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_DRAFTS, UnsentDrafts: [][]byte{[]byte("again")},
+	})
+	u = findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_DRAFTS,
+	})).GetUi()
+	if u == nil || u.UnsentDraftText != "" || u.UnsentDraftNotice != nil {
+		t.Fatalf("expected draft cleared on empty DRAFTS op, got %+v", u)
 	}
 }
 
@@ -273,9 +308,11 @@ func TestTerminalUiToolbarFollowsHistoryPhase(t *testing.T) {
 	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
 	const tid = "term-hist"
 
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: termOpAttach, UiStr: "s-1"})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
 	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_LIVE, Opened: true})
-	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiArg: packOp(termOpSnapshotDims, 80, 24)})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_SNAPSHOT_DIMS, Cols: 80, Rows: 24,
+	})
 
 	b := c.Dispatch(&corev1.Event{
 		RandomIds: []string{"req-1"},
@@ -283,7 +320,7 @@ func TestTerminalUiToolbarFollowsHistoryPhase(t *testing.T) {
 			TerminalHistory: &corev1.TerminalHistoryEvent{TerminalId: tid, Kind: corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_OPEN},
 		}}},
 	})
-	if u := findTermUiUpdated(b); u != nil && uiText(u, 0).GetKey() == text.KeyTerminalReadonly {
+	if u := findTermUiUpdated(b).GetUi(); u != nil && u.ToolbarText.GetKey() == text.KeyTerminalReadonly {
 		t.Fatalf("opening history must not switch toolbar to readonly yet: %+v", u)
 	}
 
@@ -297,8 +334,8 @@ func TestTerminalUiToolbarFollowsHistoryPhase(t *testing.T) {
 			},
 		}}},
 	})
-	u := findTermUiUpdated(b)
-	if u == nil || uiText(u, 0).GetKey() != text.KeyTerminalReadonly || uiText(u, 1).GetKey() != "" {
+	u := findTermUiUpdated(b).GetUi()
+	if u == nil || u.ToolbarText.GetKey() != text.KeyTerminalReadonly || u.FitButtonLabel != nil {
 		t.Fatalf("expected readonly toolbar and hidden fit button when history open, got %+v", u)
 	}
 
@@ -307,8 +344,70 @@ func TestTerminalUiToolbarFollowsHistoryPhase(t *testing.T) {
 			TerminalHistory: &corev1.TerminalHistoryEvent{TerminalId: tid, Kind: corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_CLOSE},
 		}}},
 	})
-	u = findTermUiUpdated(b)
-	if u == nil || uiText(u, 0).GetKey() != text.KeyTerminalComputerDimensions || uiText(u, 1).GetKey() == "" {
+	u = findTermUiUpdated(b).GetUi()
+	if u == nil || u.ToolbarText.GetKey() != text.KeyTerminalComputerDimensions || u.FitButtonLabel == nil {
 		t.Fatalf("expected live toolbar restored on history close, got %+v", u)
+	}
+}
+
+func TestTerminalUiDisposedClearsDraftWhileHistoryOpen(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	const tid = "term-dispose"
+
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1"})
+	// Keep history machine non-idle so stream DISPOSED does not delete the map entry.
+	c.Dispatch(&corev1.Event{
+		RandomIds: []string{"req-disp-1"},
+		Domain: &corev1.Event_Transport{Transport: &corev1.TransportEvent{Event: &corev1.TransportEvent_TerminalHistory{
+			TerminalHistory: &corev1.TerminalHistoryEvent{TerminalId: tid, Kind: corev1.TerminalHistoryEventKind_TERMINAL_HISTORY_EVENT_KIND_OPEN},
+		}}},
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_DRAFTS, UnsentDrafts: [][]byte{[]byte("secret draft")},
+	})
+	dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, Kind: corev1.TerminalStreamEventKind_TERMINAL_STREAM_EVENT_KIND_DISPOSED,
+	})
+	u := findTermUiUpdated(dispatchTermUi(c, &corev1.TerminalStreamEvent{
+		TerminalId: tid, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+	})).GetUi()
+	if u == nil || u.UnsentDraftText != "" || u.UnsentDraftNotice != nil {
+		t.Fatalf("DISPOSED must clear DraftText even when history entry remains: %+v", u)
+	}
+}
+
+func TestTerminalUiRefreshEmitsDeterministicOrder(t *testing.T) {
+	c := New()
+	defer c.Close()
+	seedTermSession(c, "s-1", true, v1.SessionStatus_SESSION_STATUS_RUNNING)
+	ids := []string{"t-f", "t-a", "t-d", "t-b", "t-e", "t-c"}
+	want := []string{"t-a", "t-b", "t-c", "t-d", "t-e", "t-f"}
+	for _, id := range ids {
+		dispatchTermUi(c, &corev1.TerminalStreamEvent{
+			TerminalId: id, UiOp: corev1.TerminalUiOp_TERMINAL_UI_OP_ATTACH, SessionId: "s-1",
+		})
+	}
+	for iter := range 10 {
+		status := v1.SessionStatus_SESSION_STATUS_EXITED
+		if iter%2 == 1 {
+			status = v1.SessionStatus_SESSION_STATUS_RUNNING
+		}
+		b := seedTermSession(c, "s-1", true, status)
+		var got []string
+		for _, ef := range b.GetEffects() {
+			if u := ef.GetTransport().GetTerminalHistoryUpdated(); u != nil && u.GetUi() != nil {
+				got = append(got, u.TerminalId)
+			}
+		}
+		if len(got) != len(want) {
+			t.Fatalf("iter %d: got %v, want %v", iter, got, want)
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("iter %d: non-deterministic order got %v, want %v", iter, got, want)
+			}
+		}
 	}
 }

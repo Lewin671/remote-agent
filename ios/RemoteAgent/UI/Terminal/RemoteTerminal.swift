@@ -13,19 +13,8 @@ import RAProto
 import UIKit
 import UniformTypeIdentifiers
 
-enum TermUiPhase: UInt32, Equatable { case connecting = 0, live = 1, confirm = 2, closed = 3 }
-
-enum TermUiOp {
-    static let attach: UInt32 = 1, connecting: UInt32 = 2, recovering: UInt32 = 18
-    static let confirmInput: UInt32 = 3, confirmRestart: UInt32 = 19, paused: UInt32 = 4
-    static let snapshotDims: UInt32 = 5, fit: UInt32 = 6, drafts: UInt32 = 7, toggleDetails: UInt32 = 8
-    static func pack(_ op: UInt32, _ cols: Int, _ rows: Int) -> UInt32 {
-        (UInt32(cols & 0xfff) << 16) | (UInt32(rows & 0xfff) << 4) | (op & 0xf)
-    }
-}
-
 struct TerminalUiState: Equatable, CustomStringConvertible {
-    var hasUi = false, phase = TermUiPhase.connecting, online = false, waiting = false
+    var hasUi = false, phase = PBCoreTerminalUiPhase.connecting, online = false, waiting = false
     var fitted = false, resizedElsewhere = false, cardActionEnabled = false, detailsOpen = false
     var toolbarText: PBCoreText? = nil, fitButtonLabel: PBCoreText? = nil
     var cardTitle: PBCoreText? = nil, cardBody: PBCoreText? = nil
@@ -54,17 +43,25 @@ struct TerminalHistoryState: Equatable {
         phase = upd.phase; status = upd.status
         statusText = upd.hasStatusText ? upd.statusText : nil
         canRetry = upd.canRetry; canLoadEarlier = upd.canLoadEarlier
-        let f = upd.uiFlags
-        guard (f & 4) != 0 else { return }
-        let t = upd.uiTexts
-        func slot(_ i: Int) -> PBCoreText? { i < t.count && (!t[i].key.isEmpty || !t[i].literal.isEmpty) ? t[i] : nil }
+        guard upd.hasUi else { return }
+        let u = upd.ui
         ui = TerminalUiState(
-            hasUi: true, phase: TermUiPhase(rawValue: f & 3) ?? .connecting,
-            online: (f & 8) != 0, waiting: (f & 16) != 0, fitted: (f & 32) != 0,
-            resizedElsewhere: (f & 128) != 0, cardActionEnabled: (f & 256) != 0, detailsOpen: (f & 512) != 0,
-            toolbarText: slot(0), fitButtonLabel: slot(1), cardTitle: slot(2), cardBody: slot(3),
-            detailsText: slot(4), detailsToggleLabel: slot(5), unsentDraftNotice: slot(6),
-            unsentDraftText: t.count > 7 ? t[7].literal : ""
+            hasUi: true,
+            phase: u.phase,
+            online: u.online,
+            waiting: u.waiting,
+            fitted: u.fitted,
+            resizedElsewhere: u.resizedElsewhere,
+            cardActionEnabled: u.cardActionEnabled,
+            detailsOpen: u.detailsOpen,
+            toolbarText: u.hasToolbarText ? u.toolbarText : nil,
+            fitButtonLabel: u.hasFitButtonLabel ? u.fitButtonLabel : nil,
+            cardTitle: u.hasCardTitle ? u.cardTitle : nil,
+            cardBody: u.hasCardBody ? u.cardBody : nil,
+            detailsText: u.hasDetailsText ? u.detailsText : nil,
+            detailsToggleLabel: u.hasDetailsToggleLabel ? u.detailsToggleLabel : nil,
+            unsentDraftNotice: u.hasUnsentDraftNotice ? u.unsentDraftNotice : nil,
+            unsentDraftText: u.unsentDraftText
         )
     }
 }
@@ -79,7 +76,7 @@ final class RemoteTerminal {
         var foreground: @MainActor () -> Bool = { true }
         var hold: @MainActor (TermConn) -> UUID
         var release: @MainActor (UUID) -> Void
-        var reportStream: @MainActor (String, PBCoreTerminalStreamEventKind, Bool, UInt32, String, [Data]) -> Void = { _, _, _, _, _, _ in }
+        var reportStream: @MainActor (PBCoreTerminalStreamEvent) -> Void = { _ in }
         var subscribeReopen: @MainActor (String, @escaping @MainActor @Sendable () -> Void) -> () -> Void = { _, _ in {} }
         var sendHistory: @MainActor (String, PBCoreTerminalHistoryEventKind, Data?) -> Void = { _, _, _ in }
         var subscribeHistory: @MainActor (
@@ -103,8 +100,18 @@ final class RemoteTerminal {
 
     private var isLive: Bool { conn != nil && pictured && !recovering && !confirming && liveNotified }
 
-    private func sendUi(_ op: UInt32, str: String = "", drafts: [Data] = []) {
-        link?.reportStream(terminalId, .unspecified, false, op, str, drafts)
+    private func sendStream(_ configure: (inout PBCoreTerminalStreamEvent) -> Void) {
+        var ev = PBCoreTerminalStreamEvent()
+        ev.terminalID = terminalId
+        configure(&ev)
+        link?.reportStream(ev)
+    }
+
+    private func sendUi(_ op: PBCoreTerminalUiOp, _ configure: (inout PBCoreTerminalStreamEvent) -> Void = { _ in }) {
+        sendStream {
+            $0.uiOp = op
+            configure(&$0)
+        }
     }
 
     func readUp(_ distance: CGFloat) {
@@ -214,11 +221,11 @@ final class RemoteTerminal {
                     self.hasNewOutput = false
                 }
             })
-        sendUi(TermUiOp.attach, str: sessionId)
+        sendUi(.attach) { $0.sessionID = sessionId }
     }
 
     func connectIfNeeded() {
-        guard !confirming, ui.phase != .confirm else { return }
+        guard !confirming, ui.phase != .confirmRebuild else { return }
         guard conn == nil && job == nil && (!active || ui.phase != .closed) else { return }
         active = true
         openAttempt()
@@ -226,7 +233,7 @@ final class RemoteTerminal {
 
     func receiveUnsentInputDrafts(_ drafts: [Data]) {
         guard drafts.contains(where: { !$0.isEmpty }) else { return }
-        sendUi(TermUiOp.drafts, drafts: drafts)
+        sendUi(.drafts) { $0.unsentDrafts = drafts }
     }
 
     @discardableResult
@@ -238,16 +245,16 @@ final class RemoteTerminal {
     }
 
     func dismissUnsentDraft() {
-        sendUi(TermUiOp.drafts)
+        sendUi(.drafts)
     }
 
     func toggleDetails() {
-        sendUi(TermUiOp.toggleDetails)
+        sendUi(.toggleDetails)
     }
 
     func connect() {
         active = true
-        link?.reportStream(terminalId, .manualReconnect, false, 0, "", [])
+        sendStream { $0.kind = .manualReconnect }
         openAttempt()
     }
 
@@ -260,7 +267,7 @@ final class RemoteTerminal {
         }
         if ui.hasUi && !ui.online {
             if ui.waiting {
-                sendUi(TermUiOp.connecting)
+                sendUi(.connecting)
             } else {
                 active = false
                 closeDisconnected()
@@ -279,7 +286,7 @@ final class RemoteTerminal {
         confirming = false
         liveNotified = false
         autoFit = !released
-        sendUi(TermUiOp.connecting)
+        sendUi(.connecting)
         let schedule = self.scheduleMain
         let listener = Listener(
             queue: queue,
@@ -299,7 +306,7 @@ final class RemoteTerminal {
                     if let self, gen == self.generation, self.ui.phase != .closed {
                         self.recovering = false
                         self.confirming = true
-                        self.sendUi(kind == .restart ? TermUiOp.confirmRestart : TermUiOp.confirmInput)
+                        self.sendUi(kind == .restart ? .confirmRestart : .confirmInput)
                     }
                 }
             },
@@ -318,7 +325,7 @@ final class RemoteTerminal {
                     if !self.ui.online && !self.ui.waiting {
                         self.closeDisconnected()
                     } else if self.ui.phase == .live || self.liveNotified {
-                        self.sendUi(TermUiOp.recovering)
+                        self.sendUi(.recovering)
                     }
                 }
             },
@@ -352,7 +359,10 @@ final class RemoteTerminal {
             } catch {
                 guard let self, gen == self.generation else { return }
                 self.job = nil
-                link.reportStream(self.terminalId, .closed, false, 0, errorText(error), [])
+                self.sendStream {
+                    $0.kind = .closed
+                    $0.reason = errorText(error)
+                }
             }
         }
     }
@@ -371,7 +381,7 @@ final class RemoteTerminal {
             if history.reading { hasNewOutput = true }
             host.snapshot(cols: cols, rows: rows, data: data)
             size = TerminalSize(cols, rows)
-            sendUi(TermUiOp.pack(TermUiOp.snapshotDims, cols, rows))
+            sendUi(.snapshotDims) { $0.cols = Int32(cols); $0.rows = Int32(rows) }
             pictured = true
             goLive()
         case .output(let data):
@@ -383,16 +393,26 @@ final class RemoteTerminal {
             if ui.phase == .closed { return }
             let opened = conn != nil || liveNotified
             liveNotified = false
-            let arg: UInt32 = reason.isEmpty ? 1 : 0
-            let str = reason.isEmpty ? "terminal.android_closed" : reason
+            let isKey = reason.isEmpty
+            let str = isKey ? "terminal.android_closed" : reason
             if opened && ui.online {
                 let gen = generation
                 scheduleMain(0) { [weak self] in
                     guard let self, gen == self.generation else { return }
-                    self.link?.reportStream(self.terminalId, .closed, true, arg, str, [])
+                    self.sendStream {
+                        $0.kind = .closed
+                        $0.opened = true
+                        $0.reason = str
+                        $0.reasonIsKey = isKey
+                    }
                 }
             } else {
-                link?.reportStream(terminalId, .closed, opened, arg, str, [])
+                sendStream {
+                    $0.kind = .closed
+                    $0.opened = opened
+                    $0.reason = str
+                    $0.reasonIsKey = isKey
+                }
             }
         }
     }
@@ -401,13 +421,13 @@ final class RemoteTerminal {
         guard pictured, conn != nil, !recovering, !confirming else { return }
         if !liveNotified {
             liveNotified = true
-            link?.reportStream(terminalId, .live, true, 0, "", [])
+            sendStream { $0.kind = .live; $0.opened = true }
         }
         fitOnOpen()
     }
 
     private func closeDisconnected(reason: String = "errors.terminal_connection_dropped", isKey: Bool = true) {
-        guard !confirming, ui.phase != .confirm else { return }
+        guard !confirming, ui.phase != .confirmRebuild else { return }
         if ui.phase == .closed && conn == nil && job == nil { return }
         let wasOpened = conn != nil || liveNotified
         recovering = false
@@ -418,7 +438,12 @@ final class RemoteTerminal {
         job = nil
         link?.sendHistory(terminalId, .disconnected, nil)
         drop()
-        link?.reportStream(terminalId, .closed, wasOpened, isKey ? 1 : 0, reason, [])
+        sendStream {
+            $0.kind = .closed
+            $0.opened = wasOpened
+            $0.reason = reason
+            $0.reasonIsKey = isKey
+        }
     }
 
     func send(_ data: Data) {
@@ -435,7 +460,7 @@ final class RemoteTerminal {
         guard isLive, let conn else { return }
         if ui.fitted {
             conn.sendResize(cols: 0, rows: 0, fit: false)
-            sendUi(TermUiOp.fit)
+            sendUi(.fit)
             released = true
         } else {
             released = false
@@ -462,7 +487,7 @@ final class RemoteTerminal {
         guard isLive, let conn else { return false }
         if fitSize.cols < 20 || fitSize.rows < 5 { return false }
         conn.sendResize(cols: Int32(fitSize.cols), rows: Int32(fitSize.rows), fit: true)
-        sendUi(TermUiOp.pack(TermUiOp.fit, fitSize.cols, fitSize.rows))
+        sendUi(.fit) { $0.cols = Int32(fitSize.cols); $0.rows = Int32(fitSize.rows) }
         return true
     }
 
@@ -498,7 +523,7 @@ final class RemoteTerminal {
     func close() {
         stopTransport()
         link?.sendHistory(terminalId, .disconnected, nil)
-        sendUi(TermUiOp.paused)
+        sendUi(.paused)
     }
 
     /// Leaving the terminal pane permanently: disposes Core terminal state and cancels listeners.
@@ -509,7 +534,7 @@ final class RemoteTerminal {
         reopenCancel?(); reopenCancel = nil
         historyCancel?(); historyCancel = nil
         link?.sendHistory(terminalId, .disposed, nil)
-        link?.reportStream(terminalId, .disposed, false, 0, "", [])
+        sendStream { $0.kind = .disposed }
         history = TerminalHistoryState()
     }
 
@@ -524,13 +549,13 @@ final class RemoteTerminal {
     func show(cols: Int, rows: Int, data: Data, fitted: Bool = true) {
         host.snapshot(cols: cols, rows: rows, data: data)
         size = TerminalSize(cols, rows)
-        sendUi(TermUiOp.pack(TermUiOp.snapshotDims, cols, rows))
-        if fitted { sendUi(TermUiOp.pack(TermUiOp.fit, cols, rows)) }
-        link?.reportStream(terminalId, .live, true, 0, "", [])
+        sendUi(.snapshotDims) { $0.cols = Int32(cols); $0.rows = Int32(rows) }
+        if fitted { sendUi(.fit) { $0.cols = Int32(cols); $0.rows = Int32(rows) } }
+        sendStream { $0.kind = .live; $0.opened = true }
     }
 
-    func showConnecting() { sendUi(TermUiOp.connecting) }
-    func showClosed(_ reason: String) { link?.reportStream(terminalId, .closed, false, 0, reason, []) }
+    func showConnecting() { sendUi(.connecting) }
+    func showClosed(_ reason: String) { sendStream { $0.kind = .closed; $0.reason = reason } }
     func showUnsentDraft(_ drafts: [Data]) { receiveUnsentInputDrafts(drafts) }
 
     func showHistory(_ lines: [String]) {

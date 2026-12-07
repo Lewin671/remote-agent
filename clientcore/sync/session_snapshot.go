@@ -7,22 +7,26 @@ import (
 	v1 "github.com/Lewin671/remote-agent/gen/remoteagent/v1"
 )
 
-// TerminalReach returns bitmask for sessionID: bit 0=ready, 1=waiting, 2=exited, 3=valid.
-func (e *Engine) TerminalReach(sessionID string) uint8 {
-	ready, exited := e.w.World.Connection == lists.ConnConnected, false
+// TerminalReachability describes a session's terminal connection reachability and lifecycle state.
+type TerminalReachability struct {
+	Ready   bool
+	Waiting bool
+	Exited  bool
+}
+
+// TerminalReach returns the current terminal reachability and session exit state for sessionID.
+func (e *Engine) TerminalReach(sessionID string) TerminalReachability {
+	ready := e.w.World.Connection == lists.ConnConnected
+	exited := false
 	if s := e.sessions[sessionID]; s != nil {
-		ready, exited = e.machineTerminalReady(s.MachineID), lists.Exited(&s.Session)
+		ready = e.machineTerminalReady(s.MachineID)
+		exited = lists.Exited(&s.Session)
 	}
-	r := uint8(8)
-	if ready {
-		r |= 1
-	} else if e.coldStartGraceActive() || e.displayGraceActive() {
-		r |= 2
+	return TerminalReachability{
+		Ready:   ready,
+		Waiting: !ready && (e.coldStartGraceActive() || e.displayGraceActive()),
+		Exited:  exited,
 	}
-	if exited {
-		r |= 4
-	}
-	return r
 }
 
 // SessionSnapshot gathers the current sync state and zero-copy shown events for sessionID.
@@ -38,8 +42,8 @@ func (e *Engine) SessionSnapshot(sessionID string) world.SessionSnapshot {
 		Conn:                e.w.World.Connection,
 		Unlinked:            e.worldUnlinked(),
 		ReachabilityUnknown: reachUnknown,
-		TerminalReady:       termReach&1 != 0,
-		TerminalWaiting:     termReach&2 != 0,
+		TerminalReady:       termReach.Ready,
+		TerminalWaiting:     termReach.Waiting,
 		DisconnectedAtMs:    e.w.DisconnectedAtMs,
 		ProtocolVersion:     PeerVersion,
 		DeviceNames:         makeDeviceNameMap(e.devices),

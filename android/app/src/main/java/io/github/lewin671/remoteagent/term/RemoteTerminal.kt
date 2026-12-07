@@ -17,6 +17,8 @@ import io.github.lewin671.remoteagent.core.TermListener
 import io.github.lewin671.remoteagent.core.proto.TerminalDeliveredFrame
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryEventKind
 import io.github.lewin671.remoteagent.core.proto.TerminalStreamEventKind
+import io.github.lewin671.remoteagent.core.proto.TerminalUiOp
+import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
 import io.github.lewin671.remoteagent.ui.displayError
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -49,14 +51,22 @@ class RemoteTerminal(
     @Volatile private var active = false
     @Volatile private var liveNotified = false
 
-    private fun sendUi(op: Int, str: String = "", drafts: List<ByteArray> = emptyList()) {
+    private fun sendUi(
+        op: TerminalUiOp,
+        sessionId: String = "",
+        cols: Int = 0,
+        rows: Int = 0,
+        drafts: List<ByteArray> = emptyList(),
+    ) {
         remote.coreHost.sendTerminalStream(
             terminalId,
             TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_UNSPECIFIED,
             false,
-            uiArg = op,
-            uiStr = str,
-            uiDrafts = drafts,
+            uiOp = op,
+            sessionId = sessionId,
+            cols = cols,
+            rows = rows,
+            unsentDrafts = drafts,
         )
     }
 
@@ -67,7 +77,7 @@ class RemoteTerminal(
         unsubHistoryUpd = remote.coreHost.onTerminalHistoryUpdated(terminalId) { upd ->
             _history.value = _history.value.applyUpdate(upd)
         }
-        sendUi(TERM_UI_OP_ATTACH, str = sessionId)
+        sendUi(TerminalUiOp.TERMINAL_UI_OP_ATTACH, sessionId = sessionId)
     }
 
     private val isLive: Boolean get() = conn != null && pictured && !recovering && !confirming && liveNotified
@@ -96,12 +106,12 @@ class RemoteTerminal(
     }
 
     internal fun receiveUnsentInputDrafts(drafts: List<ByteArray>) {
-        if (drafts.any { it.isNotEmpty() }) sendUi(TERM_UI_OP_DRAFTS, drafts = drafts)
+        if (drafts.any { it.isNotEmpty() }) sendUi(TerminalUiOp.TERMINAL_UI_OP_DRAFTS, drafts = drafts)
     }
 
-    fun dismissUnsentDraft() = sendUi(TERM_UI_OP_DRAFTS)
+    fun dismissUnsentDraft() = sendUi(TerminalUiOp.TERMINAL_UI_OP_DRAFTS)
 
-    fun toggleDetails() = sendUi(TERM_UI_OP_TOGGLE_DETAILS)
+    fun toggleDetails() = sendUi(TerminalUiOp.TERMINAL_UI_OP_TOGGLE_DETAILS)
 
     /** The tmux window's size, from the latest snapshot. */
     private val _size = MutableStateFlow(0 to 0)
@@ -132,9 +142,9 @@ class RemoteTerminal(
     })
 
     fun connectIfNeeded() {
-        if (confirming || ui.phase == TermUiPhase.CONFIRM) return
+        if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
         if (conn != null || job?.isActive == true) return
-        if (!active || ui.phase != TermUiPhase.CLOSED) {
+        if (!active || ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
             connect()
         }
     }
@@ -162,16 +172,16 @@ class RemoteTerminal(
                 terminalId,
                 TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED,
                 wasOpened,
-                uiArg = if (isKey) 1 else 0,
-                uiStr = reason,
+                reason = reason,
+                reasonIsKey = isKey,
             )
         } else if (reason.isNotEmpty()) {
             remote.coreHost.sendTerminalStream(
                 terminalId,
                 TerminalStreamEventKind.TERMINAL_STREAM_EVENT_KIND_CLOSED,
                 false,
-                uiArg = if (isKey) 1 else 0,
-                uiStr = reason,
+                reason = reason,
+                reasonIsKey = isKey,
             )
         }
     }
@@ -181,7 +191,7 @@ class RemoteTerminal(
         val reach = ui
         if (reach.hasUi && !reach.online) {
             if (reach.waiting) {
-                sendUi(TERM_UI_OP_CONNECTING)
+                sendUi(TerminalUiOp.TERMINAL_UI_OP_CONNECTING)
             } else {
                 closeDisconnected()
             }
@@ -216,7 +226,7 @@ class RemoteTerminal(
                 else -> {}
             }
         }
-        sendUi(TERM_UI_OP_CONNECTING)
+        sendUi(TerminalUiOp.TERMINAL_UI_OP_CONNECTING)
         pictured = false
         recovering = false
         autoFit = !released
@@ -231,10 +241,13 @@ class RemoteTerminal(
 
                     override fun onConfirmRebuild(kind: TermConfirmKind) {
                         main.post {
-                            if (gen == generation && ui.phase != TermUiPhase.CLOSED) {
+                            if (gen == generation && ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
                                 recovering = false
                                 confirming = true
-                                sendUi(if (kind == TermConfirmKind.RESTART) TERM_UI_OP_CONFIRM_RESTART else TERM_UI_OP_CONFIRM_INPUT)
+                                sendUi(
+                                    if (kind == TermConfirmKind.RESTART) TerminalUiOp.TERMINAL_UI_OP_CONFIRM_RESTART
+                                    else TerminalUiOp.TERMINAL_UI_OP_CONFIRM_INPUT,
+                                )
                             }
                         }
                     }
@@ -294,7 +307,7 @@ class RemoteTerminal(
                 val s = f.snapshot
                 session.snapshot(s.cols, s.rows, s.data.toByteArray())
                 _size.value = s.cols to s.rows
-                sendUi(packTermUiDims(TERM_UI_OP_SNAPSHOT_DIMS, s.cols, s.rows))
+                sendUi(TerminalUiOp.TERMINAL_UI_OP_SNAPSHOT_DIMS, cols = s.cols, rows = s.rows)
                 pictured = true
                 goLive()
             }
@@ -302,7 +315,7 @@ class RemoteTerminal(
             TerminalDeliveredFrame.KindCase.CLOSED -> {
                 recovering = false
                 remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
-                if (ui.phase != TermUiPhase.CLOSED) {
+                if (ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED) {
                     val opened = conn != null
                     val reason = f.closed.ifEmpty { "terminal.android_closed" }
                     val isKey = f.closed.isEmpty()
@@ -330,7 +343,7 @@ class RemoteTerminal(
         val c = conn ?: return
         if (ui.fitted) {
             c.sendResize(0, 0, false)
-            sendUi(TERM_UI_OP_FIT)
+            sendUi(TerminalUiOp.TERMINAL_UI_OP_FIT)
             released = true
         } else {
             released = false
@@ -339,8 +352,8 @@ class RemoteTerminal(
     }
 
     private fun closeDisconnected(reason: String = "errors.terminal_connection_dropped", isKey: Boolean = true) {
-        if (confirming || ui.phase == TermUiPhase.CONFIRM) return
-        if (ui.phase == TermUiPhase.CLOSED && conn == null && job?.isActive != true) return
+        if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
+        if (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED && conn == null && job?.isActive != true) return
         val wasOpened = conn != null || liveNotified
         recovering = false
         liveNotified = false
@@ -356,12 +369,12 @@ class RemoteTerminal(
     }
 
     internal fun handleRecovering() {
-        if (confirming || ui.phase == TermUiPhase.CLOSED || ui.phase == TermUiPhase.CONFIRM) return
+        if (confirming || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED || ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD) return
         recovering = true
         if (!ui.online && !ui.waiting) {
             closeDisconnected()
-        } else if (ui.phase == TermUiPhase.LIVE || liveNotified) {
-            sendUi(TERM_UI_OP_RECOVERING)
+        } else if (ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_LIVE || liveNotified) {
+            sendUi(TerminalUiOp.TERMINAL_UI_OP_RECOVERING)
         }
     }
 
@@ -398,7 +411,7 @@ class RemoteTerminal(
         val (cols, rows) = fitSize
         if (cols < 20 || rows < 5) return false
         c.sendResize(cols, rows, true)
-        sendUi(packTermUiDims(TERM_UI_OP_FIT, cols, rows))
+        sendUi(TerminalUiOp.TERMINAL_UI_OP_FIT, cols = cols, rows = rows)
         return true
     }
 
@@ -434,7 +447,7 @@ class RemoteTerminal(
     }
 
     fun close() {
-        sendUi(TERM_UI_OP_PAUSED)
+        sendUi(TerminalUiOp.TERMINAL_UI_OP_PAUSED)
         remote.coreHost.sendTerminalHistory(terminalId, TerminalHistoryEventKind.TERMINAL_HISTORY_EVENT_KIND_DISCONNECTED)
         stopTransport()
     }

@@ -40,41 +40,72 @@ public interface TerminalStreamEventOrBuilder extends
   boolean getOpened();
 
   /**
-   * <pre>
-   * Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
-   * </pre>
-   *
-   * <code>uint32 ui_arg = 4 [json_name = "uiArg"];</code>
-   * @return The uiArg.
+   * <code>.remoteagent.core.v1.TerminalUiOp ui_op = 4 [json_name = "uiOp"];</code>
+   * @return The enum numeric value on the wire for uiOp.
    */
-  int getUiArg();
+  int getUiOpValue();
+  /**
+   * <code>.remoteagent.core.v1.TerminalUiOp ui_op = 4 [json_name = "uiOp"];</code>
+   * @return The uiOp.
+   */
+  io.github.lewin671.remoteagent.core.proto.TerminalUiOp getUiOp();
 
   /**
-   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
-   * @return The uiStr.
+   * <code>string session_id = 5 [json_name = "sessionId"];</code>
+   * @return The sessionId.
    */
-  java.lang.String getUiStr();
+  java.lang.String getSessionId();
   /**
-   * <code>string ui_str = 5 [json_name = "uiStr"];</code>
-   * @return The bytes for uiStr.
+   * <code>string session_id = 5 [json_name = "sessionId"];</code>
+   * @return The bytes for sessionId.
    */
   com.google.protobuf.ByteString
-      getUiStrBytes();
+      getSessionIdBytes();
 
   /**
-   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
-   * @return A list containing the uiDrafts.
+   * <code>string reason = 6 [json_name = "reason"];</code>
+   * @return The reason.
    */
-  java.util.List<com.google.protobuf.ByteString> getUiDraftsList();
+  java.lang.String getReason();
   /**
-   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
-   * @return The count of uiDrafts.
+   * <code>string reason = 6 [json_name = "reason"];</code>
+   * @return The bytes for reason.
    */
-  int getUiDraftsCount();
+  com.google.protobuf.ByteString
+      getReasonBytes();
+
   /**
-   * <code>repeated bytes ui_drafts = 6 [json_name = "uiDrafts"];</code>
+   * <code>bool reason_is_key = 7 [json_name = "reasonIsKey"];</code>
+   * @return The reasonIsKey.
+   */
+  boolean getReasonIsKey();
+
+  /**
+   * <code>int32 cols = 8 [json_name = "cols"];</code>
+   * @return The cols.
+   */
+  int getCols();
+
+  /**
+   * <code>int32 rows = 9 [json_name = "rows"];</code>
+   * @return The rows.
+   */
+  int getRows();
+
+  /**
+   * <code>repeated bytes unsent_drafts = 10 [json_name = "unsentDrafts"];</code>
+   * @return A list containing the unsentDrafts.
+   */
+  java.util.List<com.google.protobuf.ByteString> getUnsentDraftsList();
+  /**
+   * <code>repeated bytes unsent_drafts = 10 [json_name = "unsentDrafts"];</code>
+   * @return The count of unsentDrafts.
+   */
+  int getUnsentDraftsCount();
+  /**
+   * <code>repeated bytes unsent_drafts = 10 [json_name = "unsentDrafts"];</code>
    * @param index The index of the element to return.
-   * @return The uiDrafts at the given index.
+   * @return The unsentDrafts at the given index.
    */
-  com.google.protobuf.ByteString getUiDrafts(int index);
+  com.google.protobuf.ByteString getUnsentDrafts(int index);
 }

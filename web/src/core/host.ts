@@ -131,7 +131,7 @@ import {
   type TerminalHistorySendRequestEffect, type TerminalHistoryUpdatedEffect,
 } from "../gen/remoteagent/core/v1/terminal_history_pb";
 import {
-  DirectDiagnosticsWatchEventSchema, TerminalStreamEventKind, TerminalStreamEventSchema,
+  DirectDiagnosticsWatchEventSchema, TerminalStreamEventKind, TerminalStreamEventSchema, TerminalUiOp,
 } from "../gen/remoteagent/core/v1/transport_pb";
 import {
   UsageScreenOpenEventSchema, UsageScreenRequestSchema, UsageScreenRetryEventSchema,
@@ -843,7 +843,15 @@ export class CoreHost {
     terminalId: string,
     kind: TerminalStreamEventKind,
     opened: boolean,
-    ui?: { uiArg?: number; uiStr?: string; uiDrafts?: Uint8Array<ArrayBuffer>[] },
+    ui?: {
+      uiOp?: TerminalUiOp;
+      sessionId?: string;
+      reason?: string;
+      reasonIsKey?: boolean;
+      cols?: number;
+      rows?: number;
+      unsentDrafts?: Uint8Array<ArrayBuffer>[];
+    },
   ): void {
     if (terminalId && !this.closed) {
       this.dispatchTransport({

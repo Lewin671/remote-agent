@@ -62,16 +62,19 @@ import {
   TerminalHistoryStatus,
   TerminalRunWidth,
   TerminalSgrColorKind,
+  TerminalUiPhase,
   type TerminalHistoryParsedPage,
   type TerminalHistoryRun,
   type TerminalHistorySendRequestEffect,
   type TerminalHistoryUpdatedEffect,
+  type TerminalUiState,
 } from "../gen/remoteagent/core/v1/terminal_history_pb";
 import {
   DirectPreferenceEntrySchema,
   DirectPreferencesLoadedEventSchema,
   DirectRetryNowActionSchema,
   TerminalStreamEventKind,
+  TerminalUiOp,
   TransportConfigEventSchema,
   type DirectPreferenceEntry,
 } from "../gen/remoteagent/core/v1/transport_pb";
@@ -531,10 +534,13 @@ export {
   TerminalRunWidth,
   TerminalSgrColorKind,
   TerminalStreamEventKind,
+  TerminalUiOp,
+  TerminalUiPhase,
 };
 export type {
   TerminalHistoryParsedPage,
   TerminalHistoryRun,
   TerminalHistorySendRequestEffect,
   TerminalHistoryUpdatedEffect,
+  TerminalUiState,
 };

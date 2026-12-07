@@ -3,6 +3,7 @@ package io.github.lewin671.remoteagent.term
 import io.github.lewin671.remoteagent.ui.uiText
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.TerminalHistoryPhase
+import io.github.lewin671.remoteagent.core.proto.TerminalUiPhase
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -376,16 +377,16 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                 )
                 HistoryPill(newOutput, { leaveReading() }, Modifier.align(Alignment.BottomEnd).padding(12.dp))
             }
-            if (ui.phase != TermUiPhase.LIVE && !history.visible) {
+            if (ui.phase != TerminalUiPhase.TERMINAL_UI_PHASE_LIVE && !history.visible) {
                 Column(
                     Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().glass(p, Radii.R28, dark = true).padding(18.dp),
                 ) {
                     when (ui.phase) {
-                        TermUiPhase.CONNECTING -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        TerminalUiPhase.TERMINAL_UI_PHASE_CONNECTING -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Spinner(CardColors.text2, size = 15.dp)
                             Text(ui.cardBody?.let { uiText(it) } ?: "", style = T.s15, color = CardColors.text2, modifier = Modifier.padding(start = 8.dp))
                         }
-                        TermUiPhase.CONFIRM -> {
+                        TerminalUiPhase.TERMINAL_UI_PHASE_CONFIRM_REBUILD -> {
                             Text(ui.cardTitle?.let { uiText(it) } ?: "", style = T.s17b, color = CardColors.text)
                             Text(
                                 ui.cardBody?.let { uiText(it) } ?: "",
@@ -396,7 +397,7 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                                 CardButton(copy(UiMessages.terminalConfirmRebuildAction()), { term.confirmRebuild() }, Modifier.weight(1f), primary = true, enabled = ui.cardActionEnabled)
                             }
                         }
-                        TermUiPhase.CLOSED -> {
+                        TerminalUiPhase.TERMINAL_UI_PHASE_CLOSED -> {
                             Text(ui.cardTitle?.let { uiText(it) } ?: "", style = T.s17b, color = CardColors.text)
                             Text(
                                 ui.cardBody?.let { uiText(it) } ?: "",
@@ -417,14 +418,14 @@ fun TerminalPane(remote: Remote, sessionId: String, modifier: Modifier = Modifie
                                 if (ui.detailsOpen) ui.detailsText?.let { Text(uiText(it), style = T.mono12, color = CardColors.text2) }
                             }
                         }
-                        TermUiPhase.LIVE -> {}
+                        else -> {}
                     }
                 }
             }
         }
         KeyBar(
             compact = compact,
-            enabled = ui.phase == TermUiPhase.LIVE,
+            enabled = ui.phase == TerminalUiPhase.TERMINAL_UI_PHASE_LIVE,
             onKey = { key ->
                 val seq = keySequence(key, term.session.emulator?.isCursorKeysApplicationMode == true)
                 if (term.history.value.visible) leaveReading { term.sendText(seq) }

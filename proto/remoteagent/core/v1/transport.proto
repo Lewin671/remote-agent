@@ -35,6 +35,20 @@ enum TerminalStreamEventKind {
   TERMINAL_STREAM_EVENT_KIND_DISPOSED = 4;
 }
 
+enum TerminalUiOp {
+  TERMINAL_UI_OP_UNSPECIFIED = 0;
+  TERMINAL_UI_OP_ATTACH = 1;
+  TERMINAL_UI_OP_CONNECTING = 2;
+  TERMINAL_UI_OP_RECOVERING = 3;
+  TERMINAL_UI_OP_CONFIRM_INPUT = 4;
+  TERMINAL_UI_OP_CONFIRM_RESTART = 5;
+  TERMINAL_UI_OP_PAUSED = 6;
+  TERMINAL_UI_OP_SNAPSHOT_DIMS = 7;
+  TERMINAL_UI_OP_FIT = 8;
+  TERMINAL_UI_OP_DRAFTS = 9;
+  TERMINAL_UI_OP_TOGGLE_DETAILS = 10;
+}
+
 message DirectIceCandidate {
   bytes line = 1;
   bytes ufrag = 2;
@@ -159,10 +173,13 @@ message TerminalStreamEvent {
   string terminal_id = 1;
   TerminalStreamEventKind kind = 2;
   bool opened = 3;
-  // Packed UI op (1=attach,2=connecting[+16 rec],3=confirm[+16 restart],4=paused,5=dims,6=fit,7=drafts,8=details) + cols/rows; on CLOSED, 1=i18n key.
-  uint32 ui_arg = 4;
-  string ui_str = 5;
-  repeated bytes ui_drafts = 6;
+  TerminalUiOp ui_op = 4;
+  string session_id = 5;
+  string reason = 6;
+  bool reason_is_key = 7;
+  int32 cols = 8;
+  int32 rows = 9;
+  repeated bytes unsent_drafts = 10;
 }
 
 message DirectPreferencesLoadedEvent {

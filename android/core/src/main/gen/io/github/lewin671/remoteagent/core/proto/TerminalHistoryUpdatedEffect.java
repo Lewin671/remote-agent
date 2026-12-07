@@ -9,9 +9,6 @@ package io.github.lewin671.remoteagent.core.proto;
  * <pre>
  * Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
  * When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
- * ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
- * bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
- * ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
  * </pre>
  *
  * Protobuf type {@code remoteagent.core.v1.TerminalHistoryUpdatedEffect}
@@ -24,7 +21,6 @@ public  final class TerminalHistoryUpdatedEffect extends
     TerminalHistoryUpdatedEffectOrBuilder {
   private TerminalHistoryUpdatedEffect() {
     terminalId_ = "";
-    uiTexts_ = emptyProtobufList();
   }
   private int bitField0_;
   public static final int TERMINAL_ID_FIELD_NUMBER = 1;
@@ -443,127 +439,52 @@ public  final class TerminalHistoryUpdatedEffect extends
     bitField0_ = (bitField0_ & ~0x00000002);
   }
 
-  public static final int UI_FLAGS_FIELD_NUMBER = 12;
-  private int uiFlags_;
+  public static final int UI_FIELD_NUMBER = 12;
+  private io.github.lewin671.remoteagent.core.proto.TerminalUiState ui_;
   /**
-   * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
-   * @return The uiFlags.
+   * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
    */
   @java.lang.Override
-  public int getUiFlags() {
-    return uiFlags_;
+  public boolean hasUi() {
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
-   * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
-   * @param value The uiFlags to set.
-   */
-  private void setUiFlags(int value) {
-    
-    uiFlags_ = value;
-  }
-  /**
-   * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
-   */
-  private void clearUiFlags() {
-
-    uiFlags_ = 0;
-  }
-
-  public static final int UI_TEXTS_FIELD_NUMBER = 13;
-  private com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.Text> uiTexts_;
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
    */
   @java.lang.Override
-  public java.util.List<io.github.lewin671.remoteagent.core.proto.Text> getUiTextsList() {
-    return uiTexts_;
+  public io.github.lewin671.remoteagent.core.proto.TerminalUiState getUi() {
+    return ui_ == null ? io.github.lewin671.remoteagent.core.proto.TerminalUiState.getDefaultInstance() : ui_;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  public java.util.List<? extends io.github.lewin671.remoteagent.core.proto.TextOrBuilder> 
-      getUiTextsOrBuilderList() {
-    return uiTexts_;
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  @java.lang.Override
-  public int getUiTextsCount() {
-    return uiTexts_.size();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  @java.lang.Override
-  public io.github.lewin671.remoteagent.core.proto.Text getUiTexts(int index) {
-    return uiTexts_.get(index);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  public io.github.lewin671.remoteagent.core.proto.TextOrBuilder getUiTextsOrBuilder(
-      int index) {
-    return uiTexts_.get(index);
-  }
-  private void ensureUiTextsIsMutable() {
-    com.google.protobuf.Internal.ProtobufList<io.github.lewin671.remoteagent.core.proto.Text> tmp = uiTexts_;
-    if (!tmp.isModifiable()) {
-      uiTexts_ =
-          com.google.protobuf.GeneratedMessageLite.mutableCopy(tmp);
-     }
-  }
-
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
    */
   @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void setUiTexts(
-      int index, io.github.lewin671.remoteagent.core.proto.Text value) {
+  private void setUi(io.github.lewin671.remoteagent.core.proto.TerminalUiState value) {
     value.getClass();  // minimal bytecode null check
-    ensureUiTextsIsMutable();
-    uiTexts_.set(index, value);
+    ui_ = value;
+    bitField0_ |= 0x00000004;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
    */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addUiTexts(io.github.lewin671.remoteagent.core.proto.Text value) {
+  @java.lang.SuppressWarnings({"ReferenceEquality", "ReturnValueIgnored"})
+  private void mergeUi(io.github.lewin671.remoteagent.core.proto.TerminalUiState value) {
     value.getClass();  // minimal bytecode null check
-    ensureUiTextsIsMutable();
-    uiTexts_.add(value);
+    if (ui_ != null &&
+        ui_ != io.github.lewin671.remoteagent.core.proto.TerminalUiState.getDefaultInstance()) {
+      ui_ =
+        io.github.lewin671.remoteagent.core.proto.TerminalUiState.newBuilder(ui_).mergeFrom(value).buildPartial();
+    } else {
+      ui_ = value;
+    }
+    bitField0_ |= 0x00000004;
   }
   /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+   * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
    */
-  @java.lang.SuppressWarnings("ReturnValueIgnored")
-  private void addUiTexts(
-      int index, io.github.lewin671.remoteagent.core.proto.Text value) {
-    value.getClass();  // minimal bytecode null check
-    ensureUiTextsIsMutable();
-    uiTexts_.add(index, value);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  private void addAllUiTexts(
-      java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.Text> values) {
-    ensureUiTextsIsMutable();
-    com.google.protobuf.AbstractMessageLite.addAll(
-        values, uiTexts_);
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  private void clearUiTexts() {
-    uiTexts_ = emptyProtobufList();
-  }
-  /**
-   * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-   */
-  private void removeUiTexts(int index) {
-    ensureUiTextsIsMutable();
-    uiTexts_.remove(index);
+  private void clearUi() {
+    ui_ = null;
+    bitField0_ = (bitField0_ & ~0x00000004);
   }
 
   public static io.github.lewin671.remoteagent.core.proto.TerminalHistoryUpdatedEffect parseFrom(
@@ -653,9 +574,6 @@ public  final class TerminalHistoryUpdatedEffect extends
    * <pre>
    * Emitted by Core whenever a terminal's history or non-hot-path UI state transitions.
    * When a new non-empty page is accepted, added_page carries its pre-parsed SGR lines once.
-   * ui_flags (valid when bit 2 / HAS_UI is set): bits 0..1 phase (0=CONNECTING,1=LIVE,2=CONFIRM_REBUILD,3=CLOSED),
-   * bit 2 HAS_UI, 3 ONLINE, 4 WAITING, 5 FITTED, 6 FIT_CONFIRMED, 7 RESIZED_ELSEWHERE, 8 CARD_ACTION_ENABLED, 9 DETAILS_OPEN.
-   * ui_texts slots when HAS_UI: [0] toolbar, [1] fit_btn, [2] card_title, [3] card_body, [4] details, [5] details_toggle, [6] draft_notice, [7] draft_text (literal).
    * </pre>
    *
    * Protobuf type {@code remoteagent.core.v1.TerminalHistoryUpdatedEffect}
@@ -1111,132 +1029,49 @@ public  final class TerminalHistoryUpdatedEffect extends
     }
 
     /**
-     * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
-     * @return The uiFlags.
+     * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
      */
     @java.lang.Override
-    public int getUiFlags() {
-      return instance.getUiFlags();
+    public boolean hasUi() {
+      return instance.hasUi();
     }
     /**
-     * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
-     * @param value The uiFlags to set.
-     * @return This builder for chaining.
-     */
-    public Builder setUiFlags(int value) {
-      copyOnWrite();
-      instance.setUiFlags(value);
-      return this;
-    }
-    /**
-     * <code>uint32 ui_flags = 12 [json_name = "uiFlags"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearUiFlags() {
-      copyOnWrite();
-      instance.clearUiFlags();
-      return this;
-    }
-
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+     * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
      */
     @java.lang.Override
-    public java.util.List<io.github.lewin671.remoteagent.core.proto.Text> getUiTextsList() {
-      return java.util.Collections.unmodifiableList(
-          instance.getUiTextsList());
+    public io.github.lewin671.remoteagent.core.proto.TerminalUiState getUi() {
+      return instance.getUi();
     }
     /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+     * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
      */
-    @java.lang.Override
-    public int getUiTextsCount() {
-      return instance.getUiTextsCount();
-    }/**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    @java.lang.Override
-    public io.github.lewin671.remoteagent.core.proto.Text getUiTexts(int index) {
-      return instance.getUiTexts(index);
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder setUiTexts(
-        int index, io.github.lewin671.remoteagent.core.proto.Text value) {
+    public Builder setUi(io.github.lewin671.remoteagent.core.proto.TerminalUiState value) {
       copyOnWrite();
-      instance.setUiTexts(index, value);
+      instance.setUi(value);
+      return this;
+      }
+    /**
+     * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
+     */
+    public Builder setUi(
+        io.github.lewin671.remoteagent.core.proto.TerminalUiState.Builder builderForValue) {
+      copyOnWrite();
+      instance.setUi(builderForValue.build());
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+     * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
      */
-    public Builder setUiTexts(
-        int index, io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
+    public Builder mergeUi(io.github.lewin671.remoteagent.core.proto.TerminalUiState value) {
       copyOnWrite();
-      instance.setUiTexts(index,
-          builderForValue.build());
+      instance.mergeUi(value);
       return this;
     }
     /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
+     * <code>.remoteagent.core.v1.TerminalUiState ui = 12 [json_name = "ui"];</code>
      */
-    public Builder addUiTexts(io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.addUiTexts(value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder addUiTexts(
-        int index, io.github.lewin671.remoteagent.core.proto.Text value) {
-      copyOnWrite();
-      instance.addUiTexts(index, value);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder addUiTexts(
-        io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.addUiTexts(builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder addUiTexts(
-        int index, io.github.lewin671.remoteagent.core.proto.Text.Builder builderForValue) {
-      copyOnWrite();
-      instance.addUiTexts(index,
-          builderForValue.build());
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder addAllUiTexts(
-        java.lang.Iterable<? extends io.github.lewin671.remoteagent.core.proto.Text> values) {
-      copyOnWrite();
-      instance.addAllUiTexts(values);
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder clearUiTexts() {
-      copyOnWrite();
-      instance.clearUiTexts();
-      return this;
-    }
-    /**
-     * <code>repeated .remoteagent.core.v1.Text ui_texts = 13 [json_name = "uiTexts"];</code>
-     */
-    public Builder removeUiTexts(int index) {
-      copyOnWrite();
-      instance.removeUiTexts(index);
+    public Builder clearUi() {  copyOnWrite();
+      instance.clearUi();
       return this;
     }
 
@@ -1268,14 +1103,12 @@ public  final class TerminalHistoryUpdatedEffect extends
             "maxCells_",
             "resetPages_",
             "addedPage_",
-            "uiFlags_",
-            "uiTexts_",
-            io.github.lewin671.remoteagent.core.proto.Text.class,
+            "ui_",
           };
           java.lang.String info =
-              "\u0000\r\u0000\u0001\u0001\r\r\u0000\u0001\u0000\u0001\u0208\u0002\f\u0003\f\u0004" +
+              "\u0000\f\u0000\u0001\u0001\f\f\u0000\u0000\u0000\u0001\u0208\u0002\f\u0003\f\u0004" +
               "\u1009\u0000\u0005\u0007\u0006\u0007\u0007\u0007\b\u0007\t\u0004\n\u0007\u000b\u1009" +
-              "\u0001\f\u000b\r\u001b";
+              "\u0001\f\u1009\u0002";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {
