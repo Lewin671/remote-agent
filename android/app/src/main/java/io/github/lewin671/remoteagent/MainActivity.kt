@@ -263,8 +263,19 @@ class MainActivity : ComponentActivity() {
                         io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_SESSION -> {
                             actions.startedSession(eff.sessionId)
                         }
-                        io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_PROJECT ->
+                        io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_PROJECT -> {
+                            if (eff.machineId.isNotEmpty()) {
+                                io.github.lewin671.remoteagent.ui.CleanupDraft.take(eff.machineId)?.let { prompt ->
+                                    val scope = io.github.lewin671.remoteagent.core.newSessionDraftScope(eff.projectKey)
+                                    remote.openDraft(scope, eff.machineId)
+                                    remote.appendDraftText(scope, eff.machineId, prompt)
+                                }
+                            }
+                            if (nav.currentBackStackEntry?.destination?.route == "newproject") {
+                                nav.popBackStack()
+                            }
                             actions.projectNew(eff.projectKey)
+                        }
                         io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_MACHINE_SETTINGS ->
                             actions.device(eff.machineId)
                         io.github.lewin671.remoteagent.core.proto.NavigateRoute.NAVIGATE_ROUTE_MACHINE_STATUS ->
@@ -333,12 +344,6 @@ class MainActivity : ComponentActivity() {
                 }
                 page("plan/{sid}") { PlanPage(it.arguments?.getString("sid").orEmpty()) }
                 page("newproject") { NewProjectScreen() }
-                page("newproject/{machine}/{path}") {
-                    io.github.lewin671.remoteagent.ui.NewProjectAtScreen(
-                        it.arguments?.getString("machine").orEmpty(),
-                        it.arguments?.getString("path").orEmpty(),
-                    )
-                }
                 page("projects?machine={machine}") {
                     ManageProjectsScreen(it.arguments?.getString("machine").orEmpty())
                 }
@@ -424,7 +429,7 @@ class MainActivity : ComponentActivity() {
                 val route = page?.destination?.route.orEmpty()
                 nav.navigate("session/$sid") {
                     launchSingleTop = true
-                    if (route.startsWith("project/") || route.startsWith("newproject/")) popUpTo(page!!.destination.id) { inclusive = true }
+                    if (route.startsWith("project/")) popUpTo(page!!.destination.id) { inclusive = true }
                 }
             },
             scheduledSession = { sid, seq ->
@@ -465,7 +470,6 @@ class MainActivity : ComponentActivity() {
             client = { go("client/$it") },
             licenses = { go("licenses") },
             phoneStorage = { go("phonestorage") },
-            newProjectAt = { machine, path -> go("newproject/$machine/${routeArg(path)}") },
             sessionTerminal = { sid ->
                 OpenTerminal.requested[sid] = true
                 go("session/$sid", single = true)
@@ -519,7 +523,7 @@ private fun viewer(e: NavBackStackEntry) = e.destination.route?.startsWith("imag
 
 /** Whole-page editors need a transition independent of the changing IME height. */
 private fun rises(e: NavBackStackEntry) = e.destination.route.let {
-    it != null && (it.startsWith("project/") || it.startsWith("newproject/") || it.startsWith("newtask"))
+    it != null && (it.startsWith("project/") || it.startsWith("newtask"))
 }
 
 // Fade through the app background: the two opaque pages never paint their text together.

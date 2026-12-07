@@ -42,7 +42,7 @@ fun HomeOrWide() {
     if (!wideWindow()) return HomeScreen()
     val nav = LocalNav.current
     val p = pal
-    // "s" + a session ID, "n" + a project key, or "p" + machine, newline, folder.
+    // "s" + a session ID, or "n" + a project key.
     var main by rememberSaveable { mutableStateOf<String?>(null) }
     val here = nav.copy(
         session = { main = "s$it" },
@@ -50,7 +50,6 @@ fun HomeOrWide() {
         sessionTerminal = { OpenTerminal.requested[it] = true; main = "s$it" },
         project = { main = "n$it" },
         projectNew = { main = "n$it" },
-        newProjectAt = { machine, path -> main = "p$machine\n$path" },
     )
     Row(Modifier.fillMaxSize().background(p.gbg)) {
         CompositionLocalProvider(LocalNav provides here, LocalSelectedSession provides main?.takeIf { it.startsWith("s") }?.drop(1)) {
@@ -64,7 +63,6 @@ fun HomeOrWide() {
                     when (m?.firstOrNull()) {
                         's' -> SessionScreen(arg)
                         'n' -> AppSafeArea { ProjectScreen(arg, focus = true) }
-                        'p' -> arg.split('\n', limit = 2).let { AppSafeArea { NewProjectAtScreen(it[0], it.getOrElse(1) { "" }) } }
                         else -> Text(uiText(UiMessages.homeAndroidSelectSession()), style = T.s15, color = p.ink2, modifier = Modifier.align(Alignment.Center))
                     }
                 }

@@ -587,9 +587,9 @@ fun PickProjectSheet(listing: ProjectListingView, onClose: () -> Unit, replace: 
                 dirPicker,
                 onBack = { remote.coreHost.closeDirPicker(PICK_PROJECT_PICKER_KEY); browsing = false },
             ) { _, path ->
-                remote.coreHost.addProject(path, PICK_PROJECT_PICKER_KEY)
                 onClose()
-                nav.projectNew(path)
+                if (replace) nav.back()
+                remote.coreHost.addProject(path, PICK_PROJECT_PICKER_KEY)
             }
         }
     }
@@ -703,7 +703,6 @@ fun CoreDirPickerBody(
 @Composable
 fun NewProjectScreen() {
     val remote = LocalRemote.current
-    val nav = LocalNav.current
     val dirPicker by remember(remote) { remote.coreHost.watchDirPicker(NEW_PROJECT_PICKER_KEY) }
         .collectAsState(initial = DirPickerView.getDefaultInstance())
     LaunchedEffect(Unit) { remote.coreHost.openDirPicker(NEW_PROJECT_PICKER_KEY, forNewTask = true) }
@@ -713,31 +712,8 @@ fun NewProjectScreen() {
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp).padding(bottom = 8.dp),
             title = "",
             onBack = null,
-        ) { machine, path ->
+        ) { _, path ->
             remote.coreHost.addProject(path, NEW_PROJECT_PICKER_KEY)
-            nav.newProjectAt(machine, path)
         }
-    }
-}
-
-/**
- * Folder chosen for a new project: opens New Session directly at [path] on [machine].
- */
-@Composable
-fun NewProjectAtScreen(machine: String, path: String) {
-    val remote = LocalRemote.current
-    LaunchedEffect(machine, path) {
-        remote.coreHost.addProject(path)
-        remote.coreHost.openNewSession(path)
-        remote.coreHost.selectNewSessionMachine(machine)
-        val scope = newSessionDraftScope(path)
-        remote.openDraft(scope, machine)
-        CleanupDraft.take(machine)?.let { prompt ->
-            remote.appendDraftText(scope, machine, prompt)
-        }
-    }
-    val view by remote.newSessionView.collectAsState()
-    Column(Modifier.fillMaxSize().background(pal.paper)) {
-        NewSessionBox(view = view, focus = true)
     }
 }
