@@ -21,7 +21,7 @@ import { type Remote } from "../remote";
 import { Alert, Banner, Exp, NavBar, Segmented, Sheet, Switch, useDialogFocus, useEscape, useOverlayExit } from "../ui";
 import { Check, ChevronDown, ChevronRight, Clock, Ellipsis, Info, LoaderCircle, Plus, X } from "../icons";
 import { DirPickerSheet, ProjectItem, ProjectList } from "./Projects";
-import { ScheduleMessageEditor, ScheduleText, ScheduleTextarea } from "./ScheduleText";
+import { ScheduleMessageEditor, ScheduleMutationBanner, ScheduleText, ScheduleTextarea } from "./ScheduleText";
 
 const { t } = l10n;
 const noticeKind = (s: ScheduleFormNoticeSeverity): "" | "err" | "warn" =>
@@ -47,22 +47,6 @@ function ChoiceRow({ label, sub, selected, disabled, danger, end = "check", onCl
 
 function FullAccessAlert({ vm, onCancel, onConfirm }: { vm: ScheduleFormViewModel; onCancel: () => void; onConfirm: () => void }) {
   return <Alert title={renderText(vm.fullAccessConfirmTitle)} text={renderText(vm.fullAccessConfirmBody)} ok={renderText(vm.fullAccessConfirmAction)} danger onCancel={onCancel} onOk={onConfirm} />;
-}
-
-function ScheduleMutationBanner({ mutation, onRetry, onAbandon }: {
-  mutation?: ScheduleMutationView; onRetry?: () => void; onAbandon?: () => void;
-}) {
-  const err = renderText(mutation?.error), notice = renderText(mutation?.notice), hint = mutation?.frozen ? renderText(mutation.frozenHint) : "";
-  const retry = mutation?.canRetry && onRetry ? renderText(mutation.retryLabel) : "";
-  const abandon = mutation?.canAbandon && onAbandon ? renderText(mutation.abandonLabel) : "";
-  if (!err && !notice && !hint && !retry && !abandon) return null;
-  return (
-    <>
-      {err && <Banner kind="err">{err}</Banner>}
-      {notice && <Banner>{notice}</Banner>}
-      {(hint || retry || abandon) && <div className="banner warn"><span>{hint}</span>{retry && <button onClick={onRetry}>{retry}</button>}{abandon && <button onClick={onAbandon}>{abandon}</button>}</div>}
-    </>
-  );
 }
 
 // --- Browser WASM Intl timezone & DST resolution (WASM builds lack tzdata) ---
@@ -362,8 +346,8 @@ export function SchedulesPage({ remote, go, sidebar = false, selected }: { remot
 
 export type TimingUpdatePatch = Omit<Parameters<CoreHost["scheduleFormUpdateTiming"]>[0], "formKey">;
 
-export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, onAbandonMutation, onApplied, onClose }: {
-  draft: ScheduleTimingDraftView; mutation?: ScheduleMutationView; onUpdate: (patch: TimingUpdatePatch) => void;
+export function TimingSheetView({ draft, mutation, editable = true, onUpdate, onRetryMutation, onAbandonMutation, onApplied, onClose }: {
+  draft: ScheduleTimingDraftView; mutation?: ScheduleMutationView; editable?: boolean; onUpdate: (patch: TimingUpdatePatch) => void;
   onRetryMutation?: () => void; onAbandonMutation?: () => void; onApplied?: () => void; onClose: () => void;
 }) {
   const [zoneValid, setZoneValid] = useState(() => isValidZone(draft.zone));
@@ -404,6 +388,7 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
   const kind = draft.kind || ScheduleTimingKind.DAILY;
   const errText = renderText(draft.timingError);
   const busy = !!mutation?.busy;
+  const controlsDisabled = !editable || busy || !!mutation?.frozen;
   const changeZone = (nextZone: string) => {
     const ok = isValidZone(nextZone);
     setZoneValid(ok);
@@ -449,10 +434,10 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
   const afterTurnHint = renderText(draft.afterTurnHint);
   const doneLabel = renderText(draft.doneLabel);
   const kindOptions = [
-    { value: String(ScheduleTimingKind.ONCE), label: t("schedule.once_schedules") },
-    { value: String(ScheduleTimingKind.DAILY), label: t("schedule.daily") },
-    { value: String(ScheduleTimingKind.WEEKLY), label: t("schedule.weekly_on") },
-    { value: String(ScheduleTimingKind.INTERVAL), label: t("schedule.every") },
+    { value: String(ScheduleTimingKind.ONCE), label: t("schedule.once_schedules"), disabled: controlsDisabled },
+    { value: String(ScheduleTimingKind.DAILY), label: t("schedule.daily"), disabled: controlsDisabled },
+    { value: String(ScheduleTimingKind.WEEKLY), label: t("schedule.weekly_on"), disabled: controlsDisabled },
+    { value: String(ScheduleTimingKind.INTERVAL), label: t("schedule.every"), disabled: controlsDisabled },
   ];
   const unitOptions: Array<[ScheduleIntervalUnit, string]> = [
     [ScheduleIntervalUnit.SECONDS, t("schedule.android_seconds")], [ScheduleIntervalUnit.MINUTES, t("schedule.android_minutes")],
@@ -469,7 +454,7 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
       ) : (
         <div className="schedule-inputs">
           {kind === ScheduleTimingKind.ONCE && (
-            <label>{t("schedule.date_and_time")}<input type="datetime-local" value={onceLocal} onChange={(e) => {
+            <label>{t("schedule.date_and_time")}<input type="datetime-local" disabled={controlsDisabled} value={onceLocal} onChange={(e) => {
               const v = e.target.value;
               setOnceLocal(v);
               setAtDirty(true);
@@ -478,12 +463,12 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
             }} /></label>
           )}
           {(kind === ScheduleTimingKind.DAILY || kind === ScheduleTimingKind.WEEKLY) && (
-            <label>{t("schedule.time")}<input type="time" value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
+            <label>{t("schedule.time")}<input type="time" disabled={controlsDisabled} value={draft.time} onChange={(e) => onUpdate({ time: e.target.value })} /></label>
           )}
           {draft.showJitter && draft.jitterOptions.length > 0 && (
             <>
               <label>{renderText(draft.jitterLabel)}
-                <select aria-label={renderText(draft.jitterLabel)} value={String(selectedJitter.minutes)}
+                <select aria-label={renderText(draft.jitterLabel)} disabled={controlsDisabled} value={String(selectedJitter.minutes)}
                   onChange={(e) => onUpdate({ jitterMinutes: BigInt(e.target.value) })}>
                   {draft.jitterOptions.map((o) => <option key={String(o.minutes)} value={String(o.minutes)}>{renderText(o.label)}</option>)}
                 </select>
@@ -492,14 +477,14 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
             </>
           )}
           {kind === ScheduleTimingKind.DAILY && (
-            <label className="check-field">{t("schedule.weekdays_only")}<input type="checkbox" checked={draft.workdays} onChange={(e) => onUpdate({ workdays: e.target.checked })} /></label>
+            <label className="check-field">{t("schedule.weekdays_only")}<input type="checkbox" disabled={controlsDisabled} checked={draft.workdays} onChange={(e) => onUpdate({ workdays: e.target.checked })} /></label>
           )}
           {kind === ScheduleTimingKind.WEEKLY && (
             <div className="weekdays">
               {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                 const pressed = draft.weekdays.includes(d);
                 return (
-                  <button key={d} aria-pressed={pressed} className={pressed ? "on" : ""}
+                  <button key={d} disabled={controlsDisabled} aria-pressed={pressed} className={pressed ? "on" : ""}
                     onClick={() => onUpdate({ replaceWeekdays: true, weekdays: pressed ? draft.weekdays.filter((x) => x !== d) : [...draft.weekdays, d] })}>
                     {weekdayShortLabel(d)}
                   </button>
@@ -509,9 +494,9 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
           )}
           {kind === ScheduleTimingKind.INTERVAL && (
             <>
-              <label>{t("schedule.android_interval")}<input type="number" min="1" step="1" value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
+              <label>{t("schedule.android_interval")}<input type="number" min="1" step="1" disabled={controlsDisabled} value={draft.interval} onChange={(e) => onUpdate({ interval: e.target.value })} /></label>
               <label>{t("schedule.android_unit")}
-                <select aria-label={t("schedule.android_unit")} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
+                <select aria-label={t("schedule.android_unit")} disabled={controlsDisabled} value={String(draft.unit || ScheduleIntervalUnit.HOURS)} onChange={(e) => onUpdate({ unit: Number(e.target.value) as ScheduleIntervalUnit })}>
                   {unitOptions.map(([val, label]) => <option key={val} value={String(val)}>{label}</option>)}
                 </select>
               </label>
@@ -521,18 +506,18 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
           {kind !== ScheduleTimingKind.ONCE && (
             <>
               <label>{t("session.end")}
-                <select aria-label={t("session.end")} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
+                <select aria-label={t("session.end")} disabled={controlsDisabled} value={String(draft.end || ScheduleTimingEnd.NEVER)} onChange={(e) => onUpdate({ end: Number(e.target.value) as ScheduleTimingEnd })}>
                   <option value={String(ScheduleTimingEnd.NEVER)}>{t("schedule.never")}</option>
                   <option value={String(ScheduleTimingEnd.COUNT)}>{t("schedule.after_a_run_count")}</option>
                   <option value={String(ScheduleTimingEnd.DATE)}>{t("schedule.end_date")}</option>
                 </select>
               </label>
               {draft.end === ScheduleTimingEnd.COUNT && (
-                <label>{t("schedule.count")}<input type="number" min="1" value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
+                <label>{t("schedule.count")}<input type="number" min="1" disabled={controlsDisabled} value={draft.count} onChange={(e) => onUpdate({ count: e.target.value })} /></label>
               )}
               {draft.end === ScheduleTimingEnd.DATE && (
                 <label>{t("schedule.end_time")}
-                  <input type="datetime-local" value={untilLocal} onChange={(e) => {
+                  <input type="datetime-local" disabled={controlsDisabled} value={untilLocal} onChange={(e) => {
                     const v = e.target.value;
                     setUntilLocal(v); setUntilDirty(true);
                     const [d = "", tm = "23:59"] = v.split("T");
@@ -544,7 +529,7 @@ export function TimingSheetView({ draft, mutation, onUpdate, onRetryMutation, on
             </>
           )}
           {draft.showTimezone && (
-            <label>{t("schedule.time_zone")}<input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
+            <label>{t("schedule.time_zone")}<input aria-label={t("schedule.time_zone")} aria-invalid={!zoneValid} disabled={controlsDisabled} value={draft.zone} onChange={(e) => changeZone(e.target.value)} placeholder="Asia/Shanghai" /></label>
           )}
         </div>
       )}
@@ -559,7 +544,7 @@ function TimingSheetForm({ host, form, onApplied, onClose }: {
 }) {
   if (!form.timing) return null;
   return (
-    <TimingSheetView draft={form.timing} mutation={form.mutation}
+    <TimingSheetView draft={form.timing} mutation={form.mutation} editable={form.editable}
       onUpdate={(patch) => host.scheduleFormUpdateTiming({ formKey: form.formKey, ...patch })}
       onRetryMutation={() => host.scheduleRetryMutation(form.machineId, form.taskId, form.formKey)}
       onAbandonMutation={() => host.scheduleAbandonMutation(form.machineId, form.taskId, form.formKey)}
@@ -1036,7 +1021,16 @@ export function ScheduleDetail({ remote, machineId, id, go, onBack }: { remote: 
     <>
       <ScheduleDetailView vm={vm} actions={detailActions} />
       {editMode === ScheduleFormMode.EDIT_RENAME && editForm.open && <TaskNameDialog vm={editForm} onSetTitle={(v) => host.scheduleFormSetTitle(editForm.formKey, v)} onSave={() => host.scheduleFormSubmit(editForm.formKey, false)} onClose={closeEdit} />}
-      {editMode === ScheduleFormMode.EDIT_MESSAGE && editForm.open && <ScheduleMessageEditor vm={editForm} onSetMessage={(v) => host.scheduleFormSetMessage(editForm.formKey, v)} onSave={() => host.scheduleFormSubmit(editForm.formKey, false)} onClose={closeEdit} />}
+      {editMode === ScheduleFormMode.EDIT_MESSAGE && editForm.open && (
+        <ScheduleMessageEditor
+          vm={editForm}
+          onSetMessage={(v) => host.scheduleFormSetMessage(editForm.formKey, v)}
+          onSave={() => host.scheduleFormSubmit(editForm.formKey, false)}
+          onRetryMutation={() => host.scheduleRetryMutation(editForm.machineId, editForm.taskId, editForm.formKey)}
+          onAbandonMutation={() => host.scheduleAbandonMutation(editForm.machineId, editForm.taskId, editForm.formKey)}
+          onClose={closeEdit}
+        />
+      )}
       {editMode === ScheduleFormMode.EDIT_TIMING && editForm.open && <TimingSheetForm host={host} form={editForm} onClose={closeEdit} />}
       {(editMode === ScheduleFormMode.EDIT_TARGET || editMode === ScheduleFormMode.EDIT_MODE) && editForm.open && <ScheduleTargetEditorSheet host={host} vm={editForm} onClose={closeEdit} />}
     </>
