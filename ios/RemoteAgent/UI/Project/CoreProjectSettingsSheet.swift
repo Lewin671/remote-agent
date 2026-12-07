@@ -77,6 +77,8 @@ struct CoreProjectSettingsSheet: View {
         SheetHead(L10n.projectsIosSettings(), action: L10n.commonDone(), onAction: onClose)
         if let blocked { Banner(blocked).padding(.bottom, 10) }
         if !vm.settled { Hint(L10n.newSessionReadingPrevious()) }
+        saveErrorBanner(vm: vm)
+        agentSelector(vm: vm, editable: blocked == nil && vm.settled)
         let modelValue = vm.effortLabel.isEmpty
             ? vm.modelLabel.rendered()
             : "\(vm.modelLabel.rendered()) · \(vm.effortLabel)"
@@ -134,6 +136,10 @@ struct CoreProjectSettingsSheet: View {
             onBack: back
         )
         if let blocked { Banner(blocked).padding(.bottom, 10) }
+        saveErrorBanner(vm: vm)
+        if back == nil {
+            agentSelector(vm: vm, editable: blocked == nil && vm.settled)
+        }
         let errText = panel.modelsError.rendered()
         if !errText.isEmpty {
             Banner(
@@ -218,6 +224,49 @@ struct CoreProjectSettingsSheet: View {
                 }
                 .disabled(!panel.panelEnabled || blocked != nil)
             }
+        }
+    }
+
+    @ViewBuilder private func saveErrorBanner(vm: PBCoreNewSessionViewModel) -> some View {
+        if let err = vm.notices.first(where: { $0.kind == .configSaveError }) {
+            let text = err.text.rendered()
+            if !text.isEmpty {
+                let act = err.actionLabel.rendered()
+                Banner(
+                    text,
+                    tone: .warn,
+                    action: act.isEmpty ? nil : act,
+                    onAction: act.isEmpty ? nil : {
+                        context.dispatch { $0.navigation.newSessionRetrySaveConfig.projectKey = vm.projectKey }
+                    }
+                )
+                .padding(.bottom, 10)
+            }
+        }
+    }
+
+    @ViewBuilder private func agentSelector(vm: PBCoreNewSessionViewModel, editable: Bool) -> some View {
+        if vm.availableAgents.count > 1 {
+            Picker(
+                L10n.newSessionCliPickerLabel(),
+                selection: Binding(
+                    get: { vm.config.agent },
+                    set: { next in
+                        guard next != vm.config.agent else { return }
+                        Haptics.selection()
+                        allModels = false
+                        context.dispatch { $0.navigation.newSessionSelectAgent.agent = next }
+                    }
+                )
+            ) {
+                ForEach(vm.availableAgents, id: \.agent.rawValue) { opt in
+                    Text(opt.displayName.isEmpty ? agentName(opt.agent) : opt.displayName)
+                        .tag(opt.agent)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(!editable)
+            .padding(.bottom, 10)
         }
     }
 
