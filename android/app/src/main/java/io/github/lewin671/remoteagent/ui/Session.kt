@@ -281,12 +281,19 @@ private fun SessionTopBar(
     val header = vm.header
     val actions = vm.actions
 
-    var menu by remember { mutableStateOf(false) }
-    var confirmStop by remember { mutableStateOf(false) }
-    var rename by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(0) } // 1 mode, 2 model, 3 project settings
+    var menu by remember(sid) { mutableStateOf(false) }
+    var confirmStop by remember(sid) { mutableStateOf(false) }
+    var rename by remember(sid) { mutableStateOf(false) }
+    var sheet by remember(sid) { mutableStateOf(0) } // 1 mode, 2 model, 3 project settings
 
     val forkSlot = actions.fork
+    var lastForkSucceededSeq by remember(sid) { mutableLongStateOf(forkSlot.succeededSeq) }
+    LaunchedEffect(forkSlot.succeededSeq) {
+        if (forkSlot.succeededSeq > lastForkSucceededSeq) {
+            menu = false
+        }
+        lastForkSucceededSeq = forkSlot.succeededSeq
+    }
     val high = header.hasContext && header.highContextWarning
     val statusStr = uiText(header.statusText)
     val modeStr = if (header.exited || !header.hasApprovalModeLabel()) "" else uiText(header.approvalModeLabel)
@@ -460,10 +467,8 @@ private fun SessionTopBar(
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_CONTEXT -> sheet = 2
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_PROJECT_SETTINGS -> sheet = 3
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_RENAME -> rename = true
-                            SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK -> {
+                            SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK ->
                                 remote.sessionSimpleCommand(sid, SessionSimpleCommandKind.SESSION_SIMPLE_COMMAND_KIND_FORK)
-                                menu = false
-                            }
                             SessionMenuItemKind.SESSION_MENU_ITEM_KIND_ABANDON_FORK -> {
                                 if (forkSlot.slotKey.isNotEmpty()) remote.abandonSessionCommand(sid, forkSlot.slotKey)
                             }

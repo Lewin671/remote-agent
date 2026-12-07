@@ -48,6 +48,7 @@ import io.github.lewin671.remoteagent.core.RemoteState
 import io.github.lewin671.remoteagent.core.proto.HomeFocusPhase
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionCardView
 import io.github.lewin671.remoteagent.core.proto.HomeQuestionOptionView
+import io.github.lewin671.remoteagent.core.proto.SessionActionsView
 import io.github.lewin671.remoteagent.core.proto.SessionApprovalDockView
 import io.github.lewin671.remoteagent.core.proto.SessionCommandState
 import io.github.lewin671.remoteagent.core.proto.SessionCommandStatus
@@ -55,6 +56,8 @@ import io.github.lewin671.remoteagent.core.proto.SessionDockKind
 import io.github.lewin671.remoteagent.core.proto.SessionDockView
 import io.github.lewin671.remoteagent.core.proto.SessionInputNoticeKind
 import io.github.lewin671.remoteagent.core.proto.SessionInputStateItem
+import io.github.lewin671.remoteagent.core.proto.SessionMenuItemKind
+import io.github.lewin671.remoteagent.core.proto.SessionMenuItemView
 import io.github.lewin671.remoteagent.core.proto.SessionTimelineItem
 import io.github.lewin671.remoteagent.core.proto.SessionViewModel
 import io.github.lewin671.remoteagent.core.proto.SessionDirectChipView
@@ -535,5 +538,65 @@ class V63UiInteractionsTest {
         ui.onNodeWithText("放回输入框").assertIsDisplayed().performClick()
         assertEquals(1, terminalClicks)
         assertEquals("nt1", restoredId)
+    }
+
+    @Test
+    fun sessionMenuForkKeepsMenuOpenUntilForkSucceeds() {
+        val baseVm = ScreenGoldenLoader.sessionView("session_approval_flow", "pendingApprovalDock")
+        val forkItem = SessionMenuItemView.newBuilder()
+            .setKind(SessionMenuItemKind.SESSION_MENU_ITEM_KIND_FORK)
+            .setGroup(1)
+            .setLabel(coreLit("分叉会话"))
+            .setEnabled(true)
+            .setKeepMenuOpen(true)
+            .build()
+        val initialVm = baseVm.toBuilder()
+            .setActions(
+                SessionActionsView.newBuilder()
+                    .addMenuItems(forkItem)
+                    .setFork(SessionCommandState.newBuilder().setSucceededSeq(0L)),
+            )
+            .build()
+        val succeededVm = initialVm.toBuilder()
+            .setActions(
+                initialVm.actions.toBuilder()
+                    .setFork(SessionCommandState.newBuilder().setSucceededSeq(1L)),
+            )
+            .build()
+        val state = RemoteState(
+            conn = ConnState.ONLINE,
+            link = Link.ONLINE,
+            loaded = true,
+            synced = true,
+            machines = mapOf("m1" to MachineView("m1", online = true, lastSeenMs = 0L)),
+        )
+        val remote = Remote(Account("http://127.0.0.1:1", "test"), Api.defaultHttp())
+        val nav = Nav({}, {}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {})
+        try {
+            remote.showForTest(state, sessions = mapOf(initialVm.sessionId to initialVm))
+            ui.setContent {
+                RaTheme(ThemeMode.LIGHT) {
+                    CompositionLocalProvider(LocalRemote provides remote, LocalNav provides nav) {
+                        Box(Modifier.fillMaxSize()) {
+                            SessionScreen(initialVm.sessionId)
+                        }
+                    }
+                }
+            }
+            ui.waitForIdle()
+            ui.onNodeWithContentDescription("更多").assertIsDisplayed().performClick()
+            ui.waitForIdle()
+            ui.onNodeWithText("分叉会话").assertIsDisplayed().performClick()
+            ui.waitForIdle()
+            // keepMenuOpen=true must keep the menu sheet open to show in-flight/error state.
+            ui.onNodeWithText("分叉会话").assertIsDisplayed()
+
+            // Advancing fork.succeededSeq closes the menu sheet.
+            ui.runOnIdle { remote.showForTest(state, sessions = mapOf(succeededVm.sessionId to succeededVm)) }
+            ui.waitForIdle()
+            ui.onAllNodesWithText("分叉会话").assertCountEquals(0)
+        } finally {
+            remote.close()
+        }
     }
 }
