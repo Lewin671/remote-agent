@@ -131,34 +131,6 @@
     }
   },
   {
-    "key": "settings.android_cleaning",
-    "zh-CN": "正在清理…",
-    "en": "Cleaning…",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
-    "key": "settings.android_clear_viewing_cache",
-    "zh-CN": "清理查看缓存",
-    "en": "Clear viewing cache",
-    "notes": "Android Settings 中原有的界面/无障碍或本地错误文案，中文（含空格、标点）逐字保留。无变量。英文为待审初稿；不要替换成浏览器专属安全说明。",
-    "params": {},
-    "platforms": [
-      "android"
-    ],
-    "status": {
-      "zh-CN": "source",
-      "en": "draft"
-    }
-  },
-  {
     "key": "settings.android_code_paths_commands_and_terminal",
     "zh-CN": "代码、路径、命令和终端",
     "en": "Code, paths, commands, and terminal",

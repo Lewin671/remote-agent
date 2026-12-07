@@ -340,6 +340,31 @@ extension CoreHost {
         await dispatch { $0.settings.setNotificationPref.supported = supported }
     }
 
+    func reportLocalStorage(
+        loaded: Bool,
+        pendingBytes: Int64 = 0,
+        pendingLimitBytes: Int64 = 0,
+        cacheBytes: Int64 = 0,
+        cacheLimitBytes: Int64 = 0,
+        receivedBytes: Int64 = 0,
+        clearing: Bool = false,
+        errorDetail: String = ""
+    ) async {
+        guard !closed else { return }
+        await dispatch {
+            $0.settings.reportLocalStorage = .with {
+                $0.loaded = loaded
+                $0.pendingBytes = pendingBytes
+                $0.pendingLimitBytes = pendingLimitBytes
+                $0.cacheBytes = cacheBytes
+                $0.cacheLimitBytes = cacheLimitBytes
+                $0.receivedBytes = receivedBytes
+                $0.clearing = clearing
+                $0.errorDetail = errorDetail
+            }
+        }
+    }
+
     func openSettings() async {
         guard !closed else { return }
         await renderTargets([.settings])

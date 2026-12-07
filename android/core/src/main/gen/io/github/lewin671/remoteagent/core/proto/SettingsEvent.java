@@ -52,6 +52,7 @@ public  final class SettingsEvent extends
     CONNECTION_QUALITY_LOADED(32),
     CONNECTION_QUALITY_RESET(33),
     MACHINE_STATUS_MAIN_METRIC(34),
+    REPORT_LOCAL_STORAGE(35),
     EVENT_NOT_SET(0);
     private final int value;
     private EventCase(int value) {
@@ -100,6 +101,7 @@ public  final class SettingsEvent extends
         case 32: return CONNECTION_QUALITY_LOADED;
         case 33: return CONNECTION_QUALITY_RESET;
         case 34: return MACHINE_STATUS_MAIN_METRIC;
+        case 35: return REPORT_LOCAL_STORAGE;
         case 0: return EVENT_NOT_SET;
         default: return null;
       }
@@ -1837,6 +1839,58 @@ public  final class SettingsEvent extends
     }
   }
 
+  public static final int REPORT_LOCAL_STORAGE_FIELD_NUMBER = 35;
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   */
+  @java.lang.Override
+  public boolean hasReportLocalStorage() {
+    return eventCase_ == 35;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   */
+  @java.lang.Override
+  public io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent getReportLocalStorage() {
+    if (eventCase_ == 35) {
+       return (io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent) event_;
+    }
+    return io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.getDefaultInstance();
+  }
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void setReportLocalStorage(io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent value) {
+    value.getClass();  // minimal bytecode null check
+    event_ = value;
+    eventCase_ = 35;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   */
+  @java.lang.SuppressWarnings("ReturnValueIgnored")
+  private void mergeReportLocalStorage(io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent value) {
+    value.getClass();  // minimal bytecode null check
+    if (eventCase_ == 35 &&
+        event_ != io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.getDefaultInstance()) {
+      event_ = io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.newBuilder((io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent) event_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      event_ = value;
+    }
+    eventCase_ = 35;
+  }
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   */
+  private void clearReportLocalStorage() {
+    if (eventCase_ == 35) {
+      eventCase_ = 0;
+      event_ = null;
+    }
+  }
+
   public static io.github.lewin671.remoteagent.core.proto.SettingsEvent parseFrom(
       java.nio.ByteBuffer data)
       throws com.google.protobuf.InvalidProtocolBufferException {
@@ -3530,6 +3584,54 @@ public  final class SettingsEvent extends
       return this;
     }
 
+    /**
+     * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+     */
+    @java.lang.Override
+    public boolean hasReportLocalStorage() {
+      return instance.hasReportLocalStorage();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+     */
+    @java.lang.Override
+    public io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent getReportLocalStorage() {
+      return instance.getReportLocalStorage();
+    }
+    /**
+     * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+     */
+    public Builder setReportLocalStorage(io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent value) {
+      copyOnWrite();
+      instance.setReportLocalStorage(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+     */
+    public Builder setReportLocalStorage(
+        io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.Builder builderForValue) {
+      copyOnWrite();
+      instance.setReportLocalStorage(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+     */
+    public Builder mergeReportLocalStorage(io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent value) {
+      copyOnWrite();
+      instance.mergeReportLocalStorage(value);
+      return this;
+    }
+    /**
+     * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+     */
+    public Builder clearReportLocalStorage() {
+      copyOnWrite();
+      instance.clearReportLocalStorage();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:remoteagent.core.v1.SettingsEvent)
   }
   @java.lang.Override
@@ -3581,14 +3683,15 @@ public  final class SettingsEvent extends
             io.github.lewin671.remoteagent.core.proto.ConnectionQualityLoadedEvent.class,
             io.github.lewin671.remoteagent.core.proto.ConnectionQualityResetAction.class,
             io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent.class,
+            io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent.class,
           };
           java.lang.String info =
-              "\u0000!\u0001\u0000\u0001\"!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000\u000b" +
-              "<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000\u0012" +
-              "<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019<\u0000" +
-              "\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000 <" +
-              "\u0000!<\u0000\"<\u0000";
+              "\u0000\"\u0001\u0000\u0001#\"\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<" +
+              "\u0000\u0004<\u0000\u0005<\u0000\u0006<\u0000\u0007<\u0000\b<\u0000\t<\u0000\n<\u0000" +
+              "\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f<\u0000\u0010<\u0000\u0011<\u0000" +
+              "\u0012<\u0000\u0013<\u0000\u0014<\u0000\u0015<\u0000\u0017<\u0000\u0018<\u0000\u0019" +
+              "<\u0000\u001a<\u0000\u001b<\u0000\u001c<\u0000\u001d<\u0000\u001e<\u0000\u001f<\u0000" +
+              " <\u0000!<\u0000\"<\u0000#<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

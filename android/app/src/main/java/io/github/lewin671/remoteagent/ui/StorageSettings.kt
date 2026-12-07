@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,10 +29,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import io.github.lewin671.remoteagent.RaApp
+import io.github.lewin671.remoteagent.core.ImageDiskPolicy
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.AttachmentStorageView
 import io.github.lewin671.remoteagent.core.proto.MachineSettingsViewModel
+import io.github.lewin671.remoteagent.core.proto.SettingsViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -254,25 +258,42 @@ private fun StorageLegendDot(color: Color, label: String) {
 fun PhoneImageStoragePage(onBack: () -> Unit) {
     val copy = uiText()
     val app = RaApp.instance
+    val remote = LocalRemote.current
     val p = pal
-    val action = rememberAction()
-    var stamp by remember { mutableStateOf(0) }
-    var used by remember { mutableStateOf(0L) }
-    var cache by remember { mutableStateOf(0L) }
-    var received by remember { mutableStateOf(0L) }
-    LaunchedEffect(stamp) {
-        withContext(Dispatchers.IO) {
-            used = app.attachments.usedBytes()
-            cache = app.imageEnvelopes.used
-            received = app.sharedFiles.usedBytes()
+    val scope = rememberCoroutineScope()
+    val initialVm = remember(remote) { remote.coreHost.snapshotSettingsView() }
+    val rawVm by remote.settingsView.collectAsState()
+    val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
+    val ls = vm.localStorage
+    var confirming by remember { mutableStateOf(false) }
+
+    suspend fun scanAndReport(clearing: Boolean = false, errorDetail: String = "") {
+        val (used, cache, received) = withContext(Dispatchers.IO) {
+            Triple(app.attachments.usedBytes(), app.imageEnvelopes.used, app.sharedFiles.usedBytes())
         }
+        remote.coreHost.reportLocalStorage(
+            loaded = true,
+            pendingBytes = used,
+            pendingLimitBytes = ImageDiskPolicy.DRAFT_LIMIT,
+            cacheBytes = cache,
+            cacheLimitBytes = ImageDiskPolicy.DEFAULT_LIMIT,
+            receivedBytes = received,
+            clearing = clearing,
+            errorDetail = errorDetail,
+        )
     }
-    PageScaffold(copy(UiMessages.commonSettings()), onBack = onBack) {
+
+    LaunchedEffect(remote) {
+        remote.coreHost.openSettings()
+        scanAndReport()
+    }
+
+    PageScaffold(copy(UiMessages.settingsAttachmentStorage()), onBack = onBack) {
         GLabel(copy(UiMessages.settingsAndroidAttachmentStorageThisPhone()))
         Group(
             rows =
                 listOf(
-                    { GRow(copy(UiMessages.settingsAndroidPendingAndUnconfirmedAttachments()), "${imageBytes(used)} / 256 MiB") },
+                    { GRow(copy(UiMessages.settingsAndroidPendingAndUnconfirmedAttachments()), uiText(ls.pendingText)) },
                     {
                         Text(
                             copy(UiMessages.settingsAndroidImageDraftsAndFileSourceInformationAreClearedAfter7()),
@@ -281,30 +302,41 @@ fun PhoneImageStoragePage(onBack: () -> Unit) {
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                         )
                     },
-                    { GRow(copy(UiMessages.settingsAndroidViewingCache()), "${imageBytes(cache)} / 150 MiB") },
-                    { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), imageBytes(received)) },
+                    { GRow(copy(UiMessages.settingsAndroidViewingCache()), uiText(ls.cacheText)) },
+                    { GRow(copy(UiMessages.sharedFileStorageReceivedFiles()), uiText(ls.receivedText)) },
                     {
                         GRow(
-                            if (action.running) copy(UiMessages.settingsAndroidCleaning()) else copy(UiMessages.settingsAndroidClearViewingCache()),
-                            onClick = {
-                                action.run(
-                                    {
-                                        withContext(Dispatchers.IO) {
-                                            app.imageEnvelopes.clear()
-                                            app.sharedFiles.clearAll()
-                                        }
-                                    },
-                                ) {
-                                    stamp++
-                                }
-                            },
+                            uiText(ls.clearButtonLabel),
+                            onClick = if (ls.canClear) ({ confirming = true }) else null,
                             action = true,
-                            enabled = !action.running,
+                            enabled = ls.canClear,
                         )
                     },
                 ),
         )
-        if (action.error.isNotEmpty())
-            Notice(action.error, Modifier.padding(horizontal = 16.dp), NoticeTone.ERROR)
+        val err = uiText(ls.errorText)
+        if (err.isNotEmpty()) {
+            Notice(err, Modifier.padding(horizontal = 16.dp), NoticeTone.ERROR)
+        }
+    }
+    if (confirming) {
+        Alert(
+            copy(UiMessages.imageIosClearViewingCache200()),
+            copy(UiMessages.imageIosFullSizeImagesViewedOnWillBeClearedAnd(copy(UiMessages.securityIosThisPhone()))),
+            copy(UiMessages.settingsClearSettings()),
+            onDismiss = { confirming = false },
+        ) {
+            confirming = false
+            scope.launch {
+                scanAndReport(clearing = true)
+                val errMsg = withContext(Dispatchers.IO) {
+                    runCatching {
+                        app.imageEnvelopes.clear()
+                        app.sharedFiles.clearAll()
+                    }.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }.orEmpty()
+                }
+                scanAndReport(clearing = false, errorDetail = errMsg)
+            }
+        }
     }
 }

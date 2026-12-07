@@ -97,11 +97,6 @@ func imageBytes(_ n: Int64) -> String {
     return String(format: "%.1f MiB", Double(n) / 1_048_576)
 }
 
-/// A limit in whole units: 256 MiB, 1 GiB.
-func wholeBytes(_ n: Int64) -> String {
-    n >= 1 << 30 && n % (1 << 30) == 0 ? "\(n >> 30) GiB" : "\(n >> 20) MiB"
-}
-
 extension PBMachineStatusDot {
     var color: Color? {
         switch self {

@@ -258,4 +258,15 @@ public interface SettingsViewModelOrBuilder extends
    * @return The emptyMachinesBody.
    */
   io.github.lewin671.remoteagent.core.proto.Text getEmptyMachinesBody();
+
+  /**
+   * <code>.remoteagent.core.v1.LocalStorageView local_storage = 34 [json_name = "localStorage"];</code>
+   * @return Whether the localStorage field is set.
+   */
+  boolean hasLocalStorage();
+  /**
+   * <code>.remoteagent.core.v1.LocalStorageView local_storage = 34 [json_name = "localStorage"];</code>
+   * @return The localStorage.
+   */
+  io.github.lewin671.remoteagent.core.proto.LocalStorageView getLocalStorage();
 }

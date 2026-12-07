@@ -9,7 +9,6 @@ struct SettingsScreen: View {
     @Environment(AccountContext.self) private var context
     @Environment(Navigator.self) private var nav
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var images: ImageStorageModel?
     @State private var deletingAccount = false
     @Environment(\.openURL) private var openURL
 
@@ -35,14 +34,18 @@ struct SettingsScreen: View {
         // Read each time the page comes back: an image may have been viewed or sent meanwhile.
         .task {
             await context.coreHost.openSettings()
-            let made =
-                images
-                ?? ImageStorageModel(
-                    files: model.isDemo
-                        ? .demoFiles
-                        : .stores(cache: model.imageCache, pending: model.pendingImages, shared: SharedFileCenter.of(context)))
-            images = made
-            await made.load()
+            let files: LocalImageFiles = model.isDemo
+                ? .demoFiles
+                : .stores(cache: model.imageCache, pending: model.pendingImages, shared: SharedFileCenter.of(context))
+            let (pending, cache, received) = await Task.detached { (files.pendingUsed(), files.cacheUsed(), files.receivedUsed()) }.value
+            await context.coreHost.reportLocalStorage(
+                loaded: true,
+                pendingBytes: pending,
+                pendingLimitBytes: ImageDiskPolicy.draftLimit,
+                cacheBytes: cache,
+                cacheLimitBytes: CipherStore.defaultImageLimit,
+                receivedBytes: received
+            )
         }
     }
 
@@ -193,7 +196,8 @@ struct SettingsScreen: View {
                 nav.open(.notifications)
             }
             themeRow(vm)
-            GRow(L10n.settingsLocalCache(), value: imagesUsed, chevron: true) {
+            let cacheSummary = vm.localStorage.summaryText.rendered()
+            GRow(L10n.settingsLocalCache(), value: cacheSummary.isEmpty ? nil : cacheSummary, chevron: true) {
                 nav.open(.imageStorage)
             }
         }
@@ -277,11 +281,6 @@ struct SettingsScreen: View {
         }
         .padding(.horizontal, 14)
         .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
-    }
-
-    /// What the image and received-file stores take together, once read.
-    private var imagesUsed: String? {
-        images?.totalBytes.map(imageBytes)
     }
 }
 

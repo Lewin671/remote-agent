@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.lewin671.remoteagent.RaApp
+import io.github.lewin671.remoteagent.core.ImageDiskPolicy
 import io.github.lewin671.remoteagent.core.UiMessages
 import io.github.lewin671.remoteagent.core.proto.ConnectionViewModel
 import io.github.lewin671.remoteagent.core.proto.ExitConfirmView
@@ -53,14 +54,21 @@ fun SettingsScreen() {
     val vm = if (rawVm != SettingsViewModel.getDefaultInstance()) rawVm else initialVm
     var checking by remember { mutableStateOf(false) }
     var updating by remember { mutableStateOf(false) }
-    var localCacheBytes by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { remote.coreHost.openSettings() }
     LifecycleResumeEffect(Unit) {
         scope.launch {
-            localCacheBytes = withContext(Dispatchers.IO) {
-                app.attachments.usedBytes() + app.imageEnvelopes.used + app.sharedFiles.usedBytes()
+            val (used, cache, received) = withContext(Dispatchers.IO) {
+                Triple(app.attachments.usedBytes(), app.imageEnvelopes.used, app.sharedFiles.usedBytes())
             }
+            remote.coreHost.reportLocalStorage(
+                loaded = true,
+                pendingBytes = used,
+                pendingLimitBytes = ImageDiskPolicy.DRAFT_LIMIT,
+                cacheBytes = cache,
+                cacheLimitBytes = ImageDiskPolicy.DEFAULT_LIMIT,
+                receivedBytes = received,
+            )
         }
         onPauseOrDispose {}
     }
@@ -74,7 +82,7 @@ fun SettingsScreen() {
         vm = vm,
         connView = connView,
         serverDisplay = remote.account.server.removePrefix("https://").removePrefix("http://"),
-        localCacheText = localCacheBytes?.let { imageBytes(it, copy) }.orEmpty(),
+        localCacheText = uiText(vm.localStorage.summaryText),
         versionFallback = version,
         updaterEnabled = Updater.enabled(app),
         onBack = nav.back,

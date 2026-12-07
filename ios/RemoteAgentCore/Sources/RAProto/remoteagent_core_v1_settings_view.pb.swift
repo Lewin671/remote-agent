@@ -1570,6 +1570,87 @@ public struct PBConnCheckSummaryView: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
+public struct PBLocalStorageView: @unchecked Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var loaded: Bool {
+    get {return _storage._loaded}
+    set {_uniqueStorage()._loaded = newValue}
+  }
+
+  public var clearing: Bool {
+    get {return _storage._clearing}
+    set {_uniqueStorage()._clearing = newValue}
+  }
+
+  public var canClear: Bool {
+    get {return _storage._canClear}
+    set {_uniqueStorage()._canClear = newValue}
+  }
+
+  public var summaryText: PBCoreText {
+    get {return _storage._summaryText ?? PBCoreText()}
+    set {_uniqueStorage()._summaryText = newValue}
+  }
+  /// Returns true if `summaryText` has been explicitly set.
+  public var hasSummaryText: Bool {return _storage._summaryText != nil}
+  /// Clears the value of `summaryText`. Subsequent reads from it will return its default value.
+  public mutating func clearSummaryText() {_uniqueStorage()._summaryText = nil}
+
+  public var pendingText: PBCoreText {
+    get {return _storage._pendingText ?? PBCoreText()}
+    set {_uniqueStorage()._pendingText = newValue}
+  }
+  /// Returns true if `pendingText` has been explicitly set.
+  public var hasPendingText: Bool {return _storage._pendingText != nil}
+  /// Clears the value of `pendingText`. Subsequent reads from it will return its default value.
+  public mutating func clearPendingText() {_uniqueStorage()._pendingText = nil}
+
+  public var cacheText: PBCoreText {
+    get {return _storage._cacheText ?? PBCoreText()}
+    set {_uniqueStorage()._cacheText = newValue}
+  }
+  /// Returns true if `cacheText` has been explicitly set.
+  public var hasCacheText: Bool {return _storage._cacheText != nil}
+  /// Clears the value of `cacheText`. Subsequent reads from it will return its default value.
+  public mutating func clearCacheText() {_uniqueStorage()._cacheText = nil}
+
+  public var receivedText: PBCoreText {
+    get {return _storage._receivedText ?? PBCoreText()}
+    set {_uniqueStorage()._receivedText = newValue}
+  }
+  /// Returns true if `receivedText` has been explicitly set.
+  public var hasReceivedText: Bool {return _storage._receivedText != nil}
+  /// Clears the value of `receivedText`. Subsequent reads from it will return its default value.
+  public mutating func clearReceivedText() {_uniqueStorage()._receivedText = nil}
+
+  public var clearButtonLabel_p: PBCoreText {
+    get {return _storage._clearButtonLabel_p ?? PBCoreText()}
+    set {_uniqueStorage()._clearButtonLabel_p = newValue}
+  }
+  /// Returns true if `clearButtonLabel_p` has been explicitly set.
+  public var hasClearButtonLabel_p: Bool {return _storage._clearButtonLabel_p != nil}
+  /// Clears the value of `clearButtonLabel_p`. Subsequent reads from it will return its default value.
+  public mutating func clearClearButtonLabel_p() {_uniqueStorage()._clearButtonLabel_p = nil}
+
+  public var errorText: PBCoreText {
+    get {return _storage._errorText ?? PBCoreText()}
+    set {_uniqueStorage()._errorText = newValue}
+  }
+  /// Returns true if `errorText` has been explicitly set.
+  public var hasErrorText: Bool {return _storage._errorText != nil}
+  /// Clears the value of `errorText`. Subsequent reads from it will return its default value.
+  public mutating func clearErrorText() {_uniqueStorage()._errorText = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _storage = _StorageClass.defaultInstance
+}
+
 public struct PBSettingsViewModel: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1761,6 +1842,15 @@ public struct PBSettingsViewModel: @unchecked Sendable {
   public var hasEmptyMachinesBody: Bool {return _storage._emptyMachinesBody != nil}
   /// Clears the value of `emptyMachinesBody`. Subsequent reads from it will return its default value.
   public mutating func clearEmptyMachinesBody() {_uniqueStorage()._emptyMachinesBody = nil}
+
+  public var localStorage: PBLocalStorageView {
+    get {return _storage._localStorage ?? PBLocalStorageView()}
+    set {_uniqueStorage()._localStorage = newValue}
+  }
+  /// Returns true if `localStorage` has been explicitly set.
+  public var hasLocalStorage: Bool {return _storage._localStorage != nil}
+  /// Clears the value of `localStorage`. Subsequent reads from it will return its default value.
+  public mutating func clearLocalStorage() {_uniqueStorage()._localStorage = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -4262,6 +4352,32 @@ public struct PBConnectionQualityResetAction: Sendable {
   public init() {}
 }
 
+public struct PBReportLocalStorageEvent: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var loaded: Bool = false
+
+  public var pendingBytes: Int64 = 0
+
+  public var pendingLimitBytes: Int64 = 0
+
+  public var cacheBytes: Int64 = 0
+
+  public var cacheLimitBytes: Int64 = 0
+
+  public var receivedBytes: Int64 = 0
+
+  public var clearing: Bool = false
+
+  public var errorDetail: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate let _protobuf_package = "remoteagent.core.v1"
@@ -5706,9 +5822,135 @@ extension PBConnCheckSummaryView: SwiftProtobuf.Message, SwiftProtobuf._MessageI
   }
 }
 
+extension PBLocalStorageView: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".LocalStorageView"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}loaded\0\u{1}clearing\0\u{3}can_clear\0\u{3}summary_text\0\u{3}pending_text\0\u{3}cache_text\0\u{3}received_text\0\u{3}clear_button_label\0\u{3}error_text\0")
+
+  fileprivate class _StorageClass {
+    var _loaded: Bool = false
+    var _clearing: Bool = false
+    var _canClear: Bool = false
+    var _summaryText: PBCoreText? = nil
+    var _pendingText: PBCoreText? = nil
+    var _cacheText: PBCoreText? = nil
+    var _receivedText: PBCoreText? = nil
+    var _clearButtonLabel_p: PBCoreText? = nil
+    var _errorText: PBCoreText? = nil
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _loaded = source._loaded
+      _clearing = source._clearing
+      _canClear = source._canClear
+      _summaryText = source._summaryText
+      _pendingText = source._pendingText
+      _cacheText = source._cacheText
+      _receivedText = source._receivedText
+      _clearButtonLabel_p = source._clearButtonLabel_p
+      _errorText = source._errorText
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularBoolField(value: &_storage._loaded) }()
+        case 2: try { try decoder.decodeSingularBoolField(value: &_storage._clearing) }()
+        case 3: try { try decoder.decodeSingularBoolField(value: &_storage._canClear) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._summaryText) }()
+        case 5: try { try decoder.decodeSingularMessageField(value: &_storage._pendingText) }()
+        case 6: try { try decoder.decodeSingularMessageField(value: &_storage._cacheText) }()
+        case 7: try { try decoder.decodeSingularMessageField(value: &_storage._receivedText) }()
+        case 8: try { try decoder.decodeSingularMessageField(value: &_storage._clearButtonLabel_p) }()
+        case 9: try { try decoder.decodeSingularMessageField(value: &_storage._errorText) }()
+        default: break
+        }
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if _storage._loaded != false {
+        try visitor.visitSingularBoolField(value: _storage._loaded, fieldNumber: 1)
+      }
+      if _storage._clearing != false {
+        try visitor.visitSingularBoolField(value: _storage._clearing, fieldNumber: 2)
+      }
+      if _storage._canClear != false {
+        try visitor.visitSingularBoolField(value: _storage._canClear, fieldNumber: 3)
+      }
+      try { if let v = _storage._summaryText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+      try { if let v = _storage._pendingText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+      } }()
+      try { if let v = _storage._cacheText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+      } }()
+      try { if let v = _storage._receivedText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
+      } }()
+      try { if let v = _storage._clearButtonLabel_p {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 8)
+      } }()
+      try { if let v = _storage._errorText {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 9)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBLocalStorageView, rhs: PBLocalStorageView) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._loaded != rhs_storage._loaded {return false}
+        if _storage._clearing != rhs_storage._clearing {return false}
+        if _storage._canClear != rhs_storage._canClear {return false}
+        if _storage._summaryText != rhs_storage._summaryText {return false}
+        if _storage._pendingText != rhs_storage._pendingText {return false}
+        if _storage._cacheText != rhs_storage._cacheText {return false}
+        if _storage._receivedText != rhs_storage._receivedText {return false}
+        if _storage._clearButtonLabel_p != rhs_storage._clearButtonLabel_p {return false}
+        if _storage._errorText != rhs_storage._errorText {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
 extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".SettingsViewModel"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}online\0\u{3}clock_skewed\0\u{1}unlinked\0\u{3}has_account\0\u{3}is_manager\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_banner_text\0\u{3}unlinked_banner_text\0\u{3}clock_skew_banner_text\0\u{1}machines\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{3}empty_machines_text\0\u{2}\u{4}security\0\u{1}notifications\0\u{1}appearance\0\u{1}update\0\u{3}conn_check\0\u{3}disk_reminders\0\u{4}\u{2}can_exit_account\0\u{4}\u{2}machines_loading\0\u{3}machine_count_text\0\u{3}clients_summary_text\0\u{3}clients_summary_warn\0\u{4}\u{2}empty_machines_body\0\u{b}recent_clients\0\u{b}has_more_clients\0\u{b}total_devices_count\0\u{b}quota_banner\0\u{b}exit_needs_transfer\0\u{b}unfinished_pairing_count\0\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c} \u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}online\0\u{3}clock_skewed\0\u{1}unlinked\0\u{3}has_account\0\u{3}is_manager\0\u{3}authority_name\0\u{3}recovery_pending\0\u{3}recovery_ready_ms\0\u{3}recovery_banner_text\0\u{3}unlinked_banner_text\0\u{3}clock_skew_banner_text\0\u{1}machines\0\u{3}can_add_device\0\u{3}add_device_hint\0\u{3}empty_machines_text\0\u{2}\u{4}security\0\u{1}notifications\0\u{1}appearance\0\u{1}update\0\u{3}conn_check\0\u{3}disk_reminders\0\u{4}\u{2}can_exit_account\0\u{4}\u{2}machines_loading\0\u{3}machine_count_text\0\u{3}clients_summary_text\0\u{3}clients_summary_warn\0\u{4}\u{2}empty_machines_body\0\u{3}local_storage\0\u{b}recent_clients\0\u{b}has_more_clients\0\u{b}total_devices_count\0\u{b}quota_banner\0\u{b}exit_needs_transfer\0\u{b}unfinished_pairing_count\0\u{c}\u{10}\u{1}\u{c}\u{11}\u{1}\u{c}\u{12}\u{1}\u{c}\u{19}\u{1}\u{c}\u{1b}\u{1}\u{c} \u{1}")
 
   fileprivate class _StorageClass {
     var _online: Bool = false
@@ -5738,6 +5980,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
     var _clientsSummaryText: PBCoreText? = nil
     var _clientsSummaryWarn: Bool = false
     var _emptyMachinesBody: PBCoreText? = nil
+    var _localStorage: PBLocalStorageView? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -5775,6 +6018,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       _clientsSummaryText = source._clientsSummaryText
       _clientsSummaryWarn = source._clientsSummaryWarn
       _emptyMachinesBody = source._emptyMachinesBody
+      _localStorage = source._localStorage
     }
   }
 
@@ -5820,6 +6064,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         case 30: try { try decoder.decodeSingularMessageField(value: &_storage._clientsSummaryText) }()
         case 31: try { try decoder.decodeSingularBoolField(value: &_storage._clientsSummaryWarn) }()
         case 33: try { try decoder.decodeSingularMessageField(value: &_storage._emptyMachinesBody) }()
+        case 34: try { try decoder.decodeSingularMessageField(value: &_storage._localStorage) }()
         default: break
         }
       }
@@ -5913,6 +6158,9 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
       try { if let v = _storage._emptyMachinesBody {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 33)
       } }()
+      try { if let v = _storage._localStorage {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 34)
+      } }()
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -5949,6 +6197,7 @@ extension PBSettingsViewModel: SwiftProtobuf.Message, SwiftProtobuf._MessageImpl
         if _storage._clientsSummaryText != rhs_storage._clientsSummaryText {return false}
         if _storage._clientsSummaryWarn != rhs_storage._clientsSummaryWarn {return false}
         if _storage._emptyMachinesBody != rhs_storage._emptyMachinesBody {return false}
+        if _storage._localStorage != rhs_storage._localStorage {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -9970,6 +10219,71 @@ extension PBConnectionQualityResetAction: SwiftProtobuf.Message, SwiftProtobuf._
   }
 
   public static func ==(lhs: PBConnectionQualityResetAction, rhs: PBConnectionQualityResetAction) -> Bool {
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension PBReportLocalStorageEvent: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".ReportLocalStorageEvent"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}loaded\0\u{3}pending_bytes\0\u{3}pending_limit_bytes\0\u{3}cache_bytes\0\u{3}cache_limit_bytes\0\u{3}received_bytes\0\u{1}clearing\0\u{3}error_detail\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularBoolField(value: &self.loaded) }()
+      case 2: try { try decoder.decodeSingularInt64Field(value: &self.pendingBytes) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.pendingLimitBytes) }()
+      case 4: try { try decoder.decodeSingularInt64Field(value: &self.cacheBytes) }()
+      case 5: try { try decoder.decodeSingularInt64Field(value: &self.cacheLimitBytes) }()
+      case 6: try { try decoder.decodeSingularInt64Field(value: &self.receivedBytes) }()
+      case 7: try { try decoder.decodeSingularBoolField(value: &self.clearing) }()
+      case 8: try { try decoder.decodeSingularStringField(value: &self.errorDetail) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.loaded != false {
+      try visitor.visitSingularBoolField(value: self.loaded, fieldNumber: 1)
+    }
+    if self.pendingBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.pendingBytes, fieldNumber: 2)
+    }
+    if self.pendingLimitBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.pendingLimitBytes, fieldNumber: 3)
+    }
+    if self.cacheBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.cacheBytes, fieldNumber: 4)
+    }
+    if self.cacheLimitBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.cacheLimitBytes, fieldNumber: 5)
+    }
+    if self.receivedBytes != 0 {
+      try visitor.visitSingularInt64Field(value: self.receivedBytes, fieldNumber: 6)
+    }
+    if self.clearing != false {
+      try visitor.visitSingularBoolField(value: self.clearing, fieldNumber: 7)
+    }
+    if !self.errorDetail.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorDetail, fieldNumber: 8)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: PBReportLocalStorageEvent, rhs: PBReportLocalStorageEvent) -> Bool {
+    if lhs.loaded != rhs.loaded {return false}
+    if lhs.pendingBytes != rhs.pendingBytes {return false}
+    if lhs.pendingLimitBytes != rhs.pendingLimitBytes {return false}
+    if lhs.cacheBytes != rhs.cacheBytes {return false}
+    if lhs.cacheLimitBytes != rhs.cacheLimitBytes {return false}
+    if lhs.receivedBytes != rhs.receivedBytes {return false}
+    if lhs.clearing != rhs.clearing {return false}
+    if lhs.errorDetail != rhs.errorDetail {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

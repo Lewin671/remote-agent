@@ -373,5 +373,16 @@ public interface SettingsEventOrBuilder extends
    */
   io.github.lewin671.remoteagent.core.proto.MachineStatusMainMetricEvent getMachineStatusMainMetric();
 
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   * @return Whether the reportLocalStorage field is set.
+   */
+  boolean hasReportLocalStorage();
+  /**
+   * <code>.remoteagent.core.v1.ReportLocalStorageEvent report_local_storage = 35 [json_name = "reportLocalStorage"];</code>
+   * @return The reportLocalStorage.
+   */
+  io.github.lewin671.remoteagent.core.proto.ReportLocalStorageEvent getReportLocalStorage();
+
   public io.github.lewin671.remoteagent.core.proto.SettingsEvent.EventCase getEventCase();
 }

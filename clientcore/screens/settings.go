@@ -175,6 +175,18 @@ func buildDevicesActionView(a *DeviceActionState) *corev1.DevicesActionView {
 	return out
 }
 
+// LocalStorageState holds shell-reported device-local cache byte counts and clearing state.
+type LocalStorageState struct {
+	Loaded            bool
+	PendingBytes      int64
+	PendingLimitBytes int64
+	CacheBytes        int64
+	CacheLimitBytes   int64
+	ReceivedBytes     int64
+	Clearing          bool
+	ErrorDetail       string
+}
+
 // SettingsExtra holds all screen & controller state owned by the Settings / Machine / Devices domain.
 type SettingsExtra struct {
 	Active                  bool
@@ -202,6 +214,7 @@ type SettingsExtra struct {
 	ConnQuality             *connquality.Store
 	MachineLatency          map[string]*MachineLatencySnapshot
 	Update                  UpdateState
+	LocalStorage            LocalStorageState
 	NextDirectPrefOpID      uint64
 }
 
@@ -713,6 +726,70 @@ func buildNotificationsView(n NotificationPrefs, nativeApp bool) *corev1.Notific
 	return v
 }
 
+const (
+	defaultLocalDraftLimitBytes int64 = 256 << 20
+	defaultLocalCacheLimitBytes int64 = 150 << 20
+)
+
+func formatLocalBytes(n int64) *corev1.Text {
+	if n < 0 {
+		n = 0
+	}
+	if n >= 1 && n < 104_858 {
+		return text.Msg(text.KeySettingsLessThan01Mib)
+	}
+	if n >= 1<<30 {
+		return text.Plain(strconv.FormatFloat(float64(n)/(1<<30), 'f', 1, 64) + " GiB")
+	}
+	return text.Plain(strconv.FormatFloat(float64(n)/(1<<20), 'f', 1, 64) + " MiB")
+}
+
+func formatWholeBinaryLimit(n int64) *corev1.Text {
+	if n >= 1<<30 && n%(1<<30) == 0 {
+		return text.Plain(strconv.FormatInt(n>>30, 10) + " GiB")
+	}
+	return text.Plain(strconv.FormatInt(n>>20, 10) + " MiB")
+}
+
+func buildLocalStorageView(s LocalStorageState) *corev1.LocalStorageView {
+	clearLbl := text.Msg(text.KeyImageIosClearViewingCache)
+	if s.Clearing {
+		clearLbl = text.Msg(text.KeyImageIosClearing)
+	}
+	v := &corev1.LocalStorageView{
+		Loaded:           s.Loaded,
+		Clearing:         s.Clearing,
+		ClearButtonLabel: clearLbl,
+	}
+	if s.ErrorDetail != "" {
+		v.ErrorText = text.Msg(text.KeyImageIosCouldNotFinishClearing, text.Str("value", s.ErrorDetail))
+	}
+	if !s.Loaded {
+		reading := text.Msg(text.KeyProjectsReadingDirectory)
+		v.PendingText = reading
+		v.CacheText = reading
+		v.ReceivedText = reading
+		return v
+	}
+	pendingLimit := s.PendingLimitBytes
+	if pendingLimit <= 0 {
+		pendingLimit = defaultLocalDraftLimitBytes
+	}
+	cacheLimit := s.CacheLimitBytes
+	if cacheLimit <= 0 {
+		cacheLimit = defaultLocalCacheLimitBytes
+	}
+	pending := max(int64(0), s.PendingBytes)
+	cache := max(int64(0), s.CacheBytes)
+	received := max(int64(0), s.ReceivedBytes)
+	v.SummaryText = formatLocalBytes(pending + cache + received)
+	v.PendingText = text.JoinLiteral(" / ", formatLocalBytes(pending), formatWholeBinaryLimit(pendingLimit))
+	v.CacheText = text.JoinLiteral(" / ", formatLocalBytes(cache), formatWholeBinaryLimit(cacheLimit))
+	v.ReceivedText = formatLocalBytes(received)
+	v.CanClear = !s.Clearing && (cache > 0 || received > 0)
+	return v
+}
+
 func buildAppearanceView(theme corev1.ThemePreference) *corev1.AppearanceView {
 	if theme == corev1.ThemePreference_THEME_PREFERENCE_UNSPECIFIED {
 		theme = corev1.ThemePreference_THEME_PREFERENCE_AUTO
@@ -1010,6 +1087,7 @@ func BuildSettings(st *State, syncView *world.SyncState, extra *SettingsExtra) *
 		ConnCheck:       buildConnCheckSummary(st, syncView, extra.ConnCheck, extra.ConnQuality, machineCards, pingDirect),
 		DiskReminders:   machine.BuildDiskReminders(st.World.Machines),
 		CanExitAccount:  syncView.SelfDeviceID != "",
+		LocalStorage:    buildLocalStorageView(extra.LocalStorage),
 	}
 
 	if vm.ClockSkewed {

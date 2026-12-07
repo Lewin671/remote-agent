@@ -468,9 +468,11 @@
     "key": "image.ios_clear_viewing_cache",
     "zh-CN": "清理查看缓存",
     "en": "Clear viewing cache",
-    "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "Android/iOS 本机缓存页清理按钮。保留现有中文；标签/按钮空间紧凑。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -482,9 +484,10 @@
     "key": "image.ios_clear_viewing_cache_200",
     "zh-CN": "清理查看缓存？",
     "en": "Clear viewing cache?",
-    "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "Android/iOS 本机缓存页清理确认弹窗标题。保留现有中文。无变量。",
     "params": {},
     "platforms": [
+      "android",
       "ios"
     ],
     "status": {
@@ -496,9 +499,11 @@
     "key": "image.ios_clearing",
     "zh-CN": "正在清理…",
     "en": "Clearing…",
-    "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。无变量。",
+    "notes": "Android/iOS 本机缓存页清理中按钮文案。保留现有中文。无变量。",
     "params": {},
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -524,7 +529,7 @@
     "key": "image.ios_could_not_finish_clearing",
     "zh-CN": "没能清理完：{value}",
     "en": "Could not finish clearing: {value}",
-    "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 failure.localizedDescription；用户内容和系统/CLI 原文不翻译。",
+    "notes": "Android/iOS 本机缓存页清理失败提示。变量来源：value = 底层错误原因；用户内容和系统原文不翻译。",
     "params": {
       "value": {
         "type": "string",
@@ -532,6 +537,8 @@
       }
     },
     "platforms": [
+      "web",
+      "android",
       "ios"
     ],
     "status": {
@@ -571,7 +578,7 @@
     "key": "image.ios_full_size_images_viewed_on_will_be_cleared_and",
     "zh-CN": "看过的大图会从{value}上清掉，再看时重新下载。待发的图片、草稿和会话历史不受影响。",
     "en": "Full-size images viewed on {value} will be cleared and downloaded again when needed. Pending images, drafts, and session history are unaffected.",
-    "notes": "iOS ImageStorageScreen.swift 的原生界面/错误提示。保留现有中文；标签/按钮空间紧凑，说明正文可多行。变量来源：value = Swift 插值 thisDeviceWord；用户内容和系统/CLI 原文不翻译。",
+    "notes": "Android/iOS 本机缓存页清理确认说明正文。变量来源：value = 设备称呼（如「这台手机」「这台 iPad」）。",
     "params": {
       "value": {
         "type": "string",
@@ -579,6 +586,7 @@
       }
     },
     "platforms": [
+      "android",
       "ios"
     ],
     "status": {

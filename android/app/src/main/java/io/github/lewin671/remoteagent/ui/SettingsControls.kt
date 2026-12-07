@@ -182,8 +182,3 @@ internal fun ChoiceSheet(
         }
     }
 }
-
-internal fun imageBytes(n: Long, copy: MessageResolver = ::sessionText) =
-    if (n in 1 until 104858) copy(UiMessages.settingsLessThan01Mib())
-    else if (n >= 1L shl 30) "%.1f GiB".format(n / 1073741824.0)
-    else "%.1f MiB".format(n / 1048576.0)

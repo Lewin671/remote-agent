@@ -2184,3 +2184,131 @@ func TestConnectionDisconnectTimerDrivesDurationText(t *testing.T) {
 		t.Fatal("foregrounding while disconnected must re-arm disconnect tick timer")
 	}
 }
+
+func TestLocalStorageViewProjection(t *testing.T) {
+	c, _ := setupLivePollCore(t, 10_000)
+	viewLS := func() *corev1.LocalStorageView {
+		t.Helper()
+		vm, err := c.View(&corev1.Screen{Screen: &corev1.Screen_Settings{Settings: &corev1.SettingsScreenRequest{}}})
+		if err != nil {
+			t.Fatalf("View(Settings): %v", err)
+		}
+		return vm.GetSettings().GetLocalStorage()
+	}
+
+	// Unloaded initial state: shows reading placeholder, no summary flash, cannot clear.
+	initLS := viewLS()
+	if initLS == nil || initLS.Loaded || initLS.CanClear {
+		t.Fatalf("unexpected unloaded local storage: %+v", initLS)
+	}
+	if initLS.SummaryText != nil {
+		t.Fatalf("unloaded summary must be nil, got %+v", initLS.SummaryText)
+	}
+	if initLS.PendingText.GetKey() != "projects.reading_directory" ||
+		initLS.CacheText.GetKey() != "projects.reading_directory" ||
+		initLS.ReceivedText.GetKey() != "projects.reading_directory" {
+		t.Fatalf("unloaded rows should show reading_directory, got pending=%+v cache=%+v received=%+v",
+			initLS.PendingText, initLS.CacheText, initLS.ReceivedText)
+	}
+	if initLS.ClearButtonLabel.GetKey() != "image.ios_clear_viewing_cache" {
+		t.Fatalf("unexpected clear button label: %+v", initLS.ClearButtonLabel)
+	}
+
+	// Loaded 0 B: cannot clear, formats 0.0 MiB with default 256 MiB / 150 MiB limits.
+	b := c.Dispatch(&corev1.Event{
+		NowMs: 10_100,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
+			ReportLocalStorage: &corev1.ReportLocalStorageEvent{Loaded: true},
+		}}},
+	})
+	var renderedSettings bool
+	for _, tgt := range collectRenderTargets(b) {
+		if tgt == corev1.ScreenTarget_SCREEN_TARGET_SETTINGS {
+			renderedSettings = true
+		}
+	}
+	if !renderedSettings {
+		t.Fatal("ReportLocalStorage must render SCREEN_TARGET_SETTINGS")
+	}
+	zeroLS := viewLS()
+	if !zeroLS.Loaded || zeroLS.CanClear || zeroLS.SummaryText.GetLiteral() != "0.0 MiB" {
+		t.Fatalf("0 B state: %+v", zeroLS)
+	}
+	if zeroLS.PendingText.GetJoin()[0].GetLiteral() != "0.0 MiB" || zeroLS.PendingText.GetJoin()[1].GetLiteral() != "256 MiB" {
+		t.Fatalf("0 B pending text: %+v", zeroLS.PendingText)
+	}
+	if zeroLS.CacheText.GetJoin()[0].GetLiteral() != "0.0 MiB" || zeroLS.CacheText.GetJoin()[1].GetLiteral() != "150 MiB" {
+		t.Fatalf("0 B cache text: %+v", zeroLS.CacheText)
+	}
+
+	// Tiny pending only (< 0.1 MiB): still cannot clear viewing cache.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_200,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
+			ReportLocalStorage: &corev1.ReportLocalStorageEvent{Loaded: true, PendingBytes: 5_000},
+		}}},
+	})
+	tinyLS := viewLS()
+	if tinyLS.CanClear || tinyLS.SummaryText.GetKey() != "settings.less_than_0_1_mib" {
+		t.Fatalf("tiny pending state: %+v", tinyLS)
+	}
+
+	// Non-zero received & cache with custom limits: can_clear=true, GiB formatting.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_300,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
+			ReportLocalStorage: &corev1.ReportLocalStorageEvent{
+				Loaded:            true,
+				PendingBytes:      3_355_443,
+				PendingLimitBytes: 1 << 30,
+				CacheBytes:        33_554_432,
+				CacheLimitBytes:   150 << 20,
+				ReceivedBytes:     25_480_396,
+			},
+		}}},
+	})
+	usedLS := viewLS()
+	if !usedLS.CanClear || usedLS.SummaryText.GetLiteral() != "59.5 MiB" {
+		t.Fatalf("populated state: %+v", usedLS)
+	}
+	if usedLS.PendingText.GetJoin()[0].GetLiteral() != "3.2 MiB" || usedLS.PendingText.GetJoin()[1].GetLiteral() != "1 GiB" {
+		t.Fatalf("populated pending: %+v", usedLS.PendingText)
+	}
+	if usedLS.CacheText.GetJoin()[0].GetLiteral() != "32.0 MiB" || usedLS.CacheText.GetJoin()[1].GetLiteral() != "150 MiB" {
+		t.Fatalf("populated cache: %+v", usedLS.CacheText)
+	}
+	if usedLS.ReceivedText.GetLiteral() != "24.3 MiB" {
+		t.Fatalf("populated received: %+v", usedLS.ReceivedText)
+	}
+
+	// Clearing disables clear button and switches label; error formats localized message.
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_400,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
+			ReportLocalStorage: &corev1.ReportLocalStorageEvent{
+				Loaded:     true,
+				CacheBytes: 33_554_432,
+				Clearing:   true,
+			},
+		}}},
+	})
+	clearingLS := viewLS()
+	if clearingLS.CanClear || !clearingLS.Clearing || clearingLS.ClearButtonLabel.GetKey() != "image.ios_clearing" {
+		t.Fatalf("clearing state: %+v", clearingLS)
+	}
+
+	c.Dispatch(&corev1.Event{
+		NowMs: 10_500,
+		Domain: &corev1.Event_Settings{Settings: &corev1.SettingsEvent{Event: &corev1.SettingsEvent_ReportLocalStorage{
+			ReportLocalStorage: &corev1.ReportLocalStorageEvent{
+				Loaded:      true,
+				CacheBytes:  33_554_432,
+				ErrorDetail: "disk busy",
+			},
+		}}},
+	})
+	errLS := viewLS()
+	if !errLS.CanClear || errLS.ErrorText.GetKey() != "image.ios_could_not_finish_clearing" {
+		t.Fatalf("error state: %+v", errLS)
+	}
+}

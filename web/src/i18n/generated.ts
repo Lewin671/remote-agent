@@ -411,6 +411,9 @@ export interface MessageArgs {
   "image.image_dimensions_are_too_large_send_a_compressed_version": { [name: string]: never };
   "image.image_exceeds_20_mb": { [name: string]: never };
   "image.image_exceeds_20_mb_turn_off_original_and_send": { [name: string]: never };
+  "image.ios_clear_viewing_cache": { [name: string]: never };
+  "image.ios_clearing": { [name: string]: never };
+  "image.ios_could_not_finish_clearing": { value: string };
   "image.load_connected": { [name: string]: never };
   "image.more": { count: number };
   "image.name_only_note": { [name: string]: never };
@@ -2404,6 +2407,9 @@ export const defaultMessages = {
   "image.image_dimensions_are_too_large_send_a_compressed_version": "图片尺寸太大，请用压缩方式发送",
   "image.image_exceeds_20_mb": "图片超过 20 MB",
   "image.image_exceeds_20_mb_turn_off_original_and_send": "图片超过 20 MB，关掉原图再发",
+  "image.ios_clear_viewing_cache": "清理查看缓存",
+  "image.ios_clearing": "正在清理…",
+  "image.ios_could_not_finish_clearing": "没能清理完：{value}",
   "image.load_connected": "连上后加载",
   "image.more": {
     "forms": {

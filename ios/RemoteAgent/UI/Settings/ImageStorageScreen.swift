@@ -1,5 +1,6 @@
 import Observation
 import RACore
+import RAProto
 import SwiftUI
 
 /// 附件存储 · 这台手机 (Android's PhoneImageStoragePage): what the images
@@ -7,47 +8,74 @@ import SwiftUI
 /// against its own limit. Clearing the cache keeps the images waiting.
 struct ImageStorageScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var storage: ImageStorageModel?
+    @Environment(AccountContext.self) private var context
     @State private var confirming = false
 
     var body: some View {
-        let s = storage
+        let ls = context.core.settings.localStorage
+        let err = ls.errorText.rendered()
         SettingsPage {
             GroupLabel(L10n.imageIosAttachmentStorage(value: String(describing: thisDeviceWord)))
             GroupCard {
-                GRow(L10n.imageIosPendingAndUnconfirmedAttachments(), value: s?.pending.map { "\(imageBytes($0)) / \(wholeBytes(ImageDiskPolicy.draftLimit))" } ?? L10n.projectsReadingDirectory())
-                GRow(L10n.imageIosViewingCache(), value: s?.cache.map { "\(imageBytes($0)) / \(wholeBytes(CipherStore.defaultImageLimit))" } ?? L10n.projectsReadingDirectory())
+                GRow(L10n.imageIosPendingAndUnconfirmedAttachments(), value: ls.pendingText.rendered())
+                GRow(L10n.imageIosViewingCache(), value: ls.cacheText.rendered())
                 // The files the agent shared and this phone downloaded: counted here, cleared with the cache.
-                GRow(L10n.sharedFileStorageReceivedFiles(), value: s?.received.map { imageBytes($0) } ?? L10n.projectsReadingDirectory())
+                GRow(L10n.sharedFileStorageReceivedFiles(), value: ls.receivedText.rendered())
                 GRow(
-                    s?.clearing == true ? L10n.imageIosClearing() : L10n.imageIosClearViewingCache(), action: true,
-                    enabled: s?.clearing == false && ((s?.cache ?? 0) > 0 || (s?.received ?? 0) > 0)
+                    ls.clearButtonLabel_p.rendered(), action: true,
+                    enabled: ls.canClear
                 ) { confirming = true }
             }
             GroupNote(L10n.imageIosDraftsAreClearedAfter7IdleDaysUnconfirmedMessages())
-            if let error = s?.error, !error.isEmpty { GroupBanner(error, tone: .error) }
+            if !err.isEmpty { GroupBanner(err, tone: .error) }
         }
         .navBar(L10n.settingsAttachmentStorage())
         // What 清理 in the confirmation does (debug builds).
         .debugSignal("images.clear") {
-            guard let storage else { return }
-            Task { await storage.clear() }
+            Task { await clearAndReport() }
         }
         .task {
-            let made = storage ?? ImageStorageModel(files: files)
-            storage = made
-            await made.load()
+            await context.coreHost.openSettings()
+            var isDemoClearing = false
             #if DEBUG
-            if model.isDemo, SettingsDemo.state == "clearing" { made.showClearing() }
+            if model.isDemo, SettingsDemo.state == "clearing" { isDemoClearing = true }
             #endif
+            await scanAndReport(clearing: isDemoClearing)
         }
         .confirm(
             isPresented: $confirming, title: L10n.imageIosClearViewingCache200(),
             text: L10n.imageIosFullSizeImagesViewedOnWillBeClearedAnd(value: String(describing: thisDeviceWord)), confirm: L10n.settingsClearSettings()
         ) {
-            guard let storage else { return }
-            Task { await storage.clear() }
+            Task { await clearAndReport() }
         }
+    }
+
+    private func scanAndReport(clearing: Bool = false, errorDetail: String = "") async {
+        let f = files
+        let (pending, cache, received) = await Task.detached { (f.pendingUsed(), f.cacheUsed(), f.receivedUsed()) }.value
+        await context.coreHost.reportLocalStorage(
+            loaded: true,
+            pendingBytes: pending,
+            pendingLimitBytes: ImageDiskPolicy.draftLimit,
+            cacheBytes: cache,
+            cacheLimitBytes: CipherStore.defaultImageLimit,
+            receivedBytes: received,
+            clearing: clearing,
+            errorDetail: errorDetail
+        )
+    }
+
+    private func clearAndReport() async {
+        guard !context.core.settings.localStorage.clearing else { return }
+        await scanAndReport(clearing: true)
+        let f = files
+        let result = await Task.detached { Result { try f.clearCache() } }.value
+        await f.clearReceived()
+        let errDetail: String = switch result {
+        case .success: ""
+        case .failure(let failure): failure.localizedDescription
+        }
+        await scanAndReport(clearing: false, errorDetail: errDetail)
     }
 
     private var files: LocalImageFiles {

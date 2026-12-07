@@ -550,6 +550,31 @@ sealed interface CoreHostStorageOps {
         setSettings(SettingsEvent.newBuilder().setCheckForUpdates(CheckForUpdatesEvent.getDefaultInstance()))
     }
 
+    fun reportLocalStorage(
+        loaded: Boolean,
+        pendingBytes: Long = 0L,
+        pendingLimitBytes: Long = 0L,
+        cacheBytes: Long = 0L,
+        cacheLimitBytes: Long = 0L,
+        receivedBytes: Long = 0L,
+        clearing: Boolean = false,
+        errorDetail: String = "",
+    ) = host.send {
+        setSettings(
+            SettingsEvent.newBuilder().setReportLocalStorage(
+                ReportLocalStorageEvent.newBuilder()
+                    .setLoaded(loaded)
+                    .setPendingBytes(pendingBytes)
+                    .setPendingLimitBytes(pendingLimitBytes)
+                    .setCacheBytes(cacheBytes)
+                    .setCacheLimitBytes(cacheLimitBytes)
+                    .setReceivedBytes(receivedBytes)
+                    .setClearing(clearing)
+                    .setErrorDetail(errorDetail),
+            ),
+        )
+    }
+
     fun deliverUsageCacheWritten(machineId: String) = host.send {
         setSettings(SettingsEvent.newBuilder().setUsageCacheWritten(UsageCacheWrittenEvent.newBuilder().setMachineId(machineId)))
     }

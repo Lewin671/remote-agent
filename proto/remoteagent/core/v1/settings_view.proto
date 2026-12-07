@@ -300,6 +300,18 @@ message ConnCheckSummaryView {
   Text disconnected_hint_text = 25;
 }
 
+message LocalStorageView {
+  bool loaded = 1;
+  bool clearing = 2;
+  bool can_clear = 3;
+  Text summary_text = 4;
+  Text pending_text = 5;
+  Text cache_text = 6;
+  Text received_text = 7;
+  Text clear_button_label = 8;
+  Text error_text = 9;
+}
+
 message SettingsViewModel {
   reserved 16, 17, 18, 25, 27, 32;
   reserved "recent_clients", "has_more_clients", "total_devices_count", "quota_banner", "exit_needs_transfer", "unfinished_pairing_count";
@@ -330,6 +342,7 @@ message SettingsViewModel {
   Text clients_summary_text = 30;
   bool clients_summary_warn = 31;
   Text empty_machines_body = 33;
+  LocalStorageView local_storage = 34;
 }
 
 // ---- Per-Machine Settings Screen ----
@@ -867,3 +880,14 @@ message ConnectionQualityLoadedEvent {
 }
 
 message ConnectionQualityResetAction {}
+
+message ReportLocalStorageEvent {
+  bool loaded = 1;
+  int64 pending_bytes = 2;
+  int64 pending_limit_bytes = 3;
+  int64 cache_bytes = 4;
+  int64 cache_limit_bytes = 5;
+  int64 received_bytes = 6;
+  bool clearing = 7;
+  string error_detail = 8;
+}

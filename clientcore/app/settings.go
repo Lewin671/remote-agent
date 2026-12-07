@@ -1292,6 +1292,23 @@ func (c *Core) dispatchSettingsUI(ctx *sync.StepContext, ev *corev1.SettingsEven
 			CheckUpdates: &corev1.CheckUpdatesEffect{},
 		}}),
 		)
+
+	case *corev1.SettingsEvent_ReportLocalStorage:
+		if a.ReportLocalStorage == nil {
+			return nil, true
+		}
+		ls := a.ReportLocalStorage
+		extra.LocalStorage = screens.LocalStorageState{
+			Loaded:            ls.Loaded,
+			PendingBytes:      ls.PendingBytes,
+			PendingLimitBytes: ls.PendingLimitBytes,
+			CacheBytes:        ls.CacheBytes,
+			CacheLimitBytes:   ls.CacheLimitBytes,
+			ReceivedBytes:     ls.ReceivedBytes,
+			Clearing:          ls.Clearing,
+			ErrorDetail:       ls.ErrorDetail,
+		}
+		c.m.settingsDirty.Settings = true
 	default:
 		handled = false
 	}
