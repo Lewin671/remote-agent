@@ -183,6 +183,26 @@ describe("golden ViewModel layout and interaction", () => {
     );
     expect(host.querySelector(".side .conn")?.textContent).toBe(t("connection.connected"));
     expect(host.querySelectorAll(".side .sess").length).toBeGreaterThanOrEqual(3);
+
+    act(() =>
+      root!.render(
+        <SidebarView
+          vm={{ ...vm, connection: vm.connection ? { ...vm.connection, sidebarBadgeText: undefined } : undefined }}
+          tasks={false}
+          onSelectScope={onSelectScope}
+          onSetFilter={onSetFilter}
+          onSelectSession={onOpenSession}
+          onNewTask={vi.fn()}
+          onToggleTasks={vi.fn()}
+          onOpenSettings={vi.fn()}
+          onManageProjects={onManageProjects}
+          onOpenConnCheck={vi.fn()}
+          onLoadMoreEnded={vi.fn()}
+          onRetryLoad={vi.fn()}
+        />,
+      ),
+    );
+    expect(host.querySelector(".side .conn")).toBeNull();
   });
 
   it("renders empty and error Home states from home_empty_errors.golden.pb", () => {

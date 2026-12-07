@@ -656,9 +656,11 @@ export function SidebarView(p: {
           <TailRow tail={vm.endedTail} onLoadMore={p.onLoadMoreEnded} onRetry={p.onRetryLoad} />
         </div>
       )}
-      <button type="button" className="conn" aria-label={connText ? t("home.connection_label", { state: connText }) : t("home.connection_check")} title={t("home.connection_check")} onClick={p.onOpenConnCheck}>
-        <StateMark kind={connMark(vm.connection)} /><span>{connText}</span>
-      </button>
+      {connText && (
+        <button type="button" className="conn" aria-label={t("home.connection_label", { state: connText })} title={t("home.connection_check")} onClick={p.onOpenConnCheck}>
+          <StateMark kind={connMark(vm.connection)} /><span>{connText}</span>
+        </button>
+      )}
       <div className="sfoot">
         <Segmented label={t("home.sessions_or_schedules")} value={tasks ? "tasks" : "sessions"} onChange={(v) => p.onToggleTasks(v === "tasks")} options={[{ value: "sessions", label: t("home.sessions_tab") }, { value: "tasks", label: <>{t("home.schedules_tab")}<ScheduleBadges attention={p.scheduleAttention ?? 0} hasNew={!!p.scheduleNew} /></> }]} />
         <button type="button" className={"ib" + (p.settingsActive ? " on" : "")} aria-label={t("common.settings")} onClick={p.onOpenSettings}><Settings /></button>
